@@ -12,6 +12,7 @@ import toolkit.appshell.PreferencesPage
 import toolkit.appshell.keys.KeyDeclaration
 import java.nio.file.Path
 import kotlin.reflect.KClass
+import toolkit.text.SourceText
 
 /**
  * What the modules a host runs added as they installed ([EditorExtensionHost]): their commands, keys, shortcut lines,
@@ -20,7 +21,7 @@ import kotlin.reflect.KClass
 class HostExtensions : EditorExtensionHost {
     private val commandList = ArrayList<ExtensionCommand>()
     private val declaredKeys = LinkedHashMap<String, KeyDeclaration>()
-    private val shortcutLines = LinkedHashMap<String, MutableList<ShortcutLine>>()
+    private val shortcutLines = LinkedHashMap<SourceText, MutableList<ShortcutLine>>()
     private val pages = ArrayList<PreferencesPage>()
     private val services = LinkedHashMap<KClass<*>, (DocumentContext) -> Any>()
     private val fileTypes = ArrayList<FileDocumentType>()
@@ -34,7 +35,7 @@ class HostExtensions : EditorExtensionHost {
         for (key in declared) require(declaredKeys.putIfAbsent(key.key, key) == null) { "the key ${key.key} is declared twice" }
     }
 
-    override fun shortcuts(group: String, lines: List<ShortcutLine>) {
+    override fun shortcuts(group: SourceText, lines: List<ShortcutLine>) {
         shortcutLines.getOrPut(group) { ArrayList() } += lines
     }
 
@@ -63,7 +64,7 @@ class HostExtensions : EditorExtensionHost {
     val keys: List<KeyDeclaration> get() = declaredKeys.values.toList()
 
     /** The modules' lines of the keyboard shortcuts window, by group. */
-    val shortcuts: Map<String, List<ShortcutLine>> get() = shortcutLines
+    val shortcuts: Map<SourceText, List<ShortcutLine>> get() = shortcutLines
 
     /** The Preferences pages the modules add. */
     val preferencesPages: List<PreferencesPage> get() = pages

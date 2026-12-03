@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import toolkit.text.SourceText
 import toolkit.ui.follow
 
 /**
@@ -21,7 +22,7 @@ import toolkit.ui.follow
  */
 interface DockPanel {
     val name: String
-    val title: String
+    val title: SourceText
     val icon: ImageVector
     val document: Boolean
 }

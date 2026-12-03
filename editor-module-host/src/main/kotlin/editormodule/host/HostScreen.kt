@@ -1,5 +1,7 @@
 package editormodule.host
 
+import toolkit.text.SourceText
+import toolkit.text.tr
 import toolkit.ui.ChromeBar
 import toolkit.ui.ProblemBar
 import toolkit.ui.StartTab
@@ -133,11 +135,11 @@ fun HostScreen(
                 }
                 // A file still opening, as a tab saying so, where its document will show.
                 if (torn == null) for (file in state.opening.toList()) key(file) {
-                    DocumentTab("Opening ${file.fileName}…", program.icon ?: Icons.File, false, file.toString()) {}
+                    DocumentTab(tr("Opening {file}…", "file" to file.fileName), program.icon ?: Icons.File, false, file.toString()) {}
                 }
             },
             actions = {
-                Tip("Search commands and files") { toolkit.ui.SearchPill(keymap.label(Command.QUICK_SEARCH), hidden = searching, onClick = onSearch) }
+                Tip(tr("Search commands and files")) { toolkit.ui.SearchPill(keymap.label(Command.QUICK_SEARCH), hidden = searching, onClick = onSearch) }
                 Spacer(Modifier.width(6.dp))
                 toolkit.appshell.jobs.JobsSign()
                 Spacer(Modifier.width(2.dp))
@@ -148,7 +150,7 @@ fun HostScreen(
             icon = program.icon,
             iconTint = program.accent,
             // The start, where a new document begins, as New shows it: the first tab, always there, lit while in front.
-            startTab = StartTab(withKeys("Start: a new document, or one to open", Command.NEW, keymap), shown = front == null) {
+            startTab = StartTab(withKeys(tr("Start: a new document, or one to open"), Command.NEW, keymap), shown = front == null) {
                 state.active = torn
                 state.showStart()
             },
@@ -177,18 +179,22 @@ fun hostTitle(program: EditorProgram): String = toolkit.appshell.windowTitle(pro
 @Composable
 private fun LeftUnsavedBar(state: HostDocuments, modifier: Modifier) {
     val left = state.leftUnsaved
-    val what = if (left.size == 1) left[0].title else "${left.size} ${state.filesName}"
     Row(
         modifier.padding(top = 10.dp).background(Theme.colors.panelRaised).padding(start = 14.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         toolkit.ui.Icon(Icons.Warning, tint = Theme.colors.warning)
         Spacer(Modifier.width(8.dp))
-        Label("$what had changes not saved when ${state.programName} last ended.", Modifier.weight(1f, fill = false), maxLines = 2)
+        val said = if (left.size == 1) {
+            tr("{file} had changes not saved when {program} last ended.", "file" to left[0].title, "program" to state.programName)
+        } else {
+            tr("{count} {files} had changes not saved when {program} last ended.", "{count} {files} had changes not saved when {program} last ended.", left.size, "files" to state.filesName, "program" to state.programName)
+        }
+        Label(said, Modifier.weight(1f, fill = false), maxLines = 2)
         Spacer(Modifier.width(12.dp))
-        toolkit.ui.Button(if (left.size == 1) "Open it" else "Open them", primary = true) { state.openLeftUnsaved() }
+        toolkit.ui.Button(if (left.size == 1) tr("Open it") else tr("Open them"), primary = true) { state.openLeftUnsaved() }
         Spacer(Modifier.width(6.dp))
-        toolkit.ui.Button("Let ${if (left.size == 1) "it" else "them"} go") { state.letLeftUnsavedGo() }
+        toolkit.ui.Button(if (left.size == 1) tr("Let it go") else tr("Let them go")) { state.letLeftUnsavedGo() }
     }
 }
 
@@ -203,19 +209,19 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
     val folders = recentFolders(state.recent)
     val recent = state.recent.map { file -> MenuItem(file.name, tip = file.toString(), detail = folders[file]) { state.open(file) } }
     return buildList {
-        add(MenuItem("New…", keys.label(Command.NEW), Icons.Plus, searchAs = "New") { state.showStart() })
+        add(MenuItem(tr("New…"), keys.label(Command.NEW), Icons.Plus, searchAs = tr("New")) { state.showStart() })
         addAll(program.menu(state))
         add(MenuItem.SEPARATOR)
-        add(MenuItem("Open…", keys.label(Command.OPEN), Icons.Folder) { state.chooseFile() })
+        add(MenuItem(tr("Open…"), keys.label(Command.OPEN), Icons.Folder) { state.chooseFile() })
         add(
             MenuItem(
-                RECENT, enabled = recent.isNotEmpty(), children = recent,
-                tip = if (recent.isEmpty()) "Nothing opened yet" else null,
+                tr(RECENT), enabled = recent.isNotEmpty(), children = recent,
+                tip = if (recent.isEmpty()) tr("Nothing opened yet") else null,
             ),
         )
-        add(MenuItem("Save", keys.label(Command.SAVE), Icons.Save, enabled = front != null) { front?.let(state::save) })
-        add(MenuItem("Save as…", keys.label(Command.SAVE_AS), enabled = front != null) { front?.let { state.saveAs(it) } })
-        add(MenuItem("Close", keys.label(Command.CLOSE_TAB), enabled = front != null) { front?.let(state::close) })
+        add(MenuItem(tr("Save"), keys.label(Command.SAVE), Icons.Save, enabled = front != null) { front?.let(state::save) })
+        add(MenuItem(tr("Save as…"), keys.label(Command.SAVE_AS), enabled = front != null) { front?.let { state.saveAs(it) } })
+        add(MenuItem(tr("Close"), keys.label(Command.CLOSE_TAB), enabled = front != null) { front?.let(state::close) })
         add(showInFileManager(state, front))
         // The document in front's own commands, as its exports (docs/ux-standards.md W7).
         front?.commands()?.takeIf { it.isNotEmpty() }?.let {
@@ -225,29 +231,29 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
         add(MenuItem.SEPARATOR)
         // The front document's last step to undo and redo, by name, with their keys.
         val undo = front?.undo
-        add(MenuItem(undo?.undoLabel ?: "Undo", keys.label(Command.UNDO), Icons.Undo, enabled = undo?.canUndo == true, searchAs = "Undo") { undo?.undo() })
-        add(MenuItem(undo?.redoLabel ?: "Redo", keys.label(Command.REDO), Icons.Redo, enabled = undo?.canRedo == true, searchAs = "Redo") { undo?.redo() })
+        add(MenuItem(undo?.undoLabel ?: tr("Undo"), keys.label(Command.UNDO), Icons.Undo, enabled = undo?.canUndo == true, searchAs = tr("Undo")) { undo?.undo() })
+        add(MenuItem(undo?.redoLabel ?: tr("Redo"), keys.label(Command.REDO), Icons.Redo, enabled = undo?.canRedo == true, searchAs = tr("Redo")) { undo?.redo() })
         add(MenuItem.SEPARATOR)
-        add(MenuItem("Quick search…", keys.label(Command.QUICK_SEARCH), Icons.Search) { onSearch() })
-        add(MenuItem("Preferences…", keys.label(Command.PREFERENCES), Icons.Settings) { state.preferencesOpen = true })
-        add(MenuItem("Keyboard shortcuts", keys.label(Command.SHORTCUTS), Icons.Keyboard) { state.shortcutsOpen = true })
+        add(MenuItem(tr("Quick search…"), keys.label(Command.QUICK_SEARCH), Icons.Search) { onSearch() })
+        add(MenuItem(tr("Preferences…"), keys.label(Command.PREFERENCES), Icons.Settings) { state.preferencesOpen = true })
+        add(MenuItem(tr("Keyboard shortcuts"), keys.label(Command.SHORTCUTS), Icons.Keyboard) { state.shortcutsOpen = true })
         add(MenuItem.SEPARATOR)
-        add(MenuItem("Quit") { state.quit() })
+        add(MenuItem(tr("Quit")) { state.quit() })
     }
 }
 
 /** A document's tab's right-click menu: showing its file in the file manager, and closing it. */
 fun documentMenu(state: HostDocuments, document: EditorDocument): List<MenuItem> = listOf(
     showInFileManager(state, document),
-    MenuItem("Close", state.settings.keymap.label(Command.CLOSE_TAB)) { state.close(document) },
+    MenuItem(tr("Close"), state.settings.keymap.label(Command.CLOSE_TAB)) { state.close(document) },
 )
 
 /** Shows [document]'s file in the file manager; greyed while there is none, before it is first saved. */
 private fun showInFileManager(state: HostDocuments, document: EditorDocument?): MenuItem {
     val file = document?.takeUnless { it.untitled }?.file
     return MenuItem(
-        SHOW_IN_FILE_MANAGER, icon = Icons.Folder, enabled = file != null,
-        tip = if (document != null && file == null) "Save it first: it is in no file yet" else null,
+        tr(SHOW_IN_FILE_MANAGER), icon = Icons.Folder, enabled = file != null,
+        tip = if (document != null && file == null) tr("Save it first: it is in no file yet") else null,
     ) { file?.let(state::reveal) }
 }
 
@@ -265,16 +271,16 @@ fun hostSearchables(state: HostDocuments, program: EditorProgram, onSearch: () -
         }
         // A submenu's entries are found by their own names, said to be from it; the files opened
         // lately are found as files, below.
-        if (label == RECENT) continue
+        if (label == tr(RECENT)) continue
         for (child in children) {
             val name = child.searchAs ?: child.label ?: continue
             add(SearchResult(name.removeSuffix("…"), "${program.name} › $label", SearchKind.COMMAND, child.icon ?: item.icon, enabled = child.enabled, run = child.action))
         }
     }
     // The commands the program's modules add.
-    for (command in state.extensions.commands) add(SearchResult(command.title, program.name, SearchKind.COMMAND, command.icon, run = command.run))
+    for (command in state.extensions.commands) add(SearchResult(tr(command.title), program.name, SearchKind.COMMAND, command.icon, run = command.run))
     for (file in state.recent) {
-        add(SearchResult(file.name, "in ${file.parent}", SearchKind.ASSET, program.icon, verb = "opens", what = state.filesName) { state.open(file) })
+        add(SearchResult(file.name, tr("in {folder}", "folder" to file.parent), SearchKind.ASSET, program.icon, verb = tr("opens", context = "what Enter does to a file"), what = state.filesName) { state.open(file) })
     }
 }
 
@@ -347,7 +353,7 @@ fun hostKeys(state: HostDocuments, onSearch: () -> Unit): (androidx.compose.ui.i
 }
 
 /** The menu of the files opened lately. */
-const val RECENT = "Open recent"
+const val RECENT: SourceText = "Open recent"
 
 /**
  * The folder each of [files] is in, as its entry among the files opened lately shows it beside the file's name: whole
@@ -377,14 +383,14 @@ private const val LAST_FOLDERS = 2
 @Composable
 private fun HostMenu(state: HostDocuments, items: List<MenuItem>) {
     Box {
-        IconButton(Icons.Menu, "The menu: new, open, save and close", selected = state.menuOpen, size = 30.dp) { state.menuOpen = !state.menuOpen }
+        IconButton(Icons.Menu, tr("The menu: new, open, save and close"), selected = state.menuOpen, size = 30.dp) { state.menuOpen = !state.menuOpen }
         if (state.menuOpen) PopupMenu(items, onDismiss = { state.menuOpen = false; state.submenuOpen = null }, below = true, opened = state.submenuOpen)
     }
 }
 
 
 /** [text] with the keys [command] has in [keys], as a tip names them. */
-fun withKeys(text: String, command: Command, keys: Keymap<Command>): String = keys.label(command)?.let { "$text  ($it)" } ?: text
+fun withKeys(text: String, command: Command, keys: Keymap<Command>): String = keys.label(command)?.let { tr("{text}  ({keys})", "text" to text, "keys" to it) } ?: text
 
 /**
  * Undo and redo for [undo], each named by the step it takes, with its keys in [keys]; [perform] runs them. An undo stack
@@ -395,8 +401,8 @@ fun withKeys(text: String, command: Command, keys: Keymap<Command>): String = ke
 @androidx.compose.runtime.NonSkippableComposable
 fun UndoButtons(undo: toolkit.ui.model.UndoStack?, keys: Keymap<Command>, perform: (Command) -> Unit) {
     fun named(label: String, command: Command) = withKeys(label, command, keys)
-    IconButton(Icons.Undo, named(undo?.undoLabel ?: "Undo", Command.UNDO), enabled = undo?.canUndo == true) { perform(Command.UNDO) }
-    IconButton(Icons.Redo, named(undo?.redoLabel ?: "Redo", Command.REDO), enabled = undo?.canRedo == true) { perform(Command.REDO) }
+    IconButton(Icons.Undo, named(undo?.undoLabel ?: tr("Undo"), Command.UNDO), enabled = undo?.canUndo == true) { perform(Command.UNDO) }
+    IconButton(Icons.Redo, named(undo?.redoLabel ?: tr("Redo"), Command.REDO), enabled = undo?.canRedo == true) { perform(Command.REDO) }
 }
 
 /**

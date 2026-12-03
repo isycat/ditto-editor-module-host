@@ -25,6 +25,27 @@ fun tr(source: String, vararg arguments: Pair<String, Any?>, context: String? = 
 fun tr(one: String, other: String, count: Int, vararg arguments: Pair<String, Any?>, context: String? = null): String =
     fill(Languages.current.plural(one, other, count.toLong(), context), arguments, count)
 
+/**
+ * [text], already in the current language, as it reads inside a sentence of it, by that language's rule
+ * ([Language.inSentence]): `tr("Move {panel} into its own window", "panel" to inSentence(tr(panel.title)))`.
+ */
+fun inSentence(text: String): String = Languages.current.inSentence(text)
+
+/**
+ * [items], already in the current language, as one of its sentences lists them: "Oak", "Oak and Ash", "Oak, Ash and
+ * Elm". The patterns that join them are the language's own (as ICU's list patterns): two, and each item added after.
+ */
+fun listed(items: List<String>): String = when (items.size) {
+    0 -> ""
+    1 -> items[0]
+    2 -> tr("{first} and {second}", "first" to items[0], "second" to items[1], context = "a list of two")
+    else -> {
+        var list = items[0]
+        for (i in 1 until items.size - 1) list = tr("{list}, {item}", "list" to list, "item" to items[i], context = "a list, an item added")
+        tr("{list} and {item}", "list" to list, "item" to items.last(), context = "a list, its last item added")
+    }
+}
+
 /** [text] with each {name} replaced by its argument, {count} by [count] where there is one. */
 private fun fill(text: String, arguments: Array<out Pair<String, Any?>>, count: Int?): String {
     if ('{' !in text) return text

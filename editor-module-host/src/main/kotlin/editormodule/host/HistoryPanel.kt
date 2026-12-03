@@ -1,5 +1,6 @@
 package editormodule.host
 
+import toolkit.text.tr
 import toolkit.ui.Icon
 import toolkit.ui.Icons
 import toolkit.ui.Label
@@ -49,7 +50,7 @@ fun HistoryPanel(undo: UndoStack, title: String, jumpTo: (Int) -> Unit, modifier
     Box(modifier.fillMaxSize().background(Theme.colors.panel)) {
         LazyColumn(Modifier.fillMaxSize(), state = list) {
             item {
-                HistoryRow("Opened $title", current = done.isEmpty(), saved = undo.savedAt == 0, undone = false) { jumpTo(0) }
+                HistoryRow(tr("Opened {file}", "file" to title), current = done.isEmpty(), saved = undo.savedAt == 0, undone = false) { jumpTo(0) }
             }
             itemsIndexed(done) { i, edit ->
                 HistoryRow(edit.name, current = i == done.lastIndex, saved = undo.savedAt == i + 1, undone = false) { jumpTo(i + 1) }
@@ -73,7 +74,7 @@ private fun HistoryRow(name: String, current: Boolean, saved: Boolean, undone: B
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Tip(if (undone) "Undone: click to redo up to here" else null, Modifier.weight(1f)) {
+        Tip(if (undone) tr("Undone: click to redo up to here") else null, Modifier.weight(1f)) {
             Label(
                 name, style = if (undone) Theme.type.body.copy(fontStyle = FontStyle.Italic) else Theme.type.body,
                 color = if (undone) colors.textMuted else colors.text, maxLines = 1,
@@ -81,11 +82,11 @@ private fun HistoryRow(name: String, current: Boolean, saved: Boolean, undone: B
         }
         if (saved) {
             Spacer(Modifier.width(8.dp))
-            Tip("The document's file is as it was at this step") {
+            Tip(tr("The document's file is as it was at this step")) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Save, size = 12.dp, tint = colors.textMuted)
                     Spacer(Modifier.width(4.dp))
-                    Label("Saved", style = Theme.type.small, color = if (current) colors.textSecondary else colors.textMuted)
+                    Label(tr("Saved"), style = Theme.type.small, color = if (current) colors.textSecondary else colors.textMuted)
                 }
             }
         }

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import toolkit.appshell.keys.KeyAction
+import toolkit.text.SourceText
 import toolkit.ui.MenuItem
 
 /** Where a module's panel works: the documents it works beside. */
@@ -27,7 +28,7 @@ interface EditorPanel<in P : PanelPlace> {
     val id: String
 
     /** Its tab's title and its View menu item: "Layers". */
-    val title: String
+    val title: SourceText
 
     val icon: ImageVector
 

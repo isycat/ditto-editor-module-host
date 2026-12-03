@@ -1,5 +1,6 @@
 package editormodule.host
 
+import toolkit.text.tr
 import toolkit.ui.EmptyMessage
 import toolkit.ui.Icon
 import toolkit.ui.IconButton
@@ -89,25 +90,25 @@ fun ConsolePanel(
     }
     Column(modifier.background(Theme.colors.panel)) {
         Row(Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(Icons.Trash, "Clear the console") { log.clear() }
+            IconButton(Icons.Trash, tr("Clear the console")) { log.clear() }
             Spacer(Modifier.width(6.dp))
-            LevelToggle(Icons.Info, "information", entries.count { it.level == Log.Level.INFO }, showInfo, Theme.colors.textSecondary) { showInfo = !showInfo }
+            LevelToggle(Icons.Info, Log.Level.INFO, entries.count { it.level == Log.Level.INFO }, showInfo, Theme.colors.textSecondary) { showInfo = !showInfo }
             Spacer(Modifier.width(2.dp))
-            LevelToggle(Icons.Warning, "warnings", entries.count { it.level == Log.Level.WARNING }, showWarnings, Theme.colors.warning) { showWarnings = !showWarnings }
+            LevelToggle(Icons.Warning, Log.Level.WARNING, entries.count { it.level == Log.Level.WARNING }, showWarnings, Theme.colors.warning) { showWarnings = !showWarnings }
             Spacer(Modifier.width(2.dp))
-            LevelToggle(Icons.Error, "errors", entries.count { it.level == Log.Level.ERROR }, showErrors, Theme.colors.error) { showErrors = !showErrors }
+            LevelToggle(Icons.Error, Log.Level.ERROR, entries.count { it.level == Log.Level.ERROR }, showErrors, Theme.colors.error) { showErrors = !showErrors }
             Spacer(Modifier.width(8.dp))
             LabelledIconButton(
-                Icons.Layout, "Collapse",
-                if (collapsed) "Showing each message once, where it last happened: click to show every one" else "Show each message once, counting its repeats",
+                Icons.Layout, tr("Collapse"),
+                if (collapsed) tr("Showing each message once, where it last happened: click to show every one") else tr("Show each message once, counting its repeats"),
                 selected = collapsed,
             ) { collapsed = !collapsed }
             Spacer(Modifier.weight(1f))
-            SearchField(query, { query = it }, Modifier.width(220.dp), placeholder = "Filter messages")
+            SearchField(query, { query = it }, Modifier.width(220.dp), placeholder = tr("Filter messages"))
         }
         Separator()
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (shown.isEmpty()) EmptyMessage(if (entries.isEmpty()) "Nothing to report." else "No messages match the filters.", Modifier.fillMaxSize())
+            if (shown.isEmpty()) EmptyMessage(if (entries.isEmpty()) tr("Nothing to report.") else tr("No messages match the filters."), Modifier.fillMaxSize())
             LazyColumn(Modifier.fillMaxSize(), state = list) {
                 itemsIndexed(shown) { index, entry ->
                     val location = remember(entry) { locate(entry) }
@@ -175,7 +176,7 @@ private fun EntryRow(
     if (location != null && hover.hovered) {
         val where = "${location.file.fileName}:${location.line}"
         Box(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).background(background)) {
-            IconButton(Icons.Detach, "Open $where${codeEditor?.let { " in $it" } ?: ""}  (double-click)", size = 24.dp, onClick = onOpen)
+            IconButton(Icons.Detach, if (codeEditor == null) tr("Open {place}  (double-click)", "place" to where) else tr("Open {place} in {editor}  (double-click)", "place" to where, "editor" to codeEditor), size = 24.dp, onClick = onOpen)
         }
     }
     }
@@ -183,16 +184,21 @@ private fun EntryRow(
 
 /** Whether one level of message shows, with how many there are: pressed in while they show, flat while hidden. */
 @Composable
-private fun LevelToggle(icon: androidx.compose.ui.graphics.vector.ImageVector, what: String, count: Int, on: Boolean, tint: Color, onClick: () -> Unit) {
+private fun LevelToggle(icon: androidx.compose.ui.graphics.vector.ImageVector, level: Log.Level, count: Int, on: Boolean, tint: Color, onClick: () -> Unit) {
     val hover = rememberHover()
     val colors = Theme.colors
-    Tip(if (on) "Showing $what: click to hide them" else "Hiding $what: click to show them") {
+    val (tip, what) = when (level) {
+        Log.Level.INFO -> (if (on) tr("Showing information: click to hide them") else tr("Hiding information: click to show them")) to tr("information: {count}", "count" to count)
+        Log.Level.WARNING -> (if (on) tr("Showing warnings: click to hide them") else tr("Hiding warnings: click to show them")) to tr("warnings: {count}", "count" to count)
+        Log.Level.ERROR -> (if (on) tr("Showing errors: click to hide them") else tr("Hiding errors: click to show them")) to tr("errors: {count}", "count" to count)
+    }
+    Tip(tip) {
         Row(
             Modifier.height(24.dp).clip(Shape)
                 .background(if (on) colors.selection else if (hover.hovered) colors.hover else Color.Transparent)
                 .border(1.dp, if (on) colors.accentStrong.copy(alpha = 0.5f) else colors.border, Shape)
                 .hoverable(hover.source).clickable(hover.source, indication = null, onClick = onClick)
-                .semantics { contentDescription = "$what: $count" }
+                .semantics { contentDescription = what }
                 .padding(horizontal = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

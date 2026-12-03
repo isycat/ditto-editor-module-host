@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import java.nio.file.Path
+import toolkit.text.tr
 import toolkit.ui.model.UndoStack
 
 /**
@@ -62,9 +63,9 @@ interface EditorDocument : AutoCloseable, DocumentSaving {
      */
     override suspend fun saveAndWait(): SaveOutcome = try {
         save()
-        if (dirty) SaveOutcome.NotSaved("$title still has changes its file does not hold") else SaveOutcome.Saved
+        if (dirty) SaveOutcome.NotSaved(tr("{file} still has changes its file does not hold", "file" to title)) else SaveOutcome.Saved
     } catch (failure: Exception) {
-        SaveOutcome.NotSaved(failure.message ?: failure::class.simpleName ?: "its save failed")
+        SaveOutcome.NotSaved(failure.message ?: failure::class.simpleName ?: tr("its save failed"))
     }
 
     /**

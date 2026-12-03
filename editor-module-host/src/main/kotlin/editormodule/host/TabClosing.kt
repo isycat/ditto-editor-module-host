@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 import editormodule.Log
 import editormodule.extension.DocumentSaving
 import editormodule.extension.SaveOutcome
+import toolkit.text.tr
 
 /**
  * Closing one of a program's tabs: one with work unsaved asks first, Save, Don't Save or Cancel, as closing the window
@@ -42,7 +43,7 @@ class TabClosing(private val scope: CoroutineScope, private val log: Log, privat
             } catch (stopped: kotlinx.coroutines.CancellationException) {
                 throw stopped
             } catch (failure: Exception) {
-                SaveOutcome.NotSaved(failure.message ?: failure::class.simpleName ?: "its save failed")
+                SaveOutcome.NotSaved(failure.message ?: failure::class.simpleName ?: tr("its save failed"))
             } finally {
                 saving = null
             }

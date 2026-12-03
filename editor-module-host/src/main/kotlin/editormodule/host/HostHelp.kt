@@ -20,6 +20,8 @@ import editormodule.extension.ShortcutLine
 import toolkit.appshell.PreferencesPage
 import toolkit.appshell.keys.KeyDeclaration
 import toolkit.appshell.keys.Keymap
+import toolkit.text.SourceText
+import toolkit.text.tr
 import toolkit.ui.EditorTheme
 import toolkit.ui.Icons
 import toolkit.ui.Label
@@ -33,7 +35,7 @@ import toolkit.ui.scaled
 
 /** A row of the shortcuts window: keys and a gesture, fixed, or a command, whose keys the person's keymap gives. */
 sealed interface ShortcutRow {
-    class Gesture(val keys: String, val does: String) : ShortcutRow
+    class Gesture(val keys: SourceText, val does: SourceText) : ShortcutRow
 
     class Of(val command: Command) : ShortcutRow
 
@@ -56,13 +58,13 @@ sealed interface ShortcutRow {
 }
 
 /** A group of a program's shortcuts: what each key or gesture does. */
-class ShortcutGroup(val title: String, val rows: List<ShortcutRow>)
+class ShortcutGroup(val title: SourceText, val rows: List<ShortcutRow>)
 
 /**
  * A program's shortcut groups, [own], each with the lines its modules give under its title ([HostExtensions.shortcuts])
  * where it marks them ([ShortcutRow.Given]) or else ahead of its own, then the groups only its modules give.
  */
-fun shortcutGroups(own: List<ShortcutGroup>, given: Map<String, List<ShortcutLine>>): List<ShortcutGroup> {
+fun shortcutGroups(own: List<ShortcutGroup>, given: Map<SourceText, List<ShortcutLine>>): List<ShortcutGroup> {
     val groups = own.map { group ->
         val lines = given[group.title].orEmpty().map(ShortcutRow::of)
         val at = group.rows.indexOf(ShortcutRow.Given)
@@ -88,22 +90,22 @@ val HOST_SHORTCUTS: List<ShortcutGroup> = listOf(
 @Composable
 fun ShortcutsWindow(keymap: Keymap<Command>, groups: List<ShortcutGroup>, focusable: Boolean = true, onClose: () -> Unit) {
     AppDialog(
-        onCloseRequest = onClose, title = "Keyboard shortcuts", state = rememberDialogState(position = OffScreen.dialogPosition, size = scaled(DpSize(560.dp, 640.dp))),
+        onCloseRequest = onClose, title = tr("Keyboard shortcuts"), state = rememberDialogState(position = OffScreen.dialogPosition, size = scaled(DpSize(560.dp, 640.dp))),
         focusable = focusable,
     ) {
         EditorTheme {
             TitleBar(Theme.colors.panel)
             ScrollColumn(Modifier.fillMaxSize().background(Theme.colors.panel), Modifier.padding(18.dp)) {
-                Label("Preferences ▸ Keyboard changes the keys of any command here.", style = Theme.type.small, color = Theme.colors.textMuted)
+                Label(tr("Preferences ▸ Keyboard changes the keys of any command here."), style = Theme.type.small, color = Theme.colors.textMuted)
                 Spacer(Modifier.height(12.dp))
                 for (group in groups) {
-                    Label(group.title, style = Theme.type.heading)
+                    Label(tr(group.title), style = Theme.type.heading)
                     Spacer(Modifier.height(6.dp))
                     for (row in group.rows) {
                         val (keys, does) = when (row) {
-                            is ShortcutRow.Gesture -> row.keys to row.does
-                            is ShortcutRow.Of -> (keymap.chords(row.command).joinToString("  ").ifEmpty { "None" }) to row.command.title
-                            is ShortcutRow.Declared -> (keymap.chords(row.key).joinToString("  ").ifEmpty { "None" }) to row.key.title
+                            is ShortcutRow.Gesture -> tr(row.keys) to tr(row.does)
+                            is ShortcutRow.Of -> (keymap.chords(row.command).joinToString("  ").ifEmpty { tr("None") }) to tr(row.command.title)
+                            is ShortcutRow.Declared -> (keymap.chords(row.key).joinToString("  ").ifEmpty { tr("None") }) to tr(row.key.title)
                             ShortcutRow.Given -> continue
                         }
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {

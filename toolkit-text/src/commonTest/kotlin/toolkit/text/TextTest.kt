@@ -20,6 +20,7 @@ class TextTest {
             "Language: de\n"
             "X-Language-Name: Deutsch\n"
             "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+            "X-Sentence-Case: keep\n"
 
             #. The command that writes the open document to its file.
             #: moonshine-app-shell/src/main/kotlin/moonshine/appshell/SavePrompt.kt
@@ -55,6 +56,16 @@ class TextTest {
             """.trimIndent(),
         ),
     )
+
+    @Test
+    fun aNameInsideASentenceFollowsTheLanguage() {
+        assertEquals("layers", inSentence("Layers"))
+        assertEquals("UV sets", inSentence("UV sets"), "a first word all in capitals stays")
+        Languages.current = german
+        assertEquals("Ebenen", inSentence("Ebenen"), "German keeps its nouns' capitals")
+        Languages.current = Pseudo
+        assertEquals("[Ļåýéŕš·]", inSentence("[Ļåýéŕš·]"))
+    }
 
     @Test
     fun englishIsTheSourceItself() {

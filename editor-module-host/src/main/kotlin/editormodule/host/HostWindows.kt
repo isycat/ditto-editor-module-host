@@ -18,6 +18,8 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
 import editormodule.extension.EditorDocument
 import toolkit.files.Preferences
+import toolkit.text.SourceText
+import toolkit.text.tr
 import toolkit.ui.CustomTitleBar
 import toolkit.ui.EditorTheme
 import toolkit.ui.LocalInterfaceSize
@@ -184,7 +186,7 @@ private fun AppWindowScope.HostFrame(
                 HostScreen(state, program, window.takeIf { ownTitleBar }, windowState, search, searching, torn)
                 if (searching && state.active === torn) {
                     toolkit.ui.QuickSearchLayer({ hostSearchables(state, program, search) }, state.log.failures,
-                        scale = window.graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0, finds = FINDS, onDismiss = onSearched)
+                        scale = window.graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0, finds = tr(FINDS), onDismiss = onSearched)
                 }
                 toolkit.appshell.SavePrompt(state.open, torn)
             }
@@ -207,7 +209,7 @@ object SystemDialogs : HostDialogs {
 private const val WINDOW = "window"
 
 /** What quick search finds besides commands ([hostSearchables]). */
-private const val FINDS = "files opened lately"
+private const val FINDS: SourceText = "files opened lately"
 
 /** The size a program's window opens at the first time, and off the screen. */
 private val SIZE = DpSize(1500.dp, 920.dp)

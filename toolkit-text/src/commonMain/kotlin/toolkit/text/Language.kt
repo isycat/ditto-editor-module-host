@@ -16,7 +16,21 @@ abstract class Language(val code: String, val name: String) {
     /** The plural form of [one] and [other] (the English singular and plural) [count] takes in this language. */
     abstract fun plural(one: String, other: String, count: Long, context: String?): String
 
+    /**
+     * [text], already in this language, as it reads inside one of its sentences (ICU's capitalisation for the middle of a
+     * sentence): "Layers" in "Move layers into its own window". By default its first letter goes lower case, unless its
+     * first word is all capitals ("UV"); a language whose nouns keep their capitals (German) keeps it as it is.
+     */
+    open fun inSentence(text: String): String = lowerFirst(text)
+
     override fun toString() = "$name ($code)"
+
+    protected companion object {
+        fun lowerFirst(text: String): String {
+            val first = text.substringBefore(' ')
+            return if (first.length > 1 && first.all { it.isUpperCase() }) text else text.replaceFirstChar { it.lowercaseChar() }
+        }
+    }
 }
 
 /** The English a program is written in: each text as its source says it. */
@@ -34,6 +48,7 @@ class Catalog private constructor(
     name: String,
     val plurals: PluralForms,
     private val texts: Map<String, List<String>>,
+    private val keepsCapitals: Boolean,
 ) : Language(code, name) {
     /** How many texts it translates. */
     val size: Int get() = texts.size
@@ -46,14 +61,19 @@ class Catalog private constructor(
         return forms.getOrNull(plurals.of(count))?.takeIf { it.isNotEmpty() } ?: English.plural(one, other, count, context)
     }
 
+    override fun inSentence(text: String): String = if (keepsCapitals) text else lowerFirst(text)
+
     /** This catalog and [other]'s texts in one, this one's translation kept where both have one. */
     fun with(other: Catalog): Catalog {
         require(other.code == code) { "$other is not $this" }
-        return Catalog(code, name, plurals, other.texts + texts)
+        return Catalog(code, name, plurals, other.texts + texts, keepsCapitals || other.keepsCapitals)
     }
 
     companion object {
-        /** The PO file [po]'s translations: unchecked guesses (fuzzy) and empty ones left out, as gettext leaves them. */
+        /**
+         * The PO file [po]'s translations: unchecked guesses (fuzzy) and empty ones left out, as gettext leaves them. Its
+         * header's `X-Sentence-Case: keep` says the language keeps a word's capital inside a sentence ([inSentence]).
+         */
         fun of(po: Po): Catalog {
             val code = po.header["Language"]?.takeIf { it.isNotEmpty() }?.replace('_', '-')
                 ?: throw IllegalArgumentException("a catalog names its language in its header (Language: de)")
@@ -63,7 +83,7 @@ class Catalog private constructor(
                 if (entry.fuzzy || entry.translations.all { it.isEmpty() }) continue
                 texts[key(entry.source, entry.context)] = entry.translations
             }
-            return Catalog(code, po.header["X-Language-Name"]?.takeIf { it.isNotEmpty() } ?: code, plurals, texts)
+            return Catalog(code, po.header["X-Language-Name"]?.takeIf { it.isNotEmpty() } ?: code, plurals, texts, po.header["X-Sentence-Case"]?.trim() == "keep")
         }
 
         /** Where a text is kept: its source, after its context and gettext's separator where it has one. */
@@ -79,6 +99,9 @@ class Catalog private constructor(
 object Pseudo : Language("qps-ploc", "Pseudo") {
     override fun text(source: String, context: String?) = pseudo(source)
     override fun plural(one: String, other: String, count: Long, context: String?) = pseudo(if (count == 1L) one else other)
+
+    /** As it was translated: its bracket first, the English rule would change nothing a picture shows. */
+    override fun inSentence(text: String) = text
 
     private const val PLAIN = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
     private const val ACCENTED = "åƀçđéƒĝĥîĵķľɱñöþǫŕšţûṽŵẋýžÅƁÇĐÉƑĜĤÎĴĶĽṀÑÖÞǪŔŠŢÛṼŴẊÝŽ"

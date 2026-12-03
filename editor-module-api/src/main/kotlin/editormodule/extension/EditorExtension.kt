@@ -1,6 +1,7 @@
 package editormodule.extension
 
 import kotlin.reflect.KClass
+import toolkit.text.SourceText
 
 /**
  * A module that adds a kind of work to an editor: a Gradle module of its own, which knows the editor only through this
@@ -33,7 +34,7 @@ interface EditorExtensionHost {
      * Lines of the keyboard shortcuts window for what the module's tools answer, under [group]: they join the host's
      * group of that title, ahead of its own lines, or make a group of their own after the host's.
      */
-    fun shortcuts(group: String, lines: List<ShortcutLine>) {}
+    fun shortcuts(group: SourceText, lines: List<ShortcutLine>) {}
 
     /** A page of the module's own in Preferences, after the host's pages. */
     fun preferences(page: toolkit.appshell.PreferencesPage)
@@ -62,7 +63,7 @@ interface FileDocumentType {
     val id: String
 
     /** What its files are called in dialogs: "dittoCAD parts". */
-    val name: String
+    val name: SourceText
 
     val icon: androidx.compose.ui.graphics.vector.ImageVector
 

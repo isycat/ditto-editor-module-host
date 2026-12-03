@@ -5,6 +5,7 @@ import toolkit.appshell.keys.EditingCommands
 import toolkit.appshell.keys.KeyChord
 import toolkit.appshell.keys.KeyCommand
 import toolkit.appshell.keys.WindowCommands
+import toolkit.text.SourceText
 
 /**
  * What the keyboard, a menu or quick search asks a document or its program to do: its [id] in the keymap file, the
@@ -14,9 +15,9 @@ import toolkit.appshell.keys.WindowCommands
  */
 class Command(
     override val id: String,
-    override val title: String,
-    override val explains: String,
-    override val heading: String,
+    override val title: SourceText,
+    override val explains: SourceText,
+    override val heading: SourceText,
     override val defaults: List<KeyChord>,
     override val macDefaults: List<KeyChord>? = null,
 ) : KeyCommand {
@@ -25,7 +26,7 @@ class Command(
     }
 
     /** This command as a program names it: the same id and keys, in its [title], [explains] and [heading]. */
-    fun worded(title: String = this.title, explains: String = this.explains, heading: String = this.heading): Command =
+    fun worded(title: SourceText = this.title, explains: SourceText = this.explains, heading: SourceText = this.heading): Command =
         Command(id, title, explains, heading, defaults, macDefaults)
 
     override fun equals(other: Any?): Boolean = other is Command && other.id == id
@@ -35,7 +36,7 @@ class Command(
     companion object {
         /** Where the editing, file and window commands stand on the keys page. */
         const val EDITING = EditingCommands.HEADING
-        const val FILES = "Files"
+        const val FILES: SourceText = "Files"
         const val WINDOW = WindowCommands.HEADING
 
         private fun key(key: Int) = KeyChord(key)

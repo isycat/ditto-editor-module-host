@@ -1,5 +1,9 @@
 package toolkit.ui.model
 
+import toolkit.text.inSentence
+import toolkit.text.listed
+import toolkit.text.tr
+
 /** One undoable action, named as the Edit menu shows it: "Set albedo colour". */
 interface Edit {
     val name: String
@@ -114,8 +118,8 @@ class UndoStack(private val limit: Int = 1000) {
     val nextRedo: Edit? get() = undone.lastOrNull()
 
     /** "Undo set albedo colour", or "Undo" when there is nothing to undo. */
-    val undoLabel: String get() = nextUndo?.let { "Undo ${lowerFirst(it.name)}" } ?: "Undo"
-    val redoLabel: String get() = nextRedo?.let { "Redo ${lowerFirst(it.name)}" } ?: "Redo"
+    val undoLabel: String get() = nextUndo?.let { tr("Undo {edit}", "edit" to inSentence(it.name)) } ?: tr("Undo")
+    val redoLabel: String get() = nextRedo?.let { tr("Redo {edit}", "edit" to inSentence(it.name)) } ?: tr("Redo")
 
     /**
      * Whether the document differs from what was last saved: an edit that changes it ([Edit.changesDocument]) done
@@ -302,14 +306,6 @@ class UndoStack(private val limit: Int = 1000) {
 
     private fun changed() = onChange()
 
-
-    private companion object {
-        /** "Set albedo colour" reads as "set albedo colour" after "Undo"; "HP" stays "HP". */
-        fun lowerFirst(name: String): String {
-            val first = name.substringBefore(' ')
-            return if (first.length > 1 && first.all { it.isUpperCase() }) name else name.replaceFirstChar { it.lowercaseChar() }
-        }
-    }
 }
 
 /**
@@ -340,14 +336,20 @@ class SharedStep private constructor(
     internal fun undo(): Boolean {
         val later = parts.filter { it.stack != null && it.stack.nextUndo !== it }.map { it.document }
         if (later.isNotEmpty()) {
-            said("${later.joinToString(" and ")} ${if (later.size == 1) "has" else "have"} changes after ${lowerFirst(name)}: undo them there first, then this undoes everywhere at once")
+            said(
+                tr(
+                    "{documents} has changes after {edit}: undo them there first, then this undoes everywhere at once",
+                    "{documents} have changes after {edit}: undo them there first, then this undoes everywhere at once",
+                    later.size, "documents" to listed(later), "edit" to inSentence(name),
+                ),
+            )
             return false
         }
         val failed = ArrayList<String>()
         for (part in parts.asReversed()) {
             if (part.stack != null) part.stack.undoTop() else runCatching { part.edit.revert() }.onFailure { failed += "${part.document} (${it.message})" }
         }
-        tell("Undid", failed)
+        tell(undid = true, failed)
         return true
     }
 
@@ -355,21 +357,35 @@ class SharedStep private constructor(
     internal fun redo(): Boolean {
         val later = parts.filter { it.stack != null && it.stack.nextRedo !== it }.map { it.document }
         if (later.isNotEmpty()) {
-            said("${later.joinToString(" and ")} ${if (later.size == 1) "has" else "have"} been edited since ${lowerFirst(name)} was undone: it can be redone no more")
+            said(
+                tr(
+                    "{documents} has been edited since {edit} was undone: it can be redone no more",
+                    "{documents} have been edited since {edit} was undone: it can be redone no more",
+                    later.size, "documents" to listed(later), "edit" to inSentence(name),
+                ),
+            )
             return false
         }
         val failed = ArrayList<String>()
         for (part in parts) {
             if (part.stack != null) part.stack.redoTop() else runCatching { part.edit.apply() }.onFailure { failed += "${part.document} (${it.message})" }
         }
-        tell("Redid", failed)
+        tell(undid = false, failed)
         return true
     }
 
-    private fun tell(what: String, failed: List<String>) {
-        val names = documents
-        said("$what ${lowerFirst(name)} in ${if (names.size <= 1) names.joinToString() else names.dropLast(1).joinToString(", ") + " and " + names.last()}" +
-            if (failed.isEmpty()) "" else "; not in ${failed.joinToString(", ")}, which changed since")
+    private fun tell(undid: Boolean, failed: List<String>) {
+        val edit = "edit" to inSentence(name)
+        val documents = "documents" to listed(documents)
+        val not = "failed" to listed(failed)
+        said(
+            when {
+                failed.isEmpty() && undid -> tr("Undid {edit} in {documents}", edit, documents)
+                failed.isEmpty() -> tr("Redid {edit} in {documents}", edit, documents)
+                undid -> tr("Undid {edit} in {documents}; not in {failed}, which changed since", edit, documents, not)
+                else -> tr("Redid {edit} in {documents}; not in {failed}, which changed since", edit, documents, not)
+            },
+        )
     }
 
     /** [edit], done in the history [stack] of the document [document]: by default the last done there, null for none. */
@@ -393,7 +409,5 @@ class SharedStep private constructor(
             for ((document, edit) in loose) step.parts += Part(step, null, document, edit)
             return step
         }
-
-        private fun lowerFirst(name: String) = name.replaceFirstChar { it.lowercaseChar() }
     }
 }
