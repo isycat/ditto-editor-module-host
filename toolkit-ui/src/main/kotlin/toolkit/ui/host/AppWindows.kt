@@ -58,6 +58,11 @@ interface AppDialogScope : WindowScope {
  */
 fun runApplication(content: @Composable ApplicationScope.() -> Unit) {
     check(!EventQueue.isDispatchThread()) { "an application runs from a thread of its own, not AWT's" }
+    // The interface's OpenGL context made while the first window's content is composed, so that window does not wait
+    // for the graphics driver; once AWT's toolkit has started, so the two never open their connections to the window
+    // system at the same time.
+    java.awt.Toolkit.getDefaultToolkit()
+    GlContext.prepare()
     val ended = CountDownLatch(1)
     var failed: Throwable? = null
     lateinit var composition: Composition

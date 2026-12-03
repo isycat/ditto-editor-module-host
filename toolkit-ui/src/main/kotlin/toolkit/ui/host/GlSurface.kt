@@ -109,25 +109,48 @@ internal class GlContext private constructor(private val system: System, firstWi
     companion object {
         private var made: GlContext? = null
 
+        /** The system's half of the context, being made off AWT's event thread before any window ([prepare]). */
+        @Volatile private var preparing: java.util.concurrent.CompletableFuture<System>? = null
+
         /** The application's context, once a window has made it: current whenever the interface draws. */
         val current: GlContext? get() = made
+
+        /**
+         * Starts making the system's half of the context on a thread of its own, as a program starts and before any
+         * window, so the first window does not wait on the event thread for the graphics driver to load and the context
+         * to be made (50 to 110 ms on Linux). The first window takes it, waiting for it where it is not done; where it
+         * failed, that window makes it itself, failing as it would have. Linux for now: WGL's context needs a window's
+         * pixel format, so on Windows the first window makes it, and on macOS the interface draws through Metal.
+         */
+        fun prepare() {
+            if (Platform.get() != Platform.LINUX || preparing != null || made != null) return
+            val future = java.util.concurrent.CompletableFuture<System>()
+            preparing = future
+            Thread.ofPlatform().daemon().name("interface OpenGL context").start {
+                runCatching { system(null) }.fold(future::complete, future::completeExceptionally)
+            }
+        }
 
         /** The application's context and [window]'s drawable on it: the context is made on that window when there is none yet. */
         fun on(window: NativeWindow.Native): Pair<GlContext, Drawable> {
             made?.let { return it to it.system.drawable(window) }
-            val system: System = when (Platform.get()) {
-                Platform.WINDOWS -> Wgl(window.handle)
-                Platform.LINUX -> try {
-                    Egl(window.visual)
-                } catch (missing: LinkageError) {
-                    // Said as what the person can do about it, not as the class that failed to load.
-                    throw IllegalStateException("the interface draws through OpenGL by EGL, and this system has no EGL library (libEGL.so.1): install the system's EGL (on Debian and Ubuntu, libegl1 and libegl-mesa0)", missing)
-                }
-                else -> error("the interface has no OpenGL host on ${Platform.get()}")
-            }
-            val context = GlContext(system, window)
+            val prepared = preparing?.let { runCatching { it.join() }.getOrNull() }
+            preparing = null
+            val context = GlContext(prepared ?: system(window), window)
             made = context
             return context to context.first
+        }
+
+        /** The system's half of the context: for the windows of [window]'s kind, or for none yet where it is null. */
+        private fun system(window: NativeWindow.Native?): System = when (Platform.get()) {
+            Platform.WINDOWS -> Wgl(checkNotNull(window) { "WGL's context is made on a window" }.handle)
+            Platform.LINUX -> try {
+                Egl(window?.visual ?: 0L)
+            } catch (missing: LinkageError) {
+                // Said as what the person can do about it, not as the class that failed to load.
+                throw IllegalStateException("the interface draws through OpenGL by EGL, and this system has no EGL library (libEGL.so.1): install the system's EGL (on Debian and Ubuntu, libegl1 and libegl-mesa0)", missing)
+            }
+            else -> error("the interface has no OpenGL host on ${Platform.get()}")
         }
     }
 }

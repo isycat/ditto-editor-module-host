@@ -1,5 +1,6 @@
 package toolkit.ui.host
 
+import toolkit.lwjgl.NativeFunction
 import toolkit.lwjgl.SharedPictures
 import org.lwjgl.egl.EGL
 import org.lwjgl.egl.EGL10.EGL_ALPHA_SIZE
@@ -18,9 +19,11 @@ import org.lwjgl.egl.EGL10.EGL_WINDOW_BIT
 import org.lwjgl.egl.EGL10.eglChooseConfig
 import org.lwjgl.egl.EGL10.eglCreateContext
 import org.lwjgl.egl.EGL10.eglCreateWindowSurface
+import org.lwjgl.egl.EGL10.eglDestroyContext
 import org.lwjgl.egl.EGL10.eglDestroySurface
 import org.lwjgl.egl.EGL10.eglGetConfigAttrib
 import org.lwjgl.egl.EGL10.eglGetError
+import org.lwjgl.egl.EGL10.eglGetProcAddress
 import org.lwjgl.egl.EGL10.eglInitialize
 import org.lwjgl.egl.EGL10.eglMakeCurrent
 import org.lwjgl.egl.EGL10.eglSwapBuffers
@@ -50,6 +53,9 @@ import org.lwjgl.system.JNI
 import org.lwjgl.system.MemoryUtil.NULL
 import org.lwjgl.system.MemoryUtil.memAddress
 import org.lwjgl.system.linux.DynamicLinkLoader
+import org.lwjgl.system.linux.LinuxLibrary
+import org.lwjgl.system.Configuration
+import org.lwjgl.system.FunctionProvider
 import org.lwjgl.system.linux.X11
 
 /**
@@ -57,20 +63,27 @@ import org.lwjgl.system.linux.X11
  * under XWayland, so every window is an X11 window. EGL works on its own connection to the X server, never AWT's, so
  * its calls never run into AWT's own on that connection; window ids are the server's, so it draws on AWT's windows all
  * the same. The context is desktop OpenGL, as on Windows ([Wgl]), in the config whose X visual is the windows' own, so
- * it draws on every AWT window.
+ * it draws on every AWT window. It can be made before any window ([GlContext.prepare]), for the screen's default
+ * visual, which AWT's windows draw in; a first window in another visual has the context made again in its own.
  */
 internal class Egl(
-    /** The X visual AWT's windows draw in (they share the screen's), which the context's config must have. */
-    private val visual: Long,
+    /** The X visual AWT's windows are taken to draw in, as far as is known before the first; 0 for the screen's default. */
+    expected: Long,
 ) : GlContext.System {
     /** The X connection EGL works through. */
     private val x: Long = X11.XOpenDisplay(null as CharSequence?).also { check(it != NULL) { "the X server could not be reached (DISPLAY=${System.getenv("DISPLAY")})" } }
     private val display: Long
-    private val config: Long
 
     /** Xlib's XGetGeometry, which LWJGL does not bind. */
     private val getGeometry: Long = X11.getLibrary().getFunctionAddress("XGetGeometry").also { check(it != NULL) { "Xlib has no XGetGeometry" } }
-    private val context: Long
+
+    /** The X visual AWT's windows draw in, and the config and context made for it. */
+    private var visual = 0L
+    private var config = 0L
+    private var context = EGL_NO_CONTEXT
+
+    /** Whether a window has drawn with the context, which then keeps its visual. */
+    private var drawn = false
 
     init {
         try {
@@ -83,20 +96,40 @@ internal class Egl(
                 // 1.5: platform displays, and eglGetProcAddress finding core functions too, which Skia's lookup takes.
                 check(major.get(0) > 1 || minor.get(0) >= 5) { "EGL ${major.get(0)}.${minor.get(0)} is older than 1.5" }
                 check(eglBindAPI(EGL_OPENGL_API)) { "EGL offers no desktop OpenGL (${error()})" }
-                config = chooseConfig(stack)
-                context = eglCreateContext(display, config, EGL_NO_CONTEXT, null as java.nio.IntBuffer?)
-                check(context != EGL_NO_CONTEXT) { "no OpenGL context for the interface (${error()})" }
             }
-            // LWJGL looks OpenGL's functions up through EGL, as Skia does, not through GLX, whose context this is not.
-            if (GL.getFunctionProvider() == null) GL.create(EGL.getFunctionProvider())
+            // The default visual is a guess, made good by the first window: where no config has it, that window makes one.
+            if (expected != 0L) makeFor(expected) else runCatching { makeFor(defaultVisual()) }
         } catch (failure: Throwable) {
             X11.XCloseDisplay(x)
             throw failure
         }
     }
 
-    /** The RGBA8 window config with stencil and the least depth, whose X visual is that of AWT's windows. */
-    private fun chooseConfig(stack: MemoryStack): Long {
+    /** Makes the config and the context for windows of the X visual [wanted], in place of any made before. */
+    private fun makeFor(wanted: Long) {
+        MemoryStack.stackPush().use { stack ->
+            val chosen = chooseConfig(stack, wanted)
+            val made = eglCreateContext(display, chosen, EGL_NO_CONTEXT, null as java.nio.IntBuffer?)
+            check(made != EGL_NO_CONTEXT) { "no OpenGL context for the interface (${error()})" }
+            if (context != EGL_NO_CONTEXT) eglDestroyContext(display, context)
+            visual = wanted
+            config = chosen
+            context = made
+        }
+    }
+
+    /** The X visual id of the default screen's default visual, through Xlib's calls LWJGL does not bind. */
+    private fun defaultVisual(): Long {
+        val library = X11.getLibrary()
+        fun call(name: String, returns: NativeFunction.Type, vararg arguments: NativeFunction.Type) =
+            NativeFunction(library.getFunctionAddress(name).also { check(it != NULL) { "Xlib has no $name" } }, returns, *arguments)
+        val screen = call("XDefaultScreen", NativeFunction.Type.INT, NativeFunction.Type.POINTER).call(x)
+        val default = call("XDefaultVisual", NativeFunction.Type.POINTER, NativeFunction.Type.POINTER, NativeFunction.Type.INT).call(x, screen)
+        return call("XVisualIDFromVisual", NativeFunction.Type.ULONG, NativeFunction.Type.POINTER).call(default)
+    }
+
+    /** The RGBA8 window config with stencil and the least depth, whose X visual is [visual]. */
+    private fun chooseConfig(stack: MemoryStack, visual: Long): Long {
         val wanted = stack.ints(
             EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
             EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
@@ -171,7 +204,12 @@ internal class Egl(
         }
     }
 
-    override fun drawable(window: NativeWindow.Native): GlContext.Drawable = Window(window)
+    override fun drawable(window: NativeWindow.Native): GlContext.Drawable {
+        // A first window in another visual than the one the context was made for has it made again in its own.
+        if (window.visual != visual && !drawn) makeFor(window.visual)
+        drawn = true
+        return Window(window)
+    }
 
     /**
      * GLX's current-context calls, where the process has GLX loaded, else null. glvnd lets a thread have one window
@@ -247,4 +285,19 @@ internal class Egl(
     }
 
     private fun error() = "EGL error 0x${eglGetError().toString(16)}"
+
+    private companion object {
+        init {
+            // LWJGL is handed libEGL, and finds OpenGL's functions through eglGetProcAddress, as Skia does, so it never
+            // looks for either library itself (it would load libGLX, for a GLX context this is not). A library LWJGL
+            // finds on the system's paths it then names by calling dlopen inside dl_iterate_phdr, which takes glibc's two
+            // loader locks in the opposite order to a dlopen on any other thread: beside AWT's own loading as the first
+            // window opens, the two threads waited on each other for ever (2 starts in 80). A plain dlopen takes them in
+            // order. LWJGL's X11 class still looks libX11 up so (PLAT-12).
+            Configuration.EGL_EXPLICIT_INIT.set(true)
+            Configuration.OPENGL_EXPLICIT_INIT.set(true)
+            EGL.create(runCatching { LinuxLibrary("libEGL.so.1") }.getOrElse { LinuxLibrary("libEGL.so") })
+            if (GL.getFunctionProvider() == null) GL.create(FunctionProvider { name -> eglGetProcAddress(name) })
+        }
+    }
 }
