@@ -1,0 +1,134 @@
+plugins {
+    `java-library`
+    id("moonshine.native")
+}
+
+/*
+ * The single-file launcher for Windows (C, src/native/single.c) and Linux (src/native/single_posix.c), built with
+ * the pinned Zig into a jar of its own, from which the tools write it out with an app folder carried after it: the app as
+ * one program (moonshine.tools.SingleFile). Windows' is built on every host, so a Windows app is written as one program on
+ * any machine; Linux's on Linux. On macOS the app is its bundle, already one
+ * item as Finder shows it, and its front (src/native/front_mac.c, below) shows the card as it starts.
+ */
+
+java.toolchain.languageVersion.set(JavaLanguageVersion.of(21))
+
+// The programs are named for the product they launch (toolkit.files.Product): moonshine-single, moonshine-desktop.
+val product = moonshine.gradle.Packaging.PRODUCT.getValue("toolkit.product")
+
+val launcher by tasks.registering(moonshine.gradle.ZigWindowsProgram::class) {
+    description = "Compiles the single-file launcher for Windows with the pinned Zig."
+    // Its manifest goes in as a resource, compiled by Zig from single.rc.
+    sources.from("src/native/single.c", "src/native/single.rc")
+    inputs.file("src/native/single.manifest").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("manifest")
+    inputs.file("src/native/desktop.h").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("desktop")
+    program.set("$product-single")
+    resourcePath.set("toolkit/single/native")
+    flags.set(listOf("-Wall", "-Wextra", "-Werror"))
+    libraries.set(listOf("kernel32", "user32", "gdi32", "bcrypt"))
+    gui.set(true)
+    output.set(layout.buildDirectory.dir("native"))
+    gradleUserHome.set(gradle.gradleUserHomeDir)
+}
+
+/*
+ * The same launcher as a console program, for an app's other launcher that is a command line (the editor's moonshine-cli):
+ * a companion of the app's program, carrying no app of its own (src/native/single.c, "A companion"). Windows gives a
+ * windowed program no console and opens one for a console program started from the desktop, so each is its own build.
+ */
+val consoleLauncher by tasks.registering(moonshine.gradle.ZigWindowsProgram::class) {
+    description = "Compiles the single-file launcher for Windows as a console program with the pinned Zig."
+    sources.from("src/native/single.c", "src/native/single.rc")
+    inputs.file("src/native/single.manifest").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("manifest")
+    inputs.file("src/native/desktop.h").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("desktop")
+    program.set("$product-single-console")
+    resourcePath.set("toolkit/single/native")
+    flags.set(listOf("-Wall", "-Wextra", "-Werror", "-DTOOLKIT_CONSOLE"))
+    libraries.set(listOf("kernel32", "user32", "gdi32", "bcrypt"))
+    gui.set(false)
+    output.set(layout.buildDirectory.dir("native-console"))
+    gradleUserHome.set(gradle.gradleUserHomeDir)
+}
+
+/*
+ * <product>-desktop (src/native/desktop.c): runs a program on a private desktop of its own, for what runs off the screen on
+ * Windows with no launcher of its own to start it there: an app started on the person's desktop, which starts again there
+ * (toolkit.ui.host.PrivateDesktop), and a build whose tasks open windows (docs/process.md). A console program, so what
+ * it runs writes where its caller reads.
+ */
+val desktopProgram by tasks.registering(moonshine.gradle.ZigWindowsProgram::class) {
+    description = "Compiles $product-desktop, which runs a program on a private desktop, for Windows with the pinned Zig."
+    sources.from("src/native/desktop.c")
+    inputs.file("src/native/desktop.h").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("desktop")
+    program.set("$product-desktop")
+    resourcePath.set("toolkit/single/native")
+    flags.set(listOf("-Wall", "-Wextra", "-Werror"))
+    libraries.set(listOf("kernel32", "user32"))
+    gui.set(false)
+    output.set(layout.buildDirectory.dir("native-desktop"))
+    gradleUserHome.set(gradle.gradleUserHomeDir)
+}
+
+val linuxLauncher by tasks.registering(moonshine.gradle.ZigLinuxProgram::class) {
+    description = "Compiles the single-file launcher for Linux with the pinned Zig."
+    sources.from("src/native/single_posix.c")
+    inputs.file("src/native/utf8_posix.h").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("utf8")
+    program.set("$product-single")
+    resourcePath.set("toolkit/single/native")
+    flags.set(listOf("-Wall", "-Wextra", "-Werror"))
+    libraries.set(listOf("pthread", "dl"))
+    output.set(layout.buildDirectory.dir("native-linux"))
+    gradleUserHome.set(gradle.gradleUserHomeDir)
+}
+
+/*
+ * The launcher of a Linux app folder jpackage made (src/native/front_posix.c): bin/<name> in place of jpackage's, which
+ * starts the JVM itself with a character set that writes every file name (moonshine.gradle.Packaging.linuxFront puts it
+ * in place). Not in the jar: packaging takes it from the build, and exports for Linux made on another
+ * system take it from the editor ([moonshine.gradle.PLAYER_NATIVES]), so it is built on every host: the host's own
+ * on Linux, else the PC's.
+ */
+val linuxFront by tasks.registering(moonshine.gradle.ZigLinuxProgram::class) {
+    description = "Compiles the front launcher of Linux app folders with the pinned Zig."
+    sources.from("src/native/front_posix.c")
+    inputs.file("src/native/utf8_posix.h").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("utf8")
+    program.set("$product-front")
+    resourcePath.set("toolkit/single/native")
+    flags.set(listOf("-Wall", "-Wextra", "-Werror"))
+    libraries.set(listOf("dl"))
+    output.set(layout.buildDirectory.dir("native-linux-front"))
+    gradleUserHome.set(gradle.gradleUserHomeDir)
+    moonshine.gradle.ZigToolchain.platform().let { host -> platform.set(if (host.startsWith("linux")) host else "linux-x86_64") }
+}
+/*
+ * The front of a macOS app bundle (src/native/front_mac.c): Contents/MacOS/<name>, before jpackage's launcher, there as
+ * <name>-splash and <name>-plain, so the app shows its opening card the moment it starts and shows none in a run that
+ * shows nothing (moonshine.tools.MacSplash puts it in place). In the jar for the tools; built on every host, the host's
+ * own on a Mac, else Apple silicon's, so every host checks that it compiles.
+ */
+val macFront by tasks.registering(moonshine.gradle.ZigMacProgram::class) {
+    description = "Compiles the front launcher of macOS app bundles with the pinned Zig."
+    sources.from("src/native/front_mac.c")
+    program.set("$product-front")
+    resourcePath.set("toolkit/single/native")
+    flags.set(listOf("-Wall", "-Wextra", "-Werror"))
+    output.set(layout.buildDirectory.dir("native-mac-front"))
+    gradleUserHome.set(gradle.gradleUserHomeDir)
+    moonshine.gradle.ZigToolchain.platform().let { host -> platform.set(if (host.startsWith("macos")) host else "macos-aarch64") }
+}
+
+/** The programs an app exported for another system carries for its own tools: Windows' launcher and Linux's front. */
+val playerNatives by configurations.creating {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
+artifacts.add(playerNatives.name, launcher.flatMap { it.output })
+artifacts.add(playerNatives.name, linuxFront.flatMap { it.output })
+
+sourceSets.main {
+    resources.srcDir(launcher)
+    resources.srcDir(consoleLauncher)
+    resources.srcDir(desktopProgram)
+    resources.srcDir(linuxLauncher)
+    resources.srcDir(macFront)
+}

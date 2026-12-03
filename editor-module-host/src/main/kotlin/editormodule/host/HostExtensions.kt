@@ -1,0 +1,102 @@
+package editormodule.host
+
+import editormodule.extension.DocumentContext
+import editormodule.extension.EditorExtension
+import editormodule.extension.EditorExtensionHost
+import editormodule.extension.EditorPanel
+import editormodule.extension.ExtensionCommand
+import editormodule.extension.FileDocumentType
+import editormodule.extension.PanelPlace
+import editormodule.extension.ShortcutLine
+import toolkit.appshell.PreferencesPage
+import toolkit.appshell.keys.KeyDeclaration
+import java.nio.file.Path
+import kotlin.reflect.KClass
+
+/**
+ * What the modules a host runs added as they installed ([EditorExtensionHost]): their commands, keys, shortcut lines,
+ * Preferences pages, file types, panels and services, each in the order given. A host with an engine holds one and adds its own on top.
+ */
+class HostExtensions : EditorExtensionHost {
+    private val commandList = ArrayList<ExtensionCommand>()
+    private val declaredKeys = LinkedHashMap<String, KeyDeclaration>()
+    private val shortcutLines = LinkedHashMap<String, MutableList<ShortcutLine>>()
+    private val pages = ArrayList<PreferencesPage>()
+    private val services = LinkedHashMap<KClass<*>, (DocumentContext) -> Any>()
+    private val fileTypes = ArrayList<FileDocumentType>()
+    private val panelList = ArrayList<EditorPanel<PanelPlace>>()
+
+    override fun command(command: ExtensionCommand) {
+        commandList += command
+    }
+
+    override fun keys(declared: List<KeyDeclaration>) {
+        for (key in declared) require(declaredKeys.putIfAbsent(key.key, key) == null) { "the key ${key.key} is declared twice" }
+    }
+
+    override fun shortcuts(group: String, lines: List<ShortcutLine>) {
+        shortcutLines.getOrPut(group) { ArrayList() } += lines
+    }
+
+    override fun preferences(page: PreferencesPage) {
+        pages += page
+    }
+
+    override fun files(type: FileDocumentType) {
+        require(fileTypes.none { it.id == type.id }) { "two file types are called ${type.id}" }
+        fileTypes += type
+    }
+
+    override fun panel(panel: EditorPanel<PanelPlace>) {
+        require(panelList.none { it.id == panel.id }) { "two modules add a panel called ${panel.id}" }
+        panelList += panel
+    }
+
+    override fun <T : Any> service(type: KClass<T>, make: (DocumentContext) -> T) {
+        require(services.putIfAbsent(type, make) == null) { "two modules provide ${type.simpleName}" }
+    }
+
+    /** The modules' commands, which quick search finds. */
+    val commands: List<ExtensionCommand> get() = commandList
+
+    /** Every key the modules declared for their own contexts. */
+    val keys: List<KeyDeclaration> get() = declaredKeys.values.toList()
+
+    /** The modules' lines of the keyboard shortcuts window, by group. */
+    val shortcuts: Map<String, List<ShortcutLine>> get() = shortcutLines
+
+    /** The Preferences pages the modules add. */
+    val preferencesPages: List<PreferencesPage> get() = pages
+
+    /** The file types the modules open, in the order added. */
+    val files: List<FileDocumentType> get() = fileTypes
+
+    /** The panels the modules add, in the order added. */
+    val panels: List<EditorPanel<PanelPlace>> get() = panelList
+
+    /** The types whose extensions or imports name [file]'s extension, any case, in the order added. */
+    fun typesNaming(file: Path): List<FileDocumentType> {
+        val extension = file.fileName?.toString()?.substringAfterLast('.', "")?.lowercase().orEmpty()
+        return fileTypes.filter { type -> (type.extensions + type.imports).any { it.lowercase() == extension } }
+    }
+
+    /** The types that take any file no other takes (no extensions of their own, as a text editor), in the order added. */
+    val typesForAnyFile: List<FileDocumentType> get() = fileTypes.filter { it.extensions.isEmpty() && it.imports.isEmpty() }
+
+    /** The types that may open [file], in the order to try them: [typesNaming] it, then [typesForAnyFile]. */
+    fun typesFor(file: Path): List<FileDocumentType> = typesNaming(file) + typesForAnyFile
+
+    /** What makes the service of [type] a module provides, for each folder open; null where none does. */
+    fun serviceMaker(type: KClass<*>): ((DocumentContext) -> Any)? = services[type]
+
+    companion object {
+        /** [modules] installed, each once, in the order given; two of one id are refused. */
+        fun of(modules: List<EditorExtension>): HostExtensions = HostExtensions().also { host ->
+            val ids = HashSet<String>()
+            for (module in modules) {
+                require(ids.add(module.id)) { "two editor modules are called ${module.id}" }
+                module.install(host)
+            }
+        }
+    }
+}

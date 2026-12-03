@@ -1,0 +1,124 @@
+# Technical words a system dictionary cannot be expected to know, which the spell checker takes as right (SpellLexicon).
+# One stem per line or several to a line; each is known in its forms too (plurals, -ed, -ing, -er, -ly, -ise and -ize
+# alike), whatever its case. Names that start a sentence are looked up here; inside a sentence any capitalised word is
+# read as a name already. Keep it to real words of the trade: never a typo, never a word a system dictionary has.
+
+# Graphics and rendering
+texel megatexel voxel froxel surfel meshlet prepass postpass subpass multipass renderpass
+swapchain framebuffer backbuffer rendertarget rasterise rasteriser rasterisation raytrace raytracer raymarch raymarcher
+mip mipmap mipmapped miplevel lod lods heightfield heightmap normalmap lightmap lightprobe
+shadowmap cubemap envmap skybox skydome skylight prefilter prefiltered
+tonemap tonemapper tonemapped tonemapping fresnel albedo metalness metallic roughness
+anisotropy anisotropic subsurface emissive ssao gtao hbao ssr ssgi
+triplanar biplanar parallax tessellation tessellate bindless varyings
+subgroup wavefront workgroup barycentric
+barycentrics occluder occludee msaa fxaa smaa taa dlss fsr xess upscaler upscale upscaling
+downsample downsampled upsample supersample supersampled antialias antialiased antialiasing unjittered
+reprojection reproject ghosting posterise cel toon
+gbuffer untiled bilinearly trilinear bicubic lanczos mitchell catmull
+srgb hdr ldr luma luminance midtone colourspace colorspace aces filmic agx
+quaternion quat slerp nlerp lerp smoothstep fract frac rsqrt normalise
+mat vec ndc blit readback uploader
+rhi vulkan opengl webgpu wgpu moltenvk directx d3d dxgi spirv glsl hlsl slang slangc msl wgsl
+lavapipe llvmpipe mesa radv anv nvk swiftshader renderdoc nsight pix
+gltf glb fbx obj usd usdz ktx dds exr png jpeg jpg webp gif tga bmp tiff basisu bc1 bc4 bc5 bc7 astc etc2 rdo oodle
+zstd zstandard lz4 deflate gdeflate libdeflate zlib supercompression supercompressed
+skinned skinning retarget retargeter retargeting ragdoll hitbox hurtbox ik fabrik ccd
+keyframe keyframed blendspace blendshape inertialise inertialisation mocap mixamo
+navmesh pathfinding pathfinder boid boids
+flipbook spritesheet decal decals niagara
+branchlet gravitropism phototropism phyllotaxis petiole
+clipmap quadtree octree kdtree bvh aabb obb sdf raycast raycasts spherecast shapecast
+rigidbody broadphase narrowphase substep jolt physx havok box2d rapier
+blockout greybox graybox whitebox
+
+# Audio
+submix flanger
+brickwall sidechain equaliser eq lowpass highpass
+bandpass allpass biquad cutoff falloff spatialise spatialiser spatialisation hrtf
+ambisonic ambisonics panner doppler occlude crossfade crossfader resample resampler sinc
+oversample oversampling samplerate bitrate bitdepth dbfs lufs rms multiband
+lfo adsr wavetable fm arpeggiator
+midi musescore dorico wwise fmod miniaudio openal portaudio wasapi coreaudio alsa pipewire jack
+ogg vorbis opus flac mp3 wav aiff sfx playhead
+
+# Programming and tools
+kotlin kotlinc kotlinx ktlint detekt gradle gradlew maven jvm jdk jre graal graalvm jpackage jlink jni jna ffm ffi
+libffi lwjgl skia skiko composable composables recomposition recompose jetpack awt javafx
+rust zig clang gcc msvc mingw llvm cmake ninja meson vcpkg conan
+numpy javascript typescript nodejs npm deno wasm webassembly emscripten
+api apis sdk sdks cli gui ui ux ide ides repl lsp dap json yaml toml xml html css svg csv tsv utf ascii unicode
+url urls uri uris http https tcp udp websocket grpc rpc ipc mmap io uring epoll kqueue iocp
+addon addons runtimes toolchain toolchains buildscript
+classpath classloader bytecode jit aot gc safepoint mutex semaphore futex spinlock lockless lockfree
+coroutine coroutines async await suspendable dispatcher threadpool workqueue
+enums struct structs bool int uint vararg varargs typealias lambdas
+setter mutator nullability inlined inlining monomorphic megamorphic devirtualise
+param params arg args argv stdin stdout stderr stdlib builtin builtins extern const constexpr noexcept
+hashmap hashset bitset bitmask bitfield bitwise endian endianness
+serialise serialiser deserialise deserialiser serialisation deserialisation unmarshal
+refactoring lint prettier autoformat autocomplete autocompletion autosave intellisense
+tooltips dropdown popover textbox listbox combobox statusbar titlebar
+navbar keymap keybinding keybindings hotkey rebind rebindable unbind draggable resizable
+dockable undock undockable fullscreen vsync gsync freesync framerate fps hz
+dpi hidpi retina px pt em rem overscroll scrollback
+repos monorepo worktree worktrees git github gitlab bitbucket rebase rebased
+diffable mergeable fastforward changelog semver
+dev devs devx devops ci cd qa uat todo todos wip
+stacktrace minidump coredump crashpad breakpad symbolicate symbolication profiling flamegraph
+benchmarking microbenchmark jmh jfr perf tracy superluminal vtune
+headless offscreen onscreen xvfb wayland xwayland x11 xorg egl wgl glx cocoa appkit uikit win32 winapi hwnd
+dll dlls exe exes msi pdb dylib dmg pkg rpm deb flatpak appimage notarise notarisation codesign rcodesign
+sysroot systemd udev hidraw evdev libinput spacenavd rtkit openbox kde xdg
+filepath dirname basename hardlink inode tmpfs
+
+# Engines, products and formats people name
+unreal ue4 ue5 ue6 godot cryengine lumberyard o3de bevy kool flecs entt
+houdini speedtree plantfactory zbrush photoshop krita gimp figma
+steamworks nintendo playstation xbox nvidia amd qualcomm adreno mali
+datasmith prismatiscape nanite lumen metahuman quixel megascans
+typora intellij jetbrains vscode darcula sublime vim emacs neovim xcode
+
+# Maths, physics and science
+eigenvector eigenvalue jacobian hessian laplacian gaussian bezier bézier spline nurbs
+perlin worley voronoi delaunay fbm advection advect vorticity navier stokes
+courant froude reynolds rankine chebyshev legendre fourier fft dct wavelet krylov cholesky
+henyey greenstein mie rayleigh schlick lambertian phong blinn oren nayar ggx beckmann
+inscatter inscattering outscatter transmittance
+componentwise elementwise orthonormal reparameterise
+tanh sinh cosh atan atan2 sqrt cbrt log2 exp2 ceil floor
+
+# Words of the trade spelled closed up or coined, which dictionaries lack
+callback callbacks cutoffs fallback fallbacks fallthrough lookup lookups readout writeback
+teardown hotload hotreload hotswap hotpatch
+codebase codegen codepath codepoint codepoints timestep timecode
+playtest playtested playthrough cutscene respawn cooldown hitpoint loadout
+datatype metafile
+strikethrough
+subpixel superpixel multisample interframe intraframe
+stylesheet tickable renamable undoable undoably syncable wireable unloadable
+precompile precompiled preload preloaded prebuilt prepend prepended
+tileset tilemap
+handoff
+signin signup
+untracked unstaged unpushed unmerged relanding
+
+# Abbreviations written in lower case
+lat lon etc corp approx misc config configs info init regex
+tori torus bitonic flowmap giga moire moiré netstat nvpro xaml mido ritardando
+
+# Plants the engine grows, by their botanical names
+sakura taxodium distichum strelitzia quercus robur tillandsia picea abies bauhinia marula kiawe olawe
+worklet atomicfu thresholded aux avg nonzero
+tetris phasis nihao
+vscript
+
+# Geometry, maths and the natural world
+toroidal toroidally quartile vortex vortices octahedron octahedral polyhedron polyhedra icosahedron icosphere steradian
+digitigrade plantigrade unguligrade wyvern hardpan inertially adaptively bitwidth
+lod lods metalness drivable explainer flanging greyly kerned kerning parallelise shifter toggleable untick
+visualiser darcula dota barline staccatissimo cbuffer noperspective glslang slangd minified archiver
+ramped shortener leant invertible losslessly quantise tetrahedron tetrahedra iconify exploder knobbed orthogonalise
+monomorphise unrun logcat zipalign keytool sysfs uevent xorwow miniz libjpeg libxcb libegl libandroid libaaudio libspnav
+spnavrc apksig apkparser dexed jmod javaw idct ripmap valuator spheric regen moded neper wah marcato stipula
+kochanek bowyer shepperd wellons

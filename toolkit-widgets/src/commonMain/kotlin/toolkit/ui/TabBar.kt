@@ -1,0 +1,221 @@
+package toolkit.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import toolkit.text.tr
+
+// The tab bar the editor, its apps and their web pages share: a menu, the start tab, a tab for each document, and
+// actions at its end. A desktop window wraps it in its own title bar (WindowChrome's ChromeBar), with its logo, its
+// window buttons and tabs that drag off the bar; a page shows it as it is.
+
+/** How tall the window's tab bar is: taller than a pane's, as the row of the window's documents. */
+val TAB_BAR_HEIGHT = 40.dp
+
+/**
+ * The tab bar's first tab, the app's start, where a new document begins: always there, its icon alone, never closed or
+ * moved. [onClick] brings it forward, [tip] says what it is with its key, and [shown] lights it while it is in front, as a
+ * document's tab in front is lit.
+ */
+class StartTab(val tip: String, val shown: Boolean, val onClick: () -> Unit)
+
+/**
+ * A tab bar: [leading] first (a window's logo and title), the [menu], the [startTab] where there is one, the [tabs]
+ * (scrolled sideways where they do not fit, [tabsArea] given the row they lie in), then the [actions] and [trailing] (a
+ * window's buttons).
+ */
+@Composable
+fun TabBar(
+    menu: @Composable () -> Unit,
+    tabs: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+    modifier: Modifier = Modifier,
+    startTab: StartTab? = null,
+    tabsArea: Modifier = Modifier,
+    leading: @Composable RowScope.() -> Unit = {},
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+) {
+    Box(modifier.fillMaxWidth().height(TAB_BAR_HEIGHT).background(Theme.colors.header)) {
+        Row(
+            Modifier.fillMaxSize().padding(start = 4.dp, end = if (trailing != null) 0.dp else 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            leading()
+            menu()
+            Spacer(Modifier.width(6.dp))
+            Row(
+                Modifier.weight(1f).fillMaxHeight().horizontalScroll(rememberScrollState()).then(tabsArea),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                if (startTab != null) StartTabFace(startTab)
+                tabs()
+            }
+            Spacer(Modifier.width(8.dp))
+            actions()
+            if (trailing != null) {
+                Spacer(Modifier.width(8.dp))
+                trailing()
+            }
+        }
+    }
+}
+
+/** [tab] as a tab of the bar, drawn as a document's tab is but for its title and close button. */
+@Composable
+fun StartTabFace(tab: StartTab) {
+    val colors = Theme.colors
+    val hover = rememberHover()
+    Tip(tab.tip) {
+        Row(
+            Modifier.height(TAB_BAR_HEIGHT - 6.dp)
+                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                .background(if (tab.shown) colors.window else if (hover.hovered) colors.hover else Color.Transparent)
+                .hoverable(hover.source)
+                .clickable(hover.source, indication = null, onClick = tab.onClick)
+                .semantics { contentDescription = tab.tip }
+                .padding(start = 12.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The bar marking the tab in front, and the icon, as a document's tab draws them.
+            Box(Modifier.width(2.dp).height(16.dp).background(if (tab.shown) colors.accent else Color.Transparent))
+            Spacer(Modifier.width(7.dp))
+            Icon(Icons.Home, size = 14.dp, tint = if (tab.shown) colors.text else colors.textMuted)
+            Spacer(Modifier.width(9.dp))
+        }
+    }
+}
+
+/**
+ * A document's tab: the one in front lit, joined to what is below it; it closes from its button or a middle click, an
+ * unsaved one ([dirty]) wearing a dot there until the pointer is on it. [gestures], where given, take its presses in
+ * place of a click selecting it (a tab that drags along its bar); [hoverLit] lets the pointer light it; [end] stands at
+ * its end where it has no close button; a [preview] tab, one the next file opened replaces, is named in italics.
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Composable
+fun BarTab(
+    title: String,
+    icon: ImageVector,
+    selected: Boolean,
+    tip: String?,
+    dirty: Boolean = false,
+    onClose: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    gestures: Modifier? = null,
+    hoverLit: Boolean = true,
+    preview: Boolean = false,
+    end: (@Composable (hovered: Boolean) -> Unit)? = null,
+    onSelect: () -> Unit,
+) {
+    val colors = Theme.colors
+    val hover = rememberHover()
+    val close by rememberUpdatedState(onClose)
+    Tip(tip) {
+        Row(
+            modifier.height(TAB_BAR_HEIGHT - 6.dp)
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.type == PointerEventType.Release && event.button == PointerButton.Tertiary) {
+                                close?.let {
+                                    event.changes.forEach { change -> change.consume() }
+                                    it()
+                                }
+                            }
+                        }
+                    }
+                }
+                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                .background(if (selected) colors.window else if (hover.hovered && hoverLit) colors.hover else Color.Transparent)
+                .hoverable(hover.source)
+                .then(gestures ?: Modifier.clickable(hover.source, indication = null, onClick = onSelect))
+                .padding(start = 12.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TabFace(title, icon, selected, preview = preview) {
+                // The space stays, so tabs never shift as the pointer moves over them.
+                Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                    when {
+                        dirty && !hover.hovered -> Box(Modifier.size(8.dp).clip(CircleShape).background(colors.textSecondary))
+                        onClose != null && (hover.hovered || selected) -> IconButton(Icons.Close, tr("Close {title}", "title" to title), size = 24.dp, onClick = onClose)
+                        end != null -> end(hover.hovered)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** What a tab shows: the bar marking the one in front, its icon and title, and what stands at its end. */
+@Composable
+fun RowScope.TabFace(title: String, icon: ImageVector, selected: Boolean, preview: Boolean = false, end: @Composable () -> Unit) {
+    val colors = Theme.colors
+    // The bar's space stays in every tab, so selecting one moves nothing.
+    Box(Modifier.width(2.dp).height(16.dp).background(if (selected) colors.accent else Color.Transparent))
+    Spacer(Modifier.width(7.dp))
+    Icon(icon, size = 14.dp, tint = if (selected) colors.text else colors.textMuted)
+    Spacer(Modifier.width(7.dp))
+    // A preview tab (the next click on a file replaces it) is named in italics.
+    val face = if (preview) Theme.type.body.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic) else Theme.type.body
+    Label(title, style = face, color = if (selected) colors.text else colors.textSecondary, maxLines = 1)
+    Spacer(Modifier.width(4.dp))
+    end()
+}
+
+/** What went wrong (or with [icon], what was done), across the top of the window's content, with a button putting it away. */
+@Composable
+fun ProblemBar(problem: String, modifier: Modifier, icon: ImageVector = Icons.Warning, onDismiss: () -> Unit) {
+    Row(
+        modifier.padding(top = 10.dp).background(Theme.colors.panelRaised).padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, tint = if (icon == Icons.Warning) Theme.colors.warning else Theme.colors.accent)
+        Spacer(Modifier.width(8.dp))
+        Label(problem, Modifier.weight(1f, fill = false), maxLines = 2)
+        Spacer(Modifier.width(8.dp))
+        IconButton(Icons.Close, tr("Put this away")) { onDismiss() }
+    }
+}
+
+/**
+ * Undo and redo for [undo], named for the steps they take and the keys that take them ([undoKeys], [redoKeys]). An undo
+ * stack tells no one of its changes, so they are drawn again whenever what holds them is: never skipped.
+ */
+@Composable
+@androidx.compose.runtime.NonSkippableComposable
+fun UndoRedoButtons(undo: toolkit.ui.model.UndoStack?, undoKeys: String?, redoKeys: String?, onUndo: () -> Unit, onRedo: () -> Unit) {
+    fun named(label: String, keys: String?) = if (keys == null) label else "$label ($keys)"
+    IconButton(Icons.Undo, named(undo?.undoLabel ?: "Undo", undoKeys), enabled = undo?.canUndo == true) { onUndo() }
+    IconButton(Icons.Redo, named(undo?.redoLabel ?: "Redo", redoKeys), enabled = undo?.canRedo == true) { onRedo() }
+}

@@ -1,0 +1,501 @@
+@file:OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
+
+package toolkit.ui.host
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionContext
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draganddrop.DragAndDropEvent
+import androidx.compose.ui.draganddrop.DragAndDropTransferAction
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asComposeCanvas
+import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.PlatformContext
+import androidx.compose.ui.platform.PlatformDragAndDropManager
+import androidx.compose.ui.platform.PlatformDragAndDropSource
+import androidx.compose.ui.platform.PlatformTextInputMethodRequest
+import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.scene.CanvasLayersComposeScene
+import androidx.compose.ui.scene.ComposeScene
+import androidx.compose.ui.scene.hasInvalidations
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import java.awt.EventQueue
+import java.awt.dnd.DnDConstants
+import java.awt.dnd.DropTarget
+import java.awt.dnd.DropTargetDragEvent
+import java.awt.dnd.DropTargetDropEvent
+import java.awt.dnd.DropTargetEvent
+import java.awt.dnd.DropTargetListener
+import java.awt.event.ComponentAdapter
+import java.awt.event.ComponentEvent
+import java.awt.event.FocusEvent
+import java.awt.event.FocusListener
+import java.awt.event.InputMethodEvent
+import java.awt.event.InputMethodListener
+import java.awt.event.KeyEvent
+import java.awt.event.MouseEvent
+import java.awt.event.MouseWheelEvent
+import java.awt.event.WindowAdapter
+import java.awt.event.WindowEvent
+
+/**
+ * A window whose interface Compose draws on one surface the toolkit owns ([InterfaceSurface]), laid out at exactly that
+ * surface's size in device pixels, so nothing drawn is offset from where it is laid out; popups and menus are layers of
+ * the same scene, drawn in the same window. Everything happens on AWT's event thread, as in Compose's own windows: the
+ * scene composes in the application's one composition ([InterfaceFrames]), in [parent]'s where it is given, so a
+ * window opened from another's content shares its state and locals.
+ */
+class SceneWindow(
+    /** The system's window it draws in: a frame of its own, or a dialog over another window. */
+    val window: java.awt.Window,
+    /** What copy and paste go through: the system's, or a clipboard of a test's own. */
+    private val clipboard: java.awt.datatransfer.Clipboard = java.awt.Toolkit.getDefaultToolkit().systemClipboard,
+    private val parent: CompositionContext? = null,
+    private val content: @Composable () -> Unit,
+) : AutoCloseable {
+    /** A window of its own, a frame titled [title]. */
+    constructor(
+        title: String,
+        clipboard: java.awt.datatransfer.Clipboard = java.awt.Toolkit.getDefaultToolkit().systemClipboard,
+        parent: CompositionContext? = null,
+        content: @Composable () -> Unit,
+    ) : this(javax.swing.JFrame(title), clipboard, parent, content)
+
+    /** What closing the window from its frame does; it closes by default. */
+    var onCloseRequest: () -> Unit = ::close
+
+    /** Keys the window hears before its content does, and those its content left; true takes a key. */
+    var onPreviewKeyEvent: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { false }
+    var onKeyEvent: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { false }
+
+    private val textInput: SceneTextInput
+
+    /** The one native window everything is drawn on; the system's input methods compose text for it. */
+    val canvas: java.awt.Canvas = object : java.awt.Canvas() {
+        override fun paint(g: java.awt.Graphics) = Unit
+        override fun update(g: java.awt.Graphics) = Unit
+        override fun getInputMethodRequests(): java.awt.im.InputMethodRequests? = textInput.requests
+
+        // The interface as screen readers read it, its semantics node by node.
+        override fun getAccessibleContext(): javax.accessibility.AccessibleContext = accessibility.root
+    }
+
+    /** The interface as assistive technology reads and drives it. */
+    private val accessibility by lazy { SceneAccessibility(canvas) { scale } }
+
+    private var surface: InterfaceSurface? = null
+    private var scene: ComposeScene? = null
+
+    /** Whether the window changed since it last drew: its scene asked, its size or density changed. */
+    private var dirty = true
+
+    private var focused by mutableStateOf(false)
+    private var held = PointerKeyboardModifiers()
+    private var containerSize by mutableStateOf(IntSize.Zero)
+    private var containerDpSize by mutableStateOf(DpSize.Zero)
+
+    /** Frames this window presented, for tests and timings. */
+    var frames = 0L
+        private set
+
+    /** The size, in device pixels, the scene was last laid out at, which is the surface's. */
+    val laidOut: IntSize? get() = scene?.size
+
+    /** The surface's size in device pixels as the system has it; null before it is made. */
+    val surfaceSize: Pair<Int, Int>? get() = surface?.deviceSize()
+
+    init {
+        // LWJGL sizes every thread's stack as it is first touched: the GPU's views need the size it sets.
+        toolkit.lwjgl.LwjglSetup.ensure()
+        textInput = SceneTextInput(canvas)
+        hosts[window] = this
+        (window as? javax.swing.RootPaneContainer)?.contentPane?.add(canvas) ?: window.add(canvas)
+        (window as? javax.swing.JFrame)?.defaultCloseOperation = javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE
+        (window as? javax.swing.JDialog)?.defaultCloseOperation = javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE
+        window.addWindowListener(object : WindowAdapter() {
+            override fun windowClosing(e: WindowEvent) = onCloseRequest()
+            override fun windowActivated(e: WindowEvent) = focus(true)
+            override fun windowDeactivated(e: WindowEvent) = focus(false)
+        })
+        canvas.addComponentListener(object : ComponentAdapter() {
+            override fun componentResized(e: ComponentEvent) = changed()
+        })
+        // Moved onto a screen of another scale.
+        canvas.addPropertyChangeListener("graphicsConfiguration") { rescale() }
+        val mouse = object : java.awt.event.MouseAdapter() {
+            override fun mousePressed(e: MouseEvent) = pointer(e)
+            override fun mouseReleased(e: MouseEvent) = pointer(e)
+            override fun mouseMoved(e: MouseEvent) = pointer(e)
+            override fun mouseDragged(e: MouseEvent) = pointer(e)
+            override fun mouseEntered(e: MouseEvent) = pointer(e)
+            override fun mouseExited(e: MouseEvent) = pointer(e)
+            override fun mouseWheelMoved(e: MouseWheelEvent) = pointer(e)
+        }
+        canvas.addMouseListener(mouse)
+        canvas.addMouseMotionListener(mouse)
+        canvas.addMouseWheelListener(mouse)
+        canvas.focusTraversalKeysEnabled = false
+        canvas.enableInputMethods(false)
+        canvas.addInputMethodListener(object : InputMethodListener {
+            override fun inputMethodTextChanged(event: InputMethodEvent) = textInput.textChanged(event)
+            override fun caretPositionChanged(event: InputMethodEvent) = Unit
+        })
+        canvas.addKeyListener(object : java.awt.event.KeyAdapter() {
+            override fun keyPressed(e: KeyEvent) = key(e)
+            override fun keyReleased(e: KeyEvent) = key(e)
+            override fun keyTyped(e: KeyEvent) = key(e)
+        })
+        canvas.addFocusListener(object : FocusListener {
+            override fun focusGained(e: FocusEvent) = Unit
+            override fun focusLost(e: FocusEvent) {
+                // Only when the focus has gone for good: a menu or another window takes it for a while.
+                if (!e.isTemporary) scene?.focusManager?.releaseFocus()
+            }
+        })
+    }
+
+    private val scale: Float get() = canvas.graphicsConfiguration?.defaultTransform?.scaleX?.toFloat() ?: 1f
+
+    /** Shows the window at [bounds] (logical pixels) and starts drawing it. On AWT's event thread. */
+    fun show(bounds: java.awt.Rectangle) {
+        window.bounds = bounds
+        show()
+    }
+
+    /** Whether it has been shown and draws: hidden since or not. */
+    val shown: Boolean get() = surface != null
+
+    /**
+     * Shows the window where it stands and starts drawing it: its surface and scene are made on its native window first,
+     * then it shows, which for a modal dialog runs AWT's events, frames among them, until it closes. On AWT's event
+     * thread, outside any frame.
+     */
+    fun show() {
+        check(surface == null) { "a window is shown once; it hides and shows again by its visibility" }
+        if (!window.isDisplayable) window.addNotify()
+        DropTarget(canvas, DnDConstants.ACTION_COPY_OR_MOVE or DnDConstants.ACTION_LINK, drops, true)
+        val made = InterfaceSurface.of(canvas)
+        surface = made
+        val (width, height) = made.deviceSize()
+        made.fit(width, height)
+        val laid = CanvasLayersComposeScene(
+            InterfaceFrames.recomposer, Density(scale), LayoutDirection.Ltr, IntSize(made.width, made.height),
+            platformContext = platform,
+            invalidateLayout = ::changed,
+            invalidateDraw = ::changed,
+        )
+        scene = laid
+        sized(made.width, made.height)
+        laid.setContent(parent ?: InterfaceFrames.recomposer.compositionContext) {
+            CompositionLocalProvider(
+                LocalClipboard provides SceneClipboard.of(clipboard),
+                // Text fields made on a TextFieldValue copy and paste through the older clipboard.
+                @Suppress("DEPRECATION") androidx.compose.ui.platform.LocalClipboardManager provides SceneClipboard.textOf(clipboard),
+                LocalSceneWindow provides this,
+                toolkit.ui.LocalGpuWarmUp provides InterfaceFrames.warmUp,
+                // What the interface reads its window from, as in Compose's own windows: drop targets, dialogs' owners.
+                androidx.compose.ui.awt.LocalAwtWindow provides window,
+                content = content,
+            )
+        }
+        InterfaceFrames.add(this)
+        if (window is java.awt.Frame) captureOnRequest()
+        window.isVisible = true
+    }
+
+    /**
+     * Saves the first frame window's picture as `-Dtoolkit.ui.capture=<file.png>` asks, a delay after it shows
+     * (`-Dtoolkit.ui.captureDelay=<milliseconds>`, 10 s unless given): what an agent looks at in any application on the
+     * one-window host, read back from the window's own surface. Once a process.
+     */
+    private fun captureOnRequest() {
+        val file = System.getProperty("toolkit.ui.capture") ?: return
+        if (!captureAsked.compareAndSet(false, true)) return
+        val delay = System.getProperty("toolkit.ui.captureDelay")?.toIntOrNull() ?: 10_000
+        javax.swing.Timer(delay) {
+            if (closed) return@Timer
+            capture().whenComplete { picture, failure ->
+                if (failure != null) System.err.println("The capture to $file failed: $failure")
+                else java.io.File(file).absoluteFile.also { it.parentFile?.mkdirs() }.let { javax.imageio.ImageIO.write(picture, "png", it) }
+            }
+        }.apply { isRepeats = false }.start()
+    }
+
+    /** Asks for this window to draw again. */
+    private fun changed() {
+        if (InterfaceFrames.rendering) return
+        dirty = true
+        InterfaceFrames.request()
+    }
+
+    /** Whether the window wants another frame: its scene changed while it drew. */
+    internal fun wantsFrame(): Boolean {
+        val laid = scene ?: return false
+        if (laid.hasInvalidations()) dirty = true
+        return dirty
+    }
+
+    private fun rescale() {
+        val laid = scene ?: return
+        val density = Density(scale)
+        if (laid.density != density) {
+            laid.density = density
+            changed()
+        }
+    }
+
+    private fun focus(on: Boolean) {
+        focused = on
+        changed()
+    }
+
+    private fun sized(width: Int, height: Int) {
+        containerSize = IntSize(width, height)
+        containerDpSize = with(Density(scale)) { DpSize(width.toDp(), height.toDp()) }
+    }
+
+    /** Draws on this window's surface from here on. */
+    internal fun makeCurrent() {
+        surface?.makeCurrent()
+    }
+
+    /** Lays out and draws the window where it changed, and hands the picture to the compositor; true if it did. */
+    internal fun render(): Boolean {
+        val made = surface ?: return false
+        val laid = scene ?: return false
+        // Hidden: nothing shows what it would draw; it draws as it shows again.
+        if (!window.isShowing) return false
+        if (!dirty && !laid.hasInvalidations()) return false
+        dirty = false
+        made.makeCurrent()
+        // Laid out at the surface's size, from the one device-pixel size the system reports.
+        val (width, height) = made.deviceSize()
+        if (made.fit(width, height)) {
+            laid.size = IntSize(made.width, made.height)
+            sized(made.width, made.height)
+        }
+        laid.measureAndLayout()
+        for (drawing in InterfaceFrames.warmUp.take()) {
+            val size = androidx.compose.ui.geometry.Size(drawing.size.width.toFloat(), drawing.size.height.toFloat())
+            made.offscreen(
+                drawing.size.width, drawing.size.height,
+                drawing.parts.map { part ->
+                    { offscreen -> androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(Density(scale), LayoutDirection.Ltr, offscreen.asComposeCanvas(), size, part) }
+                },
+            )
+        }
+        val canvas = made.surface!!.canvas
+        canvas.clear(0)
+        laid.draw(canvas.asComposeCanvas())
+        capturing?.let { asked ->
+            capturing = null
+            try {
+                asked.complete(read(made))
+            } catch (failure: Exception) {
+                asked.completeExceptionally(failure)
+            }
+        }
+        made.present()
+        frames++
+        return true
+    }
+
+    /** A frame's picture asked for, read back from the surface as it is drawn. */
+    private var capturing: java.util.concurrent.CompletableFuture<org.jetbrains.skia.Bitmap>? = null
+
+    /**
+     * The window's next frame as it presents it, read back from its own surface, device pixel for device pixel: what
+     * the compositor is handed, whatever covers the window or wherever it stands. On AWT's event thread.
+     */
+    fun capture(): java.util.concurrent.CompletableFuture<java.awt.image.BufferedImage> = capturePixels().thenApply { bitmap ->
+        try {
+            // BGRA in memory on every platform, whatever Skia's own N32 order there: as a little-endian int, ARGB.
+            val image = java.awt.image.BufferedImage(bitmap.width, bitmap.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            val pixels = (image.raster.dataBuffer as java.awt.image.DataBufferInt).data
+            java.nio.ByteBuffer.wrap(bitmap.readPixels()!!).order(java.nio.ByteOrder.LITTLE_ENDIAN).asIntBuffer().get(pixels)
+            image
+        } finally {
+            bitmap.close()
+        }
+    }
+
+    /**
+     * As [capture], the picture kept as Skia's, unconverted: BGRA, premultiplied, immutable, so the interface draws it
+     * and another thread encodes it without a copy. The caller closes it. On AWT's event thread.
+     */
+    fun capturePixels(): java.util.concurrent.CompletableFuture<org.jetbrains.skia.Bitmap> {
+        val asked = capturing ?: java.util.concurrent.CompletableFuture<org.jetbrains.skia.Bitmap>().also { capturing = it }
+        dirty = true
+        InterfaceFrames.request()
+        return asked
+    }
+
+    private fun read(made: InterfaceSurface): org.jetbrains.skia.Bitmap {
+        val info = org.jetbrains.skia.ImageInfo(made.width, made.height, org.jetbrains.skia.ColorType.BGRA_8888, org.jetbrains.skia.ColorAlphaType.PREMUL)
+        val bitmap = org.jetbrains.skia.Bitmap().apply { allocPixels(info) }
+        if (!made.surface!!.readPixels(bitmap, 0, 0)) {
+            bitmap.close()
+            error("the window's surface could not be read back")
+        }
+        bitmap.setImmutable()
+        return bitmap
+    }
+
+    private fun pointer(e: MouseEvent) {
+        val laid = scene ?: return
+        held = SceneInput.modifiers(e)
+        if (e.id == MouseEvent.MOUSE_PRESSED) canvas.requestFocusInWindow()
+        laid.sendPointerEvent(
+            eventType = SceneInput.type(e),
+            position = Offset(e.x * scale, e.y * scale),
+            scrollDelta = SceneInput.scroll(e),
+            timeMillis = e.`when`,
+            type = PointerType.Mouse,
+            buttons = SceneInput.buttons(e),
+            keyboardModifiers = held,
+            nativeEvent = e,
+            button = SceneInput.button(e),
+        )
+    }
+
+    private fun key(e: KeyEvent) {
+        val laid = scene ?: return
+        held = SceneInput.modifiers(e)
+        val event = SceneInput.key(e)
+        if (onPreviewKeyEvent(event) || laid.sendKeyEvent(event) || onKeyEvent(event)) e.consume()
+    }
+
+    /** What the scene asks of the window it is drawn in. */
+    private val platform = object : PlatformContext by PlatformContext.Empty() {
+        override val windowInfo = object : WindowInfo {
+            override val isWindowFocused: Boolean get() = focused
+            override val keyboardModifiers: PointerKeyboardModifiers get() = held
+            override val containerSize: IntSize get() = this@SceneWindow.containerSize
+            override val containerDpSize: DpSize get() = this@SceneWindow.containerDpSize
+        }
+
+        override suspend fun startInputMethod(request: PlatformTextInputMethodRequest): Nothing = textInput.start(request)
+
+        override val semanticsOwnerListener: PlatformContext.SemanticsOwnerListener get() = accessibility
+
+        override fun setPointerIcon(pointerIcon: androidx.compose.ui.input.pointer.PointerIcon) {
+            canvas.cursor = SceneInput.cursor(pointerIcon)
+        }
+
+        override fun requestFocus(): Boolean {
+            // Swing says no while the window is not active, though the canvas has the focus once it is.
+            canvas.requestFocusInWindow()
+            return true
+        }
+
+        override fun convertLocalToScreenPosition(localPosition: Offset): Offset {
+            val origin = screenOrigin()
+            return Offset(origin.x * scale + localPosition.x, origin.y * scale + localPosition.y)
+        }
+
+        override fun convertScreenToLocalPosition(positionOnScreen: Offset): Offset {
+            val origin = screenOrigin()
+            return Offset(positionOnScreen.x - origin.x * scale, positionOnScreen.y - origin.y * scale)
+        }
+
+        /** Where the canvas stands on the screen; before it shows, where its window is placed to show it. */
+        private fun screenOrigin(): java.awt.Point =
+            if (canvas.isShowing) canvas.locationOnScreen else java.awt.Point(window.x + window.insets.left, window.y + window.insets.top)
+
+        override val dragAndDropManager: PlatformDragAndDropManager = object : PlatformDragAndDropManager {
+            // Nothing in the interface drags out of a window to the system: drops come in from it.
+            override val isRequestDragAndDropTransferRequired: Boolean get() = false
+            override fun requestDragAndDropTransfer(source: PlatformDragAndDropSource, offset: Offset) = Unit
+        }
+    }
+
+    /** Drops from the system (files dragged in from Explorer and the like), handed to the scene's drop targets. */
+    private val drops = object : DropTargetListener {
+        private fun at(point: java.awt.Point) = Offset(point.x * scale, point.y * scale)
+        private fun action(awt: Int) = when (awt) {
+            DnDConstants.ACTION_COPY -> DragAndDropTransferAction.Copy
+            DnDConstants.ACTION_MOVE -> DragAndDropTransferAction.Move
+            DnDConstants.ACTION_LINK -> DragAndDropTransferAction.Link
+            else -> null
+        }
+
+        override fun dragEnter(e: DropTargetDragEvent) {
+            val root = scene?.rootDragAndDropNode ?: return e.rejectDrag()
+            val event = DragAndDropEvent(action(e.dropAction), e, at(e.location))
+            if (root.acceptDragAndDropTransfer(event)) {
+                root.onStarted(event)
+                root.onEntered(event)
+            } else {
+                e.rejectDrag()
+            }
+        }
+
+        override fun dragOver(e: DropTargetDragEvent) {
+            val root = scene?.rootDragAndDropNode ?: return e.rejectDrag()
+            root.onMoved(DragAndDropEvent(action(e.dropAction), e, at(e.location)))
+            if (root.hasEligibleDropTarget) e.acceptDrag(e.dropAction) else e.rejectDrag()
+        }
+
+        override fun dropActionChanged(e: DropTargetDragEvent) {
+            scene?.rootDragAndDropNode?.onChanged(DragAndDropEvent(action(e.dropAction), e, at(e.location)))
+        }
+
+        override fun dragExit(e: DropTargetEvent) {
+            val root = scene?.rootDragAndDropNode ?: return
+            val event = DragAndDropEvent(null, e, Offset.Zero)
+            root.onExited(event)
+            root.onEnded(event)
+        }
+
+        override fun drop(e: DropTargetDropEvent) {
+            val root = scene?.rootDragAndDropNode ?: return e.rejectDrop()
+            val event = DragAndDropEvent(action(e.dropAction), e, at(e.location))
+            e.acceptDrop(e.dropAction)
+            e.dropComplete(root.onDrop(event))
+            root.onEnded(event)
+        }
+    }
+
+    /** Ends drawing and closes the window. On AWT's event thread. */
+    /** Whether it has closed, for good. */
+    var closed = false
+        private set
+
+    override fun close() {
+        check(EventQueue.isDispatchThread()) { "a window closes on AWT's event thread" }
+        if (closed) return
+        closed = true
+        // A picture asked for and never drawn: the window is gone, and whoever asked hears so.
+        capturing?.completeExceptionally(IllegalStateException("the window closed before it drew again"))
+        capturing = null
+        InterfaceFrames.remove(this)
+        // What its content lets go of as it goes is let go of on its surface, before the surface goes.
+        surface?.makeCurrent()
+        scene?.close()
+        InterfaceFrames.endFrame(this)
+        surface?.close()
+        scene = null
+        surface = null
+        window.dispose()
+        hosts.remove(window)
+    }
+
+    companion object {
+        private val hosts = java.util.WeakHashMap<java.awt.Window, SceneWindow>()
+        private val captureAsked = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        /** The host drawing [window], if the one-window host draws it. On AWT's event thread. */
+        fun of(window: java.awt.Window): SceneWindow? = hosts[window]
+    }
+}
+
+/** The window the content is drawn in; null outside the one-window host. */
+val LocalSceneWindow = androidx.compose.runtime.staticCompositionLocalOf<SceneWindow?> { null }

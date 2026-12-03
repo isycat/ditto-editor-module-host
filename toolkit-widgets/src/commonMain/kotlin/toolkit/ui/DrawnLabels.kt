@@ -1,0 +1,50 @@
+package toolkit.ui
+
+import androidx.collection.LruCache
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+
+/**
+ * Words laid out once and drawn as often as they show. A list that opens again and again, as a search or a menu does,
+ * draws its rows' words from here instead of composing a [Label] for each: opening it again lays out none of the words
+ * it laid out before, and a row is one element, not a row of them. Held by what outlives the list (the canvas a search
+ * opens on), each layout kept while it is among the [rememberDrawnLabels] last used.
+ *
+ * A layout asked for again is the one made before, not a copy: a [TextMeasurer]'s own cache hands back a copy of what
+ * it keeps, and each copy asks Skia again for the lines' measures (on the web, a call out of wasm for every row drawn).
+ */
+@Stable
+class DrawnLabels internal constructor(private val measurer: TextMeasurer, kept: Int) {
+    private data class Asked(val text: String, val style: TextStyle, val width: Int, val maxLines: Int, val height: Int)
+
+    private val made = LruCache<Asked, TextLayoutResult>(kept)
+
+    /**
+     * [text] laid out as a [Label] lays it out in [style] within [width] pixels: on [maxLines] lines, as many as fit in
+     * [height] pixels, ending in an ellipsis where it is longer, with its signs drawn from Toolkit Symbols.
+     */
+    fun layout(text: String, style: TextStyle, width: Int, maxLines: Int = 1, height: Int = Constraints.Infinity): TextLayoutResult {
+        val asked = Asked(text, style, width.coerceAtLeast(0), maxLines, height.coerceAtLeast(0))
+        made[asked]?.let { return it }
+        return measurer.measure(
+            signed(text) ?: AnnotatedString(text), style, TextOverflow.Ellipsis, softWrap = true, maxLines = maxLines,
+            constraints = Constraints(maxWidth = asked.width, maxHeight = asked.height),
+            skipCache = true,
+        ).also { made.put(asked, it) }
+    }
+}
+
+/** Words laid out once and drawn as often as they show, keeping the [kept] last used. */
+@Composable
+fun rememberDrawnLabels(kept: Int = 256): DrawnLabels {
+    val measurer = rememberTextMeasurer(0)
+    return remember(measurer, kept) { DrawnLabels(measurer, kept) }
+}

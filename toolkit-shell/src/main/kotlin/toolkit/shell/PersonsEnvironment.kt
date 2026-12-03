@@ -1,0 +1,20 @@
+package toolkit.shell
+
+/**
+ * The environment a program started for the person gets (their file manager, code editor, a Gradle build of their
+ * project): this app's, but for what its own launchers set for it alone, so the program runs as it would from a
+ * terminal at the same folder.
+ */
+object PersonsEnvironment {
+    /**
+     * What the single-file launcher (toolkit-single-native, single.c and single_posix.c) sets for the app it
+     * starts, and jpackage's launcher for the JVM it starts.
+     */
+    val LAUNCHERS: Set<String> = setOf("TOOLKIT_LAUNCHED", "TOOLKIT_SPLASH", "TOOLKIT_SPLASH_TIMES", "TOOLKIT_SINGLE_FILE", "_JPACKAGE_LAUNCHER")
+
+    /** [environment] without [LAUNCHERS]. */
+    fun of(environment: Map<String, String> = System.getenv()): Map<String, String> = environment.filterKeys { it !in LAUNCHERS }
+
+    /** [builder], to start with the person's environment. */
+    fun applyTo(builder: ProcessBuilder): ProcessBuilder = builder.also { it.environment().keys.removeAll(LAUNCHERS) }
+}

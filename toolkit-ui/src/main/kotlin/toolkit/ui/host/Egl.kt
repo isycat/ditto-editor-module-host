@@ -1,0 +1,250 @@
+package toolkit.ui.host
+
+import toolkit.lwjgl.SharedPictures
+import org.lwjgl.egl.EGL
+import org.lwjgl.egl.EGL10.EGL_ALPHA_SIZE
+import org.lwjgl.egl.EGL10.EGL_BLUE_SIZE
+import org.lwjgl.egl.EGL10.EGL_DEPTH_SIZE
+import org.lwjgl.egl.EGL10.EGL_GREEN_SIZE
+import org.lwjgl.egl.EGL10.EGL_NATIVE_VISUAL_ID
+import org.lwjgl.egl.EGL10.EGL_NONE
+import org.lwjgl.egl.EGL10.EGL_NO_CONTEXT
+import org.lwjgl.egl.EGL10.EGL_NO_DISPLAY
+import org.lwjgl.egl.EGL10.EGL_NO_SURFACE
+import org.lwjgl.egl.EGL10.EGL_RED_SIZE
+import org.lwjgl.egl.EGL10.EGL_STENCIL_SIZE
+import org.lwjgl.egl.EGL10.EGL_SURFACE_TYPE
+import org.lwjgl.egl.EGL10.EGL_WINDOW_BIT
+import org.lwjgl.egl.EGL10.eglChooseConfig
+import org.lwjgl.egl.EGL10.eglCreateContext
+import org.lwjgl.egl.EGL10.eglCreateWindowSurface
+import org.lwjgl.egl.EGL10.eglDestroySurface
+import org.lwjgl.egl.EGL10.eglGetConfigAttrib
+import org.lwjgl.egl.EGL10.eglGetError
+import org.lwjgl.egl.EGL10.eglInitialize
+import org.lwjgl.egl.EGL10.eglMakeCurrent
+import org.lwjgl.egl.EGL10.eglSwapBuffers
+import org.lwjgl.egl.EGL11.eglSwapInterval
+import org.lwjgl.egl.EGL14.EGL_OPENGL_BIT
+import org.lwjgl.egl.EGL12.EGL_RENDERABLE_TYPE
+import org.lwjgl.egl.EGL14.EGL_OPENGL_API
+import org.lwjgl.egl.EGL14.eglBindAPI
+import org.lwjgl.egl.EGL15.eglGetPlatformDisplay
+import org.lwjgl.egl.KHRPlatformX11.EGL_PLATFORM_X11_KHR
+import org.jetbrains.skia.DirectContext
+import org.jetbrains.skia.GLAssembledInterface
+import org.jetbrains.skia.makeGLWithInterface
+import org.lwjgl.opengl.GL
+import org.lwjgl.opengl.GLCapabilities
+import org.lwjgl.system.APIUtil.apiClosureRetP
+import org.lwjgl.system.APIUtil.apiCreateCIF
+import org.lwjgl.system.Callback
+import org.lwjgl.system.CallbackI
+import org.lwjgl.system.MemoryUtil.memGetAddress
+import org.lwjgl.system.Pointer.POINTER_SIZE
+import org.lwjgl.system.libffi.FFICIF
+import org.lwjgl.system.libffi.LibFFI.FFI_DEFAULT_ABI
+import org.lwjgl.system.libffi.LibFFI.ffi_type_pointer
+import org.lwjgl.system.MemoryStack
+import org.lwjgl.system.JNI
+import org.lwjgl.system.MemoryUtil.NULL
+import org.lwjgl.system.MemoryUtil.memAddress
+import org.lwjgl.system.linux.DynamicLinkLoader
+import org.lwjgl.system.linux.X11
+
+/**
+ * The interface's OpenGL context on Linux, through EGL on X11: AWT draws its windows through X11 there, natively or
+ * under XWayland, so every window is an X11 window. EGL works on its own connection to the X server, never AWT's, so
+ * its calls never run into AWT's own on that connection; window ids are the server's, so it draws on AWT's windows all
+ * the same. The context is desktop OpenGL, as on Windows ([Wgl]), in the config whose X visual is the windows' own, so
+ * it draws on every AWT window.
+ */
+internal class Egl(
+    /** The X visual AWT's windows draw in (they share the screen's), which the context's config must have. */
+    private val visual: Long,
+) : GlContext.System {
+    /** The X connection EGL works through. */
+    private val x: Long = X11.XOpenDisplay(null as CharSequence?).also { check(it != NULL) { "the X server could not be reached (DISPLAY=${System.getenv("DISPLAY")})" } }
+    private val display: Long
+    private val config: Long
+
+    /** Xlib's XGetGeometry, which LWJGL does not bind. */
+    private val getGeometry: Long = X11.getLibrary().getFunctionAddress("XGetGeometry").also { check(it != NULL) { "Xlib has no XGetGeometry" } }
+    private val context: Long
+
+    init {
+        try {
+            MemoryStack.stackPush().use { stack ->
+                display = eglGetPlatformDisplay(EGL_PLATFORM_X11_KHR, x, null as org.lwjgl.PointerBuffer?)
+                check(display != EGL_NO_DISPLAY) { "no EGL display on the X server" }
+                val major = stack.mallocInt(1)
+                val minor = stack.mallocInt(1)
+                check(eglInitialize(display, major, minor)) { "EGL could not be initialised (${error()})" }
+                // 1.5: platform displays, and eglGetProcAddress finding core functions too, which Skia's lookup takes.
+                check(major.get(0) > 1 || minor.get(0) >= 5) { "EGL ${major.get(0)}.${minor.get(0)} is older than 1.5" }
+                check(eglBindAPI(EGL_OPENGL_API)) { "EGL offers no desktop OpenGL (${error()})" }
+                config = chooseConfig(stack)
+                context = eglCreateContext(display, config, EGL_NO_CONTEXT, null as java.nio.IntBuffer?)
+                check(context != EGL_NO_CONTEXT) { "no OpenGL context for the interface (${error()})" }
+            }
+            // LWJGL looks OpenGL's functions up through EGL, as Skia does, not through GLX, whose context this is not.
+            if (GL.getFunctionProvider() == null) GL.create(EGL.getFunctionProvider())
+        } catch (failure: Throwable) {
+            X11.XCloseDisplay(x)
+            throw failure
+        }
+    }
+
+    /** The RGBA8 window config with stencil and the least depth, whose X visual is that of AWT's windows. */
+    private fun chooseConfig(stack: MemoryStack): Long {
+        val wanted = stack.ints(
+            EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+            EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
+            EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8,
+            EGL_STENCIL_SIZE, 8,
+            EGL_NONE,
+        )
+        val count = stack.mallocInt(1)
+        check(eglChooseConfig(display, wanted, null, count) && count.get(0) > 0) { "no EGL config draws the interface (${error()})" }
+        val configs = stack.mallocPointer(count.get(0))
+        check(eglChooseConfig(display, wanted, configs, count)) { "no EGL config draws the interface (${error()})" }
+        val value = stack.mallocInt(1)
+        fun attribute(config: Long, name: Int): Int = if (eglGetConfigAttrib(display, config, name, value)) value.get(0) else -1
+        val all = (0 until count.get(0)).map { configs.get(it) }
+        // Exactly 8 bits a channel, among those of the windows' visual: no depth buffer before any, then 8-bit alpha,
+        // the framebuffer format Skia draws into, before none.
+        return all.filter { attribute(it, EGL_NATIVE_VISUAL_ID).toLong() == visual }
+            .filter { attribute(it, EGL_RED_SIZE) == 8 && attribute(it, EGL_GREEN_SIZE) == 8 && attribute(it, EGL_BLUE_SIZE) == 8 }
+            .minByOrNull { attribute(it, EGL_DEPTH_SIZE) * 2 + if (attribute(it, EGL_ALPHA_SIZE) == 8) 0 else 1 }
+            ?: error("no EGL config has the X visual 0x${visual.toString(16)} AWT's windows draw in")
+    }
+
+    private inner class Window(window: NativeWindow.Native) : GlContext.Drawable {
+        private val id = window.handle
+
+        init {
+            check(window.visual == visual) { "a window draws in X visual 0x${window.visual.toString(16)}, not the interface's 0x${visual.toString(16)}" }
+        }
+
+        val surface: Long = eglCreateWindowSurface(display, config, id, null as java.nio.IntBuffer?).also {
+            check(it != EGL_NO_SURFACE) { "a window's surface could not be made (${error()})" }
+        }
+
+        /** The size last read, until AWT says the window was resized. */
+        @Volatile private var known: Pair<Int, Int>? = null
+        private val resized = object : java.awt.event.ComponentAdapter() {
+            override fun componentResized(e: java.awt.event.ComponentEvent) {
+                known = null
+            }
+        }
+
+        init {
+            window.component.addComponentListener(resized)
+        }
+
+        private val component = window.component
+
+        /** The X window's size as the server has it (XGetGeometry), in device pixels: asked again only once it was resized. */
+        override fun deviceSize(): Pair<Int, Int> = known ?: geometry().also { known = it }
+
+        private fun geometry(): Pair<Int, Int> = MemoryStack.stackPush().use { stack ->
+            val root = stack.mallocPointer(1)
+            val at = stack.mallocInt(2)
+            val size = stack.mallocInt(2)
+            val more = stack.mallocInt(2)
+            // Display* and the 64-bit window id go alike, in integer registers.
+            val ok = JNI.callJPPPPPPPPI(
+                x, id, memAddress(root), memAddress(at), memAddress(at) + 4, memAddress(size), memAddress(size) + 4,
+                memAddress(more), memAddress(more) + 4, getGeometry,
+            )
+            check(ok != 0) { "the X server knows no window 0x${id.toString(16)}" }
+            size.get(0) to size.get(1)
+        }
+
+        override fun swap() {
+            eglSwapBuffers(display, surface)
+        }
+
+        override fun close() {
+            component.removeComponentListener(resized)
+            eglDestroySurface(display, surface)
+        }
+    }
+
+    override fun drawable(window: NativeWindow.Native): GlContext.Drawable = Window(window)
+
+    /**
+     * GLX's current-context calls, where the process has GLX loaded, else null. glvnd lets a thread have one window
+     * system's context current at a time: a GLX context left current on it (Compose's own windows draw through GLX)
+     * makes eglMakeCurrent fail with EGL_BAD_ACCESS, so it is let go of first, as making another context current on
+     * the thread would let go of it anyway; whoever drew with it makes it current again before they next draw.
+     */
+    private val glx: LongArray? = run {
+        val library = sequenceOf("libGLX.so.0", "libGL.so.1").map { DynamicLinkLoader.dlopen(it, DynamicLinkLoader.RTLD_LAZY or DynamicLinkLoader.RTLD_NOLOAD) }.firstOrNull { it != NULL }
+            ?: return@run null
+        val calls = longArrayOf(
+            DynamicLinkLoader.dlsym(library, "glXGetCurrentContext"),
+            DynamicLinkLoader.dlsym(library, "glXGetCurrentDisplay"),
+            DynamicLinkLoader.dlsym(library, "glXMakeCurrent"),
+        )
+        DynamicLinkLoader.dlclose(library)
+        calls.takeIf { it.none { call -> call == NULL } }
+    }
+
+    /** Lets go of a GLX context current on this thread, where there is one ([glx]). */
+    private fun releaseGlx() {
+        val (current, currentDisplay, makeCurrent) = glx ?: return
+        if (JNI.callP(current) == NULL) return
+        check(JNI.callPJPI(JNI.callP(currentDisplay), 0L, NULL, makeCurrent) != 0) { "the GLX context current on this thread could not be let go of" }
+    }
+
+    override fun makeCurrent(drawable: GlContext.Drawable?) {
+        val surface = (drawable as Window?)?.surface ?: EGL_NO_SURFACE
+        if (drawable != null) releaseGlx()
+        check(eglMakeCurrent(display, surface, surface, if (drawable == null) EGL_NO_CONTEXT else context)) {
+            "the interface's OpenGL context could not be made current (${error()})"
+        }
+    }
+
+    override fun presentAtOnce(drawable: GlContext.Drawable) {
+        eglSwapInterval(display, 0)
+    }
+
+    override fun sharing(capabilities: GLCapabilities): SharedPictures.Transport? =
+        SharedPictures.Transport.FILE_DESCRIPTOR.takeIf {
+            capabilities.GL_EXT_memory_object && capabilities.GL_EXT_memory_object_fd && capabilities.GL_EXT_semaphore && capabilities.GL_EXT_semaphore_fd
+        }
+
+    /**
+     * Skia's own lookup on Linux goes through GLX and makes nothing without a GLX context current, so it is handed EGL's
+     * lookup (eglGetProcAddress, which since EGL 1.5 finds core functions too) through a two-argument shim of its shape.
+     */
+    override fun skia(): DirectContext {
+        val lookup = Lookup(EGL.getFunctionProvider().getFunctionAddress("eglGetProcAddress").also { check(it != NULL) { "EGL has no eglGetProcAddress" } })
+        try {
+            val assembled = GLAssembledInterface.createFromNativePointers(0L, lookup.address())
+            return DirectContext.makeGLWithInterface(assembled).also { assembled.close() }
+        } finally {
+            // Skia looks every function up as it assembles the interface, and keeps none of the lookup.
+            lookup.free()
+        }
+    }
+
+    /** `GrGLFuncPtr (*)(void* ctx, const char* name)`, as Skia's assembled interface calls it: eglGetProcAddress(name). */
+    private class Lookup(private val getProcAddress: Long) : Callback(CIF), CallbackI {
+        override fun getCallInterface(): FFICIF = CIF
+
+        override fun address(): Long = super<Callback>.address()
+
+        override fun callback(ret: Long, args: Long) {
+            val name = memGetAddress(memGetAddress(args + POINTER_SIZE))
+            apiClosureRetP(ret, JNI.invokePP(name, getProcAddress))
+        }
+
+        companion object {
+            val CIF: FFICIF = apiCreateCIF(FFI_DEFAULT_ABI, ffi_type_pointer, ffi_type_pointer, ffi_type_pointer)
+        }
+    }
+
+    private fun error() = "EGL error 0x${eglGetError().toString(16)}"
+}

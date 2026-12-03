@@ -1,0 +1,452 @@
+package editormodule.host
+
+import toolkit.ui.ChromeBar
+import toolkit.ui.ProblemBar
+import toolkit.ui.StartTab
+import toolkit.ui.follow
+import androidx.compose.foundation.background
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.awt.awtEventOrNull
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.WindowState
+import editormodule.Command
+import editormodule.extension.EditorDocument
+import toolkit.ui.IconButton
+import toolkit.ui.Icons
+import toolkit.ui.Label
+import toolkit.ui.MenuItem
+import toolkit.ui.PopupMenu
+import toolkit.ui.SearchKind
+import toolkit.appshell.keys.localSearchables
+import toolkit.ui.SearchResult
+import toolkit.ui.Theme
+import toolkit.ui.Tip
+import java.awt.event.KeyEvent
+import toolkit.appshell.keys.Keymap
+import editormodule.app.SHOW_IN_FILE_MANAGER
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import kotlin.math.roundToInt
+import toolkit.ui.awaitPress
+import java.nio.file.Path
+import kotlin.io.path.name
+
+/**
+ * A program's window below its title bar, as every program on the host has it: the tab bar, which on Windows is the
+ * title bar too ([window] given once its caption came off), with the program's menu behind the hamburger, a tab for each
+ * document open and its unsaved mark, quick search and the front document's undo and redo; below it the document in
+ * front, or the program's start; and across its top, what went wrong last, until it is put away.
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Composable
+fun HostScreen(
+    state: HostDocuments,
+    program: EditorProgram,
+    window: java.awt.Window?,
+    windowState: WindowState,
+    onSearch: () -> Unit,
+    searching: Boolean = false,
+    /** The window beside the main one this is, holding tabs dragged out to it; null for the main one. */
+    torn: toolkit.ui.TabWindow<EditorDocument>? = null,
+) {
+    val settings = state.settings
+    val keymap = settings.keymap
+    val front = state.frontOf(torn)
+    val documents = state.documentsIn(torn)
+    // Files dropped on the window from the system's file manager open as Open opens them: the program's own files and those it
+    // brings in, the rest passed over.
+    val dropped = remember(state) {
+        object : androidx.compose.ui.draganddrop.DragAndDropTarget {
+            override fun onDrop(event: androidx.compose.ui.draganddrop.DragAndDropEvent): Boolean {
+                val drop = event.nativeEvent as? java.awt.dnd.DropTargetDropEvent ?: return false
+                if (!drop.isDataFlavorSupported(java.awt.datatransfer.DataFlavor.javaFileListFlavor)) return false
+                drop.acceptDrop(java.awt.dnd.DnDConstants.ACTION_COPY)
+                @Suppress("UNCHECKED_CAST")
+                val files = (drop.transferable.getTransferData(java.awt.datatransfer.DataFlavor.javaFileListFlavor) as List<java.io.File>).map { it.toPath() }
+                return state.openDropped(files) > 0
+            }
+        }
+    }
+    // The tabs drag along the bar to a new order; pulled off it, into another of the program's windows let go on its bar,
+    // or a window of their own where they are let go.
+    val strip = toolkit.ui.rememberTabStrip(
+        documents,
+        family = state,
+        onReceive = { key, index -> state.moveInto(key as EditorDocument, torn, index).let { true } },
+        onLetGo = { letGo -> state.tearOff(letGo.key as EditorDocument, letGo.screen) },
+    ) { key, order -> state.documents.follow(order.filterIsInstance<EditorDocument>(), key as EditorDocument) }
+    // Documents save by themselves where Preferences say so: as the window loses the keyboard, as another document comes
+    // forward, and once edits have rested.
+    if (torn == null) {
+        val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+        androidx.compose.runtime.LaunchedEffect(focused) { if (!focused) state.autoSave() }
+        androidx.compose.runtime.LaunchedEffect(front) { state.autoSave() }
+        androidx.compose.runtime.LaunchedEffect(state) {
+            var seen = state.editsMade()
+            var quiet = 0L
+            while (true) {
+                kotlinx.coroutines.delay(500)
+                val now = state.editsMade()
+                if (now != seen) {
+                    seen = now
+                    quiet = 0
+                } else if (state.documents.any { it.dirty }) {
+                    quiet += 500
+                    if (quiet >= toolkit.ui.AutoSave.idleSeconds * 1000L) {
+                        state.autoSave()
+                        quiet = 0
+                    }
+                }
+            }
+        }
+    }
+    Column(Modifier.fillMaxSize().background(Theme.colors.window).dragAndDropTarget(shouldStartDragAndDrop = { true }, target = dropped)) {
+        ChromeBar(
+            window, windowState, hostTitle(program), settings.wideWindowButtons,
+            menu = { HostMenu(state, hostMenu(state, program, onSearch)) },
+            tabs = {
+                for (document in documents) key(document) {
+                    DocumentTab(
+                        document.title, document.icon ?: program.icon ?: Icons.File, front === document, document.tip,
+                        dirty = state.unsaved(document), onClose = { state.close(document) }, strip = strip, key = document,
+                        menuItems = { documentMenu(state, document) },
+                    ) { state.show(document) }
+                }
+                // A file still opening, as a tab saying so, where its document will show.
+                if (torn == null) for (file in state.opening.toList()) key(file) {
+                    DocumentTab("Opening ${file.fileName}…", program.icon ?: Icons.File, false, file.toString()) {}
+                }
+            },
+            actions = {
+                Tip("Search commands and files") { toolkit.ui.SearchPill(keymap.label(Command.QUICK_SEARCH), hidden = searching, onClick = onSearch) }
+                Spacer(Modifier.width(6.dp))
+                toolkit.appshell.jobs.JobsSign()
+                Spacer(Modifier.width(2.dp))
+                // The buttons follow the front document's edits, as its tab's mark does.
+                front?.dirty
+                UndoButtons(front?.undo, keymap) { command -> perform(state, command) }
+            },
+            icon = program.icon,
+            iconTint = program.accent,
+            // The start, where a new document begins, as New shows it: the first tab, always there, lit while in front.
+            startTab = StartTab(withKeys("Start: a new document, or one to open", Command.NEW, keymap), shown = front == null) {
+                state.active = torn
+                state.showStart()
+            },
+            strip = strip,
+            onClose = state::quit,
+        )
+        // The offer to open the program's files, across the top of the main window.
+        if (torn == null) state.fileTypes?.let { offer -> toolkit.appshell.FileTypesBar(offer) { lines -> lines.forEach(state.log::info) } }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            // Each document in a composition of its own: what it remembers, a view's own window among it, is its own,
+            // never the document shown before it in the same place.
+            if (front != null) key(front) { front.Content(Modifier.fillMaxSize()) } else program.start(state)
+            state.problem?.let { problem -> ProblemBar(problem, Modifier.align(Alignment.TopCenter)) { state.problem = null } }
+            if (torn == null && state.leftUnsaved.isNotEmpty() && state.problem == null) LeftUnsavedBar(state, Modifier.align(Alignment.TopCenter))
+        }
+    }
+}
+
+/**
+ * The window's title: the program's name alone, the same whatever is in front, so the title bar never changes its size;
+ * the tabs name the documents, each with its unsaved mark.
+ */
+fun hostTitle(program: EditorProgram): String = toolkit.appshell.windowTitle(program.name)
+
+/** Work the program's last run left unsaved as it ended, crashed or killed: what it is, and whether to open it or let it go. */
+@Composable
+private fun LeftUnsavedBar(state: HostDocuments, modifier: Modifier) {
+    val left = state.leftUnsaved
+    val what = if (left.size == 1) left[0].title else "${left.size} ${state.filesName}"
+    Row(
+        modifier.padding(top = 10.dp).background(Theme.colors.panelRaised).padding(start = 14.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        toolkit.ui.Icon(Icons.Warning, tint = Theme.colors.warning)
+        Spacer(Modifier.width(8.dp))
+        Label("$what had changes not saved when ${state.programName} last ended.", Modifier.weight(1f, fill = false), maxLines = 2)
+        Spacer(Modifier.width(12.dp))
+        toolkit.ui.Button(if (left.size == 1) "Open it" else "Open them", primary = true) { state.openLeftUnsaved() }
+        Spacer(Modifier.width(6.dp))
+        toolkit.ui.Button("Let ${if (left.size == 1) "it" else "them"} go") { state.letLeftUnsavedGo() }
+    }
+}
+
+/**
+ * A program's menu: New, the program's own entries ([EditorProgram.menu]), Open and the files opened lately, Save, Save
+ * as and Close for the document in front, quick search, Preferences, the keyboard shortcuts, and Quit; each with the key
+ * the keymap gives its command.
+ */
+fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit): List<MenuItem> {
+    val keys = state.settings.keymap
+    val front = state.front
+    val folders = recentFolders(state.recent)
+    val recent = state.recent.map { file -> MenuItem(file.name, tip = file.toString(), detail = folders[file]) { state.open(file) } }
+    return buildList {
+        add(MenuItem("New…", keys.label(Command.NEW), Icons.Plus, searchAs = "New") { state.showStart() })
+        addAll(program.menu(state))
+        add(MenuItem.SEPARATOR)
+        add(MenuItem("Open…", keys.label(Command.OPEN), Icons.Folder) { state.chooseFile() })
+        add(
+            MenuItem(
+                RECENT, enabled = recent.isNotEmpty(), children = recent,
+                tip = if (recent.isEmpty()) "Nothing opened yet" else null,
+            ),
+        )
+        add(MenuItem("Save", keys.label(Command.SAVE), Icons.Save, enabled = front != null) { front?.let(state::save) })
+        add(MenuItem("Save as…", keys.label(Command.SAVE_AS), enabled = front != null) { front?.let { state.saveAs(it) } })
+        add(MenuItem("Close", keys.label(Command.CLOSE_TAB), enabled = front != null) { front?.let(state::close) })
+        add(showInFileManager(state, front))
+        // The document in front's own commands, as its exports (docs/ux-standards.md W7).
+        front?.commands()?.takeIf { it.isNotEmpty() }?.let {
+            add(MenuItem.SEPARATOR)
+            addAll(it)
+        }
+        add(MenuItem.SEPARATOR)
+        // The front document's last step to undo and redo, by name, with their keys.
+        val undo = front?.undo
+        add(MenuItem(undo?.undoLabel ?: "Undo", keys.label(Command.UNDO), Icons.Undo, enabled = undo?.canUndo == true, searchAs = "Undo") { undo?.undo() })
+        add(MenuItem(undo?.redoLabel ?: "Redo", keys.label(Command.REDO), Icons.Redo, enabled = undo?.canRedo == true, searchAs = "Redo") { undo?.redo() })
+        add(MenuItem.SEPARATOR)
+        add(MenuItem("Quick search…", keys.label(Command.QUICK_SEARCH), Icons.Search) { onSearch() })
+        add(MenuItem("Preferences…", keys.label(Command.PREFERENCES), Icons.Settings) { state.preferencesOpen = true })
+        add(MenuItem("Keyboard shortcuts", keys.label(Command.SHORTCUTS), Icons.Keyboard) { state.shortcutsOpen = true })
+        add(MenuItem.SEPARATOR)
+        add(MenuItem("Quit") { state.quit() })
+    }
+}
+
+/** A document's tab's right-click menu: showing its file in the file manager, and closing it. */
+fun documentMenu(state: HostDocuments, document: EditorDocument): List<MenuItem> = listOf(
+    showInFileManager(state, document),
+    MenuItem("Close", state.settings.keymap.label(Command.CLOSE_TAB)) { state.close(document) },
+)
+
+/** Shows [document]'s file in the file manager; greyed while there is none, before it is first saved. */
+private fun showInFileManager(state: HostDocuments, document: EditorDocument?): MenuItem {
+    val file = document?.takeUnless { it.untitled }?.file
+    return MenuItem(
+        SHOW_IN_FILE_MANAGER, icon = Icons.Folder, enabled = file != null,
+        tip = if (document != null && file == null) "Save it first: it is in no file yet" else null,
+    ) { file?.let(state::reveal) }
+}
+
+/** What quick search finds in a program: its menu's commands, the commands its modules add, and the files it opened lately. */
+fun hostSearchables(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit): List<SearchResult> = buildList {
+    val keys = state.settings.keymap
+    // The document in front's own actions, ranked a little above the rest.
+    state.front?.let { front -> addAll(localSearchables(front.keyActions, keys)) }
+    for (item in hostMenu(state, program, onSearch)) {
+        val label = item.label ?: continue
+        val children = item.children
+        if (children == null) {
+            add(SearchResult((item.searchAs ?: label).removeSuffix("…"), program.name, SearchKind.COMMAND, item.icon, item.shortcut, item.enabled, run = item.action))
+            continue
+        }
+        // A submenu's entries are found by their own names, said to be from it; the files opened
+        // lately are found as files, below.
+        if (label == RECENT) continue
+        for (child in children) {
+            val name = child.searchAs ?: child.label ?: continue
+            add(SearchResult(name.removeSuffix("…"), "${program.name} › $label", SearchKind.COMMAND, child.icon ?: item.icon, enabled = child.enabled, run = child.action))
+        }
+    }
+    // The commands the program's modules add.
+    for (command in state.extensions.commands) add(SearchResult(command.title, program.name, SearchKind.COMMAND, command.icon, run = command.run))
+    for (file in state.recent) {
+        add(SearchResult(file.name, "in ${file.parent}", SearchKind.ASSET, program.icon, verb = "opens", what = state.filesName) { state.open(file) })
+    }
+}
+
+/**
+ * Runs [command] in the program, as its key or its button asks: the program's own (new, open, save, close, search,
+ * Preferences, the keyboard shortcuts, the interface's size), the front document's undo and redo, and the editing ones (delete, duplicate, cut, copy, paste and
+ * the rest) on what is chosen in the front document; whether something took it.
+ */
+fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): Boolean {
+    val settings = state.settings
+    val front = state.front
+    when (command) {
+        Command.UNDO -> front?.undo?.undo()
+        Command.REDO -> front?.undo?.redo()
+        Command.NEW -> state.showStart()
+        Command.OPEN -> state.chooseFile()
+        Command.SAVE -> front?.let(state::save)
+        Command.SAVE_AS -> front?.let { state.saveAs(it) }
+        Command.CLOSE_TAB -> front?.let(state::close)
+        Command.QUICK_SEARCH -> onSearch()
+        Command.PREFERENCES -> state.preferencesOpen = true
+        Command.SHORTCUTS -> state.shortcutsOpen = true
+        Command.NEXT_TAB -> return state.cycle(1)
+        Command.PREVIOUS_TAB -> return state.cycle(-1)
+        Command.LARGER_INTERFACE -> settings.stepInterfaceSize(1)
+        Command.SMALLER_INTERFACE -> settings.stepInterfaceSize(-1)
+        Command.INTERFACE_AS_SET -> settings.interfaceSize = 1.0
+        else -> return front?.perform(command) == true
+    }
+    return true
+}
+
+/** The program's commands that act on it whatever has the keyboard, a text field included, as Save does. */
+val HOST_COMMANDS = setOf(
+    Command.NEW, Command.OPEN, Command.SAVE, Command.SAVE_AS, Command.CLOSE_TAB, Command.QUICK_SEARCH, Command.PREFERENCES, Command.SHORTCUTS,
+    Command.LARGER_INTERFACE, Command.SMALLER_INTERFACE, Command.INTERFACE_AS_SET, Command.NEXT_TAB, Command.PREVIOUS_TAB,
+)
+
+/**
+ * The program's key for [key] pressed in its window, from wherever the system sends it: Close, and each command its keymap
+ * gives it. While the interface has the keyboard ([interfaceHasKeys]), only the program's own commands are taken here and the
+ * editing keys (undo, copy, delete and the rest) go on to what has the keyboard, a text field taking its own first, then
+ * to the window's hook ([hostKeys]); while it does not, as when nothing in the window has it, every key is taken here, so
+ * none is lost. Whether it was taken.
+ */
+fun hostKey(state: HostDocuments, key: KeyEvent, interfaceHasKeys: Boolean, onSearch: () -> Unit): Boolean {
+    if (key.id != KeyEvent.KEY_PRESSED) return false
+    // A field being typed in, or about to be, owns the text keys.
+    if (toolkit.ui.TextFocus.typing && toolkit.appshell.keys.KeyChord.of(key) in toolkit.appshell.keys.TEXT_EDITING_CHORDS) return false
+    val keymap = state.settings.keymap
+    // The document in front's own actions first, once nothing in the interface took the key.
+    if (!interfaceHasKeys) {
+        // One that cannot act now leaves its key to the program's commands.
+        keymap.action(key, state.front?.keyActions.orEmpty().filter { it.enabled() })?.let { action ->
+            action.run()
+            return true
+        }
+    }
+    val command = keymap.command(key) ?: return false
+    if (interfaceHasKeys && command !in HOST_COMMANDS) return false
+    return perform(state, command, onSearch)
+}
+
+/** The window's key hook: each key pressed that what has the keyboard in the interface did not take ([hostKey]). */
+fun hostKeys(state: HostDocuments, onSearch: () -> Unit): (androidx.compose.ui.input.key.KeyEvent) -> Boolean = handler@{ event ->
+    // The system's key event the window's own wraps: what the window hands its hook is
+    // Compose's wrapping of it, never the system's event itself.
+    val key = event.awtEventOrNull ?: return@handler false
+    hostKey(state, key, interfaceHasKeys = false, onSearch)
+}
+
+/** The menu of the files opened lately. */
+const val RECENT = "Open recent"
+
+/**
+ * The folder each of [files] is in, as its entry among the files opened lately shows it beside the file's name: whole
+ * where it is short, else its drive and as many of its last folders as tell it from the folders of other files of the
+ * same name, at least [LAST_FOLDERS], with an ellipsis for those left out.
+ */
+fun recentFolders(files: List<Path>): Map<Path, String> = files.associateWith { file ->
+    val parent = file.toAbsolutePath().parent ?: return@associateWith ""
+    val whole = parent.toString()
+    if (whole.length <= SHORT_FOLDER) return@associateWith whole
+    val names = parent.map { it.toString() }
+    val others = files.filter { it != file && it.fileName == file.fileName }.mapNotNull { other -> other.toAbsolutePath().parent?.map { it.toString() } }
+    // The fewest last folders that no other file of its name shares.
+    var kept = LAST_FOLDERS.coerceAtMost(names.size)
+    while (kept < names.size && others.any { it.takeLast(kept) == names.takeLast(kept) }) kept++
+    if (kept >= names.size) return@associateWith whole
+    val root = parent.root?.toString().orEmpty()
+    root + "…" + parent.fileSystem.separator + names.takeLast(kept).joinToString(parent.fileSystem.separator)
+}
+
+/** How long a folder may be to show whole beside a file opened lately, and how many of its last folders show at least. */
+private const val SHORT_FOLDER = 40
+private const val LAST_FOLDERS = 2
+
+
+/** The program's menu behind the hamburger at the start of its tab bar. */
+@Composable
+private fun HostMenu(state: HostDocuments, items: List<MenuItem>) {
+    Box {
+        IconButton(Icons.Menu, "The menu: new, open, save and close", selected = state.menuOpen, size = 30.dp) { state.menuOpen = !state.menuOpen }
+        if (state.menuOpen) PopupMenu(items, onDismiss = { state.menuOpen = false; state.submenuOpen = null }, below = true, opened = state.submenuOpen)
+    }
+}
+
+
+/** [text] with the keys [command] has in [keys], as a tip names them. */
+fun withKeys(text: String, command: Command, keys: Keymap<Command>): String = keys.label(command)?.let { "$text  ($it)" } ?: text
+
+/**
+ * Undo and redo for [undo], each named by the step it takes, with its keys in [keys]; [perform] runs them. An undo stack
+ * tells no one of its changes, so they are drawn again whenever what holds them is, as by its document's edits: never
+ * skipped.
+ */
+@Composable
+@androidx.compose.runtime.NonSkippableComposable
+fun UndoButtons(undo: toolkit.ui.model.UndoStack?, keys: Keymap<Command>, perform: (Command) -> Unit) {
+    fun named(label: String, command: Command) = withKeys(label, command, keys)
+    IconButton(Icons.Undo, named(undo?.undoLabel ?: "Undo", Command.UNDO), enabled = undo?.canUndo == true) { perform(Command.UNDO) }
+    IconButton(Icons.Redo, named(undo?.redoLabel ?: "Redo", Command.REDO), enabled = undo?.canRedo == true) { perform(Command.REDO) }
+}
+
+/**
+ * A document's tab in the tab bar, taller than a pane's: the one in front lit, darker as its toolbar below is and
+ * joined to it. Given a [strip] it drags along the bar and off it ([toolkit.ui.TabStrip]). It closes from its tab, or
+ * a middle click on it, an unsaved one wearing a dot there until the pointer is on it; a right-click opens its
+ * [menuItems] where it is, and [end] shows what it holds at its end while the pointer is on it.
+ */
+@Composable
+fun DocumentTab(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    tip: String?,
+    dirty: Boolean = false,
+    onClose: (() -> Unit)? = null,
+    strip: toolkit.ui.TabStrip? = null,
+    /** What the tab is among [strip]'s: its title by default. */
+    key: Any? = null,
+    /** Its right-click menu, as a document's shows its file in the file manager; none by default. */
+    menuItems: (() -> List<MenuItem>)? = null,
+    end: (@Composable (hovered: Boolean) -> Unit)? = null,
+    onSelect: () -> Unit,
+) {
+    var menu by remember { mutableStateOf<androidx.compose.ui.unit.IntOffset?>(null) }
+    var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    Box(Modifier.onGloballyPositioned { origin = it.positionInRoot() }) {
+        toolkit.ui.ChromeTab(
+            title, icon, selected, tip, dirty, onClose,
+            // A right-click opens its menu where it is.
+            modifier = if (menuItems != null) {
+                Modifier.pointerInput(key ?: title) {
+                    awaitEachGesture {
+                        val (event, down) = awaitPress()
+                        if (!event.buttons.isSecondaryPressed) return@awaitEachGesture
+                        down.consume()
+                        menu = androidx.compose.ui.unit.IntOffset((origin.x + down.position.x).roundToInt(), (origin.y + down.position.y).roundToInt())
+                    }
+                }
+            } else {
+                Modifier
+            },
+            end = end,
+            strip = strip,
+            key = key ?: title,
+            onSelect = onSelect,
+        )
+        menu?.let { at ->
+            val items = menuItems?.invoke().orEmpty()
+            if (items.isNotEmpty()) PopupMenu(items, onDismiss = { menu = null }, at = at) else menu = null
+        }
+    }
+}

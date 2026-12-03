@@ -1,0 +1,3 @@
+// The launcher's Windows manifest, as jpackage's launchers carry one: run as the person, per-monitor DPI aware,
+// common controls 6, and the Windows versions it supports.
+1 24 "single.manifest"

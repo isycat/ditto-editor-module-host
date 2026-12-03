@@ -1,0 +1,91 @@
+package toolkit.ui.spell
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** The layer [SpellSession] puts in front of the system's checker: what it lets through, and the typos it still catches. */
+class SpellLexiconTest {
+    /** A system dictionary of plain English that knows none of the trade's words. */
+    private val english = setOf(
+        "the", "a", "and", "of", "in", "is", "work", "tree", "call", "back", "smooth", "step", "play", "head", "welded",
+        "filtered", "parent", "till", "sue", "red", "begin", "beginning", "until", "pursue", "rendered", "pass", "chain",
+        "swap", "exports", "come", "out", "as", "its", "do", "mesh", "uses", "engine", "notice", "noticeable", "every", "time", "cede", "outline",
+    )
+    private val checker = object : SpellChecker {
+        override val name = "plain English"
+        override fun misspelled(word: String) = word.lowercase() !in english
+        override fun suggestions(word: String, limit: Int) = emptyList<String>()
+        override fun addToDictionary(word: String) {}
+    }
+
+    private fun marked(text: String, project: Collection<String> = emptyList()): List<String> =
+        SpellSession(checker).apply { if (project.isNotEmpty()) addProjectWords(project) }.check(text).map { it.text }
+
+    @Test
+    fun technicalWordsAreRightInTheirForms() {
+        assertEquals(emptyList(), marked("the retargeters and inertialised swapchains and texels and the prepass and Vulkan"))
+        assertEquals(emptyList(), marked("the inertialized retargeting"), "-ize as -ise")
+    }
+
+    @Test
+    fun aCapitalisedWordInsideASentenceIsAName() {
+        assertEquals(emptyList(), marked("its Zorbly exports and Ogg Vorbis come out as Unreal's do"))
+        // At a sentence's start a capital says nothing, so the word is checked.
+        assertEquals(listOf("Zorbly"), marked("Zorbly exports come out."))
+        assertEquals(listOf("Zorbly"), marked("the mesh. Zorbly exports come out"))
+        assertEquals(listOf("Zorbly"), marked("- Zorbly exports"))
+        assertEquals(listOf("Zorbly"), marked("the mesh\n\nZorbly exports"))
+        assertEquals(listOf("Zorbly"), marked("## Zorbly exports"))
+        // A line wrapped inside a sentence goes on with it.
+        assertEquals(emptyList(), marked("the mesh and\nZorbly exports"))
+        assertEquals(emptyList(), marked("the (**Zorbly** exports)"))
+    }
+
+    @Test
+    fun abbreviationsAreLeftAlone() {
+        assertEquals(emptyList(), marked("the gltf and fbx in ms and px and sfx"))
+    }
+
+    @Test
+    fun wordsTheSystemHasThePartsOfAreRight() {
+        assertEquals(emptyList(), marked("the worktree and callback and smoothstep and playhead and texelpass"))
+        assertEquals(emptyList(), marked("the unwelded and prefiltered and reparent"))
+    }
+
+    @Test
+    fun typosAreStillCaught() {
+        // A short word with a prefix, and short parts run together, are not taken as words.
+        assertEquals(listOf("untill", "persue", "rendred", "teh", "recieve"), marked("untill persue rendred teh recieve"))
+        // Two plain words run together, a short word under a prefix, the wrong plural, a kept e, a short stem's forms.
+        assertEquals(listOf("everytime", "supercede", "meshs", "outlineing", "lated"), marked("the everytime supercede meshs outlineing lated"))
+        // A heading's words are capitalised as a title's are, so each is checked.
+        assertEquals(listOf("Renderng"), marked("## The Renderng Mesh"))
+    }
+
+    @Test
+    fun theProjectsWordsAreRightAsTheyAreAndAsPluralsOnly() {
+        val project = setOf("blockout", "begin", "notice")
+        assertEquals(emptyList(), marked("the blockout and blockouts", project))
+        assertEquals(listOf("begining", "noticable"), marked("the begining and noticable", project))
+    }
+
+    @Test
+    fun theProjectsWordsAreItsNamesNotItsCommentsOrStrings() {
+        val words = HashSet<String>()
+        val code = """
+            // recieve in a comment
+            /* teh in a block */
+            class SkinnedMeshRetargeter(val blend_space: Int) {
+                val text = "seperate ${'$'}{format("untill")} ${'$'}{blockoutTool.size} wierd"
+                val raw = ${"\"\"\""}definately${"\"\"\""}
+                val c = 'x'
+            }
+        """.trimIndent()
+        val names = HashSet<String>().also { ProjectWords.identifiers(code, it) }
+        for (name in names) ProjectWords.parts(name, words)
+        assertTrue(words.containsAll(listOf("skinned", "mesh", "retargeter", "blend", "space", "blockout", "tool", "format")), "$words")
+        for (typo in listOf("recieve", "teh", "seperate", "untill", "wierd", "definately")) assertFalse(typo in words, "$typo is in a comment or string")
+    }
+}

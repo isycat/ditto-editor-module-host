@@ -1,0 +1,1044 @@
+// The single-file launcher for Linux: the counterpart of single.c, Windows' (read that file for the format and
+// the splash). An app folder (a launcher, its jars and its Java runtime) is carried after this program's own bytes, so
+// the app ships as one file (moonshine.tools.SingleFile writes it). The first run unpacks the folder beside this
+// program, into apps/<name>-<key> in its own folder (never the account's data folder), and every
+// run starts the launcher there with this program's arguments, standard streams and working folder, and ends with its
+// exit code. A folder is unpacked beside its final place, checked against its key, and renamed into place whole, so a
+// run never starts a half-written one. Other versions of the same app are removed once nothing runs from them.
+//
+// The carried data is single.c's, at version 5: each file's entry has its permissions (u32, the mode's lower 12 bits)
+// between its path and its modified time, as Linux needs a program's to run it.
+//
+// A companion (another of the app's launchers as a program of its own, the editor's command line beside its window) is
+// single.c's too: this program followed by the app's program's file name, the companion's launcher's path and the
+// "MSSINGLC" trailer, at version 5. Linux has no windowed programs apart from console ones, so it is this same program;
+// it starts its launcher with no splash, in its own terminal.
+//
+// The splash shows on X11 (under XWayland too), through libX11 loaded as it starts, so a machine without it still runs
+// the app, without a splash: an override-redirect window in the middle of the screen with the card's pixels, in a
+// 32-bit visual where there is one, so its rounded corners blend where a compositor runs. The app's card puts it away
+// (toolkit.shell.LauncherSplash) with a client message, TOOLKIT_SPLASH_CLOSE, as Windows' is sent WM_CLOSE.
+
+#define _GNU_SOURCE
+#include <dirent.h>
+#include <dlfcn.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <limits.h>
+#include <poll.h>
+#include <pthread.h>
+#include <signal.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/file.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <time.h>
+#include <unistd.h>
+
+#include "utf8_posix.h"
+
+#define TRAILER 64
+#define VERSION 5
+#define COMPANION_TRAILER 16
+#define CHUNK (1 << 20)
+
+static uint16_t u16(const unsigned char *p) { return (uint16_t)(p[0] | (p[1] << 8)); }
+
+static uint32_t u32(const unsigned char *p) { return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
+
+static uint64_t u64(const unsigned char *p) { return (uint64_t)u32(p) | ((uint64_t)u32(p + 4) << 32); }
+
+static void closeSplash(void);
+
+/** Says why this app cannot start, on its standard error, and ends with code 70, the splash put away first. */
+static void fail(const char *what) {
+    int code = errno;
+    closeSplash();
+    if (code != 0) fprintf(stderr, "%s\n\n%s\n", what, strerror(code));
+    else fprintf(stderr, "%s\n", what);
+    exit(70);
+}
+
+static void *allocate(size_t bytes) {
+    void *memory = malloc(bytes);
+    if (memory == NULL) fail("The launcher ran out of memory starting this app.");
+    return memory;
+}
+
+static int readAt(int file, uint64_t at, void *into, size_t size) {
+    size_t done = 0;
+    while (done < size) {
+        ssize_t read = pread(file, (char *)into + done, size - done, (off_t)(at + done));
+        if (read <= 0) {
+            if (read < 0 && errno == EINTR) continue;
+            return 0;
+        }
+        done += (size_t)read;
+    }
+    return 1;
+}
+
+// ---- SHA-256, as the key names the payload by the first 16 bytes of its digest ----
+
+typedef struct {
+    uint32_t state[8];
+    uint64_t length;
+    unsigned char block[64];
+    size_t used;
+} Sha256;
+
+static const uint32_t ROUNDS[64] = {
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01,
+    0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,
+    0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147,
+    0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08,
+    0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+    0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+};
+
+#define ROTATE(x, n) (((x) >> (n)) | ((x) << (32 - (n))))
+
+static void shaBlock(Sha256 *sha, const unsigned char *p) {
+    uint32_t w[64];
+    for (int i = 0; i < 16; i++) w[i] = (uint32_t)p[4 * i] << 24 | (uint32_t)p[4 * i + 1] << 16 | (uint32_t)p[4 * i + 2] << 8 | p[4 * i + 3];
+    for (int i = 16; i < 64; i++) {
+        uint32_t s0 = ROTATE(w[i - 15], 7) ^ ROTATE(w[i - 15], 18) ^ (w[i - 15] >> 3);
+        uint32_t s1 = ROTATE(w[i - 2], 17) ^ ROTATE(w[i - 2], 19) ^ (w[i - 2] >> 10);
+        w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+    }
+    uint32_t a = sha->state[0], b = sha->state[1], c = sha->state[2], d = sha->state[3];
+    uint32_t e = sha->state[4], f = sha->state[5], g = sha->state[6], h = sha->state[7];
+    for (int i = 0; i < 64; i++) {
+        uint32_t t1 = h + (ROTATE(e, 6) ^ ROTATE(e, 11) ^ ROTATE(e, 25)) + ((e & f) ^ (~e & g)) + ROUNDS[i] + w[i];
+        uint32_t t2 = (ROTATE(a, 2) ^ ROTATE(a, 13) ^ ROTATE(a, 22)) + ((a & b) ^ (a & c) ^ (b & c));
+        h = g, g = f, f = e, e = d + t1, d = c, c = b, b = a, a = t1 + t2;
+    }
+    sha->state[0] += a, sha->state[1] += b, sha->state[2] += c, sha->state[3] += d;
+    sha->state[4] += e, sha->state[5] += f, sha->state[6] += g, sha->state[7] += h;
+}
+
+static void shaStart(Sha256 *sha) {
+    static const uint32_t first[8] = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
+    memcpy(sha->state, first, sizeof(first));
+    sha->length = 0;
+    sha->used = 0;
+}
+
+static void shaAdd(Sha256 *sha, const void *data, size_t n) {
+    const unsigned char *p = (const unsigned char *)data;
+    sha->length += n;
+    if (sha->used > 0) {
+        size_t take = 64 - sha->used < n ? 64 - sha->used : n;
+        memcpy(sha->block + sha->used, p, take);
+        sha->used += take, p += take, n -= take;
+        if (sha->used < 64) return;
+        shaBlock(sha, sha->block);
+        sha->used = 0;
+    }
+    for (; n >= 64; p += 64, n -= 64) shaBlock(sha, p);
+    memcpy(sha->block, p, n);
+    sha->used = n;
+}
+
+static void shaEnd(Sha256 *sha, unsigned char digest[32]) {
+    uint64_t bits = sha->length * 8;
+    unsigned char pad = 0x80, zero = 0, length[8];
+    shaAdd(sha, &pad, 1);
+    while (sha->used != 56) shaAdd(sha, &zero, 1);
+    for (int i = 0; i < 8; i++) length[i] = (unsigned char)(bits >> (56 - 8 * i));
+    shaAdd(sha, length, 8);
+    for (int i = 0; i < 8; i++) {
+        digest[4 * i] = (unsigned char)(sha->state[i] >> 24), digest[4 * i + 1] = (unsigned char)(sha->state[i] >> 16);
+        digest[4 * i + 2] = (unsigned char)(sha->state[i] >> 8), digest[4 * i + 3] = (unsigned char)sha->state[i];
+    }
+}
+
+// ---- Folders ----
+
+/** [utf8] of [n] bytes as a path under [base], into [out] of PATH_MAX; 0 where it would leave [base]. */
+static int under(const char *base, const char *utf8, int n, char *out) {
+    size_t length = strlen(base);
+    if (n <= 0 || length + 2 + (size_t)n >= PATH_MAX || memchr(utf8, 0, (size_t)n) != NULL) return 0;
+    memcpy(out, base, length);
+    out[length++] = '/';
+    memcpy(out + length, utf8, (size_t)n);
+    out[length + n] = 0;
+    // Nothing outside the folder: no root, no empty name, no "." or "..".
+    const char *relative = out + length;
+    if (relative[0] == '/') return 0;
+    for (const char *c = relative; *c; c++) {
+        if (c != relative && c[-1] != '/') continue;
+        if (c[0] == '/') return 0;
+        if (c[0] == '.' && (c[1] == 0 || c[1] == '/')) return 0;
+        if (c[0] == '.' && c[1] == '.' && (c[2] == 0 || c[2] == '/')) return 0;
+    }
+    return relative[strlen(relative) - 1] != '/';
+}
+
+/** Makes every folder above [path]. */
+static void parents(char *path) {
+    for (char *c = path + 1; *c; c++) {
+        if (*c == '/') {
+            *c = 0;
+            mkdir(path, 0755);
+            *c = '/';
+        }
+    }
+}
+
+/** Deletes [path] and all in it; whether it went. Links are removed, never followed. */
+static int removeTree(const char *path) {
+    struct stat about;
+    if (lstat(path, &about) != 0) return errno == ENOENT;
+    if (!S_ISDIR(about.st_mode)) return unlink(path) == 0;
+    DIR *folder = opendir(path);
+    if (folder != NULL) {
+        char *child = (char *)allocate(PATH_MAX);
+        struct dirent *entry;
+        while ((entry = readdir(folder)) != NULL) {
+            if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) continue;
+            snprintf(child, PATH_MAX, "%s/%s", path, entry->d_name);
+            removeTree(child);
+        }
+        closedir(folder);
+        free(child);
+    }
+    return rmdir(path) == 0;
+}
+
+static void damaged(const char *partial, const char *why) {
+    removeTree(partial);
+    errno = 0;
+    fail(why);
+}
+
+/**
+ * Unpacks the payload of [self] at [offset] of [size] into the new folder [into], and checks the bytes it read against
+ * [key]: a file that was cut short or changed on its way is refused, and nothing of it is left behind.
+ */
+static void unpack(int self, uint64_t offset, uint64_t size, const char *key, const char *into) {
+    if (mkdir(into, 0755) != 0) fail("The launcher could not make the folder it unpacks this app into.");
+    Sha256 sha;
+    shaStart(&sha);
+    unsigned char *buffer = (unsigned char *)allocate(CHUNK);
+    char *name = (char *)allocate(65536);
+    char *path = (char *)allocate(PATH_MAX);
+    uint64_t at = offset, end = offset + size;
+    unsigned char head[22];
+    if (!readAt(self, at, head, 2) || !readAt(self, at + 2, name, u16(head))) damaged(into, "This app's file is damaged: it ends early.");
+    shaAdd(&sha, head, 2);
+    shaAdd(&sha, name, u16(head));
+    at += 2 + u16(head);
+    while (at < end) {
+        if (end - at < 22 || !readAt(self, at, head, 2)) damaged(into, "This app's file is damaged: it ends early.");
+        uint16_t n = u16(head);
+        if (n > end - at - 22 || !readAt(self, at + 2, name, n) || !readAt(self, at + 2 + n, head + 2, 20)) damaged(into, "This app's file is damaged: it ends early.");
+        shaAdd(&sha, head, 2);
+        shaAdd(&sha, name, n);
+        shaAdd(&sha, head + 2, 20);
+        mode_t mode = (mode_t)(u32(head + 2) & 07777);
+        int64_t millis = (int64_t)u64(head + 6);
+        uint64_t length = u64(head + 14);
+        at += 2 + n + 20;
+        if (length > end - at) damaged(into, "This app's file is damaged: a file in it runs past its end.");
+        if (!under(into, name, n, path)) damaged(into, "This app's file is damaged: it names a file outside its folder.");
+        parents(path);
+        int out = open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+        if (out < 0) {
+            int why = errno;
+            removeTree(into);
+            errno = why;
+            fail("The launcher could not write a file of this app where it unpacks it.");
+        }
+        while (length > 0) {
+            size_t part = length < CHUNK ? (size_t)length : CHUNK;
+            if (!readAt(self, at, buffer, part)) {
+                close(out);
+                damaged(into, "This app's file is damaged: it ends early.");
+            }
+            shaAdd(&sha, buffer, part);
+            for (size_t written = 0; written < part;) {
+                ssize_t wrote = write(out, buffer + written, part - written);
+                if (wrote < 0 && errno == EINTR) continue;
+                if (wrote <= 0) {
+                    close(out);
+                    removeTree(into);
+                    fail("The launcher could not write a file of this app where it unpacks it: is the disk full?");
+                }
+                written += (size_t)wrote;
+            }
+            at += part;
+            length -= part;
+        }
+        // Its own permissions, a program's to run among them, but never another's to write it.
+        fchmod(out, mode & 0755);
+        // The file's own modified time, which the class archive made against it checks.
+        struct timespec times[2] = {{0, UTIME_OMIT}, {(time_t)(millis / 1000), (long)(millis % 1000) * 1000000L}};
+        if (futimens(out, times) != 0) {
+            close(out);
+            removeTree(into);
+            fail("The launcher could not write a file of this app where it unpacks it.");
+        }
+        close(out);
+    }
+    unsigned char digest[32];
+    shaEnd(&sha, digest);
+    static const char hex[] = "0123456789abcdef";
+    for (int i = 0; i < 16; i++) {
+        if (key[2 * i] != hex[digest[i] >> 4] || key[2 * i + 1] != hex[digest[i] & 15]) damaged(into, "This app's file is damaged: its contents are not those it was made with.");
+    }
+    free(buffer);
+    free(name);
+    free(path);
+}
+
+/**
+ * Opens [folder]'s run marker, <folder>.running beside it, and locks it: [exclusive] to remove the folder (-1 where a
+ * run holds it), else shared, which every run holds until its app ends. The lock goes with the process, however it
+ * ends, so a marker is never held by a run that is gone.
+ */
+static int marker(const char *folder, int exclusive) {
+    char *path = (char *)allocate(PATH_MAX);
+    snprintf(path, PATH_MAX, "%s.running", folder);
+    int file = open(path, O_RDWR | O_CREAT | O_CLOEXEC, 0644);
+    free(path);
+    if (file < 0) return -1;
+    if (flock(file, exclusive ? LOCK_EX | LOCK_NB : LOCK_SH) != 0) {
+        close(file);
+        return -1;
+    }
+    return file;
+}
+
+/**
+ * Removes [base]/<name>-<key> folders other than [keep]: other versions of this app no run holds (their markers), and
+ * folders a stopped unpack or removal left. Each is renamed aside before it is deleted, so a folder is either whole in
+ * its place or gone. The caller holds the app's lock, so no run is between choosing a folder and marking it.
+ */
+static void removeOthers(const char *base, const char *name, const char *keep) {
+    DIR *folder = opendir(base);
+    if (folder == NULL) return;
+    char *path = (char *)allocate(PATH_MAX), *aside = (char *)allocate(PATH_MAX);
+    size_t prefix = strlen(name) + 1, keepLength = strlen(keep);
+    struct dirent *entry;
+    while ((entry = readdir(folder)) != NULL) {
+        const char *found = entry->d_name;
+        // Only <name>-<32 hex>, and what is named after one (.partial, .removing, .running): never another app whose
+        // name starts with this one's.
+        if (strncmp(found, name, prefix - 1) != 0 || found[prefix - 1] != '-' || strlen(found) < prefix + 32) continue;
+        const char *key = found + prefix;
+        int hex = 1;
+        for (int i = 0; i < 32; i++) hex &= (key[i] >= '0' && key[i] <= '9') || (key[i] >= 'a' && key[i] <= 'f');
+        if (!hex || (key[32] != 0 && key[32] != '.')) continue;
+        int own = strncmp(found, keep, keepLength) == 0;
+        snprintf(path, PATH_MAX, "%s/%s", base, found);
+        struct stat about;
+        if (lstat(path, &about) != 0) continue;
+        int isFolder = S_ISDIR(about.st_mode);
+        if (key[32] == '.') {
+            if (isFolder) {
+                // What a stopped unpack or removal left: every unpack and removal runs under the app's lock.
+                removeTree(path);
+            } else if (!own) {
+                // Another version's marker whose folder is gone, once no run holds it.
+                char *dot = strrchr(path, '.');
+                if (dot != NULL && strcmp(dot, ".running") == 0) {
+                    *dot = 0;
+                    if (access(path, F_OK) != 0) {
+                        int held = marker(path, 1);
+                        if (held >= 0) {
+                            *dot = '.';
+                            unlink(path);
+                            close(held);
+                        }
+                    }
+                }
+            }
+            continue;
+        }
+        if (own || !isFolder) continue;
+        int held = marker(path, 1);
+        if (held < 0) continue;
+        snprintf(aside, PATH_MAX, "%s.%ld.removing", path, (long)getpid());
+        if (rename(path, aside) == 0) {
+            removeTree(aside);
+            snprintf(aside, PATH_MAX, "%s.running", path);
+            unlink(aside);
+        }
+        close(held);
+    }
+    closedir(folder);
+    free(path);
+    free(aside);
+}
+
+// ---- The splash ----
+
+#define SPLASH_HEADER 24
+#define SPLASH_IMAGE 44
+/** How far through the first step the bar goes by time alone, as the app's card (OpeningCard.TIMED_MOST). */
+#define TIMED_MOST 0.9
+/** Off every screen, as the app's card runs off the screen (OffScreen.AT). */
+#define OFF_SCREEN (-20000)
+
+/** Now, as Windows' FILETIME counts: 100 ns since 1601, which the app's card reads (LauncherSplash). */
+static uint64_t now(void) {
+    struct timespec at;
+    clock_gettime(CLOCK_REALTIME, &at);
+    return ((uint64_t)at.tv_sec + 11644473600ULL) * 10000000ULL + (uint64_t)at.tv_nsec / 100;
+}
+
+// The few Xlib calls the splash makes, loaded as it starts; X's types as Xlib lays them out on 64-bit Linux.
+typedef struct {
+    void *visual;
+    unsigned long visualid;
+    int screen, depth, class_;
+    unsigned long red_mask, green_mask, blue_mask;
+    int colormap_size, bits_per_rgb;
+} XVisualInfoLike;
+
+typedef struct {
+    unsigned long background_pixmap, background_pixel, border_pixmap, border_pixel;
+    int bit_gravity, win_gravity, backing_store;
+    unsigned long backing_planes, backing_pixel;
+    int save_under;
+    long event_mask, do_not_propagate_mask;
+    int override_redirect;
+    unsigned long colormap, cursor;
+} XSetWindowAttributesLike;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    int send_event;
+    void *display;
+    unsigned long window, message_type;
+    int format;
+    long l[5];
+} XClientMessageLike;
+
+static struct {
+    void *(*openDisplay)(const char *);
+    int (*closeDisplay)(void *);
+    unsigned long (*defaultRoot)(void *);
+    int (*defaultScreen)(void *);
+    int (*displayWidth)(void *, int);
+    int (*displayHeight)(void *, int);
+    int (*matchVisual)(void *, int, int, int, XVisualInfoLike *);
+    unsigned long (*createColormap)(void *, unsigned long, void *, int);
+    unsigned long (*createWindow)(void *, unsigned long, int, int, unsigned, unsigned, unsigned, int, unsigned, void *, unsigned long, XSetWindowAttributesLike *);
+    void *(*createGC)(void *, unsigned long, unsigned long, void *);
+    void *(*createImage)(void *, void *, unsigned, int, int, char *, unsigned, unsigned, int, int);
+    int (*putImage)(void *, unsigned long, void *, void *, int, int, int, int, unsigned, unsigned);
+    int (*mapWindow)(void *, unsigned long);
+    int (*destroyWindow)(void *, unsigned long);
+    int (*flush)(void *);
+    int (*pending)(void *);
+    int (*nextEvent)(void *, void *);
+    int (*connectionNumber)(void *);
+    unsigned long (*internAtom)(void *, const char *, int);
+    int (*changeProperty)(void *, unsigned long, unsigned long, unsigned long, int, int, const unsigned char *, int);
+    int (*sendEvent)(void *, unsigned long, int, long, void *);
+} x;
+
+typedef struct {
+    /** This program's own file, the splash block's place in it, and its header, read. */
+    int file;
+    uint64_t at;
+    uint32_t size, count;
+    unsigned char *header;
+    uint32_t cardWidth, cardHeight;
+    int offScreen;
+    /** The first step's share of the bar and how long it took last, in milliseconds (0: not known). */
+    double share, expected;
+    /** When this program started, as a FILETIME. */
+    uint64_t launched;
+    // Set by the splash's thread before [ready].
+    pthread_mutex_t lock;
+    pthread_cond_t changed;
+    int ready;
+    unsigned long window;
+    uint64_t shown;
+    // Its picture: with the bar empty, with it full, and as it shows, premultiplied BGRA, [w] by [h].
+    uint32_t *emptyPixels, *fullPixels, *pixels;
+    int w, h, x, y, fill;
+    uint32_t bx, by, bw, bh;
+    uint32_t *endPixels, ends;
+    void *display, *gc, *image;
+    unsigned long closeAtom;
+} Splash;
+
+static Splash splash;
+static int splashing = 0;
+
+/** As single.c's unrun: [n] pixels from the runs in [data]; 0 where they do not make exactly [n]. */
+static int unrun(const unsigned char *data, uint32_t size, uint32_t *out, uint32_t n) {
+    uint32_t at = 0, made = 0;
+    while (at + 4 <= size) {
+        uint32_t run = u32(data + at), length = run & 0x7FFFFFFF;
+        at += 4;
+        if (length > n - made) return 0;
+        if (run & 0x80000000) {
+            if (at + 4 > size) return 0;
+            uint32_t pixel = u32(data + at);
+            at += 4;
+            for (uint32_t i = 0; i < length; i++) out[made++] = pixel;
+        } else {
+            if ((uint64_t)length * 4 > size - at) return 0;
+            for (uint32_t i = 0; i < length; i++, at += 4) out[made++] = u32(data + at);
+        }
+    }
+    return at == size && made == n;
+}
+
+/** As single.c's resized: [from] made [tw] by [th], each pixel the weighed average of what it covers. */
+static uint32_t *resized(const uint32_t *from, int fw, int fh, int tw, int th) {
+    uint32_t *out = (uint32_t *)allocate((size_t)tw * th * 4);
+    double sx = (double)fw / tw, sy = (double)fh / th;
+    for (int y = 0; y < th; y++) {
+        double top = y * sy, bottom = top + sy;
+        for (int x0 = 0; x0 < tw; x0++) {
+            double left = x0 * sx, right = left + sx, sum[4] = {0, 0, 0, 0};
+            for (int v = (int)top; v < fh && v < bottom; v++) {
+                double hy = (v + 1 < bottom ? v + 1 : bottom) - (v > top ? v : top);
+                for (int u = (int)left; u < fw && u < right; u++) {
+                    double weight = hy * ((u + 1 < right ? u + 1 : right) - (u > left ? u : left));
+                    uint32_t p = from[(size_t)v * fw + u];
+                    for (int c = 0; c < 4; c++) sum[c] += weight * ((p >> (8 * c)) & 255);
+                }
+            }
+            uint32_t pixel = 0;
+            for (int c = 0; c < 4; c++) {
+                double value = sum[c] / (sx * sy) + 0.5;
+                pixel |= (uint32_t)(value > 255 ? 255 : value) << (8 * c);
+            }
+            out[(size_t)y * tw + x0] = pixel;
+        }
+    }
+    return out;
+}
+
+static int scaleTo(int value, int to, int from) { return (int)(((int64_t)value * to + from / 2) / from); }
+
+/** As single.c's readCard: the card [image] describes, [cw] by [ch], read into [s]'s pictures at its size. */
+static int readCard(Splash *s, const unsigned char *image, int cw, int ch) {
+    uint64_t bx = u32(image + 12), by = u32(image + 16), bw = u32(image + 20), bh = u32(image + 24);
+    uint64_t cardAt = u32(image + 28), cardSize = u32(image + 32), barAt = u32(image + 36), barSize = u32(image + 40);
+    uint64_t ends = (bh + 1) / 2;
+    if (cw <= 0 || ch <= 0 || cw > 16384 || ch > 16384 || bh == 0 || bw < 2 * ends) return 0;
+    if (bx + bw > (uint64_t)cw || by + bh > (uint64_t)ch || barSize != (bw + ends) * bh * 4) return 0;
+    if (cardAt + cardSize > s->size || barAt + barSize > s->size) return 0;
+    unsigned char *packed = (unsigned char *)allocate(cardSize > barSize ? cardSize : barSize);
+    uint32_t *empty = (uint32_t *)allocate((size_t)cw * ch * 4);
+    uint32_t *full = (uint32_t *)allocate((size_t)cw * ch * 4);
+    uint32_t *end = (uint32_t *)allocate(ends * bh * 4);
+    int read = readAt(s->file, s->at + cardAt, packed, cardSize) && unrun(packed, (uint32_t)cardSize, empty, (uint32_t)(cw * ch));
+    if (read) {
+        memcpy(full, empty, (size_t)cw * ch * 4);
+        read = readAt(s->file, s->at + barAt, packed, barSize);
+        for (uint64_t y = 0; read && y < bh; y++) {
+            memcpy(full + (by + y) * cw + bx, packed + y * bw * 4, bw * 4);
+            memcpy(end + y * ends, packed + bw * bh * 4 + y * ends * 4, ends * 4);
+        }
+    }
+    free(packed);
+    if (!read) return 0;
+    if (cw == s->w && ch == s->h) {
+        s->emptyPixels = empty, s->fullPixels = full, s->endPixels = end;
+        s->bx = (uint32_t)bx, s->by = (uint32_t)by, s->bw = (uint32_t)bw, s->bh = (uint32_t)bh, s->ends = (uint32_t)ends;
+    } else {
+        s->emptyPixels = resized(empty, cw, ch, s->w, s->h);
+        s->fullPixels = resized(full, cw, ch, s->w, s->h);
+        s->bx = (uint32_t)scaleTo((int)bx, s->w, cw);
+        s->by = (uint32_t)scaleTo((int)by, s->h, ch);
+        s->bw = (uint32_t)scaleTo((int)bw, s->w, cw);
+        s->bh = (uint32_t)scaleTo((int)bh, s->h, ch);
+        s->ends = (s->bh + 1) / 2;
+        s->endPixels = s->bh == 0 ? NULL : resized(end, (int)ends, (int)bh, (int)s->ends, (int)s->bh);
+        free(empty);
+        free(full);
+        free(end);
+    }
+    return s->bh > 0 && s->endPixels != NULL;
+}
+
+/** The splash's picture with the bar [fill] pixels long, as the app's card draws it (none at 0), put on the screen. */
+static void drawBar(Splash *s, int fill) {
+    s->fill = fill;
+    int w = s->w;
+    for (uint32_t y = s->by; y < s->by + s->bh; y++) {
+        memcpy(s->pixels + (size_t)y * w + s->bx, s->emptyPixels + (size_t)y * w + s->bx, (size_t)s->bw * 4);
+    }
+    if (fill > 0) {
+        int end = fill - (int)s->ends;
+        for (uint32_t y = s->by; y < s->by + s->bh; y++) {
+            size_t row = (size_t)y * w + s->bx;
+            if (end > 0) memcpy(s->pixels + row, s->fullPixels + row, (size_t)end * 4);
+            for (uint32_t c = 0; c < s->ends; c++) {
+                if (end + (int)c >= 0) s->pixels[row + end + c] = s->endPixels[(size_t)(y - s->by) * s->ends + c];
+            }
+        }
+    }
+    x.putImage(s->display, s->window, s->gc, s->image, 0, 0, 0, 0, (unsigned)s->w, (unsigned)s->h);
+    x.flush(s->display);
+}
+
+/** How long the bar is now: the app's card's rule (OpeningCard.tick), by the time since this program started. */
+static int barNow(Splash *s) {
+    if (s->expected <= 0 || s->share <= 0) return 0;
+    double within = (double)(now() - s->launched) / 10000.0 / s->expected;
+    if (within > TIMED_MOST) within = TIMED_MOST;
+    double length = s->bw * s->share * within;
+    if (length <= 0) return 0;
+    return length < s->bh ? (int)s->bh : (int)(length + 0.5);
+}
+
+static void splashReady(Splash *s) {
+    pthread_mutex_lock(&s->lock);
+    s->ready = 1;
+    pthread_cond_broadcast(&s->changed);
+    pthread_mutex_unlock(&s->lock);
+}
+
+static int loadX(void) {
+    void *library = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
+    if (library == NULL) return 0;
+#define LOAD(field, name) if ((*(void **)&x.field = dlsym(library, name)) == NULL) return 0
+    LOAD(openDisplay, "XOpenDisplay");
+    LOAD(closeDisplay, "XCloseDisplay");
+    LOAD(defaultRoot, "XDefaultRootWindow");
+    LOAD(defaultScreen, "XDefaultScreen");
+    LOAD(displayWidth, "XDisplayWidth");
+    LOAD(displayHeight, "XDisplayHeight");
+    LOAD(matchVisual, "XMatchVisualInfo");
+    LOAD(createColormap, "XCreateColormap");
+    LOAD(createWindow, "XCreateWindow");
+    LOAD(createGC, "XCreateGC");
+    LOAD(createImage, "XCreateImage");
+    LOAD(putImage, "XPutImage");
+    LOAD(mapWindow, "XMapWindow");
+    LOAD(destroyWindow, "XDestroyWindow");
+    LOAD(flush, "XFlush");
+    LOAD(pending, "XPending");
+    LOAD(nextEvent, "XNextEvent");
+    LOAD(connectionNumber, "XConnectionNumber");
+    LOAD(internAtom, "XInternAtom");
+    LOAD(changeProperty, "XChangeProperty");
+    LOAD(sendEvent, "XSendEvent");
+#undef LOAD
+    return 1;
+}
+
+/** The interface's scale, as Java takes it on Linux: GDK_SCALE where it is set, else 1. */
+static int interfaceScale(void) {
+    const char *gdk = getenv("GDK_SCALE");
+    int scale = gdk != NULL ? atoi(gdk) : 1;
+    return scale >= 1 && scale <= 8 ? scale : 1;
+}
+
+/**
+ * The splash's thread: makes its window, draws the card for the interface's scale, shows it in the middle of the
+ * screen (or off every screen) without taking the focus, moves its bar on, and ends once the app's card has taken its
+ * place (it is sent TOOLKIT_SPLASH_CLOSE). [ready] is set once it shows, or once it cannot.
+ */
+static void *splashThread(void *argument) {
+    Splash *s = (Splash *)argument;
+    void *display = loadX() ? x.openDisplay(NULL) : NULL;
+    if (display == NULL) goto gone;
+    s->display = display;
+    int screen = x.defaultScreen(display);
+    unsigned long root = x.defaultRoot(display);
+    int scale = interfaceScale();
+    s->w = (int)s->cardWidth * scale;
+    s->h = (int)s->cardHeight * scale;
+    s->x = s->offScreen ? OFF_SCREEN : (x.displayWidth(display, screen) - s->w) / 2;
+    s->y = s->offScreen ? OFF_SCREEN : (x.displayHeight(display, screen) - s->h) / 2;
+
+    const unsigned char *chosen = NULL;
+    for (uint32_t i = 0; i < s->count; i++) {
+        const unsigned char *image = s->header + SPLASH_HEADER + i * SPLASH_IMAGE;
+        int width = (int)u32(image + 4);
+        if (chosen == NULL) {
+            chosen = image;
+            continue;
+        }
+        int best = (int)u32(chosen + 4);
+        if ((width >= s->w && (best < s->w || width < best)) || (best < s->w && width > best)) chosen = image;
+    }
+    if (chosen == NULL || !readCard(s, chosen, (int)u32(chosen + 4), (int)u32(chosen + 8))) goto gone;
+
+    // A 32-bit visual where there is one, so the card's corners blend with what is under it where a compositor runs.
+    XVisualInfoLike visual;
+    memset(&visual, 0, sizeof(visual));
+    int depth = 32;
+    if (!x.matchVisual(display, screen, 32, 4 /* TrueColor */, &visual)) {
+        if (!x.matchVisual(display, screen, 24, 4, &visual)) goto gone;
+        depth = 24;
+    }
+    XSetWindowAttributesLike attributes;
+    memset(&attributes, 0, sizeof(attributes));
+    attributes.override_redirect = 1;
+    attributes.colormap = x.createColormap(display, root, visual.visual, 0);
+    // ExposureMask: drawn again wherever another window uncovers it, as one stacked over it for a moment does.
+    attributes.event_mask = 1L << 15;
+    // CWBackPixel, CWBorderPixel, CWOverrideRedirect, CWEventMask, CWColormap.
+    unsigned long mask = (1L << 1) | (1L << 3) | (1L << 9) | (1L << 11) | (1L << 13);
+    s->window = x.createWindow(display, root, s->x, s->y, (unsigned)s->w, (unsigned)s->h, 0, depth, 1 /* InputOutput */, visual.visual, mask, &attributes);
+    if (s->window == 0) goto gone;
+    // Its process, which the app's card checks before it takes the splash's place.
+    long pid = (long)getpid();
+    x.changeProperty(display, s->window, x.internAtom(display, "_NET_WM_PID", 0), 6 /* XA_CARDINAL */, 32, 0, (const unsigned char *)&pid, 1);
+    unsigned long splashType = x.internAtom(display, "_NET_WM_WINDOW_TYPE_SPLASH", 0);
+    x.changeProperty(display, s->window, x.internAtom(display, "_NET_WM_WINDOW_TYPE", 0), 4 /* XA_ATOM */, 32, 0, (const unsigned char *)&splashType, 1);
+    s->closeAtom = x.internAtom(display, "TOOLKIT_SPLASH_CLOSE", 0);
+    s->gc = x.createGC(display, s->window, 0, NULL);
+    s->pixels = (uint32_t *)allocate((size_t)s->w * s->h * 4);
+    memcpy(s->pixels, s->emptyPixels, (size_t)s->w * s->h * 4);
+    // Without a 32-bit visual the alpha byte goes unread: the card over black, as premultiplied pixels already are.
+    // ZPixmap, 32 bits a pixel: Xlib's pixels in the machine's order, B, G, R, A in memory, as the card's are.
+    s->image = x.createImage(display, visual.visual, (unsigned)depth, 2, 0, (char *)s->pixels, (unsigned)s->w, (unsigned)s->h, 32, 0);
+    if (s->image == NULL) goto gone;
+    x.mapWindow(display, s->window);
+    drawBar(s, barNow(s));
+    s->shown = now();
+    splashReady(s);
+
+    int fd = x.connectionNumber(display);
+    unsigned char event[192];
+    for (;;) {
+        while (x.pending(display) > 0) {
+            x.nextEvent(display, event);
+            XClientMessageLike *message = (XClientMessageLike *)event;
+            if (message->type == 33 /* ClientMessage */ && message->message_type == s->closeAtom) goto closed;
+            if (message->type == 12 /* Expose */) drawBar(s, s->fill);
+        }
+        int fill = barNow(s);
+        if (fill != s->fill) drawBar(s, fill);
+        struct pollfd wait = {fd, POLLIN, 0};
+        poll(&wait, 1, 15);
+    }
+closed:
+    x.destroyWindow(display, s->window);
+    x.flush(display);
+    pthread_mutex_lock(&s->lock);
+    s->window = 0;
+    pthread_mutex_unlock(&s->lock);
+    return NULL;
+gone:
+    s->window = 0;
+    splashReady(s);
+    return NULL;
+}
+
+/** Puts the splash away, where it shows: as the app could not start. */
+static void closeSplash(void) {
+    if (!splashing) return;
+    pthread_mutex_lock(&splash.lock);
+    while (!splash.ready) pthread_cond_wait(&splash.changed, &splash.lock);
+    unsigned long window = splash.window;
+    pthread_mutex_unlock(&splash.lock);
+    if (window == 0) return;
+    // Through a connection of its own, as the app's card would.
+    void *display = x.openDisplay(NULL);
+    if (display == NULL) return;
+    XClientMessageLike message;
+    memset(&message, 0, sizeof(message));
+    message.type = 33;
+    message.window = window;
+    message.message_type = x.internAtom(display, "TOOLKIT_SPLASH_CLOSE", 0);
+    message.format = 32;
+    x.sendEvent(display, window, 0, 0, &message);
+    x.flush(display);
+    x.closeDisplay(display);
+}
+
+/** Whether [option] (UTF-8, [n] bytes) is one of [argv]'s arguments. */
+static int given(int argc, char **argv, const char *option, int n) {
+    if (n <= 0) return 0;
+    for (int i = 1; i < argc; i++) {
+        if ((int)strlen(argv[i]) == n && memcmp(argv[i], option, (size_t)n) == 0) return 1;
+    }
+    return 0;
+}
+
+/**
+ * Starts the splash the block of [size] bytes at [at] in [self] describes, on a thread of its own, unless this run is
+ * given one of the options with which the app shows no card, or there is no X display; [times], the file the app's
+ * card keeps the first step's share of the bar and its time in. Whether it is starting.
+ */
+static int startSplash(Splash *s, int self, uint64_t at, uint32_t size, const char *times, int argc, char **argv) {
+    if (size < SPLASH_HEADER || getenv("DISPLAY") == NULL) return 0;
+    unsigned char head[SPLASH_HEADER];
+    if (!readAt(self, at, head, SPLASH_HEADER) || memcmp(head, "MSSPLASH", 8) != 0) return 0;
+    uint32_t headerSize = u32(head + 8);
+    if (headerSize < SPLASH_HEADER || headerSize > size || headerSize > (1 << 20)) return 0;
+    unsigned char *header = (unsigned char *)allocate(headerSize);
+    if (!readAt(self, at, header, headerSize)) return 0;
+    s->cardWidth = u32(header + 12);
+    s->cardHeight = u32(header + 16);
+    s->count = u32(header + 20);
+    uint64_t optionsAt = SPLASH_HEADER + (uint64_t)s->count * SPLASH_IMAGE;
+    if (s->count == 0 || s->cardWidth == 0 || s->cardHeight == 0 || optionsAt + 2 > headerSize) return 0;
+    const char *quiet = (const char *)header + optionsAt + 2;
+    uint16_t quietLength = u16(header + optionsAt);
+    uint64_t offAt = optionsAt + 2 + quietLength;
+    if (offAt + 2 > headerSize || offAt + 2 + u16(header + offAt) > headerSize) return 0;
+    for (const char *line = quiet, *end = quiet + quietLength; line < end;) {
+        const char *stop = memchr(line, '\n', (size_t)(end - line));
+        if (stop == NULL) stop = end;
+        if (given(argc, argv, line, (int)(stop - line))) return 0;
+        line = stop + 1;
+    }
+    s->offScreen = given(argc, argv, (const char *)header + offAt + 2, u16(header + offAt));
+    s->header = header;
+    s->at = at;
+    s->size = size;
+    s->file = dup(self);
+    if (s->file < 0) return 0;
+    fcntl(s->file, F_SETFD, FD_CLOEXEC);
+    FILE *kept = fopen(times, "re");
+    if (kept != NULL) {
+        double share = 0, expected = 0;
+        if (fscanf(kept, "%lf %lf", &share, &expected) == 2 && share > 0 && share <= 1 && expected > 0) {
+            s->share = share;
+            s->expected = expected;
+        }
+        fclose(kept);
+    }
+    pthread_mutex_init(&s->lock, NULL);
+    pthread_cond_init(&s->changed, NULL);
+    pthread_t thread;
+    if (pthread_create(&thread, NULL, splashThread, s) != 0) return 0;
+    pthread_detach(thread);
+    return 1;
+}
+
+// ---- The run ----
+
+static volatile pid_t child = 0;
+
+/** A signal that would end this program goes to the app, which ends as it would have, and this program with it. */
+static void passOn(int signal) {
+    if (child > 0) kill(child, signal);
+}
+
+int main(int argc, char **argv) {
+    uint64_t launched = now();
+    char *self = (char *)allocate(PATH_MAX);
+    ssize_t selfLength = readlink("/proc/self/exe", self, PATH_MAX - 1);
+    if (selfLength <= 0) fail("The launcher could not find its own file.");
+    self[selfLength] = 0;
+    int file = open(self, O_RDONLY | O_CLOEXEC);
+    if (file < 0) fail("The launcher could not read its own file.");
+    struct stat about;
+    unsigned char trailer[TRAILER];
+    // A companion reads the app from the program it names beside it, and starts its own launcher from the app's folder.
+    char *ownLauncher = NULL;
+    uint16_t ownLauncherLength = 0;
+    {
+        unsigned char tail[COMPANION_TRAILER];
+        if (fstat(file, &about) == 0 && about.st_size >= COMPANION_TRAILER &&
+            readAt(file, (uint64_t)about.st_size - COMPANION_TRAILER, tail, COMPANION_TRAILER) && memcmp(tail, "MSSINGLC", 8) == 0) {
+            if (u32(tail + 12) != VERSION) fail("This program was made for a newer launcher than this one.");
+            uint16_t programLength = u16(tail + 8);
+            ownLauncherLength = u16(tail + 10);
+            uint64_t names = (uint64_t)programLength + ownLauncherLength;
+            if (programLength == 0 || ownLauncherLength == 0 || names + COMPANION_TRAILER > (uint64_t)about.st_size) fail("This program is damaged: it names no app.");
+            char *program = (char *)allocate((size_t)programLength + 1);
+            ownLauncher = (char *)allocate((size_t)ownLauncherLength + 1);
+            uint64_t at = (uint64_t)about.st_size - COMPANION_TRAILER - names;
+            if (!readAt(file, at, program, programLength) || !readAt(file, at + programLength, ownLauncher, ownLauncherLength)) fail("This program is damaged: it ends early.");
+            program[programLength] = 0;
+            ownLauncher[ownLauncherLength] = 0;
+            if (strchr(program, '/') || strlen(program) != programLength || program[0] == '.') fail("This program is damaged: its app is not a program beside it.");
+            close(file);
+            // The app's program, in this program's folder.
+            char *slashAt = strrchr(self, '/');
+            if (slashAt == NULL || (size_t)(slashAt + 1 - self) + programLength >= PATH_MAX) fail("The launcher could not tell which folder it is in.");
+            strcpy(slashAt + 1, program);
+            file = open(self, O_RDONLY | O_CLOEXEC);
+            if (file < 0) fail("The launcher could not read the app's program beside this one.");
+        }
+    }
+    errno = 0;
+    if (fstat(file, &about) != 0 || about.st_size < TRAILER) fail("This app's file is damaged: it carries no app.");
+    uint64_t fileSize = (uint64_t)about.st_size;
+    if (!readAt(file, fileSize - TRAILER, trailer, TRAILER) || memcmp(trailer, "MSSINGLE", 8) != 0) fail("This app's file is damaged: it carries no app.");
+    uint64_t offset = u64(trailer + 8), size = u64(trailer + 16);
+    if (u32(trailer + 56) != VERSION) fail("This app was packed for a newer launcher than this one.");
+    if (size < 2 || offset + size + TRAILER != fileSize) fail("This app's file is damaged: its size is not the size it was made at.");
+    uint32_t splashSize = u32(trailer + 60);
+    if (splashSize > offset) fail("This app's file is damaged: its splash does not fit in it.");
+    char key[33];
+    for (int i = 0; i < 32; i++) {
+        char c = (char)trailer[24 + i];
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) fail("This app's file is damaged: its key is not one.");
+        key[i] = c;
+    }
+    key[32] = 0;
+
+    // The launcher's path in the folder, and the app's name from it: bin/moonshine-plants names moonshine-plants.
+    unsigned char head[2];
+    char *launcherUtf8 = (char *)allocate(65536);
+    if (!readAt(file, offset, head, 2)) fail("This app's file is damaged: it ends early.");
+    uint16_t launcherLength = u16(head);
+    if (launcherLength == 0 || !readAt(file, offset + 2, launcherUtf8, launcherLength)) fail("This app's file is damaged: it names no launcher.");
+    char *name = (char *)allocate((size_t)launcherLength + 1);
+    memcpy(name, launcherUtf8, launcherLength);
+    name[launcherLength] = 0;
+    char *slash = strrchr(name, '/');
+    if (slash) memmove(name, slash + 1, strlen(slash + 1) + 1);
+    if (name[0] == 0 || name[0] == '.') fail("This app's file is damaged: its launcher has no name.");
+
+    // The apps folder beside this program.
+    char *base = (char *)allocate(PATH_MAX);
+    snprintf(base, PATH_MAX, "%s", self);
+    char *own = strrchr(base, '/');
+    if (own == NULL || strlen(base) >= PATH_MAX - 256) fail("The launcher could not tell which folder it is in.");
+    strcpy(own, "/apps");
+
+    // The app's card, at once: before anything is unpacked or started.
+    splash.launched = launched;
+    char *times = (char *)allocate(PATH_MAX);
+    snprintf(times, PATH_MAX, "%s/%s.opening", base, name);
+    splashing = ownLauncher != NULL ? 0 : startSplash(&splash, file, offset - splashSize, splashSize, times, argc, argv);
+
+    char *folder = (char *)allocate(PATH_MAX), *folderName = (char *)allocate(PATH_MAX), *launcher = (char *)allocate(PATH_MAX);
+    snprintf(folderName, PATH_MAX, "%s-%s", name, key);
+    snprintf(folder, PATH_MAX, "%s/%s", base, folderName);
+    if (!under(folder, launcherUtf8, launcherLength, launcher)) fail("This app's file is damaged: it names a launcher outside its folder.");
+    // A companion's own launcher in the app's folder, which is there once the app's is.
+    char *ownPath = NULL;
+    if (ownLauncher != NULL) {
+        ownPath = (char *)allocate(PATH_MAX);
+        if (!under(folder, ownLauncher, ownLauncherLength, ownPath)) fail("This program is damaged: it names a launcher outside the app's folder.");
+    }
+    {
+        char *each = (char *)allocate(PATH_MAX);
+        snprintf(each, PATH_MAX, "%s/x", base);
+        parents(each);
+        free(each);
+    }
+
+    // One run of this app at a time chooses its folder, unpacks it, starts from it and removes other versions.
+    char *lockPath = (char *)allocate(PATH_MAX);
+    snprintf(lockPath, PATH_MAX, "%s/%s.lock", base, name);
+    int lock = open(lockPath, O_RDWR | O_CREAT | O_CLOEXEC, 0644);
+    if (lock < 0) fail("The launcher could not open this app's lock in the folder beside it.");
+    if (flock(lock, LOCK_EX) != 0) fail("The launcher could not take this app's lock in the folder beside it.");
+
+    if (access(launcher, X_OK) != 0) {
+        char *partial = (char *)allocate(PATH_MAX);
+        snprintf(partial, PATH_MAX, "%s.%ld.partial", folder, (long)getpid());
+        removeTree(partial);
+        // A folder of this name with no launcher in it is what a stopped removal left: it goes first.
+        removeTree(folder);
+        unpack(file, offset, size, key, partial);
+        if (rename(partial, folder) != 0) {
+            int why = errno;
+            removeTree(partial);
+            errno = why;
+            fail("The launcher could not move this app into place once it was unpacked.");
+        }
+        free(partial);
+    }
+    if (ownPath != NULL && access(ownPath, X_OK) != 0) fail("The app beside this program has no launcher for it.");
+    // Marked as running from its folder until the app ends: held by this program, which waits for it.
+    if (marker(folder, 0) < 0) fail("The launcher could not mark this app as running in the folder beside it.");
+
+    utf8FileNames();
+    // The app learns the program people start it by; when the person started it and the splash it takes the place of.
+    setenv("TOOLKIT_SINGLE_FILE", self, 1);
+    char value[128];
+    snprintf(value, sizeof(value), "%ld %llu", (long)getpid(), (unsigned long long)launched);
+    setenv("TOOLKIT_LAUNCHED", value, 1);
+    if (splashing) {
+        pthread_mutex_lock(&splash.lock);
+        while (!splash.ready) pthread_cond_wait(&splash.changed, &splash.lock);
+        pthread_mutex_unlock(&splash.lock);
+    }
+    if (splashing && splash.window != 0) {
+        snprintf(value, sizeof(value), "%lu %llu", splash.window, (unsigned long long)splash.shown);
+        setenv("TOOLKIT_SPLASH", value, 1);
+    } else {
+        unsetenv("TOOLKIT_SPLASH");
+    }
+    if (splashSize > 0) setenv("TOOLKIT_SPLASH_TIMES", times, 1);
+    else unsetenv("TOOLKIT_SPLASH_TIMES");
+
+    // A launch leaves its record in the apps folder (apps/launches/<name>): the JVM's crash log and heap dump go there, and
+    // an end by a signal or a non-zero code is written down below, so a death with no stack still has data.
+    char *records = (char *)allocate(PATH_MAX);
+    char *recordPath = (char *)allocate(PATH_MAX);
+    snprintf(records, PATH_MAX, "%s/launches/%s", base, name);
+    for (char *at = records + 1; ; at++) {
+        char here = *at;
+        if (here == '/' || here == 0) {
+            *at = 0;
+            mkdir(records, 0755);
+            *at = here;
+        }
+        if (here == 0) break;
+    }
+    snprintf(recordPath, PATH_MAX, "%s/%ld.txt", records, (long)getpid());
+    // The folder of the app's temporary files, apps/temp/<name>, which its launcher's options name as java.io.tmpdir
+    // (SingleFile): set for the app's own JVM, never through the environment, which every program it starts would inherit.
+    char *temporary = (char *)allocate(PATH_MAX);
+    snprintf(temporary, PATH_MAX, "%s/temp/%s", base, name);
+    for (char *at = temporary + 1; ; at++) {
+        char here = *at;
+        if (here == '/' || here == 0) {
+            *at = 0;
+            mkdir(temporary, 0755);
+            *at = here;
+        }
+        if (here == 0) break;
+    }
+
+    struct sigaction handler;
+    memset(&handler, 0, sizeof(handler));
+    handler.sa_handler = passOn;
+    sigemptyset(&handler.sa_mask);
+    sigaction(SIGINT, &handler, NULL);
+    sigaction(SIGTERM, &handler, NULL);
+    sigaction(SIGHUP, &handler, NULL);
+    sigaction(SIGQUIT, &handler, NULL);
+    pid_t started = fork();
+    if (started < 0) fail("The launcher could not start this app.");
+    if (started == 0) {
+        argv[0] = ownPath != NULL ? ownPath : launcher;
+        execv(argv[0], argv);
+        fprintf(stderr, "The launcher could not start this app.\n\n%s\n", strerror(errno));
+        _exit(70);
+    }
+    child = started;
+    close(file);
+
+    removeOthers(base, name, folderName);
+    flock(lock, LOCK_UN);
+    close(lock);
+
+    int status = 0;
+    while (waitpid(started, &status, 0) < 0) {
+        if (errno != EINTR) fail("The launcher lost the app it started.");
+    }
+    closeSplash();
+    int code = WIFEXITED(status) ? WEXITSTATUS(status) : WIFSIGNALED(status) ? 128 + WTERMSIG(status) : 70;
+    if (code != 0) {
+        FILE *record = fopen(recordPath, "w");
+        if (record != NULL) {
+            fprintf(record, "app %s\nlauncher pid %ld\nstarted %llu\n", name, (long)getpid(), (unsigned long long)launched);
+            if (WIFSIGNALED(status)) fprintf(record, "ended by signal %d (%s)%s\n", WTERMSIG(status), strsignal(WTERMSIG(status)),
+                                             WCOREDUMP(status) ? ", core dumped" : "");
+            else fprintf(record, "exit code %d\n", code);
+            fprintf(record, "the JVM's crash log, where it wrote one, is %s/hs_err_pid<pid>.log\n", records);
+            fclose(record);
+        }
+    }
+    return code;
+}

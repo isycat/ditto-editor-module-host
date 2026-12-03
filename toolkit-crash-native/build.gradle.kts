@@ -1,0 +1,41 @@
+import moonshine.gradle.playerNatives
+
+plugins {
+    `java-library`
+    id("moonshine.native")
+}
+
+/*
+ * The native crash handler (C, src/native/crash.c), built for the host platform with the pinned Zig into a jar
+ * of its own, which toolkit-crash loads from the class path where it is there. Apart from toolkit-crash so a
+ * dedicated server, which ships no native code, still keeps breadcrumbs, reports its exceptions and gathers the JVM's
+ * own crash files: only the in-process handler is left out.
+ */
+
+java.toolchain.languageVersion.set(JavaLanguageVersion.of(21))
+
+/**
+ * JNI's headers for every system: the JDK's jni.h, which is the same everywhere, and the toolkit's jni_md.h for the
+ * declarations each system's JDK makes its own, so the handler builds for any system on any machine.
+ */
+val jniHeaders = javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(21)) }.map { compiler ->
+    listOf(compiler.metadata.installationPath.dir("include").file("jni.h"), layout.projectDirectory.file("src/native/jni/jni_md.h"))
+}
+
+val nativeLibrary by tasks.registering(moonshine.gradle.ZigLibrary::class) {
+    description = "Compiles the native crash handler for this platform with the pinned Zig."
+    sources.from("src/native/crash.c")
+    includes.from(jniHeaders)
+    library.set("toolkit-crash")
+    resourcePath.set("toolkit/crash/native")
+    flags.set(listOf("-Wall", "-Wextra", "-Wno-unused-parameter", "-fno-omit-frame-pointer"))
+    // Its own frames named in the reports it writes.
+    debugSymbols.set(true)
+    output.set(layout.buildDirectory.dir("native"))
+    gradleUserHome.set(gradle.gradleUserHomeDir)
+}
+
+sourceSets.main { resources.srcDir(nativeLibrary) }
+
+// Every system's, for exports to other systems.
+playerNatives(nativeLibrary)

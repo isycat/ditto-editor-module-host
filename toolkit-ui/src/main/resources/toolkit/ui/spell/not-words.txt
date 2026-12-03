@@ -1,0 +1,6 @@
+# Misspellings some of cspell's word lists hold (as names in a library, or a language's other spelling), which the
+# spell checker must still mark: scripts/spell-words.py leaves them out of vendor/cspell-words.txt.gz.
+libary
+stirng
+existant
+everytime

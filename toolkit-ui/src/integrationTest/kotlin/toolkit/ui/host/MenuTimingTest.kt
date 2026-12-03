@@ -1,0 +1,105 @@
+package toolkit.ui.host
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import toolkit.ui.EditorTheme
+import toolkit.ui.MenuItem
+import toolkit.ui.OffScreen
+import toolkit.ui.PopupMenu
+import toolkit.ui.Theme
+import java.awt.EventQueue
+import java.awt.event.InputEvent
+import java.awt.event.MouseEvent
+import java.awt.image.BufferedImage
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * The interface's menus on the one-window host open in the frame after the click that opens them, and a submenu in the
+ * frame after the pointer comes onto its entry, drawn in the same window: read back from its surface, frame by frame,
+ * never a frame late. Off every screen.
+ */
+class MenuTimingTest {
+    private fun <T> onAwt(block: () -> T): T {
+        val done = CompletableFuture<T>()
+        EventQueue.invokeLater { runCatching(block).fold({ done.complete(it) }, { done.completeExceptionally(it) }) }
+        return done.get(HUNG_SECONDS, TimeUnit.SECONDS)
+    }
+
+    private fun SceneWindow.mouse(id: Int, x: Int, y: Int, modifiers: Int = 0, button: Int = MouseEvent.NOBUTTON) =
+        canvas.dispatchEvent(MouseEvent(canvas, id, System.currentTimeMillis(), modifiers, x, y, 1, false, button))
+
+    /** The next frame [window] draws, read back. */
+    private fun nextFrame(window: SceneWindow): BufferedImage = onAwt { window.capture() }.get(HUNG_SECONDS, TimeUnit.SECONDS)
+
+    @Test
+    fun aMenuOpensTheFrameAfterItsClickAndASubmenuTheFrameAfterThePointerReachesIt() {
+        var open by mutableStateOf(false)
+        val window = onAwt {
+            SceneWindow("menu timing test") {
+                EditorTheme {
+                    Box(Modifier.fillMaxSize().background(Theme.colors.window)) {
+                        Box(Modifier.size(40.dp).clickable { open = true }) {
+                            if (open) {
+                                PopupMenu(
+                                    listOf(
+                                        MenuItem("First"),
+                                        MenuItem("More", children = listOf(MenuItem("Inside"), MenuItem("Also inside"))),
+                                        MenuItem("Last"),
+                                    ),
+                                    onDismiss = { open = false }, below = true,
+                                )
+                            }
+                        }
+                    }
+                }
+            }.also { it.show(java.awt.Rectangle(OffScreen.spot, OffScreen.spot, 600, 400)) }
+        }
+        try {
+            val closed = nextFrame(window)
+            val scale = onAwt { window.canvas.graphicsConfiguration.defaultTransform.scaleX }
+            // Where the menu stands under its button, and where its submenu stands beside it, in device pixels.
+            val inMenu = (60 * scale).toInt() to (52 * scale).toInt()
+            val inSubmenu = (300 * scale).toInt() to (90 * scale).toInt()
+            fun at(picture: BufferedImage, point: Pair<Int, Int>) = picture.getRGB(point.first, point.second)
+
+            // The click, and the very next frame read back: asked for as the click is handled, before any frame runs.
+            val next = onAwt {
+                window.mouse(MouseEvent.MOUSE_MOVED, 20, 20)
+                window.mouse(MouseEvent.MOUSE_PRESSED, 20, 20, InputEvent.BUTTON1_DOWN_MASK, MouseEvent.BUTTON1)
+                window.mouse(MouseEvent.MOUSE_RELEASED, 20, 20, 0, MouseEvent.BUTTON1)
+                window.capture()
+            }
+            val opened = next.get(HUNG_SECONDS, TimeUnit.SECONDS)
+            assertTrue(at(opened, inMenu) != at(closed, inMenu), "the menu shows in the frame after the click")
+
+            // The pointer onto the submenu's entry, as a person moves down the menu, then the very next frame.
+            val following = onAwt {
+                val row = (inMenu.second / scale).toInt() + 28
+                window.mouse(MouseEvent.MOUSE_MOVED, 60, row)
+                window.capture()
+            }
+            val withSubmenu = following.get(HUNG_SECONDS, TimeUnit.SECONDS)
+            assertTrue(at(withSubmenu, inSubmenu) != at(opened, inSubmenu), "the submenu shows in the frame after the pointer reaches its entry")
+            // The menu it opened from stays as it was, neither rebuilt nor moved: its first entry draws the same.
+            assertEquals(at(opened, inMenu), at(withSubmenu, inMenu), "the menu under the pointer is unchanged as its submenu opens")
+        } finally {
+            onAwt { window.close() }
+        }
+    }
+
+    private companion object {
+        const val HUNG_SECONDS = 120L
+    }
+}

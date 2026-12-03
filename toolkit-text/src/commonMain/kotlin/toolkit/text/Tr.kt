@@ -1,0 +1,61 @@
+package toolkit.text
+
+/**
+ * English source text a declaration keeps and translates each time it is read ([tr]), so that what it names follows
+ * the language when that changes: a command's title, a property's tooltip. Written as a plain string where it is
+ * declared; the build's text check (`./gradlew visibleText`) reads it there for the translators' template.
+ */
+typealias SourceText = String
+
+/** [source], English, in the current language ([Languages.current]). In composition, what calls it redraws when the language changes. */
+fun tr(source: String): String = Languages.current.text(source, null)
+
+/**
+ * [source] in the current language, each of its placeholders ({file}) replaced by the argument of that name:
+ * `tr("Saved {file}", "file" to name)`. `{{` writes a brace. [context] tells apart two meanings of one English text
+ * ("Open" as a state, not a command): `tr("Open", context = "state")`.
+ */
+fun tr(source: String, vararg arguments: Pair<String, Any?>, context: String? = null): String =
+    fill(Languages.current.text(source, context), arguments, null)
+
+/**
+ * [one] or [other] (the English for one and for any other number), in the form [count] takes in the current language,
+ * its {count} replaced by [count] and its other placeholders by [arguments]: `tr("{count} file", "{count} files", n)`.
+ */
+fun tr(one: String, other: String, count: Int, vararg arguments: Pair<String, Any?>, context: String? = null): String =
+    fill(Languages.current.plural(one, other, count.toLong(), context), arguments, count)
+
+/** [text] with each {name} replaced by its argument, {count} by [count] where there is one. */
+private fun fill(text: String, arguments: Array<out Pair<String, Any?>>, count: Int?): String {
+    if ('{' !in text) return text
+    val out = StringBuilder(text.length + 16)
+    var i = 0
+    while (i < text.length) {
+        val c = text[i]
+        if (c == '{' && i + 1 < text.length && text[i + 1] == '{') {
+            out.append('{')
+            i += 2
+            continue
+        }
+        if (c == '}' && i + 1 < text.length && text[i + 1] == '}') {
+            out.append('}')
+            i += 2
+            continue
+        }
+        val end = if (c == '{') text.indexOf('}', i + 1) else -1
+        if (end > i) {
+            val name = text.substring(i + 1, end)
+            val argument = arguments.firstOrNull { it.first == name }
+            when {
+                argument != null -> out.append(argument.second)
+                name == "count" && count != null -> out.append(count)
+                else -> out.append(text, i, end + 1)
+            }
+            i = end + 1
+        } else {
+            out.append(c)
+            i++
+        }
+    }
+    return out.toString()
+}

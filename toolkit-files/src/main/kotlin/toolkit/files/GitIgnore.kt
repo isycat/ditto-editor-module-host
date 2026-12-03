@@ -1,0 +1,266 @@
+package toolkit.files
+
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.attribute.FileTime
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Which files git ignores in the work tree that holds a folder, read as git reads it (gitignore(5)): every `.gitignore`
+ * from the work tree's top down to the file, the deeper one deciding; then `.git/info/exclude`; then the person's own
+ * excludes file (`core.excludesFile`, else `$XDG_CONFIG_HOME/git/ignore`, else `~/.config/git/ignore`). In each, the
+ * last pattern that matches decides, `!` taking a file back; a file under an ignored folder stays ignored. Files git
+ * tracks are not told apart from untracked ones: a file panel shows what the patterns say, as VS Code's does.
+ *
+ * Each ignore file is read once and again only when it changes, so asking about every row of a large tree costs a few
+ * string matches a row.
+ */
+class GitIgnore private constructor(
+    /** The work tree's top: the folder holding `.git`. */
+    val top: Path,
+    private val gitDirectory: Path,
+    private val home: Path?,
+    private val environment: (String) -> String?,
+) {
+    private class Rules(val stamp: FileTime?, val patterns: List<Pattern>)
+
+    private val read = ConcurrentHashMap<Path, Rules>()
+
+    /** Whether git ignores [path], a file or, where [directory], a folder, in the work tree; false outside it. */
+    fun ignored(path: Path, directory: Boolean = Files.isDirectory(path)): Boolean {
+        val absolute = path.toAbsolutePath().normalize()
+        if (!absolute.startsWith(top) || absolute == top) return false
+        val parts = top.relativize(absolute).map { it.toString() }
+        // A folder ignored hides what it holds, which no pattern takes back.
+        for (depth in 1 until parts.size) if (decides(parts.subList(0, depth), true)) return true
+        return decides(parts, directory)
+    }
+
+    /** Whether the patterns, nearest first, ignore the path [parts] from the top, a folder where [directory]. */
+    private fun decides(parts: List<String>, directory: Boolean): Boolean {
+        // .gitignore files from the folder holding it up to the top: the nearest that matches decides.
+        for (level in parts.size - 1 downTo 0) {
+            val folder = parts.subList(0, level).fold(top) { at, part -> at.resolve(part) }
+            match(rules(folder.resolve(".gitignore")), parts.subList(level, parts.size), directory)?.let { return it }
+        }
+        for (file in listOfNotNull(gitDirectory.resolve("info/exclude"), excludes)) {
+            match(rules(file), parts, directory)?.let { return it }
+        }
+        return false
+    }
+
+    /** What the last of [patterns] matching [parts] (relative to the patterns' folder) says: true ignored, false taken back, null none matches. */
+    private fun match(patterns: List<Pattern>, parts: List<String>, directory: Boolean): Boolean? {
+        for (i in patterns.indices.reversed()) {
+            val pattern = patterns[i]
+            if (pattern.matches(parts, directory)) return !pattern.negated
+        }
+        return null
+    }
+
+    private fun rules(file: Path): List<Pattern> {
+        val stamp = runCatching { Files.getLastModifiedTime(file) }.getOrNull()
+        val known = read[file]
+        if (known != null && known.stamp == stamp) return known.patterns
+        val patterns = if (stamp == null) emptyList() else runCatching { Files.readAllLines(file) }.getOrDefault(emptyList()).mapNotNull(Pattern::parse)
+        read[file] = Rules(stamp, patterns)
+        return patterns
+    }
+
+    /** The person's own excludes file, found once. */
+    private val excludes: Path? by lazy { excludesFile() }
+
+    /** The person's own excludes file: `core.excludesFile` of the repository's config or theirs, else git's default. */
+    private fun excludesFile(): Path? {
+        val configs = listOfNotNull(
+            gitDirectory.resolve("config"),
+            home?.resolve(".gitconfig"),
+            xdgConfig()?.resolve("git/config"),
+        )
+        for (config in configs) {
+            val value = coreValue(config, "excludesfile") ?: continue
+            return expand(value)
+        }
+        return xdgConfig()?.resolve("git/ignore")
+    }
+
+    private fun xdgConfig(): Path? = environment("XDG_CONFIG_HOME")?.takeIf { it.isNotBlank() }?.let { Path.of(it) } ?: home?.resolve(".config")
+
+    private fun expand(value: String): Path? = runCatching {
+        if (value.startsWith("~/") && home != null) home.resolve(value.substring(2)) else Path.of(value)
+    }.getOrNull()
+
+    /** The value of [key] in the `[core]` section of the git config [file], or null. */
+    private fun coreValue(file: Path, key: String): String? {
+        val lines = runCatching { if (Files.isRegularFile(file)) Files.readAllLines(file) else null }.getOrNull() ?: return null
+        var core = false
+        var found: String? = null
+        for (raw in lines) {
+            val line = raw.trim()
+            if (line.startsWith("[")) {
+                core = line.removePrefix("[").substringBefore(']').trim().equals("core", ignoreCase = true)
+                continue
+            }
+            if (!core || line.startsWith("#") || line.startsWith(";")) continue
+            val name = line.substringBefore('=').trim()
+            if (!name.equals(key, ignoreCase = true) || '=' !in line) continue
+            found = line.substringAfter('=').trim().removeSurrounding("\"")
+        }
+        return found
+    }
+
+    /** One line of an ignore file. */
+    internal class Pattern private constructor(
+        private val segments: List<String>,
+        /** Whether it is matched against the whole path from its folder (it had a slash before its end), not any name. */
+        private val anchored: Boolean,
+        private val directoryOnly: Boolean,
+        val negated: Boolean,
+    ) {
+        fun matches(parts: List<String>, directory: Boolean): Boolean {
+            if (directoryOnly && !directory) return false
+            if (!anchored) return glob(segments[0], parts.last())
+            return matchFrom(0, parts, 0)
+        }
+
+        private fun matchFrom(s: Int, parts: List<String>, p: Int): Boolean {
+            if (s == segments.size) return p == parts.size
+            val segment = segments[s]
+            if (segment == "**") {
+                // Any number of folders, none included.
+                if (s == segments.size - 1) return p < parts.size
+                for (next in p..parts.size) if (matchFrom(s + 1, parts, next)) return true
+                return false
+            }
+            if (p == parts.size) return false
+            return glob(segment, parts[p]) && matchFrom(s + 1, parts, p + 1)
+        }
+
+        companion object {
+            /** The pattern a line of an ignore file holds, or null for a blank line or a comment. */
+            fun parse(raw: String): Pattern? {
+                var line = raw.removeSuffix("\r")
+                if (line.isEmpty() || line.startsWith("#")) return null
+                // Trailing spaces go, but for one escaped with a backslash.
+                var end = line.length
+                while (end > 0 && line[end - 1] == ' ' && !(end > 1 && line[end - 2] == '\\')) end--
+                line = line.substring(0, end)
+                var negated = false
+                if (line.startsWith("!")) {
+                    negated = true
+                    line = line.substring(1)
+                } else if (line.startsWith("\\!") || line.startsWith("\\#")) {
+                    line = line.substring(1)
+                }
+                val directoryOnly = line.endsWith("/") && !line.endsWith("\\/")
+                if (directoryOnly) line = line.trimEnd('/')
+                if (line.isEmpty()) return null
+                val anchored = '/' in line
+                val segments = line.trimStart('/').split('/').filter { it.isNotEmpty() }
+                if (segments.isEmpty()) return null
+                return Pattern(segments, anchored, directoryOnly, negated)
+            }
+
+            /** Whether [name] matches the glob [pattern]: `*` any run, `?` one character, `[…]` a set, `\` the next character as itself; never a `/`. */
+            internal fun glob(pattern: String, name: String): Boolean = glob(pattern, 0, name, 0)
+
+            private fun glob(pattern: String, pi: Int, name: String, ni: Int): Boolean {
+                var p = pi
+                var n = ni
+                while (p < pattern.length) {
+                    when (val c = pattern[p]) {
+                        '*' -> {
+                            while (p < pattern.length && pattern[p] == '*') p++
+                            if (p == pattern.length) return true
+                            for (from in n..name.length) if (glob(pattern, p, name, from)) return true
+                            return false
+                        }
+                        '?' -> {
+                            if (n == name.length) return false
+                            p++
+                            n++
+                        }
+                        '[' -> {
+                            val close = setEnd(pattern, p)
+                            if (close < 0) {
+                                if (n == name.length || name[n] != '[') return false
+                                p++
+                                n++
+                            } else {
+                                if (n == name.length || !inSet(pattern.substring(p + 1, close), name[n])) return false
+                                p = close + 1
+                                n++
+                            }
+                        }
+                        '\\' -> {
+                            val literal = if (p + 1 < pattern.length) pattern[p + 1] else '\\'
+                            if (n == name.length || name[n] != literal) return false
+                            p += 2
+                            n++
+                        }
+                        else -> {
+                            if (n == name.length || name[n] != c) return false
+                            p++
+                            n++
+                        }
+                    }
+                }
+                return n == name.length
+            }
+
+            private fun setEnd(pattern: String, open: Int): Int {
+                var i = open + 1
+                if (i < pattern.length && (pattern[i] == '!' || pattern[i] == '^')) i++
+                if (i < pattern.length && pattern[i] == ']') i++
+                while (i < pattern.length && pattern[i] != ']') i++
+                return if (i < pattern.length) i else -1
+            }
+
+            private fun inSet(set: String, c: Char): Boolean {
+                var negate = false
+                var i = 0
+                if (set.startsWith("!") || set.startsWith("^")) {
+                    negate = true
+                    i = 1
+                }
+                var found = false
+                while (i < set.length) {
+                    val from = set[i]
+                    if (i + 2 < set.length && set[i + 1] == '-') {
+                        if (c in from..set[i + 2]) found = true
+                        i += 3
+                    } else {
+                        if (c == from) found = true
+                        i++
+                    }
+                }
+                return found != negate
+            }
+        }
+    }
+
+    companion object {
+        /**
+         * The rules of the work tree holding [folder], or null where it is in none: the nearest folder up from it holding
+         * `.git` (a folder, or a file naming one, as a linked work tree's).
+         */
+        fun of(
+            folder: Path,
+            home: Path? = System.getProperty("user.home")?.let { Path.of(it) },
+            environment: (String) -> String? = System::getenv,
+        ): GitIgnore? {
+            var at: Path? = folder.toAbsolutePath().normalize()
+            while (at != null) {
+                val git = at.resolve(".git")
+                if (Files.isDirectory(git)) return GitIgnore(at, git, home, environment)
+                if (Files.isRegularFile(git)) {
+                    val named = runCatching { Files.readAllLines(git).firstOrNull { it.startsWith("gitdir:") } }.getOrNull()
+                        ?.substringAfter("gitdir:")?.trim()?.let { at.resolve(it).normalize() }
+                    return GitIgnore(at, named ?: git, home, environment)
+                }
+                at = at.parent
+            }
+            return null
+        }
+    }
+}

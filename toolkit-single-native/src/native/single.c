@@ -1,0 +1,1216 @@
+// The single-file launcher for Windows: an app folder (a launcher, its jars and its Java runtime) carried after
+// this program's own bytes, so the app ships as one .exe (moonshine.tools.SingleFile writes it). The first run unpacks
+// the folder beside this program, into apps\<name>-<key> in its own folder (never the account's app data), where
+// <key> names the folder's contents, and every run
+// starts the launcher there with this program's arguments, standard handles and working folder, and ends with its exit
+// code. A folder is unpacked beside its final place, checked against its key, and renamed into place whole, so a run
+// never starts a half-written one. Other versions of the same app are removed once nothing runs from them.
+//
+// The carried data, at the end of the file:
+//   payload: u16 n, the launcher's path in the folder (UTF-8, n bytes); then per file: u16 n, its path (UTF-8, '/'
+//            between names), i64 its modified time (milliseconds since 1970, UTC), u64 size, its bytes
+//   trailer (64 bytes): "MSSINGLE", u64 payload offset, u64 payload size, the key (32 lowercase hex characters: the
+//            first 16 bytes of the payload's SHA-256), u32 version, u32 the size of the splash block (0 for none)
+//   splash block, just before the payload, where the trailer gives it a size: the app's opening card as it first shows
+//            (see "The splash" below)
+// All numbers are little-endian.
+//
+// A companion: another of the app's launchers (the editor's command line beside its window), as a program of its own
+// that carries no app. It is this program (built as a console program, TOOLKIT_CONSOLE, where the launcher it starts is
+// one) followed by the file name of the app's program beside it (UTF-8), the companion's launcher's path in the app's
+// folder (UTF-8), and its trailer (16 bytes): "MSSINGLC", u16 the name's length, u16 the path's length, u32 version. It
+// reads the app from that program, unpacks it as that program does, where no run has yet, and starts its own launcher
+// there. One program cannot serve both: Windows gives a windowed program no console, so started from a terminal it would
+// return at once, its output nowhere the terminal reads, and a console program shows a console window when the person
+// double-clicks it. So Windows itself pairs them (java.exe and javaw.exe, devenv.com and devenv.exe).
+//
+// The splash: the app's opening card (toolkit.ui.OpeningCard), drawn at the app's build for each interface scale as it
+// first shows, and shown by this program before it unpacks or starts anything, so the card is on the screen within
+// milliseconds of the person starting the app rather than once Java has started. The app's own card then takes its
+// place where it stands (toolkit.shell.LauncherSplash), so the person sees one card throughout.
+//   "MSSPLASH", u32 header size, u32 the card's width and height (in the interface's units), u32 n images, then per
+//   image 11 u32: its scale (percent), width, height, the bar's track (x, y, width, height, in pixels), the offset
+//   (from the block's start) and size of the card with its bar empty, as runs of premultiplied BGRA pixels (see
+//   unrun), and of the bar: its track full, then the bar's round right end over the track ((height + 1) / 2 pixels
+//   wide), premultiplied BGRA; then u16 n + the options (UTF-8, one per line) with which the app shows no card, so
+//   neither does this program; u16 n + the option that runs it off the screen, with which the card shows off every
+//   screen, as the app's own card does then; then the pictures. No image decoder is needed, so the splash shows with
+//   only the libraries every window loads.
+
+#define WIN32_LEAN_AND_MEAN
+#ifndef UNICODE
+#define UNICODE
+#endif
+#ifndef _UNICODE
+#define _UNICODE
+#endif
+#include <windows.h>
+#include <bcrypt.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include <wchar.h>
+#include "desktop.h"
+
+#define TRAILER 64
+#define VERSION 4
+#define COMPANION_TRAILER 16
+#define PATH_MAX_W 32768
+#define CHUNK (1 << 20)
+
+/** The splash's window while it shows, and the event set once it shows or cannot: a failure puts it away before it says why. */
+static volatile HWND splashWindow = NULL;
+static HANDLE splashReady = NULL;
+
+static void fail(const wchar_t *what) {
+    if (splashReady != NULL) WaitForSingleObject(splashReady, INFINITE);
+    if (splashWindow != NULL) SendMessageW(splashWindow, WM_CLOSE, 0, 0);
+    wchar_t message[1024];
+    DWORD code = GetLastError();
+    wchar_t reason[512] = L"";
+    if (code != 0) {
+        FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, code, 0, reason, 512, NULL);
+    }
+    _snwprintf(message, 1024, L"%ls\n\n%ls", what, reason);
+    message[1023] = 0;
+    // A run whose output is read (a smoke test, a script) says it there; one started from the desktop in a message box.
+    HANDLE err = GetStdHandle(STD_ERROR_HANDLE);
+    if (err != NULL && err != INVALID_HANDLE_VALUE && GetFileType(err) != FILE_TYPE_UNKNOWN) {
+        char utf8[3072];
+        int n = WideCharToMultiByte(CP_UTF8, 0, message, -1, utf8, sizeof(utf8) - 2, NULL, NULL);
+        if (n > 0) {
+            DWORD written;
+            utf8[n - 1] = '\n';
+            WriteFile(err, utf8, (DWORD)n, &written, NULL);
+        }
+    } else {
+        MessageBoxW(NULL, message, NULL, MB_OK | MB_ICONERROR);
+    }
+    ExitProcess(70);
+}
+
+static int readAt(HANDLE file, uint64_t at, void *into, DWORD size) {
+    OVERLAPPED where = {0};
+    where.Offset = (DWORD)at;
+    where.OffsetHigh = (DWORD)(at >> 32);
+    DWORD read = 0;
+    return ReadFile(file, into, size, &read, &where) && read == size;
+}
+
+static uint16_t u16(const unsigned char *p) { return (uint16_t)(p[0] | (p[1] << 8)); }
+
+static uint32_t u32(const unsigned char *p) { return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
+
+static uint64_t u64(const unsigned char *p) { return (uint64_t)u32(p) | ((uint64_t)u32(p + 4) << 32); }
+
+static void *allocate(size_t bytes) {
+    void *memory = HeapAlloc(GetProcessHeap(), 0, bytes);
+    if (memory == NULL) fail(L"The launcher ran out of memory starting this app.");
+    return memory;
+}
+
+/** [utf8] of [n] bytes as a path under [base] ('/' made '\'), into [out] of PATH_MAX_W; 0 where it would leave [base]. */
+static int under(const wchar_t *base, const char *utf8, int n, wchar_t *out) {
+    size_t length = wcslen(base);
+    if (n <= 0 || length + 2 >= PATH_MAX_W) return 0;
+    wcscpy(out, base);
+    out[length++] = L'\\';
+    int written = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8, n, out + length, (int)(PATH_MAX_W - length - 1));
+    if (written <= 0) return 0;
+    out[length + written] = 0;
+    for (wchar_t *c = out + length; *c; c++) {
+        if (*c == L'/') *c = L'\\';
+    }
+    // Nothing outside the folder: no drive, no root, no empty name, no "." or "..".
+    const wchar_t *relative = out + length;
+    if (relative[0] == L'\\' || wcschr(relative, L':') != NULL) return 0;
+    for (const wchar_t *c = relative; *c; c++) {
+        if (c != relative && c[-1] != L'\\') continue;
+        if (c[0] == L'\\') return 0;
+        if (c[0] == L'.' && (c[1] == 0 || c[1] == L'\\')) return 0;
+        if (c[0] == L'.' && c[1] == L'.' && (c[2] == 0 || c[2] == L'\\')) return 0;
+    }
+    return relative[wcslen(relative) - 1] != L'\\';
+}
+
+/**
+ * [path], a \\?\ path, as a plain one, which a program is started by and Java reads: `\\?\C:\...` as `C:\...`, and
+ * `\\?\UNC\server\...` as `\\server\...`. A new string, never freed: the few made live as long as this program.
+ */
+static wchar_t *plain(const wchar_t *path) {
+    wchar_t *out = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    if (wcsncmp(path, L"\\\\?\\UNC\\", 8) == 0) _snwprintf(out, PATH_MAX_W, L"\\%ls", path + 7);
+    else _snwprintf(out, PATH_MAX_W, L"%ls", wcsncmp(path, L"\\\\?\\", 4) == 0 ? path + 4 : path);
+    out[PATH_MAX_W - 1] = 0;
+    return out;
+}
+
+/** Makes every folder above [path], a \\?\ path. */
+static void parents(wchar_t *path) {
+    for (wchar_t *c = path + 7; *c; c++) {
+        if (*c == L'\\') {
+            *c = 0;
+            CreateDirectoryW(path, NULL);
+            *c = L'\\';
+        }
+    }
+}
+
+/** Deletes [path] and all in it, read-only files too; whether it went. */
+static int removeTree(const wchar_t *path) {
+    wchar_t *child = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    _snwprintf(child, PATH_MAX_W, L"%ls\\*", path);
+    child[PATH_MAX_W - 1] = 0;
+    WIN32_FIND_DATAW found;
+    HANDLE each = FindFirstFileExW(child, FindExInfoBasic, &found, FindExSearchNameMatch, NULL, FIND_FIRST_EX_LARGE_FETCH);
+    if (each != INVALID_HANDLE_VALUE) {
+        do {
+            if (wcscmp(found.cFileName, L".") == 0 || wcscmp(found.cFileName, L"..") == 0) continue;
+            _snwprintf(child, PATH_MAX_W, L"%ls\\%ls", path, found.cFileName);
+            child[PATH_MAX_W - 1] = 0;
+            if (found.dwFileAttributes & FILE_ATTRIBUTE_READONLY) SetFileAttributesW(child, found.dwFileAttributes & ~FILE_ATTRIBUTE_READONLY);
+            if ((found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && !(found.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+                removeTree(child);
+            } else if (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+                RemoveDirectoryW(child);
+            } else {
+                DeleteFileW(child);
+            }
+        } while (FindNextFileW(each, &found));
+        FindClose(each);
+    }
+    HeapFree(GetProcessHeap(), 0, child);
+    return RemoveDirectoryW(path) != 0;
+}
+
+static void damaged(const wchar_t *partial, const wchar_t *why) {
+    removeTree(partial);
+    SetLastError(0);
+    fail(why);
+}
+
+/**
+ * Unpacks the payload of [self] at [offset] of [size] into the new folder [into], and checks the bytes it read against
+ * [key]: a file that was cut short or changed on its way is refused, and nothing of it is left behind.
+ */
+static void unpack(HANDLE self, uint64_t offset, uint64_t size, const wchar_t *key, const wchar_t *into) {
+    if (!CreateDirectoryW(into, NULL)) fail(L"The launcher could not make the folder it unpacks this app into.");
+    BCRYPT_ALG_HANDLE sha = NULL;
+    BCRYPT_HASH_HANDLE hash = NULL;
+    if (BCryptOpenAlgorithmProvider(&sha, BCRYPT_SHA256_ALGORITHM, NULL, 0) != 0 || BCryptCreateHash(sha, &hash, NULL, 0, NULL, 0, 0) != 0) {
+        damaged(into, L"The launcher could not check this app's file: Windows' SHA-256 is not available.");
+    }
+    unsigned char *buffer = (unsigned char *)VirtualAlloc(NULL, CHUNK, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    char *name = (char *)allocate(65536);
+    wchar_t *path = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    if (buffer == NULL) fail(L"The launcher ran out of memory unpacking this app.");
+    uint64_t at = offset, end = offset + size;
+    unsigned char head[18];
+    if (!readAt(self, at, head, 2) || !readAt(self, at + 2, name, u16(head))) damaged(into, L"This app's file is damaged: it ends early.");
+    BCryptHashData(hash, head, 2, 0);
+    BCryptHashData(hash, (PUCHAR)name, u16(head), 0);
+    at += 2 + u16(head);
+    while (at < end) {
+        if (end - at < 18 || !readAt(self, at, head, 2)) damaged(into, L"This app's file is damaged: it ends early.");
+        uint16_t n = u16(head);
+        if (n > end - at - 18 || !readAt(self, at + 2, name, n) || !readAt(self, at + 2 + n, head + 2, 16)) damaged(into, L"This app's file is damaged: it ends early.");
+        BCryptHashData(hash, head, 2, 0);
+        BCryptHashData(hash, (PUCHAR)name, n, 0);
+        BCryptHashData(hash, head + 2, 16, 0);
+        // Milliseconds since 1970 as Windows' 100 ns ticks since 1601.
+        uint64_t ticks = u64(head + 2) * 10000ULL + 116444736000000000ULL;
+        FILETIME modified = {(DWORD)ticks, (DWORD)(ticks >> 32)};
+        uint64_t length = u64(head + 10);
+        at += 2 + n + 16;
+        if (length > end - at) damaged(into, L"This app's file is damaged: a file in it runs past its end.");
+        if (!under(into, name, n, path)) damaged(into, L"This app's file is damaged: it names a file outside its folder.");
+        parents(path);
+        HANDLE out = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+        if (out == INVALID_HANDLE_VALUE) {
+            DWORD why = GetLastError();
+            removeTree(into);
+            SetLastError(why);
+            fail(L"The launcher could not write a file of this app where it unpacks it.");
+        }
+        while (length > 0) {
+            DWORD part = length < CHUNK ? (DWORD)length : CHUNK;
+            DWORD written = 0;
+            if (!readAt(self, at, buffer, part)) {
+                CloseHandle(out);
+                damaged(into, L"This app's file is damaged: it ends early.");
+            }
+            BCryptHashData(hash, buffer, part, 0);
+            if (!WriteFile(out, buffer, part, &written, NULL) || written != part) {
+                CloseHandle(out);
+                removeTree(into);
+                fail(L"The launcher could not write a file of this app where it unpacks it: is the disk full?");
+            }
+            at += part;
+            length -= part;
+        }
+        // The file's own modified time, which the class archive made against it checks.
+        if (!SetFileTime(out, NULL, NULL, &modified)) {
+            CloseHandle(out);
+            removeTree(into);
+            fail(L"The launcher could not write a file of this app where it unpacks it.");
+        }
+        CloseHandle(out);
+    }
+    unsigned char digest[32];
+    BCryptFinishHash(hash, digest, sizeof(digest), 0);
+    BCryptDestroyHash(hash);
+    BCryptCloseAlgorithmProvider(sha, 0);
+    static const wchar_t hex[] = L"0123456789abcdef";
+    for (int i = 0; i < 16; i++) {
+        if (key[2 * i] != hex[digest[i] >> 4] || key[2 * i + 1] != hex[digest[i] & 15]) damaged(into, L"This app's file is damaged: its contents are not those it was made with.");
+    }
+    VirtualFree(buffer, 0, MEM_RELEASE);
+    HeapFree(GetProcessHeap(), 0, name);
+    HeapFree(GetProcessHeap(), 0, path);
+}
+
+/**
+ * Opens [folder]'s run marker, <folder>.running beside it, and locks it: [exclusive] to remove the folder (0 where a
+ * run holds it), else shared, which every run holds until its app ends. Windows lets a folder be renamed and most of
+ * it deleted while a program runs from it, so the marker, not the folder, says whether one does.
+ */
+static HANDLE marker(const wchar_t *folder, int exclusive) {
+    wchar_t *path = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    _snwprintf(path, PATH_MAX_W, L"%ls.running", folder);
+    path[PATH_MAX_W - 1] = 0;
+    // With leave to delete it, which dropMarker needs: without, markers of removed versions were left behind for good.
+    HANDLE file = CreateFileW(path, GENERIC_READ | GENERIC_WRITE | DELETE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    HeapFree(GetProcessHeap(), 0, path);
+    if (file == INVALID_HANDLE_VALUE) return NULL;
+    OVERLAPPED whole = {0};
+    if (!LockFileEx(file, exclusive ? LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY : 0, 0, 1, 0, &whole)) {
+        CloseHandle(file);
+        return NULL;
+    }
+    return file;
+}
+
+/** Deletes a marker [file] this run holds exclusively, and closes it. */
+static void dropMarker(HANDLE file) {
+    FILE_DISPOSITION_INFO gone = {TRUE};
+    SetFileInformationByHandle(file, FileDispositionInfo, &gone, sizeof(gone));
+    CloseHandle(file);
+}
+
+/**
+ * Removes [base]\<name>-<key> folders other than [keep]: other versions of this app no run holds (their markers), and
+ * folders a stopped unpack or removal left. Each is renamed aside before it is deleted, so a folder is either whole in
+ * its place or gone. The caller holds the app's lock, so no run is between choosing a folder and marking it.
+ */
+static void removeOthers(const wchar_t *base, const wchar_t *name, const wchar_t *keep) {
+    wchar_t *pattern = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    wchar_t *path = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    wchar_t *aside = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    _snwprintf(pattern, PATH_MAX_W, L"%ls\\%ls-*", base, name);
+    pattern[PATH_MAX_W - 1] = 0;
+    size_t keepLength = wcslen(keep);
+    WIN32_FIND_DATAW found;
+    HANDLE each = FindFirstFileExW(pattern, FindExInfoBasic, &found, FindExSearchNameMatch, NULL, 0);
+    if (each != INVALID_HANDLE_VALUE) {
+        size_t prefix = wcslen(name) + 1;
+        do {
+            // Only <name>-<32 hex>, and what is named after one (.partial, .removing, .running): never another app
+            // whose name starts with this one's.
+            const wchar_t *key = found.cFileName + prefix;
+            if (wcslen(found.cFileName) < prefix + 32) continue;
+            int hex = 1;
+            for (int i = 0; i < 32; i++) hex &= (key[i] >= L'0' && key[i] <= L'9') || (key[i] >= L'a' && key[i] <= L'f');
+            if (!hex || (key[32] != 0 && key[32] != L'.')) continue;
+            int own = _wcsnicmp(found.cFileName, keep, keepLength) == 0;
+            _snwprintf(path, PATH_MAX_W, L"%ls\\%ls", base, found.cFileName);
+            path[PATH_MAX_W - 1] = 0;
+            int folder = (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+            if (key[32] == L'.') {
+                if (folder) {
+                    // What a stopped unpack or removal left, of this version or another: every unpack and removal
+                    // runs under the app's lock, which this run holds, so none is under way.
+                    removeTree(path);
+                } else if (!own) {
+                    // Another version's marker whose folder is gone, once no run holds it.
+                    wchar_t *dot = wcsrchr(path, L'.');
+                    if (dot != NULL && _wcsicmp(dot, L".running") == 0) {
+                        *dot = 0;
+                        if (GetFileAttributesW(path) == INVALID_FILE_ATTRIBUTES) {
+                            HANDLE held = marker(path, 1);
+                            if (held != NULL) dropMarker(held);
+                        }
+                    }
+                }
+                continue;
+            }
+            if (own || !folder) continue;
+            HANDLE held = marker(path, 1);
+            if (held == NULL) continue;
+            _snwprintf(aside, PATH_MAX_W, L"%ls.%lu.removing", path, GetCurrentProcessId());
+            aside[PATH_MAX_W - 1] = 0;
+            if (MoveFileExW(path, aside, 0)) {
+                removeTree(aside);
+                dropMarker(held);
+            } else {
+                CloseHandle(held);
+            }
+        } while (FindNextFileW(each, &found));
+        FindClose(each);
+    }
+    HeapFree(GetProcessHeap(), 0, pattern);
+    HeapFree(GetProcessHeap(), 0, path);
+    HeapFree(GetProcessHeap(), 0, aside);
+}
+
+// ---- The splash ----
+
+#define SPLASH_HEADER 24
+#define SPLASH_IMAGE 44
+#define SPLASH_CLASS L"toolkit.splash"
+typedef BOOL(WINAPI *DpiAwareness)(DPI_AWARENESS_CONTEXT);
+typedef DPI_AWARENESS_CONTEXT(WINAPI *ThreadDpiAwareness)(void);
+typedef BOOL(WINAPI *SameDpiAwareness)(DPI_AWARENESS_CONTEXT, DPI_AWARENESS_CONTEXT);
+typedef UINT(WINAPI *WindowDpi)(HWND);
+
+/** [name] in user32, which every Windows program has loaded; NULL where this Windows has none. */
+static FARPROC user32(const char *name) {
+    HMODULE module = GetModuleHandleW(L"user32.dll");
+    return module == NULL ? NULL : GetProcAddress(module, name);
+}
+
+/** How far through the first step the bar goes by time alone, as the app's card (OpeningCard.TIMED_MOST). */
+#define TIMED_MOST 0.9
+/** Off every screen, as the app's card runs off the screen (OffScreen.AT). */
+#define OFF_SCREEN (-20000)
+
+typedef struct {
+    // Given by the main thread before the splash's thread starts.
+    /** This program's own file, the splash block's place in it, and its header, read. */
+    HANDLE file;
+    uint64_t at;
+    uint32_t size, count;
+    unsigned char *header;
+    uint32_t cardWidth, cardHeight;
+    int offScreen;
+    /** The private desktop the app runs on off the screen (desktop.h), which the splash shows on too; NULL on the person's. */
+    HDESK desktop;
+    /** The first step's share of the bar and how long it took last, in milliseconds (0: not known). */
+    double share, expected;
+    /** When this program started, as a FILETIME. */
+    ULONGLONG launched;
+    // Set by the splash's thread before [ready].
+    HANDLE ready;
+    HWND window;
+    ULONGLONG shown;
+    // Its picture: with the bar empty, with it full, and as it shows, premultiplied BGRA, [w] by [h].
+    uint32_t *emptyPixels, *fullPixels, *pixels;
+    int w, h, x, y, fill;
+    uint32_t bx, by, bw, bh;
+    /** The bar's round right end over the track, [ends] pixels wide and the bar's height. */
+    uint32_t *endPixels, ends;
+    HDC dc;
+} Splash;
+
+static ULONGLONG now(void) {
+    FILETIME at;
+    GetSystemTimePreciseAsFileTime(&at);
+    return ((ULONGLONG)at.dwHighDateTime << 32) | at.dwLowDateTime;
+}
+
+/**
+ * [n] pixels from [data] of [size] bytes, as moonshine.tools.SingleFile packs a card's picture: runs, each a u32 whose
+ * top bit says it repeats the one pixel after it (its other bits) times, else is followed by that many pixels; 0 where
+ * the runs do not make exactly [n] pixels.
+ */
+static int unrun(const unsigned char *data, uint32_t size, uint32_t *out, uint32_t n) {
+    uint32_t at = 0, made = 0;
+    while (at + 4 <= size) {
+        uint32_t run = u32(data + at), length = run & 0x7FFFFFFF;
+        at += 4;
+        if (length > n - made) return 0;
+        if (run & 0x80000000) {
+            if (at + 4 > size) return 0;
+            uint32_t pixel = u32(data + at);
+            at += 4;
+            for (uint32_t i = 0; i < length; i++) out[made++] = pixel;
+        } else {
+            if ((uint64_t)length * 4 > size - at) return 0;
+            for (uint32_t i = 0; i < length; i++, at += 4) out[made++] = u32(data + at);
+        }
+    }
+    return at == size && made == n;
+}
+
+/**
+ * [from], [fw] by [fh], made [tw] by [th]: each pixel the average of what it covers, weighed by how much of each it
+ * covers. For a screen scale the app drew no card for, from the nearest larger (or, past the largest, the largest).
+ */
+static uint32_t *resized(const uint32_t *from, int fw, int fh, int tw, int th) {
+    uint32_t *out = (uint32_t *)allocate((size_t)tw * th * 4);
+    double sx = (double)fw / tw, sy = (double)fh / th;
+    for (int y = 0; y < th; y++) {
+        double top = y * sy, bottom = top + sy;
+        for (int x = 0; x < tw; x++) {
+            double left = x * sx, right = left + sx, sum[4] = {0, 0, 0, 0};
+            for (int v = (int)top; v < fh && v < bottom; v++) {
+                double hy = (v + 1 < bottom ? v + 1 : bottom) - (v > top ? v : top);
+                for (int u = (int)left; u < fw && u < right; u++) {
+                    double weight = hy * ((u + 1 < right ? u + 1 : right) - (u > left ? u : left));
+                    uint32_t p = from[(size_t)v * fw + u];
+                    for (int c = 0; c < 4; c++) sum[c] += weight * ((p >> (8 * c)) & 255);
+                }
+            }
+            uint32_t pixel = 0;
+            for (int c = 0; c < 4; c++) {
+                double value = sum[c] / (sx * sy) + 0.5;
+                pixel |= (uint32_t)(value > 255 ? 255 : value) << (8 * c);
+            }
+            out[(size_t)y * tw + x] = pixel;
+        }
+    }
+    return out;
+}
+
+/** The splash's picture with the bar [fill] pixels long, as the app's card draws it (none at 0), put on the screen. */
+static void drawBar(Splash *s, int fill) {
+    s->fill = fill;
+    int w = s->w;
+    for (uint32_t y = s->by; y < s->by + s->bh; y++) {
+        memcpy(s->pixels + (size_t)y * w + s->bx, s->emptyPixels + (size_t)y * w + s->bx, (size_t)s->bw * 4);
+    }
+    if (fill > 0) {
+        // The bar as the full picture has it, then its round right end as the app's card draws it over the track.
+        int end = fill - (int)s->ends;
+        for (uint32_t y = s->by; y < s->by + s->bh; y++) {
+            size_t row = (size_t)y * w + s->bx;
+            if (end > 0) memcpy(s->pixels + row, s->fullPixels + row, (size_t)end * 4);
+            for (uint32_t c = 0; c < s->ends; c++) {
+                if (end + (int)c >= 0) s->pixels[row + end + c] = s->endPixels[(size_t)(y - s->by) * s->ends + c];
+            }
+        }
+    }
+    POINT origin = {0, 0}, at = {s->x, s->y};
+    SIZE size = {s->w, s->h};
+    BLENDFUNCTION blend = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    UpdateLayeredWindow(s->window, NULL, &at, &size, s->dc, &origin, 0, &blend, ULW_ALPHA);
+}
+
+/** How long the bar is now: the app's card's rule (OpeningCard.tick), by the time since this program started. */
+static int barNow(Splash *s) {
+    if (s->expected <= 0 || s->share <= 0) return 0;
+    double within = (double)(now() - s->launched) / 10000.0 / s->expected;
+    if (within > TIMED_MOST) within = TIMED_MOST;
+    double length = s->bw * s->share * within;
+    if (length <= 0) return 0;
+    return length < s->bh ? (int)s->bh : (int)(length + 0.5);
+}
+
+static LRESULT CALLBACK splashEvents(HWND window, UINT message, WPARAM w, LPARAM l) {
+    Splash *s = (Splash *)GetWindowLongPtrW(window, GWLP_USERDATA);
+    switch (message) {
+    case WM_TIMER:
+        if (s != NULL && s->pixels != NULL) {
+            int fill = barNow(s);
+            if (fill != s->fill) drawBar(s, fill);
+        }
+        return 0;
+    case WM_CLOSE:
+        DestroyWindow(window);
+        return 0;
+    case WM_DESTROY:
+        splashWindow = NULL;
+        PostQuitMessage(0);
+        return 0;
+    case WM_MOUSEACTIVATE:
+        return MA_NOACTIVATE;
+    }
+    return DefWindowProcW(window, message, w, l);
+}
+
+/**
+ * Reads the card [image] describes, [cw] by [ch] pixels, into [s]'s pictures at [s]'s size: the card with its bar
+ * empty, with the bar's track full, and the bar's round right end. Whether it could.
+ */
+static int readCard(Splash *s, const unsigned char *image, int cw, int ch) {
+    uint64_t bx = u32(image + 12), by = u32(image + 16), bw = u32(image + 20), bh = u32(image + 24);
+    uint64_t cardAt = u32(image + 28), cardSize = u32(image + 32), barAt = u32(image + 36), barSize = u32(image + 40);
+    uint64_t ends = (bh + 1) / 2;
+    if (cw <= 0 || ch <= 0 || cw > 16384 || ch > 16384 || bh == 0 || bw < 2 * ends) return 0;
+    if (bx + bw > (uint64_t)cw || by + bh > (uint64_t)ch || barSize != (bw + ends) * bh * 4) return 0;
+    if (cardAt + cardSize > s->size || barAt + barSize > s->size) return 0;
+    unsigned char *packed = (unsigned char *)allocate(cardSize > barSize ? cardSize : barSize);
+    uint32_t *empty = (uint32_t *)allocate((size_t)cw * ch * 4);
+    uint32_t *full = (uint32_t *)allocate((size_t)cw * ch * 4);
+    uint32_t *end = (uint32_t *)allocate(ends * bh * 4);
+    int read = readAt(s->file, s->at + cardAt, packed, (DWORD)cardSize) && unrun(packed, (uint32_t)cardSize, empty, (uint32_t)(cw * ch));
+    if (read) {
+        memcpy(full, empty, (size_t)cw * ch * 4);
+        read = readAt(s->file, s->at + barAt, packed, (DWORD)barSize);
+        for (uint64_t y = 0; read && y < bh; y++) {
+            memcpy(full + (by + y) * cw + bx, packed + y * bw * 4, bw * 4);
+            memcpy(end + y * ends, packed + bw * bh * 4 + y * ends * 4, ends * 4);
+        }
+    }
+    HeapFree(GetProcessHeap(), 0, packed);
+    if (!read) return 0;
+    if (cw == s->w && ch == s->h) {
+        s->emptyPixels = empty;
+        s->fullPixels = full;
+        s->endPixels = end;
+        s->bx = (uint32_t)bx, s->by = (uint32_t)by, s->bw = (uint32_t)bw, s->bh = (uint32_t)bh, s->ends = (uint32_t)ends;
+    } else {
+        s->emptyPixels = resized(empty, cw, ch, s->w, s->h);
+        s->fullPixels = resized(full, cw, ch, s->w, s->h);
+        s->bx = (uint32_t)MulDiv((int)bx, s->w, cw);
+        s->by = (uint32_t)MulDiv((int)by, s->h, ch);
+        s->bw = (uint32_t)MulDiv((int)bw, s->w, cw);
+        s->bh = (uint32_t)MulDiv((int)bh, s->h, ch);
+        s->ends = (s->bh + 1) / 2;
+        s->endPixels = s->bh == 0 ? NULL : resized(end, (int)ends, (int)bh, (int)s->ends, (int)s->bh);
+        HeapFree(GetProcessHeap(), 0, empty);
+        HeapFree(GetProcessHeap(), 0, full);
+        HeapFree(GetProcessHeap(), 0, end);
+    }
+    return s->bh > 0 && s->endPixels != NULL;
+}
+
+/**
+ * The splash's thread: makes its window on the main screen, draws the card for that screen's scale, shows it in the
+ * middle of the screen's free area, where the app's card opens (or off every screen), without taking the focus, moves
+ * its bar on, and ends once the app's card has taken its place (it is sent WM_CLOSE). [ready] is set once it shows,
+ * or once it cannot. Only Windows' user and GDI libraries, which every window loads: nothing else to load first.
+ */
+static DWORD WINAPI splashThread(LPVOID argument) {
+    Splash *s = (Splash *)argument;
+    // On the app's desktop, before the thread has a window: the app's card takes the splash's place there.
+    if (s->desktop != NULL && !SetThreadDesktop(s->desktop)) goto gone;
+    WNDCLASSEXW type = {0};
+    type.cbSize = sizeof(type);
+    type.lpfnWndProc = splashEvents;
+    type.hInstance = GetModuleHandleW(NULL);
+    type.lpszClassName = SPLASH_CLASS;
+    type.hCursor = LoadCursorW(NULL, IDC_APPSTARTING);
+    if (!RegisterClassExW(&type)) goto gone;
+    // A tool window: no taskbar button of its own, as the app's card has none. Made at the main screen's corner, so it
+    // reads that screen's scale and free area, as the app's card does.
+    s->window = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, SPLASH_CLASS, L"", WS_POPUP,
+                                0, 0, 1, 1, NULL, NULL, type.hInstance, NULL);
+    if (s->window == NULL) goto gone;
+    WindowDpi windowDpi = (WindowDpi)(void *)user32("GetDpiForWindow");
+    UINT dpi = windowDpi == NULL ? 0 : windowDpi(s->window);
+    MONITORINFO info = {0};
+    info.cbSize = sizeof(info);
+    if (dpi == 0 || !GetMonitorInfoW(MonitorFromWindow(s->window, MONITOR_DEFAULTTOPRIMARY), &info)) goto gone;
+    s->w = MulDiv((int)s->cardWidth, (int)dpi, 96);
+    s->h = MulDiv((int)s->cardHeight, (int)dpi, 96);
+    s->x = s->offScreen ? OFF_SCREEN : (info.rcWork.left + info.rcWork.right - s->w) / 2;
+    s->y = s->offScreen ? OFF_SCREEN : (info.rcWork.top + info.rcWork.bottom - s->h) / 2;
+
+    // The card drawn for this scale; else the nearest larger, made smaller; else the largest.
+    const unsigned char *chosen = NULL;
+    for (uint32_t i = 0; i < s->count; i++) {
+        const unsigned char *image = s->header + SPLASH_HEADER + i * SPLASH_IMAGE;
+        int width = (int)u32(image + 4);
+        if (chosen == NULL) {
+            chosen = image;
+            continue;
+        }
+        int best = (int)u32(chosen + 4);
+        if ((width >= s->w && (best < s->w || width < best)) || (best < s->w && width > best)) chosen = image;
+    }
+    if (chosen == NULL || !readCard(s, chosen, (int)u32(chosen + 4), (int)u32(chosen + 8))) goto gone;
+
+    BITMAPINFO bitmap = {0};
+    bitmap.bmiHeader.biSize = sizeof(bitmap.bmiHeader);
+    bitmap.bmiHeader.biWidth = s->w;
+    bitmap.bmiHeader.biHeight = -s->h;
+    bitmap.bmiHeader.biPlanes = 1;
+    bitmap.bmiHeader.biBitCount = 32;
+    bitmap.bmiHeader.biCompression = BI_RGB;
+    s->dc = CreateCompatibleDC(NULL);
+    void *bits = NULL;
+    HBITMAP picture = s->dc == NULL ? NULL : CreateDIBSection(s->dc, &bitmap, DIB_RGB_COLORS, &bits, NULL, 0);
+    if (picture == NULL) goto gone;
+    SelectObject(s->dc, picture);
+    memcpy(bits, s->emptyPixels, (size_t)s->w * s->h * 4);
+    s->pixels = (uint32_t *)bits;
+    SetWindowLongPtrW(s->window, GWLP_USERDATA, (LONG_PTR)s);
+    drawBar(s, barNow(s));
+    ShowWindow(s->window, SW_SHOWNOACTIVATE);
+    s->shown = now();
+    splashWindow = s->window;
+    SetEvent(s->ready);
+    SetTimer(s->window, 1, 15, NULL);
+    MSG message;
+    while (GetMessageW(&message, NULL, 0, 0) > 0) {
+        TranslateMessage(&message);
+        DispatchMessageW(&message);
+    }
+    return 0;
+gone:
+    if (s->window != NULL) DestroyWindow(s->window);
+    s->window = NULL;
+    SetEvent(s->ready);
+    return 0;
+}
+
+static const wchar_t *arguments(void);
+
+/** Adds [c] to [argument], [*made] long, while it has room; whether it had. */
+static int append(wchar_t *argument, int *made, wchar_t c) {
+    if (*made >= 255) return 0;
+    argument[(*made)++] = c;
+    return 1;
+}
+
+/**
+ * Whether [option] (UTF-8, [n] bytes) is one of this program's arguments, as Windows' rules split its command line:
+ * spaces and tabs between arguments, quotes around one with spaces in it, backslashes before a quote halved.
+ */
+static int given(const char *option, int n) {
+    if (n <= 0 || n > 255) return 0;
+    wchar_t wide[256], argument[256];
+    int length = MultiByteToWideChar(CP_UTF8, 0, option, n, wide, 255);
+    if (length <= 0) return 0;
+    wide[length] = 0;
+    const wchar_t *c = arguments();
+    while (*c) {
+        int made = 0, quoted = 0, fits = 1;
+        while (*c && (quoted || (*c != L' ' && *c != L'\t'))) {
+            int slashes = 0;
+            while (*c == L'\\') {
+                slashes++;
+                c++;
+            }
+            if (*c == L'"') {
+                for (int i = 0; i < slashes / 2; i++) fits &= append(argument, &made, L'\\');
+                if (slashes % 2) {
+                    fits &= append(argument, &made, L'"');
+                } else if (quoted && c[1] == L'"') {
+                    fits &= append(argument, &made, L'"');
+                    c++;
+                } else {
+                    quoted = !quoted;
+                }
+                c++;
+            } else {
+                for (int i = 0; i < slashes; i++) fits &= append(argument, &made, L'\\');
+                if (*c && (quoted || (*c != L' ' && *c != L'\t'))) fits &= append(argument, &made, *c++);
+            }
+        }
+        argument[made] = 0;
+        if (fits && wcscmp(argument, wide) == 0) return 1;
+        while (*c == L' ' || *c == L'\t') c++;
+    }
+    return 0;
+}
+
+/**
+ * Whether this run is given the option the splash block of [size] bytes at [at] in [self] names as the one that runs the
+ * app off the screen: such a run starts on a private desktop (desktop.h), whether or not its card shows.
+ */
+static int offScreenGiven(HANDLE self, uint64_t at, uint32_t size) {
+    if (size < SPLASH_HEADER) return 0;
+    unsigned char head[SPLASH_HEADER];
+    if (!readAt(self, at, head, SPLASH_HEADER) || memcmp(head, "MSSPLASH", 8) != 0) return 0;
+    uint32_t headerSize = u32(head + 8);
+    if (headerSize < SPLASH_HEADER || headerSize > size || headerSize > (1 << 20)) return 0;
+    unsigned char *header = (unsigned char *)allocate(headerSize);
+    int asked = 0;
+    if (readAt(self, at, header, headerSize)) {
+        uint64_t optionsAt = SPLASH_HEADER + (uint64_t)u32(header + 20) * SPLASH_IMAGE;
+        if (optionsAt + 2 <= headerSize) {
+            uint64_t offAt = optionsAt + 2 + u16(header + optionsAt);
+            if (offAt + 2 <= headerSize && offAt + 2 + u16(header + offAt) <= headerSize) asked = given((const char *)header + offAt + 2, u16(header + offAt));
+        }
+    }
+    HeapFree(GetProcessHeap(), 0, header);
+    return asked;
+}
+
+/**
+ * Starts the splash the block of [size] bytes at [at] in [self] describes, on a thread of its own, unless this run is
+ * given one of the options with which the app shows no card; [times], the file the app's card keeps the first step's
+ * share of the bar and its time in. Whether it is starting: its [ready] is set once it shows or cannot.
+ */
+static int startSplash(Splash *s, HANDLE self, uint64_t at, uint32_t size, const wchar_t *times) {
+    if (size < SPLASH_HEADER) return 0;
+    unsigned char head[SPLASH_HEADER];
+    if (!readAt(self, at, head, SPLASH_HEADER) || memcmp(head, "MSSPLASH", 8) != 0) return 0;
+    uint32_t headerSize = u32(head + 8);
+    if (headerSize < SPLASH_HEADER || headerSize > size || headerSize > (1 << 20)) return 0;
+    unsigned char *header = (unsigned char *)allocate(headerSize);
+    if (!readAt(self, at, header, headerSize)) return 0;
+    s->cardWidth = u32(header + 12);
+    s->cardHeight = u32(header + 16);
+    s->count = u32(header + 20);
+    uint64_t optionsAt = SPLASH_HEADER + (uint64_t)s->count * SPLASH_IMAGE;
+    if (s->count == 0 || s->cardWidth == 0 || s->cardHeight == 0 || optionsAt + 2 > headerSize) return 0;
+    const char *quiet = (const char *)header + optionsAt + 2;
+    uint16_t quietLength = u16(header + optionsAt);
+    uint64_t offAt = optionsAt + 2 + quietLength;
+    if (offAt + 2 > headerSize || offAt + 2 + u16(header + offAt) > headerSize) return 0;
+    for (const char *line = quiet, *end = quiet + quietLength; line < end;) {
+        const char *stop = memchr(line, '\n', (size_t)(end - line));
+        if (stop == NULL) stop = end;
+        if (given(line, (int)(stop - line))) return 0;
+        line = stop + 1;
+    }
+    s->offScreen = given((const char *)header + offAt + 2, u16(header + offAt));
+    s->header = header;
+    s->at = at;
+    s->size = size;
+    // Its own handle on this program's file, which the main thread closes once it has unpacked the app.
+    if (!DuplicateHandle(GetCurrentProcess(), self, GetCurrentProcess(), &s->file, 0, FALSE, DUPLICATE_SAME_ACCESS)) return 0;
+
+    // The first step's share of the bar and its time in the last start, as the app's card kept them.
+    HANDLE kept = CreateFileW(times, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (kept != INVALID_HANDLE_VALUE) {
+        char text[128] = {0};
+        DWORD read = 0;
+        if (ReadFile(kept, text, sizeof(text) - 1, &read, NULL)) {
+            char *rest = NULL;
+            double share = strtod(text, &rest);
+            double expected = strtod(rest, NULL);
+            if (share > 0 && share <= 1 && expected > 0) {
+                s->share = share;
+                s->expected = expected;
+            }
+        }
+        CloseHandle(kept);
+    }
+    s->ready = CreateEventW(NULL, TRUE, FALSE, NULL);
+    if (s->ready == NULL) return 0;
+    HANDLE thread = CreateThread(NULL, 0, splashThread, s, 0, NULL);
+    if (thread == NULL) return 0;
+    CloseHandle(thread);
+    splashReady = s->ready;
+    return 1;
+}
+
+/** The command line after the program's own name, as Windows passed it. */
+static const wchar_t *arguments(void) {
+    const wchar_t *c = GetCommandLineW();
+    if (*c == L'"') {
+        c++;
+        while (*c && *c != L'"') c++;
+        if (*c) c++;
+    } else {
+        while (*c && *c != L' ' && *c != L'\t') c++;
+    }
+    while (*c == L' ' || *c == L'\t') c++;
+    return c;
+}
+
+// What a run that ended badly leaves, in apps\launches\<name> beside this program: <pid>.txt (how it ended, as Windows
+// numbers it) and <pid>.stderr.txt (what it wrote to its standard error, which an app started by a double click has
+// no console for), and where the JVM is told to leave its own report (hs_err_pid<pid>.log) and a heap dump where it ran
+// out of memory. A run that ends well, writing nothing, leaves nothing. With the file "dumps" in that folder, or
+// TOOLKIT_LAUNCHER_DUMPS=1, this program also watches the app as a debugger does and writes a minidump of it (<pid>.dmp)
+// where it dies with an exception nothing handled, or by a fast fail (a C runtime's abort, a corrupted heap), which no
+// handler in the process sees; it costs the app a pause for each exception it raises, so it is for finding a crash.
+
+static const wchar_t *exitName(DWORD code) {
+    switch (code) {
+        case 0xC0000005: return L"access violation (a native library read or wrote memory it must not)";
+        case 0xC00000FD: return L"stack overflow";
+        case 0xC0000409: return L"fast fail (a C runtime's abort or a corrupted stack or heap: no handler in the process runs)";
+        case 0xC0000374: return L"heap corruption";
+        case 0xC0000017: return L"no memory";
+        case 0xC000012D: return L"out of commit memory (the page file is too small)";
+        case 0xC000013A: return L"ended by Ctrl+C or a closed console";
+        case 0xC0000142: return L"a library failed to start";
+        case 0x40010004: return L"ended by a debugger";
+        case 0xC0000096: return L"privileged instruction";
+        case 0xC000001D: return L"illegal instruction";
+        case 0xC0000094: return L"integer divide by zero";
+        case 0x80000003: return L"breakpoint";
+        case 0xE06D7363: return L"an uncaught C++ exception";
+        default: return code == 0 ? L"ended well" : L"";
+    }
+}
+
+typedef BOOL (WINAPI *DumpWriter)(HANDLE, DWORD, HANDLE, DWORD, void *, void *, void *);
+
+/** Writes a minidump of [process] to [file]: every thread as it stands, the memory their stacks reach and the data segments. */
+static void writeDump(HANDLE process, DWORD id, const wchar_t *file) {
+    HMODULE help = LoadLibraryW(L"dbghelp.dll");
+    if (help == NULL) return;
+    DumpWriter write = (DumpWriter)(void *)GetProcAddress(help, "MiniDumpWriteDump");
+    HANDLE out = CreateFileW(file, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (write != NULL && out != INVALID_HANDLE_VALUE) {
+        // MiniDumpWithDataSegs | WithHandleData | WithUnloadedModules | WithIndirectlyReferencedMemory | WithThreadInfo
+        write(process, id, out, 0x1 | 0x4 | 0x20 | 0x40 | 0x1000, NULL, NULL, NULL);
+    }
+    if (out != INVALID_HANDLE_VALUE) CloseHandle(out);
+    FreeLibrary(help);
+}
+
+/**
+ * Waits for the app, started under this program as its debugger, until it ends: an exception nothing handled, or a fast
+ * fail, is dumped to [dump] as the process stands, and all others are passed on to the app's own handlers, as they are
+ * with no debugger. Returns its exit code.
+ */
+static DWORD watch(HANDLE process, DWORD id, const wchar_t *dump) {
+    DEBUG_EVENT event;
+    int dumped = 0;
+    for (;;) {
+        if (!WaitForDebugEvent(&event, INFINITE)) return 70;
+        DWORD continued = DBG_CONTINUE;
+        if (event.dwProcessId == id) {
+            switch (event.dwDebugEventCode) {
+                case EXCEPTION_DEBUG_EVENT: {
+                    continued = DBG_EXCEPTION_NOT_HANDLED;
+                    DWORD code = event.u.Exception.ExceptionRecord.ExceptionCode;
+                    int fatal = code == 0xC0000409 || code == 0xC00000FD || code == 0xC0000374;
+                    if (!dumped && (!event.u.Exception.dwFirstChance || fatal)) {
+                        dumped = 1;
+                        writeDump(process, id, dump);
+                    }
+                    break;
+                }
+                case CREATE_PROCESS_DEBUG_EVENT:
+                    if (event.u.CreateProcessInfo.hFile != NULL) CloseHandle(event.u.CreateProcessInfo.hFile);
+                    break;
+                case LOAD_DLL_DEBUG_EVENT:
+                    if (event.u.LoadDll.hFile != NULL) CloseHandle(event.u.LoadDll.hFile);
+                    break;
+                case EXIT_PROCESS_DEBUG_EVENT: {
+                    DWORD code = event.u.ExitProcess.dwExitCode;
+                    ContinueDebugEvent(event.dwProcessId, event.dwThreadId, DBG_CONTINUE);
+                    return code;
+                }
+                default:
+                    break;
+            }
+        }
+        ContinueDebugEvent(event.dwProcessId, event.dwThreadId, continued);
+    }
+}
+
+/** Writes how the run [id] ended into [record]: its exit code, how long it ran, and where its other leavings are. */
+static void writeRecord(const wchar_t *record, const wchar_t *app, DWORD id, DWORD code, ULONGLONG milliseconds, const wchar_t *records, int watched, int dumped) {
+    HANDLE out = CreateFileW(record, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (out == INVALID_HANDLE_VALUE) return;
+    wchar_t text[2048];
+    int n = _snwprintf(text, 2048,
+        L"launcher record\r\n\r\napp: %ls\r\nprocess: %lu\r\nexit code: 0x%08lX (%lu) %ls\r\nran for: %llu ms\r\n"
+        L"watched for crashes (minidump on an unhandled exception): %ls\r\nminidump written: %ls\r\n"
+        L"beside this file: <process>.stderr.txt (what the app wrote to its standard error), hs_err_pid<process>.log (the JVM's own report),\r\n"
+        L"java_pid<process>.hprof (a heap dump where it ran out of memory), <process>.dmp (the minidump), in %ls\r\n",
+        app, id, code, code, exitName(code), milliseconds, watched ? L"yes" : L"no", dumped ? L"yes" : L"no", plain(records));
+    if (n > 0) {
+        // UTF-8, as the launcher's other records are.
+        char utf8[8192];
+        int bytes = WideCharToMultiByte(CP_UTF8, 0, text, n, utf8, sizeof(utf8), NULL, NULL);
+        DWORD written;
+        if (bytes > 0) WriteFile(out, utf8, (DWORD)bytes, &written, NULL);
+    }
+    CloseHandle(out);
+}
+
+/**
+ * Runs the app this program carries; or, where this program is a companion, the app of the program it names beside it,
+ * from the companion's own launcher, in the console it was started in, with no splash.
+ */
+static int start(void) {
+    // In the screen's own pixels, so the splash is drawn for the screen's scale, as the app's card is, not stretched.
+    // (Windows 10 1703 and later; on one before, the splash does not show: it would be drawn at the wrong scale.) The
+    // manifest already makes this program per-monitor aware (v2) where Windows reads it, and Windows then refuses to set
+    // it again: what counts is that it is.
+    DpiAwareness awareness = (DpiAwareness)(void *)user32("SetProcessDpiAwarenessContext");
+    ThreadDpiAwareness current = (ThreadDpiAwareness)(void *)user32("GetThreadDpiAwarenessContext");
+    SameDpiAwareness same = (SameDpiAwareness)(void *)user32("AreDpiAwarenessContextsEqual");
+    int scaled = awareness != NULL && (awareness(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) ||
+        (current != NULL && same != NULL && same(current(), DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)));
+    FILETIME created, ended, kernel, user;
+    ULONGLONG launched = GetProcessTimes(GetCurrentProcess(), &created, &ended, &kernel, &user)
+        ? ((ULONGLONG)created.dwHighDateTime << 32) | created.dwLowDateTime : now();
+    wchar_t *self = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    DWORD selfLength = GetModuleFileNameW(NULL, self, PATH_MAX_W);
+    if (selfLength == 0 || selfLength >= PATH_MAX_W) fail(L"The launcher could not find its own file.");
+    HANDLE file = CreateFileW(self, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file == INVALID_HANDLE_VALUE) fail(L"The launcher could not read its own file.");
+    LARGE_INTEGER fileSize;
+    unsigned char trailer[TRAILER];
+    // A companion reads the app from the program it names beside it, and starts its own launcher from the app's folder.
+    char *ownLauncher = NULL;
+    uint16_t ownLauncherLength = 0;
+    {
+        unsigned char tail[COMPANION_TRAILER];
+        if (GetFileSizeEx(file, &fileSize) && fileSize.QuadPart >= COMPANION_TRAILER &&
+            readAt(file, (uint64_t)fileSize.QuadPart - COMPANION_TRAILER, tail, COMPANION_TRAILER) && memcmp(tail, "MSSINGLC", 8) == 0) {
+            if (u32(tail + 12) != VERSION) fail(L"This program was made for a newer launcher than this one.");
+            uint16_t programLength = u16(tail + 8);
+            ownLauncherLength = u16(tail + 10);
+            uint64_t names = (uint64_t)programLength + ownLauncherLength;
+            if (programLength == 0 || ownLauncherLength == 0 || names + COMPANION_TRAILER > (uint64_t)fileSize.QuadPart) fail(L"This program is damaged: it names no app.");
+            char *program = (char *)allocate((size_t)programLength + 1);
+            ownLauncher = (char *)allocate((size_t)ownLauncherLength + 1);
+            uint64_t at = (uint64_t)fileSize.QuadPart - COMPANION_TRAILER - names;
+            if (!readAt(file, at, program, programLength) || !readAt(file, at + programLength, ownLauncher, ownLauncherLength)) fail(L"This program is damaged: it ends early.");
+            if (memchr(program, '/', programLength) || memchr(program, '\\', programLength)) fail(L"This program is damaged: its app is not a program beside it.");
+            CloseHandle(file);
+            // The app's program, in this program's folder.
+            wchar_t *slashAt = wcsrchr(self, L'\\');
+            if (slashAt == NULL) fail(L"The launcher could not tell which folder it is in.");
+            int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, program, programLength, slashAt + 1, PATH_MAX_W - (int)(slashAt + 1 - self) - 1);
+            if (length <= 0) fail(L"This program is damaged: its app's name is not UTF-8.");
+            slashAt[1 + length] = 0;
+            file = CreateFileW(self, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+            if (file == INVALID_HANDLE_VALUE) fail(L"The launcher could not read the app's program beside this one.");
+        }
+    }
+    if (!GetFileSizeEx(file, &fileSize) || fileSize.QuadPart < TRAILER) fail(L"This app's file is damaged: it carries no app.");
+    if (!readAt(file, (uint64_t)fileSize.QuadPart - TRAILER, trailer, TRAILER) || memcmp(trailer, "MSSINGLE", 8) != 0) fail(L"This app's file is damaged: it carries no app.");
+    uint64_t offset = u64(trailer + 8), size = u64(trailer + 16);
+    if (u32(trailer + 56) != VERSION) fail(L"This app was packed for a newer launcher than this one.");
+    if (size < 2 || offset + size + TRAILER != (uint64_t)fileSize.QuadPart) fail(L"This app's file is damaged: its size is not the size it was made at.");
+    uint32_t splashSize = u32(trailer + 60);
+    if (splashSize > offset) fail(L"This app's file is damaged: its splash does not fit in it.");
+    wchar_t key[33];
+    for (int i = 0; i < 32; i++) {
+        char c = (char)trailer[24 + i];
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) fail(L"This app's file is damaged: its key is not one.");
+        key[i] = (wchar_t)c;
+    }
+    key[32] = 0;
+
+    // The launcher's path in the folder, and the app's name from it: moonshine-plants.exe names moonshine-plants.
+    unsigned char head[2];
+    char *launcherUtf8 = (char *)allocate(65536);
+    if (!readAt(file, offset, head, 2)) fail(L"This app's file is damaged: it ends early.");
+    uint16_t launcherLength = u16(head);
+    if (launcherLength == 0 || !readAt(file, offset + 2, launcherUtf8, launcherLength)) fail(L"This app's file is damaged: it names no launcher.");
+    wchar_t *name = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    int nameLength = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, launcherUtf8, launcherLength, name, PATH_MAX_W - 1);
+    if (nameLength <= 0) fail(L"This app's file is damaged: its launcher's name is not UTF-8.");
+    name[nameLength] = 0;
+    const wchar_t *slash = wcsrchr(name, L'/');
+    if (slash) memmove(name, slash + 1, (wcslen(slash + 1) + 1) * sizeof(wchar_t));
+    wchar_t *dot = wcsrchr(name, L'.');
+    if (dot) *dot = 0;
+    if (name[0] == 0) fail(L"This app's file is damaged: its launcher has no name.");
+
+    // The apps folder beside this program, as a \\?\ path, so no file of the app is too long a path for Windows.
+    wchar_t *base = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    if (wcsncmp(self, L"\\\\?\\", 4) == 0) wcscpy(base, self);
+    else if (self[0] == L'\\' && self[1] == L'\\') _snwprintf(base, PATH_MAX_W, L"\\\\?\\UNC%ls", self + 1);
+    else if (self[1] == L':' && self[2] == L'\\') _snwprintf(base, PATH_MAX_W, L"\\\\?\\%ls", self);
+    else fail(L"The launcher could not tell which folder it is in.");
+    base[PATH_MAX_W - 1] = 0;
+    wchar_t *own = wcsrchr(base, L'\\');
+    if (own == NULL || wcslen(base) >= PATH_MAX_W - 128) fail(L"The launcher could not tell which folder it is in.");
+    wcscpy(own, L"\\apps");
+
+    // The app's card, at once: before anything is unpacked or started.
+    Splash splash = {0};
+    splash.launched = launched;
+    wchar_t *times = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    _snwprintf(times, PATH_MAX_W, L"%ls\\%ls.opening", base, name);
+    times[PATH_MAX_W - 1] = 0;
+    // Off the screen, on a private desktop of its own (desktop.h): the app, and its splash before it.
+    wchar_t desktopName[DESKTOP_NAME_ROOM];
+    HDESK desktop = NULL;
+    // A companion starts in its console; what it starts off the screen, its launcher's program starts there itself.
+    if (ownLauncher == NULL && offScreenGiven(file, offset - splashSize, splashSize)) {
+        desktop = privateDesktop(desktopName);
+        if (desktop == NULL) fail(L"The launcher could not make a private desktop to run this app off the screen on.");
+    }
+    splash.desktop = desktop;
+    int splashing = ownLauncher == NULL && scaled && startSplash(&splash, file, offset - splashSize, splashSize, times);
+
+    wchar_t *folder = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    wchar_t *folderName = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    wchar_t *launcher = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    _snwprintf(folderName, PATH_MAX_W, L"%ls-%ls", name, key);
+    _snwprintf(folder, PATH_MAX_W, L"%ls\\%ls", base, folderName);
+    if (!under(folder, launcherUtf8, launcherLength, launcher)) fail(L"This app's file is damaged: it names a launcher outside its folder.");
+    // A companion's own launcher in the app's folder, which is there once the app's is.
+    wchar_t *ownPath = NULL;
+    if (ownLauncher != NULL) {
+        ownPath = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+        if (!under(folder, ownLauncher, ownLauncherLength, ownPath)) fail(L"This program is damaged: it names a launcher outside the app's folder.");
+    }
+    {
+        wchar_t *each = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+        _snwprintf(each, PATH_MAX_W, L"%ls\\x", base);
+        parents(each);
+        HeapFree(GetProcessHeap(), 0, each);
+    }
+
+    // One run of this app at a time chooses its folder, unpacks it, starts from it and removes other versions: held until
+    // the app has started and its folder is marked as running.
+    wchar_t *lockPath = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    _snwprintf(lockPath, PATH_MAX_W, L"%ls\\%ls.lock", base, name);
+    HANDLE lock = CreateFileW(lockPath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (lock == INVALID_HANDLE_VALUE) fail(L"The launcher could not open this app's lock in the folder beside it.");
+    OVERLAPPED whole = {0};
+    if (!LockFileEx(lock, LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, &whole)) fail(L"The launcher could not take this app's lock in the folder beside it.");
+
+    if (GetFileAttributesW(launcher) == INVALID_FILE_ATTRIBUTES) {
+        wchar_t *partial = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+        _snwprintf(partial, PATH_MAX_W, L"%ls.%lu.partial", folder, GetCurrentProcessId());
+        removeTree(partial);
+        // A folder of this name with no launcher in it is what a stopped removal left: it goes first.
+        removeTree(folder);
+        unpack(file, offset, size, key, partial);
+        if (!MoveFileExW(partial, folder, 0)) {
+            removeTree(partial);
+            fail(L"The launcher could not move this app into place once it was unpacked.");
+        }
+        HeapFree(GetProcessHeap(), 0, partial);
+    }
+    CloseHandle(file);
+    if (ownPath != NULL && GetFileAttributesW(ownPath) == INVALID_FILE_ATTRIBUTES) fail(L"The app beside this program has no launcher for it.");
+    // Marked as running from its folder until the app ends (when this program ends, Windows lets the lock go).
+    if (marker(folder, 0) == NULL) fail(L"The launcher could not mark this app as running in the folder beside it.");
+
+    // The launcher runs with this program's arguments, handles and working folder, as a plain path (Java reads its
+    // folder from it), and this program waits for it.
+    const wchar_t *path = plain(ownPath != NULL ? ownPath : launcher);
+    const wchar_t *rest = arguments();
+    size_t commandLength = wcslen(path) + wcslen(rest) + 4;
+    wchar_t *command = (wchar_t *)allocate(commandLength * sizeof(wchar_t));
+    _snwprintf(command, commandLength, L"\"%ls\"%ls%ls", path, *rest ? L" " : L"", rest);
+    command[commandLength - 1] = 0;
+    STARTUPINFOW startup;
+    GetStartupInfoW(&startup);
+    startup.cb = sizeof(startup);
+    startup.lpReserved = NULL;
+    startup.lpDesktop = desktop != NULL ? desktopName : NULL;
+    // The title passes on as it came, with its flags: started from a shortcut, it names the shortcut (or its app id),
+    // which the app's taskbar entry is then known by.
+    startup.cbReserved2 = 0;
+    startup.lpReserved2 = NULL;
+    // The app learns the program people start it by, which outlives this version's folder: what its files' opener
+    // and its taskbar entry name.
+    if (!SetEnvironmentVariableW(L"TOOLKIT_SINGLE_FILE", self)) fail(L"The launcher could not pass this app its own file's name.");
+    // When the person started it (this program's id and start, a FILETIME), which the app's card times its bar from;
+    // the splash's window and when it showed, which the card takes the place of; and where the card keeps what the
+    // splash's bar needs. A variable an app started this way passes on to what it starts names this program, which
+    // the app's card checks, so another app never takes it for its own.
+    wchar_t value[128];
+    _snwprintf(value, 128, L"%lu %llu", GetCurrentProcessId(), launched);
+    value[127] = 0;
+    SetEnvironmentVariableW(L"TOOLKIT_LAUNCHED", value);
+    if (splashing) WaitForSingleObject(splash.ready, INFINITE);
+    if (splashing && splash.window != NULL) {
+        _snwprintf(value, 128, L"%llu %llu", (unsigned long long)(uintptr_t)splash.window, splash.shown);
+        value[127] = 0;
+        SetEnvironmentVariableW(L"TOOLKIT_SPLASH", value);
+    } else {
+        SetEnvironmentVariableW(L"TOOLKIT_SPLASH", NULL);
+    }
+    SetEnvironmentVariableW(L"TOOLKIT_SPLASH_TIMES", splashSize > 0 ? plain(times) : NULL);
+    // Where this run leaves what it says of how it ended: in the apps folder, under launches\<name>. The JVM is told to put its own
+    // report and a heap dump there too, whatever options the app's launcher has: a crash that no handler in the process
+    // sees still leaves what the JVM knows.
+    wchar_t *records = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    _snwprintf(records, PATH_MAX_W, L"%ls\\launches\\%ls", base, name);
+    records[PATH_MAX_W - 1] = 0;
+    {
+        wchar_t *each = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+        _snwprintf(each, PATH_MAX_W, L"%ls\\x", records);
+        parents(each);
+        HeapFree(GetProcessHeap(), 0, each);
+    }
+    DWORD runId = GetCurrentProcessId();
+    wchar_t *stderrPath = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    wchar_t *recordPath = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    wchar_t *dumpPath = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    wchar_t *switchPath = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    _snwprintf(stderrPath, PATH_MAX_W, L"%ls\\%lu.stderr.txt", records, runId);
+    _snwprintf(recordPath, PATH_MAX_W, L"%ls\\%lu.txt", records, runId);
+    _snwprintf(dumpPath, PATH_MAX_W, L"%ls\\%lu.dmp", records, runId);
+    _snwprintf(switchPath, PATH_MAX_W, L"%ls\\dumps", records);
+    stderrPath[PATH_MAX_W - 1] = recordPath[PATH_MAX_W - 1] = dumpPath[PATH_MAX_W - 1] = switchPath[PATH_MAX_W - 1] = 0;
+    // The folder of the app's temporary files, apps\temp\<name>, which its launcher's options name as java.io.tmpdir
+    // (SingleFile): set for the app's own JVM, never through the environment, which every program it starts would inherit.
+    wchar_t *temporary = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    _snwprintf(temporary, PATH_MAX_W, L"%ls\\temp\\%ls", base, name);
+    temporary[PATH_MAX_W - 1] = 0;
+    {
+        wchar_t *each = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+        _snwprintf(each, PATH_MAX_W, L"%ls\\x", temporary);
+        parents(each);
+        HeapFree(GetProcessHeap(), 0, each);
+    }
+    // What the app writes to its standard error, kept where it has no console to show it: not where it was started with handles of its own.
+    PROCESS_INFORMATION started;
+    // A companion's launcher writes to the console it was started in, which it shares.
+    BOOL inherit = ownPath != NULL || (startup.dwFlags & STARTF_USESTDHANDLES) != 0;
+    HANDLE errors = INVALID_HANDLE_VALUE;
+    if (!inherit) {
+        SECURITY_ATTRIBUTES share = {sizeof(share), NULL, TRUE};
+        errors = CreateFileW(stderrPath, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, &share, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        if (errors != INVALID_HANDLE_VALUE) {
+            startup.dwFlags |= STARTF_USESTDHANDLES;
+            startup.hStdInput = NULL;
+            startup.hStdOutput = errors;
+            startup.hStdError = errors;
+            inherit = TRUE;
+        }
+    }
+    // Watched as a debugger watches it where the folder has the file "dumps", or the variable says so.
+    wchar_t switched[8];
+    int watching = GetFileAttributesW(switchPath) != INVALID_FILE_ATTRIBUTES ||
+        (GetEnvironmentVariableW(L"TOOLKIT_LAUNCHER_DUMPS", switched, 8) > 0 && switched[0] == L'1');
+    ULONGLONG began = GetTickCount64();
+    // Started held, put in a job that ends it with this program (stopping this program stops the app), then let go;
+    // never given a console window, which Windows would open for a console program started by this windowless one.
+    // A companion's launcher shares its console instead, and Ctrl+C there is the launcher's to answer: this program
+    // waits for it to end.
+    if (ownPath != NULL) SetConsoleCtrlHandler(NULL, TRUE);
+    if (!CreateProcessW(path, command, NULL, NULL, inherit, CREATE_SUSPENDED | (ownPath != NULL ? 0 : CREATE_NO_WINDOW) | (watching ? DEBUG_ONLY_THIS_PROCESS : 0), NULL, NULL, &startup, &started)) fail(L"The launcher could not start this app.");
+    if (errors != INVALID_HANDLE_VALUE) CloseHandle(errors);
+    HANDLE job = CreateJobObjectW(NULL, NULL);
+    if (job != NULL) {
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits = {0};
+        // Only the app itself: what it starts in turn is its own, and outlives it where it is meant to.
+        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK;
+        if (SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, sizeof(limits))) AssignProcessToJobObject(job, started.hProcess);
+    }
+    // The app's window comes to the front only where this run was allowed to bring one there (it was opened by the
+    // person); a run started in the background passes on nothing, and the app takes no focus.
+    AllowSetForegroundWindow(started.dwProcessId);
+    ResumeThread(started.hThread);
+    CloseHandle(started.hThread);
+    HeapFree(GetProcessHeap(), 0, command);
+
+    removeOthers(base, name, folderName);
+    UnlockFileEx(lock, 0, 1, 0, &whole);
+    CloseHandle(lock);
+
+    DWORD code = 70;
+    if (watching) {
+        // The app's end is a debug event; it is not to be stopped with this program (it was put in the job already).
+        DebugSetProcessKillOnExit(FALSE);
+        code = watch(started.hProcess, started.dwProcessId, dumpPath);
+    } else {
+        WaitForSingleObject(started.hProcess, INFINITE);
+        GetExitCodeProcess(started.hProcess, &code);
+    }
+    ULONGLONG ran = GetTickCount64() - began;
+    CloseHandle(started.hProcess);
+    if (desktop != NULL) CloseDesktop(desktop);
+    // A run that ended badly, or wrote to its standard error, leaves its record; one that ended well and said nothing leaves nothing.
+    WIN32_FILE_ATTRIBUTE_DATA said;
+    int wrote = GetFileAttributesExW(stderrPath, GetFileExInfoStandard, &said) && (said.nFileSizeHigh != 0 || said.nFileSizeLow != 0);
+    int dumped = GetFileAttributesW(dumpPath) != INVALID_FILE_ATTRIBUTES;
+    if (code != 0 || wrote || dumped) writeRecord(recordPath, name, runId, code, ran, records, watching, dumped);
+    if (!wrote) DeleteFileW(stderrPath);
+    return (int)code;
+}
+
+#ifdef TOOLKIT_CONSOLE
+int wmain(int argc, wchar_t **argv) {
+    (void)argc; (void)argv;
+    return start();
+}
+#else
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR line, int show) {
+    (void)instance; (void)previous; (void)line; (void)show;
+    return start();
+}
+#endif

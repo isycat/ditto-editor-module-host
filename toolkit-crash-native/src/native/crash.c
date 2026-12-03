@@ -1,0 +1,1353 @@
+/*
+ * The native crash handler: in the process, with no tool or system setting outside it.
+ *
+ * A thread of its own, started at install and attached to the JVM, waits for a crash. The thread that crashes hands it
+ * the exception and waits; it writes the report (what happened, where, every thread's native stack, the breadcrumbs
+ * the program keeps, the loaded and unloaded modules) and, on Windows, a minidump, then asks Java for every Java thread's
+ * stack, each within a time limit, so a JVM that cannot answer still leaves the native report behind.
+ *
+ * Which exceptions are crashes: the JVM raises access violations of its own on purpose (null checks, safepoint polls,
+ * stack banging) and handles them, so the handler acts first only on an exception that no handler can recover, a
+ * jump to memory that holds no code (a call through a null or freed function pointer); every other exception is
+ * reported only once nothing else handled it (Windows' unhandled exception filter), or, on Linux and macOS, once the
+ * JVM's own handler has given up and aborts. Everything the JVM handles itself it reports in its hs_err file, which the next
+ * launch gathers beside the rest.
+ */
+#if defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <dbghelp.h>
+#include <tlhelp32.h>
+#include <signal.h>
+#else
+#define _GNU_SOURCE
+#if defined(__APPLE__)
+#define _DARWIN_C_SOURCE
+#include <mach/mach.h>
+#include <mach-o/dyld.h>
+#include <mach-o/loader.h>
+#include <mach-o/nlist.h>
+#include <sys/ucontext.h>
+#else
+#include <elf.h>
+#include <gnu/libc-version.h>
+#include <sys/syscall.h>
+#include <sys/uio.h>
+#endif
+#include <dlfcn.h>
+#include <execinfo.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <pthread.h>
+#include <signal.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <time.h>
+#if !defined(__APPLE__)
+#include <ucontext.h>
+#endif
+#include <unistd.h>
+#endif
+#include <jni.h>
+#include <stdarg.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* How long the crashing thread waits for the native report, and then for the Java threads' stacks. */
+#define NATIVE_WAIT_MS 60000
+#define JAVA_WAIT_MS 5000
+#define MAX_FRAMES 96
+
+/* ---- The breadcrumbs: records the program writes as it runs (CrashContext.kt keeps the same layout). ---- */
+
+#define CONTEXT_HEADER 64
+#define RECORD_HEADER 8
+#define RECORD_NAME 56
+
+/* Where the breadcrumbs are: their file while the run lasts, memory once it has ended cleanly (retarget). */
+static const uint8_t *volatile contextNow;
+static uint32_t contextRecordSize;
+static uint32_t contextRecords;
+
+/* ---- A report file, written through a buffer. ---- */
+
+typedef struct {
+#if defined(_WIN32)
+    HANDLE file;
+#else
+    int file;
+#endif
+    size_t used;
+    char buffer[16384];
+} Out;
+
+static void flush(Out *out) {
+    if (out->used == 0) return;
+#if defined(_WIN32)
+    DWORD written;
+    if (out->file != INVALID_HANDLE_VALUE) WriteFile(out->file, out->buffer, (DWORD)out->used, &written, NULL);
+#else
+    size_t at = 0;
+    while (out->file >= 0 && at < out->used) {
+        ssize_t n = write(out->file, out->buffer + at, out->used - at);
+        if (n <= 0) break;
+        at += (size_t)n;
+    }
+#endif
+    out->used = 0;
+}
+
+static void put(Out *out, const char *text, size_t length) {
+    while (length > 0) {
+        if (out->used == sizeof out->buffer) flush(out);
+        size_t n = sizeof out->buffer - out->used;
+        if (n > length) n = length;
+        memcpy(out->buffer + out->used, text, n);
+        out->used += n;
+        text += n;
+        length -= n;
+    }
+}
+
+static void say(Out *out, const char *format, ...) {
+    char line[2048];
+    va_list arguments;
+    va_start(arguments, format);
+    int n = vsnprintf(line, sizeof line, format, arguments);
+    va_end(arguments);
+    if (n < 0) return;
+    put(out, line, (size_t)n < sizeof line ? (size_t)n : sizeof line - 1);
+}
+
+/* The breadcrumbs, each kind in the order it was first written, each kind's lines oldest first. */
+static void writeContext(Out *out) {
+    const uint8_t *context = contextNow;
+    if (context == NULL || contextRecords == 0) return;
+    static uint16_t order[4096];
+    static uint16_t kind[4096];
+    uint32_t n = 0;
+    for (uint32_t i = 0; i < contextRecords && n < 4096; i++) {
+        const uint8_t *record = context + CONTEXT_HEADER + (size_t)i * contextRecordSize;
+        uint32_t sequence;
+        memcpy(&sequence, record, 4);
+        if (sequence == 0) continue;
+        uint16_t first = (uint16_t)i;
+        for (uint32_t j = 0; j < i; j++) {
+            if (memcmp(context + CONTEXT_HEADER + (size_t)j * contextRecordSize + RECORD_HEADER, record + RECORD_HEADER, RECORD_NAME) == 0) {
+                first = (uint16_t)j;
+                break;
+            }
+        }
+        order[n] = (uint16_t)i;
+        kind[n] = first;
+        n++;
+    }
+    /* Insertion sort by (kind, sequence): a few hundred records at most. */
+    for (uint32_t i = 1; i < n; i++) {
+        uint16_t o = order[i], k = kind[i];
+        uint32_t s;
+        memcpy(&s, context + CONTEXT_HEADER + (size_t)o * contextRecordSize, 4);
+        uint32_t j = i;
+        while (j > 0) {
+            uint32_t t;
+            memcpy(&t, context + CONTEXT_HEADER + (size_t)order[j - 1] * contextRecordSize, 4);
+            if (kind[j - 1] < k || (kind[j - 1] == k && t <= s)) break;
+            order[j] = order[j - 1];
+            kind[j] = kind[j - 1];
+            j--;
+        }
+        order[j] = o;
+        kind[j] = k;
+    }
+    say(out, "\nWhat the program was doing (its breadcrumbs, oldest first):\n");
+    int last = -1;
+    for (uint32_t i = 0; i < n; i++) {
+        const uint8_t *record = context + CONTEXT_HEADER + (size_t)order[i] * contextRecordSize;
+        uint16_t length;
+        memcpy(&length, record + 4, 2);
+        if (length > contextRecordSize - RECORD_HEADER - RECORD_NAME) length = (uint16_t)(contextRecordSize - RECORD_HEADER - RECORD_NAME);
+        if (kind[i] != last) {
+            char name[RECORD_NAME + 1];
+            memcpy(name, record + RECORD_HEADER, RECORD_NAME);
+            name[RECORD_NAME] = 0;
+            say(out, "  %s:\n", name);
+            last = kind[i];
+        }
+        put(out, "    ", 4);
+        put(out, (const char *)record + RECORD_HEADER + RECORD_NAME, length);
+        put(out, "\n", 1);
+    }
+}
+
+/* ---- The JVM, for the Java threads' stacks. ---- */
+
+static JavaVM *vm;
+static jclass handlerClass;
+static jmethodID javaThreadsMethod;
+static char folder[4096];
+static char appName[256];
+
+/* Asks Java to write every Java thread's stack into [target], from the reporting thread, attached as a daemon. */
+static void writeJavaThreads(JNIEnv *env, const char *target) {
+    if (env == NULL || javaThreadsMethod == NULL) return;
+    jstring path = (*env)->NewStringUTF(env, target);
+    if (path == NULL) {
+        (*env)->ExceptionClear(env);
+        return;
+    }
+    (*env)->CallStaticVoidMethod(env, handlerClass, javaThreadsMethod, path);
+    (*env)->ExceptionClear(env);
+    (*env)->DeleteLocalRef(env, path);
+}
+
+static void stamp(char *text, size_t size) {
+#if defined(_WIN32)
+    SYSTEMTIME t;
+    GetLocalTime(&t);
+    snprintf(text, size, "%04d-%02d-%02d %02d:%02d:%02d", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+#else
+    time_t now = time(NULL);
+    struct tm t;
+    localtime_r(&now, &t);
+    strftime(text, size, "%Y-%m-%d %H:%M:%S", &t);
+#endif
+}
+
+#if defined(_WIN32)
+
+/* ======================================== Windows ======================================== */
+
+typedef BOOL(WINAPI *MiniDumpWriteDumpFn)(HANDLE, DWORD, HANDLE, MINIDUMP_TYPE, PMINIDUMP_EXCEPTION_INFORMATION, PMINIDUMP_USER_STREAM_INFORMATION, PMINIDUMP_CALLBACK_INFORMATION);
+typedef BOOL(WINAPI *SymInitializeFn)(HANDLE, PCSTR, BOOL);
+typedef DWORD(WINAPI *SymSetOptionsFn)(DWORD);
+typedef BOOL(WINAPI *SymFromAddrFn)(HANDLE, DWORD64, PDWORD64, PSYMBOL_INFO);
+typedef BOOL(WINAPI *SymRefreshModuleListFn)(HANDLE);
+typedef BOOL(WINAPI *StackWalk64Fn)(DWORD, HANDLE, HANDLE, LPSTACKFRAME64, PVOID, PREAD_PROCESS_MEMORY_ROUTINE64, PFUNCTION_TABLE_ACCESS_ROUTINE64, PGET_MODULE_BASE_ROUTINE64, PTRANSLATE_ADDRESS_ROUTINE64);
+typedef HRESULT(WINAPI *GetThreadDescriptionFn)(HANDLE, PWSTR *);
+
+typedef struct {
+    ULONG_PTR base;
+    SIZE_T size;
+    ULONG sequence;
+    ULONG timestamp;
+    ULONG checksum;
+    WCHAR name[32];
+    ULONG version[2];
+} UnloadEvent;
+typedef void(WINAPI *RtlGetUnloadEventTraceExFn)(PULONG *, PULONG *, PVOID *);
+
+static MiniDumpWriteDumpFn miniDumpWriteDump;
+static SymInitializeFn symInitialize;
+static SymSetOptionsFn symSetOptions;
+static SymFromAddrFn symFromAddr;
+static SymRefreshModuleListFn symRefreshModuleList;
+/*
+ * The process as the handler's own symbol session knows it: a handle of its own to this process, not the pseudo-handle
+ * GetCurrentProcess() gives, since dbghelp keeps a session per handle and the JVM's own (its hs_err decoder) may hold
+ * the pseudo-handle's already, where a second SymInitialize fails and our module would have no symbols.
+ */
+static HANDLE symbols;
+static int symbolsReady;
+static StackWalk64Fn stackWalk64;
+static PFUNCTION_TABLE_ACCESS_ROUTINE64 symFunctionTableAccess64;
+static PGET_MODULE_BASE_ROUTINE64 symGetModuleBase64;
+static GetThreadDescriptionFn getThreadDescription;
+static RtlGetUnloadEventTraceExFn rtlGetUnloadEventTraceEx;
+
+static HANDLE crashEvent, nativeDone, javaDone;
+static volatile LONG state; /* 0 idle, 1 a report asked for, 2 crashed */
+static DWORD crashThread, reporterThread;
+/* The crash as the crashing thread saw it, copied: the reporter may still read it after a timed-out wait returns. */
+static EXCEPTION_RECORD crashRecord;
+static CONTEXT crashContext;
+static EXCEPTION_POINTERS crashCopy;
+/* Set while no report is being written: a crash during a report asked for waits on it, then is reported itself. */
+static HANDLE idle;
+static EXCEPTION_POINTERS *crashPointers;
+static const char *crashHow;
+static char requestFolder[4096];
+static char requestReason[1024];
+static LPTOP_LEVEL_EXCEPTION_FILTER previousFilter;
+
+static HANDLE create(const char *path) {
+    WCHAR wide[4200];
+    if (!MultiByteToWideChar(CP_UTF8, 0, path, -1, wide, 4200)) return INVALID_HANDLE_VALUE;
+    return CreateFileW(wide, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+}
+
+static int executable(const void *address) {
+    MEMORY_BASIC_INFORMATION m;
+    if (!VirtualQuery(address, &m, sizeof m) || m.State != MEM_COMMIT || (m.Protect & (PAGE_GUARD | PAGE_NOACCESS))) return 0;
+    DWORD p = m.Protect & 0xff;
+    return p == PAGE_EXECUTE || p == PAGE_EXECUTE_READ || p == PAGE_EXECUTE_READWRITE || p == PAGE_EXECUTE_WRITECOPY;
+}
+
+static int readPointer(DWORD64 address, DWORD64 *value) {
+    SIZE_T read = 0;
+    return ReadProcessMemory(GetCurrentProcess(), (LPCVOID)(ULONG_PTR)address, value, sizeof *value, &read) && read == sizeof *value;
+}
+
+static const char *exceptionName(DWORD code) {
+    switch (code) {
+    case EXCEPTION_ACCESS_VIOLATION: return "access violation";
+    case EXCEPTION_ARRAY_BOUNDS_EXCEEDED: return "array bounds exceeded";
+    case EXCEPTION_DATATYPE_MISALIGNMENT: return "misaligned data";
+    case EXCEPTION_FLT_DIVIDE_BY_ZERO: return "float divided by zero";
+    case EXCEPTION_ILLEGAL_INSTRUCTION: return "illegal instruction";
+    case EXCEPTION_IN_PAGE_ERROR: return "page could not be read in";
+    case EXCEPTION_INT_DIVIDE_BY_ZERO: return "integer divided by zero";
+    case EXCEPTION_PRIV_INSTRUCTION: return "privileged instruction";
+    case EXCEPTION_STACK_OVERFLOW: return "stack overflow";
+    case EXCEPTION_BREAKPOINT: return "breakpoint";
+    case 0xC0000374: return "heap corruption";
+    case 0xC0000409: return "stack buffer overrun";
+    case 0xE06D7363: return "C++ exception";
+    case STATUS_FATAL_APP_EXIT: return "abort()";
+    default: return "exception";
+    }
+}
+
+/* The module [address] is in, its file name and the offset in it; 0 if none holds it. */
+static int moduleOf(DWORD64 address, char *name, size_t size, DWORD64 *offset) {
+    HMODULE module;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)(ULONG_PTR)address, &module)) return 0;
+    WCHAR path[MAX_PATH];
+    DWORD n = GetModuleFileNameW(module, path, MAX_PATH);
+    if (n == 0) return 0;
+    WCHAR *base = path + n;
+    while (base > path && base[-1] != L'\\' && base[-1] != L'/') base--;
+    WideCharToMultiByte(CP_UTF8, 0, base, -1, name, (int)size, NULL, NULL);
+    *offset = address - (DWORD64)(ULONG_PTR)module;
+    return 1;
+}
+
+/*
+ * The loader's record of the modules it unloaded, the last 64: what it gives is the address of its own pointer to the
+ * array, read through. Null where there is none or it does not read as one.
+ */
+static const char *unloadEvents(PULONG *elementSize, PULONG *elementCount) {
+    if (rtlGetUnloadEventTraceEx == NULL) return NULL;
+    PVOID at = NULL;
+    *elementSize = *elementCount = NULL;
+    rtlGetUnloadEventTraceEx(elementSize, elementCount, &at);
+    DWORD64 events;
+    if (at == NULL || *elementSize == NULL || *elementCount == NULL || !readPointer((DWORD64)(ULONG_PTR)at, &events) || events == 0) return NULL;
+    if (**elementSize < sizeof(UnloadEvent) || **elementCount > 1024) return NULL;
+    return (const char *)(ULONG_PTR)events;
+}
+
+/* The unloaded module that held [address], if one did: what a call into a library already gone lands in. */
+static int unloadedModuleOf(DWORD64 address, char *name, size_t size, DWORD64 *offset) {
+    PULONG elementSize, elementCount;
+    const char *events = unloadEvents(&elementSize, &elementCount);
+    if (events == NULL) return 0;
+    for (ULONG i = 0; i < *elementCount; i++) {
+        const UnloadEvent *event = (const UnloadEvent *)(events + (size_t)i * *elementSize);
+        if (event->base == 0 || address < event->base || address >= event->base + event->size) continue;
+        WideCharToMultiByte(CP_UTF8, 0, event->name, 32, name, (int)size, NULL, NULL);
+        name[size - 1] = 0;
+        *offset = address - event->base;
+        return 1;
+    }
+    return 0;
+}
+
+static void describeAddress(Out *out, DWORD64 address) {
+    char module[512];
+    DWORD64 offset;
+    if (moduleOf(address, module, sizeof module, &offset)) {
+        say(out, "%s+0x%llx", module, (unsigned long long)offset);
+        if (symFromAddr != NULL && symbolsReady) {
+            union { SYMBOL_INFO info; char space[sizeof(SYMBOL_INFO) + 256]; } symbol;
+            memset(&symbol, 0, sizeof symbol);
+            symbol.info.SizeOfStruct = sizeof(SYMBOL_INFO);
+            symbol.info.MaxNameLen = 255;
+            DWORD64 displacement = 0;
+            if (symFromAddr(symbols, address, &displacement, &symbol.info)) say(out, " (%s+0x%llx)", symbol.info.Name, (unsigned long long)displacement);
+        }
+    } else if (unloadedModuleOf(address, module, sizeof module, &offset)) {
+        say(out, "in %s+0x%llx, a module already unloaded", module, (unsigned long long)offset);
+    } else if (address == 0) {
+        say(out, "address 0");
+    } else {
+        say(out, "in no module (%s)", executable((const void *)(ULONG_PTR)address) ? "code the JVM compiled, or other generated code" : "memory that holds no code");
+    }
+}
+
+static void walk(Out *out, HANDLE thread, const CONTEXT *start) {
+    CONTEXT c = *start;
+    int frame = 0;
+    /* A jump into memory that holds no code leaves no unwind information: its caller is the return address the call pushed. */
+    if (!executable((const void *)(ULONG_PTR)c.Rip)) {
+        DWORD64 back;
+        say(out, "    #%-2d 0x%016llx ", frame++, (unsigned long long)c.Rip);
+        describeAddress(out, c.Rip);
+        put(out, "\n", 1);
+        if (!readPointer(c.Rsp, &back)) return;
+        c.Rip = back;
+        c.Rsp += 8;
+    }
+    if (stackWalk64 == NULL || symbols == NULL) return;
+    STACKFRAME64 f;
+    memset(&f, 0, sizeof f);
+    f.AddrPC.Offset = c.Rip;
+    f.AddrPC.Mode = AddrModeFlat;
+    f.AddrFrame.Offset = c.Rbp;
+    f.AddrFrame.Mode = AddrModeFlat;
+    f.AddrStack.Offset = c.Rsp;
+    f.AddrStack.Mode = AddrModeFlat;
+    while (frame < MAX_FRAMES) {
+        if (!stackWalk64(IMAGE_FILE_MACHINE_AMD64, symbols, thread, &f, &c, NULL, symFunctionTableAccess64, symGetModuleBase64, NULL)) break;
+        if (f.AddrPC.Offset == 0) break;
+        /* Past a frame with no unwind information the walk reads guesses: one landing outside any code is no frame, and ends it. */
+        if (!executable((const void *)(ULONG_PTR)f.AddrPC.Offset)) {
+            say(out, "    (the walk stops: the next frame has no unwind information, as Java's compiled frames have none; java-threads.txt has the Java frames)\n");
+            break;
+        }
+        say(out, "    #%-2d 0x%016llx ", frame++, (unsigned long long)f.AddrPC.Offset);
+        describeAddress(out, f.AddrPC.Offset);
+        put(out, "\n", 1);
+    }
+}
+
+static void threadName(DWORD id, HANDLE thread, char *name, size_t size) {
+    snprintf(name, size, "thread %lu", (unsigned long)id);
+    if (getThreadDescription == NULL || thread == NULL) return;
+    PWSTR description = NULL;
+    if (SUCCEEDED(getThreadDescription(thread, &description)) && description != NULL) {
+        if (description[0] != 0) {
+            char utf8[256];
+            WideCharToMultiByte(CP_UTF8, 0, description, -1, utf8, sizeof utf8, NULL, NULL);
+            utf8[sizeof utf8 - 1] = 0;
+            snprintf(name, size, "thread %lu \"%s\"", (unsigned long)id, utf8);
+        }
+        LocalFree(description);
+    }
+}
+
+static void writeOtherThreads(Out *out) {
+    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+    if (snapshot == INVALID_HANDLE_VALUE) return;
+    THREADENTRY32 entry;
+    entry.dwSize = sizeof entry;
+    DWORD self = GetCurrentThreadId(), process = GetCurrentProcessId();
+    say(out, "Every thread but the one that crashed, by its native stack:\n");
+    for (BOOL more = Thread32First(snapshot, &entry); more; more = Thread32Next(snapshot, &entry)) {
+        if (entry.th32OwnerProcessID != process || entry.th32ThreadID == self || entry.th32ThreadID == crashThread) continue;
+        HANDLE thread = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ThreadID);
+        if (thread == NULL) continue;
+        char name[320];
+        threadName(entry.th32ThreadID, thread, name, sizeof name);
+        CONTEXT c;
+        memset(&c, 0, sizeof c);
+        c.ContextFlags = CONTEXT_FULL;
+        /* Suspended only to read its registers, so it holds no lock the walk needs while the walk runs. */
+        BOOL got = SuspendThread(thread) != (DWORD)-1;
+        if (got) {
+            got = GetThreadContext(thread, &c);
+            ResumeThread(thread);
+        }
+        say(out, "\n  %s\n", name);
+        if (got) walk(out, thread, &c);
+        flush(out);
+        CloseHandle(thread);
+    }
+    CloseHandle(snapshot);
+}
+
+static void writeModules(Out *out) {
+    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, 0);
+    if (snapshot != INVALID_HANDLE_VALUE) {
+        MODULEENTRY32W entry;
+        entry.dwSize = sizeof entry;
+        say(out, "Modules:\n");
+        for (BOOL more = Module32FirstW(snapshot, &entry); more; more = Module32NextW(snapshot, &entry)) {
+            char path[1024];
+            WideCharToMultiByte(CP_UTF8, 0, entry.szExePath, -1, path, sizeof path, NULL, NULL);
+            path[sizeof path - 1] = 0;
+            say(out, "  0x%016llx-0x%016llx %s\n", (unsigned long long)(ULONG_PTR)entry.modBaseAddr,
+                (unsigned long long)((ULONG_PTR)entry.modBaseAddr + entry.modBaseSize), path);
+        }
+        CloseHandle(snapshot);
+    }
+    {
+        PULONG elementSize, elementCount;
+        const char *events = unloadEvents(&elementSize, &elementCount);
+        if (events != NULL) {
+            int any = 0;
+            for (ULONG i = 0; i < *elementCount; i++) {
+                const UnloadEvent *event = (const UnloadEvent *)(events + (size_t)i * *elementSize);
+                if (event->base == 0) continue;
+                if (!any) say(out, "\nModules unloaded (the last %lu at most):\n", (unsigned long)*elementCount);
+                any = 1;
+                char name[128];
+                WideCharToMultiByte(CP_UTF8, 0, event->name, 32, name, sizeof name, NULL, NULL);
+                name[sizeof name - 1] = 0;
+                say(out, "  0x%016llx-0x%016llx %s\n", (unsigned long long)event->base, (unsigned long long)(event->base + event->size), name);
+            }
+        }
+    }
+}
+
+static void writeRegisters(Out *out, const CONTEXT *c) {
+    say(out, "\nRegisters:\n");
+    say(out, "  rip 0x%016llx  rsp 0x%016llx  rbp 0x%016llx  eflags 0x%08lx\n", c->Rip, c->Rsp, c->Rbp, (unsigned long)c->EFlags);
+    say(out, "  rax 0x%016llx  rbx 0x%016llx  rcx 0x%016llx  rdx 0x%016llx\n", c->Rax, c->Rbx, c->Rcx, c->Rdx);
+    say(out, "  rsi 0x%016llx  rdi 0x%016llx  r8  0x%016llx  r9  0x%016llx\n", c->Rsi, c->Rdi, c->R8, c->R9);
+    say(out, "  r10 0x%016llx  r11 0x%016llx  r12 0x%016llx  r13 0x%016llx\n", c->R10, c->R11, c->R12, c->R13);
+    say(out, "  r14 0x%016llx  r15 0x%016llx\n", c->R14, c->R15);
+}
+
+static void writeHeader(Out *out, const char *what) {
+    char time[64];
+    stamp(time, sizeof time);
+    WCHAR exe[MAX_PATH];
+    char exeUtf8[1024] = "";
+    if (GetModuleFileNameW(NULL, exe, MAX_PATH)) WideCharToMultiByte(CP_UTF8, 0, exe, -1, exeUtf8, sizeof exeUtf8, NULL, NULL);
+    say(out, "Crash report: %s\n\n", what);
+    say(out, "app: %s\ntime: %s\nprocess: %lu (%s)\n", appName, time, (unsigned long)GetCurrentProcessId(), exeUtf8);
+}
+
+/* The crash itself: what it was, where, and the crashing thread's stack. */
+static void writeCrash(Out *out, EXCEPTION_POINTERS *pointers) {
+    EXCEPTION_RECORD *record = pointers->ExceptionRecord;
+    CONTEXT *c = pointers->ContextRecord;
+    DWORD64 at = (DWORD64)(ULONG_PTR)record->ExceptionAddress;
+    say(out, "\nWhat happened: %s (0x%08lX) at 0x%016llx, ", exceptionName(record->ExceptionCode), (unsigned long)record->ExceptionCode, (unsigned long long)at);
+    describeAddress(out, at);
+    put(out, "\n", 1);
+    if (record->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && record->NumberParameters >= 2) {
+        const char *kind = record->ExceptionInformation[0] == 0 ? "reading" : record->ExceptionInformation[0] == 1 ? "writing" : "executing";
+        say(out, "  %s address 0x%016llx\n", kind, (unsigned long long)record->ExceptionInformation[1]);
+    }
+    if (!executable((const void *)(ULONG_PTR)c->Rip)) {
+        DWORD64 back;
+        if (readPointer(c->Rsp, &back) && executable((const void *)(ULONG_PTR)back)) {
+            say(out, "  A call into memory that holds no code (a null, freed or unloaded function pointer), made from ");
+            describeAddress(out, back);
+            put(out, "\n", 1);
+        }
+    }
+    char name[320];
+    HANDLE thread = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, crashThread);
+    threadName(crashThread, thread, name, sizeof name);
+    if (thread != NULL) CloseHandle(thread);
+    say(out, "Seen by: %s\n", crashHow);
+    say(out, "\nThe thread that crashed, %s:\n", name);
+    HANDLE crashed = OpenThread(THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, crashThread);
+    walk(out, crashed, c);
+    if (crashed != NULL) CloseHandle(crashed);
+    writeRegisters(out, c);
+}
+
+static void writeDump(const char *path, EXCEPTION_POINTERS *pointers, DWORD thread) {
+    if (miniDumpWriteDump == NULL) return;
+    HANDLE file = create(path);
+    if (file == INVALID_HANDLE_VALUE) return;
+    MINIDUMP_EXCEPTION_INFORMATION exception;
+    exception.ThreadId = thread;
+    exception.ExceptionPointers = pointers;
+    exception.ClientPointers = FALSE;
+    MINIDUMP_TYPE type = (MINIDUMP_TYPE)(MiniDumpWithThreadInfo | MiniDumpWithUnloadedModules | MiniDumpWithIndirectlyReferencedMemory |
+        MiniDumpWithProcessThreadData | MiniDumpWithHandleData | MiniDumpWithFullMemoryInfo);
+    miniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), file, type, pointers != NULL ? &exception : NULL, NULL, NULL);
+    CloseHandle(file);
+}
+
+/* Opens [name] in [into] for writing through [out]. */
+static void openIn(Out *out, const char *into, const char *name) {
+    char path[4200];
+    snprintf(path, sizeof path, "%s\\%s", into, name);
+    out->used = 0;
+    out->file = create(path);
+}
+
+static void closeOut(Out *out) {
+    flush(out);
+    if (out->file != INVALID_HANDLE_VALUE) CloseHandle(out->file);
+    out->file = INVALID_HANDLE_VALUE;
+}
+
+/*
+ * Readies the symbol session: on the first report, over every module loaded, searching the folder this library was
+ * extracted to (where its .pdb is beside it) and then _NT_SYMBOL_PATH; on later ones, refreshed for modules loaded since.
+ */
+static void prepareSymbols(void) {
+    if (symInitialize == NULL || symbols == NULL) return;
+    if (symbolsReady) {
+        if (symRefreshModuleList != NULL) symRefreshModuleList(symbols);
+        return;
+    }
+    char path[8192];
+    path[0] = 0;
+    HMODULE self = NULL;
+    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)(void *)prepareSymbols, &self)) {
+        DWORD length = GetModuleFileNameA(self, path, MAX_PATH);
+        if (length > 0 && length < MAX_PATH) {
+            char *slash = strrchr(path, '\\');
+            if (slash != NULL) *slash = 0;
+        } else {
+            path[0] = 0;
+        }
+    }
+    size_t used = strlen(path);
+    char extra[4096];
+    DWORD length = GetEnvironmentVariableA("_NT_SYMBOL_PATH", extra, sizeof extra);
+    if (length > 0 && length < sizeof extra && used + 1 + length < sizeof path) {
+        if (used > 0) path[used++] = ';';
+        memcpy(path + used, extra, (size_t)length + 1);
+    }
+    symSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_NO_PROMPTS | SYMOPT_FAIL_CRITICAL_ERRORS);
+    symbolsReady = symInitialize(symbols, path[0] != 0 ? path : NULL, TRUE) ? 1 : 0;
+}
+
+/*
+ * The report: report.txt says what happened, where and what the program was doing; threads.txt has every other thread's
+ * native stack, modules.txt the modules loaded and unloaded, minidump.dmp the process for a debugger.
+ */
+static void writeReport(const char *into, const char *what, EXCEPTION_POINTERS *pointers) {
+    char path[4200];
+    CreateDirectoryA(into, NULL);
+    static Out out;
+    prepareSymbols();
+    openIn(&out, into, "report.txt");
+    writeHeader(&out, what);
+    if (pointers != NULL) writeCrash(&out, pointers);
+    say(&out, "\nBeside this report: java-threads.txt (every Java thread's stack), threads.txt (every other thread's native stack),\n"
+              "modules.txt (the modules loaded, and any unloaded) and minidump.dmp (the process, for a debugger).\n");
+    writeContext(&out);
+    closeOut(&out);
+    openIn(&out, into, "threads.txt");
+    writeOtherThreads(&out);
+    closeOut(&out);
+    openIn(&out, into, "modules.txt");
+    writeModules(&out);
+    closeOut(&out);
+    snprintf(path, sizeof path, "%s\\minidump.dmp", into);
+    writeDump(path, pointers, crashThread);
+}
+
+static DWORD WINAPI reporter(LPVOID unused) {
+    (void)unused;
+    JNIEnv *env = NULL;
+    JavaVMAttachArgs attach = {JNI_VERSION_1_8, "crash reporter", NULL};
+    if (vm != NULL && (*vm)->AttachCurrentThreadAsDaemon(vm, (void **)&env, &attach) != JNI_OK) env = NULL;
+    reporterThread = GetCurrentThreadId();
+    for (;;) {
+        WaitForSingleObject(crashEvent, INFINITE);
+        char javaFile[4200];
+        if (state == 2) {
+            writeReport(folder, crashPointers->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION ? "the process crashed (access violation)" : "the process crashed", crashPointers);
+            SetEvent(nativeDone);
+            snprintf(javaFile, sizeof javaFile, "%s\\java-threads.txt", folder);
+        } else {
+            writeReport(requestFolder, requestReason, NULL);
+            SetEvent(nativeDone);
+            snprintf(javaFile, sizeof javaFile, "%s\\java-threads.txt", requestFolder);
+        }
+        writeJavaThreads(env, javaFile);
+        SetEvent(javaDone);
+        /*
+         * A report asked for is over only now, whether or not its asker still waits: until then no other may start,
+         * so no late SetEvent of this one releases the next one's waiter early.
+         */
+        if (InterlockedCompareExchange(&state, 0, 1) == 1) SetEvent(idle);
+    }
+    return 0;
+}
+
+/* Hands a crash on this thread to the reporter and waits for it. Returns once the report is written, or given up on. */
+static void report(EXCEPTION_POINTERS *pointers, const char *how) {
+    DWORD self = GetCurrentThreadId();
+    /* The reporter itself crashing: nothing is left to write its report. */
+    if (self == reporterThread) return;
+    ULONGLONG deadline = GetTickCount64() + NATIVE_WAIT_MS + JAVA_WAIT_MS;
+    for (;;) {
+        LONG was = InterlockedCompareExchange(&state, 2, 0);
+        if (was == 0) break;
+        if (was == 2) {
+            /* Another thread crashed first, or this one crashed while reporting: let that report finish. */
+            if (self != crashThread) WaitForSingleObject(javaDone, NATIVE_WAIT_MS + JAVA_WAIT_MS);
+            return;
+        }
+        /* A report asked for is being written: the crash is reported once it is done. */
+        ULONGLONG now = GetTickCount64();
+        if (now >= deadline) return;
+        WaitForSingleObject(idle, (DWORD)(deadline - now));
+    }
+    crashThread = self;
+    crashRecord = *pointers->ExceptionRecord;
+    crashRecord.ExceptionRecord = NULL;
+    crashContext = *pointers->ContextRecord;
+    crashCopy.ExceptionRecord = &crashRecord;
+    crashCopy.ContextRecord = &crashContext;
+    crashPointers = &crashCopy;
+    crashHow = how;
+    ResetEvent(nativeDone);
+    ResetEvent(javaDone);
+    SetEvent(crashEvent);
+    WaitForSingleObject(nativeDone, NATIVE_WAIT_MS);
+    WaitForSingleObject(javaDone, JAVA_WAIT_MS);
+}
+
+static LONG CALLBACK vectored(EXCEPTION_POINTERS *pointers) {
+    EXCEPTION_RECORD *record = pointers->ExceptionRecord;
+    if (record->ExceptionCode != EXCEPTION_ACCESS_VIOLATION) return EXCEPTION_CONTINUE_SEARCH;
+    int executing = record->NumberParameters >= 2 && record->ExceptionInformation[0] == 8;
+    if (!executing && executable(record->ExceptionAddress)) return EXCEPTION_CONTINUE_SEARCH;
+    report(pointers, "caught first: a jump to memory that holds no code, which nothing can recover");
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+static LONG WINAPI unhandled(EXCEPTION_POINTERS *pointers) {
+    report(pointers, "caught once no other handler took it");
+    LONG next = previousFilter != NULL ? previousFilter(pointers) : EXCEPTION_CONTINUE_SEARCH;
+    /* Reported: the process ends here, with no Windows Error Reporting window in front of the person. */
+    return next == EXCEPTION_CONTINUE_SEARCH ? EXCEPTION_EXECUTE_HANDLER : next;
+}
+
+/* abort(), from any module on the shared C runtime: reported where it was called, then the runtime ends the process. */
+static void __cdecl aborted(int signal) {
+    (void)signal;
+    CONTEXT c;
+    RtlCaptureContext(&c);
+    EXCEPTION_RECORD record;
+    memset(&record, 0, sizeof record);
+    record.ExceptionCode = STATUS_FATAL_APP_EXIT;
+    record.ExceptionAddress = (PVOID)(ULONG_PTR)c.Rip;
+    EXCEPTION_POINTERS pointers = {&record, &c};
+    report(&pointers, "abort() was called");
+}
+
+static int installPlatform(void) {
+    HMODULE dbghelp = LoadLibraryExW(L"dbghelp.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (dbghelp != NULL) {
+        miniDumpWriteDump = (MiniDumpWriteDumpFn)(void *)GetProcAddress(dbghelp, "MiniDumpWriteDump");
+        symInitialize = (SymInitializeFn)(void *)GetProcAddress(dbghelp, "SymInitialize");
+        symSetOptions = (SymSetOptionsFn)(void *)GetProcAddress(dbghelp, "SymSetOptions");
+        symFromAddr = (SymFromAddrFn)(void *)GetProcAddress(dbghelp, "SymFromAddr");
+        symRefreshModuleList = (SymRefreshModuleListFn)(void *)GetProcAddress(dbghelp, "SymRefreshModuleList");
+        stackWalk64 = (StackWalk64Fn)(void *)GetProcAddress(dbghelp, "StackWalk64");
+        symFunctionTableAccess64 = (PFUNCTION_TABLE_ACCESS_ROUTINE64)(void *)GetProcAddress(dbghelp, "SymFunctionTableAccess64");
+        symGetModuleBase64 = (PGET_MODULE_BASE_ROUTINE64)(void *)GetProcAddress(dbghelp, "SymGetModuleBase64");
+        if (symSetOptions == NULL) symInitialize = NULL;
+        if (!DuplicateHandle(GetCurrentProcess(), GetCurrentProcess(), GetCurrentProcess(), &symbols, 0, FALSE, DUPLICATE_SAME_ACCESS)) symbols = NULL;
+    }
+    getThreadDescription = (GetThreadDescriptionFn)(void *)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetThreadDescription");
+    rtlGetUnloadEventTraceEx = (RtlGetUnloadEventTraceExFn)(void *)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "RtlGetUnloadEventTraceEx");
+    crashEvent = CreateEventW(NULL, FALSE, FALSE, NULL);
+    nativeDone = CreateEventW(NULL, TRUE, FALSE, NULL);
+    javaDone = CreateEventW(NULL, TRUE, FALSE, NULL);
+    idle = CreateEventW(NULL, TRUE, TRUE, NULL);
+    if (crashEvent == NULL || nativeDone == NULL || javaDone == NULL || idle == NULL) return 0;
+    HANDLE thread = CreateThread(NULL, 1 << 20, reporter, NULL, 0, NULL);
+    if (thread == NULL) return 0;
+    CloseHandle(thread);
+    /*
+     * A stack overflow's handler runs on what is left of the stack: keep room for it to hand the crash over. This sets
+     * the installing thread's (the program's main thread); the JVM gives the threads it starts guard pages of its own.
+     */
+    ULONG guarantee = 64 * 1024;
+    SetThreadStackGuarantee(&guarantee);
+    AddVectoredExceptionHandler(1, vectored);
+    previousFilter = SetUnhandledExceptionFilter(unhandled);
+    /* abort() reports, then ends the process quietly: no message box, no fail-fast past every handler. */
+    signal(SIGABRT, aborted);
+    _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+    return 1;
+}
+
+/* Asks the reporter for a report of the process as it is; the reporter frees the slot once done, even after this gives up waiting. */
+static int requestReport(const char *into, const char *reason) {
+    if (InterlockedCompareExchange(&state, 1, 0) != 0) return 0;
+    ResetEvent(idle);
+    crashThread = 0; /* no thread crashed: the asker's own stack belongs in threads.txt with the rest */
+    snprintf(requestFolder, sizeof requestFolder, "%s", into);
+    snprintf(requestReason, sizeof requestReason, "%s", reason);
+    ResetEvent(nativeDone);
+    ResetEvent(javaDone);
+    SetEvent(crashEvent);
+    WaitForSingleObject(nativeDone, NATIVE_WAIT_MS);
+    WaitForSingleObject(javaDone, JAVA_WAIT_MS);
+    return 1;
+}
+
+static DWORD WINAPI crashingThread(LPVOID kind) {
+    if ((intptr_t)kind == 2) *(volatile int *)0 = 1;
+    void (*volatile nothing)(void) = NULL;
+    nothing();
+    return 0;
+}
+
+static void crashOnPurpose(int kind) {
+    if (kind == 1) {
+        void (*volatile nothing)(void) = NULL;
+        nothing();
+    } else if (kind == 2 || kind == 3) {
+        HANDLE thread = CreateThread(NULL, 0, crashingThread, (LPVOID)(intptr_t)kind, 0, NULL);
+        if (thread != NULL) WaitForSingleObject(thread, INFINITE);
+    } else if (kind == 4) {
+        abort();
+    }
+}
+
+#else
+
+/* ==================================== Linux and macOS ==================================== */
+
+#if defined(__APPLE__)
+/* A thread's id as the system names it: its 64-bit id on macOS (pthread_threadid_np), the kernel's task id on Linux. */
+typedef uint64_t ThreadId;
+static ThreadId threadId(void) {
+    uint64_t id = 0;
+    pthread_threadid_np(NULL, &id);
+    return id;
+}
+#else
+typedef pid_t ThreadId;
+static ThreadId threadId(void) { return (pid_t)syscall(SYS_gettid); }
+#endif
+
+static const int SIGNALS[] = {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT};
+#define SIGNAL_COUNT (sizeof SIGNALS / sizeof SIGNALS[0])
+static struct sigaction previous[SIGNAL_COUNT];
+static int toReporter[2] = {-1, -1}, fromReporter[2] = {-1, -1};
+static volatile int state; /* 0 idle, 1 a report asked for, 2 crashed */
+static int crashSignal;
+static volatile int reportFinished;
+static void *crashAddress, *crashPc;
+static uintptr_t crashSp, crashFp, crashLink;
+static int crashJumped;
+static ThreadId crashThread;
+static void *frames[MAX_FRAMES];
+static int frameCount;
+static ThreadId reporterThread;
+/*
+ * Whether backtrace() may run in the signal handler: from glibc 2.35 the unwinder finds code without dl_iterate_phdr's
+ * lock (_dl_find_object), so a crash inside dlopen or dlclose cannot deadlock it. Before that, the frame pointers' chain.
+ * macOS's backtrace walks the frame pointers itself, which every function there keeps, taking no lock.
+ */
+static int unwindInHandler;
+static char requestFolder[4096];
+static char requestReason[1024];
+
+#if defined(__APPLE__)
+/*
+ * The function holding [address] in the Mach-O image loaded at [base], from its full symbol table (LC_SYMTAB, which
+ * the loader maps with the rest of __LINKEDIT), naming the static functions dladdr cannot: the nearest function symbol
+ * at or before it, as Mach-O symbols carry no sizes. Written into [name], with the distance into it.
+ */
+static int imageSymbol(const void *base, uintptr_t address, char *name, size_t size, uintptr_t *into) {
+    const struct mach_header_64 *header = (const struct mach_header_64 *)base;
+    if (header->magic != MH_MAGIC_64) return 0;
+    const struct load_command *command = (const struct load_command *)(header + 1);
+    const struct symtab_command *table = NULL;
+    const struct segment_command_64 *text = NULL, *linkedit = NULL;
+    for (uint32_t i = 0; i < header->ncmds; i++) {
+        if (command->cmd == LC_SYMTAB) table = (const struct symtab_command *)command;
+        else if (command->cmd == LC_SEGMENT_64) {
+            const struct segment_command_64 *segment = (const struct segment_command_64 *)command;
+            if (strcmp(segment->segname, SEG_TEXT) == 0) text = segment;
+            else if (strcmp(segment->segname, SEG_LINKEDIT) == 0) linkedit = segment;
+        }
+        command = (const struct load_command *)((const char *)command + command->cmdsize);
+    }
+    if (table == NULL || text == NULL || linkedit == NULL) return 0;
+    uintptr_t slide = (uintptr_t)base - (uintptr_t)text->vmaddr;
+    const char *linked = (const char *)(slide + linkedit->vmaddr - linkedit->fileoff);
+    const struct nlist_64 *symbols = (const struct nlist_64 *)(linked + table->symoff);
+    const char *strings = linked + table->stroff;
+    uintptr_t unslid = address - slide, best = 0;
+    const char *found = NULL;
+    for (uint32_t k = 0; k < table->nsyms; k++) {
+        const struct nlist_64 *symbol = &symbols[k];
+        if ((symbol->n_type & N_STAB) || (symbol->n_type & N_TYPE) != N_SECT || symbol->n_value > unslid || symbol->n_value < best) continue;
+        if (symbol->n_un.n_strx == 0 || symbol->n_un.n_strx >= table->strsize) continue;
+        best = symbol->n_value;
+        found = strings + symbol->n_un.n_strx;
+    }
+    if (found == NULL) return 0;
+    /* C names carry a leading underscore in Mach-O. */
+    if (found[0] == '_') found++;
+    size_t most = strnlen(found, size - 1);
+    memcpy(name, found, most);
+    name[most] = 0;
+    *into = unslid - best;
+    return 1;
+}
+#else
+/*
+ * The function holding [offset] in the ELF file [path], from its full symbol table (.symtab), which names the static
+ * functions dladdr cannot, as the JVM's hs_err does: written into [name], with the distance into it. Read on the
+ * reporter's thread, never in the signal handler.
+ */
+static int elfSymbol(const char *path, uintptr_t offset, char *name, size_t size, uintptr_t *into) {
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return 0;
+    struct stat st;
+    int found = 0;
+    if (fstat(fd, &st) == 0 && st.st_size >= (off_t)sizeof(Elf64_Ehdr)) {
+        const unsigned char *file = mmap(NULL, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
+        if (file != MAP_FAILED) {
+            size_t length = (size_t)st.st_size;
+            const Elf64_Ehdr *header = (const Elf64_Ehdr *)file;
+            if (memcmp(header->e_ident, ELFMAG, SELFMAG) == 0 && header->e_ident[EI_CLASS] == ELFCLASS64 &&
+                header->e_shoff != 0 && header->e_shentsize == sizeof(Elf64_Shdr) &&
+                header->e_shoff + (size_t)header->e_shnum * sizeof(Elf64_Shdr) <= length) {
+                const Elf64_Shdr *sections = (const Elf64_Shdr *)(file + header->e_shoff);
+                uintptr_t best = 0;
+                for (int i = 0; i < header->e_shnum && !found; i++) {
+                    if (sections[i].sh_type != SHT_SYMTAB || sections[i].sh_link >= header->e_shnum) continue;
+                    const Elf64_Shdr *strings = &sections[sections[i].sh_link];
+                    if (sections[i].sh_offset + sections[i].sh_size > length || strings->sh_offset + strings->sh_size > length) continue;
+                    const Elf64_Sym *symbols = (const Elf64_Sym *)(file + sections[i].sh_offset);
+                    size_t count = sections[i].sh_size / sizeof(Elf64_Sym);
+                    for (size_t k = 0; k < count; k++) {
+                        const Elf64_Sym *symbol = &symbols[k];
+                        if (ELF64_ST_TYPE(symbol->st_info) != STT_FUNC || symbol->st_value == 0 || symbol->st_name >= strings->sh_size) continue;
+                        if (offset < symbol->st_value || offset >= symbol->st_value + (symbol->st_size > 0 ? symbol->st_size : 1)) continue;
+                        if (found && symbol->st_value < best) continue;
+                        const char *text = (const char *)(file + strings->sh_offset + symbol->st_name);
+                        size_t most = strnlen(text, strings->sh_size - symbol->st_name);
+                        if (most >= size) most = size - 1;
+                        memcpy(name, text, most);
+                        name[most] = 0;
+                        best = symbol->st_value;
+                        *into = offset - symbol->st_value;
+                        found = 1;
+                    }
+                }
+            }
+            munmap((void *)file, length);
+        }
+    }
+    close(fd);
+    return found;
+}
+#endif
+
+static void describeAddress(Out *out, void *address) {
+    Dl_info info;
+    if (address != NULL && dladdr(address, &info) && info.dli_fname != NULL) {
+        const char *base = strrchr(info.dli_fname, '/');
+        uintptr_t offset = (uintptr_t)((char *)address - (char *)info.dli_fbase);
+        say(out, "%s+0x%lx", base != NULL ? base + 1 : info.dli_fname, (unsigned long)offset);
+        char name[256];
+        uintptr_t into;
+#if defined(__APPLE__)
+        if (imageSymbol(info.dli_fbase, (uintptr_t)address, name, sizeof name, &into)) say(out, " (%s+0x%lx)", name, (unsigned long)into);
+#else
+        /* A shared library's symbols count from where it is loaded; an executable built not to move, from 0. */
+        const Elf64_Ehdr *loaded = (const Elf64_Ehdr *)info.dli_fbase;
+        uintptr_t at = loaded->e_type == ET_EXEC ? (uintptr_t)address : offset;
+        /* A call that never returns (to abort()) may end its function: its return address is then just past the end. */
+        if (elfSymbol(info.dli_fname, at, name, sizeof name, &into) || (at > 0 && elfSymbol(info.dli_fname, at - 1, name, sizeof name, &into) && ++into)) say(out, " (%s+0x%lx)", name, (unsigned long)into);
+#endif
+        else if (info.dli_sname != NULL) say(out, " (%s+0x%lx)", info.dli_sname, (unsigned long)((char *)address - (char *)info.dli_saddr));
+    } else if (address == NULL) {
+        say(out, "address 0");
+    } else {
+        say(out, "in no module (code the JVM compiled, or memory that holds no code)");
+    }
+}
+
+static const char *signalName(int signal) {
+    switch (signal) {
+    case SIGSEGV: return "segmentation fault (SIGSEGV)";
+    case SIGBUS: return "bus error (SIGBUS)";
+    case SIGILL: return "illegal instruction (SIGILL)";
+    case SIGFPE: return "arithmetic fault (SIGFPE)";
+    case SIGABRT: return "abort (SIGABRT)";
+    default: return "signal";
+    }
+}
+
+static int create(const char *path) { return open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644); }
+
+static void writeHeader(Out *out, const char *what) {
+    char time[64], exe[1024];
+    stamp(time, sizeof time);
+#if defined(__APPLE__)
+    uint32_t length = sizeof exe;
+    if (_NSGetExecutablePath(exe, &length) != 0) exe[0] = 0;
+#else
+    ssize_t n = readlink("/proc/self/exe", exe, sizeof exe - 1);
+    exe[n > 0 ? n : 0] = 0;
+#endif
+    say(out, "Crash report: %s\n\n", what);
+    say(out, "app: %s\ntime: %s\nprocess: %ld (%s)\n", appName, time, (long)getpid(), exe);
+}
+
+/* Reads a word of this process's memory without faulting where it is not mapped. */
+static int readWord(uintptr_t address, uintptr_t *value) {
+#if defined(__APPLE__)
+    mach_vm_size_t read = 0;
+    return vm_read_overwrite(mach_task_self(), (vm_address_t)address, sizeof *value, (vm_address_t)value, (vm_size_t *)&read) == KERN_SUCCESS && read == sizeof *value;
+#else
+    struct iovec local = {value, sizeof *value}, remote = {(void *)address, sizeof *value};
+    return syscall(SYS_process_vm_readv, getpid(), &local, 1UL, &remote, 1UL, 0UL) == (long)sizeof *value;
+#endif
+}
+
+static void frameLine(Out *out, int index, void *address) {
+    say(out, "    #%-2d %p ", index, address);
+    describeAddress(out, address);
+    put(out, "\n", 1);
+}
+
+static void writeReport(const char *into, const char *what, int crashed) {
+    char path[4200];
+    mkdir(into, 0755);
+    snprintf(path, sizeof path, "%s/report.txt", into);
+    static Out out;
+    out.used = 0;
+    out.file = create(path);
+    writeHeader(&out, what);
+    if (crashed) {
+        say(&out, "\nWhat happened: %s at ", signalName(crashSignal));
+        describeAddress(&out, crashPc);
+        say(&out, "\n  fault address %p\n", crashAddress);
+        if (crashJumped && crashLink != 0) {
+            say(&out, "  A call into memory that holds no code (a null, freed or unloaded function pointer), made from ");
+            describeAddress(&out, (void *)crashLink);
+            put(&out, "\n", 1);
+        }
+        if (crashSignal == SIGABRT) say(&out, "  Something called abort(): where the JVM gives up on a crash it saw first, its hs_err file says what that was.\n");
+        say(&out, "\nThe thread that crashed, thread %ld:\n", (long)crashThread);
+        if (crashJumped || frameCount == 0) {
+            /* No unwind information where there is no code, or none read: the caller, then the frame pointers' chain. */
+            int index = 0;
+            frameLine(&out, index++, crashPc);
+            if (crashJumped && crashLink != 0) frameLine(&out, index++, (void *)crashLink);
+            uintptr_t fp = crashFp;
+            while (index < MAX_FRAMES && fp > crashSp) {
+                uintptr_t next, back;
+                if (!readWord(fp, &next) || !readWord(fp + sizeof(uintptr_t), &back) || back == 0) break;
+                frameLine(&out, index++, (void *)back);
+                if (next <= fp || next - fp > (1u << 20)) break;
+                fp = next;
+            }
+        } else {
+            for (int i = 0; i < frameCount; i++) frameLine(&out, i, frames[i]);
+        }
+    }
+    say(&out, "\nThe Java threads' stacks are in java-threads.txt.\n");
+    writeContext(&out);
+    flush(&out);
+    if (out.file >= 0) close(out.file);
+}
+
+static void *reporter(void *unused) {
+    (void)unused;
+    JNIEnv *env = NULL;
+    JavaVMAttachArgs attach = {JNI_VERSION_1_8, "crash reporter", NULL};
+    if (vm != NULL && (*vm)->AttachCurrentThreadAsDaemon(vm, (void **)&env, &attach) != JNI_OK) env = NULL;
+    reporterThread = threadId();
+    for (;;) {
+        char signal;
+        if (read(toReporter[0], &signal, 1) != 1) continue;
+        char javaFile[4200];
+        if (state == 2) {
+            writeReport(folder, crashSignal == SIGABRT ? "the process aborted" : "the process crashed", 1);
+            snprintf(javaFile, sizeof javaFile, "%s/java-threads.txt", folder);
+        } else {
+            writeReport(requestFolder, requestReason, 0);
+            snprintf(javaFile, sizeof javaFile, "%s/java-threads.txt", requestFolder);
+        }
+        char done = 'n';
+        if (write(fromReporter[1], &done, 1) != 1) continue;
+        writeJavaThreads(env, javaFile);
+        done = 'j';
+        if (write(fromReporter[1], &done, 1) != 1) continue;
+        /* A report asked for is over only now, whether or not its asker still waits: until then no other may start. */
+        __sync_bool_compare_and_swap(&state, 1, 0);
+    }
+    return NULL;
+}
+
+static void awaitReporter(int milliseconds) {
+    struct pollfd p = {fromReporter[0], POLLIN, 0};
+    if (poll(&p, 1, milliseconds) > 0) {
+        char done;
+        if (read(fromReporter[0], &done, 1) != 1) return;
+    }
+}
+
+/* Drops what an earlier report, given up on, told after its asker stopped waiting: the next wait hears only its own. */
+static void drainReporter(void) {
+    struct pollfd p = {fromReporter[0], POLLIN, 0};
+    char stale;
+    while (poll(&p, 1, 0) > 0 && read(fromReporter[0], &stale, 1) == 1) {}
+}
+
+static long long nowMs(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (long long)t.tv_sec * 1000 + t.tv_nsec / 1000000;
+}
+
+static int signalIndex(int signal) {
+    for (unsigned i = 0; i < SIGNAL_COUNT; i++) if (SIGNALS[i] == signal) return (int)i;
+    return -1;
+}
+
+/* Lets the handler that was there before, the JVM's, have the signal; with none, the signal's default ends the process. */
+static void chain(int signal, siginfo_t *info, void *context) {
+    int i = signalIndex(signal);
+    struct sigaction *before = &previous[i];
+    /* It runs with the signals its own action blocks, as the kernel would have run it; this handler's mask blocks none. */
+    if (before->sa_handler != SIG_DFL && before->sa_handler != SIG_IGN) {
+        sigset_t mask = before->sa_mask;
+        if (!(before->sa_flags & SA_NODEFER)) sigaddset(&mask, signal);
+        pthread_sigmask(SIG_BLOCK, &mask, NULL);
+    }
+    if (before->sa_flags & SA_SIGINFO) {
+        before->sa_sigaction(signal, info, context);
+    } else if (before->sa_handler == SIG_DFL) {
+        struct sigaction fallback;
+        memset(&fallback, 0, sizeof fallback);
+        fallback.sa_handler = SIG_DFL;
+        sigaction(signal, &fallback, NULL);
+        if (signal == SIGABRT) raise(SIGABRT);
+    } else if (before->sa_handler != SIG_IGN) {
+        before->sa_handler(signal);
+    }
+}
+
+/* The stack and frame pointers a signal stopped with, and where a jump into nothing came from: [sp] on x86-64, the link register on ARM. */
+static void registersOf(void *context, uintptr_t *sp, uintptr_t *fp, uintptr_t *link) {
+    ucontext_t *uc = (ucontext_t *)context;
+    *sp = *fp = *link = 0;
+#if defined(__APPLE__) && defined(__x86_64__)
+    *sp = (uintptr_t)uc->uc_mcontext->__ss.__rsp;
+    *fp = (uintptr_t)uc->uc_mcontext->__ss.__rbp;
+    if (!readWord(*sp, link)) *link = 0;
+#elif defined(__APPLE__) && defined(__aarch64__)
+    *sp = (uintptr_t)arm_thread_state64_get_sp(uc->uc_mcontext->__ss);
+    *fp = (uintptr_t)arm_thread_state64_get_fp(uc->uc_mcontext->__ss);
+    *link = (uintptr_t)arm_thread_state64_get_lr(uc->uc_mcontext->__ss);
+#elif defined(__x86_64__)
+    *sp = (uintptr_t)uc->uc_mcontext.gregs[REG_RSP];
+    *fp = (uintptr_t)uc->uc_mcontext.gregs[REG_RBP];
+    /* Read safely: a crash can leave the stack pointer anywhere, and a fault in here would end the process unreported. */
+    if (!readWord(*sp, link)) *link = 0;
+#elif defined(__aarch64__)
+    *sp = (uintptr_t)uc->uc_mcontext.sp;
+    *fp = (uintptr_t)uc->uc_mcontext.regs[29];
+    *link = (uintptr_t)uc->uc_mcontext.regs[30];
+#else
+    (void)uc;
+#endif
+}
+
+/* The instruction a signal stopped at; [known] is 0 on a processor this does not read. */
+static void *pcOf(void *context, int *known) {
+    ucontext_t *uc = (ucontext_t *)context;
+    *known = 1;
+#if defined(__APPLE__) && defined(__x86_64__)
+    return (void *)uc->uc_mcontext->__ss.__rip;
+#elif defined(__APPLE__) && defined(__aarch64__)
+    return (void *)arm_thread_state64_get_pc(uc->uc_mcontext->__ss);
+#elif defined(__x86_64__)
+    return (void *)uc->uc_mcontext.gregs[REG_RIP];
+#elif defined(__aarch64__)
+    return (void *)uc->uc_mcontext.pc;
+#else
+    (void)uc;
+    *known = 0;
+    return NULL;
+#endif
+}
+
+static void onSignal(int signal, siginfo_t *info, void *context) {
+    int known;
+    void *pc = pcOf(context, &known);
+    /*
+     * A jump to memory that holds no code faults at the jump's target, address 0 for a null function pointer: nothing
+     * can recover it. macOS reports some such faults as SIGBUS.
+     */
+    int jumped = (signal == SIGSEGV || signal == SIGBUS) && known && pc == info->si_addr;
+    int fatal = signal == SIGABRT || jumped;
+    ThreadId self = fatal ? threadId() : 0;
+    int claimed = 0;
+    if (fatal && self != reporterThread) {
+        long long deadline = nowMs() + NATIVE_WAIT_MS + JAVA_WAIT_MS;
+        for (;;) {
+            if (__sync_bool_compare_and_swap(&state, 0, 2)) {
+                claimed = 1;
+                break;
+            }
+            if (state == 2) {
+                /* Another thread crashed first: let its report finish before the JVM ends the process for this one. */
+                if (self != crashThread) {
+                    struct timespec pause = {0, 5 * 1000000};
+                    while (nowMs() < deadline && !reportFinished) nanosleep(&pause, NULL);
+                }
+                break;
+            }
+            /* A report asked for is being written (state 1): this crash is reported once it is done. */
+            if (nowMs() >= deadline) break;
+            struct timespec pause = {0, 5 * 1000000};
+            nanosleep(&pause, NULL);
+        }
+    }
+    if (claimed) {
+        crashSignal = signal;
+        crashAddress = info->si_addr;
+        crashPc = pc;
+        crashJumped = jumped;
+        registersOf(context, &crashSp, &crashFp, &crashLink);
+        crashThread = self;
+        frameCount = unwindInHandler ? backtrace(frames, MAX_FRAMES) : 0;
+        drainReporter();
+        char go = 'c';
+        if (write(toReporter[1], &go, 1) == 1) {
+            awaitReporter(NATIVE_WAIT_MS);
+            awaitReporter(JAVA_WAIT_MS);
+        }
+        reportFinished = 1;
+    }
+    chain(signal, info, context);
+}
+
+static int installPlatform(void) {
+#if defined(__APPLE__)
+    if (pipe(toReporter) != 0 || pipe(fromReporter) != 0) return 0;
+    for (int i = 0; i < 2; i++) {
+        fcntl(toReporter[i], F_SETFD, FD_CLOEXEC);
+        fcntl(fromReporter[i], F_SETFD, FD_CLOEXEC);
+    }
+    unwindInHandler = 1;
+#else
+    if (pipe2(toReporter, O_CLOEXEC) != 0 || pipe2(fromReporter, O_CLOEXEC) != 0) return 0;
+    int major = 0, minor = 0;
+    unwindInHandler = sscanf(gnu_get_libc_version(), "%d.%d", &major, &minor) == 2 && (major > 2 || (major == 2 && minor >= 35));
+#endif
+    /* backtrace loads its unwinder on first use: here, not in a signal handler. */
+    void *warm[4];
+    if (unwindInHandler) backtrace(warm, 4);
+    pthread_t thread;
+    pthread_attr_t attributes;
+    pthread_attr_init(&attributes);
+    pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED);
+    if (pthread_create(&thread, &attributes, reporter, NULL) != 0) return 0;
+    pthread_attr_destroy(&attributes);
+    for (unsigned i = 0; i < SIGNAL_COUNT; i++) {
+        struct sigaction action;
+        memset(&action, 0, sizeof action);
+        action.sa_sigaction = onSignal;
+        action.sa_flags = SA_SIGINFO | SA_ONSTACK | SA_RESTART;
+        sigemptyset(&action.sa_mask);
+        sigaction(SIGNALS[i], &action, &previous[i]);
+    }
+    return 1;
+}
+
+/* Asks the reporter for a report of the process as it is; the reporter frees the slot once done, even after this gives up waiting. */
+static int requestReport(const char *into, const char *reason) {
+    if (!__sync_bool_compare_and_swap(&state, 0, 1)) return 0;
+    snprintf(requestFolder, sizeof requestFolder, "%s", into);
+    snprintf(requestReason, sizeof requestReason, "%s", reason);
+    drainReporter();
+    char go = 'r';
+    if (write(toReporter[1], &go, 1) == 1) {
+        awaitReporter(NATIVE_WAIT_MS);
+        awaitReporter(JAVA_WAIT_MS);
+    } else {
+        __sync_bool_compare_and_swap(&state, 1, 0);
+    }
+    return 1;
+}
+
+static void *crashingThread(void *kind) {
+    if ((intptr_t)kind == 2) *(volatile int *)0 = 1;
+    void (*volatile nothing)(void) = NULL;
+    nothing();
+    return NULL;
+}
+
+static void crashOnPurpose(int kind) {
+    if (kind == 1) {
+        void (*volatile nothing)(void) = NULL;
+        nothing();
+    } else if (kind == 2 || kind == 3) {
+        pthread_t thread;
+        if (pthread_create(&thread, NULL, crashingThread, (void *)(intptr_t)kind) == 0) pthread_join(thread, NULL);
+    } else if (kind == 4) {
+        abort();
+    }
+}
+
+#endif
+
+/* ======================================== JNI ======================================== */
+
+static void copyUtf(JNIEnv *env, jstring from, char *to, size_t size) {
+    const char *text = (*env)->GetStringUTFChars(env, from, NULL);
+    if (text == NULL) {
+        to[0] = 0;
+        return;
+    }
+    snprintf(to, size, "%s", text);
+    (*env)->ReleaseStringUTFChars(env, from, text);
+}
+
+JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *loaded, void *reserved) {
+    (void)reserved;
+    vm = loaded;
+    return JNI_VERSION_1_8;
+}
+
+/* Reads the breadcrumbs from [breadcrumbs], a direct buffer in CrashContext's layout, from now on. */
+static void adoptBreadcrumbs(JNIEnv *env, jobject breadcrumbs) {
+    if (breadcrumbs == NULL) return;
+    const uint8_t *memory = (const uint8_t *)(*env)->GetDirectBufferAddress(env, breadcrumbs);
+    jlong capacity = (*env)->GetDirectBufferCapacity(env, breadcrumbs);
+    if (memory == NULL || capacity <= CONTEXT_HEADER) return;
+    uint32_t size, count;
+    memcpy(&size, memory + 8, 4);
+    memcpy(&count, memory + 12, 4);
+    if (size <= RECORD_HEADER + RECORD_NAME || (jlong)CONTEXT_HEADER + (jlong)size * count > capacity) return;
+    contextRecordSize = size;
+    contextRecords = count;
+    contextNow = memory;
+}
+
+/* Reads the breadcrumbs from [breadcrumbs] from now on: the run ending cleanly moves them out of its file before removing it. */
+JNIEXPORT void JNICALL Java_toolkit_crash_NativeCrashHandler_retarget(JNIEnv *env, jclass type, jobject breadcrumbs) {
+    (void)type;
+    adoptBreadcrumbs(env, breadcrumbs);
+}
+
+/* Installs the handler, reporting into [into], with [breadcrumbs] (a direct buffer kept for the process's life). */
+JNIEXPORT jboolean JNICALL Java_toolkit_crash_NativeCrashHandler_install(JNIEnv *env, jclass type, jstring into, jstring app, jobject breadcrumbs) {
+    static int installed;
+    if (installed) return JNI_TRUE;
+    copyUtf(env, into, folder, sizeof folder);
+    copyUtf(env, app, appName, sizeof appName);
+    handlerClass = (jclass)(*env)->NewGlobalRef(env, type);
+    javaThreadsMethod = (*env)->GetStaticMethodID(env, type, "javaThreads", "(Ljava/lang/String;)V");
+    if (javaThreadsMethod == NULL) (*env)->ExceptionClear(env);
+    adoptBreadcrumbs(env, breadcrumbs);
+    if (!installPlatform()) return JNI_FALSE;
+    installed = 1;
+    return JNI_TRUE;
+}
+
+/* Writes a report of the process as it is now into [into], for [reason], without ending it: every thread's stack and a minidump. */
+JNIEXPORT jboolean JNICALL Java_toolkit_crash_NativeCrashHandler_report(JNIEnv *env, jclass type, jstring into, jstring reason) {
+    (void)type;
+    char target[4096], why[1024];
+    copyUtf(env, into, target, sizeof target);
+    copyUtf(env, reason, why, sizeof why);
+    return requestReport(target, why) ? JNI_TRUE : JNI_FALSE;
+}
+
+/* Ends the process as a crash of [kind] does, to check reporting: 1 a call through a null function pointer on this thread, 2 a write to address 0 on a native thread, 3 a call through a null function pointer on a native thread, 4 abort(). */
+JNIEXPORT void JNICALL Java_toolkit_crash_NativeCrashHandler_crashOnPurpose(JNIEnv *env, jclass type, jint kind) {
+    (void)env;
+    (void)type;
+    crashOnPurpose(kind);
+}

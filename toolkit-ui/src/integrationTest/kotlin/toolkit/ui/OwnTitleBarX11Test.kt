@@ -1,0 +1,198 @@
+package toolkit.ui
+
+import org.junit.Assume
+import org.lwjgl.system.linux.LinuxLibrary
+import org.lwjgl.system.linux.X11
+import toolkit.lwjgl.NativeFunction
+import java.awt.EventQueue
+import java.awt.Frame
+import java.awt.Rectangle
+import java.awt.Robot
+import javax.swing.JFrame
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * A window with a title bar of its own on X11: made without the window manager's frame, it is still moved by the window
+ * manager from its title bar and resized from its edges and corners, and while maximised it has no edges. Needs a
+ * window manager (one offering _NET_WM_MOVERESIZE) on a private display the build started, as the mouse is pressed
+ * and moved; skipped elsewhere.
+ */
+class OwnTitleBarX11Test {
+    private fun ready() {
+        Assume.assumeTrue("X11", System.getProperty("os.name").orEmpty().startsWith("Linux") && System.getenv("DISPLAY") != null)
+        Assume.assumeTrue("a private display", System.getenv("TOOLKIT_PRIVATE_DISPLAY") == "1")
+        Assume.assumeTrue("a window manager that moves windows for programs", CustomTitleBar.supported && CustomTitleBar.undecorates)
+    }
+
+    /** XTest's mouse: presses, releases, and moves as a real mouse moves. */
+    private object Mouse {
+        private val display = X11.XOpenDisplay(null as CharSequence?)
+        private val library = LinuxLibrary("libXtst.so.6")
+        private val button = NativeFunction(library.getFunctionAddress("XTestFakeButtonEvent"), NativeFunction.Type.INT, NativeFunction.Type.POINTER, NativeFunction.Type.UINT, NativeFunction.Type.INT, NativeFunction.Type.ULONG)
+        private val relative = NativeFunction(library.getFunctionAddress("XTestFakeRelativeMotionEvent"), NativeFunction.Type.INT, NativeFunction.Type.POINTER, NativeFunction.Type.INT, NativeFunction.Type.INT, NativeFunction.Type.ULONG)
+        private val sync = NativeFunction(X11.getLibrary().getFunctionAddress("XSync"), NativeFunction.Type.INT, NativeFunction.Type.POINTER, NativeFunction.Type.INT)
+
+        fun press(down: Boolean) {
+            button.call(display, 1, if (down) 1 else 0, 0)
+            sync.call(display, 0)
+        }
+
+        /** Moves by ([dx], [dy]) in small steps, as a hand does. */
+        fun move(dx: Int, dy: Int) {
+            val steps = 10
+            repeat(steps) {
+                relative.call(display, (dx / steps).toLong(), (dy / steps).toLong(), 0)
+                sync.call(display, 0)
+                Thread.sleep(15)
+            }
+        }
+    }
+
+    private fun window(): JFrame {
+        lateinit var frame: JFrame
+        EventQueue.invokeAndWait {
+            frame = JFrame("own title bar")
+            frame.isUndecorated = true
+            frame.setBounds(300, 200, 600, 400)
+            frame.isVisible = true
+        }
+        settle()
+        // On the screen, where the pointer reaches its corners: tests run with windows put off it as they open.
+        EventQueue.invokeAndWait { frame.setLocation(300, 200) }
+        settle()
+        EventQueue.invokeAndWait { assertTrue(CustomTitleBar.install(frame), "edges given") }
+        settle()
+        return frame
+    }
+
+    private fun settle() {
+        Robot().waitForIdle()
+        Thread.sleep(400)
+        Robot().waitForIdle()
+    }
+
+    private fun bounds(frame: JFrame): Rectangle {
+        var bounds: Rectangle? = null
+        EventQueue.invokeAndWait { bounds = Rectangle(frame.locationOnScreen, frame.size) }
+        return bounds!!
+    }
+
+    @Test
+    fun theTitleBarMovesTheWindow() {
+        ready()
+        val frame = window()
+        try {
+            val before = bounds(frame)
+            Robot().mouseMove(before.x + 200, before.y + 10)
+            settle()
+            Mouse.press(true)
+            settle()
+            EventQueue.invokeAndWait { CustomTitleBar.drag(frame) }
+            settle()
+            Mouse.move(150, 100)
+            Mouse.press(false)
+            settle()
+            val after = bounds(frame)
+            assertEquals(before.size, after.size)
+            assertTrue(after.x > before.x + 100 && after.y > before.y + 60, "moved from $before to $after")
+        } finally {
+            EventQueue.invokeAndWait {
+                CustomTitleBar.remove(frame)
+                frame.dispose()
+            }
+        }
+    }
+
+    @Test
+    fun anEdgeAndACornerResizeTheWindow() {
+        ready()
+        val frame = window()
+        try {
+            val before = bounds(frame)
+            // The right edge, halfway down.
+            Robot().mouseMove(before.x + before.width - 2, before.y + before.height / 2)
+            settle()
+            Mouse.press(true)
+            Mouse.move(120, 0)
+            Mouse.press(false)
+            settle()
+            val wider = bounds(frame)
+            assertTrue(wider.width > before.width + 80 && wider.height == before.height && wider.x == before.x, "from $before to $wider")
+            // The top-left corner.
+            Robot().mouseMove(wider.x + 2, wider.y + 2)
+            settle()
+            Mouse.press(true)
+            Mouse.move(-60, -50)
+            Mouse.press(false)
+            settle()
+            val larger = bounds(frame)
+            assertTrue(larger.x < wider.x - 30 && larger.y < wider.y - 30 && larger.width > wider.width + 30 && larger.height > wider.height + 30, "from $wider to $larger")
+        } finally {
+            EventQueue.invokeAndWait {
+                CustomTitleBar.remove(frame)
+                frame.dispose()
+            }
+        }
+    }
+
+    @Test
+    fun aMaximisedWindowHasNoEdges() {
+        ready()
+        val frame = window()
+        try {
+            EventQueue.invokeAndWait { frame.extendedState = Frame.MAXIMIZED_BOTH }
+            settle()
+            val maximised = bounds(frame)
+            Robot().mouseMove(maximised.x + maximised.width - 2, maximised.y + maximised.height / 2)
+            settle()
+            Mouse.press(true)
+            Mouse.move(-120, 0)
+            Mouse.press(false)
+            settle()
+            assertEquals(maximised, bounds(frame))
+        } finally {
+            EventQueue.invokeAndWait {
+                CustomTitleBar.remove(frame)
+                frame.dispose()
+            }
+        }
+    }
+
+    @Test
+    fun aDarkCaptionAsksForTheDesktopsDarkFrame() {
+        Assume.assumeTrue("X11", System.getProperty("os.name").orEmpty().startsWith("Linux") && System.getenv("DISPLAY") != null)
+        val xprop = System.getenv("PATH").orEmpty().split(java.io.File.pathSeparator).map { java.io.File(it, "xprop") }.firstOrNull { it.canExecute() }
+        Assume.assumeTrue("xprop, to read the window's properties", xprop != null)
+        lateinit var frame: JFrame
+        EventQueue.invokeAndWait {
+            frame = JFrame("dark frame")
+            frame.focusableWindowState = false
+            frame.setBounds(100, 100, 300, 200)
+            frame.isVisible = true
+        }
+        settle()
+        try {
+            EventQueue.invokeAndWait { WindowFrames.colour(frame, androidx.compose.ui.graphics.Color(0xFF1E1F22), androidx.compose.ui.graphics.Color.White, androidx.compose.ui.graphics.Color.Gray) }
+            settle()
+            var id = 0L
+            EventQueue.invokeAndWait { id = toolkit.ui.host.NativeWindow.of(frame) }
+            // The window AWT draws in, or the shell holding it, carries it: read up from the first.
+            val tree = generateSequence(id) { parentOf(it) }.take(6).toList()
+            val read = tree.map { window ->
+                ProcessBuilder(xprop!!.absolutePath, "-id", "0x" + java.lang.Long.toHexString(window), "_GTK_THEME_VARIANT").redirectErrorStream(true).start().inputStream.bufferedReader().readText()
+            }
+            assertTrue(read.any { "\"dark\"" in it }, read.joinToString("\n"))
+        } finally {
+            EventQueue.invokeAndWait { frame.dispose() }
+        }
+    }
+
+    private fun parentOf(window: Long): Long? {
+        val out = ProcessBuilder("xwininfo", "-children", "-id", "0x" + java.lang.Long.toHexString(window)).redirectErrorStream(true).start().inputStream.bufferedReader().readText()
+        val parent = Regex("""Parent window id: (0x[0-9a-f]+)""").find(out)?.groupValues?.get(1) ?: return null
+        val root = Regex("""Root window id: (0x[0-9a-f]+)""").find(out)?.groupValues?.get(1)
+        return if (parent == root) null else java.lang.Long.decode(parent)
+    }
+}

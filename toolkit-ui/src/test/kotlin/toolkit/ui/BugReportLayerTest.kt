@@ -1,0 +1,166 @@
+package toolkit.ui
+
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.rightClick
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.unit.IntRect
+import toolkit.bugs.BugReports
+import toolkit.bugs.BugSource
+import toolkit.bugs.PixelArea
+import java.nio.file.Files
+import java.util.concurrent.CompletableFuture
+import kotlin.io.path.exists
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * F12's bug report as a person files one, headless: the card opens on the window's picture with the keyboard in the
+ * description, Enter files and Escape cancels, Shift+Enter starts a new line, and a drag keeps part of the picture.
+ */
+@OptIn(ExperimentalTestApi::class)
+class BugReportLayerTest {
+    private val root = Files.createTempDirectory("bug-reports")
+    private val store = BugReports(root)
+    private val reporter = BugReporter({ CompletableFuture.completedFuture(picture()) }, { store })
+
+    init {
+        BugReports.source = BugSource("editor", "abc1234", "the moonshine editor") { "/projects/witchy" }
+    }
+
+    @AfterTest
+    fun forget() {
+        BugReports.source = null
+    }
+
+    private fun picture() = org.jetbrains.skia.Bitmap().apply {
+        allocPixels(org.jetbrains.skia.ImageInfo.makeN32Premul(PICTURE_WIDTH, PICTURE_HEIGHT))
+        erase(0xFF336699.toInt())
+        setImmutable()
+    }
+
+    /** The reporter's work reaches the interface through AWT's queue, as F12 in a window does. */
+    private fun settle() = java.awt.EventQueue.invokeAndWait {}
+
+    @Test
+    fun enterFilesWhatWasTypedWithTheWholePicture() = runComposeUiTest {
+        setContent { BugReportLayer(reporter) }
+        java.awt.EventQueue.invokeAndWait(reporter::start)
+        settle()
+        waitUntil { reporter.draft != null }
+        onNode(hasSetTextAction()).performTextInput("The menu draws behind the view")
+        onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
+        waitUntil(timeoutMillis = 5_000) { settle(); reporter.note != null }
+        val filed = assertNotNull(reporter.note?.report, reporter.note?.text)
+        assertNull(reporter.draft)
+        assertEquals("The menu draws behind the view", filed.description)
+        assertEquals("editor", filed.app)
+        assertEquals("/projects/witchy", filed.project)
+        assertEquals(PixelArea(0, 0, PICTURE_WIDTH, PICTURE_HEIGHT), filed.crop)
+        assertTrue(store.folder(filed.id).resolve(BugReports.SCREENSHOT).exists())
+        onNodeWithText("Bug report filed").assertExists()
+    }
+
+    @Test
+    fun escapeCancelsAndFilesNothing() = runComposeUiTest {
+        setContent { BugReportLayer(reporter) }
+        java.awt.EventQueue.invokeAndWait(reporter::start)
+        settle()
+        waitUntil { reporter.draft != null }
+        onNode(hasSetTextAction()).performTextInput("never mind")
+        onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+        assertNull(reporter.draft)
+        assertEquals(emptyList(), store.list())
+    }
+
+    @Test
+    fun shiftEnterStartsANewLineAndAnEmptyReportIsNotFiled() = runComposeUiTest {
+        setContent { BugReportLayer(reporter) }
+        java.awt.EventQueue.invokeAndWait(reporter::start)
+        settle()
+        waitUntil { reporter.draft != null }
+        val field = onNode(hasSetTextAction())
+        field.performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertNotNull(reporter.draft, "Enter with nothing written files nothing")
+        field.performTextInput("first")
+        field.performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Enter) } }
+        field.performTextInput("second")
+        waitForIdle()
+        assertEquals("first\nsecond", reporter.draft?.description)
+    }
+
+    @Test
+    fun aDragKeepsPartOfThePictureAndAClickTheWhole() = runComposeUiTest {
+        setContent { BugReportLayer(reporter) }
+        java.awt.EventQueue.invokeAndWait(reporter::start)
+        settle()
+        waitUntil { reporter.draft != null }
+        val draft = reporter.draft!!
+        // Across the picture's middle, drawn at its own size or smaller.
+        onNodeWithTag(PICTURE_TAG).performMouseInput {
+            val middle = center
+            moveTo(middle - Offset(60f, 30f))
+            press()
+            moveTo(middle)
+            moveTo(middle + Offset(60f, 30f))
+            release()
+        }
+        waitForIdle()
+        val crop = assertNotNull(draft.crop)
+        assertTrue(crop.width in 100..PICTURE_WIDTH && crop.height in 40..PICTURE_HEIGHT, "kept $crop")
+        assertTrue(IntRect(0, 0, PICTURE_WIDTH, PICTURE_HEIGHT).contains(crop.topLeft), "kept $crop")
+        onNodeWithTag(PICTURE_TAG).performMouseInput { click(center) }
+        waitForIdle()
+        assertNull(draft.crop)
+    }
+
+    private companion object {
+        const val PICTURE_WIDTH = 640
+        const val PICTURE_HEIGHT = 360
+    }
+
+    @Test
+    fun aMisspelledWordInTheDescriptionIsMarked() = runComposeUiTest {
+        val checker = object : toolkit.ui.spell.SpellChecker {
+            override val name = "test words"
+            override fun misspelled(word: String) = word.lowercase() == "teh"
+            override fun suggestions(word: String, limit: Int) = listOf("the")
+            override fun addToDictionary(word: String) = Unit
+        }
+        toolkit.ui.spell.SpellChecking.use(checker)
+        try {
+            setContent { BugReportLayer(reporter) }
+            java.awt.EventQueue.invokeAndWait(reporter::start)
+            settle()
+            waitUntil { reporter.draft != null }
+            onNode(hasSetTextAction()).performTextInput("teh menu draws behind the view")
+            waitUntil(timeoutMillis = 10_000) { onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "1 misspelled")).fetchSemanticsNodes().isNotEmpty() }
+            // A right click on the word offers its suggestion, Add to dictionary and Ignore; a click on the suggestion replaces it.
+            onNode(hasSetTextAction()).performMouseInput { rightClick(androidx.compose.ui.geometry.Offset(6f, 8f)) }
+            waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Add to dictionary").fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithText("Ignore").assertExists()
+            onNodeWithText("the").performClick()
+            waitUntil(timeoutMillis = 10_000) { reporter.draft?.description == "the menu draws behind the view" }
+        } finally {
+            toolkit.ui.spell.SpellChecking.use(null)
+        }
+    }
+}

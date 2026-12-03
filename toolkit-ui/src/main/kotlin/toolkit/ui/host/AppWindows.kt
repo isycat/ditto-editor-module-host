@@ -1,0 +1,347 @@
+@file:OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
+
+package toolkit.ui.host
+
+import androidx.compose.runtime.AbstractApplier
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Composition
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCompositionContext
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.window.ApplicationScope
+import androidx.compose.ui.window.DialogState
+import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.WindowScope
+import androidx.compose.ui.window.WindowState
+import java.awt.EventQueue
+import java.awt.Frame
+import java.awt.event.ComponentAdapter
+import java.awt.event.ComponentEvent
+import java.util.concurrent.CountDownLatch
+import javax.swing.JDialog
+import javax.swing.JFrame
+import kotlin.math.roundToInt
+
+/**
+ * The applications' windows, drawn by the one-window host ([SceneWindow]), which draws each window's menus, popups and
+ * views in the window itself. Their content sees the window as the frame or dialog it is.
+ */
+interface AppWindowScope : WindowScope {
+    override val window: JFrame
+}
+
+interface AppDialogScope : WindowScope {
+    override val window: JDialog
+}
+
+/**
+ * Runs an application's windows until it exits ([ApplicationScope.exitApplication]): blocks the calling thread, which is
+ * not AWT's, until every window it opened has closed.
+ * A failure composing it (a window that cannot be made, as where the system has no OpenGL for the interface) ends it,
+ * thrown here, as Compose's own does, so the program says why and ends rather than waiting on windows that never come.
+ */
+fun runApplication(content: @Composable ApplicationScope.() -> Unit) {
+    check(!EventQueue.isDispatchThread()) { "an application runs from a thread of its own, not AWT's" }
+    val ended = CountDownLatch(1)
+    var failed: Throwable? = null
+    lateinit var composition: Composition
+    EventQueue.invokeAndWait {
+        InterfaceFrames.onFailure = { failure ->
+            failed = failure
+            ended.countDown()
+        }
+        var open by mutableStateOf(true)
+        val scope = object : ApplicationScope {
+            override fun exitApplication() {
+                open = false
+            }
+        }
+        composition = Composition(NoNodes, InterfaceFrames.recomposer.compositionContext)
+        composition.setContent {
+            if (open) {
+                // What the application reads before it is in a window, as the icons it gives them: the main screen's.
+                val screen = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration.defaultTransform.scaleX.toFloat()
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalDensity provides androidx.compose.ui.unit.Density(screen),
+                    LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
+                ) { scope.content() }
+            } else {
+                // Its windows have left the composition, closing as they did.
+                SideEffect { ended.countDown() }
+            }
+        }
+        InterfaceFrames.request()
+    }
+    ended.await()
+    EventQueue.invokeAndWait {
+        InterfaceFrames.onFailure = null
+        // A composition that failed is not disposed of: its effects' ends would run on a composition in pieces.
+        if (failed == null) composition.dispose()
+    }
+    failed?.let { throw it }
+}
+
+/** An application composes no nodes of its own: only windows, which are effects. */
+private object NoNodes : AbstractApplier<Unit>(Unit) {
+    override fun insertTopDown(index: Int, instance: Unit) = Unit
+    override fun insertBottomUp(index: Int, instance: Unit) = Unit
+    override fun remove(index: Int, count: Int) = Unit
+    override fun move(from: Int, to: Int, count: Int) = Unit
+    override fun onClear() = Unit
+}
+
+/**
+ * A top-level window, as Compose's `Window`: placed, sized and maximised as [state] says, which follows the window as
+ * the person moves, resizes and maximises it.
+ */
+@Composable
+fun AppWindow(
+    onCloseRequest: () -> Unit,
+    state: WindowState,
+    title: String,
+    icon: Painter? = null,
+    visible: Boolean = true,
+    undecorated: Boolean = false,
+    resizable: Boolean = true,
+    focusable: Boolean = true,
+    alwaysOnTop: Boolean = false,
+    onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
+    onKeyEvent: (KeyEvent) -> Boolean = { false },
+    /** The window's file dialogs, where its own code asks for files too ([toolkit.ui.rememberFileDialogs]); its own otherwise. */
+    fileDialogs: toolkit.ui.FileDialogs? = null,
+    /** The taskbar group it joins apart from the app's own (its Windows app id, [TaskbarEntry.follow]); the app's where null. */
+    taskbarGroup: String? = null,
+    /**
+     * Whether its tab bar will stand in for its title bar ([toolkit.ui.CustomTitleBar.install]): where the system
+     * then makes it without a frame ([toolkit.ui.CustomTitleBar.undecorates]), it is made so.
+     */
+    ownTitleBar: Boolean = false,
+    content: @Composable AppWindowScope.() -> Unit,
+) {
+    val undecorated = undecorated || (ownTitleBar && toolkit.ui.CustomTitleBar.undecorates)
+    val frame = remember { JFrame().also { TaskbarEntry.follow(it, taskbarGroup) } }
+    val scope = remember { object : AppWindowScope { override val window: JFrame = frame } }
+    // F12 files a bug report of what the window shows, read back from its own surface.
+    val reporter = remember { toolkit.ui.BugReporter({ checkNotNull(SceneWindow.of(frame)) { "the window is not drawn yet" }.capturePixels() }) }
+    val host = hosted(frame, scope, fileDialogs, content, layer = { toolkit.ui.BugReportLayer(reporter) })
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    SideEffect {
+        frame.title = title
+        frame.iconImage = icon?.toAwtImage(density, direction)
+        if (!frame.isDisplayable) frame.isUndecorated = undecorated
+        frame.isResizable = resizable
+        frame.focusableWindowState = focusable
+        frame.isAlwaysOnTop = alwaysOnTop
+        host.onCloseRequest = onCloseRequest
+        host.onPreviewKeyEvent = { reporter.key(it) || onPreviewKeyEvent(it) }
+        host.onKeyEvent = onKeyEvent
+    }
+    Placed(host, frame, state.size, state.position, visible, state)
+}
+
+/** A dialog over the window it is opened from, as Compose's `DialogWindow`: modal to that window, as Compose's are, unless not [modal]. */
+@Composable
+fun AppDialog(
+    onCloseRequest: () -> Unit,
+    state: DialogState,
+    title: String,
+    icon: Painter? = null,
+    visible: Boolean = true,
+    undecorated: Boolean = false,
+    transparent: Boolean = false,
+    resizable: Boolean = true,
+    focusable: Boolean = true,
+    modal: Boolean = true,
+    onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
+    onKeyEvent: (KeyEvent) -> Boolean = { false },
+    content: @Composable AppDialogScope.() -> Unit,
+) {
+    val owner = LocalSceneWindow.current?.window
+    val dialog = remember { JDialog(owner, if (modal) java.awt.Dialog.ModalityType.DOCUMENT_MODAL else java.awt.Dialog.ModalityType.MODELESS) }
+    val scope = remember { object : AppDialogScope { override val window: JDialog = dialog } }
+    val host = hosted(dialog, scope, null, content)
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    SideEffect {
+        dialog.title = title
+        dialog.setIconImage(icon?.toAwtImage(density, direction))
+        if (!dialog.isDisplayable) dialog.isUndecorated = undecorated
+        dialog.isResizable = resizable
+        dialog.focusableWindowState = focusable
+        host.onCloseRequest = onCloseRequest
+        host.onPreviewKeyEvent = onPreviewKeyEvent
+        host.onKeyEvent = onKeyEvent
+    }
+    Placed(host, dialog, state.size, state.position, visible, null)
+}
+
+/**
+ * [window]'s host, made once, composing [content] in this composition's context, with the file dialogs the window uses
+ * ([toolkit.ui.WindowFileDialogs]); closed as it leaves.
+ */
+@Composable
+private fun <S : WindowScope> hosted(
+    window: java.awt.Window, scope: S, fileDialogs: toolkit.ui.FileDialogs?, content: @Composable S.() -> Unit,
+    /** What the window draws over its content, as its bug report's card. */
+    layer: @Composable () -> Unit = {},
+): SceneWindow {
+    val parent = rememberCompositionContext()
+    val current by rememberUpdatedState(content)
+    val host = remember {
+        SceneWindow(window, parent = parent) {
+            toolkit.ui.WindowFileDialogs(fileDialogs) { scope.current() }
+            layer()
+        }
+    }
+    DisposableEffect(host) { onDispose { host.close() } }
+    return host
+}
+
+/**
+ * Places [window] where [size] and [position] say as it first shows, shows and hides it as [visible] says, and keeps
+ * [state] (a frame's) following it as the person moves, resizes, maximises and minimises it, and it following [state]
+ * as the application changes it.
+ *
+ * The window follows a size, position or placement only when it differs from the one last applied or followed
+ * ([Applied]), as Compose's own windows do, never because it differs from where the window is now: while a person drags
+ * or resizes a window, the system moves it before AWT reports the move, so a frame can compose a state one move behind
+ * the window, and putting the window back there each frame shook it for the whole drag.
+ *
+ * Nor does the state follow the size a window has while the window manager frames it. On X11 AWT asks for a window's
+ * inside by the frame's edges it guesses, and once the window manager says its frame's own, corrects them and asks again
+ * for the size it was given; a configure of the first asking that comes after the correction shows the window at the
+ * inside it asked with the real edges around it (492x395 for 500x400 under Openbox), and the next shows it put back. A
+ * size that is the one last applied with its inside kept and only its edges changed is that, and is not followed.
+ */
+@Composable
+private fun Placed(host: SceneWindow, window: java.awt.Window, size: DpSize, position: WindowPosition, visible: Boolean, state: WindowState?) {
+    val applied = remember(window) { Applied() }
+    DisposableEffect(window, state) {
+        val follow = object : ComponentAdapter() {
+            override fun componentResized(e: ComponentEvent) = record()
+            override fun componentMoved(e: ComponentEvent) = record()
+
+            fun record() {
+                state ?: return
+                val frame = window as? Frame
+                if (frame != null && frame.extendedState and Frame.MAXIMIZED_BOTH != 0) return
+                val edges = window.insets
+                if (applied.reframed(window.width, window.height, edges)) return
+                state.size = DpSize(window.width.dp, window.height.dp)
+                state.position = WindowPosition(window.x.dp, window.y.dp)
+                applied.size = state.size
+                applied.position = state.position
+                applied.edges = edges
+            }
+        }
+        val placement = java.awt.event.WindowStateListener { event ->
+            state ?: return@WindowStateListener
+            state.placement = if (event.newState and Frame.MAXIMIZED_BOTH == Frame.MAXIMIZED_BOTH) WindowPlacement.Maximized else WindowPlacement.Floating
+            state.isMinimized = event.newState and Frame.ICONIFIED != 0
+            applied.extendedState = extendedState(state.placement == WindowPlacement.Maximized, state.isMinimized)
+        }
+        window.addComponentListener(follow)
+        window.addWindowStateListener(placement)
+        onDispose {
+            window.removeComponentListener(follow)
+            window.removeWindowStateListener(placement)
+        }
+    }
+    // Read here, in composition, so a change to them (the title bar's maximise button, a minimise) composes this again:
+    // what a SideEffect reads composes nothing again.
+    val maximised = state?.placement == WindowPlacement.Maximized
+    val iconified = state?.isMinimized == true
+    SideEffect {
+        if (size.isSpecified && size != applied.size) {
+            window.setSize(size.width.value.roundToInt(), size.height.value.roundToInt())
+            applied.size = size
+            applied.edges = window.insets
+        }
+        if (position != applied.position) {
+            when (position) {
+                is WindowPosition.Absolute -> window.setLocation(position.x.value.roundToInt(), position.y.value.roundToInt())
+                is WindowPosition.Aligned -> align(window, position.alignment)
+                // The platform places a window only as it first shows.
+                else -> if (!window.isShowing) window.isLocationByPlatform = true
+            }
+            applied.position = position
+        }
+        val frame = window as? Frame
+        if (frame != null && state != null) {
+            val wanted = extendedState(maximised, iconified)
+            if (wanted != applied.extendedState) {
+                if (frame.extendedState != wanted) frame.extendedState = wanted
+                applied.extendedState = wanted
+            }
+        }
+        // Shown after the frame applying this, as an event of its own: showing a modal dialog runs AWT's events until it
+        // closes, which must not be inside a frame.
+        if (visible && !window.isShowing) EventQueue.invokeLater {
+            if (!visible || window.isShowing || host.closed) return@invokeLater
+            // A window that cannot be made (no OpenGL for its surface) ends the application, saying why.
+            try {
+                if (host.shown) window.isVisible = true else host.show()
+                // Shown, it has the frame's edges AWT guesses until the window manager frames it.
+                applied.edges = window.insets
+            } catch (failure: Exception) {
+                InterfaceFrames.fail(failure)
+            } catch (failure: LinkageError) {
+                InterfaceFrames.fail(failure)
+            }
+        } else if (!visible && window.isShowing) {
+            window.isVisible = false
+        }
+    }
+}
+
+/** The size, position and frame state a window last had applied from its state, or reported back to it. On AWT's event thread. */
+private class Applied {
+    var size: DpSize? = null
+    var position: WindowPosition? = null
+    var extendedState: Int? = null
+
+    /** The frame's edges around the window as [size] was applied or followed: what AWT asked for its inside by. */
+    var edges: java.awt.Insets? = null
+
+    /**
+     * Whether a window at [width] x [height] within [now] is the window manager framing it: the inside [size] was
+     * applied with, its edges changed, which AWT puts back at [size] (Placed).
+     */
+    fun reframed(width: Int, height: Int, now: java.awt.Insets): Boolean {
+        val size = size ?: return false
+        val edges = edges ?: return false
+        if (now == edges || !size.isSpecified) return false
+        val wide = size.width.value.roundToInt()
+        val high = size.height.value.roundToInt()
+        return (width != wide || height != high) &&
+            width - now.left - now.right == wide - edges.left - edges.right &&
+            height - now.top - now.bottom == high - edges.top - edges.bottom
+    }
+}
+
+private fun extendedState(maximised: Boolean, iconified: Boolean) =
+    (if (maximised) Frame.MAXIMIZED_BOTH else 0) or (if (iconified) Frame.ICONIFIED else 0)
+
+/** Places [window] on its screen as [alignment] says, as Compose's windows align theirs. */
+private fun align(window: java.awt.Window, alignment: Alignment) {
+    val screen = (window.graphicsConfiguration ?: java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration).bounds
+    val at = alignment.align(IntSize(window.width, window.height), IntSize(screen.width, screen.height), androidx.compose.ui.unit.LayoutDirection.Ltr)
+    window.setLocation(screen.x + at.x, screen.y + at.y)
+}
