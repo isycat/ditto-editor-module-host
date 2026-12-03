@@ -119,11 +119,10 @@ internal class GlContext private constructor(private val system: System, firstWi
          * Starts making the system's half of the context on a thread of its own, as a program starts and before any
          * window, so the first window does not wait on the event thread for the graphics driver to load and the context
          * to be made (50 to 110 ms on Linux). The first window takes it, waiting for it where it is not done; where it
-         * failed, that window makes it itself, failing as it would have. Linux for now: WGL's context needs a window's
-         * pixel format, so on Windows the first window makes it, and on macOS the interface draws through Metal.
+         * failed, that window makes it itself, failing as it would have. Nothing where the interface draws through Metal.
          */
         fun prepare() {
-            if (Platform.get() != Platform.LINUX || preparing != null || made != null) return
+            if (Platform.get() != Platform.WINDOWS && Platform.get() != Platform.LINUX || preparing != null || made != null) return
             val future = java.util.concurrent.CompletableFuture<System>()
             preparing = future
             Thread.ofPlatform().daemon().name("interface OpenGL context").start {
@@ -143,7 +142,7 @@ internal class GlContext private constructor(private val system: System, firstWi
 
         /** The system's half of the context: for the windows of [window]'s kind, or for none yet where it is null. */
         private fun system(window: NativeWindow.Native?): System = when (Platform.get()) {
-            Platform.WINDOWS -> Wgl(checkNotNull(window) { "WGL's context is made on a window" }.handle)
+            Platform.WINDOWS -> Wgl()
             Platform.LINUX -> try {
                 Egl(window?.visual ?: 0L)
             } catch (missing: LinkageError) {

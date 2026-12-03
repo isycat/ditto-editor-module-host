@@ -9,27 +9,40 @@ import org.lwjgl.system.windows.GDI32
 import org.lwjgl.system.windows.PIXELFORMATDESCRIPTOR
 import org.lwjgl.system.windows.RECT
 import org.lwjgl.system.windows.User32
+import org.lwjgl.system.windows.WinBase
 import toolkit.lwjgl.SharedPictures
 
 /**
- * The interface's OpenGL context on Windows, through WGL: made on the first window's device context, in a pixel format
- * every window's device context then takes, as a context draws only on drawables of its own format. Its Linux
- * counterpart is [Egl].
+ * The interface's OpenGL context on Windows, through WGL: made on a device context of its own, in a pixel format every
+ * window's device context then takes, as a context draws only on drawables of its own format. Made on a hidden window
+ * of its own, which goes as soon as the context is made, so it can be made before any window is
+ * ([GlContext.prepare]), on any thread: a context draws on any device context of its format. Its Linux counterpart is
+ * [Egl].
  */
-internal class Wgl(private val firstWindow: Long) : GlContext.System {
+internal class Wgl : GlContext.System {
     private val pixelFormat: Int
     private val context: Long
 
-    /** The first window's device context, which the context was made on, until its drawable takes it. */
-    private var firstDc: Long = User32.GetDC(firstWindow)
-
     init {
-        pixelFormat = MemoryStack.stackPush().use { stack -> GDI32.ChoosePixelFormat(null, firstDc, descriptor(stack)) }
-        check(pixelFormat != 0) { "no pixel format for the interface's surfaces" }
-        // A window takes a pixel format once: the first window's drawable keeps this device context.
-        setFormat(firstDc)
-        context = WGL.wglCreateContext(null, firstDc)
-        check(context != 0L) { "no OpenGL context for the interface" }
+        // A popup of the system's STATIC class, never shown: a device context for WGL to choose the format on and make
+        // the context with, gone once it has.
+        val window = User32.CreateWindowEx(null, 0, "STATIC", "", User32.WS_POPUP, 0, 0, 1, 1, 0L, 0L, WinBase.GetModuleHandle(null, null as CharSequence?), 0L)
+        check(window != 0L) { "no window to make the interface's OpenGL context on" }
+        try {
+            val dc = User32.GetDC(window)
+            check(dc != 0L) { "no device context to make the interface's OpenGL context on" }
+            try {
+                pixelFormat = MemoryStack.stackPush().use { stack -> GDI32.ChoosePixelFormat(null, dc, descriptor(stack)) }
+                check(pixelFormat != 0) { "no pixel format for the interface's surfaces" }
+                setFormat(dc)
+                context = WGL.wglCreateContext(null, dc)
+                check(context != 0L) { "no OpenGL context for the interface" }
+            } finally {
+                User32.ReleaseDC(window, dc)
+            }
+        } finally {
+            User32.DestroyWindow(null, window)
+        }
     }
 
     private inner class Window(val hwnd: Long, val dc: Long) : GlContext.Drawable {
@@ -48,14 +61,7 @@ internal class Wgl(private val firstWindow: Long) : GlContext.System {
         }
     }
 
-    override fun drawable(window: NativeWindow.Native): GlContext.Drawable {
-        val first = firstDc
-        if (first != 0L && window.handle == firstWindow) {
-            firstDc = 0L
-            return Window(firstWindow, first)
-        }
-        return Window(window.handle, User32.GetDC(window.handle).also(::setFormat))
-    }
+    override fun drawable(window: NativeWindow.Native): GlContext.Drawable = Window(window.handle, User32.GetDC(window.handle).also(::setFormat))
 
     override fun makeCurrent(drawable: GlContext.Drawable?) {
         val dc = (drawable as Window?)?.dc ?: 0L
