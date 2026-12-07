@@ -4,6 +4,7 @@ import toolkit.lwjgl.NativeFunction
 import toolkit.lwjgl.SharedPictures
 import org.lwjgl.egl.EGL
 import org.lwjgl.egl.EGL10.EGL_ALPHA_SIZE
+import org.lwjgl.egl.EGL10.EGL_BAD_ACCESS
 import org.lwjgl.egl.EGL10.EGL_BLUE_SIZE
 import org.lwjgl.egl.EGL10.EGL_DEPTH_SIZE
 import org.lwjgl.egl.EGL10.EGL_GREEN_SIZE
@@ -212,45 +213,38 @@ internal class Egl(
     }
 
     /**
-     * GLX's current-context calls, where the process has GLX loaded, else null. glvnd lets a thread have one window
-     * system's context current at a time: a GLX context left current on it (Compose's own windows draw through GLX)
-     * makes eglMakeCurrent fail with EGL_BAD_ACCESS, so it is let go of first, as making another context current on
-     * the thread would let go of it anyway; whoever drew with it makes it current again before they next draw.
+     * Lets go of a GLX context left current on this thread, where the process has GLX loaded and one is; whether one
+     * was. glvnd lets a thread have one window system's context current at a time: a GLX context left current on it
+     * (Compose's own windows draw through GLX) makes eglMakeCurrent fail with EGL_BAD_ACCESS. It is let go of as making
+     * another context current on the thread would let go of it anyway; whoever drew with it makes it current again
+     * before they next draw. Looked up only once EGL has failed so, not on every frame: GLX can be loaded at any time
+     * in a program's life (after this context was made, GlContext.prepare), and a lookup of a library not loaded opens
+     * files on the library path (about 15 us and 18 system calls each, measured).
      */
-    private var glx: LongArray? = null
-
-    /**
-     * [glx], looked up while it is not found: the context may be made before anything loads GLX (GlContext.prepare,
-     * as a program starts), and Compose's windows load it later, so a lookup made once as the context was made would
-     * miss it for good.
-     */
-    private fun glx(): LongArray? {
-        glx?.let { return it }
+    private fun releasedGlx(): Boolean {
         var library = DynamicLinkLoader.dlopen("libGLX.so.0", DynamicLinkLoader.RTLD_LAZY or DynamicLinkLoader.RTLD_NOLOAD)
         if (library == NULL) library = DynamicLinkLoader.dlopen("libGL.so.1", DynamicLinkLoader.RTLD_LAZY or DynamicLinkLoader.RTLD_NOLOAD)
-        if (library == NULL) return null
-        val calls = longArrayOf(
-            DynamicLinkLoader.dlsym(library, "glXGetCurrentContext"),
-            DynamicLinkLoader.dlsym(library, "glXGetCurrentDisplay"),
-            DynamicLinkLoader.dlsym(library, "glXMakeCurrent"),
-        )
-        DynamicLinkLoader.dlclose(library)
-        return calls.takeIf { it.none { call -> call == NULL } }?.also { glx = it }
-    }
-
-    /** Lets go of a GLX context current on this thread, where there is one ([glx]). */
-    private fun releaseGlx() {
-        val (current, currentDisplay, makeCurrent) = glx() ?: return
-        if (JNI.callP(current) == NULL) return
-        check(JNI.callPJPI(JNI.callP(currentDisplay), 0L, NULL, makeCurrent) != 0) { "the GLX context current on this thread could not be let go of" }
+        if (library == NULL) return false
+        try {
+            val current = DynamicLinkLoader.dlsym(library, "glXGetCurrentContext")
+            val currentDisplay = DynamicLinkLoader.dlsym(library, "glXGetCurrentDisplay")
+            val makeCurrent = DynamicLinkLoader.dlsym(library, "glXMakeCurrent")
+            if (current == NULL || currentDisplay == NULL || makeCurrent == NULL || JNI.callP(current) == NULL) return false
+            check(JNI.callPJPI(JNI.callP(currentDisplay), 0L, NULL, makeCurrent) != 0) { "the GLX context current on this thread could not be let go of" }
+            return true
+        } finally {
+            DynamicLinkLoader.dlclose(library)
+        }
     }
 
     override fun makeCurrent(drawable: GlContext.Drawable?) {
         val surface = (drawable as Window?)?.surface ?: EGL_NO_SURFACE
-        if (drawable != null) releaseGlx()
-        check(eglMakeCurrent(display, surface, surface, if (drawable == null) EGL_NO_CONTEXT else context)) {
-            "the interface's OpenGL context could not be made current (${error()})"
-        }
+        val wanted = if (drawable == null) EGL_NO_CONTEXT else context
+        if (eglMakeCurrent(display, surface, surface, wanted)) return
+        // The one failure a GLX context left current here makes: let go of it, then make this one current.
+        val failure = eglGetError()
+        if (failure == EGL_BAD_ACCESS && drawable != null && releasedGlx() && eglMakeCurrent(display, surface, surface, wanted)) return
+        error("the interface's OpenGL context could not be made current (EGL error 0x${failure.toString(16)})")
     }
 
     override fun presentAtOnce(drawable: GlContext.Drawable) {
