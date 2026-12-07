@@ -26,6 +26,6 @@ dependencies {
 }
 
 tasks.withType<Test>().configureEach {
-    // Where JobsTest keeps the pictures it draws for a person to look at: -Pmoonshine.jobs.pictures=<dir>.
-    providers.gradleProperty("moonshine.jobs.pictures").orNull?.let { systemProperty("moonshine.jobs.pictures", it) }
+    // Where JobsTest keeps the pictures it draws for a person to look at: -Ptoolkit.jobs.pictures=<dir>.
+    providers.gradleProperty("toolkit.jobs.pictures").orNull?.let { systemProperty("toolkit.jobs.pictures", it) }
 }

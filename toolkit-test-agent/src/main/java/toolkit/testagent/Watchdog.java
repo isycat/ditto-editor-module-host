@@ -1,4 +1,4 @@
-package moonshine.testagent;
+package toolkit.testagent;
 
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
@@ -10,12 +10,12 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Ends a test process that runs longer than the build allows ({@code moonshine.test.timeoutMinutes}), printing every
+ * Ends a test process that runs longer than the build allows ({@code toolkit.test.timeoutMinutes}), printing every
  * thread's stack first, so a test that hangs fails the build in minutes, saying where it hung, instead of holding the
  * build, and with it every install and the machine's GPU lock, for hours. It counts from the start of the test process,
  * after any wait for the graphics card, so only the tests' own time counts.
  *
- * Where the build gives the tests a budget of processor time ({@code moonshine.test.cpuBudgetSeconds}), it ends the
+ * Where the build gives the tests a budget of processor time ({@code toolkit.test.cpuBudgetSeconds}), it ends the
  * process the same way once its threads have used more: the tests' own work, which a busy machine does not change, as
  * it changes how long that work takes to finish. As the process ends it says how much processor time it used, for
  * {@code scripts/test-times.py}.
@@ -25,7 +25,7 @@ final class Watchdog {
     }
 
     static void install() {
-        String minutes = System.getProperty("moonshine.test.timeoutMinutes");
+        String minutes = System.getProperty("toolkit.test.timeoutMinutes");
         if (minutes != null) {
             long limit = TimeUnit.MINUTES.toMillis(Long.parseLong(minutes));
             start(() -> {
@@ -33,7 +33,7 @@ final class Watchdog {
                 stop("ran past its limit of " + minutes + " minutes");
             });
         }
-        String budget = System.getProperty("moonshine.test.cpuBudgetSeconds");
+        String budget = System.getProperty("toolkit.test.cpuBudgetSeconds");
         if (budget != null) {
             long limit = TimeUnit.SECONDS.toNanos(Long.parseLong(budget));
             start(() -> {
@@ -85,7 +85,7 @@ final class Watchdog {
      * run removes or writes over: a gate's log is written over by the next run, and a hang read from one was lost.
      */
     static String report(String why) {
-        String kept = System.getProperty("moonshine.stopped.directory");
+        String kept = System.getProperty("toolkit.test.stoppedDirectory");
         Path keep = kept == null ? null : Path.of(kept, Path.of(System.getProperty("user.dir")).getFileName() + "-"
             + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + "-" + ProcessHandle.current().pid() + ".txt");
         StringBuilder dump = new StringBuilder("moonshine: the test process " + why + " and is stopped."

@@ -1,4 +1,4 @@
-package moonshine.testagent;
+package toolkit.testagent;
 
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
@@ -11,11 +11,11 @@ import java.util.concurrent.TimeUnit;
 /**
  * Holds a test process to the memory the build reserved for it (the repository's test-memory.txt): the most it may hold
  * resident in all, its heap, classes, compiled code, threads and native libraries together
- * ({@code moonshine.test.residentLimitMB}). A process past it is stopped as the {@link Watchdog} stops one, saying what it
+ * ({@code toolkit.test.residentLimitMB}). A process past it is stopped as the {@link Watchdog} stops one, saying what it
  * held, so an entry too small fails the build where it was measured rather than letting the machine's tests together
  * take more than the build counted and the kernel end one of them.
  *
- * As it ends, the process writes what it held at most ({@code moonshine.test.memoryReport}, a directory): resident, and its
+ * As it ends, the process writes what it held at most ({@code toolkit.test.memoryReport}, a directory): resident, and its
  * heap in use and committed, which {@code scripts/test-memory.py} gathers for the table.
  *
  * The most a process held resident is, on Linux, /proc/self/status's VmHWM, read every second; on Windows its peak
@@ -31,8 +31,8 @@ final class MemoryWatch {
     }
 
     static void install() {
-        String limit = System.getProperty("moonshine.test.residentLimitMB");
-        String report = System.getProperty("moonshine.test.memoryReport");
+        String limit = System.getProperty("toolkit.test.residentLimitMB");
+        String report = System.getProperty("toolkit.test.memoryReport");
         if (limit == null && report == null) return;
         long most = limit == null ? Long.MAX_VALUE : Long.parseLong(limit) * MB;
         if (LINUX) {

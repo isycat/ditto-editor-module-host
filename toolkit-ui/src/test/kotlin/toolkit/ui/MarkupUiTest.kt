@@ -211,8 +211,8 @@ class MarkupUiTest {
 
     private fun hasTestTagOf(tag: String) = androidx.compose.ui.test.hasTestTag(tag)
 
-    /** Where the pictures this test makes are kept for a person to look at, given as `-Pmoonshine.markup.pictures=<dir>`. */
-    private val pictures = System.getProperty("moonshine.markup.pictures")?.let { java.nio.file.Path.of(it).also(Files::createDirectories) }
+    /** Where the pictures this test makes are kept for a person to look at, given as `-Ptoolkit.markup.pictures=<dir>`. */
+    private val pictures = System.getProperty("toolkit.markup.pictures")?.let { java.nio.file.Path.of(it).also(Files::createDirectories) }
 
     /** The card as drawn, the topmost of the window's layers. */
     private fun ComposeUiTest.save(file: java.nio.file.Path) {

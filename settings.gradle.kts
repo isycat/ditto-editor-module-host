@@ -1,0 +1,60 @@
+rootProject.name = "editor-module-host"
+
+pluginManagement {
+    // The native plugin (ditto.native: Zig, Cargo, the Kotlin/Native targets, the pinned toolchains) and the display
+    // tests open windows on.
+    includeBuild("ditto-build-logic")
+    repositories {
+        // Google's mirror of Maven Central first: Central answers a build resolving many artifacts at once with 429.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
+        gradlePluginPortal()
+        mavenCentral()
+    }
+    // Kotlin's plugins at the catalog's version, which this block cannot read as `libs`.
+    val kotlin = Regex("""(?m)^kotlin\s*=\s*"([^"]+)"""").find(file("gradle/libs.versions.toml").readText())?.groupValues?.get(1)
+        ?: throw GradleException("gradle/libs.versions.toml names no kotlin version")
+    plugins {
+        kotlin("multiplatform") version kotlin
+        kotlin("jvm") version kotlin
+        kotlin("plugin.compose") version kotlin
+    }
+}
+
+plugins {
+    // Kotlin's plugins on the settings' class path, shared by every module's build script.
+    kotlin("multiplatform") apply false
+    kotlin("jvm") apply false
+    kotlin("plugin.compose") apply false
+}
+
+dependencyResolutionManagement {
+    repositories {
+        // Compose's AndroidX libraries are published only to Google's repository: those groups come from it alone.
+        exclusiveContent {
+            forRepository { google() }
+            filter { includeGroupByRegex("""androidx\..*""") }
+        }
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
+        mavenCentral()
+    }
+}
+
+// The editor module API, the host's core and its standard look.
+include(":editor-module-api")
+include(":editor-module-host")
+include(":editor-module-frame")
+// The toolkit they stand on.
+include(":toolkit-libraries")
+include(":toolkit-crash")
+include(":toolkit-crash-native")
+include(":toolkit-bugs")
+include(":toolkit-lwjgl")
+include(":toolkit-shell")
+include(":toolkit-files")
+include(":toolkit-text")
+include(":toolkit-ui")
+include(":toolkit-widgets")
+include(":toolkit-app-shell")
+include(":toolkit-single-native")
+// The agent every test runs with: no test window takes the focus, a hung test is stopped with its stacks.
+include(":toolkit-test-agent")

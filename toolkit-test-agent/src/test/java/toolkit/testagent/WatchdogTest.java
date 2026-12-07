@@ -1,4 +1,4 @@
-package moonshine.testagent;
+package toolkit.testagent;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -16,7 +16,7 @@ class WatchdogTest {
     @Test
     void theReportIsKeptInAFileOfItsOwnBesideTheCrashDirectories(@TempDir Path crashes, @TempDir Path stopped) throws IOException {
         System.setProperty("toolkit.crash.directory", crashes.toString());
-        System.setProperty("moonshine.stopped.directory", stopped.resolve("stopped-tests").toString());
+        System.setProperty("toolkit.test.stoppedDirectory", stopped.resolve("stopped-tests").toString());
         try {
             String report = Watchdog.report("ran past its limit of 10 minutes");
             List<Path> kept;
@@ -27,11 +27,11 @@ class WatchdogTest {
             assertTrue(name.endsWith("-" + ProcessHandle.current().pid() + ".txt"), name);
             assertEquals(report, Files.readString(kept.get(0)));
             assertTrue(report.contains("This report is kept in " + kept.get(0)), report);
-            assertTrue(report.contains("moonshine.testagent.WatchdogTest.theReportIsKeptInAFileOfItsOwnBesideTheCrashDirectories"), report);
+            assertTrue(report.contains("toolkit.testagent.WatchdogTest.theReportIsKeptInAFileOfItsOwnBesideTheCrashDirectories"), report);
             assertEquals(report, Files.readString(crashes.resolve("stopped-" + ProcessHandle.current().pid() + ".txt")));
         } finally {
             System.clearProperty("toolkit.crash.directory");
-            System.clearProperty("moonshine.stopped.directory");
+            System.clearProperty("toolkit.test.stoppedDirectory");
         }
     }
 }

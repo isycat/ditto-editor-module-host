@@ -9,7 +9,7 @@ java {
 }
 
 tasks.jar {
-    manifest.attributes("Premain-Class" to "moonshine.testagent.Premain")
+    manifest.attributes("Premain-Class" to "toolkit.testagent.Premain")
 }
 
 dependencies {

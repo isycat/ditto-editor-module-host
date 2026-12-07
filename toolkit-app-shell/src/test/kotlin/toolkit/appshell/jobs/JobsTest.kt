@@ -257,8 +257,8 @@ class JobsTest {
         assertEquals("1 h 03 min", duration(3_780_000))
     }
 
-    /** Where the pictures this test makes are kept for a person to look at: `-Pmoonshine.jobs.pictures=<dir>`. */
-    private val pictures = System.getProperty("moonshine.jobs.pictures")?.let { Path.of(it).also(Files::createDirectories) }
+    /** Where the pictures this test makes are kept for a person to look at: `-Ptoolkit.jobs.pictures=<dir>`. */
+    private val pictures = System.getProperty("toolkit.jobs.pictures")?.let { Path.of(it).also(Files::createDirectories) }
 
     private fun androidx.compose.ui.test.ComposeUiTest.save(file: Path) {
         val roots = onAllNodes(androidx.compose.ui.test.isRoot())

@@ -1,4 +1,4 @@
-package moonshine.testagent;
+package toolkit.testagent;
 
 import java.awt.AWTEvent;
 import java.awt.GraphicsEnvironment;

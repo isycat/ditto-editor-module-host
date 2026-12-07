@@ -13,8 +13,8 @@ plugins {
 
 java.toolchain.languageVersion.set(JavaLanguageVersion.of(21))
 
-// The programs are named for the product they launch (toolkit.files.Product): moonshine-single, moonshine-desktop.
-val product = moonshine.gradle.Packaging.PRODUCT.getValue("toolkit.product")
+// The programs' names in the jar: toolkit-single, toolkit-desktop. A program that packages them names its own copies.
+val product = "toolkit"
 
 val launcher by tasks.registering(ditto.gradle.ZigWindowsProgram::class) {
     description = "Compiles the single-file launcher for Windows with the pinned Zig."

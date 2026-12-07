@@ -1,4 +1,4 @@
-package moonshine.testagent;
+package toolkit.testagent;
 
 import java.nio.file.Path;
 

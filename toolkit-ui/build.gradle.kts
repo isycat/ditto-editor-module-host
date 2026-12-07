@@ -49,6 +49,6 @@ dependencies {
 tasks.withType<Test>().configureEach {
     // Windows the tests open stand off every screen: a test never shows anything on the screen of whoever uses the machine.
     systemProperty("toolkit.offScreen", "true")
-    // Where MarkupUiTest keeps the pictures it draws for a person to look at: -Pmoonshine.markup.pictures=<dir>.
-    providers.gradleProperty("moonshine.markup.pictures").orNull?.let { systemProperty("moonshine.markup.pictures", it) }
+    // Where MarkupUiTest keeps the pictures it draws for a person to look at: -Ptoolkit.markup.pictures=<dir>.
+    providers.gradleProperty("toolkit.markup.pictures").orNull?.let { systemProperty("toolkit.markup.pictures", it) }
 }

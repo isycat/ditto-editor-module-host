@@ -1,4 +1,4 @@
-package moonshine.testagent;
+package toolkit.testagent;
 
 /**
  * Started before a test's own code: crash reports for the test process, where moonshine's crash handler is on the

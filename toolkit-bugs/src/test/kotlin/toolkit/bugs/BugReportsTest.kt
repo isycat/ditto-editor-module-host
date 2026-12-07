@@ -81,7 +81,7 @@ class BugReportsTest {
         val was = System.getProperty("user.home")
         System.setProperty("user.home", home.toString())
         try {
-            assertEquals(home.resolve(".moonshine").resolve("bug-reports"), BugReports.defaultRoot())
+            assertEquals(home.resolve(".toolkit").resolve("bug-reports"), BugReports.defaultRoot())
         } finally {
             System.setProperty("user.home", was)
         }

@@ -1,0 +1,262 @@
+# editor-module-host
+
+A desktop host for editor programs made of modules, in Kotlin with Compose: documents and their tabs, saving, undo,
+crash copies, docked panels, keys the person can change, Preferences, the menu and quick search. dittoCODE and
+moonshine's editor run on it. A program is a list of modules; a module adds file types, panels, commands and keys.
+
+Two ways to take it:
+
+| Artifact | What it is | Take it when |
+| --- | --- | --- |
+| `com.isycat:editor-module-frame` | The host with its standard look: the window, its title bar with the menu and tabs, undo buttons, docked panels, the Preferences and shortcuts windows. | You want a program that looks like dittoCODE with no interface work of your own. |
+| `com.isycat:editor-module-host` | The core alone, with no look: documents, tabs as state, saving, undo, docks' layout, keys and commands. | You draw the title bar, tabs and undo your own way. |
+
+Both bring `editor-module-api` (what a module is written against) and the toolkit they stand on (`toolkit-*`).
+
+## 1. The dependency
+
+The artifacts are on https://repo.isycat.com. In `settings.gradle.kts`:
+
+```kotlin
+dependencyResolutionManagement {
+    repositories {
+        maven("https://repo.isycat.com") { content { includeGroupAndSubgroups("com.isycat") } }
+        // Compose's AndroidX libraries are on Google's repository only.
+        google()
+        mavenCentral()
+    }
+}
+```
+
+In the program's `build.gradle.kts` (Kotlin 2.3 with its Compose plugin, Java 21):
+
+```kotlin
+plugins {
+    kotlin("jvm") version "2.3.20"
+    kotlin("plugin.compose") version "2.3.20"
+    application
+}
+
+kotlin { jvmToolchain(21) }
+
+dependencies {
+    // The host with its standard look; or com.isycat:editor-module-host for the core alone.
+    implementation("com.isycat:editor-module-frame:<version>")
+    // Skia's native code for the systems the program runs on.
+    runtimeOnly("org.jetbrains.skiko:skiko-awt-runtime-linux-x64:0.150.2")
+    runtimeOnly("org.jetbrains.skiko:skiko-awt-runtime-windows-x64:0.150.2")
+    runtimeOnly("org.jetbrains.skiko:skiko-awt-runtime-macos-arm64:0.150.2")
+}
+
+application {
+    mainClass.set("notes.MainKt")
+    applicationDefaultJvmArgs = listOf("--enable-native-access=ALL-UNNAMED")
+}
+```
+
+The versions are the tags of this repository (`release-x.y.z`); see [Publishing](#publishing).
+
+## 2. A module
+
+A module is a class implementing `EditorExtension`. This one opens `.note` files, each a line of text, edited a word
+at a time with undo:
+
+```kotlin
+package notes
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.isycat.editormodule.extension.DocumentContext
+import com.isycat.editormodule.extension.DocumentSnapshot
+import com.isycat.editormodule.extension.EditorDocument
+import com.isycat.editormodule.extension.EditorExtension
+import com.isycat.editormodule.extension.EditorExtensionHost
+import com.isycat.editormodule.extension.FileDocumentType
+import com.isycat.editormodule.extension.TextSnapshot
+import toolkit.ui.Label
+import toolkit.ui.model.Edit
+import toolkit.ui.model.UndoStack
+import java.nio.file.Files
+import java.nio.file.Path
+
+class NoteModule : EditorExtension {
+    override val id = "notes"
+    override val name = "Notes"
+
+    // What the module adds to the program: here one file type.
+    override fun install(host: EditorExtensionHost) = host.files(NoteType)
+
+    object NoteType : FileDocumentType {
+        override val id = "notes.note"
+        override val name = "notes"
+        override val icon = toolkit.ui.Icons.File
+        override val extensions = listOf("note")
+
+        override fun open(context: DocumentContext, file: Path): EditorDocument = Note(file, Files.readString(file), untitled = false)
+        override fun new(context: DocumentContext): EditorDocument = Note(Path.of("Untitled.note").toAbsolutePath(), "", untitled = true)
+        override fun recover(context: DocumentContext, copy: Path, file: Path?): EditorDocument =
+            Note(file ?: copy.resolveSibling("Recovered.note"), Files.readString(copy), untitled = true)
+    }
+
+    class Note(file: Path, text: String, untitled: Boolean) : EditorDocument {
+        override var file: Path by mutableStateOf(file)
+            private set
+        override var untitled by mutableStateOf(untitled)
+            private set
+        override val title: String get() = file.fileName.toString()
+        override val undo = UndoStack()
+        var text by mutableStateOf(text)
+            private set
+        private var saved by mutableStateOf(text)
+        override val dirty: Boolean get() = text != saved
+
+        // Each edit is one undo step.
+        fun add(word: String) {
+            val before = text
+            undo.perform(object : Edit {
+                override val name = "Add $word"
+                override fun apply() { text = "$before $word".trim() }
+                override fun revert() { text = before }
+            })
+        }
+
+        override fun save() {
+            Files.writeString(file, text)
+            saved = text
+        }
+
+        // What Save as writes, taken on the interface's thread and written off it.
+        override fun snapshot(): DocumentSnapshot {
+            val taken = text
+            return TextSnapshot(taken) { to ->
+                file = to
+                untitled = false
+                saved = taken
+            }
+        }
+
+        @Composable
+        override fun Content(modifier: Modifier) {
+            Column(modifier) { Label(text) }
+        }
+    }
+}
+```
+
+`EditorExtensionHost` offers the rest a module can add: panels, commands and their keys, Preferences pages, menu
+entries, quick search entries and the items of the window's bar. Modules can also be found on the class path:
+list the class in `META-INF/services/com.isycat.editormodule.extension.EditorExtension`.
+
+## 3. A standalone program, with the standard look
+
+```kotlin
+package notes
+
+import com.isycat.editormodule.frame.runEditor
+import com.isycat.editormodule.host.EditorProgram
+import toolkit.files.Product
+import toolkit.ui.Label
+
+fun main(args: Array<String>) {
+    // The program family, first thing: it names the directory the person's choices are kept in (~/.notes), and the
+    // program's ids where the system reads them (file associations, the taskbar). A launcher can pass it instead:
+    // -Dtoolkit.product=notes -Dtoolkit.company=<maker>.
+    Product.start("notes", "isycat")
+    runEditor(
+        EditorProgram(
+            // Kept in ~/.notes/notes: the person's keys, window, files opened lately, crash copies.
+            id = "notes",
+            name = "Notes",
+            // What shows with no document open.
+            start = { Label("Open or make a note") },
+        ),
+        args,
+        modules = listOf(NoteModule()),
+    )
+}
+```
+
+`runEditor` opens the files given on the command line, runs until the last window closes and ends the process.
+`--off-screen` runs it where no one sees it and it takes no input (a check, a test); `--quit-after <seconds>` ends it.
+
+## 4. The core alone, drawn your own way
+
+With `editor-module-host` only, the program makes `HostDocuments` and draws what it wants of it. The documents, the
+one in front, undo, saving and the keys stay the host's:
+
+```kotlin
+package notes
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.window.Window
+import com.isycat.editormodule.Command
+import com.isycat.editormodule.Log
+import com.isycat.editormodule.host.HostDialogs
+import com.isycat.editormodule.host.HostDocuments
+import com.isycat.editormodule.host.HostExtensions
+import com.isycat.editormodule.host.perform
+import toolkit.ui.EditorTheme
+import toolkit.ui.Label
+import java.nio.file.Path
+
+fun main(args: Array<String>) {
+    toolkit.files.Product.start("notes", "isycat")
+    toolkit.ui.host.runApplication { NotesWindow(args) }
+}
+
+@androidx.compose.runtime.Composable
+fun androidx.compose.ui.window.ApplicationScope.NotesWindow(args: Array<String>) {
+    val scope = rememberCoroutineScope()
+    val documents = remember {
+        HostDocuments("Notes", HostExtensions.of(listOf(NoteModule())), Log(), MyDialogs, scope, onQuit = ::exitApplication)
+            .also { documents -> args.map(Path::of).forEach(documents::open) }
+    }
+    Window(onCloseRequest = ::exitApplication, title = documents.front?.title ?: "Notes") {
+        EditorTheme {
+            Column {
+                Row {
+                    for (document in documents.documents) Label("[${document.title}]", Modifier.clickable { documents.show(document) })
+                    Label("Undo", Modifier.clickable { perform(documents, Command.UNDO) })
+                }
+                documents.front?.Content(Modifier)
+            }
+        }
+    }
+}
+
+/** Where the person picks a file to open or save to: the program's own dialogs. */
+object MyDialogs : HostDialogs {
+    override suspend fun openFile(title: String, directory: Path?, patterns: List<String>, description: String): Path? = null
+    override suspend fun saveFile(title: String, suggested: Path, patterns: List<String>, description: String): Path? = null
+}
+```
+
+`hostKey`, `hostMenu`, `documentMenu`, `hostSearchables` and `hostTitle` (in `com.isycat.editormodule.host`) give the
+standard key handling, menus, quick search entries and title to a program drawing its own.
+
+## Building this repository
+
+`./gradlew build` compiles every module and runs the unit tests; `./gradlew integrationTest` runs the tests that open
+windows (on Linux on a display of their own). `./gradlew publishToMavenLocal` puts the artifacts in `~/.m2` for a program
+built against a checkout. Native code (the crash handler, the single-file launcher) is built with a pinned Zig that the
+build downloads itself. Java 21.
+
+## Publishing
+
+`.github/workflows/publish.yml` publishes every module to https://repo.isycat.com:
+
+- on a tag `release-x.y.z` (or `release-x.y.z-SNAPSHOT`): version `x.y.z`;
+- by hand (Actions, Publish, Run workflow) with a version, optionally the commit to publish from, and public or
+  private (https://repo.isycat.com/private, which needs the token to read).
+
+It authenticates with the repository secret `ISYCAT_REPO_MASTER_TOKEN`. `.github/workflows/build.yml` builds and tests
+every push to `main` and every pull request.

@@ -1,4 +1,4 @@
-package moonshine.testagent;
+package toolkit.testagent;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
