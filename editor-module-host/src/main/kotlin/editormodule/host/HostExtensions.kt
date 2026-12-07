@@ -26,6 +26,7 @@ class HostExtensions : EditorExtensionHost {
     private val services = LinkedHashMap<KClass<*>, (DocumentContext) -> Any>()
     private val fileTypes = ArrayList<FileDocumentType>()
     private val panelList = ArrayList<EditorPanel<PanelPlace>>()
+    private val layerList = ArrayList<@androidx.compose.runtime.Composable (PanelPlace) -> Unit>()
 
     override fun command(command: ExtensionCommand) {
         commandList += command
@@ -53,6 +54,10 @@ class HostExtensions : EditorExtensionHost {
         panelList += panel
     }
 
+    override fun layer(layer: @androidx.compose.runtime.Composable (PanelPlace) -> Unit) {
+        layerList += layer
+    }
+
     override fun <T : Any> service(type: KClass<T>, make: (DocumentContext) -> T) {
         require(services.putIfAbsent(type, make) == null) { "two modules provide ${type.simpleName}" }
     }
@@ -74,6 +79,9 @@ class HostExtensions : EditorExtensionHost {
 
     /** The panels the modules add, in the order added. */
     val panels: List<EditorPanel<PanelPlace>> get() = panelList
+
+    /** What the modules draw over the main window ([EditorExtensionHost.layer]), in the order added. */
+    val layers: List<@androidx.compose.runtime.Composable (PanelPlace) -> Unit> get() = layerList
 
     /** The types whose extensions or imports name [file]'s extension, any case, in the order added. */
     fun typesNaming(file: Path): List<FileDocumentType> {

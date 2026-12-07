@@ -25,6 +25,18 @@ class EditorProgram(
     val keys: List<toolkit.appshell.keys.KeyDeclaration> = emptyList(),
     /** Its menu's own entries, after New, for the documents as they stand: none by default. */
     val menu: (HostDocuments) -> List<MenuItem> = { emptyList() },
+    /**
+     * Whether it works in a folder, as an IDE does ([HostDocuments.openFolder]): its menu opens one and lists those worked
+     * in lately, and its documents and panels work with it ([editormodule.extension.DocumentContext.workspace]).
+     */
+    val folders: Boolean = false,
+    /**
+     * Whether a warning or error its modules log (a file the IDE's files could not make, a build Gradle could not read)
+     * shows across the top of its main window, as its own problems do; its log alone holds them otherwise.
+     */
+    val showsWarnings: Boolean = false,
+    /** Its own pages of Preferences, before the keyboard's and its modules': none by default. */
+    val pages: (HostDocuments) -> List<toolkit.appshell.PreferencesPage> = { emptyList() },
     /** What shows with no document open: what starts one, and what opens one. */
     val start: @Composable (HostDocuments) -> Unit,
 ) {

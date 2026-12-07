@@ -127,10 +127,10 @@ fun ShortcutsWindow(keymap: Keymap<Command>, groups: List<ShortcutGroup>, focusa
 }
 
 /**
- * A program's Preferences pages: Keyboard, with every key its modules declare and those of the document in front, and
+ * A program's Preferences pages: its own ([EditorProgram.pages]), Keyboard, with every key its modules declare and those of the document in front, and
  * the pages its modules add.
  */
-fun hostPreferencesPages(state: HostDocuments, program: EditorProgram): List<PreferencesPage> = listOf(
+fun hostPreferencesPages(state: HostDocuments, program: EditorProgram): List<PreferencesPage> = program.pages(state) + listOf(
     PreferencesPage("Keyboard", Icons.Keyboard, "Which keys run which commands") { modifier ->
         toolkit.appshell.keys.KeyboardPage(
             state.settings.keymap, modifier, state.front?.keyActions.orEmpty(),

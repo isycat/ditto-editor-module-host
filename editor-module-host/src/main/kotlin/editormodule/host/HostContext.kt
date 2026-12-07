@@ -15,14 +15,16 @@ import java.nio.file.Path
 import kotlin.reflect.KClass
 
 /**
- * What a program's documents have to work with on the host, with no workspace folder: its log and preferences, the
- * person's keys, its other documents, and its modules' services and what they share, closed as the program quits.
+ * What a program's documents have to work with on the host: its log and preferences, the person's keys, its other
+ * documents, the folder it works in where it has one, and its modules' services and what they share, closed as the
+ * program quits or works in another folder ([HostDocuments.openFolder]).
  */
 class HostContext internal constructor(
     private val documents: HostDocuments,
     override val preferences: Preferences?,
     /** The person's keys. */
     private val keymap: Keymap<Command>,
+    override val workspace: Path?,
 ) : DocumentContext, AutoCloseable {
     override val log: Log get() = documents.log
 
@@ -39,6 +41,12 @@ class HostContext internal constructor(
     override fun show(document: EditorDocument) = documents.show(document)
 
     override fun close(document: EditorDocument) = documents.open.drop(document)
+
+    override fun preview(file: Path) = documents.preview(file)
+
+    override fun keep(file: Path) = documents.keep(file)
+
+    override fun replace(document: EditorDocument, with: EditorDocument) = documents.replace(document, with)
 
     override val documentInFront: EditorDocument? get() = documents.front
 

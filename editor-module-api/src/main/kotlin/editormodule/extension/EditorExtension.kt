@@ -50,6 +50,13 @@ interface EditorExtensionHost {
     fun panel(panel: EditorPanel<PanelPlace>)
 
     /**
+     * What the module draws over the host's main window while it runs, whichever of its panels show: popups that belong
+     * to the whole window (the IDE's Find in Files, which its keys and the host's menu open), and effects that last as
+     * long as the window. It lays out over the window's body, below the title bar, and takes no room there.
+     */
+    fun layer(layer: @androidx.compose.runtime.Composable (PanelPlace) -> Unit)
+
+    /**
      * Provides a service of [type] to every other module's documents, one made by [make] for each folder the host has
      * open ([DocumentContext.service]): modules reach each other through such services alone, never by depending on
      * each other. One module provides each type.

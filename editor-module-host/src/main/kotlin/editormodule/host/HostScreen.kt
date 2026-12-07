@@ -40,6 +40,11 @@ import toolkit.ui.SearchResult
 import toolkit.ui.Theme
 import toolkit.ui.Tip
 import java.awt.event.KeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.utf16CodePoint
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.type
 import toolkit.appshell.keys.Keymap
 import editormodule.app.SHOW_IN_FILE_MANAGER
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -121,16 +126,32 @@ fun HostScreen(
             }
         }
     }
-    Column(Modifier.fillMaxSize().background(Theme.colors.window).dragAndDropTarget(shouldStartDragAndDrop = { true }, target = dropped)) {
+    // What the program's modules say went wrong (a file that could not be made, a build that could not be read) shows as
+    // the host's own problems do, the latest across the top, from the moment the window shows, where the program asks.
+    if (torn == null && program.showsWarnings) androidx.compose.runtime.LaunchedEffect(state) {
+        // The log folds a repeat into its last entry, a new entry each time, and drops its oldest when full: what is
+        // new is what comes after the last entry seen, or, where that is gone, the last entry.
+        var seen = state.log.entries.lastOrNull()
+        androidx.compose.runtime.snapshotFlow { state.log.entries }.collect { entries ->
+            val after = entries.indexOfLast { it === seen }.let { if (it >= 0) it + 1 else entries.size - 1 }.coerceAtLeast(0)
+            val said = entries.drop(after).lastOrNull { it.level != editormodule.Log.Level.INFO }
+            seen = entries.lastOrNull()
+            if (said != null) state.problem = said.message
+        }
+    }
+    Column(
+        Modifier.fillMaxSize().background(Theme.colors.window).dragAndDropTarget(shouldStartDragAndDrop = { true }, target = dropped)
+            .onPreviewKeyEvent { swallowsChordSpace(keymap, it) },
+    ) {
         ChromeBar(
-            window, windowState, hostTitle(program), settings.wideWindowButtons,
+            window, windowState, state.workspace?.fileName?.toString() ?: hostTitle(program), settings.wideWindowButtons,
             menu = { HostMenu(state, hostMenu(state, program, onSearch)) },
             tabs = {
                 for (document in documents) key(document) {
                     DocumentTab(
                         document.title, document.icon ?: program.icon ?: Icons.File, front === document, document.tip,
                         dirty = state.unsaved(document), onClose = { state.close(document) }, strip = strip, key = document,
-                        menuItems = { documentMenu(state, document) },
+                        menuItems = { documentMenu(state, document) }, preview = state.previews(document),
                     ) { state.show(document) }
                 }
                 // A file still opening, as a tab saying so, where its document will show.
@@ -159,21 +180,39 @@ fun HostScreen(
         )
         // The offer to open the program's files, across the top of the main window.
         if (torn == null) state.fileTypes?.let { offer -> toolkit.appshell.FileTypesBar(offer) { lines -> lines.forEach(state.log::info) } }
+        val middle: @Composable () -> Unit = {
+            Box(Modifier.fillMaxSize()) {
+                // Each document in a composition of its own: what it remembers, a view's own window among it, is its own,
+                // never the document shown before it in the same place.
+                if (front != null) key(front) { front.Content(Modifier.fillMaxSize()) } else program.start(state)
+                state.problem?.let { problem -> ProblemBar(problem, Modifier.align(Alignment.TopCenter)) { state.problem = null } }
+                if (torn == null && state.leftUnsaved.isNotEmpty() && state.problem == null) LeftUnsavedBar(state, Modifier.align(Alignment.TopCenter))
+            }
+        }
+        // The main window's documents with the modules' panels docked round them; a window tabs were dragged out to, its
+        // documents alone.
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            // Each document in a composition of its own: what it remembers, a view's own window among it, is its own,
-            // never the document shown before it in the same place.
-            if (front != null) key(front) { front.Content(Modifier.fillMaxSize()) } else program.start(state)
-            state.problem?.let { problem -> ProblemBar(problem, Modifier.align(Alignment.TopCenter)) { state.problem = null } }
-            if (torn == null && state.leftUnsaved.isNotEmpty() && state.problem == null) LeftUnsavedBar(state, Modifier.align(Alignment.TopCenter))
+            if (torn == null && state.docks.panels.isNotEmpty()) {
+                val geometry = remember(state) { DockGeometry<HostPanel>() }
+                Column(Modifier.fillMaxSize()) {
+                    DockedPanels(state.docks, geometry, centre = middle) { panel -> panel.panel.Content(state.panelPlace, Modifier.fillMaxSize()) }
+                }
+                DockDropHighlight(state.docks, geometry)
+            } else {
+                middle()
+            }
+            // What the modules draw over the main window, whichever of their panels show (EditorExtensionHost.layer).
+            if (torn == null) for (layer in state.extensions.layers) layer(state.panelPlace)
         }
     }
 }
 
 /**
- * The window's title: the program's name alone, the same whatever is in front, so the title bar never changes its size;
- * the tabs name the documents, each with its unsaved mark.
+ * The window's title: the program's name, after the folder it works in where it works in one ([HostDocuments.workspace]),
+ * the same whatever is in front, so the title bar never changes its size; the tabs name the documents, each with its
+ * unsaved mark.
  */
-fun hostTitle(program: EditorProgram): String = toolkit.appshell.windowTitle(program.name)
+fun hostTitle(program: EditorProgram, workspace: Path? = null): String = toolkit.appshell.windowTitle(program.name, workspace?.fileName?.toString())
 
 /** Work the program's last run left unsaved as it ended, crashed or killed: what it is, and whether to open it or let it go. */
 @Composable
@@ -219,6 +258,11 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
                 tip = if (recent.isEmpty()) tr("Nothing opened yet") else null,
             ),
         )
+        if (program.folders) {
+            add(MenuItem(tr("Open a folder…"), icon = Icons.Folder) { state.chooseFolder() })
+            val worked = state.recentFolders.map { folder -> MenuItem(folder.name, tip = folder.toString()) { state.openFolder(folder) } }
+            add(MenuItem(tr(RECENT_FOLDERS), enabled = worked.isNotEmpty(), children = worked, tip = if (worked.isEmpty()) tr("No folder opened yet") else null))
+        }
         add(MenuItem(tr("Save"), keys.label(Command.SAVE), Icons.Save, enabled = front != null) { front?.let(state::save) })
         add(MenuItem(tr("Save as…"), keys.label(Command.SAVE_AS), enabled = front != null) { front?.let { state.saveAs(it) } })
         add(MenuItem(tr("Close"), keys.label(Command.CLOSE_TAB), enabled = front != null) { front?.let(state::close) })
@@ -234,6 +278,11 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
         add(MenuItem(undo?.undoLabel ?: tr("Undo"), keys.label(Command.UNDO), Icons.Undo, enabled = undo?.canUndo == true, searchAs = tr("Undo")) { undo?.undo() })
         add(MenuItem(undo?.redoLabel ?: tr("Redo"), keys.label(Command.REDO), Icons.Redo, enabled = undo?.canRedo == true, searchAs = tr("Redo")) { undo?.redo() })
         add(MenuItem.SEPARATOR)
+        // The left pane's panels shown or hidden, where the program's modules dock any there (the IDE's files).
+        if (state.docks.holdsPanels(Pane.LEFT)) {
+            val shown = state.docks.paneShown(Pane.LEFT)
+            add(MenuItem(if (shown) tr("Hide the left panels") else tr("Show the left panels"), keys.label(Command.LEFT_PANELS)) { state.docks.showPane(Pane.LEFT, !shown) })
+        }
         add(MenuItem(tr("Quick search…"), keys.label(Command.QUICK_SEARCH), Icons.Search) { onSearch() })
         add(MenuItem(tr("Preferences…"), keys.label(Command.PREFERENCES), Icons.Settings) { state.preferencesOpen = true })
         add(MenuItem(tr("Keyboard shortcuts"), keys.label(Command.SHORTCUTS), Icons.Keyboard) { state.shortcutsOpen = true })
@@ -279,6 +328,13 @@ fun hostSearchables(state: HostDocuments, program: EditorProgram, onSearch: () -
     }
     // The commands the program's modules add.
     for (command in state.extensions.commands) add(SearchResult(tr(command.title), program.name, SearchKind.COMMAND, command.icon, run = command.run))
+    // The folder's files, as an IDE's quick search finds them.
+    state.workspace?.let { folder ->
+        for (file in state.folderFiles) {
+            val within = folder.relativize(file.parent ?: folder).joinToString("/").ifEmpty { folder.fileName.toString() }
+            add(SearchResult(file.name, tr("in {folder}", "folder" to within), SearchKind.ASSET, Icons.File, verb = tr("opens", context = "what Enter does to a file"), what = tr("File")) { state.open(file) })
+        }
+    }
     for (file in state.recent) {
         add(SearchResult(file.name, tr("in {folder}", "folder" to file.parent), SearchKind.ASSET, program.icon, verb = tr("opens", context = "what Enter does to a file"), what = state.filesName) { state.open(file) })
     }
@@ -308,6 +364,10 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
         Command.LARGER_INTERFACE -> settings.stepInterfaceSize(1)
         Command.SMALLER_INTERFACE -> settings.stepInterfaceSize(-1)
         Command.INTERFACE_AS_SET -> settings.interfaceSize = 1.0
+        Command.LEFT_PANELS -> {
+            if (!state.docks.holdsPanels(Pane.LEFT)) return false
+            state.docks.showPane(Pane.LEFT, !state.docks.paneShown(Pane.LEFT))
+        }
         else -> return front?.perform(command) == true
     }
     return true
@@ -316,7 +376,7 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
 /** The program's commands that act on it whatever has the keyboard, a text field included, as Save does. */
 val HOST_COMMANDS = setOf(
     Command.NEW, Command.OPEN, Command.SAVE, Command.SAVE_AS, Command.CLOSE_TAB, Command.QUICK_SEARCH, Command.PREFERENCES, Command.SHORTCUTS,
-    Command.LARGER_INTERFACE, Command.SMALLER_INTERFACE, Command.INTERFACE_AS_SET, Command.NEXT_TAB, Command.PREVIOUS_TAB,
+    Command.LARGER_INTERFACE, Command.SMALLER_INTERFACE, Command.INTERFACE_AS_SET, Command.NEXT_TAB, Command.PREVIOUS_TAB, Command.LEFT_PANELS,
 )
 
 /**
@@ -352,8 +412,23 @@ fun hostKeys(state: HostDocuments, onSearch: () -> Unit): (androidx.compose.ui.i
     hostKey(state, key, interfaceHasKeys = false, onSearch)
 }
 
+/**
+ * The space Alt+Space types after the chord (Windows' WM_SYSCHAR), where the keymap gives the chord a command: it is the
+ * chord's, not that of the document in front's text.
+ */
+private fun swallowsChordSpace(keymap: Keymap<Command>, event: androidx.compose.ui.input.key.KeyEvent): Boolean {
+    if (event.type != androidx.compose.ui.input.key.KeyEventType.Unknown || event.utf16CodePoint != ' '.code || !event.isAltPressed || event.isCtrlPressed) return false
+    if (event.awtEventOrNull?.isAltGraphDown == true) return false
+    return keymap.runs(ALT_SPACE)
+}
+
+private val ALT_SPACE = toolkit.appshell.keys.KeyChord(KeyEvent.VK_SPACE, alt = true)
+
 /** The menu of the files opened lately. */
 const val RECENT: SourceText = "Open recent"
+
+/** The menu entry listing the folders worked in lately, which quick search finds as folders. */
+const val RECENT_FOLDERS: SourceText = "Open a recent folder"
 
 /**
  * The folder each of [files] is in, as its entry among the files opened lately shows it beside the file's name: whole
@@ -424,6 +499,8 @@ fun DocumentTab(
     key: Any? = null,
     /** Its right-click menu, as a document's shows its file in the file manager; none by default. */
     menuItems: (() -> List<MenuItem>)? = null,
+    /** Whether it is the preview tab, which the next file previewed takes over ([HostDocuments.preview]). */
+    preview: Boolean = false,
     end: (@Composable (hovered: Boolean) -> Unit)? = null,
     onSelect: () -> Unit,
 ) {
@@ -448,6 +525,7 @@ fun DocumentTab(
             end = end,
             strip = strip,
             key = key ?: title,
+            preview = preview,
             onSelect = onSelect,
         )
         menu?.let { at ->

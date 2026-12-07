@@ -119,13 +119,26 @@ open class Docks<P : DockPanel>(
     /** The panel [dock] shows: its active one while it shows, else its first that does; null when none does. */
     fun shown(dock: Dock): P? = active[dock]?.takeIf(::visible) ?: shownTabs(dock).firstOrNull()
 
-    /** Whether [pane] shows: whether any of its tabs does. The middle always shows. */
-    fun paneShown(pane: Pane): Boolean = pane == Pane.CENTER || Dock.of(pane).any { shownTabs(it).isNotEmpty() }
+    /** Whether [pane] shows: whether any of its tabs does, and the person has not hidden it ([showPane]). The middle always shows. */
+    fun paneShown(pane: Pane): Boolean = pane == Pane.CENTER || (pane !in hidden && holdsPanels(pane))
 
-    /** Brings [panel] to the front of its dock, where it docks; one floating stays as it is. */
+    /** Whether any of [pane]'s tabs shows, hidden or not. */
+    fun holdsPanels(pane: Pane): Boolean = Dock.of(pane).any { shownTabs(it).isNotEmpty() }
+
+    /** The panes the person hid, as Alt+1 hides the left one: their panels stay docked there, out of sight, till shown. */
+    val hidden = mutableStateListOf<Pane>()
+
+    /** Shows [pane] or hides it, its panels as they were. */
+    fun showPane(pane: Pane, shown: Boolean) {
+        if (shown) hidden.remove(pane) else if (pane != Pane.CENTER && pane !in hidden) hidden += pane
+    }
+
+    /** Brings [panel] to the front of its dock, where it docks, its pane shown; one floating stays as it is. */
     open fun show(panel: P) {
         if (panel in detached) return
-        active[dockOf(panel) ?: return] = panel
+        val dock = dockOf(panel) ?: return
+        active[dock] = panel
+        hidden.remove(dock.pane)
     }
 
     /** Moves [panel] to [dock], [index] among its tabs, the last by default, and brings it to the front there. */
@@ -222,6 +235,7 @@ open class Docks<P : DockPanel>(
         home.clear()
         homeIndex.clear()
         floatingAt.clear()
+        hidden.clear()
         tabs.values.forEach { it.clear() }
         active.clear()
         for ((dock, panels) in defaults) {
@@ -249,6 +263,7 @@ open class Docks<P : DockPanel>(
         append('\n')
         append("sizes ").append(leftWidth.value).append(' ').append(rightWidth.value).append(' ').append(bottomHeight.value).append('\n')
         append("splits ").append(leftSplit).append(' ').append(rightSplit).append(' ').append(bottomSplit).append('\n')
+        if (hidden.isNotEmpty()) append("hidden ").append(hidden.joinToString(" ") { it.name }).append('\n')
     }
 
     /**
@@ -264,6 +279,7 @@ open class Docks<P : DockPanel>(
         val floating = ArrayList<Pair<P, Dock>>()
         var sizes: List<Float>? = null
         var splits: List<Float>? = null
+        var hiddenPanes: List<Pane> = emptyList()
         for (line in text.lines()) {
             val words = line.trim().split(' ').filter { it.isNotEmpty() }
             when (words.firstOrNull()) {
@@ -279,6 +295,7 @@ open class Docks<P : DockPanel>(
                 }
                 "sizes" -> sizes = words.drop(1).mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 3 }
                 "splits" -> splits = words.drop(1).mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 3 }
+                "hidden" -> hiddenPanes = words.drop(1).mapNotNull { name -> Pane.entries.firstOrNull { it.name == name && it != Pane.CENTER } }
             }
         }
         if (placed.isEmpty()) return
@@ -307,6 +324,7 @@ open class Docks<P : DockPanel>(
             rightWidth = right.coerceIn(160f, 1200f).dp
             bottomHeight = bottom.coerceIn(80f, 1200f).dp
         }
+        hidden += hiddenPanes.distinct()
         splits?.let { (left, right, bottom) ->
             leftSplit = left.coerceIn(SPLITS)
             rightSplit = right.coerceIn(SPLITS)

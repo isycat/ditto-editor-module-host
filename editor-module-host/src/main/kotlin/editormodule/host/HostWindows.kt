@@ -20,6 +20,7 @@ import editormodule.extension.EditorDocument
 import toolkit.files.Preferences
 import toolkit.text.SourceText
 import toolkit.text.tr
+import androidx.compose.foundation.layout.fillMaxSize
 import toolkit.ui.CustomTitleBar
 import toolkit.ui.EditorTheme
 import toolkit.ui.LocalInterfaceSize
@@ -83,14 +84,19 @@ fun HostWindows(
     main: @Composable AppWindowScope.() -> Unit = {},
 ) {
     var searching by remember { mutableStateOf(false) }
-    val search = { searching = true }
+    val search = {
+        state.lookForFiles()
+        searching = true
+    }
     CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat()) {
         AppWindow(
             onCloseRequest = state::quit,
             ownTitleBar = true,
             state = windowState,
-            title = hostTitle(program),
+            title = hostTitle(program, state.workspace),
             icon = icon,
+            // Off the screen, it never takes the keyboard from what the person is using.
+            focusable = !OffScreen.running,
             onKeyEvent = hostKeys(state, search),
         ) {
             main()
@@ -102,6 +108,14 @@ fun HostWindows(
                 ShortcutsWindow(state.settings.keymap, shortcutGroups(HOST_SHORTCUTS, state.extensions.shortcuts), focusable = !OffScreen.running) { state.shortcutsOpen = false }
             }
         }
+        // The modules' panels dragged out of the main window, each in a window of its own.
+        for (panel in state.docks.detached.toList()) androidx.compose.runtime.key(panel) {
+            DetachedPanel(panel, state.docks, tr(panel.title), icon ?: androidx.compose.ui.graphics.vector.rememberVectorPainter(panel.icon)) {
+                CompositionLocalProvider(toolkit.ui.LocalCommandFailures provides state.log.failures) {
+                    panel.panel.Content(state.panelPlace, androidx.compose.ui.Modifier.fillMaxSize())
+                }
+            }
+        }
         for (torn in state.windows.windows.toList()) androidx.compose.runtime.key(torn) {
             val tornState = androidx.compose.ui.window.rememberWindowState(
                 position = OffScreen.position(torn.at?.let { WindowPosition((it.x - TORN_GRIP_X).dp, (it.y - TORN_GRIP_Y).dp) } ?: WindowPosition.PlatformDefault),
@@ -111,7 +125,7 @@ fun HostWindows(
                 onCloseRequest = { state.closeWindow(torn) },
                 ownTitleBar = true,
                 state = tornState,
-                title = hostTitle(program),
+                title = hostTitle(program, state.workspace),
                 icon = icon,
                 // Off the screen, it never takes the keyboard from what the person is using.
                 focusable = !OffScreen.running,
@@ -203,6 +217,8 @@ object SystemDialogs : HostDialogs {
     override suspend fun openFile(title: String, folder: Path?, patterns: List<String>, description: String) = NativeDialogs.openFile(title, folder, patterns, description)
 
     override suspend fun saveFile(title: String, suggested: Path, patterns: List<String>, description: String) = NativeDialogs.saveFile(title, suggested, patterns, description)
+
+    override suspend fun chooseFolder(title: String, folder: Path?) = NativeDialogs.chooseFolder(title, folder)
 }
 
 /** The preference keeping where a program's window was. */

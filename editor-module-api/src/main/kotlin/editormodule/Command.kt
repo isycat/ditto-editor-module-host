@@ -70,6 +70,12 @@ class Command(
         val SMALLER_INTERFACE = of(WindowCommands.SMALLER_INTERFACE)
         val INTERFACE_AS_SET = of(WindowCommands.INTERFACE_AS_SET)
 
+        /**
+         * Shows or hides the panels docked at the left, as IntelliJ IDEA's Alt+1 its project view: a program whose
+         * modules dock panels there (the IDE's files) adds it to its commands; [STANDARD] has it not.
+         */
+        val LEFT_PANELS = Command("left-panels", "Show or hide the left panels", "Shows the panels docked at the left, or hides them", WINDOW, listOf(KeyChord(KeyEvent.VK_1, alt = true)))
+
         /** Every command above, in the order the keys page lists them. */
         val STANDARD: List<Command> = listOf(
             UNDO, REDO, CUT, COPY, PASTE, DUPLICATE, DELETE, SELECT_ALL, RENAME, FRAME,

@@ -31,6 +31,27 @@ interface DocumentContext {
     /** Closes [document] as its tab does, its unsaved changes dropped, as when its file is deleted. */
     fun close(document: EditorDocument)
 
+    /**
+     * Opens [file] in the preview tab, as a click on it in a file tree does: a tab the next file previewed takes over,
+     * unless its document was edited or kept ([keep]) meanwhile. A file open already comes forward as it is. Where the
+     * host keeps no preview tab, as [open].
+     */
+    fun preview(file: Path) {
+        open(file)
+    }
+
+    /** Makes [file]'s preview tab one of its own, as a double click on the file does; nothing where it is no preview. */
+    fun keep(file: Path) {}
+
+    /**
+     * Puts [with] where [document] is among the tabs, in front where it was, and closes [document], its unsaved changes
+     * dropped: a renamed file's tab keeps its place. Where the host keeps no order, [document] closes and [with] shows.
+     */
+    fun replace(document: EditorDocument, with: EditorDocument) {
+        close(document)
+        show(with)
+    }
+
     /** The document in front of the middle, read as state; null while a panel is. */
     val documentInFront: EditorDocument? get() = null
 
