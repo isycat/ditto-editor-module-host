@@ -156,7 +156,11 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
         Command.INTERFACE_AS_SET -> settings.interfaceSize = 1.0
         Command.LEFT_PANELS -> {
             if (!state.docks.holdsPanels(Pane.LEFT)) return false
-            state.docks.showPane(Pane.LEFT, !state.docks.paneShown(Pane.LEFT))
+            val hiding = state.docks.paneShown(Pane.LEFT)
+            state.docks.showPane(Pane.LEFT, !hiding)
+            // What had the keyboard there goes with the panels: the document in front takes it, as IntelliJ's editor
+            // does as a tool window hides, so the next Alt+1 is heard.
+            if (hiding) front?.takeKeyboard()
         }
         else -> return front?.perform(command) == true
     }

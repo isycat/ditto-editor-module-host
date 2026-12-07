@@ -117,6 +117,9 @@ interface EditorDocument : AutoCloseable, DocumentSaving {
     /** Shows its view [name], one of [views], as a click on its switch would; false where it has none so named. */
     fun showView(name: String): Boolean = false
 
+    /** Gives the keyboard to what it shows, as the panel that had it hides; nothing where it takes none. */
+    fun takeKeyboard() {}
+
     /**
      * Lets go of what it holds, its changes unsaved, as its tab closes: one with work unsaved closes only once the save
      * prompt's Save or Don't Save has answered for it (docs/ux-standards.md W9), and the editor lets its unsaved
