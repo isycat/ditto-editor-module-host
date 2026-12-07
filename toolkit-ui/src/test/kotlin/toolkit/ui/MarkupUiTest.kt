@@ -137,7 +137,7 @@ class MarkupUiTest {
         key(Key.Delete)
         waitForIdle()
         assertEquals(emptyList(), draft.markup.marks)
-        onNode(hasContentDescription("Undo delete rectangle (Ctrl+Z)")).performClick()
+        onNode(hasContentDescription("Undo delete rectangle (${MarkupKeys.Defaults.label(MarkupCommand.UNDO)})")).performClick()
         waitForIdle()
         assertEquals(1, draft.markup.marks.size)
     }
