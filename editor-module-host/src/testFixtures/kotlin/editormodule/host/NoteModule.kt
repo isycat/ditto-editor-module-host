@@ -25,6 +25,7 @@ import java.nio.file.Path
  */
 class NoteModule : EditorExtension {
     override val id = "test.notes"
+    override val name = "Notes"
 
     override fun install(host: EditorExtensionHost) = host.files(NoteType)
 

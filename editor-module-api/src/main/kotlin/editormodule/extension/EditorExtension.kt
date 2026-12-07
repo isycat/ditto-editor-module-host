@@ -13,6 +13,12 @@ interface EditorExtension {
     /** What names it, as `ditto.parts`: unique among modules. */
     val id: String
 
+    /**
+     * What the person knows it by, as the keys page heads the keys it declares ([EditorExtensionHost.keys]): "Code".
+     * English, translated where it is shown.
+     */
+    val name: SourceText
+
     /** Adds what it brings to [host]. */
     fun install(host: EditorExtensionHost)
 }
@@ -26,7 +32,9 @@ interface EditorExtensionHost {
      * Keys of the module's own contexts, its tabs' and tools' ([toolkit.appshell.keys.KeyDeclaration]): the keymap and
      * the keys page know them from the start, so every one can be found and rebound before anything of the module is
      * open, and clashes within a context are told there. Its tabs and tools then run them as
-     * [toolkit.appshell.keys.KeyAction]s made from these. Each key once, by its context and id.
+     * [toolkit.appshell.keys.KeyAction]s made from these. Each key once, by its context and id. The keys page lists them
+     * under the module's [EditorExtension.name], each context under its own heading: the same keys may do one thing in
+     * one module's context and another in another's.
      */
     fun keys(declared: List<toolkit.appshell.keys.KeyDeclaration>)
 

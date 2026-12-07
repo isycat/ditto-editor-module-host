@@ -21,6 +21,10 @@ import toolkit.text.SourceText
 class HostExtensions : EditorExtensionHost {
     private val commandList = ArrayList<ExtensionCommand>()
     private val declaredKeys = LinkedHashMap<String, KeyDeclaration>()
+    private val keysByModule = LinkedHashMap<SourceText, MutableList<KeyDeclaration>>()
+
+    /** The name of the module installing now, whose section of the keys page the keys it declares go in. */
+    private var installing: SourceText? = null
     private val shortcutLines = LinkedHashMap<SourceText, MutableList<ShortcutLine>>()
     private val pages = ArrayList<PreferencesPage>()
     private val services = LinkedHashMap<KClass<*>, (DocumentContext) -> Any>()
@@ -34,6 +38,22 @@ class HostExtensions : EditorExtensionHost {
 
     override fun keys(declared: List<KeyDeclaration>) {
         for (key in declared) require(declaredKeys.putIfAbsent(key.key, key) == null) { "the key ${key.key} is declared twice" }
+        val module = checkNotNull(installing) { "keys are declared by a module as it installs" }
+        keysByModule.getOrPut(module) { ArrayList() } += declared
+    }
+
+    /**
+     * Has [install] add what the module called [name] brings: the keys it declares go in its section of the keys page
+     * ([keySections]). A host that installs modules of its own forms ([of] installs the engine-free) installs each through it.
+     */
+    fun installing(name: SourceText, install: () -> Unit) {
+        check(installing == null) { "one module installs at a time" }
+        installing = name
+        try {
+            install()
+        } finally {
+            installing = null
+        }
     }
 
     override fun shortcuts(group: SourceText, lines: List<ShortcutLine>) {
@@ -67,6 +87,10 @@ class HostExtensions : EditorExtensionHost {
 
     /** Every key the modules declared for their own contexts. */
     val keys: List<KeyDeclaration> get() = declaredKeys.values.toList()
+
+    /** The modules' keys, a section for each module that declared any, by its name, in the order installed. */
+    val keySections: List<toolkit.appshell.keys.KeySection>
+        get() = keysByModule.map { (name, keys) -> toolkit.appshell.keys.KeySection(name, keys) }
 
     /** The modules' lines of the keyboard shortcuts window, by group. */
     val shortcuts: Map<SourceText, List<ShortcutLine>> get() = shortcutLines
@@ -104,7 +128,7 @@ class HostExtensions : EditorExtensionHost {
             val ids = HashSet<String>()
             for (module in modules) {
                 require(ids.add(module.id)) { "two editor modules are called ${module.id}" }
-                module.install(host)
+                host.installing(module.name) { module.install(host) }
             }
         }
     }

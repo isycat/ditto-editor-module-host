@@ -124,6 +124,18 @@ class KeyContext(val id: String, val title: SourceText) {
 }
 
 /**
+ * The keys one part of a program declares, as the keys page lists them: under [title] (a module's name, "Code"), each
+ * of their contexts under its own heading. English, translated where it is shown.
+ */
+class KeySection(val title: SourceText, val keys: List<KeyDeclaration>) {
+    companion object {
+        /** [keys] in a section for each of their contexts, named as the context is: keys no module declared, a program's own. */
+        fun byContext(keys: Collection<KeyDeclaration>): List<KeySection> =
+            keys.groupBy { it.context }.map { (context, declared) -> KeySection(context.title, declared) }
+    }
+}
+
+/**
  * A key of a [context]'s own that a module declares as it installs ([editormodule.extension.EditorExtensionHost.keys], or a program declares):
  * [title], as quick search and the keys page name it, what it [explains] (English, which they translate as they show it), and its [defaults] keys, which the person can
  * change on the keys page whether or not anything of the module is open. [id] names it within its context in the keymap

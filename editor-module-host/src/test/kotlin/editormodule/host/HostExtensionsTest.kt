@@ -22,8 +22,9 @@ import kotlin.test.assertSame
 class HostExtensionsTest {
     private class Notes(val folder: String)
 
-    private fun module(id: String, install: (EditorExtensionHost) -> Unit) = object : EditorExtension {
+    private fun module(id: String, name: String = id, install: (EditorExtensionHost) -> Unit) = object : EditorExtension {
         override val id = id
+        override val name = name
         override fun install(host: EditorExtensionHost) = install(host)
     }
 
@@ -53,6 +54,29 @@ class HostExtensionsTest {
         assertEquals(listOf("Parts"), host.shortcuts.keys.toList())
         assertEquals("parts", (host.serviceMaker(Notes::class)!!(context) as Notes).folder)
         assertNull(host.serviceMaker(String::class))
+    }
+
+    @Test
+    fun eachModulesKeysAreASectionOfTheirOwnWhoseContextsMayShareKeysWithAnothers() {
+        val f8 = listOf(toolkit.appshell.keys.KeyChord(java.awt.event.KeyEvent.VK_F8))
+        val fold = KeyDeclaration("fold", "Fold", "Folds the part", KeyContext("parts", "Parts"), f8)
+        val mirror = KeyDeclaration("mirror", "Mirror", "Mirrors the part", KeyContext("parts-mirror", "Mirroring"), emptyList())
+        val run = KeyDeclaration("run", "Run", "Runs the sketch", KeyContext("sketch", "Sketch"), f8)
+        val host = HostExtensions.of(
+            listOf(
+                module("test.parts", "Parts") { it.keys(listOf(fold, mirror)) },
+                module("test.empty") {},
+                module("test.sketch", "Sketches") { it.keys(listOf(run)) },
+            ),
+        )
+        assertEquals(listOf("Parts" to listOf(fold, mirror), "Sketches" to listOf(run)), host.keySections.map { it.title to it.keys })
+        // F8 is each context's own: in one module's tab it folds, in the other's it runs.
+        val keymap = toolkit.appshell.keys.Keymap(emptyList<editormodule.Command>())
+        val press = java.awt.event.KeyEvent(java.awt.Canvas(), java.awt.event.KeyEvent.KEY_PRESSED, 0, 0, java.awt.event.KeyEvent.VK_F8, java.awt.event.KeyEvent.CHAR_UNDEFINED)
+        val folded = toolkit.appshell.keys.KeyAction(fold) {}
+        val ran = toolkit.appshell.keys.KeyAction(run) {}
+        assertSame(folded, keymap.action(press, listOf(folded)))
+        assertSame(ran, keymap.action(press, listOf(ran)))
     }
 
     @Test

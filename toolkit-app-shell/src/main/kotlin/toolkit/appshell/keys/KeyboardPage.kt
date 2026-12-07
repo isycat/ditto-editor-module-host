@@ -68,13 +68,20 @@ fun KeyboardPage(
     modifier: Modifier,
     /** The keys of the tab or tool in front, of its own. */
     local: List<KeyAction> = emptyList(),
-    /** Every module's keys, listed whether or not anything of it is open. */
-    declared: List<KeyDeclaration> = emptyList(),
+    /** Every module's keys, listed whether or not anything of it is open: a section for each module, by its name. */
+    sections: List<KeySection> = emptyList(),
     /** What the program calls its main view, where keys act in [KeyScope.VIEW]: "the environment view"; null for none. */
     mainView: String? = null,
 ) {
-    // Every module's keys, whether or not anything of it is open, and those the tab or tool in front adds of its own.
-    val modules = remember(local, declared) { (local + declared).distinctBy { it.key } }
+    // Every module's keys, whether or not anything of it is open, and those the tab or tool in front adds of its own,
+    // under the module that declared their context, or under their context's name where no module did.
+    val modules = remember(local, sections) {
+        val declared = sections.flatMap { it.keys }.mapTo(HashSet()) { it.key }
+        val contexts = sections.flatMap { section -> section.keys.map { it.context } }.toSet()
+        val extra = local.filter { it.key !in declared }
+        sections.map { section -> KeySection(section.title, section.keys + extra.filter { it.context in section.keys.map { key -> key.context } }) } +
+            KeySection.byContext(extra.filter { it.context !in contexts })
+    }
     var query by remember { mutableStateOf("") }
     var capturing by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
@@ -101,7 +108,8 @@ fun KeyboardPage(
         val headings = remember { HashMap<String, Int>() }
         val found = keymap.commands.filter { command -> matches(command, keymap, query) }
         val groups = keymap.commands.map { it.heading }.distinct()
-        val shown = groups.filter { group -> found.any { it.heading == group } }
+        val foundSections = modules.map { section -> section to section.keys.filter { matches(it, keymap, query) } }.filter { it.second.isNotEmpty() }
+        val shown = groups.filter { group -> found.any { it.heading == group } } + foundSections.map { it.first.title }.distinct()
         if (shown.size > 1) {
             Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Label(tr("Go to"), Modifier.padding(start = 4.dp, end = 2.dp), style = Theme.type.small, color = Theme.colors.textMuted)
@@ -113,8 +121,7 @@ fun KeyboardPage(
             }
         }
         ScrollColumn(Modifier.weight(1f).fillMaxWidth(), Modifier.padding(horizontal = 12.dp, vertical = 6.dp), state = scroll) {
-            val foundLocal = modules.filter { matches(it, keymap, query) }
-            if (found.isEmpty() && foundLocal.isEmpty()) Label(tr("No command does “{query}” or runs from those keys.", "query" to query), style = Theme.type.small, color = Theme.colors.textMuted)
+            if (found.isEmpty() && foundSections.isEmpty()) Label(tr("No command does “{query}” or runs from those keys.", "query" to query), style = Theme.type.small, color = Theme.colors.textMuted)
             for (group in groups) {
                 val commands = found.filter { it.heading == group }
                 if (commands.isEmpty()) continue
@@ -136,17 +143,30 @@ fun KeyboardPage(
                     )
                 }
             }
-            // The modules' own keys, by the tab or tool they act in, as rebindable as any command.
-            for ((context, actions) in foundLocal.groupBy { it.context }) {
-                Label(tr(context.title), Modifier.padding(top = 8.dp, bottom = 2.dp), style = Theme.type.heading)
-                for (action in actions) {
-                    val entry = actionEntry(action, keymap, modules)
-                    KeyRow(
-                        entry, capturing == entry.id,
-                        onCapture = { capturing = it },
-                        onPressed = { chord -> capturing = null; note = entry.assign(chord) },
-                        onNote = { note = it },
-                    )
+            // The modules' own keys, each module in a section of its own, by the tab or tool they act in, as rebindable
+            // as any command: the same keys may do one thing in one module's context and another in another's.
+            val all = modules.flatMap { it.keys }
+            for ((section, keys) in foundSections) {
+                Label(
+                    tr(section.title),
+                    Modifier.padding(top = 8.dp, bottom = 2.dp).onGloballyPositioned { place -> headings[section.title] = place.positionInParent().y.toInt() },
+                    style = Theme.type.heading,
+                )
+                val contexts = keys.groupBy { it.context }
+                for ((context, actions) in contexts) {
+                    // A context named as its module is needs no heading of its own.
+                    if (contexts.size > 1 || context.title != section.title) {
+                        Label(tr(context.title), Modifier.padding(top = 6.dp, bottom = 2.dp), style = Theme.type.label, color = Theme.colors.textMuted)
+                    }
+                    for (action in actions) {
+                        val entry = actionEntry(action, keymap, all)
+                        KeyRow(
+                            entry, capturing == entry.id,
+                            onCapture = { capturing = it },
+                            onPressed = { chord -> capturing = null; note = entry.assign(chord) },
+                            onNote = { note = it },
+                        )
+                    }
                 }
             }
         }

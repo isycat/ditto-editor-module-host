@@ -137,7 +137,7 @@ fun hostPreferencesPages(state: HostDocuments, program: EditorProgram): List<Pre
     PreferencesPage("Keyboard", Icons.Keyboard, "Which keys run which commands") { modifier ->
         toolkit.appshell.keys.KeyboardPage(
             state.settings.keymap, modifier, state.front?.keyActions.orEmpty(),
-            state.extensions.keys + program.keys, state.settings.mainView,
+            state.extensions.keySections + toolkit.appshell.keys.KeySection.byContext(program.keys), state.settings.mainView,
         )
     },
 ) + state.extensions.preferencesPages

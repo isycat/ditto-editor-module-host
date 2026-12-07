@@ -105,6 +105,7 @@ class HostWindowTest {
         var counted = 0
         val module = object : editormodule.extension.EditorExtension {
             override val id = "test.counter"
+            override val name = "Counter"
             override fun install(host: editormodule.extension.EditorExtensionHost) {
                 host.command(editormodule.extension.ExtensionCommand("Count the notes", "Counts them") { counted++ })
                 host.shortcuts("Files", listOf(editormodule.extension.ShortcutLine.Gesture("Drop a file", "Open it")))
