@@ -16,6 +16,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.input.TextFieldValue
@@ -104,6 +106,29 @@ class SceneWindowTest {
     }
 
     private fun SceneWindow.type(text: String) = text.forEach { press(KeyEvent.getExtendedKeyCodeForChar(it.code), it) }
+
+    /**
+     * The keys a window gets as it opens go to its interface, before anything in it is clicked: Escape on a dialog just
+     * opened cancels it. Its canvas is the window's focus from the start, as the one thing in it; before, the keys went
+     * to the window's root pane until a click, and Escape did nothing to a delete confirmation (Isabella, 12-06).
+     */
+    @Test
+    fun aWindowsFirstKeysReachItsInterfaceBeforeAnyClick() {
+        val heard = java.util.concurrent.atomic.AtomicInteger()
+        withWindow(content = { Box(Modifier.size(100.dp).background(Color.DarkGray)) }) { window ->
+            window.onPreviewKeyEvent = { event ->
+                (event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && event.key == androidx.compose.ui.input.key.Key.Escape).also { if (it) heard.incrementAndGet() }
+            }
+            // What the system gives the keys to once the window is active: its focus, or the one it starts with.
+            val first = onAwt { window.window.mostRecentFocusOwner }
+            assertEquals(window.canvas, first, "the window's keys go to its interface from the start")
+            onAwt {
+                val now = System.currentTimeMillis()
+                first!!.dispatchEvent(KeyEvent(first, KeyEvent.KEY_PRESSED, now, 0, KeyEvent.VK_ESCAPE, KeyEvent.CHAR_UNDEFINED, KeyEvent.KEY_LOCATION_STANDARD))
+            }
+            assertEquals(1, heard.get(), "Escape reached the window's interface")
+        }
+    }
 
     @Test
     fun aClickOpensAPopupDrawnInTheSameWindow() {

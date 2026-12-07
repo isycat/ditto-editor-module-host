@@ -118,6 +118,9 @@ class SceneWindow(
         textInput = SceneTextInput(canvas)
         hosts[window] = this
         (window as? javax.swing.RootPaneContainer)?.contentPane?.add(canvas) ?: window.add(canvas)
+        // The canvas is all the window holds, so it has the window's keys from the moment the window opens, not only once
+        // clicked: Escape on a dialog just opened reaches the dialog.
+        window.focusTraversalPolicy = CanvasFocus(canvas)
         (window as? javax.swing.JFrame)?.defaultCloseOperation = javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE
         (window as? javax.swing.JDialog)?.defaultCloseOperation = javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE
         window.addWindowListener(object : WindowAdapter() {
@@ -499,3 +502,12 @@ class SceneWindow(
 
 /** The window the content is drawn in; null outside the one-window host. */
 val LocalSceneWindow = androidx.compose.runtime.staticCompositionLocalOf<SceneWindow?> { null }
+
+/** The focus of a window whose one component is [canvas]: the canvas, first, last and every step between. */
+private class CanvasFocus(private val canvas: java.awt.Canvas) : java.awt.FocusTraversalPolicy() {
+    override fun getComponentAfter(root: java.awt.Container, component: java.awt.Component): java.awt.Component = canvas
+    override fun getComponentBefore(root: java.awt.Container, component: java.awt.Component): java.awt.Component = canvas
+    override fun getFirstComponent(root: java.awt.Container): java.awt.Component = canvas
+    override fun getLastComponent(root: java.awt.Container): java.awt.Component = canvas
+    override fun getDefaultComponent(root: java.awt.Container): java.awt.Component = canvas
+}
