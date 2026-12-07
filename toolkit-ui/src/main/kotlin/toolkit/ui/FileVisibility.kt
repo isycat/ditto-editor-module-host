@@ -43,6 +43,12 @@ class FileVisibility(private val kept: Preferences? = Preferences.shared()) {
             return ignore == null || !ignore.ignored(path, directory)
         }
 
+        /** Whether an entry of [folder] shows, by its [name], as [shows] says, git's rules for the folder read once for all of them. */
+        fun within(folder: Path): (name: String, directory: Boolean) -> Boolean {
+            val rules = ignore?.within(folder)
+            return { name, directory -> (dotfiles || !name.startsWith(".")) && (rules == null || !rules.ignored(name, directory)) }
+        }
+
         companion object {
             /** Shows everything. */
             val ALL = Filter(dotfiles = true, ignore = null)

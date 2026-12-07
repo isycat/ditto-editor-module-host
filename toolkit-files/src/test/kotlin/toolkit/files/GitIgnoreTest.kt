@@ -62,6 +62,30 @@ class GitIgnoreTest {
     }
 
     @Test
+    fun aFoldersEntriesAreJudgedAsOneByOne() {
+        Files.createDirectories(tree.resolve(".git/info"))
+        write(".gitignore", "*.log\n!keep.log\nbuild/\n/top.txt\nout/**\n")
+        write("sub/.gitignore", "*.txt\n!top.txt\n")
+        write(".git/info/exclude", "local.cfg\n")
+        for (file in listOf("a.log", "keep.log", "top.txt", "Main.kt", "local.cfg", "sub/top.txt", "sub/b.txt", "sub/deep/c.txt",
+            "sub/deep/keep.log", "build/x.kt", "build/deep/y.kt", "out/a/b.kt", "src/build/y.kt")) write(file)
+        val rules = rules()
+        // Every folder of the tree, the top included, each entry asked of both, a folder as a folder.
+        val folders = Files.walk(tree).use { paths -> paths.filter { Files.isDirectory(it) && !it.startsWith(tree.resolve(".git")) }.toList() }
+        var asked = 0
+        for (folder in folders) {
+            val within = rules.within(folder)
+            Files.list(folder).use { it.toList() }.forEach { entry ->
+                val directory = Files.isDirectory(entry)
+                assertEquals(rules.ignored(entry, directory), within.ignored(entry.fileName.toString(), directory), "$entry")
+                asked++
+            }
+        }
+        assertTrue(asked > 20)
+        assertFalse(rules.within(tree.parent).ignored("anything", false), "outside the work tree")
+    }
+
+    @Test
     fun anIgnoreFileChangedIsReadAgain() {
         Files.createDirectories(tree.resolve(".git"))
         val ignore = write(".gitignore", "*.log\n")

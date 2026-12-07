@@ -36,6 +36,38 @@ class GitIgnore private constructor(
         return decides(parts, directory)
     }
 
+    /**
+     * Whether git ignores each of [folder]'s entries, as [ignored] says, with the ignore files that bear on them read
+     * once for them all: [ignored] asks after every `.gitignore` from the entry's folder to the top at every level of its
+     * path, a file-system call each, which for a listing of a deep folder was most of the IDE's file tree's time.
+     */
+    fun within(folder: Path): Within = Within(folder.toAbsolutePath().normalize())
+
+    /** What git ignores among one folder's entries ([within]). */
+    inner class Within internal constructor(private val folder: Path) {
+        private val outside = !folder.startsWith(top)
+        private val parts: List<String> = if (outside) emptyList() else top.relativize(folder).map { it.toString() }.filter { it.isNotEmpty() }
+
+        /** The folder itself ignored, or one it lies in: then so is all it holds. */
+        private val hidden = !outside && parts.isNotEmpty() && ignored(folder, true)
+
+        /** The patterns of each `.gitignore` from the folder up to the top, nearest first, and then git's own and the person's. */
+        private val levels: List<Pair<Int, List<Pattern>>> = if (outside || hidden) emptyList() else (parts.size downTo 0).map { level ->
+            level to rules(parts.subList(0, level).fold(top) { at, part -> at.resolve(part) }.resolve(".gitignore"))
+        }
+        private val global: List<List<Pattern>> = if (outside || hidden) emptyList() else listOfNotNull(gitDirectory.resolve("info/exclude"), excludes).map(::rules)
+
+        /** Whether git ignores [name] in the folder, a folder itself where [directory]. */
+        fun ignored(name: String, directory: Boolean): Boolean {
+            if (outside) return false
+            if (hidden) return true
+            val entry = parts + name
+            for ((level, patterns) in levels) match(patterns, entry.subList(level, entry.size), directory)?.let { return it }
+            for (patterns in global) match(patterns, entry, directory)?.let { return it }
+            return false
+        }
+    }
+
     /** Whether the patterns, nearest first, ignore the path [parts] from the top, a folder where [directory]. */
     private fun decides(parts: List<String>, directory: Boolean): Boolean {
         // .gitignore files from the folder holding it up to the top: the nearest that matches decides.
