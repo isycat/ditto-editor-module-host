@@ -728,10 +728,10 @@ class OpeningCard private constructor(
             var image = 0L
             var data = 0L
             try {
-                display = org.lwjgl.system.linux.X11.XOpenDisplay(null as CharSequence?)
+                display = toolkit.lwjgl.Xlib.openDisplay()
                 check(display != 0L) { "no X display for the opening card" }
-                val screen = org.lwjgl.system.linux.X11.XDefaultScreen(display)
-                val root = org.lwjgl.system.linux.X11.XRootWindow(display, screen)
+                val screen = toolkit.lwjgl.Xlib.defaultScreen(display)
+                val root = toolkit.lwjgl.Xlib.rootWindow(display, screen)
                 // Java2D's scale and screen, so the card stands where, and as large as, the launcher's splash and the
                 // windows that follow it.
                 val device = GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration
@@ -750,12 +750,12 @@ class OpeningCard private constructor(
                     val argb = x.matchVisualInfo.call(display, screen.toLong(), 32L, TRUE_COLOR, visual.address()) != 0L
                     val depth = if (argb) 32 else x.defaultDepth.call(display, screen.toLong()).toInt()
                     val visualHandle = if (argb) visual.visual() else org.lwjgl.system.linux.Visual.create(x.defaultVisual.call(display, screen.toLong()))
-                    colormap = org.lwjgl.system.linux.X11.XCreateColormap(display, root, visualHandle, 0)
+                    colormap = toolkit.lwjgl.Xlib.createColormap(display, root, visualHandle.address(), 0)
                     val attributes = org.lwjgl.system.linux.XSetWindowAttributes.calloc(stack)
                         .background_pixmap(0L).border_pixel(0L).override_redirect(true).colormap(colormap).event_mask(EXPOSURE_MASK)
-                    window = org.lwjgl.system.linux.X11.XCreateWindow(
-                        display, root, left, top, width, height, 0, depth, INPUT_OUTPUT, visualHandle,
-                        CW_BACK_PIXMAP or CW_BORDER_PIXEL or CW_OVERRIDE_REDIRECT or CW_EVENT_MASK or CW_COLORMAP, attributes,
+                    window = toolkit.lwjgl.Xlib.createWindow(
+                        display, root, left, top, width, height, 0, depth, INPUT_OUTPUT, visualHandle.address(),
+                        CW_BACK_PIXMAP or CW_BORDER_PIXEL or CW_OVERRIDE_REDIRECT or CW_EVENT_MASK or CW_COLORMAP, attributes.address(),
                     )
                     check(window != 0L) { "the opening card's window could not be made" }
                     // A splash's window, its program's own, as the launcher's splash says of itself.
@@ -818,11 +818,11 @@ class OpeningCard private constructor(
                 if (image != 0L) x.free.call(image)
                 if (data != 0L) MemoryUtil.nmemFree(data)
                 if (gc != 0L) x.freeGC.call(display, gc)
-                if (window != 0L) org.lwjgl.system.linux.X11.XDestroyWindow(display, window)
-                if (colormap != 0L) org.lwjgl.system.linux.X11.XFreeColormap(display, colormap)
+                if (window != 0L) toolkit.lwjgl.Xlib.destroyWindow(display, window)
+                if (colormap != 0L) toolkit.lwjgl.Xlib.freeColormap(display, colormap)
                 if (display != 0L) {
                     x.sync.call(display, 0L)
-                    org.lwjgl.system.linux.X11.XCloseDisplay(display)
+                    toolkit.lwjgl.Xlib.closeDisplay(display)
                 }
             }
         }
@@ -830,9 +830,9 @@ class OpeningCard private constructor(
         private fun atom(x: Calls, display: Long, name: String, stack: MemoryStack): Long =
             x.internAtom.call(display, MemoryUtil.memAddress(stack.ASCII(name)), 0L)
 
-        /** Xlib's calls the card makes beyond LWJGL's own, through libffi. */
+        /** The rest of Xlib's calls the card makes, through libffi. */
         private class Calls {
-            private val x11 = org.lwjgl.system.linux.X11.getLibrary()
+            private val x11 = toolkit.lwjgl.Xlib.library
 
             private fun x(name: String, returns: NativeFunction.Type, vararg arguments: NativeFunction.Type): NativeFunction =
                 NativeFunction(x11.getFunctionAddress(name).also { check(it != 0L) { "Xlib has no $name" } }, returns, *arguments)

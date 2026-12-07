@@ -5,7 +5,7 @@ import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil.NULL
 import org.lwjgl.system.MemoryUtil.memAddress
 import org.lwjgl.system.MemoryUtil.memGetAddress
-import org.lwjgl.system.linux.X11
+import toolkit.lwjgl.Xlib
 
 /**
  * A window's class on X11 (WM_CLASS), which Linux desktops group windows by in their docks and taskbars and match to the
@@ -15,8 +15,8 @@ import org.lwjgl.system.linux.X11
  */
 internal object X11Class {
     private class Calls {
-        val display: Long = X11.XOpenDisplay(null as CharSequence?)
-        private val library = X11.getLibrary()
+        val display: Long = Xlib.openDisplay()
+        private val library = Xlib.library
         val setClassHint = library.getFunctionAddress("XSetClassHint")
         val queryTree = library.getFunctionAddress("XQueryTree")
         val free = library.getFunctionAddress("XFree")

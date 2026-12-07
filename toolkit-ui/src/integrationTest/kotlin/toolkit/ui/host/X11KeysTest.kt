@@ -1,7 +1,7 @@
 package toolkit.ui.host
 
 import org.junit.Assume
-import org.lwjgl.system.linux.X11
+import toolkit.lwjgl.Xlib
 import toolkit.lwjgl.LwjglSetup
 import toolkit.lwjgl.NativeFunction
 import toolkit.lwjgl.NativeFunction.Type.BYTE
@@ -22,17 +22,17 @@ class X11KeysTest {
     fun aChordAnotherClientGrabsIsHeldAndAFreeOneIsNot() {
         Assume.assumeTrue("an X server", System.getProperty("os.name").orEmpty().startsWith("Linux") && !System.getenv("DISPLAY").isNullOrEmpty())
         LwjglSetup.ensure()
-        val xlib = X11.getLibrary()
+        val xlib = Xlib.library
         fun f(name: String, returns: NativeFunction.Type, vararg arguments: NativeFunction.Type) = NativeFunction(xlib.getFunctionAddress(name), returns, *arguments)
         val keycode = f("XKeysymToKeycode", BYTE, POINTER, ULONG)
         val grab = f("XGrabKey", INT, POINTER, INT, UINT, ULONG, INT, INT, INT)
         val ungrab = f("XUngrabKey", INT, POINTER, INT, UINT, ULONG)
         val sync = f("XSync", INT, POINTER, INT)
         // Chords no window manager binds: Ctrl+Shift+Alt and F9, or F10.
-        val other = X11.XOpenDisplay(null as CharSequence?)
+        val other = Xlib.openDisplay()
         check(other != 0L) { "no connection to ${System.getenv("DISPLAY")}" }
         try {
-            val root = X11.XRootWindow(other, X11.XDefaultScreen(other))
+            val root = Xlib.rootWindow(other, Xlib.defaultScreen(other))
             val f9 = keycode.call(other, 0xFFC6L) and 0xFF
             val all = 1L or 4L or 8L
             grab.call(other, f9, all, root, 0, 1, 1)
@@ -45,7 +45,7 @@ class X11KeysTest {
             sync.call(other, 0)
             assertEquals(emptyMap(), X11Keys.held(listOf(grabbed, free)), "let go, it is free")
         } finally {
-            X11.XCloseDisplay(other)
+            Xlib.closeDisplay(other)
         }
     }
 

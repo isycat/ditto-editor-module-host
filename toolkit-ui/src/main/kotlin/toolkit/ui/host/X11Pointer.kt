@@ -5,7 +5,7 @@ import org.lwjgl.system.MemoryUtil
 import org.lwjgl.system.MemoryUtil.NULL
 import org.lwjgl.system.SharedLibrary
 import org.lwjgl.system.linux.LinuxLibrary
-import org.lwjgl.system.linux.X11
+import toolkit.lwjgl.Xlib
 import toolkit.lwjgl.LwjglSetup
 import toolkit.lwjgl.NativeFunction
 import toolkit.lwjgl.NativeFunction.Type.INT
@@ -29,7 +29,7 @@ import java.awt.Rectangle
 internal class X11Pointer private constructor(private val calls: Calls, private val display: Long) : PointerSystem {
     /** Xlib's, XFixes' and XInput 2's calls, as each library offers them; null for one that is missing. */
     private class Calls {
-        private val x11: SharedLibrary = X11.getLibrary()
+        private val x11: SharedLibrary = Xlib.library
         private val fixes: SharedLibrary? = runCatching { LinuxLibrary("libXfixes.so.3") }.getOrNull()
         private val input: SharedLibrary? = runCatching { LinuxLibrary("libXi.so.6") }.getOrNull()
 
@@ -217,7 +217,7 @@ internal class X11Pointer private constructor(private val calls: Calls, private 
                     MemoryUtil.nmemFree(event)
                 }
             } finally {
-                X11.XCloseDisplay(display)
+                Xlib.closeDisplay(display)
             }
         }
 
@@ -256,7 +256,7 @@ internal class X11Pointer private constructor(private val calls: Calls, private 
         /** One event: XInput 2's raw motion is read, everything else let go. */
         private fun read(event: Long) {
             // XGenericEventCookie: type, serial, send_event, display, extension, evtype, cookie, data.
-            if (MemoryUtil.memGetInt(event) != X11.GenericEvent || MemoryUtil.memGetInt(event + 32) != opcode) return
+            if (MemoryUtil.memGetInt(event) != Xlib.GENERIC_EVENT || MemoryUtil.memGetInt(event + 32) != opcode) return
             if (calls.getEventData!!.call(display, event) == 0L) return
             try {
                 if (MemoryUtil.memGetInt(event + 36) == XI_RAW_MOTION) motion(MemoryUtil.memGetAddress(event + 48))
@@ -356,7 +356,7 @@ internal class X11Pointer private constructor(private val calls: Calls, private 
                 ) {
                     return null
                 }
-                val display = X11.XOpenDisplay(null as CharSequence?)
+                val display = Xlib.openDisplay()
                 if (display == NULL) return null
                 val opcode = MemoryStack.stackPush().use { stack ->
                     val opcode = stack.mallocInt(1)
@@ -382,7 +382,7 @@ internal class X11Pointer private constructor(private val calls: Calls, private 
                     }
                 }
                 if (opcode == null) {
-                    X11.XCloseDisplay(display)
+                    Xlib.closeDisplay(display)
                     return null
                 }
                 return RawMotion(calls, display, opcode, take).also { it.thread.start() }
@@ -407,7 +407,7 @@ internal class X11Pointer private constructor(private val calls: Calls, private 
         fun open(): X11Pointer? = runCatching {
             LwjglSetup.ensure()
             val calls = Calls().takeIf { it.basic } ?: return null
-            val display = X11.XOpenDisplay(null as CharSequence?)
+            val display = Xlib.openDisplay()
             if (display == NULL) null else X11Pointer(calls, display)
         }.getOrNull()
     }

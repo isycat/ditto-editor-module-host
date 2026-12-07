@@ -2,7 +2,7 @@ package toolkit.ui.host
 
 import org.junit.Assume
 import org.lwjgl.system.linux.LinuxLibrary
-import org.lwjgl.system.linux.X11
+import toolkit.lwjgl.Xlib
 import toolkit.lwjgl.NativeFunction
 import java.awt.Canvas
 import java.awt.EventQueue
@@ -32,13 +32,13 @@ class PointerSystemTest {
 
     /** The mouse moved by ([dx], [dy]), as a real mouse moves, through XTest. */
     private object Mouse {
-        private val display = X11.XOpenDisplay(null as CharSequence?)
+        private val display = Xlib.openDisplay()
         private val library = LinuxLibrary("libXtst.so.6")
         private val relative = NativeFunction(
             library.getFunctionAddress("XTestFakeRelativeMotionEvent"), NativeFunction.Type.INT,
             NativeFunction.Type.POINTER, NativeFunction.Type.INT, NativeFunction.Type.INT, NativeFunction.Type.ULONG,
         )
-        private val sync = NativeFunction(X11.getLibrary().getFunctionAddress("XSync"), NativeFunction.Type.INT, NativeFunction.Type.POINTER, NativeFunction.Type.INT)
+        private val sync = NativeFunction(Xlib.library.getFunctionAddress("XSync"), NativeFunction.Type.INT, NativeFunction.Type.POINTER, NativeFunction.Type.INT)
 
         fun move(dx: Int, dy: Int) {
             relative.call(display, dx.toLong(), dy.toLong(), 0)

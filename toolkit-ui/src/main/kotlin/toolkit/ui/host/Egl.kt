@@ -56,7 +56,7 @@ import org.lwjgl.system.linux.DynamicLinkLoader
 import org.lwjgl.system.linux.LinuxLibrary
 import org.lwjgl.system.Configuration
 import org.lwjgl.system.FunctionProvider
-import org.lwjgl.system.linux.X11
+import toolkit.lwjgl.Xlib
 
 /**
  * The interface's OpenGL context on Linux, through EGL on X11: AWT draws its windows through X11 there, natively or
@@ -71,11 +71,11 @@ internal class Egl(
     expected: Long,
 ) : GlContext.System {
     /** The X connection EGL works through. */
-    private val x: Long = X11.XOpenDisplay(null as CharSequence?).also { check(it != NULL) { "the X server could not be reached (DISPLAY=${System.getenv("DISPLAY")})" } }
+    private val x: Long = Xlib.openDisplay().also { check(it != NULL) { "the X server could not be reached (DISPLAY=${System.getenv("DISPLAY")})" } }
     private val display: Long
 
     /** Xlib's XGetGeometry, which LWJGL does not bind. */
-    private val getGeometry: Long = X11.getLibrary().getFunctionAddress("XGetGeometry").also { check(it != NULL) { "Xlib has no XGetGeometry" } }
+    private val getGeometry: Long = Xlib.library.getFunctionAddress("XGetGeometry").also { check(it != NULL) { "Xlib has no XGetGeometry" } }
 
     /** The X visual AWT's windows draw in, and the config and context made for it. */
     private var visual = 0L
@@ -100,7 +100,7 @@ internal class Egl(
             // The default visual is a guess, made good by the first window: where no config has it, that window makes one.
             if (expected != 0L) makeFor(expected) else runCatching { makeFor(defaultVisual()) }
         } catch (failure: Throwable) {
-            X11.XCloseDisplay(x)
+            Xlib.closeDisplay(x)
             throw failure
         }
     }
@@ -120,7 +120,7 @@ internal class Egl(
 
     /** The X visual id of the default screen's default visual, through Xlib's calls LWJGL does not bind. */
     private fun defaultVisual(): Long {
-        val library = X11.getLibrary()
+        val library = Xlib.library
         fun call(name: String, returns: NativeFunction.Type, vararg arguments: NativeFunction.Type) =
             NativeFunction(library.getFunctionAddress(name).also { check(it != NULL) { "Xlib has no $name" } }, returns, *arguments)
         val screen = call("XDefaultScreen", NativeFunction.Type.INT, NativeFunction.Type.POINTER).call(x)
@@ -302,7 +302,7 @@ internal class Egl(
             // finds on the system's paths it then names by calling dlopen inside dl_iterate_phdr, which takes glibc's two
             // loader locks in the opposite order to a dlopen on any other thread: beside AWT's own loading as the first
             // window opens, the two threads waited on each other for ever (2 starts in 80). A plain dlopen takes them in
-            // order. LWJGL's X11 class still looks libX11 up so (PLAT-12).
+            // order. Xlib is opened likewise, by moonshine's own binding (toolkit.lwjgl.Xlib), not by LWJGL's X11 class.
             Configuration.EGL_EXPLICIT_INIT.set(true)
             Configuration.OPENGL_EXPLICIT_INIT.set(true)
             EGL.create(runCatching { LinuxLibrary("libEGL.so.1") }.getOrElse { LinuxLibrary("libEGL.so") })

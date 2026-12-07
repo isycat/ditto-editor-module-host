@@ -2,7 +2,7 @@ package toolkit.ui.host
 
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil
-import org.lwjgl.system.linux.X11
+import toolkit.lwjgl.Xlib
 import toolkit.lwjgl.LwjglSetup
 import toolkit.lwjgl.NativeFunction
 import toolkit.lwjgl.NativeFunction.Type.INT
@@ -23,7 +23,7 @@ import java.awt.Component
  */
 object X11Hidden {
     private class Calls {
-        private val x11 = X11.getLibrary()
+        private val x11 = Xlib.library
 
         private fun f(name: String, returns: NativeFunction.Type, vararg arguments: NativeFunction.Type): NativeFunction =
             NativeFunction(x11.getFunctionAddress(name).also { check(it != 0L) { "${x11.name} has no $name" } }, returns, *arguments)
@@ -42,13 +42,13 @@ object X11Hidden {
     private val connection: Connection? by lazy {
         if (!System.getProperty("os.name").orEmpty().startsWith("Linux") || System.getenv("DISPLAY").isNullOrEmpty()) return@lazy null
         val calls = runCatching { LwjglSetup.ensure(); Calls() }.getOrNull() ?: return@lazy null
-        val display = X11.XOpenDisplay(null as CharSequence?)
+        val display = Xlib.openDisplay()
         if (display == 0L) return@lazy null
         // One pixel, never mapped: its children are never viewable.
         val parent = calls.createSimpleWindow.call(display, calls.defaultRoot.call(display), 0L, 0L, 1L, 1L, 0L, 0L, 0L)
         calls.sync.call(display, 0L)
         if (parent == 0L) {
-            X11.XCloseDisplay(display)
+            Xlib.closeDisplay(display)
             return@lazy null
         }
         Connection(calls, display, parent)

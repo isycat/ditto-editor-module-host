@@ -3,7 +3,7 @@ package toolkit.ui.host
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil
 import org.lwjgl.system.linux.LinuxLibrary
-import org.lwjgl.system.linux.X11
+import toolkit.lwjgl.Xlib
 import toolkit.lwjgl.LwjglSetup
 import toolkit.lwjgl.NativeFunction
 import toolkit.lwjgl.NativeFunction.Type.INT
@@ -24,7 +24,7 @@ import java.awt.image.BufferedImage
  */
 object X11WindowPixels {
     private class Calls {
-        private val x11 = X11.getLibrary()
+        private val x11 = Xlib.library
         private val composite = LinuxLibrary("libXcomposite.so.1")
 
         private fun f(library: org.lwjgl.system.SharedLibrary, name: String, returns: NativeFunction.Type, vararg arguments: NativeFunction.Type): NativeFunction =
@@ -45,11 +45,11 @@ object X11WindowPixels {
     private val connection: Connection? by lazy {
         if (!System.getProperty("os.name").orEmpty().startsWith("Linux") || System.getenv("DISPLAY").isNullOrEmpty()) return@lazy null
         val calls = runCatching { LwjglSetup.ensure(); Calls() }.getOrNull() ?: return@lazy null
-        val display = X11.XOpenDisplay(null as CharSequence?)
+        val display = Xlib.openDisplay()
         if (display == 0L) return@lazy null
         val has = MemoryStack.stackPush().use { stack -> calls.queryExtension.call(display, MemoryUtil.memAddress(stack.mallocInt(1)), MemoryUtil.memAddress(stack.mallocInt(1))) != 0L }
         if (!has) {
-            X11.XCloseDisplay(display)
+            Xlib.closeDisplay(display)
             return@lazy null
         }
         Connection(calls, display)

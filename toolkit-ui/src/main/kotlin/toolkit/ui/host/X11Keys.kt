@@ -2,7 +2,7 @@ package toolkit.ui.host
 
 import org.lwjgl.system.MemoryUtil
 import org.lwjgl.system.linux.LinuxLibrary
-import org.lwjgl.system.linux.X11
+import toolkit.lwjgl.Xlib
 import toolkit.lwjgl.LwjglSetup
 import toolkit.lwjgl.NativeFunction
 import toolkit.lwjgl.NativeFunction.Type.BYTE
@@ -39,11 +39,11 @@ internal object X11Keys : SystemKeys {
     private fun grabbed(chords: List<SystemChord>): List<SystemChord> {
         if (chords.isEmpty()) return emptyList()
         val calls = runCatching { LwjglSetup.ensure(); Calls() }.getOrNull() ?: return emptyList()
-        val display = X11.XOpenDisplay(null as CharSequence?)
+        val display = Xlib.openDisplay()
         if (display == 0L) return emptyList()
         try {
             val connection = calls.connectionOf.call(display)
-            val root = X11.XRootWindow(display, X11.XDefaultScreen(display))
+            val root = Xlib.rootWindow(display, Xlib.defaultScreen(display))
             return chords.filter { chord ->
                 val keysym = keysymOf(chord.key) ?: return@filter false
                 val code = calls.keysymToKeycode.call(display, keysym) and 0xFF
@@ -62,12 +62,12 @@ internal object X11Keys : SystemKeys {
                 }
             }
         } finally {
-            X11.XCloseDisplay(display)
+            Xlib.closeDisplay(display)
         }
     }
 
     private class Calls {
-        private val xlib = X11.getLibrary()
+        private val xlib = Xlib.library
         private val x11xcb = LinuxLibrary("libX11-xcb.so.1")
         private val xcb = LinuxLibrary("libxcb.so.1")
 

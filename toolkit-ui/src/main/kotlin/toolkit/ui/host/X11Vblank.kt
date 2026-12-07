@@ -3,7 +3,7 @@ package toolkit.ui.host
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil
 import org.lwjgl.system.linux.LinuxLibrary
-import org.lwjgl.system.linux.X11
+import toolkit.lwjgl.Xlib
 import toolkit.lwjgl.LwjglSetup
 import toolkit.lwjgl.NativeFunction
 import toolkit.lwjgl.NativeFunction.Type.POINTER
@@ -64,7 +64,7 @@ internal class X11Vblank private constructor(
 
     override fun close() {
         calls.unregister.call(connection, special)
-        X11.XCloseDisplay(display)
+        Xlib.closeDisplay(display)
     }
 
     private class Calls {
@@ -104,27 +104,27 @@ internal class X11Vblank private constructor(
         fun open(): X11Vblank? {
             if (System.getenv("DISPLAY").isNullOrEmpty()) return null
             val calls = runCatching { LwjglSetup.ensure(); Calls() }.getOrNull() ?: return null
-            val display = X11.XOpenDisplay(null as CharSequence?)
+            val display = Xlib.openDisplay()
             if (display == 0L) return null
             try {
                 val connection = calls.connectionOf.call(display)
                 // xcb_query_extension_reply_t: its `present` byte after the response type, padding, sequence and length.
                 val extension = calls.extensionData.call(connection, calls.presentId)
                 if (extension == 0L || MemoryUtil.memGetByte(extension + 8) == 0.toByte()) {
-                    X11.XCloseDisplay(display)
+                    Xlib.closeDisplay(display)
                     return null
                 }
-                val root = X11.XRootWindow(display, X11.XDefaultScreen(display))
+                val root = Xlib.rootWindow(display, Xlib.defaultScreen(display))
                 val events = calls.generateId.call(connection)
                 calls.selectInput.call(connection, events, root, COMPLETE_NOTIFY)
                 val special = calls.register.call(connection, calls.presentId, events, 0L)
                 if (special == 0L) {
-                    X11.XCloseDisplay(display)
+                    Xlib.closeDisplay(display)
                     return null
                 }
                 return X11Vblank(display, connection, root, special, calls)
             } catch (e: Throwable) {
-                X11.XCloseDisplay(display)
+                Xlib.closeDisplay(display)
                 return null
             }
         }

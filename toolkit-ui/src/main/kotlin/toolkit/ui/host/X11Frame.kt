@@ -4,7 +4,7 @@ import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil
 import org.lwjgl.system.MemoryUtil.NULL
 import org.lwjgl.system.linux.LinuxLibrary
-import org.lwjgl.system.linux.X11
+import toolkit.lwjgl.Xlib
 import toolkit.lwjgl.LwjglSetup
 import toolkit.lwjgl.NativeFunction
 import toolkit.lwjgl.NativeFunction.Type.INT
@@ -32,7 +32,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
  */
 internal object X11Frame {
     private class Calls {
-        private val x11 = X11.getLibrary()
+        private val x11 = Xlib.library
 
         private fun x(name: String, returns: NativeFunction.Type, vararg arguments: NativeFunction.Type): NativeFunction =
             NativeFunction(x11.getFunctionAddress(name).also { check(it != NULL) { "Xlib has no $name" } }, returns, *arguments)
@@ -67,14 +67,14 @@ internal object X11Frame {
     /** Whether a window manager runs that moves and resizes windows for programs (_NET_WM_MOVERESIZE). */
     val supported: Boolean by lazy {
         val calls = calls ?: return@lazy false
-        val display = X11.XOpenDisplay(null as CharSequence?)
+        val display = Xlib.openDisplay()
         if (display == NULL) return@lazy false
         try {
             val root = calls.defaultRoot.call(display)
             val wm = atoms(calls, display, root, atom(calls, display, "_NET_SUPPORTING_WM_CHECK"), XA_WINDOW).firstOrNull()
             wm != null && wm != 0L && atom(calls, display, "_NET_WM_MOVERESIZE") in atoms(calls, display, root, atom(calls, display, "_NET_SUPPORTED"), XA_ATOM)
         } finally {
-            X11.XCloseDisplay(display)
+            Xlib.closeDisplay(display)
         }
     }
 
@@ -406,7 +406,7 @@ internal object X11Frame {
             private fun run() {
                 LwjglSetup.ensure()
                 val calls = calls ?: return
-                val display = X11.XOpenDisplay(null as CharSequence?)
+                val display = Xlib.openDisplay()
                 if (display == NULL) return
                 val edges = Edges(calls, display)
                 val fd = calls.connectionNumber.call(display).toInt()

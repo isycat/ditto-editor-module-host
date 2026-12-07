@@ -3,7 +3,7 @@ package toolkit.ui.host
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil.memAddress
 import org.lwjgl.system.linux.LinuxLibrary
-import org.lwjgl.system.linux.X11
+import toolkit.lwjgl.Xlib
 import toolkit.lwjgl.LwjglSetup
 import toolkit.lwjgl.NativeFunction
 import toolkit.lwjgl.NativeFunction.Type.INT
@@ -27,7 +27,7 @@ import java.awt.Rectangle
  */
 internal object X11Shape {
     private class Calls {
-        private val x11 = X11.getLibrary()
+        private val x11 = Xlib.library
         private val ext = LinuxLibrary("libXext.so.6")
 
         private fun f(library: org.lwjgl.system.SharedLibrary, name: String, returns: NativeFunction.Type, vararg arguments: NativeFunction.Type): NativeFunction =
@@ -55,11 +55,11 @@ internal object X11Shape {
     private val connection: Connection? by lazy {
         if (!System.getProperty("os.name").orEmpty().startsWith("Linux") || System.getenv("DISPLAY").isNullOrEmpty()) return@lazy null
         val calls = runCatching { LwjglSetup.ensure(); Calls() }.getOrNull() ?: return@lazy null
-        val display = X11.XOpenDisplay(null as CharSequence?)
+        val display = Xlib.openDisplay()
         if (display == 0L) return@lazy null
         MemoryStack.stackPush().use { stack ->
             if (calls.queryExtension.call(display, memAddress(stack.mallocInt(1)), memAddress(stack.mallocInt(1))) == 0L) {
-                X11.XCloseDisplay(display)
+                Xlib.closeDisplay(display)
                 return@lazy null
             }
             val wmState = calls.internAtom.call(display, memAddress(stack.ASCII("WM_STATE")), 0L)

@@ -2,7 +2,7 @@ package toolkit.ui
 
 import org.junit.Assume
 import org.lwjgl.system.linux.LinuxLibrary
-import org.lwjgl.system.linux.X11
+import toolkit.lwjgl.Xlib
 import toolkit.lwjgl.NativeFunction
 import java.awt.EventQueue
 import java.awt.Frame
@@ -28,11 +28,11 @@ class OwnTitleBarX11Test {
 
     /** XTest's mouse: presses, releases, and moves as a real mouse moves. */
     private object Mouse {
-        private val display = X11.XOpenDisplay(null as CharSequence?)
+        private val display = Xlib.openDisplay()
         private val library = LinuxLibrary("libXtst.so.6")
         private val button = NativeFunction(library.getFunctionAddress("XTestFakeButtonEvent"), NativeFunction.Type.INT, NativeFunction.Type.POINTER, NativeFunction.Type.UINT, NativeFunction.Type.INT, NativeFunction.Type.ULONG)
         private val relative = NativeFunction(library.getFunctionAddress("XTestFakeRelativeMotionEvent"), NativeFunction.Type.INT, NativeFunction.Type.POINTER, NativeFunction.Type.INT, NativeFunction.Type.INT, NativeFunction.Type.ULONG)
-        private val sync = NativeFunction(X11.getLibrary().getFunctionAddress("XSync"), NativeFunction.Type.INT, NativeFunction.Type.POINTER, NativeFunction.Type.INT)
+        private val sync = NativeFunction(Xlib.library.getFunctionAddress("XSync"), NativeFunction.Type.INT, NativeFunction.Type.POINTER, NativeFunction.Type.INT)
 
         fun press(down: Boolean) {
             button.call(display, 1, if (down) 1 else 0, 0)
