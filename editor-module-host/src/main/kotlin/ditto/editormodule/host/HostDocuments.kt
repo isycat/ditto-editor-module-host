@@ -71,6 +71,16 @@ open class HostDocuments(
     private val opensOn: kotlin.coroutines.CoroutineContext = OPENING,
     /** Where unsaved work is kept against a crash ([keepUnsaved]), or nowhere. */
     private val recovery: HostRecovery? = null,
+    /**
+     * Whether New makes a document at once, of the first file type that makes one, as a text editor's New makes an
+     * empty file; else New shows the program's start, where a new document is chosen.
+     */
+    val newMakesDocument: Boolean = false,
+    /**
+     * Whether a file opened while the program works in no folder, with nothing else open, has it work in the file's
+     * folder from then on ([openFolder]), as an IDE opened on one file does.
+     */
+    private val worksWhereOpened: Boolean = false,
 ) {
     /**
      * The folder the program works in ([openFolder]), whose files its documents and panels work with; null while it
@@ -359,6 +369,12 @@ open class HostDocuments(
         front = null
     }
 
+    /** What New does: a new document at once where the program makes one so ([newMakesDocument]), else its start. */
+    fun newDocument() {
+        if (newMakesDocument && extensions.files.any(::new)) return
+        showStart()
+    }
+
     /** Shows [file] in the system's file manager, selected in its folder; [problem] says where it could not be. */
     fun reveal(file: Path) {
         toolkit.shell.Outside.reveal(file) { why -> problem = why }
@@ -442,6 +458,11 @@ open class HostDocuments(
      * newly opened takes the preview tab's place where it shows a preview ([previews]), as a tab of its own.
      */
     fun open(file: Path) {
+        val parent = file.toAbsolutePath().normalize().parent
+        if (worksWhereOpened && workspace == null && documents.isEmpty() && opening.isEmpty() && parent != null) {
+            openFolder(parent)
+            if (workspace == parent) return open(file)
+        }
         val opens = openOf(file.toAbsolutePath().normalize()) == null
         open(file) { opened ->
             val replaced = previewing?.takeIf { opens && it in documents && !edited(it) }

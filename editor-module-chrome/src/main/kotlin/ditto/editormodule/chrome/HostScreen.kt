@@ -192,7 +192,8 @@ fun HostScreen(
             if (torn == null && state.docks.panels.isNotEmpty()) {
                 val geometry = remember(state) { DockGeometry<HostPanel>() }
                 Column(Modifier.fillMaxSize()) {
-                    DockedPanels(state.docks, geometry, centre = middle) { panel -> panel.panel.Content(state.panelPlace, Modifier.fillMaxSize()) }
+                    // A dock of one panel shows it alone, no tab strip over it (the IDE's files).
+                    DockedPanels(state.docks, geometry, centre = middle, loneTabs = false) { panel -> panel.panel.Content(state.panelPlace, Modifier.fillMaxSize()) }
                 }
                 DockDropHighlight(state.docks, geometry)
             } else {

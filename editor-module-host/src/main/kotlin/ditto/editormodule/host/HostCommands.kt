@@ -38,7 +38,7 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
     val folders = recentFolders(state.recent)
     val recent = state.recent.map { file -> MenuItem(file.name, tip = file.toString(), detail = folders[file]) { state.open(file) } }
     return buildList {
-        add(MenuItem(tr("New…"), keys.label(Command.NEW), Icons.Plus, searchAs = tr("New")) { state.showStart() })
+        add(MenuItem(if (state.newMakesDocument) tr("New file") else tr("New…"), keys.label(Command.NEW), Icons.Plus, searchAs = tr("New")) { state.newDocument() })
         addAll(program.menu(state))
         add(MenuItem.SEPARATOR)
         add(MenuItem(tr("Open…"), keys.label(Command.OPEN), Icons.Folder) { state.chooseFile() })
@@ -141,7 +141,7 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
     when (command) {
         Command.UNDO -> front?.undo?.undo()
         Command.REDO -> front?.undo?.redo()
-        Command.NEW -> state.showStart()
+        Command.NEW -> state.newDocument()
         Command.OPEN -> state.chooseFile()
         Command.SAVE -> front?.let(state::save)
         Command.SAVE_AS -> front?.let { state.saveAs(it) }
