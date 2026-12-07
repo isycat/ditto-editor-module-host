@@ -67,6 +67,8 @@ fun runApplication(content: @Composable ApplicationScope.() -> Unit) {
     var failed: Throwable? = null
     lateinit var composition: Composition
     EventQueue.invokeAndWait {
+        // Ahead of the work the program starts beside it before its first window is drawn (InterfaceFrames keeps it so).
+        UiThreadPriority.keep()
         InterfaceFrames.onFailure = { failure ->
             failed = failure
             ended.countDown()

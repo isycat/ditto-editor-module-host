@@ -145,6 +145,7 @@ internal object InterfaceFrames {
 
     private fun frame() {
         asked.poll()
+        UiThreadPriority.keep()
         var presented = false
         try {
             rendering = true
