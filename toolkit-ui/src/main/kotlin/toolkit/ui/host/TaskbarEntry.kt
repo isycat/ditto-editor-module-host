@@ -14,41 +14,20 @@ import java.nio.ByteOrder
 import java.util.UUID
 
 /**
- * A window's taskbar entry, for an app shipped as a single file (toolkit-single-native): Windows pins a window, and
- * starts it again from its jump list, by the program that runs it, which for a single-file app is the copy unpacked
- * into this version's directory, gone once a newer version replaces it. So each of the app's windows names the single
- * file itself, which the launcher passes in `TOOLKIT_SINGLE_FILE`: its relaunch command, icon and name (the window's
- * shell properties, `System.AppUserModel.*`), under the app's id, which the whole process claims as it starts
- * ([AppUserModel]), and clears them as it closes, as Windows asks.
- * Anything else (a build run from Gradle, a jpackage directory) keeps Windows' own entry.
+ * A window's taskbar entry. On Windows a window is on its process's program's button, which a single-file app's Java
+ * runs in (toolkit-single-native, java.h), so the single file the person starts and pins needs nothing more; only a
+ * window in a [group] of its own (a plant editor window of the editor, apart from the editor's) names its group's id,
+ * unpinnable, as nothing starts such a window on its own, and clears it as it closes, as Windows asks.
  *
  * On Linux a window's class (WM_CLASS, [X11Class]) is what the desktop groups it by and matches to the app's desktop
  * entry (its StartupWMClass): each window takes the app's id, or its [group]'s, as it is made.
  */
 object TaskbarEntry {
-    /**
-     * The single file this app was started by, where it was: named by its launcher, and only where that names this very
-     * app (the jpackage launcher it unpacked is of the same name), as a program the app starts inherits the variable.
-     */
-    val program: String? get() = toolkit.shell.Launcher.singleFile
-
-    /** The app's name as a window pinned from the taskbar shows it, as `moonshine plants`; the single file's name where null. */
-    @Volatile
-    var displayName: String? = null
-
-    /**
-     * Gives [window] its taskbar entry from when it opens until it closes: in a [group] of its own where one is given (a
-     * plant editor window of the editor, apart from the editor's), which it cannot be pinned by, as nothing starts such a
-     * window on its own; otherwise the single file as its relaunch command under the app's id, where the app is one.
-     * Nothing away from Windows.
-     */
+    /** Gives [window] its taskbar entry from when it opens until it closes: in its [group], where one is given. */
     fun follow(window: Window, group: String? = null) {
         if (linux) return followOnX11(window, group ?: AppUserModel.id ?: return)
-        if (!windows) return
-        val entry = if (group != null) grouped(group) else {
-            val program = program ?: return
-            single(program, displayName ?: program.substringAfterLast('\\').substringBeforeLast('.'), AppUserModel.id ?: return)
-        }
+        if (!windows || group == null) return
+        val entry = grouped(group)
         window.addWindowListener(object : WindowAdapter() {
             override fun windowOpened(event: WindowEvent) = set(window, entry)
 
@@ -71,31 +50,17 @@ object TaskbarEntry {
         }
     }
 
-    /** Names [program], a single file named [name], as [window]'s taskbar entry, under the app's [id]. */
-    internal fun name(window: Window, program: String, name: String, id: String) = set(window, single(program, name, id))
-
     /** Puts [window] in the taskbar [group], unpinnable. */
     internal fun group(window: Window, group: String) = set(window, grouped(group))
 
-    private fun single(program: String, name: String, id: String): List<Pair<Int, Any?>> = listOf(
-        RELAUNCH_COMMAND to "\"$program\"",
-        RELAUNCH_ICON to "$program,0",
-        RELAUNCH_NAME to name,
-        // The id last: the relaunch properties apply to the window once it has one.
-        ID to id,
-    )
-
     private fun grouped(group: String): List<Pair<Int, Any?>> = listOf(PREVENT_PINNING to true, ID to group)
 
-    internal fun clear(window: Window) = set(window, listOf(RELAUNCH_COMMAND, RELAUNCH_ICON, RELAUNCH_NAME, PREVENT_PINNING, ID).map { it to null })
+    internal fun clear(window: Window) = set(window, listOf(PREVENT_PINNING, ID).map { it to null })
 
     private val windows = System.getProperty("os.name").orEmpty().startsWith("Windows")
     private val linux = System.getProperty("os.name").orEmpty().startsWith("Linux")
 
     // System.AppUserModel's properties: {9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3} and their numbers.
-    internal const val RELAUNCH_COMMAND = 2
-    internal const val RELAUNCH_ICON = 3
-    internal const val RELAUNCH_NAME = 4
     internal const val ID = 5
     internal const val PREVENT_PINNING = 9
     private val APP_USER_MODEL = UUID.fromString("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3")

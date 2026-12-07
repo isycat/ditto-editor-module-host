@@ -49,7 +49,6 @@ fun runEditor(
     // On macOS, a file opened from Finder comes as an event rather than on the command line: taken from now on.
     FinderFiles.install()
     toolkit.ui.InterfaceSetup.prepare()
-    toolkit.ui.host.TaskbarEntry.displayName = program.name
     val extensions = HostExtensions.of(modules)
     val preferences = Preferences(home.resolve("preferences")).takeUnless { run.offScreen }
     val recovery = if (run.offScreen) null else HostRecovery(home.resolve("recovery"))

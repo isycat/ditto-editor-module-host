@@ -21,6 +21,7 @@ val launcher by tasks.registering(moonshine.gradle.ZigWindowsProgram::class) {
     // Its manifest goes in as a resource, compiled by Zig from single.rc.
     sources.from("src/native/single.c", "src/native/single.rc")
     inputs.file("src/native/single.manifest").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("manifest")
+    inputs.file("src/native/java.h").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("java")
     inputs.file("src/native/desktop.h").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("desktop")
     program.set("$product-single")
     resourcePath.set("toolkit/single/native")
@@ -40,6 +41,7 @@ val consoleLauncher by tasks.registering(moonshine.gradle.ZigWindowsProgram::cla
     description = "Compiles the single-file launcher for Windows as a console program with the pinned Zig."
     sources.from("src/native/single.c", "src/native/single.rc")
     inputs.file("src/native/single.manifest").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("manifest")
+    inputs.file("src/native/java.h").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("java")
     inputs.file("src/native/desktop.h").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("desktop")
     program.set("$product-single-console")
     resourcePath.set("toolkit/single/native")

@@ -2,7 +2,9 @@ package toolkit.shell
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Each app's taskbar id is the company's and its launcher's name, and nothing calls into Windows elsewhere. */
 class AppUserModelTest {
@@ -14,6 +16,14 @@ class AppUserModelTest {
         // Linux's jpackage launchers, in bin and with no extension.
         assertEquals("isycat.moonshine-plants", AppUserModel.forLauncher("/home/a/moonshine-linux/moonshine-plants/bin/moonshine-plants", "isycat"))
         assertEquals("isycat.moonshine", AppUserModel.forLauncher("/opt/moonshine/bin/moonshine", "isycat"))
+    }
+
+    /** A single-file app's Java runs in the file's own process, which claims no id: Windows groups it by that program. */
+    @Test
+    fun theSingleFilesOwnProcessIsKnownByItsPath() {
+        assertTrue(AppUserModel.isProgram("""C:\Apps\ditto-ide.exe""", """c:\apps\Ditto-IDE.exe"""))
+        assertTrue(AppUserModel.isProgram("""\\?\C:\Apps\ditto-ide.exe""", """C:\Apps\ditto-ide.exe"""))
+        assertFalse(AppUserModel.isProgram("""C:\Apps\apps\ditto-ide-0123\ditto-ide.exe""", """C:\Apps\ditto-ide.exe"""), "the directory's launcher is another program")
     }
 
     @Test

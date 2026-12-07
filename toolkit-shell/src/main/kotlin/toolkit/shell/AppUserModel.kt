@@ -9,10 +9,11 @@ import toolkit.files.Product
 /**
  * The app's id on Windows' taskbar (its AppUserModelID), "company.app": the product's maker ([toolkit.files.Product.company])
  * and the app's launcher, as `isycat.moonshine`, `isycat.moonshine-plants`, `isycat.moonshine-ide`. Windows puts a window on the button of the pinned icon or shortcut that started it only where
- * both carry the same id; without one, it tells them apart by program, and the program a single-file app's window runs
- * in (the launcher it unpacked into apps beside itself) is not the file that was pinned. So each app claims
- * its id for the whole process ([claim]) as the first thing its main() does, before any window exists, and its windows'
- * own entries (toolkit.ui.host.TaskbarEntry) name the same one. A game a product exports is its maker's, not the
+ * both carry the same id; without one, it tells them apart by program. A single-file app's Java runs in its single
+ * file's own process (toolkit-single-native, java.h), so its windows are that file's, as is a pin made by dragging the
+ * file to the taskbar, which carries no id: such an app claims none ([id] is null) and Windows matches them by program.
+ * An app run from its directory's launcher claims its id for the whole process ([claim]) as the first thing its main()
+ * does, before any window exists, and its windows' own entries (toolkit.ui.host.TaskbarEntry) name the same one. A game a product exports is its maker's, not the
  * product's: its id comes from its project's settings ([forGame]), which its launcher passes in [PROPERTY].
  *
  * On Linux the same id is each window's X11 class (WM_CLASS, set by toolkit.ui.host.TaskbarEntry), which desktops group
@@ -37,7 +38,19 @@ object AppUserModel {
      * `isycat.moonshine-plants`, Linux's `bin/moonshine-plants` the same), which stays the same from version to version and
      * wherever the app's file is kept; null where no launcher started it (a run from Gradle, which Windows groups as Java's).
      */
-    val id: String? get() = if (!windows && !linux) null else System.getProperty("jpackage.app-path")?.let(::forLauncher)
+    val id: String? get() = if (!windows && !linux || windows && inSingleFile) null else System.getProperty("jpackage.app-path")?.let(::forLauncher)
+
+    /** Whether this process is the app's single file itself ([Launcher.singleFile]), which its Java runs in on Windows. */
+    private val inSingleFile: Boolean by lazy {
+        val single = Launcher.singleFile ?: return@lazy false
+        ProcessHandle.current().info().command().map { isProgram(it, single) }.orElse(false)
+    }
+
+    /** Whether the process's program [command] is the single file [single]: one path, as Windows compares them. */
+    internal fun isProgram(command: String, single: String): Boolean = command.removePrefix(LONG_PATH).equals(single.removePrefix(LONG_PATH), ignoreCase = true)
+
+    /** The prefix of a Windows path given whole, past MAX_PATH. */
+    private const val LONG_PATH = """\\?\"""
 
     /** The id of [company]'s app packaged with the launcher [path], a Windows or Linux path. */
     fun forLauncher(path: String, company: String = Product.company): String =
