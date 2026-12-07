@@ -10,13 +10,7 @@ kotlin {
     jvmToolchain(21)
     jvm()
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
-    wasmJs {
-        browser {
-            // The common tests run on the JVM (jvmTest). Their browser bundle needs Skia's wasm loader (skiko.mjs),
-            // which only a Compose web program's own build supplies; until the tests take it, they do not run in a browser.
-            testTask { enabled = false }
-        }
-    }
+    wasmJs { browser() }
 
     sourceSets {
         commonMain.dependencies {
@@ -36,3 +30,6 @@ kotlin {
         }
     }
 }
+
+// Skia's wasm runtime beside the browser tests' bundle, which the widgets' code imports there.
+ditto.gradle.WasmSkiko.add(project, libs.versions.skiko.get())
