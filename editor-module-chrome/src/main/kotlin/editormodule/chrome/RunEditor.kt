@@ -1,4 +1,4 @@
-package editormodule.host
+package editormodule.chrome
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -14,6 +14,11 @@ import java.nio.file.Path
 import java.util.ServiceLoader
 import kotlin.io.path.Path
 import kotlin.system.exitProcess
+import editormodule.host.EditorProgram
+import editormodule.host.HostDocuments
+import editormodule.host.HostExtensions
+import editormodule.host.HostRecovery
+import editormodule.host.HostSettings
 
 /**
  * Runs [program] made of [modules] on the host, as dittoCAD's `main` does, and ends the process once its last window

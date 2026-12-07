@@ -1,4 +1,4 @@
-package editormodule.host
+package editormodule.chrome
 
 import toolkit.text.tr
 import toolkit.ui.Icon

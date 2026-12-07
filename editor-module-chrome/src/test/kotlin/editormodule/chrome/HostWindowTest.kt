@@ -1,4 +1,4 @@
-package editormodule.host
+package editormodule.chrome
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -24,6 +24,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import editormodule.host.EditorProgram
+import editormodule.host.HostDialogs
+import editormodule.host.HostDocuments
+import editormodule.host.HostExtensions
+import editormodule.host.HostSettings
+import editormodule.host.NoteModule
+import editormodule.host.hostKey
+import editormodule.host.hostMenu
+import editormodule.host.hostSearchables
+import editormodule.host.perform
 
 /**
  * A program on the host alone, as dittoCAD's runs: its window's screen drawn headless with a note module's document,

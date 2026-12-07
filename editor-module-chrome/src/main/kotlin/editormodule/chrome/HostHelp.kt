@@ -1,4 +1,4 @@
-package editormodule.host
+package editormodule.chrome
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
@@ -32,6 +32,9 @@ import toolkit.ui.Theme
 import toolkit.ui.TitleBar
 import toolkit.ui.host.AppDialog
 import toolkit.ui.scaled
+import editormodule.host.EditorProgram
+import editormodule.host.HostDocuments
+import editormodule.host.HostExtensions
 
 /** A row of the shortcuts window: keys and a gesture, fixed, or a command, whose keys the person's keymap gives. */
 sealed interface ShortcutRow {

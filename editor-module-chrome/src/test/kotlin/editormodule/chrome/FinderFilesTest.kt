@@ -1,4 +1,4 @@
-package editormodule.host
+package editormodule.chrome
 
 import java.nio.file.Path
 import javax.swing.SwingUtilities

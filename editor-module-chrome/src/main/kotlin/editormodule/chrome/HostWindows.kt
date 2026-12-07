@@ -1,4 +1,4 @@
-package editormodule.host
+package editormodule.chrome
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -33,6 +33,14 @@ import toolkit.ui.TitleBar
 import toolkit.ui.host.AppWindow
 import toolkit.ui.host.AppWindowScope
 import java.nio.file.Path
+import editormodule.host.EditorProgram
+import editormodule.host.HostDialogs
+import editormodule.host.HostDocuments
+import editormodule.host.WindowBounds
+import editormodule.host.hostKey
+import editormodule.host.hostKeys
+import editormodule.host.hostSearchables
+import editormodule.host.hostTitle
 
 /**
  * The window of a program on the host where it was left ([preferences]' [WINDOW]), following it as the person moves,

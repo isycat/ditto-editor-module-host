@@ -1,4 +1,4 @@
-package editormodule.host
+package editormodule.chrome
 
 import toolkit.ui.EditorTheme
 import androidx.compose.ui.test.ExperimentalTestApi

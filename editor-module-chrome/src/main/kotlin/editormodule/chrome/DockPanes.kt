@@ -1,4 +1,4 @@
-package editormodule.host
+package editormodule.chrome
 
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -61,6 +61,12 @@ import toolkit.ui.awaitPress
 import toolkit.ui.host.AppWindow
 import toolkit.ui.rememberHover
 import toolkit.ui.scaled
+import editormodule.host.Dock
+import editormodule.host.DockGeometry
+import editormodule.host.DockPanel
+import editormodule.host.Docks
+import editormodule.host.Pane
+import editormodule.host.TabDrag
 
 // The panes a program docks its panels in, drawn over its docks ([Docks]): the docks round the documents, their tabs,
 // a tab dragged to a new place, and a panel floating in a window of its own.

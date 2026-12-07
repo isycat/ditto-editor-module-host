@@ -149,10 +149,10 @@ open class HostDocuments(
     /** Whether the program's menu, behind the hamburger at the start of its tab bar, is open. */
     var menuOpen by mutableStateOf(false)
 
-    /** Whether Preferences is open ([hostPreferencesPages]). */
+    /** Whether Preferences is open (the standard look's hostPreferencesPages). */
     var preferencesOpen by mutableStateOf(false)
 
-    /** Whether the keyboard shortcuts window is open ([ShortcutsWindow]). */
+    /** Whether the keyboard shortcuts window is open (the standard look's ShortcutsWindow). */
     var shortcutsOpen by mutableStateOf(false)
 
     /** The entry of the program's menu whose submenu shows as the menu opens, by its label, as a tour opens one; null for none. */

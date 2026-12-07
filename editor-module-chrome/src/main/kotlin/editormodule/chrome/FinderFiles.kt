@@ -1,8 +1,9 @@
-package editormodule.host
+package editormodule.chrome
 
 import java.awt.Desktop
 import java.nio.file.Path
 import javax.swing.SwingUtilities
+import editormodule.host.Dock
 
 /**
  * The files macOS asks a program to open: Finder, the Dock and `open` pass a double-clicked file to a running or starting

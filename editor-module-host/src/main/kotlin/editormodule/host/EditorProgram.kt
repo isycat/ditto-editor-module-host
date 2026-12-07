@@ -11,7 +11,7 @@ import toolkit.ui.MenuItem
  * wears, what its keys page calls its main view, its menu's own entries, and what shows with no document open.
  */
 class EditorProgram(
-    /** What it keeps the person's choices under ([runEditor]): "dittocad". */
+    /** What it keeps the person's choices under (editor-module-chrome's runEditor): "dittocad". */
     val id: String,
     /** Its name, as its window, its title bar and its messages say it. */
     val name: String,
