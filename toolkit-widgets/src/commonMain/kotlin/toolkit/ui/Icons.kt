@@ -161,6 +161,8 @@ object Icons {
     val Speaker = icon("M4 9.5v5h3.5l5 4v-13l-5 4z", "M16 9a4.2 4.2 0 0 1 0 6", "M18.6 6.4a8 8 0 0 1 0 11.2")
     val SpeakerOff = icon("M4 9.5v5h3.5l5 4v-13l-5 4z", "M16.5 9.5l5 5M21.5 9.5l-5 5")
     val Search = icon("M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13", "M20.5 20.5l-5.4-5.4")
+    /** A funnel: shows only some kinds of thing. */
+    val Filter = icon("M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z")
     val Plus = icon("M12 5v14M5 12h14")
     val Close = icon("M6.5 6.5l11 11M17.5 6.5l-11 11")
     val ChevronRight = icon("M9.5 6l6 6-6 6")
