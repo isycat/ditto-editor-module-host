@@ -217,21 +217,30 @@ internal class Egl(
      * makes eglMakeCurrent fail with EGL_BAD_ACCESS, so it is let go of first, as making another context current on
      * the thread would let go of it anyway; whoever drew with it makes it current again before they next draw.
      */
-    private val glx: LongArray? = run {
-        val library = sequenceOf("libGLX.so.0", "libGL.so.1").map { DynamicLinkLoader.dlopen(it, DynamicLinkLoader.RTLD_LAZY or DynamicLinkLoader.RTLD_NOLOAD) }.firstOrNull { it != NULL }
-            ?: return@run null
+    private var glx: LongArray? = null
+
+    /**
+     * [glx], looked up while it is not found: the context may be made before anything loads GLX (GlContext.prepare,
+     * as a program starts), and Compose's windows load it later, so a lookup made once as the context was made would
+     * miss it for good.
+     */
+    private fun glx(): LongArray? {
+        glx?.let { return it }
+        var library = DynamicLinkLoader.dlopen("libGLX.so.0", DynamicLinkLoader.RTLD_LAZY or DynamicLinkLoader.RTLD_NOLOAD)
+        if (library == NULL) library = DynamicLinkLoader.dlopen("libGL.so.1", DynamicLinkLoader.RTLD_LAZY or DynamicLinkLoader.RTLD_NOLOAD)
+        if (library == NULL) return null
         val calls = longArrayOf(
             DynamicLinkLoader.dlsym(library, "glXGetCurrentContext"),
             DynamicLinkLoader.dlsym(library, "glXGetCurrentDisplay"),
             DynamicLinkLoader.dlsym(library, "glXMakeCurrent"),
         )
         DynamicLinkLoader.dlclose(library)
-        calls.takeIf { it.none { call -> call == NULL } }
+        return calls.takeIf { it.none { call -> call == NULL } }?.also { glx = it }
     }
 
     /** Lets go of a GLX context current on this thread, where there is one ([glx]). */
     private fun releaseGlx() {
-        val (current, currentDisplay, makeCurrent) = glx ?: return
+        val (current, currentDisplay, makeCurrent) = glx() ?: return
         if (JNI.callP(current) == NULL) return
         check(JNI.callPJPI(JNI.callP(currentDisplay), 0L, NULL, makeCurrent) != 0) { "the GLX context current on this thread could not be let go of" }
     }
