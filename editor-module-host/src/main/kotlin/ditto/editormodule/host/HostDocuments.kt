@@ -397,9 +397,12 @@ open class HostDocuments(
     fun lookForFiles() {
         val folder = workspace ?: return
         looking?.cancel()
+        // Made here, on the interface's thread, where it is made first: its state made on the reading thread would be
+        // newer than the frame being composed, which then fails to read it and stops drawing the window.
+        val visibility = toolkit.ui.FileVisibility.shared
         looking = scope.launch {
             val files = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                filesOf(folder, toolkit.ui.FileVisibility.shared.filter(toolkit.files.GitIgnore.of(folder))) { isActive }
+                filesOf(folder, visibility.filter(toolkit.files.GitIgnore.of(folder))) { isActive }
             }
             if (workspace == folder) folderFiles = files
         }
