@@ -8,7 +8,7 @@
 //
 // The carried data, at the end of the file:
 //   payload: u16 n, the launcher's path in the folder (UTF-8, n bytes); then per file: u16 n, its path (UTF-8, '/'
-//            between names), i64 its modified time (milliseconds since 1970, UTC), u64 size, its bytes
+//            between names), i64 its modified time (nanoseconds since 1970, UTC), u64 size, its bytes
 //   trailer (64 bytes): "MSSINGLE", u64 payload offset, u64 payload size, the key (32 lowercase hex characters: the
 //            first 16 bytes of the payload's SHA-256), u32 version, u32 the size of the splash block (0 for none)
 //   splash block, just before the payload, where the trailer gives it a size: the app's opening card as it first shows
@@ -53,7 +53,7 @@
 #include "desktop.h"
 
 #define TRAILER 64
-#define VERSION 4
+#define VERSION 5
 #define COMPANION_TRAILER 16
 #define PATH_MAX_W 32768
 #define CHUNK (1 << 20)
@@ -217,8 +217,9 @@ static void unpack(HANDLE self, uint64_t offset, uint64_t size, const wchar_t *k
         BCryptHashData(hash, head, 2, 0);
         BCryptHashData(hash, (PUCHAR)name, n, 0);
         BCryptHashData(hash, head + 2, 16, 0);
-        // Milliseconds since 1970 as Windows' 100 ns ticks since 1601.
-        uint64_t ticks = u64(head + 2) * 10000ULL + 116444736000000000ULL;
+        // Nanoseconds since 1970 as Windows' 100 ns ticks since 1601: whole, as the JVM's class cache checks a jar by
+        // the very ticks it was made against (HotSpot's os::stat on Windows), and a millisecond less never matches.
+        uint64_t ticks = (uint64_t)((int64_t)u64(head + 2) / 100 + 116444736000000000LL);
         FILETIME modified = {(DWORD)ticks, (DWORD)(ticks >> 32)};
         uint64_t length = u64(head + 10);
         at += 2 + n + 16;

@@ -6,12 +6,12 @@
 // exit code. A folder is unpacked beside its final place, checked against its key, and renamed into place whole, so a
 // run never starts a half-written one. Other versions of the same app are removed once nothing runs from them.
 //
-// The carried data is single.c's, at version 5: each file's entry has its permissions (u32, the mode's lower 12 bits)
+// The carried data is single.c's, at version 6: each file's entry has its permissions (u32, the mode's lower 12 bits)
 // between its path and its modified time, as Linux needs a program's to run it.
 //
 // A companion (another of the app's launchers as a program of its own, the editor's command line beside its window) is
 // single.c's too: this program followed by the app's program's file name, the companion's launcher's path and the
-// "MSSINGLC" trailer, at version 5. Linux has no windowed programs apart from console ones, so it is this same program;
+// "MSSINGLC" trailer, at version 6. Linux has no windowed programs apart from console ones, so it is this same program;
 // it starts its launcher with no splash, in its own terminal.
 //
 // The splash shows on X11 (under XWayland too), through libX11 loaded as it starts, so a machine without it still runs
@@ -42,7 +42,7 @@
 #include "utf8_posix.h"
 
 #define TRAILER 64
-#define VERSION 5
+#define VERSION 6
 #define COMPANION_TRAILER 16
 #define CHUNK (1 << 20)
 
@@ -242,7 +242,7 @@ static void unpack(int self, uint64_t offset, uint64_t size, const char *key, co
         shaAdd(&sha, name, n);
         shaAdd(&sha, head + 2, 20);
         mode_t mode = (mode_t)(u32(head + 2) & 07777);
-        int64_t millis = (int64_t)u64(head + 6);
+        int64_t nanos = (int64_t)u64(head + 6);
         uint64_t length = u64(head + 14);
         at += 2 + n + 20;
         if (length > end - at) damaged(into, "This app's file is damaged: a file in it runs past its end.");
@@ -278,7 +278,7 @@ static void unpack(int self, uint64_t offset, uint64_t size, const char *key, co
         // Its own permissions, a program's to run among them, but never another's to write it.
         fchmod(out, mode & 0755);
         // The file's own modified time, which the class archive made against it checks.
-        struct timespec times[2] = {{0, UTIME_OMIT}, {(time_t)(millis / 1000), (long)(millis % 1000) * 1000000L}};
+        struct timespec times[2] = {{0, UTIME_OMIT}, {(time_t)(nanos / 1000000000LL), (long)(nanos % 1000000000LL)}};
         if (futimens(out, times) != 0) {
             close(out);
             removeTree(into);
