@@ -15,7 +15,7 @@ import java.nio.file.StandardCopyOption
  * desktop: an app's single-file launcher (single.c), the product's desktop program (desktop.c) for a build whose tasks open windows,
  * whose forked JVMs start on the build's desktop, or the app itself, started on the person's desktop, starting again
  * there through it ([startThere]). Linux's counterpart is the private X
- * display the build starts (moonshine.gradle.HeadlessDisplay) and, on a person's display, [X11Hidden]; macOS has none yet.
+ * display the build starts (ditto.gradle.HeadlessDisplay) and, on a person's display, [X11Hidden]; macOS has none yet.
  */
 object PrivateDesktop {
     private val windows = System.getProperty("os.name").orEmpty().startsWith("Windows")

@@ -1,8 +1,8 @@
-import moonshine.gradle.playerNatives
+import ditto.gradle.playerNatives
 
 plugins {
     `java-library`
-    id("moonshine.native")
+    id("ditto.native")
 }
 
 /*
@@ -22,7 +22,7 @@ val jniHeaders = javaToolchains.compilerFor { languageVersion.set(JavaLanguageVe
     listOf(compiler.metadata.installationPath.dir("include").file("jni.h"), layout.projectDirectory.file("src/native/jni/jni_md.h"))
 }
 
-val nativeLibrary by tasks.registering(moonshine.gradle.ZigLibrary::class) {
+val nativeLibrary by tasks.registering(ditto.gradle.ZigLibrary::class) {
     description = "Compiles the native crash handler for this platform with the pinned Zig."
     sources.from("src/native/crash.c")
     includes.from(jniHeaders)

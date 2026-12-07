@@ -11,8 +11,8 @@ kotlin {
     jvm()
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs { browser() }
-    moonshine.gradle.NativeTargets.add(this)
-    moonshine.gradle.NativeTargets.addAndroid(this, project)
+    ditto.gradle.NativeTargets.add(this)
+    ditto.gradle.NativeTargets.addAndroid(this, project)
 
     sourceSets {
         commonMain.dependencies {
