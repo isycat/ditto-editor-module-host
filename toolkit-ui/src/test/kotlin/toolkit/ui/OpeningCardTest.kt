@@ -89,18 +89,18 @@ class OpeningCardTest {
 
     @Test
     fun theLaunchersSplashIsTheCardAsItFirstShowsAtEachScale() {
-        val folder = Files.createTempDirectory("splash")
+        val directory = Files.createTempDirectory("splash")
         try {
-            OpeningCard.writeSplash(folder, "acme plants", mark(256), "Reading the project", LOOK, listOf("--smoke"), "--off-screen")
-            val lines = Files.readAllLines(folder.resolve("splash.txt"))
+            OpeningCard.writeSplash(directory, "acme plants", mark(256), "Reading the project", LOOK, listOf("--smoke"), "--off-screen")
+            val lines = Files.readAllLines(directory.resolve("splash.txt"))
             assertEquals(listOf("card 480 260", "quiet --smoke", "off-screen --off-screen"), lines.take(3))
             val images = lines.drop(3).map { it.split(' ') }
             assertEquals(OpeningCard.SPLASH_SCALES, images.map { it[1].toInt() })
             for (image in images) {
                 val scale = image[1].toInt() / 100.0
                 val (width, height, barX, barY, barW, barH) = image.subList(2, 8).map(String::toInt)
-                val empty = javax.imageio.ImageIO.read(folder.resolve(image[8]).toFile())
-                val full = javax.imageio.ImageIO.read(folder.resolve(image[9]).toFile())
+                val empty = javax.imageio.ImageIO.read(directory.resolve(image[8]).toFile())
+                val full = javax.imageio.ImageIO.read(directory.resolve(image[9]).toFile())
                 assertEquals(width to height, empty.width to empty.height)
                 assertEquals(width to height, full.width to full.height)
                 // The card at that scale, as the card draws itself there.
@@ -114,7 +114,7 @@ class OpeningCardTest {
                 assertTrue(empty.getRGB(barX + barW - 1 - barH, barY + barH / 2) != full.getRGB(barX + barW - 1 - barH, barY + barH / 2))
             }
         } finally {
-            folder.toFile().deleteRecursively()
+            directory.toFile().deleteRecursively()
         }
     }
 

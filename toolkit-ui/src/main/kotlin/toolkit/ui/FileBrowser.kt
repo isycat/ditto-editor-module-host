@@ -15,54 +15,54 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
 import toolkit.text.tr
 
-/** One row of a folder in the file picker: a folder or a file, its size in bytes and when it last changed, in ms. */
-class FileEntry(val path: Path, val name: String, val folder: Boolean, val size: Long, val modified: Long, val hidden: Boolean = false)
+/** One row of a directory in the file picker: a directory or a file, its size in bytes and when it last changed, in ms. */
+class FileEntry(val path: Path, val name: String, val dir: Boolean, val size: Long, val modified: Long, val hidden: Boolean = false)
 
-/** What the file picker sorts a folder's rows by. Folders always come before files. */
+/** What the file picker sorts a directory's rows by. Directories always come before files. */
 enum class FileSort { NAME, MODIFIED, SIZE }
 
 /**
- * What the file picker shows and has chosen, apart from how it draws ([FilePicker]): the folder open ([folder]; null for
+ * What the file picker shows and has chosen, apart from how it draws ([FilePicker]): the directory open ([dir]; null for
  * the computer's drives), its rows read off the interface's thread ([load]), those that [query], the [patterns] and
  * [showHidden] let through in [sort] order ([shown]), which are selected, the row the keys move ([cursor]), and the
- * folders gone back and forward through. Files are chosen one at a time, or several where [multiple].
+ * directories gone back and forward through. Files are chosen one at a time, or several where [multiple].
  */
 class FileBrowser(
-    /** The folder it opens at, as [startFolder] finds it; null for the drives. */
+    /** The directory it opens at, as [startDirectory] finds it; null for the drives. */
     start: Path?,
     /** The patterns, such as `*.png`, files must match to show, unless [allFiles]; none for every file. */
     val patterns: List<String>,
     val multiple: Boolean,
     /**
-     * The folder it is kept within, as the project's content or source is for what belongs to the project; null for the
+     * The directory it is kept within, as the project's content or source is for what belongs to the project; null for the
      * whole computer. Nothing above it opens: not by Up, Back, a click or a typed path.
      */
     root: Path? = null,
-    /** Whether only folders show, as when a folder is being chosen. */
-    val foldersOnly: Boolean = false,
+    /** Whether only directories show, as when a directory is being chosen. */
+    val directoriesOnly: Boolean = false,
 ) {
     val root: Path? = root?.toAbsolutePath()?.normalize()
 
     /** What [problem] says of [path], outside [root]. */
     private fun outside(path: Any): String =
-        root?.let { tr("{path} is outside {folder}", "path" to path, "folder" to it.name) } ?: tr("{path} is outside this folder", "path" to path)
+        root?.let { tr("{path} is outside {directory}", "path" to path, "directory" to it.name) } ?: tr("{path} is outside this directory", "path" to path)
 
     /** Whether [path] is within [root], where there is one. */
     fun within(path: Path?): Boolean = root == null || (path != null && path.toAbsolutePath().normalize().startsWith(root))
 
-    /** The folder open; null for the computer, its drives. */
-    var folder: Path? by mutableStateOf(start?.toAbsolutePath()?.normalize())
+    /** The directory open; null for the computer, its drives. */
+    var dir: Path? by mutableStateOf(start?.toAbsolutePath()?.normalize())
         private set
 
-    /** The open folder's rows as last read, in no order. */
+    /** The open directory's rows as last read, in no order. */
     var entries: List<FileEntry> by mutableStateOf(emptyList())
         private set
 
-    /** Whether the open folder is being read. */
+    /** Whether the open directory is being read. */
     var loading by mutableStateOf(false)
         private set
 
-    /** Why the open folder, or what was typed, could not be read; null where nothing went wrong. */
+    /** Why the open directory, or what was typed, could not be read; null where nothing went wrong. */
     var problem: String? by mutableStateOf(null)
 
     /** The name filter typed into the search box: rows whose names hold it, any case. */
@@ -79,7 +79,7 @@ class FileBrowser(
     /** Whether every file shows, not only those matching [patterns]. */
     var allFiles by mutableStateOf(patterns.isEmpty())
 
-    /** Whether hidden files and folders show. */
+    /** Whether hidden files and directories show. */
     var showHidden by mutableStateOf(false)
 
     var sort by mutableStateOf(FileSort.NAME)
@@ -91,7 +91,7 @@ class FileBrowser(
     val shown: List<FileEntry> by derivedStateOf {
         val visible = entries.filter { entry ->
             (showHidden || !entry.hidden) &&
-                (entry.folder || !foldersOnly && (allFiles || matches(entry.name))) &&
+                (entry.dir || !directoriesOnly && (allFiles || matches(entry.name))) &&
                 (query.isBlank() || entry.name.contains(query.trim(), ignoreCase = true))
         }
         val order = when (sort) {
@@ -100,12 +100,12 @@ class FileBrowser(
             FileSort.SIZE -> compareBy<FileEntry> { it.size }.then(NaturalOrder.compareBy(FileEntry::name))
         }
         val files = if (descending) order.reversed() else order
-        // Folders have no size: sorted by size, they keep their names' order.
-        val folders = if (sort == FileSort.SIZE) NaturalOrder.compareBy(FileEntry::name) else files
+        // Directories have no size: sorted by size, they keep their names' order.
+        val directories = if (sort == FileSort.SIZE) NaturalOrder.compareBy(FileEntry::name) else files
         visible.sortedWith { x, y ->
             when {
-                x.folder != y.folder -> if (x.folder) -1 else 1
-                x.folder -> folders.compare(x, y)
+                x.dir != y.dir -> if (x.dir) -1 else 1
+                x.dir -> directories.compare(x, y)
                 else -> files.compare(x, y)
             }
         }
@@ -117,7 +117,7 @@ class FileBrowser(
 
     /**
      * The row the keys move from, and where a Shift-click or Shift-arrow selects from, by path: sorting, filtering or
-     * reading the folder again moves rows, never which row they are.
+     * reading the directory again moves rows, never which row they are.
      */
     private var cursorPath by mutableStateOf<Path?>(null)
     private var anchorPath: Path? = null
@@ -135,11 +135,11 @@ class FileBrowser(
     private val forward = androidx.compose.runtime.mutableStateListOf<Path?>()
     val canGoBack: Boolean get() = back.isNotEmpty()
     val canGoForward: Boolean get() = forward.isNotEmpty()
-    val canGoUp: Boolean get() = folder != null && folder != root
+    val canGoUp: Boolean get() = dir != null && dir != root
 
-    /** The files chosen, as the Open button takes them: the selected files, never folders. */
+    /** The files chosen, as the Open button takes them: the selected files, never directories. */
     val chosenFiles: List<Path>
-        get() = shown.filter { !it.folder && it.path in selected }.map { it.path }
+        get() = shown.filter { !it.dir && it.path in selected }.map { it.path }
 
     /** Whether [name] matches one of [patterns], as `*.png` matches `Rock.PNG`. */
     fun matches(name: String): Boolean = patterns.isEmpty() || patterns.any { pattern ->
@@ -149,37 +149,37 @@ class FileBrowser(
     /** Opens [to] (null for the drives), remembering where it was for Back. */
     fun go(to: Path?) {
         val target = to?.toAbsolutePath()?.normalize()
-        if (target == folder || !within(target)) return
-        back.addLast(folder)
+        if (target == dir || !within(target)) return
+        back.addLast(dir)
         forward.clear()
         show(target)
     }
 
     fun goBack() {
         val to = back.removeLastOrNull() ?: return
-        forward.addLast(folder)
+        forward.addLast(dir)
         show(to)
     }
 
     fun goForward() {
         val to = forward.removeLastOrNull() ?: return
-        back.addLast(folder)
+        back.addLast(dir)
         show(to)
     }
 
-    /** Opens the folder holding the open one, the cursor on where it came from. */
+    /** Opens the directory holding the open one, the cursor on where it came from. */
     fun goUp() {
-        val from = folder ?: return
+        val from = dir ?: return
         if (!canGoUp) return
         go(from.parent)
         cameFrom = from
     }
 
-    /** The folder just left by going up, which the cursor lands on once its parent is read. */
+    /** The directory just left by going up, which the cursor lands on once its parent is read. */
     private var cameFrom: Path? = null
 
     private fun show(to: Path?) {
-        folder = to
+        dir = to
         entries = emptyList()
         forget()
         query = ""
@@ -188,35 +188,35 @@ class FileBrowser(
     }
 
     /**
-     * Reads the open folder's rows on [io], never the interface's thread: a folder of thousands of files, or one on a
-     * slow drive, never holds a frame. A move to another folder while it reads cancels it, as the caller's effect does.
+     * Reads the open directory's rows on [io], never the interface's thread: a directory of thousands of files, or one on a
+     * slow drive, never holds a frame. A move to another directory while it reads cancels it, as the caller's effect does.
      */
     suspend fun load(io: kotlin.coroutines.CoroutineContext = Dispatchers.IO) {
-        val reading = folder
+        val reading = dir
         loading = true
         val read = withContext(io) { runCatching { if (reading == null) drives() else list(reading) } }
         loading = false
-        if (reading != folder) return
+        if (reading != dir) return
         read.onSuccess { rows ->
             entries = rows
             problem = null
-            // The folder come up from, or the row asked to be shown ([reveal]), is chosen as the folder shows.
+            // The directory come up from, or the row asked to be shown ([reveal]), is chosen as the directory shows.
             val back = revealing ?: cameFrom
             revealing = null
             val at = if (back != null) shown.indexOfFirst { it.path == back } else -1
             if (at >= 0) click(at)
         }.onFailure { failure ->
             entries = emptyList()
-            problem = reading?.let { tr("{folder} can't be read: {why}", "folder" to it, "why" to why(failure)) } ?: tr("The drives can't be read: {why}", "why" to why(failure))
+            problem = reading?.let { tr("{directory} can't be read: {why}", "directory" to it, "why" to why(failure)) } ?: tr("The drives can't be read: {why}", "why" to why(failure))
         }
     }
 
-    /** The row chosen as the folder next read shows: a file dropped or renamed, or a folder made. */
+    /** The row chosen as the directory next read shows: a file dropped or renamed, or a directory made. */
     private var revealing: Path? = null
 
     /**
-     * Shows [path]: a folder opens, a file's folder opens with the file chosen in it. As a folder or file dropped from the
-     * file manager is shown. Returns the file, or null for a folder; nothing outside [root] opens.
+     * Shows [path]: a directory opens, a file's directory opens with the file chosen in it. As a directory or file dropped from the
+     * file manager is shown. Returns the file, or null for a directory; nothing outside [root] opens.
      */
     suspend fun reveal(path: Path, io: kotlin.coroutines.CoroutineContext = Dispatchers.IO): Path? {
         val target = path.toAbsolutePath().normalize()
@@ -230,7 +230,7 @@ class FileBrowser(
             return null
         }
         val parent = target.parent ?: return null
-        if (parent == folder) {
+        if (parent == dir) {
             refresh(io)
             shown.indexOfFirst { it.path == target }.takeIf { it >= 0 }?.let { click(it) }
         } else {
@@ -241,7 +241,7 @@ class FileBrowser(
     }
 
     /**
-     * Renames [path] to [name] in its folder, as F2 does: the row renamed stays chosen. Returns why it could not be,
+     * Renames [path] to [name] in its directory, as F2 does: the row renamed stays chosen. Returns why it could not be,
      * or null once done.
      */
     suspend fun rename(path: Path, name: String, io: kotlin.coroutines.CoroutineContext = Dispatchers.IO): String? {
@@ -271,14 +271,14 @@ class FileBrowser(
     }
 
     /**
-     * Makes a folder in the open one, named "New folder" or the first of "New folder 2", "New folder 3"... free, and
+     * Makes a directory in the open one, named "New directory" or the first of "New directory 2", "New directory 3"... free, and
      * chooses it, as Ctrl+Shift+N does; null where it could not be made ([problem] says why).
      */
-    suspend fun newFolder(io: kotlin.coroutines.CoroutineContext = Dispatchers.IO): Path? {
-        val at = folder ?: return null
+    suspend fun newDirectory(io: kotlin.coroutines.CoroutineContext = Dispatchers.IO): Path? {
+        val at = dir ?: return null
         val made = withContext(io) {
             runCatching {
-                generateSequence(1) { it + 1 }.map { if (it == 1) tr("New folder") else tr("New folder {number}", "number" to it) }
+                generateSequence(1) { it + 1 }.map { if (it == 1) tr("New directory") else tr("New directory {number}", "number" to it) }
                     .map(at::resolve).first { !Files.exists(it, LinkOption.NOFOLLOW_LINKS) }
                     .let(Files::createDirectory)
             }
@@ -288,20 +288,20 @@ class FileBrowser(
             shown.indexOfFirst { it.path == path }.takeIf { it >= 0 }?.let { click(it) }
             path
         }, { failure ->
-            problem = tr("No folder can be made in {folder}: {why}", "folder" to at.name, "why" to why(failure))
+            problem = tr("No directory can be made in {directory}: {why}", "directory" to at.name, "why" to why(failure))
             null
         })
     }
 
     /**
-     * Where a file named [typed] is saved: in the open folder, or where a path typed whole says, with the first pattern's
+     * Where a file named [typed] is saved: in the open directory, or where a path typed whole says, with the first pattern's
      * extension added where its name matches none of [patterns] and only those show; null where it can't be (why in
-     * [problem]). A folder typed is opened instead, as the system's dialogs do, and null returned.
+     * [problem]). A directory typed is opened instead, as the system's dialogs do, and null returned.
      */
     suspend fun saveTarget(typed: String, io: kotlin.coroutines.CoroutineContext = Dispatchers.IO): Path? {
         val trimmed = typed.trim().removeSurrounding("\"")
         if (trimmed.isEmpty()) return null
-        val path = runCatching { (folder?.resolve(trimmed) ?: Path.of(trimmed)).toAbsolutePath().normalize() }.getOrNull()
+        val path = runCatching { (dir?.resolve(trimmed) ?: Path.of(trimmed)).toAbsolutePath().normalize() }.getOrNull()
         if (path == null || path.fileName == null) {
             problem = tr("{name} is no file name", "name" to trimmed)
             return null
@@ -322,18 +322,18 @@ class FileBrowser(
         val named = if (extension != null && !allFiles && !matches(path.name)) path.resolveSibling(path.name + extension) else path
         val parent = named.parent
         if (parent == null || !withContext(io) { runCatching { parent.isDirectory() }.getOrDefault(false) }) {
-            problem = tr("There is no folder {folder} to save into", "folder" to (parent ?: named))
+            problem = tr("There is no directory {directory} to save into", "directory" to (parent ?: named))
             return null
         }
         return named
     }
 
-    /** Reads the open folder again, keeping what is selected that is still there. */
+    /** Reads the open directory again, keeping what is selected that is still there. */
     suspend fun refresh(io: kotlin.coroutines.CoroutineContext = Dispatchers.IO) {
         val keep = selected
-        val at = folder
+        val at = dir
         val read = withContext(io) { runCatching { if (at == null) drives() else list(at) } }
-        if (at != folder) return
+        if (at != dir) return
         read.onSuccess { rows ->
             entries = rows
             val there = rows.mapTo(HashSet()) { it.path }
@@ -378,16 +378,16 @@ class FileBrowser(
     /** Selects every file shown, where several can be chosen. */
     fun selectAll() {
         if (!multiple) return
-        selected = shown.filter { !it.folder }.mapTo(HashSet()) { it.path }
+        selected = shown.filter { !it.dir }.mapTo(HashSet()) { it.path }
     }
 
     /**
-     * Opening the row at [index], as a double-click or Enter does: a folder opens in the picker; a file is chosen, with
-     * the rest selected where several can be. Returns the files chosen, or null where a folder opened or nothing was.
+     * Opening the row at [index], as a double-click or Enter does: a directory opens in the picker; a file is chosen, with
+     * the rest selected where several can be. Returns the files chosen, or null where a directory opened or nothing was.
      */
     fun activate(index: Int): List<Path>? {
         val row = shown.getOrNull(index) ?: return null
-        if (row.folder) {
+        if (row.dir) {
             go(row.path)
             return null
         }
@@ -396,13 +396,13 @@ class FileBrowser(
     }
 
     /**
-     * What the person typed into the address bar: a folder opens; a file that can be chosen is chosen and returned;
+     * What the person typed into the address bar: a directory opens; a file that can be chosen is chosen and returned;
      * anything else says why not ([problem]).
      */
     suspend fun typed(text: String, io: kotlin.coroutines.CoroutineContext = Dispatchers.IO): List<Path>? {
         val trimmed = text.trim().removeSurrounding("\"")
         if (trimmed.isEmpty()) return null
-        val path = runCatching { (folder?.resolve(trimmed) ?: Path.of(trimmed)).toAbsolutePath().normalize() }.getOrNull()
+        val path = runCatching { (dir?.resolve(trimmed) ?: Path.of(trimmed)).toAbsolutePath().normalize() }.getOrNull()
         if (path == null) {
             problem = tr("{path} is no path", "path" to trimmed)
             return null
@@ -416,29 +416,29 @@ class FileBrowser(
         when {
             directory -> go(path)
             file -> return listOf(path)
-            else -> problem = tr("There is no folder or file at {path}", "path" to path)
+            else -> problem = tr("There is no directory or file at {path}", "path" to path)
         }
         return null
     }
 
     companion object {
-        /** The folder files were last chosen from in this run, where a picker given nowhere to start begins. */
+        /** The directory files were last chosen from in this run, where a picker given nowhere to start begins. */
         @Volatile
-        var lastFolder: Path? = null
+        var lastDirectory: Path? = null
 
         /**
-         * Where a picker asked to start at [start] opens: there if a folder, its folder if a file, else where the last
+         * Where a picker asked to start at [start] opens: there if a directory, its directory if a file, else where the last
          * one left off, or home. Kept within [root], where there is one, it opens at the root rather than outside it.
          * It looks at the disk, so is called off the interface's thread.
          */
-        fun startFolder(start: Path?, root: Path? = null): Path? {
+        fun startDirectory(start: Path?, root: Path? = null): Path? {
             val inside = root?.toAbsolutePath()?.normalize()
             val candidates = sequence {
                 if (start != null) {
                     yield(start)
                     yield(start.parent)
                 }
-                yield(lastFolder)
+                yield(lastDirectory)
                 yield(inside ?: Path.of(System.getProperty("user.home")))
             }
             return candidates.filterNotNull().map { it.toAbsolutePath().normalize() }
@@ -446,13 +446,13 @@ class FileBrowser(
                 .firstOrNull { runCatching { it.isDirectory() }.getOrDefault(false) }
         }
 
-        /** The folders in [folder], hidden ones left out, in natural order; none where it can't be read. */
-        fun folders(folder: Path): List<Path> = runCatching {
-            list(folder).filter { it.folder && !it.hidden }.sortedWith(NaturalOrder.compareBy(FileEntry::name)).map { it.path }
+        /** The directories in [dir], hidden ones left out, in natural order; none where it can't be read. */
+        fun directories(dir: Path): List<Path> = runCatching {
+            list(dir).filter { it.dir && !it.hidden }.sortedWith(NaturalOrder.compareBy(FileEntry::name)).map { it.path }
         }.getOrDefault(emptyList())
 
-        /** The rows of [folder], unsorted. Rows whose attributes can't be read still show, as unknown size and date. */
-        fun list(folder: Path): List<FileEntry> = Files.newDirectoryStream(folder).use { stream ->
+        /** The rows of [dir], unsorted. Rows whose attributes can't be read still show, as unknown size and date. */
+        fun list(dir: Path): List<FileEntry> = Files.newDirectoryStream(dir).use { stream ->
             stream.map { path ->
                 val attributes = runCatching { Files.readAttributes(path, BasicFileAttributes::class.java) }.getOrNull()
                     ?: runCatching { Files.readAttributes(path, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS) }.getOrNull()

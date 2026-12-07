@@ -65,7 +65,7 @@ interface EditorExtensionHost {
     fun layer(layer: @androidx.compose.runtime.Composable (PanelPlace) -> Unit)
 
     /**
-     * Provides a service of [type] to every other module's documents, one made by [make] for each folder the host has
+     * Provides a service of [type] to every other module's documents, one made by [make] for each directory the host has
      * open ([DocumentContext.service]): modules reach each other through such services alone, never by depending on
      * each other. One module provides each type.
      */

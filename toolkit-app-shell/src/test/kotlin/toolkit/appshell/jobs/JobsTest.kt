@@ -33,9 +33,9 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class JobsTest {
-    private val folder: Path = Files.createTempDirectory("jobs")
+    private val directory: Path = Files.createTempDirectory("jobs")
 
-    /** A job that makes [into] in a staged folder: half of it, then waits on [gate], then the rest. */
+    /** A job that makes [into] in a staged directory: half of it, then waits on [gate], then the rest. */
     private suspend fun JobContext.makeHalfThenWait(into: Path, gate: CompletableDeferred<Unit>, halfway: CompletableDeferred<Unit>): JobResult {
         val staged = stage(into)
         Files.writeString(staged.resolve("first.txt"), "first")
@@ -50,7 +50,7 @@ class JobsTest {
     fun aFinishedJobPutsWhatItMadeInPlaceWholeAndACancelledOneLeavesNothing() = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val jobs = Jobs(shownAfter = 0)
-        val done = folder.resolve("done")
+        val done = directory.resolve("done")
         Files.createDirectories(done)
         Files.writeString(done.resolve("old.txt"), "what was there")
         val gate = CompletableDeferred(Unit)
@@ -60,7 +60,7 @@ class JobsTest {
         assertEquals("second", done.resolve("second.txt").readText())
         assertFalse(done.resolve("old.txt").exists(), "what was there is replaced whole")
 
-        val cancelled = folder.resolve("cancelled")
+        val cancelled = directory.resolve("cancelled")
         val halfway = CompletableDeferred<Unit>()
         val stuck = CompletableDeferred<Unit>()
         val job = jobs.start("Make", "cancelled", scope, JobSource.AGENT) { makeHalfThenWait(cancelled, stuck, halfway) }
@@ -70,7 +70,7 @@ class JobsTest {
         withTimeout(10_000) { job.coroutine!!.join() }
         assertEquals(JobState.CANCELLED, job.state)
         assertFalse(cancelled.exists(), "nothing half-made is at the destination")
-        assertEquals(listOf("done"), folder.listDirectoryEntries().map { it.name }, "no staged folder is left beside it")
+        assertEquals(listOf("done"), directory.listDirectoryEntries().map { it.name }, "no staged directory is left beside it")
         assertEquals(2, jobs.all.size, "ended jobs stay until dismissed")
         jobs.dismissEnded()
         assertEquals(emptyList(), jobs.all)
@@ -78,10 +78,10 @@ class JobsTest {
     }
 
     @Test
-    fun whatAJobMakesIntoAFolderTakesOnlyItsOwnPlaces() = runBlocking {
+    fun whatAJobMakesIntoADirectoryTakesOnlyItsOwnPlaces() = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val jobs = Jobs(shownAfter = 0)
-        val builds = folder.resolve("builds")
+        val builds = directory.resolve("builds")
         Files.createDirectories(builds.resolve("other-game"))
         Files.createDirectories(builds.resolve("game"))
         Files.writeString(builds.resolve("game").resolve("old.txt"), "the last build")
@@ -118,7 +118,7 @@ class JobsTest {
     fun whatAStoppedProgramLeftAsideIsSweptAndARunningJobsIsNot() = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val jobs = Jobs(shownAfter = 0)
-        val builds = folder.resolve("swept")
+        val builds = directory.resolve("swept")
         // A program stopped mid-export left its half-made build aside.
         Files.createDirectories(builds.resolve(".job-123/made/game"))
         val gate = CompletableDeferred<Unit>()
@@ -133,7 +133,7 @@ class JobsTest {
         // A second job staging beside it leaves the running one's alone.
         val second = jobs.start("Export", "other", scope) { stageInto(builds); null }
         withTimeout(10_000) { second.coroutine!!.join() }
-        assertTrue(stage.exists(), "a running job's folder is kept")
+        assertTrue(stage.exists(), "a running job's directory is kept")
         running.cancel()
         assertTrue(running.cancelling || running.state == JobState.CANCELLED)
         withTimeout(10_000) { running.coroutine!!.join() }
@@ -209,20 +209,20 @@ class JobsTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val jobs = Jobs(shownAfter = 0)
         val job = jobs.start("Bake", "terrain", scope) {
-            stage(folder.resolve("baked"))
+            stage(directory.resolve("baked"))
             throw IllegalStateException("the height map is missing")
         }
         withTimeout(10_000) { job.coroutine!!.join() }
         assertEquals(JobState.FAILED, job.state)
         assertEquals("the height map is missing", job.result?.summary)
-        assertEquals(emptyList(), folder.listDirectoryEntries())
+        assertEquals(emptyList(), directory.listDirectoryEntries())
         scope.cancel()
     }
 
     @Test
     fun theListShowsAJobsProgressAndCancelStopsIt() = runComposeUiTest {
         val jobs = Jobs(shownAfter = 0)
-        val into = folder.resolve("Export")
+        val into = directory.resolve("Export")
         val halfway = CompletableDeferred<Unit>()
         val gate = CompletableDeferred<Unit>()
         lateinit var job: Job
@@ -246,7 +246,7 @@ class JobsTest {
         waitForIdle()
         onNodeWithText("Cancelled; nothing it began is left").assertExists()
         assertFalse(into.exists())
-        assertTrue(folder.listDirectoryEntries().isEmpty(), "${folder.listDirectoryEntries()}")
+        assertTrue(directory.listDirectoryEntries().isEmpty(), "${directory.listDirectoryEntries()}")
         pictures?.let { save(it.resolve("jobs-cancelled.png")) }
     }
 

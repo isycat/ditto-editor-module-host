@@ -28,7 +28,7 @@ class CrashHandlerTest {
         val java = Path.of(System.getProperty("java.home"), "bin", if (windows) "java.exe" else "java").toString()
         val process = ProcessBuilder(
             java, "-XX:ErrorFile=${root.resolve("hs_err_pid%p.log")}", "-cp", System.getProperty("java.class.path"),
-            "toolkit.crash.CrashCliKt", "crash", kind, "--folder", root.resolve("reports").toString(),
+            "toolkit.crash.CrashCliKt", "crash", kind, "--directory", root.resolve("reports").toString(),
         ).redirectErrorStream(true).redirectOutput(root.resolve("$kind.log").toFile()).start()
         check(process.waitFor(2, TimeUnit.MINUTES)) { "the crashing process did not end" }
         assertNotEquals(0, process.exitValue(), "it crashed")
@@ -40,7 +40,7 @@ class CrashHandlerTest {
     private fun assertAboutTheCrash(report: CrashReport, kind: String) {
         val text = report.text()
         assertTrue("crashing on purpose: $kind" in text, "with its breadcrumbs:\n$text")
-        if (windows) assertTrue(Files.size(report.folder.resolve(CrashReport.MINIDUMP)) > 0, "with a minidump")
+        if (windows) assertTrue(Files.size(report.dir.resolve(CrashReport.MINIDUMP)) > 0, "with a minidump")
     }
 
     @Test
@@ -50,7 +50,7 @@ class CrashHandlerTest {
         assertTrue("A call into memory that holds no code" in text, text)
         assertTrue(Regex("made from \\S*toolkit-crash\\S*\\+0x[0-9a-f]+ \\(\\S*crashOnPurpose").containsMatchIn(text), text)
         assertTrue("a module already unloaded" !in text, "no frame takes an unloaded module's name falsely:\n$text")
-        val java = Files.readString(report.folder.resolve(CrashReport.JAVA_THREADS))
+        val java = Files.readString(report.dir.resolve(CrashReport.JAVA_THREADS))
         assertTrue("toolkit.crash.CrashCliKt.main" in java, "with the Java stack that called it:\n$java")
         assertAboutTheCrash(report, "NullCall")
     }
@@ -69,7 +69,7 @@ class CrashHandlerTest {
             assertTrue("writing address 0x0000000000000000" in report.text(), report.text())
         } else {
             // On Linux the JVM sees the fault first and reports it, then aborts, which the handler reports.
-            assertTrue(Files.exists(report.folder.resolve(CrashReport.HS_ERR)), "with the JVM's own report")
+            assertTrue(Files.exists(report.dir.resolve(CrashReport.HS_ERR)), "with the JVM's own report")
         }
         assertAboutTheCrash(report, "NullWriteOnNativeThread")
     }

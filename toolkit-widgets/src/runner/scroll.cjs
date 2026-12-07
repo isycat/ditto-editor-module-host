@@ -3,9 +3,9 @@
 // back as far brings the view back where it was, rather than to the end of its zoom), and the page itself never
 // scrolls, zooms or pulls to refresh under the app, by wheel, Ctrl and wheel, a finger's swipe or a pinch.
 //
-//   node scroll.cjs <page> --at <x>,<y> [--open <hash>] [--file <path>] [--click <x>,<y>]... [--page-only] [--out <folder>]
+//   node scroll.cjs <page> --at <x>,<y> [--open <hash>] [--file <path>] [--click <x>,<y>]... [--page-only] [--out <directory>]
 //
-// <page> is the folder the page was gathered into (build/web), served here from 127.0.0.1. --at is the spot the wheel
+// <page> is the directory the page was gathered into (build/web), served here from 127.0.0.1. --at is the spot the wheel
 // turns over, as fractions of the page's width and height: a view that zooms or a list that scrolls there. --open is
 // what follows the page's # as it opens (`load=` and the address of --file, served beside the page as /open). Each
 // --click is a click, at fractions of the page as --at, made once the page has started, as to open what scrolls.
@@ -30,7 +30,7 @@ const file = option('--file');
 const out = option('--out');
 const pageOnly = args.includes('--page-only');
 const clicks = args.flatMap((a, i) => a === '--click' ? [args[i + 1].split(',').map(Number)] : []);
-if (!pageArg || pageArg.startsWith('--')) { console.log('usage: node scroll.cjs <page folder> --at <x>,<y> [--open <hash>] [--file <path>] [--out <folder>]'); process.exit(2); }
+if (!pageArg || pageArg.startsWith('--')) { console.log('usage: node scroll.cjs <page directory> --at <x>,<y> [--open <hash>] [--file <path>] [--out <directory>]'); process.exit(2); }
 
 /** Of the picture's pixels, the share that differ by more than this in a channel count as changed. */
 const CHANGED = 24;
@@ -59,12 +59,12 @@ function chromium() {
 
 const types = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json' };
 
-/** Serves the page's folder, and --file beside it as /open. */
-function serve(folder) {
+/** Serves the page's directory, and --file beside it as /open. */
+function serve(directory) {
   return new Promise((resolve) => {
     const server = http.createServer((request, response) => {
       const name = decodeURIComponent(new URL(request.url, 'http://x').pathname);
-      const served = name === '/open' && file ? file : path.join(folder, name === '/' ? 'index.html' : name);
+      const served = name === '/open' && file ? file : path.join(directory, name === '/' ? 'index.html' : name);
       if (!fs.existsSync(served) || fs.statSync(served).isDirectory()) { response.statusCode = 404; return response.end(); }
       response.setHeader('content-type', types[path.extname(served)] || 'application/octet-stream');
       response.end(fs.readFileSync(served));

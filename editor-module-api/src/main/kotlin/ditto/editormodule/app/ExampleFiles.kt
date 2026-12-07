@@ -8,18 +8,18 @@ import java.net.UnknownHostException
 
 /**
  * The examples an app opens from its start page. An app carries its examples in itself (its jar's resources under
- * [FOLDER]), so they open at once and with no network; only a build that carries none fetches one from where the web
+ * [DIRECTORY]), so they open at once and with no network; only a build that carries none fetches one from where the web
  * reads it, and then within a time, with what went wrong said in words.
  */
 object ExampleFiles {
-    /** The resources folder an app's examples are in, each app's in a folder of its own name under it. */
-    const val FOLDER = "editor-module-examples"
+    /** The resources directory an app's examples are in, each app's in a directory of its own name under it. */
+    const val DIRECTORY = "editor-module-examples"
 
     /** Seconds a fetch waits to connect, and again for each read, before it gives up. */
     const val PATIENCE = 20
 
     /**
-     * The bytes of the example at [resource] (a path under [FOLDER], as "sfx/Door.sfx") in [app]'s jar; where the build
+     * The bytes of the example at [resource] (a path under [DIRECTORY], as "sfx/Door.sfx") in [app]'s jar; where the build
      * carries none, fetched from [url]. Blocks: call it away from the interface's thread. Throws [IOException] saying
      * why it could not be had.
      */
@@ -32,7 +32,7 @@ object ExampleFiles {
 
     /** The example at [resource] as [app] carries it, or null where it carries none. */
     fun carried(app: Class<*>, resource: String): ByteArray? =
-        app.classLoader.getResourceAsStream("$FOLDER/$resource")?.use { it.readBytes() }
+        app.classLoader.getResourceAsStream("$DIRECTORY/$resource")?.use { it.readBytes() }
 
     /**
      * What [url] answers, waiting [seconds] to connect and for each read. Through java.base's own connection, which

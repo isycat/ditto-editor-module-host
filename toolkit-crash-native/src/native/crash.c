@@ -186,7 +186,7 @@ static void writeContext(Out *out) {
 static JavaVM *vm;
 static jclass handlerClass;
 static jmethodID javaThreadsMethod;
-static char folder[4096];
+static char directory[4096];
 static char appName[256];
 
 /* Asks Java to write every Java thread's stack into [target], from the reporting thread, attached as a daemon. */
@@ -267,7 +267,7 @@ static EXCEPTION_POINTERS crashCopy;
 static HANDLE idle;
 static EXCEPTION_POINTERS *crashPointers;
 static const char *crashHow;
-static char requestFolder[4096];
+static char requestDirectory[4096];
 static char requestReason[1024];
 static LPTOP_LEVEL_EXCEPTION_FILTER previousFilter;
 
@@ -571,7 +571,7 @@ static void closeOut(Out *out) {
 }
 
 /*
- * Readies the symbol session: on the first report, over every module loaded, searching the folder this library was
+ * Readies the symbol session: on the first report, over every module loaded, searching the directory this library was
  * extracted to (where its .pdb is beside it) and then _NT_SYMBOL_PATH; on later ones, refreshed for modules loaded since.
  */
 static void prepareSymbols(void) {
@@ -639,13 +639,13 @@ static DWORD WINAPI reporter(LPVOID unused) {
         WaitForSingleObject(crashEvent, INFINITE);
         char javaFile[4200];
         if (state == 2) {
-            writeReport(folder, crashPointers->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION ? "the process crashed (access violation)" : "the process crashed", crashPointers);
+            writeReport(directory, crashPointers->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION ? "the process crashed (access violation)" : "the process crashed", crashPointers);
             SetEvent(nativeDone);
-            snprintf(javaFile, sizeof javaFile, "%s\\java-threads.txt", folder);
+            snprintf(javaFile, sizeof javaFile, "%s\\java-threads.txt", directory);
         } else {
-            writeReport(requestFolder, requestReason, NULL);
+            writeReport(requestDirectory, requestReason, NULL);
             SetEvent(nativeDone);
-            snprintf(javaFile, sizeof javaFile, "%s\\java-threads.txt", requestFolder);
+            snprintf(javaFile, sizeof javaFile, "%s\\java-threads.txt", requestDirectory);
         }
         writeJavaThreads(env, javaFile);
         SetEvent(javaDone);
@@ -764,7 +764,7 @@ static int requestReport(const char *into, const char *reason) {
     if (InterlockedCompareExchange(&state, 1, 0) != 0) return 0;
     ResetEvent(idle);
     crashThread = 0; /* no thread crashed: the asker's own stack belongs in threads.txt with the rest */
-    snprintf(requestFolder, sizeof requestFolder, "%s", into);
+    snprintf(requestDirectory, sizeof requestDirectory, "%s", into);
     snprintf(requestReason, sizeof requestReason, "%s", reason);
     ResetEvent(nativeDone);
     ResetEvent(javaDone);
@@ -830,7 +830,7 @@ static ThreadId reporterThread;
  * macOS's backtrace walks the frame pointers itself, which every function there keeps, taking no lock.
  */
 static int unwindInHandler;
-static char requestFolder[4096];
+static char requestDirectory[4096];
 static char requestReason[1024];
 
 #if defined(__APPLE__)
@@ -1050,11 +1050,11 @@ static void *reporter(void *unused) {
         if (read(toReporter[0], &signal, 1) != 1) continue;
         char javaFile[4200];
         if (state == 2) {
-            writeReport(folder, crashSignal == SIGABRT ? "the process aborted" : "the process crashed", 1);
-            snprintf(javaFile, sizeof javaFile, "%s/java-threads.txt", folder);
+            writeReport(directory, crashSignal == SIGABRT ? "the process aborted" : "the process crashed", 1);
+            snprintf(javaFile, sizeof javaFile, "%s/java-threads.txt", directory);
         } else {
-            writeReport(requestFolder, requestReason, 0);
-            snprintf(javaFile, sizeof javaFile, "%s/java-threads.txt", requestFolder);
+            writeReport(requestDirectory, requestReason, 0);
+            snprintf(javaFile, sizeof javaFile, "%s/java-threads.txt", requestDirectory);
         }
         char done = 'n';
         if (write(fromReporter[1], &done, 1) != 1) continue;
@@ -1248,7 +1248,7 @@ static int installPlatform(void) {
 /* Asks the reporter for a report of the process as it is; the reporter frees the slot once done, even after this gives up waiting. */
 static int requestReport(const char *into, const char *reason) {
     if (!__sync_bool_compare_and_swap(&state, 0, 1)) return 0;
-    snprintf(requestFolder, sizeof requestFolder, "%s", into);
+    snprintf(requestDirectory, sizeof requestDirectory, "%s", into);
     snprintf(requestReason, sizeof requestReason, "%s", reason);
     drainReporter();
     char go = 'r';
@@ -1325,7 +1325,7 @@ JNIEXPORT void JNICALL Java_toolkit_crash_NativeCrashHandler_retarget(JNIEnv *en
 JNIEXPORT jboolean JNICALL Java_toolkit_crash_NativeCrashHandler_install(JNIEnv *env, jclass type, jstring into, jstring app, jobject breadcrumbs) {
     static int installed;
     if (installed) return JNI_TRUE;
-    copyUtf(env, into, folder, sizeof folder);
+    copyUtf(env, into, directory, sizeof directory);
     copyUtf(env, app, appName, sizeof appName);
     handlerClass = (jclass)(*env)->NewGlobalRef(env, type);
     javaThreadsMethod = (*env)->GetStaticMethodID(env, type, "javaThreads", "(Ljava/lang/String;)V");

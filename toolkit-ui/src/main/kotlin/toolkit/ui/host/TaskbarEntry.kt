@@ -16,11 +16,11 @@ import java.util.UUID
 /**
  * A window's taskbar entry, for an app shipped as a single file (toolkit-single-native): Windows pins a window, and
  * starts it again from its jump list, by the program that runs it, which for a single-file app is the copy unpacked
- * into this version's folder, gone once a newer version replaces it. So each of the app's windows names the single
+ * into this version's directory, gone once a newer version replaces it. So each of the app's windows names the single
  * file itself, which the launcher passes in `TOOLKIT_SINGLE_FILE`: its relaunch command, icon and name (the window's
  * shell properties, `System.AppUserModel.*`), under the app's id, which the whole process claims as it starts
  * ([AppUserModel]), and clears them as it closes, as Windows asks.
- * Anything else (a build run from Gradle, a jpackage folder) keeps Windows' own entry.
+ * Anything else (a build run from Gradle, a jpackage directory) keeps Windows' own entry.
  *
  * On Linux a window's class (WM_CLASS, [X11Class]) is what the desktop groups it by and matches to the app's desktop
  * entry (its StartupWMClass): each window takes the app's id, or its [group]'s, as it is made.

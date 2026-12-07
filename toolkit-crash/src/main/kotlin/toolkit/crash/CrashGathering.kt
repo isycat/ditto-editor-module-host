@@ -11,7 +11,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
- * What earlier runs left: each run's folder under `running`, whose lock the run held for its life. A folder whose lock
+ * What earlier runs left: each run's directory under `running`, whose lock the run held for its life. A directory whose lock
  * is free belongs to a run that ended. One that ended cleanly, with no report, is removed; every other one becomes a
  * report of its own, with what the JVM (its hs_err file) and Windows Error Reporting kept of the same end.
  */
@@ -26,7 +26,7 @@ internal object CrashGathering {
         val running = root.resolve(RUNNING)
         if (!Files.isDirectory(running)) return emptyList()
         val runs = Files.list(running).use { s -> s.filter { Files.isDirectory(it) }.toList() }
-        return runs.mapNotNull { runCatching { gatherRun(root, it, now) }.getOrNull() }.sortedByDescending { it.folder.fileName.toString() }
+        return runs.mapNotNull { runCatching { gatherRun(root, it, now) }.getOrNull() }.sortedByDescending { it.dir.fileName.toString() }
     }
 
     private fun gatherRun(root: Path, run: Path, now: Instant): CrashReport? {
@@ -54,7 +54,7 @@ internal object CrashGathering {
         try {
             writeGathered(target, session, breadcrumbs, clean, reported, pid, started, hsErrFound, lastAlive, now)
         } finally {
-            // Whatever failed on the way, the run is shown: a folder with no report is listed as none.
+            // Whatever failed on the way, the run is shown: a directory with no report is listed as none.
             val report = target.resolve(CrashReport.REPORT)
             if (!Files.exists(report)) runCatching {
                 Files.writeString(report, "Crash report: the process ended without saying why\n\napp: ${session["app"] ?: "?"}\nprocess: $pid\n")
@@ -114,7 +114,7 @@ internal object CrashGathering {
     }
 
     /**
-     * Whether the run in [run] has ended: its lock is free, which its process held until it ended. A folder with no lock
+     * Whether the run in [run] has ended: its lock is free, which its process held until it ended. A directory with no lock
      * yet is a run starting now, unless its process is gone.
      */
     private fun ended(run: Path): Boolean {
@@ -149,7 +149,7 @@ internal object CrashGathering {
     }.getOrElse { emptyMap() }
 
     /**
-     * The JVM's hs_err file for [pid]: where its ErrorFile option put it, else its working directory, the temporary folder
+     * The JVM's hs_err file for [pid]: where its ErrorFile option put it, else its working directory, the temporary directory
      * or [root]; written since the run [started], so an older run's under a process id used again is not taken for it.
      */
     private fun findHsErr(root: Path, session: Map<String, String>, pid: Long, started: Instant?): Path? {
@@ -223,8 +223,8 @@ internal class WindowsErrorReports private constructor(val file: Path, private v
                 .flatMap { base -> listOf("ReportArchive", "ReportQueue").map { Path.of(base, "Microsoft", "Windows", "WER", it) } }
             val candidates = bases.filter { Files.isDirectory(it) }.flatMap { base ->
                 runCatching { Files.list(base).use { s -> s.filter { it.fileName.toString().startsWith("AppCrash_") }.toList() } }.getOrElse { emptyList() }
-            }.mapNotNull { folder ->
-                val file = folder.resolve("Report.wer")
+            }.mapNotNull { dir ->
+                val file = dir.resolve("Report.wer")
                 val modified = runCatching { Files.getLastModifiedTime(file).toInstant() }.getOrNull() ?: return@mapNotNull null
                 if (modified < from || modified > until.plusSeconds(60)) return@mapNotNull null
                 val fields = runCatching { parse(Files.readAllBytes(file)) }.getOrNull() ?: return@mapNotNull null

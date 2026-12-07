@@ -16,8 +16,8 @@ import kotlin.reflect.KClass
 
 /**
  * What a program's documents have to work with on the host: its log and preferences, the person's keys, its other
- * documents, the folder it works in where it has one, and its modules' services and what they share, closed as the
- * program quits or works in another folder ([HostDocuments.openFolder]).
+ * documents, the directory it works in where it has one, and its modules' services and what they share, closed as the
+ * program quits or works in another directory ([HostDocuments.openDirectory]).
  */
 class HostContext internal constructor(
     private val documents: HostDocuments,

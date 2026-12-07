@@ -174,7 +174,7 @@ class OpenDocuments<D : Any>(
 
 /**
  * A program's window title, the same in every program: the [program]'s name, after the [workspace] it has open
- * (a project, a folder) where it has one, so the title says which of its windows is which and never changes with the
+ * (a project, a directory) where it has one, so the title says which of its windows is which and never changes with the
  * document in front.
  */
 fun windowTitle(program: String, workspace: String? = null): String = workspace?.let { "$it — $program" } ?: program

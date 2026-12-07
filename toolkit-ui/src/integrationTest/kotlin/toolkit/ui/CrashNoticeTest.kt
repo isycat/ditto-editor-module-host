@@ -29,7 +29,7 @@ class CrashNoticeTest {
                     program = "moonshine editor",
                     time = LocalDateTime.of(2026, 11, 10, 16, 57),
                     summary = "access violation (0xC0000005) at 0x0000000000000000, address 0",
-                    folder = Path.of("C:\\Users\\you\\AppData\\Local\\moonshine\\editor\\crashes\\20261110-165728-58452-crash"),
+                    directory = Path.of("C:\\Users\\you\\AppData\\Local\\moonshine\\editor\\crashes\\20261110-165728-58452-crash"),
                     others = 1,
                     onClose = {},
                 )

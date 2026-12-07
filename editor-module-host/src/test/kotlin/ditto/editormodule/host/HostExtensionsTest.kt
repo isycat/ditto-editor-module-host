@@ -20,7 +20,7 @@ import kotlin.test.assertSame
 
 /** A host with no engine holds what its modules add as they install, in the order they add it. */
 class HostExtensionsTest {
-    private class Notes(val folder: String)
+    private class Notes(val directory: String)
 
     private fun module(id: String, name: String = id, install: (EditorExtensionHost) -> Unit) = object : EditorExtension {
         override val id = id
@@ -52,7 +52,7 @@ class HostExtensionsTest {
         assertEquals(listOf("New part", "New sketch"), host.commands.map { it.title })
         assertSame(key, host.keys.single())
         assertEquals(listOf("Parts"), host.shortcuts.keys.toList())
-        assertEquals("parts", (host.serviceMaker(Notes::class)!!(context) as Notes).folder)
+        assertEquals("parts", (host.serviceMaker(Notes::class)!!(context) as Notes).directory)
         assertNull(host.serviceMaker(String::class))
     }
 

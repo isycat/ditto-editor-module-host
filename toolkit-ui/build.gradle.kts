@@ -27,7 +27,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.swing)
     // The product's desktop program (<product>-desktop), which an app run off the screen on Windows starts again on a private desktop through (PrivateDesktop).
     runtimeOnly(project(":toolkit-single-native"))
-    // The system's own file and folder pickers (nativefiledialog-extended): Windows' with its places down the side.
+    // The system's own file and directory pickers (nativefiledialog-extended): Windows' with its places down the side.
     implementation(libs.lwjgl.nfd)
     for (natives in listOf("natives-windows", "natives-linux", "natives-macos", "natives-macos-arm64")) runtimeOnly("org.lwjgl:lwjgl-nfd:${libs.versions.lwjgl.get()}:$natives")
     // OpenGL, which the one-window host draws the interface through, on a surface it owns ([toolkit.ui.host.SceneWindow]).

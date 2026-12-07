@@ -30,7 +30,7 @@ import java.nio.file.Path
 import kotlin.io.path.Path
 
 /**
- * The operating system's own file and folder pickers, as the standalone apps use them (nativefiledialog-extended), so choosing a project never means
+ * The operating system's own file and directory pickers, as the standalone apps use them (nativefiledialog-extended), so choosing a project never means
  * typing a path: on Windows its common item dialog, with the places down its side, the address bar and search, held
  * in front of the window it was asked from until answered. Each runs off the UI thread, which keeps drawing behind the
  * dialog. The pickers take no title of their own.
@@ -42,7 +42,7 @@ object NativeDialogs : FileDialogs {
     }
 
     @Suppress("UNUSED_PARAMETER")
-    override suspend fun chooseFolder(title: String, start: Path?): Path? = dialog { stack, parent ->
+    override suspend fun chooseDirectory(title: String, start: Path?): Path? = dialog { stack, parent ->
         val out = stack.mallocPointer(1)
         val args = NFDPickFolderArgs.calloc(stack).defaultPath(stack.UTF8Safe(start?.toString())).parentWindow(parent)
         one(NFD_PickFolder_With(out, args), out)

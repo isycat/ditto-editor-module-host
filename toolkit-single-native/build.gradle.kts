@@ -5,7 +5,7 @@ plugins {
 
 /*
  * The single-file launcher for Windows (C, src/native/single.c) and Linux (src/native/single_posix.c), built with
- * the pinned Zig into a jar of its own, from which the tools write it out with an app folder carried after it: the app as
+ * the pinned Zig into a jar of its own, from which the tools write it out with an app directory carried after it: the app as
  * one program (moonshine.tools.SingleFile). Windows' is built on every host, so a Windows app is written as one program on
  * any machine; Linux's on Linux. On macOS the app is its bundle, already one
  * item as Finder shows it, and its front (src/native/front_mac.c, below) shows the card as it starts.
@@ -82,14 +82,14 @@ val linuxLauncher by tasks.registering(moonshine.gradle.ZigLinuxProgram::class) 
 }
 
 /*
- * The launcher of a Linux app folder jpackage made (src/native/front_posix.c): bin/<name> in place of jpackage's, which
+ * The launcher of a Linux app directory jpackage made (src/native/front_posix.c): bin/<name> in place of jpackage's, which
  * starts the JVM itself with a character set that writes every file name (moonshine.gradle.Packaging.linuxFront puts it
  * in place). Not in the jar: packaging takes it from the build, and exports for Linux made on another
  * system take it from the editor ([moonshine.gradle.PLAYER_NATIVES]), so it is built on every host: the host's own
  * on Linux, else the PC's.
  */
 val linuxFront by tasks.registering(moonshine.gradle.ZigLinuxProgram::class) {
-    description = "Compiles the front launcher of Linux app folders with the pinned Zig."
+    description = "Compiles the front launcher of Linux app directories with the pinned Zig."
     sources.from("src/native/front_posix.c")
     inputs.file("src/native/utf8_posix.h").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("utf8")
     program.set("$product-front")

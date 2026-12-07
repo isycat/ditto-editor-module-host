@@ -155,7 +155,7 @@ private const val LETTERS =
 
 private val ICONS = listOf(
     Icons.Menu, Icons.Home, Icons.Search, Icons.Plus, Icons.Close, Icons.ChevronRight, Icons.ChevronDown, Icons.More,
-    Icons.Folder, Icons.File, Icons.Save, Icons.Undo, Icons.Redo, Icons.Play, Icons.Pause, Icons.Stop, Icons.Eye,
+    Icons.Directory, Icons.File, Icons.Save, Icons.Undo, Icons.Redo, Icons.Play, Icons.Pause, Icons.Stop, Icons.Eye,
     Icons.EyeOff, Icons.Trash, Icons.Warning, Icons.Check, Icons.Settings, Icons.Material, Icons.Model, Icons.Sound,
     Icons.Music, Icons.Export, Icons.Import, Icons.Duplicate, Icons.Refresh,
 )

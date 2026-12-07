@@ -11,7 +11,7 @@ kotlin {
 dependencies {
     // Where its native handler loads from.
     implementation(project(":toolkit-libraries"))
-    // Where its reports go: the install's folder, else the person's product folder.
+    // Where its reports go: the install's directory, else the person's product directory.
     implementation(project(":toolkit-files"))
     // The native handler, in a jar of its own: a dedicated server, which ships no native code, leaves it out.
     runtimeOnly(project(":toolkit-crash-native"))

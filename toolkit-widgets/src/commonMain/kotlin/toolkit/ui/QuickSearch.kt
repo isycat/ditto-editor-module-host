@@ -64,7 +64,7 @@ enum class SearchKind(val label: SourceText) { COMMAND("Command"), ENTITY("Entit
 /** One thing quick search finds, and what choosing it does. */
 class SearchResult(
     val title: String,
-    /** Where it lives: a command's menu, an entity's parents, an asset's folder. */
+    /** Where it lives: a command's menu, an entity's parents, an asset's directory. */
     val detail: String,
     val kind: SearchKind,
     val icon: ImageVector?,

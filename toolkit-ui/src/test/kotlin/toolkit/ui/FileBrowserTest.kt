@@ -14,8 +14,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The file picker's browsing, apart from its drawing: a folder's rows, folders first in natural order, filtered by the
- * patterns, the search and hidden files; choosing one or several with the mouse and keys; opening folders, going back,
+ * The file picker's browsing, apart from its drawing: a directory's rows, directories first in natural order, filtered by the
+ * patterns, the search and hidden files; choosing one or several with the mouse and keys; opening directories, going back,
  * forward and up; and a typed path.
  */
 class FileBrowserTest {
@@ -40,7 +40,7 @@ class FileBrowserTest {
     private val FileBrowser.names get() = shown.map { it.name }
 
     @Test
-    fun foldersComeFirstThenFilesInNaturalOrderMatchingThePatterns() {
+    fun directoriesComeFirstThenFilesInNaturalOrderMatchingThePatterns() {
         val browser = browser()
         assertEquals(listOf("plants", "textures", "Birch.plant", "plant 2.plant", "plant 10.plant"), browser.names)
         browser.allFiles = true
@@ -81,7 +81,7 @@ class FileBrowserTest {
         browser.sortBy(FileSort.NAME)
         assertEquals(listOf("textures", "plants", "plant 10.plant", "plant 2.plant", "Birch.plant"), browser.names)
         browser.sortBy(FileSort.SIZE)
-        // The largest first, folders still before files, by name.
+        // The largest first, directories still before files, by name.
         assertEquals(listOf("plants", "textures", "plant 10.plant", "plant 2.plant", "Birch.plant"), browser.names)
     }
 
@@ -119,46 +119,46 @@ class FileBrowserTest {
     }
 
     @Test
-    fun aFolderSelectedIsNeverAFileChosen() {
+    fun aDirectorySelectedIsNeverAFileChosen() {
         val browser = browser()
         browser.click(0)
         assertEquals(emptyList(), browser.chosenFiles)
     }
 
     @Test
-    fun openingAFolderGoesInAndBackForwardAndUpReturn() = runBlocking {
+    fun openingADirectoryGoesInAndBackForwardAndUpReturn() = runBlocking {
         val browser = browser()
         assertNull(browser.activate(0))
-        assertEquals(root.resolve("plants"), browser.folder)
+        assertEquals(root.resolve("plants"), browser.dir)
         browser.load(Dispatchers.Unconfined)
         assertEquals(listOf("ash.plant"), browser.names)
         assertEquals(listOf(root.resolve("plants/ash.plant")), browser.activate(0))
 
         browser.goBack()
-        assertEquals(root, browser.folder)
+        assertEquals(root, browser.dir)
         assertTrue(browser.canGoForward)
         browser.goForward()
-        assertEquals(root.resolve("plants"), browser.folder)
+        assertEquals(root.resolve("plants"), browser.dir)
 
         browser.goUp()
         browser.load(Dispatchers.Unconfined)
-        assertEquals(root, browser.folder)
-        // Up lands on the folder it came from.
+        assertEquals(root, browser.dir)
+        // Up lands on the directory it came from.
         assertEquals("plants", browser.shown[browser.cursor].name)
     }
 
     @Test
-    fun aTypedPathOpensAFolderOrChoosesAFile() = runBlocking {
+    fun aTypedPathOpensADirectoryOrChoosesAFile() = runBlocking {
         val browser = browser()
         assertNull(browser.typed("plants", Dispatchers.Unconfined))
-        assertEquals(root.resolve("plants"), browser.folder)
+        assertEquals(root.resolve("plants"), browser.dir)
         assertEquals(listOf(root.resolve("Birch.plant")), browser.typed("\"${root.resolve("Birch.plant")}\"", Dispatchers.Unconfined))
         assertNull(browser.typed("missing", Dispatchers.Unconfined))
-        assertTrue(browser.problem.orEmpty().startsWith("There is no folder or file at"))
+        assertTrue(browser.problem.orEmpty().startsWith("There is no directory or file at"))
     }
 
     @Test
-    fun aFolderThatCannotBeReadSaysWhy() = runBlocking {
+    fun aDirectoryThatCannotBeReadSaysWhy() = runBlocking {
         val browser = FileBrowser(root.resolve("gone"), emptyList(), false)
         browser.load(Dispatchers.Unconfined)
         assertTrue(browser.problem.orEmpty().endsWith("it is no longer there"), browser.problem)
@@ -166,32 +166,32 @@ class FileBrowserTest {
     }
 
     @Test
-    fun itStartsAtAFileFolderOrHome() {
-        assertEquals(root, FileBrowser.startFolder(root.resolve("Birch.plant")))
-        assertEquals(root.resolve("plants"), FileBrowser.startFolder(root.resolve("plants")))
-        FileBrowser.lastFolder = null
-        assertEquals(Path.of(System.getProperty("user.home")).toAbsolutePath().normalize(), FileBrowser.startFolder(root.resolve("gone/away")))
+    fun itStartsAtAFileDirectoryOrHome() {
+        assertEquals(root, FileBrowser.startDirectory(root.resolve("Birch.plant")))
+        assertEquals(root.resolve("plants"), FileBrowser.startDirectory(root.resolve("plants")))
+        FileBrowser.lastDirectory = null
+        assertEquals(Path.of(System.getProperty("user.home")).toAbsolutePath().normalize(), FileBrowser.startDirectory(root.resolve("gone/away")))
     }
 
     @Test
     fun keptWithinARootNothingAboveItOpens() = runBlocking {
         val plants = root.resolve("plants")
-        val browser = FileBrowser(FileBrowser.startFolder(root.resolve("elsewhere/far"), plants), listOf("*.plant"), false, plants)
-        assertEquals(plants, browser.folder)
+        val browser = FileBrowser(FileBrowser.startDirectory(root.resolve("elsewhere/far"), plants), listOf("*.plant"), false, plants)
+        assertEquals(plants, browser.dir)
         assertFalse(browser.canGoUp)
         browser.goUp()
         browser.go(root)
-        assertEquals(plants, browser.folder)
+        assertEquals(plants, browser.dir)
         assertNull(browser.typed(root.resolve("Birch.plant").toString(), Dispatchers.Unconfined))
         assertTrue(browser.problem.orEmpty().endsWith("is outside plants"), browser.problem)
         assertEquals(listOf(plants.resolve("ash.plant")), browser.typed("ash.plant", Dispatchers.Unconfined))
         // A start inside it is kept.
-        assertEquals(plants, FileBrowser.startFolder(plants.resolve("ash.plant"), plants))
-        assertEquals(listOf(root.resolve("plants"), root.resolve("textures")), FileBrowser.folders(root))
+        assertEquals(plants, FileBrowser.startDirectory(plants.resolve("ash.plant"), plants))
+        assertEquals(listOf(root.resolve("plants"), root.resolve("textures")), FileBrowser.directories(root))
     }
 
     @Test
-    fun savingNamesTheFileInTheOpenFolderWithItsExtension() = runBlocking {
+    fun savingNamesTheFileInTheOpenDirectoryWithItsExtension() = runBlocking {
         val browser = browser()
         val io = Dispatchers.Unconfined
         assertEquals(root.resolve("oak.plant"), browser.saveTarget("oak", io), "the filter's extension added")
@@ -199,12 +199,12 @@ class FileBrowserTest {
         assertEquals(root.resolve("plants/elm.plant"), browser.saveTarget(root.resolve("plants/elm").toString(), io), "a path typed whole")
         browser.allFiles = true
         assertEquals(root.resolve("oak.txt"), browser.saveTarget("oak.txt", io), "all files shown, the name is kept")
-        assertNull(browser.saveTarget("plants", io), "a folder typed opens")
-        assertEquals(root.resolve("plants"), browser.folder)
+        assertNull(browser.saveTarget("plants", io), "a directory typed opens")
+        assertEquals(root.resolve("plants"), browser.dir)
         assertNull(browser.saveTarget("a<b", io))
         assertTrue(browser.problem.orEmpty().startsWith("A name can't hold <"), browser.problem)
         assertNull(browser.saveTarget("missing/oak", io))
-        assertTrue(browser.problem.orEmpty().startsWith("There is no folder"), browser.problem)
+        assertTrue(browser.problem.orEmpty().startsWith("There is no directory"), browser.problem)
     }
 
     @Test
@@ -214,7 +214,7 @@ class FileBrowserTest {
     }
 
     @Test
-    fun renamingAndANewFolderKeepTheRowChosen() = runBlocking {
+    fun renamingAndANewDirectoryKeepTheRowChosen() = runBlocking {
         val browser = browser()
         val io = Dispatchers.Unconfined
         assertNull(browser.rename(root.resolve("Birch.plant"), "Silver birch.plant", io))
@@ -223,26 +223,26 @@ class FileBrowserTest {
         // Only its case changed, it is renamed, also where names ignore case and the new name is the same file.
         assertNull(browser.rename(root.resolve("Silver birch.plant"), "silver birch.plant", io))
         assertEquals(listOf("silver birch.plant"), browser.shown.map { it.name }.filter { it.equals("silver birch.plant", ignoreCase = true) })
-        assertEquals(root.resolve("New folder"), browser.newFolder(io))
-        assertEquals(root.resolve("New folder 2"), browser.newFolder(io))
-        assertEquals(setOf(root.resolve("New folder 2")), browser.selected)
+        assertEquals(root.resolve("New directory"), browser.newDirectory(io))
+        assertEquals(root.resolve("New directory 2"), browser.newDirectory(io))
+        assertEquals(setOf(root.resolve("New directory 2")), browser.selected)
     }
 
     @Test
-    fun aDroppedFileOpensItsFolderChosenInIt() = runBlocking {
+    fun aDroppedFileOpensItsDirectoryChosenInIt() = runBlocking {
         val browser = browser()
         val io = Dispatchers.Unconfined
         assertEquals(root.resolve("plants/ash.plant"), browser.reveal(root.resolve("plants/ash.plant"), io))
-        assertEquals(root.resolve("plants"), browser.folder)
+        assertEquals(root.resolve("plants"), browser.dir)
         browser.load(io)
         assertEquals(setOf(root.resolve("plants/ash.plant")), browser.selected)
-        assertNull(browser.reveal(root.resolve("textures"), io), "a folder dropped opens")
-        assertEquals(root.resolve("textures"), browser.folder)
+        assertNull(browser.reveal(root.resolve("textures"), io), "a directory dropped opens")
+        assertEquals(root.resolve("textures"), browser.dir)
     }
 
     @Test
-    fun choosingAFolderShowsOnlyFolders() {
-        val browser = FileBrowser(root, emptyList(), false, foldersOnly = true).also { runBlocking { it.load(Dispatchers.Unconfined) } }
+    fun choosingADirectoryShowsOnlyDirectories() {
+        val browser = FileBrowser(root, emptyList(), false, directoriesOnly = true).also { runBlocking { it.load(Dispatchers.Unconfined) } }
         assertEquals(listOf("plants", "textures"), browser.names)
     }
 

@@ -57,12 +57,12 @@ class GitIgnoreTest {
         }
         // What this test expects is what git says, where git is here to ask.
         if (git != null) assertEquals(EXPECTED, git, "git check-ignore")
-        assertTrue(rules.ignored(tree.resolve("build"), directory = true), "the folder itself")
-        assertFalse(rules.ignored(tree.resolve("foo")), "a folder's pattern leaves a file of its name")
+        assertTrue(rules.ignored(tree.resolve("build"), directory = true), "the directory itself")
+        assertFalse(rules.ignored(tree.resolve("foo")), "a directory's pattern leaves a file of its name")
     }
 
     @Test
-    fun aFoldersEntriesAreJudgedAsOneByOne() {
+    fun aDirectoriesEntriesAreJudgedAsOneByOne() {
         Files.createDirectories(tree.resolve(".git/info"))
         write(".gitignore", "*.log\n!keep.log\nbuild/\n/top.txt\nout/**\n")
         write("sub/.gitignore", "*.txt\n!top.txt\n")
@@ -70,12 +70,12 @@ class GitIgnoreTest {
         for (file in listOf("a.log", "keep.log", "top.txt", "Main.kt", "local.cfg", "sub/top.txt", "sub/b.txt", "sub/deep/c.txt",
             "sub/deep/keep.log", "build/x.kt", "build/deep/y.kt", "out/a/b.kt", "src/build/y.kt")) write(file)
         val rules = rules()
-        // Every folder of the tree, the top included, each entry asked of both, a folder as a folder.
-        val folders = Files.walk(tree).use { paths -> paths.filter { Files.isDirectory(it) && !it.startsWith(tree.resolve(".git")) }.toList() }
+        // Every directory of the tree, the top included, each entry asked of both, a directory as a directory.
+        val directories = Files.walk(tree).use { paths -> paths.filter { Files.isDirectory(it) && !it.startsWith(tree.resolve(".git")) }.toList() }
         var asked = 0
-        for (folder in folders) {
-            val within = rules.within(folder)
-            Files.list(folder).use { it.toList() }.forEach { entry ->
+        for (dir in directories) {
+            val within = rules.within(dir)
+            Files.list(dir).use { it.toList() }.forEach { entry ->
                 val directory = Files.isDirectory(entry)
                 assertEquals(rules.ignored(entry, directory), within.ignored(entry.fileName.toString(), directory), "$entry")
                 asked++

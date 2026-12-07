@@ -45,12 +45,12 @@ data class PixelArea(val x: Int, val y: Int, val width: Int, val height: Int) {
 data class BugMark(val kind: String, val area: PixelArea, val text: String? = null)
 
 /**
- * One bug report, as its folder's `report.json` holds it: what the person wrote, where they were (the [app], its
+ * One bug report, as its directory's `report.json` holds it: what the person wrote, where they were (the [app], its
  * [version], the [project] open), when, the picture's size and the part of it they kept ([crop]), and its triage:
  * its [status] now and every change to it ([history]), oldest first.
  */
 data class BugReport(
-    /** Its folder's name: when it was filed and from which app, as `20261116-192400-123-editor`. */
+    /** Its directory's name: when it was filed and from which app, as `20261116-192400-123-editor`. */
     val id: String,
     val time: OffsetDateTime,
     val app: String,

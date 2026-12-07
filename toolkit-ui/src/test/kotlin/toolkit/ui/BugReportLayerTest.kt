@@ -73,7 +73,7 @@ class BugReportLayerTest {
         assertEquals("editor", filed.app)
         assertEquals("/projects/witchy", filed.project)
         assertEquals(PixelArea(0, 0, PICTURE_WIDTH, PICTURE_HEIGHT), filed.crop)
-        assertTrue(store.folder(filed.id).resolve(BugReports.SCREENSHOT).exists())
+        assertTrue(store.directory(filed.id).resolve(BugReports.SCREENSHOT).exists())
         onNodeWithText("Bug report filed").assertExists()
     }
 

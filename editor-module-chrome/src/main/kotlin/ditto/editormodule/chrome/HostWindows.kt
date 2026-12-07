@@ -220,11 +220,11 @@ private fun AppWindowScope.HostFrame(
 
 /** The system's own file dialogs, as a program on the host asks where to open and save. */
 object SystemDialogs : HostDialogs {
-    override suspend fun openFile(title: String, folder: Path?, patterns: List<String>, description: String) = NativeDialogs.openFile(title, folder, patterns, description)
+    override suspend fun openFile(title: String, directory: Path?, patterns: List<String>, description: String) = NativeDialogs.openFile(title, directory, patterns, description)
 
     override suspend fun saveFile(title: String, suggested: Path, patterns: List<String>, description: String) = NativeDialogs.saveFile(title, suggested, patterns, description)
 
-    override suspend fun chooseFolder(title: String, folder: Path?) = NativeDialogs.chooseFolder(title, folder)
+    override suspend fun chooseDirectory(title: String, directory: Path?) = NativeDialogs.chooseDirectory(title, directory)
 }
 
 /** The preference keeping where a program's window was. */

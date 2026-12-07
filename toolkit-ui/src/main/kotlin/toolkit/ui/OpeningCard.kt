@@ -236,12 +236,12 @@ class OpeningCard private constructor(
         /**
          * Draws the card for a single-file app's launcher to show the moment the app starts (src/native/single.c in
          * toolkit-single-native, "The splash"), as [show] first shows it with [name], [icon], its first step [status]
-         * and [look]: at each of [SPLASH_SCALES], its bar empty, full and half full, into [folder] with `splash.txt`, which
+         * and [look]: at each of [SPLASH_SCALES], its bar empty, full and half full, into [directory] with `splash.txt`, which
          * moonshine.tools.SingleFile reads. [quiet] are the app's options with which it shows no card, and
          * [offScreen] the one that runs it off the screen.
          */
-        fun writeSplash(folder: Path, name: String, icon: Image?, status: String, look: Look, quiet: List<String>, offScreen: String) {
-            Files.createDirectories(folder)
+        fun writeSplash(directory: Path, name: String, icon: Image?, status: String, look: Look, quiet: List<String>, offScreen: String) {
+            Files.createDirectories(directory)
             val lines = mutableListOf("card $WIDTH $HEIGHT")
             quiet.forEach { lines.add("quiet $it") }
             lines.add("off-screen $offScreen")
@@ -250,12 +250,12 @@ class OpeningCard private constructor(
                 val scale = percent / 100.0
                 // Empty, full, and half full, whose bar ends at a whole pixel: the bar's round end as the card draws it.
                 for ((progress, file) in listOf(0f to "card-$percent.png", 1f to "card-$percent-full.png", 0.5f to "card-$percent-half.png")) {
-                    javax.imageio.ImageIO.write(image(name, icon, status, progress, look, scale), "png", folder.resolve(file).toFile())
+                    javax.imageio.ImageIO.write(image(name, icon, status, progress, look, scale), "png", directory.resolve(file).toFile())
                 }
                 fun px(value: Float) = (value * scale).roundToInt()
                 lines.add("image $percent ${px(WIDTH.toFloat())} ${px(HEIGHT.toFloat())} ${px(bar.x)} ${px(bar.y)} ${px(bar.width)} ${px(bar.height)} card-$percent.png card-$percent-full.png card-$percent-half.png")
             }
-            Files.write(folder.resolve("splash.txt"), lines)
+            Files.write(directory.resolve("splash.txt"), lines)
         }
 
         /** The interface scales the launcher's splash is drawn for, in percent: Windows' own steps; another is drawn from the next larger. */

@@ -19,17 +19,17 @@ class CrashGatheringTest {
         root.toFile().deleteRecursively()
     }
 
-    /** A run's folder as a process leaves it: its session, its breadcrumbs, and whether it ended cleanly. */
+    /** A run's directory as a process leaves it: its session, its breadcrumbs, and whether it ended cleanly. */
     private fun run(pid: Long, clean: Boolean, breadcrumb: String? = null): Path {
-        val folder = Files.createDirectories(root.resolve(CrashGathering.RUNNING).resolve(pid.toString()))
-        Files.writeString(folder.resolve(CrashGathering.SESSION), "app=editor\npid=$pid\nstarted=2026-11-10T05:52:00Z\nexe=java\ndirectory=$root\nerrorFile=\n")
-        Files.createFile(folder.resolve(CrashGathering.LOCK))
+        val directory = Files.createDirectories(root.resolve(CrashGathering.RUNNING).resolve(pid.toString()))
+        Files.writeString(directory.resolve(CrashGathering.SESSION), "app=editor\npid=$pid\nstarted=2026-11-10T05:52:00Z\nexe=java\ndirectory=$root\nerrorFile=\n")
+        Files.createFile(directory.resolve(CrashGathering.LOCK))
         val context = CrashContext.inMemory()
         breadcrumb?.let { context.value("gpu").set(it) }
         context.endedCleanly = clean
         val memory = context.memory
-        Files.write(folder.resolve(CrashGathering.CONTEXT), ByteArray(memory.capacity()) { memory.get(it) })
-        return folder
+        Files.write(directory.resolve(CrashGathering.CONTEXT), ByteArray(memory.capacity()) { memory.get(it) })
+        return directory
     }
 
     @Test
@@ -41,11 +41,11 @@ class CrashGatheringTest {
 
     @Test
     fun aRunStillGoingIsLeftAlone() {
-        val folder = run(102, clean = false)
-        FileChannel.open(folder.resolve(CrashGathering.LOCK), StandardOpenOption.WRITE).use { channel ->
+        val directory = run(102, clean = false)
+        FileChannel.open(directory.resolve(CrashGathering.LOCK), StandardOpenOption.WRITE).use { channel ->
             channel.lock().use {
                 assertEquals(emptyList(), CrashGathering.gather(root))
-                assertTrue(Files.exists(folder))
+                assertTrue(Files.exists(directory))
             }
         }
     }
@@ -55,13 +55,13 @@ class CrashGatheringTest {
         // As this process's own run would look with its lock let go: never taken for a run that ended.
         val me = ProcessHandle.current()
         val started = me.info().startInstant().get()
-        val folder = Files.createDirectories(root.resolve(CrashGathering.RUNNING).resolve(me.pid().toString()))
-        Files.writeString(folder.resolve(CrashGathering.SESSION), "app=editor\npid=${me.pid()}\nstarted=$started\nexe=java\n")
-        Files.createFile(folder.resolve(CrashGathering.LOCK))
+        val directory = Files.createDirectories(root.resolve(CrashGathering.RUNNING).resolve(me.pid().toString()))
+        Files.writeString(directory.resolve(CrashGathering.SESSION), "app=editor\npid=${me.pid()}\nstarted=$started\nexe=java\n")
+        Files.createFile(directory.resolve(CrashGathering.LOCK))
         assertEquals(emptyList(), CrashGathering.gather(root))
-        assertTrue(Files.exists(folder), "its folder is left as it is")
+        assertTrue(Files.exists(directory), "its directory is left as it is")
         // The same id, started at another time: a process that took the id of one that ended.
-        Files.writeString(folder.resolve(CrashGathering.SESSION), "app=editor\npid=${me.pid()}\nstarted=${started.minusSeconds(3600)}\nexe=java\n")
+        Files.writeString(directory.resolve(CrashGathering.SESSION), "app=editor\npid=${me.pid()}\nstarted=${started.minusSeconds(3600)}\nexe=java\n")
         assertEquals(1, CrashGathering.gather(root).size)
     }
 
@@ -74,7 +74,7 @@ class CrashGatheringTest {
         assertTrue("NVIDIA GeForce RTX 4080" in text, "with what moonshine was doing")
         assertEquals("editor", report.app)
         assertFalse(report.seen)
-        assertFalse(Files.exists(report.folder.resolve(CrashGathering.CONTEXT)), "the breadcrumbs' raw file goes")
+        assertFalse(Files.exists(report.dir.resolve(CrashGathering.CONTEXT)), "the breadcrumbs' raw file goes")
     }
 
     @Test
@@ -99,7 +99,7 @@ class CrashGatheringTest {
             """.trimIndent(),
         )
         val report = CrashGathering.gather(root).single()
-        assertTrue(Files.exists(report.folder.resolve(CrashReport.HS_ERR)))
+        assertTrue(Files.exists(report.dir.resolve(CrashReport.HS_ERR)))
         assertFalse(Files.exists(root.resolve("hs_err_pid104.log")), "moved, not copied")
         assertEquals("EXCEPTION_ACCESS_VIOLATION (0xc0000005) at pc=0x0000000000000000, pid=104, tid=7, in C  0x0000000000000000", report.summary)
         assertTrue("nvoglv64.dll+0x123456" in Files.readString(report.file), "with the crashing thread's frames")
@@ -107,8 +107,8 @@ class CrashGatheringTest {
 
     @Test
     fun aNativeReportIsKeptAsItIs() {
-        val folder = run(105, clean = true)
-        Files.writeString(folder.resolve(CrashReport.REPORT), "Crash report: the process crashed\n\napp: tests\n\nWhat happened: access violation (0xC0000005) at 0x0000000000000000, address 0\n")
+        val directory = run(105, clean = true)
+        Files.writeString(directory.resolve(CrashReport.REPORT), "Crash report: the process crashed\n\napp: tests\n\nWhat happened: access violation (0xC0000005) at 0x0000000000000000, address 0\n")
         val report = CrashGathering.gather(root).single()
         assertEquals("access violation (0xC0000005) at 0x0000000000000000, address 0", report.summary)
         assertEquals("tests", report.app)
@@ -128,8 +128,8 @@ class CrashGatheringTest {
 
     @Test
     fun aRunWithNoBreadcrumbsIsStillReported() {
-        val folder = run(108, clean = false)
-        Files.delete(folder.resolve(CrashGathering.CONTEXT))
+        val directory = run(108, clean = false)
+        Files.delete(directory.resolve(CrashGathering.CONTEXT))
         assertEquals(1, CrashGathering.gather(root).size)
     }
 }

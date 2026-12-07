@@ -13,7 +13,7 @@ import java.nio.file.Path
 import toolkit.text.tr
 
 /**
- * What every file panel shows of a folder (the IDE's, the editor's source panel): dotfiles (a name starting with `.`)
+ * What every file panel shows of a directory (the IDE's, the editor's source panel): dotfiles (a name starting with `.`)
  * and the files git ignores, each shown or hidden on its own, both hidden until the person shows them. One choice for
  * every panel and every program, kept for the next start.
  */
@@ -33,19 +33,19 @@ class FileVisibility(private val kept: Preferences? = Preferences.shared()) {
         kept?.write(IGNORED_KEY, shown.toString())
     }
 
-    /** What a panel lists, as now chosen, by git's rules for its folder ([ignore], from [GitIgnore.of]; null outside a work tree). */
+    /** What a panel lists, as now chosen, by git's rules for its directory ([ignore], from [GitIgnore.of]; null outside a work tree). */
     fun filter(ignore: GitIgnore?): Filter = Filter(dotfiles, ignore.takeUnless { ignored })
 
-    /** Whether a file or folder shows, by its name and git's rules ([ignore], none where ignored files show). */
+    /** Whether a file or directory shows, by its name and git's rules ([ignore], none where ignored files show). */
     class Filter internal constructor(private val dotfiles: Boolean, private val ignore: GitIgnore?) {
         fun shows(path: Path, directory: Boolean): Boolean {
             if (!dotfiles && path.fileName?.toString()?.startsWith(".") == true) return false
             return ignore == null || !ignore.ignored(path, directory)
         }
 
-        /** Whether an entry of [folder] shows, by its [name], as [shows] says, git's rules for the folder read once for all of them. */
-        fun within(folder: Path): (name: String, directory: Boolean) -> Boolean {
-            val rules = ignore?.within(folder)
+        /** Whether an entry of [dir] shows, by its [name], as [shows] says, git's rules for the directory read once for all of them. */
+        fun within(dir: Path): (name: String, directory: Boolean) -> Boolean {
+            val rules = ignore?.within(dir)
             return { name, directory -> (dotfiles || !name.startsWith(".")) && (rules == null || !rules.ignored(name, directory)) }
         }
 

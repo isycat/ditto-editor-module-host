@@ -37,7 +37,7 @@ fun runEditor(
     program: EditorProgram,
     args: Array<String>,
     modules: List<EditorExtension> = ServiceLoader.load(EditorExtension::class.java).toList(),
-    /** Where it keeps the person's choices: its own folder in its product's ([Product.home]), which they can see. */
+    /** Where it keeps the person's choices: its own directory in its product's ([Product.home]), which they can see. */
     home: Path = Product.home().resolve(program.id),
 ): Nothing {
     if ("--off-screen" in args) toolkit.ui.host.PrivateDesktop.startThere(args)?.let { exitProcess(it) }

@@ -10,7 +10,7 @@ import kotlin.io.path.writeText
 
 /**
  * What an application remembers for the person using it, across projects. Each value is a small text file in
- * [directory], in the user's configuration folder, written atomically.
+ * [directory], in the user's configuration directory, written atomically.
  */
 open class Preferences(val directory: Path) {
     fun read(key: String): String? = file(key).takeIf { it.exists() }?.let { runCatching { it.readText() }.getOrNull() }
@@ -31,7 +31,7 @@ open class Preferences(val directory: Path) {
     }
 
     companion object {
-        /** The one folder the product keeps the person's own small files in: [Product.home]. */
+        /** The one directory the product keeps the person's own small files in: [Product.home]. */
         fun home(): Path = Product.home()
 
         /**

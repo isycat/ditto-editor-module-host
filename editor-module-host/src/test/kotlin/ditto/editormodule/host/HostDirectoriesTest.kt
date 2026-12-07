@@ -21,25 +21,25 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** A program that works in a folder, as an IDE does, with a module's panel docked beside its documents. */
-class HostFoldersTest {
-    private val scratch: Path = Files.createTempDirectory("host-folders")
+/** A program that works in a directory, as an IDE does, with a module's panel docked beside its documents. */
+class HostDirectoriesTest {
+    private val scratch: Path = Files.createTempDirectory("host-directories")
     private val preferences = Preferences(scratch.resolve("preferences"))
 
-    /** The folder the dialog chooses; null as though it were cancelled. */
+    /** The directory the dialog chooses; null as though it were cancelled. */
     private var chosen: Path? = null
 
     private val dialogs = object : HostDialogs {
-        override suspend fun openFile(title: String, folder: Path?, patterns: List<String>, description: String): Path? = null
+        override suspend fun openFile(title: String, directory: Path?, patterns: List<String>, description: String): Path? = null
         override suspend fun saveFile(title: String, suggested: Path, patterns: List<String>, description: String): Path? = null
-        override suspend fun chooseFolder(title: String, folder: Path?): Path? = chosen
+        override suspend fun chooseDirectory(title: String, directory: Path?): Path? = chosen
     }
 
-    /** A panel on the left listing the folder, as a file tree does; what it was given to work in, as it last drew. */
+    /** A panel on the left listing the directory, as a file tree does; what it was given to work in, as it last drew. */
     private object Files_ : EditorPanel<PanelPlace> {
         override val id = "FILES"
         override val title = "Files"
-        override val icon = toolkit.ui.Icons.Folder
+        override val icon = toolkit.ui.Icons.Directory
         override val side = PanelSide.LEFT
 
         @Composable
@@ -67,29 +67,29 @@ class HostFoldersTest {
     }
 
     @Test
-    fun aFolderOpenedClosesTheDocumentsAndGivesThemAContextOfItsOwn() {
+    fun aDirectoryOpenedClosesTheDocumentsAndGivesThemAContextOfItsOwn() {
         val documents = documents()
         assertNull(documents.workspace)
         assertNull(documents.documentContext.workspace)
-        val folder = Files.createDirectories(scratch.resolve("project"))
-        val note = folder.resolve("Shopping.note").also { Files.writeString(it, "note: eggs") }
+        val directory = Files.createDirectories(scratch.resolve("project"))
+        val note = directory.resolve("Shopping.note").also { Files.writeString(it, "note: eggs") }
         documents.open(note)
         val opened = documents.front as NoteModule.Note
         val before = documents.documentContext
         var shared = false
         before.shared(AutoCloseable::class) { AutoCloseable { shared = true } }
 
-        chosen = folder
-        documents.chooseFolder()
-        assertEquals(folder.toAbsolutePath().normalize(), documents.workspace)
+        chosen = directory
+        documents.chooseDirectory()
+        assertEquals(directory.toAbsolutePath().normalize(), documents.workspace)
         assertEquals(documents.workspace, documents.documentContext.workspace)
         assertNotSame(before, documents.documentContext)
-        assertTrue(shared, "the last folder's context closed what it shared")
+        assertTrue(shared, "the last directory's context closed what it shared")
         assertTrue(opened.closed)
         assertTrue(documents.documents.isEmpty())
         assertSame(documents.documentContext, documents.panelPlace.documents)
         // Kept for the next run, the latest first.
-        assertEquals(listOf(documents.workspace), documents().recentFolders)
+        assertEquals(listOf(documents.workspace), documents().recentDirectories)
     }
 
     @Test

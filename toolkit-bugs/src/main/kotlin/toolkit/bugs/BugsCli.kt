@@ -10,14 +10,14 @@ import java.time.format.DateTimeFormatter
  */
 class BugsCli(private val out: (String) -> Unit) {
     fun run(args: List<String>): Int = try {
-        val folder = option(args, "--folder")?.let { Path.of(it) }
-        val reports = folder?.let(::BugReports) ?: BugReports()
-        val rest = without(args, "--folder")
+        val directory = option(args, "--directory")?.let { Path.of(it) }
+        val reports = directory?.let(::BugReports) ?: BugReports()
+        val rest = without(args, "--directory")
         when (rest.firstOrNull()) {
             null, "list" -> list(reports, rest.drop(1))
             "show" -> show(reports, rest.drop(1))
             "set" -> set(reports, rest.drop(1))
-            "folder" -> 0.also { out(reports.root.toString()) }
+            "directory" -> 0.also { out(reports.root.toString()) }
             "reindex" -> 0.also { reports.reindex(); out("indexed ${reports.list().size} reports in ${reports.root}") }
             else -> usage("unknown bugs command ${rest.first()}")
         }
@@ -42,13 +42,13 @@ class BugsCli(private val out: (String) -> Unit) {
     private fun show(reports: BugReports, args: List<String>): Int {
         val id = args.firstOrNull() ?: return usage("show needs a report's id")
         val report = reports.find(id) ?: throw IllegalArgumentException("there is no report $id in ${reports.root}")
-        val folder = reports.folder(id)
+        val directory = reports.directory(id)
         out("${report.id}  ${report.status.id}")
         out("filed    ${report.time.format(SHOWN)} from ${report.app} ${report.version}")
         report.project?.let { out("project  $it") }
         out("system   ${report.system}")
-        out("picture  ${folder.resolve(BugReports.SCREENSHOT)} (${report.crop.width}x${report.crop.height} at ${report.crop.x},${report.crop.y} of ${report.window.width}x${report.window.height})")
-        out("whole    ${folder.resolve(BugReports.FULL)}")
+        out("picture  ${directory.resolve(BugReports.SCREENSHOT)} (${report.crop.width}x${report.crop.height} at ${report.crop.x},${report.crop.y} of ${report.window.width}x${report.window.height})")
+        out("whole    ${directory.resolve(BugReports.FULL)}")
         out("")
         report.description.lines().forEach { out("  $it") }
         out("")
@@ -88,16 +88,16 @@ class BugsCli(private val out: (String) -> Unit) {
             val more = " ".repeat(COLUMN)
             fun command(line: String, about: String? = null) =
                 if (about == null) listOf("$bugs $line") else if ("$bugs $line".length < COLUMN) listOf("$bugs $line".padEnd(COLUMN) + about) else listOf("$bugs $line", more + about)
-            return command("[list] [--status new|triaged|fixed] [--app <app>] [--folder <dir>]") +
+            return command("[list] [--status new|triaged|fixed] [--app <app>] [--directory <dir>]") +
                 listOf(
                     "${more}list the bug reports filed with F12 in any ${Product.id} program,",
-                    "${more}newest first: id, status and first line; --folder reads",
-                    "${more}another machine's reports folder",
+                    "${more}newest first: id, status and first line; --directory reads",
+                    "${more}another machine's reports directory",
                 ) +
                 command("show <id>", "a report in full: what was written, where, its pictures, history") +
                 command("set <id> <status> [--note <text>]") +
                 listOf("${more}triage a report: new, triaged or fixed, the note saying why or", "${more}where (a commit)") +
-                command("folder", "where this machine keeps its reports")
+                command("directory", "where this machine keeps its reports")
         }
 
         /** The column a command's description starts at. */

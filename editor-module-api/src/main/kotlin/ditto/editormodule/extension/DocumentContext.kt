@@ -7,17 +7,17 @@ import java.nio.file.Path
 import kotlin.reflect.KClass
 
 /**
- * What a document has to work with: one for each folder the host has open, or one for the program where it has none.
- * The console, the person's preferences and keymap, the host's other documents, and what lasts while the folder is open.
+ * What a document has to work with: one for each directory the host has open, or one for the program where it has none.
+ * The console, the person's preferences and keymap, the host's other documents, and what lasts while the directory is open.
  */
 interface DocumentContext {
-    /** The folder the host works in (a game project's, a CAD assembly's); null for a program of single files. */
+    /** The directory the host works in (a game project's, a CAD assembly's); null for a program of single files. */
     val workspace: Path? get() = null
 
     val log: Log
 
     /**
-     * Where the host keeps the person's choices across folders, which a module keeps its own in under keys of its own;
+     * Where the host keeps the person's choices across directories, which a module keeps its own in under keys of its own;
      * null where none are kept, as in a tool or a test.
      */
     val preferences: toolkit.files.Preferences? get() = null
@@ -77,11 +77,11 @@ interface DocumentContext {
     fun runs(action: KeyDeclaration, event: androidx.compose.ui.input.key.KeyEvent): Boolean = false
 
     /**
-     * The one [type] this folder shares among its documents, made by [make] the first time it is asked for and closed,
-     * if it is [AutoCloseable], as the folder closes: what a module keeps for every document it opens.
+     * The one [type] this directory shares among its documents, made by [make] the first time it is asked for and closed,
+     * if it is [AutoCloseable], as the directory closes: what a module keeps for every document it opens.
      */
     fun <T : Any> shared(type: KClass<T>, make: () -> T): T
 
-    /** The service of [type] a module provides, this folder's; null where none does. */
+    /** The service of [type] a module provides, this directory's; null where none does. */
     fun <T : Any> service(type: KClass<T>): T? = null
 }

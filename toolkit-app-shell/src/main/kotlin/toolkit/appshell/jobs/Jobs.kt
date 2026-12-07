@@ -33,7 +33,7 @@ import toolkit.text.SourceText
  * progress, can always be cancelled, and stays in the list once it ends until it is dismissed.
  *
  * Cancelling a job cancels its coroutine. Its work must then leave nothing half-done: it writes what it makes aside
- * and puts it in place only as it finishes ([JobContext.stage] gives a folder for that, removed where the job does not
+ * and puts it in place only as it finishes ([JobContext.stage] gives a directory for that, removed where the job does not
  * finish), and undoes anything else it began in `finally`.
  */
 class Jobs(
@@ -58,7 +58,7 @@ class Jobs(
     val running: List<Job> get() = all.filter { it.state == JobState.RUNNING }
 
     /**
-     * Starts [work] as a job named [name] (what it does, "Export"), on [target] (what it works on, a file or a folder's
+     * Starts [work] as a job named [name] (what it does, "Export"), on [target] (what it works on, a file or a directory's
      * name), started by [source], in [scope], off the interface's thread. Returns the job, already in the list.
      */
     fun start(
@@ -220,7 +220,7 @@ enum class JobSource(val title: SourceText) {
 enum class JobState { RUNNING, DONE, FAILED, CANCELLED }
 
 /**
- * What a job came to: a line saying so, what it made ([output], shown in its folder), and its [log], where it kept
+ * What a job came to: a line saying so, what it made ([output], shown in its directory), and its [log], where it kept
  * one. A failure's [summary] says why.
  */
 class JobResult(val summary: String, val output: Path? = null, val log: List<String> = emptyList())
@@ -314,7 +314,7 @@ class Job internal constructor(
     fun elapsed(now: Long = System.currentTimeMillis()): Long = (endedAt ?: now) - startedAt
 }
 
-/** What a job's work reports through: its progress and steps, and the folders it makes its output in. */
+/** What a job's work reports through: its progress and steps, and the directories it makes its output in. */
 class JobContext internal constructor(private val job: Job) {
     private val undos = ArrayList<() -> Unit>()
 
@@ -355,16 +355,16 @@ class JobContext internal constructor(private val job: Job) {
     }
 
     /**
-     * Where a job makes one output aside: [made] in a folder of its own ([folder], `.job-*`) on the same disk as
+     * Where a job makes one output aside: [made] in a directory of its own ([directory], `.job-*`) on the same disk as
      * [destination], which the job holds locked while it runs, so another program sweeping stale ones leaves it. As
      * the job finishes, [made] goes in [destination]'s place, or, where not [whole], each thing in it into [destination].
      */
-    private class Staged(val folder: Path, val destination: Path, val whole: Boolean) {
-        val made: Path = Files.createDirectory(folder.resolve("made"))
-        private val lock = FileChannel.open(folder.resolve(LOCK), StandardOpenOption.CREATE, StandardOpenOption.WRITE)
+    private class Staged(val directory: Path, val destination: Path, val whole: Boolean) {
+        val made: Path = Files.createDirectory(directory.resolve("made"))
+        private val lock = FileChannel.open(directory.resolve(LOCK), StandardOpenOption.CREATE, StandardOpenOption.WRITE)
 
         init {
-            lock.tryLock() ?: throw IllegalStateException("$folder is in use")
+            lock.tryLock() ?: throw IllegalStateException("$directory is in use")
         }
 
         /** Each thing made, and where it goes. */
@@ -377,7 +377,7 @@ class JobContext internal constructor(private val job: Job) {
     private val staged = ArrayList<Staged>()
 
     /**
-     * A new empty folder for the job to make [destination] in. As the job finishes, it takes [destination]'s place
+     * A new empty directory for the job to make [destination] in. As the job finishes, it takes [destination]'s place
      * (what was there before goes); where the job fails or is cancelled it is removed and [destination] is left as it
      * was. Nothing half-made is ever at [destination].
      */
@@ -387,13 +387,13 @@ class JobContext internal constructor(private val job: Job) {
     }
 
     /**
-     * A new empty folder for the job to make things in that go into [folder], which may hold others (a folder of
-     * builds): as the job finishes, each thing made takes the place of the one of its name in [folder]. Where the job
-     * fails or is cancelled, the things made are removed and [folder] is left as it was.
+     * A new empty directory for the job to make things in that go into [directory], which may hold others (a directory of
+     * builds): as the job finishes, each thing made takes the place of the one of its name in [directory]. Where the job
+     * fails or is cancelled, the things made are removed and [directory] is left as it was.
      */
-    fun stageInto(folder: Path): Path {
-        val target = folder.toAbsolutePath().normalize()
-        // Inside the folder, so each thing moves into place on the same disk, whole, as one rename.
+    fun stageInto(directory: Path): Path {
+        val target = directory.toAbsolutePath().normalize()
+        // Inside the directory, so each thing moves into place on the same disk, whole, as one rename.
         return staged(target, target, whole = false)
     }
 
@@ -414,7 +414,7 @@ class JobContext internal constructor(private val job: Job) {
         val placed = ArrayList<Pair<Path, Path>>()
         try {
             for (stage in staged) {
-                val aside = Files.createDirectory(stage.folder.resolve("aside"))
+                val aside = Files.createDirectory(stage.directory.resolve("aside"))
                 for ((_, destination) in stage.moves()) {
                     if (!Files.exists(destination)) continue
                     val moved = aside.resolve(destination.fileName.toString())
@@ -433,7 +433,7 @@ class JobContext internal constructor(private val job: Job) {
         }
         for (stage in staged) {
             stage.release()
-            stage.folder.toFile().deleteRecursively()
+            stage.directory.toFile().deleteRecursively()
         }
         staged.clear()
     }
@@ -441,7 +441,7 @@ class JobContext internal constructor(private val job: Job) {
     internal fun dropStaged() = synchronized(staged) {
         for (stage in staged) {
             stage.release()
-            stage.folder.toFile().deleteRecursively()
+            stage.directory.toFile().deleteRecursively()
         }
         staged.clear()
     }
@@ -451,11 +451,11 @@ class JobContext internal constructor(private val job: Job) {
         const val LOCK = "job.lock"
 
         /**
-         * Removes the staging folders in [folder] that no job holds: those of a program that stopped mid-job, which
+         * Removes the staging directories in [directory] that no job holds: those of a program that stopped mid-job, which
          * nothing else would remove.
          */
-        fun sweep(folder: Path) {
-            val stale = Files.list(folder).use { entries -> entries.filter { it.fileName.toString().startsWith(PREFIX) && Files.isDirectory(it) }.toList() }
+        fun sweep(directory: Path) {
+            val stale = Files.list(directory).use { entries -> entries.filter { it.fileName.toString().startsWith(PREFIX) && Files.isDirectory(it) }.toList() }
             for (left in stale) {
                 val free = runCatching {
                     FileChannel.open(left.resolve(LOCK), StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { it.tryLock()?.also { lock -> lock.release() } != null }

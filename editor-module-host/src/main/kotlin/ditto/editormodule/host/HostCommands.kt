@@ -21,7 +21,7 @@ import java.nio.file.Path
 import kotlin.io.path.name
 
 /**
- * The window's title: the program's name, after the folder it works in where it works in one ([HostDocuments.workspace]),
+ * The window's title: the program's name, after the directory it works in where it works in one ([HostDocuments.workspace]),
  * the same whatever is in front, so the title bar never changes its size; the tabs name the documents, each with its
  * unsaved mark.
  */
@@ -35,23 +35,23 @@ fun hostTitle(program: EditorProgram, workspace: Path? = null): String = toolkit
 fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit): List<MenuItem> {
     val keys = state.settings.keymap
     val front = state.front
-    val folders = recentFolders(state.recent)
-    val recent = state.recent.map { file -> MenuItem(file.name, tip = file.toString(), detail = folders[file]) { state.open(file) } }
+    val directories = recentDirectories(state.recent)
+    val recent = state.recent.map { file -> MenuItem(file.name, tip = file.toString(), detail = directories[file]) { state.open(file) } }
     return buildList {
         add(MenuItem(if (state.newMakesDocument) tr("New file") else tr("New…"), keys.label(Command.NEW), Icons.Plus, searchAs = tr("New")) { state.newDocument() })
         addAll(program.menu(state))
         add(MenuItem.SEPARATOR)
-        add(MenuItem(tr("Open…"), keys.label(Command.OPEN), Icons.Folder) { state.chooseFile() })
+        add(MenuItem(tr("Open…"), keys.label(Command.OPEN), Icons.Directory) { state.chooseFile() })
         add(
             MenuItem(
                 tr(RECENT), enabled = recent.isNotEmpty(), children = recent,
                 tip = if (recent.isEmpty()) tr("Nothing opened yet") else null,
             ),
         )
-        if (program.folders) {
-            add(MenuItem(tr("Open a folder…"), icon = Icons.Folder) { state.chooseFolder() })
-            val worked = state.recentFolders.map { folder -> MenuItem(folder.name, tip = folder.toString()) { state.openFolder(folder) } }
-            add(MenuItem(tr(RECENT_FOLDERS), enabled = worked.isNotEmpty(), children = worked, tip = if (worked.isEmpty()) tr("No folder opened yet") else null))
+        if (program.directories) {
+            add(MenuItem(tr("Open a directory…"), icon = Icons.Directory) { state.chooseDirectory() })
+            val worked = state.recentDirectories.map { directory -> MenuItem(directory.name, tip = directory.toString()) { state.openDirectory(directory) } }
+            add(MenuItem(tr(RECENT_DIRECTORIES), enabled = worked.isNotEmpty(), children = worked, tip = if (worked.isEmpty()) tr("No directory opened yet") else null))
         }
         add(MenuItem(tr("Save"), keys.label(Command.SAVE), Icons.Save, enabled = front != null) { front?.let(state::save) })
         add(MenuItem(tr("Save as…"), keys.label(Command.SAVE_AS), enabled = front != null) { front?.let { state.saveAs(it) } })
@@ -91,7 +91,7 @@ fun documentMenu(state: HostDocuments, document: EditorDocument): List<MenuItem>
 private fun showInFileManager(state: HostDocuments, document: EditorDocument?): MenuItem {
     val file = document?.takeUnless { it.untitled }?.file
     return MenuItem(
-        tr(SHOW_IN_FILE_MANAGER), icon = Icons.Folder, enabled = file != null,
+        tr(SHOW_IN_FILE_MANAGER), icon = Icons.Directory, enabled = file != null,
         tip = if (document != null && file == null) tr("Save it first: it is in no file yet") else null,
     ) { file?.let(state::reveal) }
 }
@@ -118,15 +118,15 @@ fun hostSearchables(state: HostDocuments, program: EditorProgram, onSearch: () -
     }
     // The commands the program's modules add.
     for (command in state.extensions.commands) add(SearchResult(tr(command.title), program.name, SearchKind.COMMAND, command.icon, run = command.run))
-    // The folder's files, as an IDE's quick search finds them.
-    state.workspace?.let { folder ->
-        for (file in state.folderFiles) {
-            val within = folder.relativize(file.parent ?: folder).joinToString("/").ifEmpty { folder.fileName.toString() }
-            add(SearchResult(file.name, tr("in {folder}", "folder" to within), SearchKind.ASSET, Icons.File, verb = tr("opens", context = "what Enter does to a file"), what = tr("File")) { state.open(file) })
+    // The directory's files, as an IDE's quick search finds them.
+    state.workspace?.let { directory ->
+        for (file in state.directoryFiles) {
+            val within = directory.relativize(file.parent ?: directory).joinToString("/").ifEmpty { directory.fileName.toString() }
+            add(SearchResult(file.name, tr("in {directory}", "directory" to within), SearchKind.ASSET, Icons.File, verb = tr("opens", context = "what Enter does to a file"), what = tr("File")) { state.open(file) })
         }
     }
     for (file in state.recent) {
-        add(SearchResult(file.name, tr("in {folder}", "folder" to file.parent), SearchKind.ASSET, program.icon, verb = tr("opens", context = "what Enter does to a file"), what = state.filesName) { state.open(file) })
+        add(SearchResult(file.name, tr("in {directory}", "directory" to file.parent), SearchKind.ASSET, program.icon, verb = tr("opens", context = "what Enter does to a file"), what = state.filesName) { state.open(file) })
     }
 }
 
@@ -222,31 +222,31 @@ private val ALT_SPACE = toolkit.appshell.keys.KeyChord(KeyEvent.VK_SPACE, alt = 
 /** The menu of the files opened lately. */
 const val RECENT: SourceText = "Open recent"
 
-/** The menu entry listing the folders worked in lately, which quick search finds as folders. */
-const val RECENT_FOLDERS: SourceText = "Open a recent folder"
+/** The menu entry listing the directories worked in lately, which quick search finds as directories. */
+const val RECENT_DIRECTORIES: SourceText = "Open a recent directory"
 
 /**
- * The folder each of [files] is in, as its entry among the files opened lately shows it beside the file's name: whole
- * where it is short, else its drive and as many of its last folders as tell it from the folders of other files of the
- * same name, at least [LAST_FOLDERS], with an ellipsis for those left out.
+ * The directory each of [files] is in, as its entry among the files opened lately shows it beside the file's name: whole
+ * where it is short, else its drive and as many of its last directories as tell it from the directories of other files of the
+ * same name, at least [LAST_DIRECTORIES], with an ellipsis for those left out.
  */
-fun recentFolders(files: List<Path>): Map<Path, String> = files.associateWith { file ->
+fun recentDirectories(files: List<Path>): Map<Path, String> = files.associateWith { file ->
     val parent = file.toAbsolutePath().parent ?: return@associateWith ""
     val whole = parent.toString()
-    if (whole.length <= SHORT_FOLDER) return@associateWith whole
+    if (whole.length <= SHORT_DIRECTORY) return@associateWith whole
     val names = parent.map { it.toString() }
     val others = files.filter { it != file && it.fileName == file.fileName }.mapNotNull { other -> other.toAbsolutePath().parent?.map { it.toString() } }
-    // The fewest last folders that no other file of its name shares.
-    var kept = LAST_FOLDERS.coerceAtMost(names.size)
+    // The fewest last directories that no other file of its name shares.
+    var kept = LAST_DIRECTORIES.coerceAtMost(names.size)
     while (kept < names.size && others.any { it.takeLast(kept) == names.takeLast(kept) }) kept++
     if (kept >= names.size) return@associateWith whole
     val root = parent.root?.toString().orEmpty()
     root + "…" + parent.fileSystem.separator + names.takeLast(kept).joinToString(parent.fileSystem.separator)
 }
 
-/** How long a folder may be to show whole beside a file opened lately, and how many of its last folders show at least. */
-private const val SHORT_FOLDER = 40
-private const val LAST_FOLDERS = 2
+/** How long a directory may be to show whole beside a file opened lately, and how many of its last directories show at least. */
+private const val SHORT_DIRECTORY = 40
+private const val LAST_DIRECTORIES = 2
 
 
 /** [text] with the keys [command] has in [keys], as a tip names them. */

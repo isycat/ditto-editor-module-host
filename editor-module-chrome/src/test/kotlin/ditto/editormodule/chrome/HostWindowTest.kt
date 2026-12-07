@@ -44,7 +44,7 @@ import ditto.editormodule.host.perform
 class HostWindowTest {
     private val scratch: Path = Files.createTempDirectory("host-window")
     private val dialogs = object : HostDialogs {
-        override suspend fun openFile(title: String, folder: Path?, patterns: List<String>, description: String): Path? = null
+        override suspend fun openFile(title: String, directory: Path?, patterns: List<String>, description: String): Path? = null
         override suspend fun saveFile(title: String, suggested: Path, patterns: List<String>, description: String): Path? = null
     }
     private val state = HostDocuments(
@@ -84,7 +84,7 @@ class HostWindowTest {
     }
 
     @Test
-    fun aProgramsIdIsAFolderName() {
+    fun aProgramsIdIsADirectoryName() {
         for (wrong in listOf("", ".", "a/b", "DittoCAD")) assertFailsWith<IllegalArgumentException>(wrong) { EditorProgram(wrong, "Notes") {} }
     }
 

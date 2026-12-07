@@ -1,13 +1,13 @@
-// The single-file launcher for Windows: an app folder (a launcher, its jars and its Java runtime) carried after
+// The single-file launcher for Windows: an app directory (a launcher, its jars and its Java runtime) carried after
 // this program's own bytes, so the app ships as one .exe (moonshine.tools.SingleFile writes it). The first run unpacks
-// the folder beside this program, into apps\<name>-<key> in its own folder (never the account's app data), where
-// <key> names the folder's contents, and every run
-// starts the launcher there with this program's arguments, standard handles and working folder, and ends with its exit
-// code. A folder is unpacked beside its final place, checked against its key, and renamed into place whole, so a run
+// the directory beside this program, into apps\<name>-<key> in its own directory (never the account's app data), where
+// <key> names the directory's contents, and every run
+// starts the launcher there with this program's arguments, standard handles and working directory, and ends with its exit
+// code. A directory is unpacked beside its final place, checked against its key, and renamed into place whole, so a run
 // never starts a half-written one. Other versions of the same app are removed once nothing runs from them.
 //
 // The carried data, at the end of the file:
-//   payload: u16 n, the launcher's path in the folder (UTF-8, n bytes); then per file: u16 n, its path (UTF-8, '/'
+//   payload: u16 n, the launcher's path in the directory (UTF-8, n bytes); then per file: u16 n, its path (UTF-8, '/'
 //            between names), i64 its modified time (nanoseconds since 1970, UTC), u64 size, its bytes
 //   trailer (64 bytes): "MSSINGLE", u64 payload offset, u64 payload size, the key (32 lowercase hex characters: the
 //            first 16 bytes of the payload's SHA-256), u32 version, u32 the size of the splash block (0 for none)
@@ -18,7 +18,7 @@
 // A companion: another of the app's launchers (the editor's command line beside its window), as a program of its own
 // that carries no app. It is this program (built as a console program, TOOLKIT_CONSOLE, where the launcher it starts is
 // one) followed by the file name of the app's program beside it (UTF-8), the companion's launcher's path in the app's
-// folder (UTF-8), and its trailer (16 bytes): "MSSINGLC", u16 the name's length, u16 the path's length, u32 version. It
+// directory (UTF-8), and its trailer (16 bytes): "MSSINGLC", u16 the name's length, u16 the path's length, u32 version. It
 // reads the app from that program, unpacks it as that program does, where no run has yet, and starts its own launcher
 // there. One program cannot serve both: Windows gives a windowed program no console, so started from a terminal it would
 // return at once, its output nowhere the terminal reads, and a console program shows a console window when the person
@@ -121,7 +121,7 @@ static int under(const wchar_t *base, const char *utf8, int n, wchar_t *out) {
     for (wchar_t *c = out + length; *c; c++) {
         if (*c == L'/') *c = L'\\';
     }
-    // Nothing outside the folder: no drive, no root, no empty name, no "." or "..".
+    // Nothing outside the directory: no drive, no root, no empty name, no "." or "..".
     const wchar_t *relative = out + length;
     if (relative[0] == L'\\' || wcschr(relative, L':') != NULL) return 0;
     for (const wchar_t *c = relative; *c; c++) {
@@ -145,7 +145,7 @@ static wchar_t *plain(const wchar_t *path) {
     return out;
 }
 
-/** Makes every folder above [path], a \\?\ path. */
+/** Makes every directory above [path], a \\?\ path. */
 static void parents(wchar_t *path) {
     for (wchar_t *c = path + 7; *c; c++) {
         if (*c == L'\\') {
@@ -190,11 +190,11 @@ static void damaged(const wchar_t *partial, const wchar_t *why) {
 }
 
 /**
- * Unpacks the payload of [self] at [offset] of [size] into the new folder [into], and checks the bytes it read against
+ * Unpacks the payload of [self] at [offset] of [size] into the new directory [into], and checks the bytes it read against
  * [key]: a file that was cut short or changed on its way is refused, and nothing of it is left behind.
  */
 static void unpack(HANDLE self, uint64_t offset, uint64_t size, const wchar_t *key, const wchar_t *into) {
-    if (!CreateDirectoryW(into, NULL)) fail(L"The launcher could not make the folder it unpacks this app into.");
+    if (!CreateDirectoryW(into, NULL)) fail(L"The launcher could not make the directory it unpacks this app into.");
     BCRYPT_ALG_HANDLE sha = NULL;
     BCRYPT_HASH_HANDLE hash = NULL;
     if (BCryptOpenAlgorithmProvider(&sha, BCRYPT_SHA256_ALGORITHM, NULL, 0) != 0 || BCryptCreateHash(sha, &hash, NULL, 0, NULL, 0, 0) != 0) {
@@ -224,7 +224,7 @@ static void unpack(HANDLE self, uint64_t offset, uint64_t size, const wchar_t *k
         uint64_t length = u64(head + 10);
         at += 2 + n + 16;
         if (length > end - at) damaged(into, L"This app's file is damaged: a file in it runs past its end.");
-        if (!under(into, name, n, path)) damaged(into, L"This app's file is damaged: it names a file outside its folder.");
+        if (!under(into, name, n, path)) damaged(into, L"This app's file is damaged: it names a file outside its directory.");
         parents(path);
         HANDLE out = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
         if (out == INVALID_HANDLE_VALUE) {
@@ -271,13 +271,13 @@ static void unpack(HANDLE self, uint64_t offset, uint64_t size, const wchar_t *k
 }
 
 /**
- * Opens [folder]'s run marker, <folder>.running beside it, and locks it: [exclusive] to remove the folder (0 where a
- * run holds it), else shared, which every run holds until its app ends. Windows lets a folder be renamed and most of
- * it deleted while a program runs from it, so the marker, not the folder, says whether one does.
+ * Opens [directory]'s run marker, <directory>.running beside it, and locks it: [exclusive] to remove the directory (0 where a
+ * run holds it), else shared, which every run holds until its app ends. Windows lets a directory be renamed and most of
+ * it deleted while a program runs from it, so the marker, not the directory, says whether one does.
  */
-static HANDLE marker(const wchar_t *folder, int exclusive) {
+static HANDLE marker(const wchar_t *directory, int exclusive) {
     wchar_t *path = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
-    _snwprintf(path, PATH_MAX_W, L"%ls.running", folder);
+    _snwprintf(path, PATH_MAX_W, L"%ls.running", directory);
     path[PATH_MAX_W - 1] = 0;
     // With leave to delete it, which dropMarker needs: without, markers of removed versions were left behind for good.
     HANDLE file = CreateFileW(path, GENERIC_READ | GENERIC_WRITE | DELETE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
@@ -299,9 +299,9 @@ static void dropMarker(HANDLE file) {
 }
 
 /**
- * Removes [base]\<name>-<key> folders other than [keep]: other versions of this app no run holds (their markers), and
- * folders a stopped unpack or removal left. Each is renamed aside before it is deleted, so a folder is either whole in
- * its place or gone. The caller holds the app's lock, so no run is between choosing a folder and marking it.
+ * Removes [base]\<name>-<key> directories other than [keep]: other versions of this app no run holds (their markers), and
+ * directories a stopped unpack or removal left. Each is renamed aside before it is deleted, so a directory is either whole in
+ * its place or gone. The caller holds the app's lock, so no run is between choosing a directory and marking it.
  */
 static void removeOthers(const wchar_t *base, const wchar_t *name, const wchar_t *keep) {
     wchar_t *pattern = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
@@ -325,14 +325,14 @@ static void removeOthers(const wchar_t *base, const wchar_t *name, const wchar_t
             int own = _wcsnicmp(found.cFileName, keep, keepLength) == 0;
             _snwprintf(path, PATH_MAX_W, L"%ls\\%ls", base, found.cFileName);
             path[PATH_MAX_W - 1] = 0;
-            int folder = (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+            int directory = (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
             if (key[32] == L'.') {
-                if (folder) {
+                if (directory) {
                     // What a stopped unpack or removal left, of this version or another: every unpack and removal
                     // runs under the app's lock, which this run holds, so none is under way.
                     removeTree(path);
                 } else if (!own) {
-                    // Another version's marker whose folder is gone, once no run holds it.
+                    // Another version's marker whose directory is gone, once no run holds it.
                     wchar_t *dot = wcsrchr(path, L'.');
                     if (dot != NULL && _wcsicmp(dot, L".running") == 0) {
                         *dot = 0;
@@ -344,7 +344,7 @@ static void removeOthers(const wchar_t *base, const wchar_t *name, const wchar_t
                 }
                 continue;
             }
-            if (own || !folder) continue;
+            if (own || !directory) continue;
             HANDLE held = marker(path, 1);
             if (held == NULL) continue;
             _snwprintf(aside, PATH_MAX_W, L"%ls.%lu.removing", path, GetCurrentProcessId());
@@ -806,7 +806,7 @@ static const wchar_t *arguments(void) {
 // What a run that ended badly leaves, in apps\launches\<name> beside this program: <pid>.txt (how it ended, as Windows
 // numbers it) and <pid>.stderr.txt (what it wrote to its standard error, which an app started by a double click has
 // no console for), and where the JVM is told to leave its own report (hs_err_pid<pid>.log) and a heap dump where it ran
-// out of memory. A run that ends well, writing nothing, leaves nothing. With the file "dumps" in that folder, or
+// out of memory. A run that ends well, writing nothing, leaves nothing. With the file "dumps" in that directory, or
 // TOOLKIT_LAUNCHER_DUMPS=1, this program also watches the app as a debugger does and writes a minidump of it (<pid>.dmp)
 // where it dies with an exception nothing handled, or by a fast fail (a C runtime's abort, a corrupted heap), which no
 // handler in the process sees; it costs the app a pause for each exception it raises, so it is for finding a crash.
@@ -934,7 +934,7 @@ static int start(void) {
     if (file == INVALID_HANDLE_VALUE) fail(L"The launcher could not read its own file.");
     LARGE_INTEGER fileSize;
     unsigned char trailer[TRAILER];
-    // A companion reads the app from the program it names beside it, and starts its own launcher from the app's folder.
+    // A companion reads the app from the program it names beside it, and starts its own launcher from the app's directory.
     char *ownLauncher = NULL;
     uint16_t ownLauncherLength = 0;
     {
@@ -952,9 +952,9 @@ static int start(void) {
             if (!readAt(file, at, program, programLength) || !readAt(file, at + programLength, ownLauncher, ownLauncherLength)) fail(L"This program is damaged: it ends early.");
             if (memchr(program, '/', programLength) || memchr(program, '\\', programLength)) fail(L"This program is damaged: its app is not a program beside it.");
             CloseHandle(file);
-            // The app's program, in this program's folder.
+            // The app's program, in this program's directory.
             wchar_t *slashAt = wcsrchr(self, L'\\');
-            if (slashAt == NULL) fail(L"The launcher could not tell which folder it is in.");
+            if (slashAt == NULL) fail(L"The launcher could not tell which directory it is in.");
             int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, program, programLength, slashAt + 1, PATH_MAX_W - (int)(slashAt + 1 - self) - 1);
             if (length <= 0) fail(L"This program is damaged: its app's name is not UTF-8.");
             slashAt[1 + length] = 0;
@@ -977,7 +977,7 @@ static int start(void) {
     }
     key[32] = 0;
 
-    // The launcher's path in the folder, and the app's name from it: moonshine-plants.exe names moonshine-plants.
+    // The launcher's path in the directory, and the app's name from it: moonshine-plants.exe names moonshine-plants.
     unsigned char head[2];
     char *launcherUtf8 = (char *)allocate(65536);
     if (!readAt(file, offset, head, 2)) fail(L"This app's file is damaged: it ends early.");
@@ -993,15 +993,15 @@ static int start(void) {
     if (dot) *dot = 0;
     if (name[0] == 0) fail(L"This app's file is damaged: its launcher has no name.");
 
-    // The apps folder beside this program, as a \\?\ path, so no file of the app is too long a path for Windows.
+    // The apps directory beside this program, as a \\?\ path, so no file of the app is too long a path for Windows.
     wchar_t *base = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
     if (wcsncmp(self, L"\\\\?\\", 4) == 0) wcscpy(base, self);
     else if (self[0] == L'\\' && self[1] == L'\\') _snwprintf(base, PATH_MAX_W, L"\\\\?\\UNC%ls", self + 1);
     else if (self[1] == L':' && self[2] == L'\\') _snwprintf(base, PATH_MAX_W, L"\\\\?\\%ls", self);
-    else fail(L"The launcher could not tell which folder it is in.");
+    else fail(L"The launcher could not tell which directory it is in.");
     base[PATH_MAX_W - 1] = 0;
     wchar_t *own = wcsrchr(base, L'\\');
-    if (own == NULL || wcslen(base) >= PATH_MAX_W - 128) fail(L"The launcher could not tell which folder it is in.");
+    if (own == NULL || wcslen(base) >= PATH_MAX_W - 128) fail(L"The launcher could not tell which directory it is in.");
     wcscpy(own, L"\\apps");
 
     // The app's card, at once: before anything is unpacked or started.
@@ -1021,17 +1021,17 @@ static int start(void) {
     splash.desktop = desktop;
     int splashing = ownLauncher == NULL && scaled && startSplash(&splash, file, offset - splashSize, splashSize, times);
 
-    wchar_t *folder = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
-    wchar_t *folderName = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    wchar_t *directory = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    wchar_t *directoryName = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
     wchar_t *launcher = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
-    _snwprintf(folderName, PATH_MAX_W, L"%ls-%ls", name, key);
-    _snwprintf(folder, PATH_MAX_W, L"%ls\\%ls", base, folderName);
-    if (!under(folder, launcherUtf8, launcherLength, launcher)) fail(L"This app's file is damaged: it names a launcher outside its folder.");
-    // A companion's own launcher in the app's folder, which is there once the app's is.
+    _snwprintf(directoryName, PATH_MAX_W, L"%ls-%ls", name, key);
+    _snwprintf(directory, PATH_MAX_W, L"%ls\\%ls", base, directoryName);
+    if (!under(directory, launcherUtf8, launcherLength, launcher)) fail(L"This app's file is damaged: it names a launcher outside its directory.");
+    // A companion's own launcher in the app's directory, which is there once the app's is.
     wchar_t *ownPath = NULL;
     if (ownLauncher != NULL) {
         ownPath = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
-        if (!under(folder, ownLauncher, ownLauncherLength, ownPath)) fail(L"This program is damaged: it names a launcher outside the app's folder.");
+        if (!under(directory, ownLauncher, ownLauncherLength, ownPath)) fail(L"This program is damaged: it names a launcher outside the app's directory.");
     }
     {
         wchar_t *each = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
@@ -1040,23 +1040,23 @@ static int start(void) {
         HeapFree(GetProcessHeap(), 0, each);
     }
 
-    // One run of this app at a time chooses its folder, unpacks it, starts from it and removes other versions: held until
-    // the app has started and its folder is marked as running.
+    // One run of this app at a time chooses its directory, unpacks it, starts from it and removes other versions: held until
+    // the app has started and its directory is marked as running.
     wchar_t *lockPath = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
     _snwprintf(lockPath, PATH_MAX_W, L"%ls\\%ls.lock", base, name);
     HANDLE lock = CreateFileW(lockPath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (lock == INVALID_HANDLE_VALUE) fail(L"The launcher could not open this app's lock in the folder beside it.");
+    if (lock == INVALID_HANDLE_VALUE) fail(L"The launcher could not open this app's lock in the directory beside it.");
     OVERLAPPED whole = {0};
-    if (!LockFileEx(lock, LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, &whole)) fail(L"The launcher could not take this app's lock in the folder beside it.");
+    if (!LockFileEx(lock, LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, &whole)) fail(L"The launcher could not take this app's lock in the directory beside it.");
 
     if (GetFileAttributesW(launcher) == INVALID_FILE_ATTRIBUTES) {
         wchar_t *partial = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
-        _snwprintf(partial, PATH_MAX_W, L"%ls.%lu.partial", folder, GetCurrentProcessId());
+        _snwprintf(partial, PATH_MAX_W, L"%ls.%lu.partial", directory, GetCurrentProcessId());
         removeTree(partial);
-        // A folder of this name with no launcher in it is what a stopped removal left: it goes first.
-        removeTree(folder);
+        // A directory of this name with no launcher in it is what a stopped removal left: it goes first.
+        removeTree(directory);
         unpack(file, offset, size, key, partial);
-        if (!MoveFileExW(partial, folder, 0)) {
+        if (!MoveFileExW(partial, directory, 0)) {
             removeTree(partial);
             fail(L"The launcher could not move this app into place once it was unpacked.");
         }
@@ -1064,11 +1064,11 @@ static int start(void) {
     }
     CloseHandle(file);
     if (ownPath != NULL && GetFileAttributesW(ownPath) == INVALID_FILE_ATTRIBUTES) fail(L"The app beside this program has no launcher for it.");
-    // Marked as running from its folder until the app ends (when this program ends, Windows lets the lock go).
-    if (marker(folder, 0) == NULL) fail(L"The launcher could not mark this app as running in the folder beside it.");
+    // Marked as running from its directory until the app ends (when this program ends, Windows lets the lock go).
+    if (marker(directory, 0) == NULL) fail(L"The launcher could not mark this app as running in the directory beside it.");
 
-    // The launcher runs with this program's arguments, handles and working folder, as a plain path (Java reads its
-    // folder from it), and this program waits for it.
+    // The launcher runs with this program's arguments, handles and working directory, as a plain path (Java reads its
+    // directory from it), and this program waits for it.
     const wchar_t *path = plain(ownPath != NULL ? ownPath : launcher);
     const wchar_t *rest = arguments();
     size_t commandLength = wcslen(path) + wcslen(rest) + 4;
@@ -1084,7 +1084,7 @@ static int start(void) {
     // which the app's taskbar entry is then known by.
     startup.cbReserved2 = 0;
     startup.lpReserved2 = NULL;
-    // The app learns the program people start it by, which outlives this version's folder: what its files' opener
+    // The app learns the program people start it by, which outlives this version's directory: what its files' opener
     // and its taskbar entry name.
     if (!SetEnvironmentVariableW(L"TOOLKIT_SINGLE_FILE", self)) fail(L"The launcher could not pass this app its own file's name.");
     // When the person started it (this program's id and start, a FILETIME), which the app's card times its bar from;
@@ -1104,7 +1104,7 @@ static int start(void) {
         SetEnvironmentVariableW(L"TOOLKIT_SPLASH", NULL);
     }
     SetEnvironmentVariableW(L"TOOLKIT_SPLASH_TIMES", splashSize > 0 ? plain(times) : NULL);
-    // Where this run leaves what it says of how it ended: in the apps folder, under launches\<name>. The JVM is told to put its own
+    // Where this run leaves what it says of how it ended: in the apps directory, under launches\<name>. The JVM is told to put its own
     // report and a heap dump there too, whatever options the app's launcher has: a crash that no handler in the process
     // sees still leaves what the JVM knows.
     wchar_t *records = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
@@ -1126,7 +1126,7 @@ static int start(void) {
     _snwprintf(dumpPath, PATH_MAX_W, L"%ls\\%lu.dmp", records, runId);
     _snwprintf(switchPath, PATH_MAX_W, L"%ls\\dumps", records);
     stderrPath[PATH_MAX_W - 1] = recordPath[PATH_MAX_W - 1] = dumpPath[PATH_MAX_W - 1] = switchPath[PATH_MAX_W - 1] = 0;
-    // The folder of the app's temporary files, apps\temp\<name>, which its launcher's options name as java.io.tmpdir
+    // The directory of the app's temporary files, apps\temp\<name>, which its launcher's options name as java.io.tmpdir
     // (SingleFile): set for the app's own JVM, never through the environment, which every program it starts would inherit.
     wchar_t *temporary = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
     _snwprintf(temporary, PATH_MAX_W, L"%ls\\temp\\%ls", base, name);
@@ -1153,7 +1153,7 @@ static int start(void) {
             inherit = TRUE;
         }
     }
-    // Watched as a debugger watches it where the folder has the file "dumps", or the variable says so.
+    // Watched as a debugger watches it where the directory has the file "dumps", or the variable says so.
     wchar_t switched[8];
     int watching = GetFileAttributesW(switchPath) != INVALID_FILE_ATTRIBUTES ||
         (GetEnvironmentVariableW(L"TOOLKIT_LAUNCHER_DUMPS", switched, 8) > 0 && switched[0] == L'1');
@@ -1179,7 +1179,7 @@ static int start(void) {
     CloseHandle(started.hThread);
     HeapFree(GetProcessHeap(), 0, command);
 
-    removeOthers(base, name, folderName);
+    removeOthers(base, name, directoryName);
     UnlockFileEx(lock, 0, 1, 0, &whole);
     CloseHandle(lock);
 

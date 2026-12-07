@@ -15,17 +15,17 @@ import toolkit.libraries.NativeLibraries
 internal object NativeCrashHandler {
     val loaded: Boolean by lazy { runCatching { load() }.onFailure { System.err.println("crash reports: the native crash handler did not load: ${it.message}") }.getOrDefault(false) }
 
-    /** Installs the handler, reporting into [folder] for [app], with the [breadcrumbs] a context keeps. */
+    /** Installs the handler, reporting into [directory] for [app], with the [breadcrumbs] a context keeps. */
     @JvmStatic
-    external fun install(folder: String, app: String, breadcrumbs: ByteBuffer): Boolean
+    external fun install(directory: String, app: String, breadcrumbs: ByteBuffer): Boolean
 
     /** Reads the breadcrumbs from [breadcrumbs] (a direct buffer in [CrashContext]'s layout) from now on. */
     @JvmStatic
     external fun retarget(breadcrumbs: ByteBuffer)
 
-    /** Writes every thread's native stack, the breadcrumbs and a minidump into [folder], for [reason], and goes on. */
+    /** Writes every thread's native stack, the breadcrumbs and a minidump into [directory], for [reason], and goes on. */
     @JvmStatic
-    external fun report(folder: String, reason: String): Boolean
+    external fun report(directory: String, reason: String): Boolean
 
     /** Crashes the process as [kind] says (see [CrashKind]). */
     @JvmStatic

@@ -10,7 +10,7 @@ import java.util.Locale
 import toolkit.files.Preferences
 import toolkit.text.Language
 import toolkit.text.Languages
-import toolkit.text.addFolder
+import toolkit.text.addDirectory
 import toolkit.text.addShipped
 import toolkit.text.tr
 import toolkit.ui.Checkbox
@@ -97,15 +97,15 @@ class InterfaceSettings(private val store: Preferences?) {
         private var loaded = false
 
         /**
-         * Reads every translation: those each jar ships, then the person's own in [folder] (`languages` beside the shared
-         * preferences, in the product's folder), which a translator's file there can add to or correct.
+         * Reads every translation: those each jar ships, then the person's own in [dir] (`languages` beside the shared
+         * preferences, in the product's directory), which a translator's file there can add to or correct.
          */
         @Synchronized
-        private fun loadCatalogs(folder: java.nio.file.Path) {
+        private fun loadCatalogs(dir: java.nio.file.Path) {
             if (loaded) return
             loaded = true
             Languages.addShipped()
-            for ((file, why) in Languages.addFolder(folder)) System.err.println("The translation $file could not be read: $why")
+            for ((file, why) in Languages.addDirectory(dir)) System.err.println("The translation $file could not be read: $why")
         }
         private const val WIDE_KEY = "wide-window-buttons"
     }

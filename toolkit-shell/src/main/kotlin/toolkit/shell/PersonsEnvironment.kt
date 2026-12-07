@@ -3,7 +3,7 @@ package toolkit.shell
 /**
  * The environment a program started for the person gets (their file manager, code editor, a Gradle build of their
  * project): this app's, but for what its own launchers set for it alone, so the program runs as it would from a
- * terminal at the same folder.
+ * terminal at the same directory.
  */
 object PersonsEnvironment {
     /**

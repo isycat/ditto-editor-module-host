@@ -76,11 +76,11 @@ class WindowsSpellMatchTest {
         report.appendLine()
         val spelling = File(System.getenv("APPDATA").orEmpty(), "Microsoft/Spelling")
         report.appendLine("user dictionaries ($spelling):")
-        spelling.listFiles()?.sortedBy { it.name }?.forEach { folder ->
-            for (file in folder.listFiles().orEmpty().sortedBy { it.name }) {
+        spelling.listFiles()?.sortedBy { it.name }?.forEach { directory ->
+            for (file in directory.listFiles().orEmpty().sortedBy { it.name }) {
                 val words = readDictionary(file)
-                val flagged = if (file.name == "default.dic" && folder.name.equals(ourTag, ignoreCase = true)) words.filter { ours.misspelled(it) } else emptyList()
-                report.appendLine("  ${folder.name}/${file.name}: ${words.size} entries" + if (flagged.isNotEmpty()) "; flagged by ours: $flagged" else "")
+                val flagged = if (file.name == "default.dic" && directory.name.equals(ourTag, ignoreCase = true)) words.filter { ours.misspelled(it) } else emptyList()
+                report.appendLine("  ${directory.name}/${file.name}: ${words.size} entries" + if (flagged.isNotEmpty()) "; flagged by ours: $flagged" else "")
             }
         }
 

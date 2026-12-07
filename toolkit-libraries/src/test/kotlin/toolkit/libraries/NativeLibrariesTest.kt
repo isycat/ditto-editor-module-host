@@ -26,29 +26,29 @@ class NativeLibrariesTest {
     }
 
     @Test
-    fun aPackagedAppLoadsFromItsFolderAndNowhereElse() {
+    fun aPackagedAppLoadsFromItsDirectoryAndNowhereElse() {
         val app = Files.createDirectories(scratch.resolve("app"))
         val loader = jarred()
-        assertNull(NativeLibraries.file(loader, "moonshine/probe/native", "moonshine-probe", emptyList(), app, project()), "not in the app folder: none, though a jar holds it")
+        assertNull(NativeLibraries.file(loader, "moonshine/probe/native", "moonshine-probe", emptyList(), app, project()), "not in the app directory: none, though a jar holds it")
         Files.write(app.resolve(file), bytes)
         assertEquals(app.resolve(file), NativeLibraries.file(loader, "moonshine/probe/native", "moonshine-probe", emptyList(), app, project()))
     }
 
     @Test
-    fun aClassPathFolderIsLoadedFromInPlace() {
-        val folder = scratch.resolve("classes")
-        Files.createDirectories(folder.resolve(resource).parent)
-        Files.write(folder.resolve(resource), bytes)
-        val loader = URLClassLoader(arrayOf(folder.toUri().toURL()), null)
-        assertEquals(folder.resolve(resource).toRealPath(), NativeLibraries.file(loader, "moonshine/probe/native", "moonshine-probe", emptyList(), null, project())?.toRealPath())
+    fun aClassPathDirectoryIsLoadedFromInPlace() {
+        val directory = scratch.resolve("classes")
+        Files.createDirectories(directory.resolve(resource).parent)
+        Files.write(directory.resolve(resource), bytes)
+        val loader = URLClassLoader(arrayOf(directory.toUri().toURL()), null)
+        assertEquals(directory.resolve(resource).toRealPath(), NativeLibraries.file(loader, "moonshine/probe/native", "moonshine-probe", emptyList(), null, project())?.toRealPath())
     }
 
     @Test
-    fun aJarsLibraryIsCopiedIntoTheProjectsBuildFolderOnly() {
+    fun aJarsLibraryIsCopiedIntoTheProjectsBuildDirectoryOnly() {
         val project = project()
         val loader = jarred(beside = "moonshine-probe.pdb")
         val first = NativeLibraries.file(loader, "moonshine/probe/native", "moonshine-probe", listOf("moonshine-probe.pdb"), null, project)!!
-        assertTrue(first.startsWith(project.resolve(NativeLibraries.BUILD_FOLDER)), "$first is in $project's build folder")
+        assertTrue(first.startsWith(project.resolve(NativeLibraries.BUILD_DIRECTORY)), "$first is in $project's build directory")
         assertContentEquals(bytes, first.readBytes())
         assertTrue(Files.isRegularFile(first.resolveSibling("moonshine-probe.pdb")), "its symbols beside it")
         val modified = Files.getLastModifiedTime(first)
@@ -69,7 +69,7 @@ class NativeLibrariesTest {
         assertNull(NativeLibraries.file(URLClassLoader(arrayOf(), null), "moonshine/probe/native", "moonshine-probe", emptyList(), null, project()))
     }
 
-    /** A Gradle project's folder, as a game's own build runs its tests and its runs from. */
+    /** A Gradle project's directory, as a game's own build runs its tests and its runs from. */
     private fun project(): Path = Files.createDirectories(scratch.resolve("game")).also { Files.writeString(it.resolve("build.gradle.kts"), "") }
 
     /** A class loader over a jar holding the probe library, and [beside] next to it. */

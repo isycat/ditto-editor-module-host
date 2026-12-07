@@ -36,34 +36,34 @@ class OutsideTest {
 
     @Test
     fun filesAndLinksAreNotOpenedAndAreKept() {
-        val folder = Files.createTempDirectory("moonshine-outside")
+        val directory = Files.createTempDirectory("moonshine-outside")
         try {
             val before = children()
-            assertFalse(Outside.open(folder))
+            assertFalse(Outside.open(directory))
             assertFalse(Outside.browse(URI("https://example.com/docs")))
             assertEquals(before, children(), "no process was started")
-            assertEquals(listOf("open $folder", "browse https://example.com/docs"), Outside.refused)
+            assertEquals(listOf("open $directory", "browse https://example.com/docs"), Outside.refused)
         } finally {
-            Files.delete(folder)
+            Files.delete(directory)
         }
     }
 
     @Test
     fun aFileShownInTheFileManagerIsNotShownAndIsKept() {
-        val folder = Files.createTempDirectory("moonshine-outside")
-        val file = Files.createFile(folder.resolve("Lamp post.plant"))
+        val directory = Files.createTempDirectory("moonshine-outside")
+        val file = Files.createFile(directory.resolve("Lamp post.plant"))
         try {
             val before = children()
             var failed: String? = null
             assertFalse(Outside.reveal(file) { failed = it })
-            assertFalse(Outside.desktopOpen(folder))
+            assertFalse(Outside.desktopOpen(directory))
             assertEquals(null, Outside.waitFor(listOf(java.toString(), "-version"), 1))
             assertEquals(before, children(), "no process was started")
             assertEquals(listOf("reveal $file"), Outside.refused)
             assertEquals(null, failed, "refused is not failed: nothing was tried")
         } finally {
             Files.delete(file)
-            Files.delete(folder)
+            Files.delete(directory)
         }
     }
 

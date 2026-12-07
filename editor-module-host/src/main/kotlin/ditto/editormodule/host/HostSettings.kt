@@ -8,7 +8,7 @@ import toolkit.appshell.keys.PersonKeymap
 import toolkit.files.Preferences
 
 /**
- * What every program on the host keeps of the person's choices in [store], shared by the programs that share its folder:
+ * What every program on the host keeps of the person's choices in [store], shared by the programs that share its directory:
  * how large it draws its interface and its window buttons' spacing, and which keys run its [commands], which act in
  * [scopes]; [KeyScope.VIEW] among them only where the program has a main view, which its keys page calls [mainView]. Without a
  * store, as in tests, the defaults hold for the session.

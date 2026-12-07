@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
-/** Large files go with the install, small ones to the product's folder in the person's home: never the system's application data folders. */
+/** Large files go with the install, small ones to the product's directory in the person's home: never the system's application data directories. */
 class InstallTest {
     private val saved = listOf(Product.PROPERTY, Product.COMPANY_PROPERTY, "acme.apps", "acme.preferences.home").associateWith { System.getProperty(it) }
 
@@ -21,7 +21,7 @@ class InstallTest {
     }
 
     @Test
-    fun anInstalledAppKeepsItsCachesInTheAppsFolderBesideIt() {
+    fun anInstalledAppKeepsItsCachesInTheAppsDirectoryBesideIt() {
         val apps = Path.of(System.getProperty("java.io.tmpdir"), "library", "apps").toAbsolutePath()
         assertEquals("acme.apps", Install.property)
         System.setProperty(Install.property, apps.resolve("acme-ide-0123").resolve("..").toString())
@@ -30,7 +30,7 @@ class InstallTest {
     }
 
     @Test
-    fun aRunFromNoInstallKeepsThemInTheTestsFolderOrTheTemporaryFolder() {
+    fun aRunFromNoInstallKeepsThemInTheTestsDirectoryOrTheTemporaryDirectory() {
         System.clearProperty(Install.property)
         assertNull(Install.apps())
         System.setProperty(Product.homeProperty, Path.of("scratch", "home").toString())
@@ -40,7 +40,7 @@ class InstallTest {
     }
 
     @Test
-    fun thePersonsOwnFilesAreInTheProductsFolderInTheirHome() {
+    fun thePersonsOwnFilesAreInTheProductsDirectoryInTheirHome() {
         System.clearProperty(Product.homeProperty)
         assertEquals(Path.of(System.getProperty("user.home"), ".acme"), Preferences.home())
     }

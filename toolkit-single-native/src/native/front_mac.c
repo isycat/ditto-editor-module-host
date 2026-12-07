@@ -7,7 +7,7 @@
 // one, so it shows nothing.
 //
 // This program becomes the launcher it chooses (execv), keeping its process, arguments, standard streams and working
-// folder: the process macOS started for the bundle stays the app's, so the Dock, the files Finder asks it to open and
+// directory: the process macOS started for the bundle stays the app's, so the Dock, the files Finder asks it to open and
 // the bundle's identity are the app's own as before.
 
 #include <errno.h>
@@ -41,7 +41,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "The launcher could not find where it runs from.\n");
         return 127;
     }
-    // <bundle>/Contents/MacOS/<name>: the folder, and the name.
+    // <bundle>/Contents/MacOS/<name>: the directory, and the name.
     char *name = strrchr(self, '/');
     if (name == NULL) return 127;
     *name++ = 0;

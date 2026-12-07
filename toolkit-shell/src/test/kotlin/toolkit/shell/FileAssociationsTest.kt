@@ -121,7 +121,7 @@ class FileAssociationsTest {
         val linux = LinuxAssociations(data, programs)
         val said = linux.ensure(app, launcher)
         assertEquals(4, said.size, said.joinToString("\n"))
-        // The icon among the person's own, by name, as a folder a new version replaces would not keep it.
+        // The icon among the person's own, by name, as a directory a new version replaces would not keep it.
         assertContentEquals(java.nio.file.Files.readAllBytes(picture), java.nio.file.Files.readAllBytes(data.resolve("icons/hicolor/256x256/apps/moonshine-plants.png")))
         val mime = data.resolve("mime/packages/moonshine-plants.xml").readText()
         assertTrue("<mime-type type=\"application/x-moonshine-plant\">" in mime && "<glob pattern=\"*.msplant\"/>" in mime, mime)

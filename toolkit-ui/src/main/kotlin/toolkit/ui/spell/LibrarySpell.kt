@@ -25,7 +25,7 @@ object LibrarySpell {
         val language = languageOf(env)
         val personal = DesktopDictionary(env, language)
         return runCatching { EnchantChecker.open(language, personal) }.getOrNull()
-            ?: runCatching { HunspellChecker.open(language, DICTIONARY_FOLDERS.map(Path::of), personal) }.getOrNull()
+            ?: runCatching { HunspellChecker.open(language, DICTIONARY_DIRECTORIES.map(Path::of), personal) }.getOrNull()
     }
 
     /** The language tag the person's locale names, as `en_GB` from `en_GB.UTF-8`; `en_US` where it names none. */
@@ -37,7 +37,7 @@ object LibrarySpell {
         return "en_US"
     }
 
-    private val DICTIONARY_FOLDERS = listOf("/usr/share/hunspell", "/usr/share/myspell", "/usr/share/myspell/dicts", "/usr/share/hunspell-dicts")
+    private val DICTIONARY_DIRECTORIES = listOf("/usr/share/hunspell", "/usr/share/myspell", "/usr/share/myspell/dicts", "/usr/share/hunspell-dicts")
 
     internal fun library(vararg names: String): SharedLibrary? {
         LwjglSetup.ensure()
@@ -184,14 +184,14 @@ internal class HunspellChecker private constructor(library: SharedLibrary, priva
     }
 
     companion object {
-        /** The checker over `<language>.aff` and `.dic` found in [folders], or null where Hunspell or the dictionary is not there. */
-        fun open(language: String, folders: List<Path>, personal: DesktopDictionary?): HunspellChecker? {
+        /** The checker over `<language>.aff` and `.dic` found in [directories], or null where Hunspell or the dictionary is not there. */
+        fun open(language: String, directories: List<Path>, personal: DesktopDictionary?): HunspellChecker? {
             val library = LibrarySpell.library("libhunspell-1.7.so.0", "libhunspell-1.8.so.0", "libhunspell.so") ?: return null
             val names = listOf(language, language.substringBefore('_') + "_" + language.substringAfter('_', "").uppercase(), "en_US").distinct()
             val (aff, dic) = names.firstNotNullOfOrNull { name ->
-                folders.firstNotNullOfOrNull { folder ->
-                    val aff = folder.resolve("$name.aff")
-                    val dic = folder.resolve("$name.dic")
+                directories.firstNotNullOfOrNull { directory ->
+                    val aff = directory.resolve("$name.aff")
+                    val dic = directory.resolve("$name.dic")
                     if (Files.isRegularFile(aff) && Files.isRegularFile(dic)) aff to dic else null
                 }
             } ?: return null

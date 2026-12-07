@@ -5,10 +5,10 @@ import kotlin.io.path.Path
 import kotlin.io.path.isDirectory
 
 /**
- * The person's documents folder, wherever the system keeps it: on Windows the Documents known folder, which may be
- * moved to another drive, rather than the folder named so in their home.
+ * The person's documents directory, wherever the system keeps it: on Windows the Documents known directory, which may be
+ * moved to another drive, rather than the directory named so in their home.
  */
-fun documentsFolder(): Path {
+fun documentsDirectory(): Path {
     val known = runCatching { javax.swing.filechooser.FileSystemView.getFileSystemView().defaultDirectory?.toPath() }.getOrNull()
     if (known != null && known.isDirectory()) return known
     val home = Path(System.getProperty("user.home"))

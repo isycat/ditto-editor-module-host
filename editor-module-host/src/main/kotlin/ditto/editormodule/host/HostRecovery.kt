@@ -13,20 +13,20 @@ import kotlin.io.path.name
 
 /**
  * Work a program keeps against a crash: each open document with work unsaved written as its Save
- * writes it into a folder of this run's own under [folder], named by the run's process id, with a note of the file it
+ * writes it into a directory of this run's own under [directory], named by the run's process id, with a note of the file it
  * saves to and its title beside it. A document saved, closed or dropped takes its copy with it, and quitting takes the
- * run's folder. A run's folder that is there while no such process runs (or one that started after the folder was
+ * run's directory. A run's directory that is there while no such process runs (or one that started after the directory was
  * made, the id used again) was left by a run that crashed or was killed: its copies are the work [left] offers back as
  * the program starts, and [claim] takes them for one run alone, should two start at once.
  */
 class HostRecovery(
-    val folder: Path,
+    val directory: Path,
     private val pid: Long = ProcessHandle.current().pid(),
     /** The largest file a copy is kept of, in bytes ([LARGEST]). */
     private val largest: Long = LARGEST,
 ) {
-    /** This run's own folder. */
-    val own: Path = folder.resolve(pid.toString())
+    /** This run's own directory. */
+    val own: Path = directory.resolve(pid.toString())
 
     /** Each document's copy's name, by the document, as long as it has one. */
     private val names = IdentityHashMap<EditorDocument, String>()
@@ -63,10 +63,10 @@ class HostRecovery(
         for (file in files) Files.deleteIfExists(file)
     }
 
-    /** Deletes this run's folder, as the program quits with nothing unsaved. Off the interface's thread, or as it ends. */
+    /** Deletes this run's directory, as the program quits with nothing unsaved. Off the interface's thread, or as it ends. */
     fun close() {
         names.clear()
-        deleteFolder(own)
+        deleteDirectory(own)
     }
 
     /**
@@ -75,9 +75,9 @@ class HostRecovery(
      * off the interface's thread.
      */
     fun left(): List<Kept> {
-        if (!folder.isDirectory()) return emptyList()
-        // A run that crashed after taking another's work ([claim]) holds that work in a folder of its own, offered too.
-        val runs = folder.listDirectoryEntries().filter { it.isDirectory() && it != own && it.name != SET_ASIDE && !running(it) }
+        if (!directory.isDirectory()) return emptyList()
+        // A run that crashed after taking another's work ([claim]) holds that work in a directory of its own, offered too.
+        val runs = directory.listDirectoryEntries().filter { it.isDirectory() && it != own && it.name != SET_ASIDE && !running(it) }
             .flatMap { run -> listOf(run) + run.listDirectoryEntries().filter { it.isDirectory() && it.name.startsWith(CLAIMED) } }
         return runs.flatMap { run ->
             run.listDirectoryEntries().filter { it.isRegularFile() && it.name.count { c -> c == '.' } == 1 }.sortedBy { it.name }.map { copy ->
@@ -89,7 +89,7 @@ class HostRecovery(
     }
 
     /**
-     * Takes the runs' folders [kept] came from for this run alone, moving each into its own folder, and returns the work
+     * Takes the runs' directories [kept] came from for this run alone, moving each into its own directory, and returns the work
      * as it now lies; work another run took first is left out. Off the interface's thread.
      */
     fun claim(kept: List<Kept>): List<Kept> = kept.groupBy { it.copy.parent }.flatMap { (run, work) ->
@@ -97,29 +97,29 @@ class HostRecovery(
         val moved = runCatching {
             Files.createDirectories(own)
             Files.move(run, to, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
-            // Taken from a run that had taken it and crashed: that run's folder, now empty, goes.
+            // Taken from a run that had taken it and crashed: that run's directory, now empty, goes.
             val above = run.parent
-            runCatching { if (run.name.startsWith(CLAIMED) && above != folder && above.listDirectoryEntries().all { it.name == STARTED }) deleteFolder(above) }
+            runCatching { if (run.name.startsWith(CLAIMED) && above != directory && above.listDirectoryEntries().all { it.name == STARTED }) deleteDirectory(above) }
         }.isSuccess
         if (moved) work.map { Kept(to.resolve(it.copy.name), it.file, it.title, it.type) } else emptyList()
     }
 
-    /** Deletes the folders [kept] came from, once their work is opened again or let go. Off the interface's thread. */
+    /** Deletes the directories [kept] came from, once their work is opened again or let go. Off the interface's thread. */
     fun release(kept: List<Kept>) {
         for (run in kept.map { it.copy.parent }.distinct()) {
-            deleteFolder(run)
-            // A crashed run's folder that held only work it had taken goes with it.
+            deleteDirectory(run)
+            // A crashed run's directory that held only work it had taken goes with it.
             val above = run.parent
-            if (run.name.startsWith(CLAIMED) && above != own && above != folder && above.isDirectory() && above.listDirectoryEntries().all { it.name == STARTED }) deleteFolder(above)
+            if (run.name.startsWith(CLAIMED) && above != own && above != directory && above.isDirectory() && above.listDirectoryEntries().all { it.name == STARTED }) deleteDirectory(above)
         }
     }
 
     /**
-     * Moves the copy of work that does not open, with its note, into the recovery folder's [SET_ASIDE] folder, where the
+     * Moves the copy of work that does not open, with its note, into the recovery directory's [SET_ASIDE] directory, where the
      * person can find it and it is offered no more; where it now is. Off the interface's thread.
      */
     fun setAside(kept: Kept): Path {
-        val aside = Files.createDirectories(folder.resolve(SET_ASIDE))
+        val aside = Files.createDirectories(directory.resolve(SET_ASIDE))
         val to = generateSequence(0) { it + 1 }.map { aside.resolve(if (it == 0) kept.copy.name else "${kept.copy.name.substringBefore('.')} $it.${kept.copy.name.substringAfter('.')}") }
             .first { !it.exists() }
         Files.move(kept.copy, to)
@@ -130,7 +130,7 @@ class HostRecovery(
 
     /**
      * Whether the run that made [run] is running: a process of its id that started when the run says it did ([STARTED]),
-     * or, for a folder that does not say, before the folder was made.
+     * or, for a directory that does not say, before the directory was made.
      */
     private fun running(run: Path): Boolean {
         val id = run.name.toLongOrNull() ?: return true
@@ -141,7 +141,7 @@ class HostRecovery(
         if (said != null) return java.time.Duration.between(said, started).abs() <= java.time.Duration.ofSeconds(1)
         val made = runCatching { Files.readAttributes(run, java.nio.file.attribute.BasicFileAttributes::class.java).creationTime().toInstant() }.getOrNull()
             ?: return true
-        // A second's slack: the folder is made after its run starts, the clocks' grains apart.
+        // A second's slack: the directory is made after its run starts, the clocks' grains apart.
         return !started.isAfter(made.plusSeconds(1))
     }
 
@@ -150,9 +150,9 @@ class HostRecovery(
     private fun Path.listFilesNamed(stem: String): List<Path> =
         if (!isDirectory()) emptyList() else listDirectoryEntries().filter { it.name.substringBefore('.') == stem }
 
-    private fun deleteFolder(run: Path) {
+    private fun deleteDirectory(run: Path) {
         if (!run.isDirectory()) return
-        run.listDirectoryEntries().forEach { if (it.isDirectory()) deleteFolder(it) else Files.deleteIfExists(it) }
+        run.listDirectoryEntries().forEach { if (it.isDirectory()) deleteDirectory(it) else Files.deleteIfExists(it) }
         Files.deleteIfExists(run)
     }
 
@@ -166,13 +166,13 @@ class HostRecovery(
          */
         const val LARGEST: Long = 256L shl 20
 
-        /** In a run's folder, when its process started: what tells it from a later process given its id. */
+        /** In a run's directory, when its process started: what tells it from a later process given its id. */
         private const val STARTED = "started"
 
         /** What a copy's note adds to the copy's name. */
         private const val NOTE = ".from"
 
-        /** What a crashed run's folder is named by, once this run took its work ([claim]). */
+        /** What a crashed run's directory is named by, once this run took its work ([claim]). */
         private const val CLAIMED = "claimed-"
 
         /** Where work that does not open is moved to, out of the way ([setAside]). */

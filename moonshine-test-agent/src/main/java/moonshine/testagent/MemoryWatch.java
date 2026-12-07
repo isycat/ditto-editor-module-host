@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit;
  * held, so an entry too small fails the build where it was measured rather than letting the machine's tests together
  * take more than the build counted and the kernel end one of them.
  *
- * As it ends, the process writes what it held at most ({@code moonshine.test.memoryReport}, a folder): resident, and its
+ * As it ends, the process writes what it held at most ({@code moonshine.test.memoryReport}, a directory): resident, and its
  * heap in use and committed, which {@code scripts/test-memory.py} gathers for the table.
  *
  * The most a process held resident is, on Linux, /proc/self/status's VmHWM, read every second; on Windows its peak
@@ -57,7 +57,7 @@ final class MemoryWatch {
         }));
     }
 
-    private static void write(Path folder, long held) {
+    private static void write(Path directory, long held) {
         long used = 0;
         long committed = 0;
         for (var pool : ManagementFactory.getMemoryPoolMXBeans()) {
@@ -67,10 +67,10 @@ final class MemoryWatch {
         }
         String line = String.format(Locale.ROOT, "resident %d heapUsed %d heapCommitted %d%n", held / MB, used / MB, committed / MB);
         try {
-            Files.createDirectories(folder);
-            Files.writeString(folder.resolve("memory-" + ProcessHandle.current().pid() + ".txt"), line);
+            Files.createDirectories(directory);
+            Files.writeString(directory.resolve("memory-" + ProcessHandle.current().pid() + ".txt"), line);
         } catch (IOException | RuntimeException unwritten) {
-            System.err.println("moonshine: the memory watch could not write its report to " + folder + ": " + unwritten);
+            System.err.println("moonshine: the memory watch could not write its report to " + directory + ": " + unwritten);
         }
     }
 

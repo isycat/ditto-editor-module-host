@@ -1317,7 +1317,7 @@ class MenuItem(
     val searchAs: String? = null,
     /** A line saying more, shown on resting on it: why a greyed entry cannot run, as "Select something first". */
     val tip: String? = null,
-    /** Dimmer words after the label telling it from others of the same name, as the folder a file opened lately is in. */
+    /** Dimmer words after the label telling it from others of the same name, as the directory a file opened lately is in. */
     val detail: String? = null,
     /** Whether it heads the menu, naming what the menu acts on, rather than being a choice. */
     val header: Boolean = false,

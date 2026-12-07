@@ -18,7 +18,7 @@ object ProjectWords {
     /** Code files read for identifiers, by extension: languages whose comments are `//` and `/* */` and strings `"` alone (not Rust's raw strings, C#'s verbatim ones or JavaScript's templates). */
     private val CODE = setOf("kt", "kts", "java", "slang", "msl", "hlsl", "glsl", "zig", "c", "h", "cpp", "hpp")
 
-    /** Folders never read: what builds and tools write, and version control. */
+    /** Directories never read: what builds and tools write, and version control. */
     private val SKIPPED = setOf("build", "out", "target", "node_modules", ".git", ".gradle", ".idea", ".kotlin", ".${toolkit.files.Product.id}")
 
     /** At most this much code is read of one project, so a huge tree costs a bounded time; every file's name is read still. */

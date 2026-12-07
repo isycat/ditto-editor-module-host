@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicIntegerArray
  * anything but another write to the same record, so the engine keeps them up to date every frame.
  *
  * They live in fixed records in one buffer: once a crash handler is installed, a file mapped into memory in the run's
- * folder ([Crashes.install]), which the system keeps even when the process is killed outright, so the next launch
+ * directory ([Crashes.install]), which the system keeps even when the process is killed outright, so the next launch
  * still reads them. The native handler reads the same records (toolkit-crash-native/src/native/crash.c keeps the layout): a 64-byte header
  * (magic, record size, record count, whether the run ended cleanly), then records of an int sequence (0 while
  * unwritten), a short length, two spare bytes, a 56-byte name and the text.

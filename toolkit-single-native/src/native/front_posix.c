@@ -1,13 +1,13 @@
-// The launcher for a Linux app folder jpackage made: bin/<name> is this program. It starts the app's JVM itself,
+// The launcher for a Linux app directory jpackage made: bin/<name> is this program. It starts the app's JVM itself,
 // through the runtime's launcher library (lib/runtime/lib/libjli.so, as `java` does), from the app's settings
-// (lib/app/<name>.cfg, jpackage's format), in this process, with its arguments, standard streams and working folder.
+// (lib/app/<name>.cfg, jpackage's format), in this process, with its arguments, standard streams and working directory.
 // jpackage's own launcher is not used: it asks dpkg and rpm at every start whether a package installed it (some
 // 360 ms), which a toolkit app never needs. Before Java starts it gives the app a character set that writes every
 // file name (see utf8_posix.h), which Java fixes as it starts.
 //
 // The settings read are those jpackage writes: in [Application], app.classpath, app.mainjar, app.mainclass,
 // app.modulepath and app.mainmodule; java-options in [JavaOptions]; arguments in [ArgOptions], given where the person
-// gives none. $APPDIR (lib/app), $BINDIR (bin) and $ROOTDIR (the folder) are replaced in each, and ${NAME} by the
+// gives none. $APPDIR (lib/app), $BINDIR (bin) and $ROOTDIR (the directory) are replaced in each, and ${NAME} by the
 // environment variable NAME, as jpackage's launcher does (a game's class cache is under ${HOME}); one not set is left as
 // written, as there. Any other setting is
 // refused, so one this program does not know is never passed over in silence.
@@ -53,7 +53,7 @@ static void add(List *list, char *item) {
     list->items[list->count] = NULL;
 }
 
-/** [value] with $APPDIR, $BINDIR and $ROOTDIR replaced by [root]'s folders, and each set ${NAME} by its value. */
+/** [value] with $APPDIR, $BINDIR and $ROOTDIR replaced by [root]'s directories, and each set ${NAME} by its value. */
 static char *expand(const char *value, const char *root) {
     size_t room = strlen(value) + 1, used = 0;
     char *out = (char *)grown(NULL, room);

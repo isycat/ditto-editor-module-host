@@ -1,9 +1,9 @@
 // The single-file launcher for Linux: the counterpart of single.c, Windows' (read that file for the format and
-// the splash). An app folder (a launcher, its jars and its Java runtime) is carried after this program's own bytes, so
-// the app ships as one file (moonshine.tools.SingleFile writes it). The first run unpacks the folder beside this
-// program, into apps/<name>-<key> in its own folder (never the account's data folder), and every
-// run starts the launcher there with this program's arguments, standard streams and working folder, and ends with its
-// exit code. A folder is unpacked beside its final place, checked against its key, and renamed into place whole, so a
+// the splash). An app directory (a launcher, its jars and its Java runtime) is carried after this program's own bytes, so
+// the app ships as one file (moonshine.tools.SingleFile writes it). The first run unpacks the directory beside this
+// program, into apps/<name>-<key> in its own directory (never the account's data directory), and every
+// run starts the launcher there with this program's arguments, standard streams and working directory, and ends with its
+// exit code. A directory is unpacked beside its final place, checked against its key, and renamed into place whole, so a
 // run never starts a half-written one. Other versions of the same app are removed once nothing runs from them.
 //
 // The carried data is single.c's, at version 6: each file's entry has its permissions (u32, the mode's lower 12 bits)
@@ -158,7 +158,7 @@ static void shaEnd(Sha256 *sha, unsigned char digest[32]) {
     }
 }
 
-// ---- Folders ----
+// ---- Directories ----
 
 /** [utf8] of [n] bytes as a path under [base], into [out] of PATH_MAX; 0 where it would leave [base]. */
 static int under(const char *base, const char *utf8, int n, char *out) {
@@ -168,7 +168,7 @@ static int under(const char *base, const char *utf8, int n, char *out) {
     out[length++] = '/';
     memcpy(out + length, utf8, (size_t)n);
     out[length + n] = 0;
-    // Nothing outside the folder: no root, no empty name, no "." or "..".
+    // Nothing outside the directory: no root, no empty name, no "." or "..".
     const char *relative = out + length;
     if (relative[0] == '/') return 0;
     for (const char *c = relative; *c; c++) {
@@ -180,7 +180,7 @@ static int under(const char *base, const char *utf8, int n, char *out) {
     return relative[strlen(relative) - 1] != '/';
 }
 
-/** Makes every folder above [path]. */
+/** Makes every directory above [path]. */
 static void parents(char *path) {
     for (char *c = path + 1; *c; c++) {
         if (*c == '/') {
@@ -196,16 +196,16 @@ static int removeTree(const char *path) {
     struct stat about;
     if (lstat(path, &about) != 0) return errno == ENOENT;
     if (!S_ISDIR(about.st_mode)) return unlink(path) == 0;
-    DIR *folder = opendir(path);
-    if (folder != NULL) {
+    DIR *directory = opendir(path);
+    if (directory != NULL) {
         char *child = (char *)allocate(PATH_MAX);
         struct dirent *entry;
-        while ((entry = readdir(folder)) != NULL) {
+        while ((entry = readdir(directory)) != NULL) {
             if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) continue;
             snprintf(child, PATH_MAX, "%s/%s", path, entry->d_name);
             removeTree(child);
         }
-        closedir(folder);
+        closedir(directory);
         free(child);
     }
     return rmdir(path) == 0;
@@ -218,11 +218,11 @@ static void damaged(const char *partial, const char *why) {
 }
 
 /**
- * Unpacks the payload of [self] at [offset] of [size] into the new folder [into], and checks the bytes it read against
+ * Unpacks the payload of [self] at [offset] of [size] into the new directory [into], and checks the bytes it read against
  * [key]: a file that was cut short or changed on its way is refused, and nothing of it is left behind.
  */
 static void unpack(int self, uint64_t offset, uint64_t size, const char *key, const char *into) {
-    if (mkdir(into, 0755) != 0) fail("The launcher could not make the folder it unpacks this app into.");
+    if (mkdir(into, 0755) != 0) fail("The launcher could not make the directory it unpacks this app into.");
     Sha256 sha;
     shaStart(&sha);
     unsigned char *buffer = (unsigned char *)allocate(CHUNK);
@@ -246,7 +246,7 @@ static void unpack(int self, uint64_t offset, uint64_t size, const char *key, co
         uint64_t length = u64(head + 14);
         at += 2 + n + 20;
         if (length > end - at) damaged(into, "This app's file is damaged: a file in it runs past its end.");
-        if (!under(into, name, n, path)) damaged(into, "This app's file is damaged: it names a file outside its folder.");
+        if (!under(into, name, n, path)) damaged(into, "This app's file is damaged: it names a file outside its directory.");
         parents(path);
         int out = open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
         if (out < 0) {
@@ -298,13 +298,13 @@ static void unpack(int self, uint64_t offset, uint64_t size, const char *key, co
 }
 
 /**
- * Opens [folder]'s run marker, <folder>.running beside it, and locks it: [exclusive] to remove the folder (-1 where a
+ * Opens [directory]'s run marker, <directory>.running beside it, and locks it: [exclusive] to remove the directory (-1 where a
  * run holds it), else shared, which every run holds until its app ends. The lock goes with the process, however it
  * ends, so a marker is never held by a run that is gone.
  */
-static int marker(const char *folder, int exclusive) {
+static int marker(const char *directory, int exclusive) {
     char *path = (char *)allocate(PATH_MAX);
-    snprintf(path, PATH_MAX, "%s.running", folder);
+    snprintf(path, PATH_MAX, "%s.running", directory);
     int file = open(path, O_RDWR | O_CREAT | O_CLOEXEC, 0644);
     free(path);
     if (file < 0) return -1;
@@ -316,17 +316,17 @@ static int marker(const char *folder, int exclusive) {
 }
 
 /**
- * Removes [base]/<name>-<key> folders other than [keep]: other versions of this app no run holds (their markers), and
- * folders a stopped unpack or removal left. Each is renamed aside before it is deleted, so a folder is either whole in
- * its place or gone. The caller holds the app's lock, so no run is between choosing a folder and marking it.
+ * Removes [base]/<name>-<key> directories other than [keep]: other versions of this app no run holds (their markers), and
+ * directories a stopped unpack or removal left. Each is renamed aside before it is deleted, so a directory is either whole in
+ * its place or gone. The caller holds the app's lock, so no run is between choosing a directory and marking it.
  */
 static void removeOthers(const char *base, const char *name, const char *keep) {
-    DIR *folder = opendir(base);
-    if (folder == NULL) return;
+    DIR *directory = opendir(base);
+    if (directory == NULL) return;
     char *path = (char *)allocate(PATH_MAX), *aside = (char *)allocate(PATH_MAX);
     size_t prefix = strlen(name) + 1, keepLength = strlen(keep);
     struct dirent *entry;
-    while ((entry = readdir(folder)) != NULL) {
+    while ((entry = readdir(directory)) != NULL) {
         const char *found = entry->d_name;
         // Only <name>-<32 hex>, and what is named after one (.partial, .removing, .running): never another app whose
         // name starts with this one's.
@@ -339,13 +339,13 @@ static void removeOthers(const char *base, const char *name, const char *keep) {
         snprintf(path, PATH_MAX, "%s/%s", base, found);
         struct stat about;
         if (lstat(path, &about) != 0) continue;
-        int isFolder = S_ISDIR(about.st_mode);
+        int isDirectory = S_ISDIR(about.st_mode);
         if (key[32] == '.') {
-            if (isFolder) {
+            if (isDirectory) {
                 // What a stopped unpack or removal left: every unpack and removal runs under the app's lock.
                 removeTree(path);
             } else if (!own) {
-                // Another version's marker whose folder is gone, once no run holds it.
+                // Another version's marker whose directory is gone, once no run holds it.
                 char *dot = strrchr(path, '.');
                 if (dot != NULL && strcmp(dot, ".running") == 0) {
                     *dot = 0;
@@ -361,7 +361,7 @@ static void removeOthers(const char *base, const char *name, const char *keep) {
             }
             continue;
         }
-        if (own || !isFolder) continue;
+        if (own || !isDirectory) continue;
         int held = marker(path, 1);
         if (held < 0) continue;
         snprintf(aside, PATH_MAX, "%s.%ld.removing", path, (long)getpid());
@@ -372,7 +372,7 @@ static void removeOthers(const char *base, const char *name, const char *keep) {
         }
         close(held);
     }
-    closedir(folder);
+    closedir(directory);
     free(path);
     free(aside);
 }
@@ -837,7 +837,7 @@ int main(int argc, char **argv) {
     if (file < 0) fail("The launcher could not read its own file.");
     struct stat about;
     unsigned char trailer[TRAILER];
-    // A companion reads the app from the program it names beside it, and starts its own launcher from the app's folder.
+    // A companion reads the app from the program it names beside it, and starts its own launcher from the app's directory.
     char *ownLauncher = NULL;
     uint16_t ownLauncherLength = 0;
     {
@@ -857,9 +857,9 @@ int main(int argc, char **argv) {
             ownLauncher[ownLauncherLength] = 0;
             if (strchr(program, '/') || strlen(program) != programLength || program[0] == '.') fail("This program is damaged: its app is not a program beside it.");
             close(file);
-            // The app's program, in this program's folder.
+            // The app's program, in this program's directory.
             char *slashAt = strrchr(self, '/');
-            if (slashAt == NULL || (size_t)(slashAt + 1 - self) + programLength >= PATH_MAX) fail("The launcher could not tell which folder it is in.");
+            if (slashAt == NULL || (size_t)(slashAt + 1 - self) + programLength >= PATH_MAX) fail("The launcher could not tell which directory it is in.");
             strcpy(slashAt + 1, program);
             file = open(self, O_RDONLY | O_CLOEXEC);
             if (file < 0) fail("The launcher could not read the app's program beside this one.");
@@ -882,7 +882,7 @@ int main(int argc, char **argv) {
     }
     key[32] = 0;
 
-    // The launcher's path in the folder, and the app's name from it: bin/moonshine-plants names moonshine-plants.
+    // The launcher's path in the directory, and the app's name from it: bin/moonshine-plants names moonshine-plants.
     unsigned char head[2];
     char *launcherUtf8 = (char *)allocate(65536);
     if (!readAt(file, offset, head, 2)) fail("This app's file is damaged: it ends early.");
@@ -895,11 +895,11 @@ int main(int argc, char **argv) {
     if (slash) memmove(name, slash + 1, strlen(slash + 1) + 1);
     if (name[0] == 0 || name[0] == '.') fail("This app's file is damaged: its launcher has no name.");
 
-    // The apps folder beside this program.
+    // The apps directory beside this program.
     char *base = (char *)allocate(PATH_MAX);
     snprintf(base, PATH_MAX, "%s", self);
     char *own = strrchr(base, '/');
-    if (own == NULL || strlen(base) >= PATH_MAX - 256) fail("The launcher could not tell which folder it is in.");
+    if (own == NULL || strlen(base) >= PATH_MAX - 256) fail("The launcher could not tell which directory it is in.");
     strcpy(own, "/apps");
 
     // The app's card, at once: before anything is unpacked or started.
@@ -908,15 +908,15 @@ int main(int argc, char **argv) {
     snprintf(times, PATH_MAX, "%s/%s.opening", base, name);
     splashing = ownLauncher != NULL ? 0 : startSplash(&splash, file, offset - splashSize, splashSize, times, argc, argv);
 
-    char *folder = (char *)allocate(PATH_MAX), *folderName = (char *)allocate(PATH_MAX), *launcher = (char *)allocate(PATH_MAX);
-    snprintf(folderName, PATH_MAX, "%s-%s", name, key);
-    snprintf(folder, PATH_MAX, "%s/%s", base, folderName);
-    if (!under(folder, launcherUtf8, launcherLength, launcher)) fail("This app's file is damaged: it names a launcher outside its folder.");
-    // A companion's own launcher in the app's folder, which is there once the app's is.
+    char *directory = (char *)allocate(PATH_MAX), *directoryName = (char *)allocate(PATH_MAX), *launcher = (char *)allocate(PATH_MAX);
+    snprintf(directoryName, PATH_MAX, "%s-%s", name, key);
+    snprintf(directory, PATH_MAX, "%s/%s", base, directoryName);
+    if (!under(directory, launcherUtf8, launcherLength, launcher)) fail("This app's file is damaged: it names a launcher outside its directory.");
+    // A companion's own launcher in the app's directory, which is there once the app's is.
     char *ownPath = NULL;
     if (ownLauncher != NULL) {
         ownPath = (char *)allocate(PATH_MAX);
-        if (!under(folder, ownLauncher, ownLauncherLength, ownPath)) fail("This program is damaged: it names a launcher outside the app's folder.");
+        if (!under(directory, ownLauncher, ownLauncherLength, ownPath)) fail("This program is damaged: it names a launcher outside the app's directory.");
     }
     {
         char *each = (char *)allocate(PATH_MAX);
@@ -925,21 +925,21 @@ int main(int argc, char **argv) {
         free(each);
     }
 
-    // One run of this app at a time chooses its folder, unpacks it, starts from it and removes other versions.
+    // One run of this app at a time chooses its directory, unpacks it, starts from it and removes other versions.
     char *lockPath = (char *)allocate(PATH_MAX);
     snprintf(lockPath, PATH_MAX, "%s/%s.lock", base, name);
     int lock = open(lockPath, O_RDWR | O_CREAT | O_CLOEXEC, 0644);
-    if (lock < 0) fail("The launcher could not open this app's lock in the folder beside it.");
-    if (flock(lock, LOCK_EX) != 0) fail("The launcher could not take this app's lock in the folder beside it.");
+    if (lock < 0) fail("The launcher could not open this app's lock in the directory beside it.");
+    if (flock(lock, LOCK_EX) != 0) fail("The launcher could not take this app's lock in the directory beside it.");
 
     if (access(launcher, X_OK) != 0) {
         char *partial = (char *)allocate(PATH_MAX);
-        snprintf(partial, PATH_MAX, "%s.%ld.partial", folder, (long)getpid());
+        snprintf(partial, PATH_MAX, "%s.%ld.partial", directory, (long)getpid());
         removeTree(partial);
-        // A folder of this name with no launcher in it is what a stopped removal left: it goes first.
-        removeTree(folder);
+        // A directory of this name with no launcher in it is what a stopped removal left: it goes first.
+        removeTree(directory);
         unpack(file, offset, size, key, partial);
-        if (rename(partial, folder) != 0) {
+        if (rename(partial, directory) != 0) {
             int why = errno;
             removeTree(partial);
             errno = why;
@@ -948,8 +948,8 @@ int main(int argc, char **argv) {
         free(partial);
     }
     if (ownPath != NULL && access(ownPath, X_OK) != 0) fail("The app beside this program has no launcher for it.");
-    // Marked as running from its folder until the app ends: held by this program, which waits for it.
-    if (marker(folder, 0) < 0) fail("The launcher could not mark this app as running in the folder beside it.");
+    // Marked as running from its directory until the app ends: held by this program, which waits for it.
+    if (marker(directory, 0) < 0) fail("The launcher could not mark this app as running in the directory beside it.");
 
     utf8FileNames();
     // The app learns the program people start it by; when the person started it and the splash it takes the place of.
@@ -971,7 +971,7 @@ int main(int argc, char **argv) {
     if (splashSize > 0) setenv("TOOLKIT_SPLASH_TIMES", times, 1);
     else unsetenv("TOOLKIT_SPLASH_TIMES");
 
-    // A launch leaves its record in the apps folder (apps/launches/<name>): the JVM's crash log and heap dump go there, and
+    // A launch leaves its record in the apps directory (apps/launches/<name>): the JVM's crash log and heap dump go there, and
     // an end by a signal or a non-zero code is written down below, so a death with no stack still has data.
     char *records = (char *)allocate(PATH_MAX);
     char *recordPath = (char *)allocate(PATH_MAX);
@@ -986,7 +986,7 @@ int main(int argc, char **argv) {
         if (here == 0) break;
     }
     snprintf(recordPath, PATH_MAX, "%s/%ld.txt", records, (long)getpid());
-    // The folder of the app's temporary files, apps/temp/<name>, which its launcher's options name as java.io.tmpdir
+    // The directory of the app's temporary files, apps/temp/<name>, which its launcher's options name as java.io.tmpdir
     // (SingleFile): set for the app's own JVM, never through the environment, which every program it starts would inherit.
     char *temporary = (char *)allocate(PATH_MAX);
     snprintf(temporary, PATH_MAX, "%s/temp/%s", base, name);
@@ -1019,7 +1019,7 @@ int main(int argc, char **argv) {
     child = started;
     close(file);
 
-    removeOthers(base, name, folderName);
+    removeOthers(base, name, directoryName);
     flock(lock, LOCK_UN);
     close(lock);
 

@@ -119,7 +119,7 @@ class HostExtensions : EditorExtensionHost {
     /** The types that may open [file], in the order to try them: [typesNaming] it, then [typesForAnyFile]. */
     fun typesFor(file: Path): List<FileDocumentType> = typesNaming(file) + typesForAnyFile
 
-    /** What makes the service of [type] a module provides, for each folder open; null where none does. */
+    /** What makes the service of [type] a module provides, for each directory open; null where none does. */
     fun serviceMaker(type: KClass<*>): ((DocumentContext) -> Any)? = services[type]
 
     companion object {

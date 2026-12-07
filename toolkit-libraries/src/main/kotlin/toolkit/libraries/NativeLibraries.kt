@@ -8,48 +8,48 @@ import java.security.MessageDigest
 
 /**
  * The file of one of the toolkit's or the program's own native libraries (crash handler, audio, render, IDE), each kept at
- * `<its package's folder>/native/<platform>/<file>` in its jar. A JVM loads a library only from a file, and none is ever
- * written to the system's temporary folder or the person's hidden folders:
+ * `<its package's directory>/native/<platform>/<file>` in its jar. A JVM loads a library only from a file, and none is ever
+ * written to the system's temporary directory or the person's hidden directories:
  *
- * - A packaged app, player or export names its app folder in [FOLDER], where packaging put its libraries: they load
+ * - A packaged app, player or export names its app directory in [DIRECTORY], where packaging put its libraries: they load
  *   from there and nowhere else.
- * - Where the class path holds the library as a file (a module's resources folder), it loads from there.
- * - Where it is only in a jar (a game project's own Gradle build, or its IDE's run, from the project's folder), it is
- *   copied once into that folder's `build/native-libraries`, named by its digest: inside the project, seen, and
- *   removed with the build. A run that is in no Gradle project's folder fails, saying so.
+ * - Where the class path holds the library as a file (a module's resources directory), it loads from there.
+ * - Where it is only in a jar (a game project's own Gradle build, or its IDE's run, from the project's directory), it is
+ *   copied once into that directory's `build/native-libraries`, named by its digest: inside the project, seen, and
+ *   removed with the build. A run that is in no Gradle project's directory fails, saying so.
  */
 object NativeLibraries {
-    /** The system property naming the folder a packaged app's libraries are in (its launcher sets it to `$APPDIR`). */
-    const val FOLDER = "toolkit.libraries"
+    /** The system property naming the directory a packaged app's libraries are in (its launcher sets it to `$APPDIR`). */
+    const val DIRECTORY = "toolkit.libraries"
 
-    /** Where a game project's build keeps the libraries copied out of jars, under the project's folder. */
-    const val BUILD_FOLDER = "build/native-libraries"
+    /** Where a game project's build keeps the libraries copied out of jars, under the project's directory. */
+    const val BUILD_DIRECTORY = "build/native-libraries"
 
     /**
-     * The file of [name] (as `System.mapLibraryName` names it) in [folder] (`toolkit/crash/native`), with each of
+     * The file of [name] (as `System.mapLibraryName` names it) in [directory] (`toolkit/crash/native`), with each of
      * [beside] (its debug symbols) next to it where the build carries them; null where this build carries no [name]
      * for the platform (a dedicated server ships none).
      */
-    fun file(owner: Class<*>, folder: String, name: String, beside: List<String> = emptyList()): Path? =
-        file(owner.classLoader, folder, name, beside, System.getProperty(FOLDER)?.let(Path::of), Path.of(System.getProperty("user.dir")))
+    fun file(owner: Class<*>, directory: String, name: String, beside: List<String> = emptyList()): Path? =
+        file(owner.classLoader, directory, name, beside, System.getProperty(DIRECTORY)?.let(Path::of), Path.of(System.getProperty("user.dir")))
 
-    internal fun file(loader: ClassLoader, folder: String, name: String, beside: List<String>, app: Path?, working: Path): Path? {
+    internal fun file(loader: ClassLoader, directory: String, name: String, beside: List<String>, app: Path?, working: Path): Path? {
         val file = System.mapLibraryName(name)
         if (app != null) return app.resolve(file).takeIf { Files.isRegularFile(it) }
-        val resources = "$folder/${platform()}"
+        val resources = "$directory/${platform()}"
         val url = loader.getResource("$resources/$file") ?: return null
         if (url.protocol == "file") return Path.of(url.toURI())
         check(Files.isRegularFile(working.resolve("build.gradle.kts")) || Files.isRegularFile(working.resolve("build.gradle")) ||
             Files.isRegularFile(working.resolve("settings.gradle.kts")) || Files.isRegularFile(working.resolve("settings.gradle"))) {
-            "$file is only in a jar ($url) and this run is in no Gradle project's folder ($working): it is copied into a project's $BUILD_FOLDER and nowhere else"
+            "$file is only in a jar ($url) and this run is in no Gradle project's directory ($working): it is copied into a project's $BUILD_DIRECTORY and nowhere else"
         }
         val bytes = read(url)
-        val into = Files.createDirectories(working.resolve(BUILD_FOLDER).resolve(digest(bytes)))
+        val into = Files.createDirectories(working.resolve(BUILD_DIRECTORY).resolve(digest(bytes)))
         for (other in beside) loader.getResource("$resources/$other")?.let { write(into.resolve(other), read(it)) }
         return write(into.resolve(file), bytes)
     }
 
-    /** The platform as the build names its folders: `windows-x86_64`. */
+    /** The platform as the build names its directories: `windows-x86_64`. */
     fun platform(): String {
         val os = System.getProperty("os.name").lowercase()
         val arch = when (val a = System.getProperty("os.arch").lowercase()) {

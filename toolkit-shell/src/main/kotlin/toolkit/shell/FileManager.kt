@@ -10,9 +10,9 @@ import java.nio.file.Path
 
 /**
  * Shows a file in the system's file manager, as "Show in Explorer" and "Reveal in Finder" do: a file selected in its
- * folder's window, a folder opened. Windows' shell selects it itself (SHOpenFolderAndSelectItems, in shell32), macOS's
+ * directory's window, a directory opened. Windows' shell selects it itself (SHOpenFolderAndSelectItems, in shell32), macOS's
  * Finder by `open -R`, and on Linux the file manager the desktop names on its session bus (org.freedesktop.FileManager1,
- * which Nautilus, Dolphin, Nemo, Caja and Thunar answer), else the folder opened as the desktop opens folders. Only
+ * which Nautilus, Dolphin, Nemo, Caja and Thunar answer), else the directory opened as the desktop opens directories. Only
  * Windows loads JNA or calls into the system here (its shell, else Explorer started by ShellExecuteW with parameters
  * written as Explorer reads them); what the others start goes through [Outside].
  */
@@ -27,16 +27,16 @@ internal object FileManager {
     /** Shows [path]: true once the system took it, false where nothing could show it. */
     fun show(path: Path): Boolean {
         val target = path.toAbsolutePath().normalize()
-        if (Files.isDirectory(target)) return openFolder(target)
+        if (Files.isDirectory(target)) return openDirectory(target)
         return when {
             windows -> select(target) || explorerSelect(target)
             mac -> Outside.waitFor(listOf("open", "-R", target.toString()), WAIT_SECONDS) == 0
-            else -> Outside.waitFor(linuxShowItems(target), WAIT_SECONDS) == 0 || target.parent?.let(::openFolder) == true
+            else -> Outside.waitFor(linuxShowItems(target), WAIT_SECONDS) == 0 || target.parent?.let(::openDirectory) == true
         }
     }
 
     /**
-     * What Explorer is given to select [file] in its folder's window: `/select,` and the path in quotes, as one parameter.
+     * What Explorer is given to select [file] in its directory's window: `/select,` and the path in quotes, as one parameter.
      * It goes to Explorer as written (ShellExecuteW, in UTF-16), not through Java's quoting of a command's arguments,
      * which would quote the whole parameter (`"/select,C:\My Games\a.env"`) rather than the path, as `/select,` takes it.
      * A Windows path holds no `"`, so quoting it whole is enough for spaces, commas and any letters.
@@ -49,20 +49,20 @@ internal object FileManager {
         "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1.ShowItems", "array:string:${file.toUri()}", "string:",
     )
 
-    /** Opens [folder] in the file manager: as the system opens it, else by the file manager's own program. */
-    private fun openFolder(folder: Path): Boolean {
-        if (Outside.desktopOpen(folder)) return true
+    /** Opens [dir] in the file manager: as the system opens it, else by the file manager's own program. */
+    private fun openDirectory(dir: Path): Boolean {
+        if (Outside.desktopOpen(dir)) return true
         val command = when {
-            windows -> listOf("explorer.exe", folder.toString())
-            mac -> listOf("open", folder.toString())
-            else -> listOf("xdg-open", folder.toString())
+            windows -> listOf("explorer.exe", dir.toString())
+            mac -> listOf("open", dir.toString())
+            else -> listOf("xdg-open", dir.toString())
         }
         // Explorer says nothing useful by its exit code; that it started is all there is to know.
         val code = Outside.waitFor(command, WAIT_SECONDS) ?: return false
         return windows || code == 0
     }
 
-    /** Selects [file] in its folder's Explorer window, on a thread of its own in a COM apartment as the shell asks. */
+    /** Selects [file] in its directory's Explorer window, on a thread of its own in a COM apartment as the shell asks. */
     private fun select(file: Path): Boolean {
         val done = java.util.concurrent.atomic.AtomicBoolean(false)
         val thread = Thread({
@@ -106,7 +106,7 @@ internal object FileManager {
 
         fun ILFree(item: Pointer)
 
-        fun SHOpenFolderAndSelectItems(folder: Pointer, count: Int, items: Pointer?, flags: Int): Int
+        fun SHOpenFolderAndSelectItems(dir: Pointer, count: Int, items: Pointer?, flags: Int): Int
 
         fun ShellExecuteW(window: Pointer?, operation: WString, file: WString, parameters: WString, directory: WString?, show: Int): Pointer?
     }

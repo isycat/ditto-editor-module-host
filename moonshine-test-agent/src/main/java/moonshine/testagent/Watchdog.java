@@ -80,12 +80,12 @@ final class Watchdog {
     }
 
     /**
-     * Writes the report of a process stopped as {@code why} says, every thread's stack, to its error stream, to the crash folder
-     * the build prints and empties once the tests end, and to a file of its own in the stopped folder, which no later
+     * Writes the report of a process stopped as {@code why} says, every thread's stack, to its error stream, to the crash directory
+     * the build prints and empties once the tests end, and to a file of its own in the stopped directory, which no later
      * run removes or writes over: a gate's log is written over by the next run, and a hang read from one was lost.
      */
     static String report(String why) {
-        String kept = System.getProperty("moonshine.stopped.folder");
+        String kept = System.getProperty("moonshine.stopped.directory");
         Path keep = kept == null ? null : Path.of(kept, Path.of(System.getProperty("user.dir")).getFileName() + "-"
             + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + "-" + ProcessHandle.current().pid() + ".txt");
         StringBuilder dump = new StringBuilder("moonshine: the test process " + why + " and is stopped."
@@ -97,9 +97,9 @@ final class Watchdog {
         }
         System.err.println(dump);
         System.err.flush();
-        // The build shows a test process's own output only with -i: the crash folder's gathering prints this always.
-        String folder = System.getProperty("toolkit.crash.folder");
-        if (folder != null) write(Path.of(folder, "stopped-" + ProcessHandle.current().pid() + ".txt"), dump);
+        // The build shows a test process's own output only with -i: the crash directory's gathering prints this always.
+        String directory = System.getProperty("toolkit.crash.directory");
+        if (directory != null) write(Path.of(directory, "stopped-" + ProcessHandle.current().pid() + ".txt"), dump);
         if (keep != null) write(keep, dump);
         return dump.toString();
     }

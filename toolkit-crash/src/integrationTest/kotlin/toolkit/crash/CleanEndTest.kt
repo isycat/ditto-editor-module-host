@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 
 /**
  * A run that ends well leaves nothing behind: a process of its own installs crash reporting, the native handler with
- * it where it loads, keeps breadcrumbs, and ends cleanly ([Crashes.ended]); its folder holds no file afterwards.
+ * it where it loads, keeps breadcrumbs, and ends cleanly ([Crashes.ended]); its directory holds no file afterwards.
  */
 class CleanEndTest {
     private val root: Path = createTempDirectory("crash-clean-end")
@@ -24,19 +24,19 @@ class CleanEndTest {
     @Test
     fun aRunThatEndsWellLeavesNoFileBehind() {
         val java = Path.of(System.getProperty("java.home"), "bin", if (windows) "java.exe" else "java").toString()
-        val folder = root.resolve("player").resolve("crashes")
+        val directory = root.resolve("player").resolve("crashes")
         val log = root.resolve("run.log")
-        val process = ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), CleanRun::class.java.name, folder.toString())
+        val process = ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), CleanRun::class.java.name, directory.toString())
             .redirectErrorStream(true).redirectOutput(log.toFile()).start()
         check(process.waitFor(2, TimeUnit.MINUTES)) { "the run did not end" }
         assertEquals(0, process.exitValue(), Files.readString(log))
         assertEquals("native ${NativeCrashHandler.loaded}", Files.readString(log).lines().first { it.startsWith("native ") })
         val left = Files.walk(root.resolve("player")).use { paths -> paths.filter(Files::isRegularFile).toList() }
-        assertEquals(emptyList(), left, "the run left nothing in its folder")
+        assertEquals(emptyList(), left, "the run left nothing in its directory")
     }
 }
 
-/** A run that installs crash reporting into the folder it is given, keeps a breadcrumb and ends well. */
+/** A run that installs crash reporting into the directory it is given, keeps a breadcrumb and ends well. */
 object CleanRun {
     @JvmStatic
     fun main(args: Array<String>) {

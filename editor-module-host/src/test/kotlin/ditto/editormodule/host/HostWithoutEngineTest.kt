@@ -25,7 +25,7 @@ class HostWithoutEngineTest {
     private var saveTo: Path? = null
 
     private val dialogs = object : HostDialogs {
-        override suspend fun openFile(title: String, folder: Path?, patterns: List<String>, description: String): Path? = null
+        override suspend fun openFile(title: String, directory: Path?, patterns: List<String>, description: String): Path? = null
         override suspend fun saveFile(title: String, suggested: Path, patterns: List<String>, description: String): Path? = saveTo
     }
 
@@ -112,10 +112,10 @@ class HostWithoutEngineTest {
 
     @Test
     fun workACrashedRunLeftComesBackAsItsTypesDocument() {
-        val folder = scratch.resolve("recovery")
+        val directory = scratch.resolve("recovery")
         val crashed = HostDocuments(
             "Notes", HostExtensions.of(listOf(NoteModule())), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined),
-            opensOn = Dispatchers.Unconfined, recovery = HostRecovery(folder, pid = Long.MAX_VALUE),
+            opensOn = Dispatchers.Unconfined, recovery = HostRecovery(directory, pid = Long.MAX_VALUE),
         )
         crashed.new(NoteModule.NoteType)
         (crashed.front as NoteModule.Note).add("unsaved")
@@ -123,7 +123,7 @@ class HostWithoutEngineTest {
 
         val next = HostDocuments(
             "Notes", HostExtensions.of(listOf(NoteModule())), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined),
-            opensOn = Dispatchers.Unconfined, recovery = HostRecovery(folder),
+            opensOn = Dispatchers.Unconfined, recovery = HostRecovery(directory),
         )
         assertEquals(listOf("test.note"), next.leftUnsaved.map { it.type })
         next.openLeftUnsaved()

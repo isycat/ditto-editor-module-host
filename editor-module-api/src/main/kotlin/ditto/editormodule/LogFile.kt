@@ -10,13 +10,13 @@ import java.time.format.DateTimeFormatter
 
 /**
  * What a run of the editor said in its console, kept on disk as it is said, so a run that ended (or one on a machine
- * with no console to read) can be read afterwards: one file a run, `<program>-<time>-<pid>.log` in [folder], each line
+ * with no console to read) can be read afterwards: one file a run, `<program>-<time>-<pid>.log` in [directory], each line
  * written through at once so a crash loses none of it. The newest [kept] runs' files stay and older ones go, and a
  * run's file stops at [maxBytes], saying so, so a run that says the same thing for days fills no disk.
  */
-class LogFile(val folder: Path, program: String, private val maxBytes: Long = 8L shl 20, private val kept: Int = 20) {
+class LogFile(val directory: Path, program: String, private val maxBytes: Long = 8L shl 20, private val kept: Int = 20) {
     /** This run's file. */
-    val file: Path = folder.resolve("$program-${LocalDateTime.now().format(STAMP)}-${ProcessHandle.current().pid()}.log")
+    val file: Path = directory.resolve("$program-${LocalDateTime.now().format(STAMP)}-${ProcessHandle.current().pid()}.log")
 
     private val prefix = "$program-"
     private var writer: Writer? = null
@@ -25,10 +25,10 @@ class LogFile(val folder: Path, program: String, private val maxBytes: Long = 8L
 
     init {
         runCatching {
-            Files.createDirectories(folder)
+            Files.createDirectories(directory)
             writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND)
             removeOld()
-        }.onFailure { System.err.println("$program: the console is not kept on disk for this run: $folder could not be written (${it.message})") }
+        }.onFailure { System.err.println("$program: the console is not kept on disk for this run: $directory could not be written (${it.message})") }
     }
 
     /** Writes [line], and [detail] beneath it indented, at [time]; a failure to write ends the file, never the editor. */
@@ -62,7 +62,7 @@ class LogFile(val folder: Path, program: String, private val maxBytes: Long = 8L
 
     /** Lets the oldest runs' files go, keeping the newest [kept], this run's among them. */
     private fun removeOld() {
-        val runs = Files.list(folder).use { files -> files.filter { it.fileName.toString().let { name -> name.startsWith(prefix) && name.endsWith(".log") } }.toList() }
+        val runs = Files.list(directory).use { files -> files.filter { it.fileName.toString().let { name -> name.startsWith(prefix) && name.endsWith(".log") } }.toList() }
         for (old in runs.sortedByDescending { it.fileName.toString() }.drop(kept)) if (old != file) runCatching { Files.deleteIfExists(old) }
     }
 

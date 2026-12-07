@@ -39,13 +39,13 @@ class BugReportsTest {
     }
 
     @Test
-    fun aReportIsAFolderOfItsJsonAndBothPictures() {
+    fun aReportIsADirectoryOfItsJsonAndBothPictures() {
         val report = file()
         assertEquals("20261116-192400-123-plants", report.id)
-        val folder = root.resolve(report.id)
-        assertContentEquals(byteArrayOf(1, 2, 3), folder.resolve(BugReports.FULL).readBytes())
-        assertContentEquals(byteArrayOf(4, 5), folder.resolve(BugReports.SCREENSHOT).readBytes())
-        val read = BugReport.parse(folder.resolve(BugReports.REPORT).readText())
+        val directory = root.resolve(report.id)
+        assertContentEquals(byteArrayOf(1, 2, 3), directory.resolve(BugReports.FULL).readBytes())
+        assertContentEquals(byteArrayOf(4, 5), directory.resolve(BugReports.SCREENSHOT).readBytes())
+        val read = BugReport.parse(directory.resolve(BugReports.REPORT).readText())
         assertEquals(report, read)
         assertEquals("plants", read.app)
         assertEquals("abc1234", read.version)
@@ -64,9 +64,9 @@ class BugReportsTest {
             "Seam", source, window = PixelArea(0, 0, 1920, 1080), crop = PixelArea(100, 50, 640, 360),
             full = byteArrayOf(1), screenshot = byteArrayOf(2), time = at, original = byteArrayOf(3), marks = marks,
         )
-        val folder = root.resolve(report.id)
-        assertContentEquals(byteArrayOf(3), folder.resolve(BugReports.ORIGINAL).readBytes())
-        val read = BugReport.parse(folder.resolve(BugReports.REPORT).readText())
+        val directory = root.resolve(report.id)
+        assertContentEquals(byteArrayOf(3), directory.resolve(BugReports.ORIGINAL).readBytes())
+        val read = BugReport.parse(directory.resolve(BugReports.REPORT).readText())
         assertEquals(marks, read.marks)
         assertEquals(report, read)
         // An unmarked report has no original beside its pictures, and no marks in its JSON.
@@ -76,7 +76,7 @@ class BugReportsTest {
     }
 
     @Test
-    fun reportsLiveInTheHomeMoonshineFolder() {
+    fun reportsLiveInTheHomeMoonshineDirectory() {
         val home = Files.createTempDirectory("home")
         val was = System.getProperty("user.home")
         System.setProperty("user.home", home.toString())
@@ -88,7 +88,7 @@ class BugReportsTest {
     }
 
     @Test
-    fun twoReportsTheSameMillisecondEachGetAFolder() {
+    fun twoReportsTheSameMillisecondEachGetADirectory() {
         val first = file()
         val second = file()
         assertEquals("${first.id}-2", second.id)
@@ -119,7 +119,7 @@ class BugReportsTest {
     }
 
     @Test
-    fun aFolderThatIsNotAReportIsLeftOut() {
+    fun aDirectoryThatIsNotAReportIsLeftOut() {
         file()
         Files.createDirectories(root.resolve("not-a-report"))
         Files.writeString(Files.createDirectories(root.resolve("broken")).resolve(BugReports.REPORT), "{")
@@ -129,7 +129,7 @@ class BugReportsTest {
     @Test
     fun badRequestsSayWhy() {
         assertFailsWith<IllegalArgumentException> { reports.setStatus("nothing", BugStatus.FIXED) }
-        assertFailsWith<IllegalArgumentException> { reports.folder("../elsewhere") }
+        assertFailsWith<IllegalArgumentException> { reports.directory("../elsewhere") }
         assertFailsWith<IllegalArgumentException> { BugStatus.of("done") }
         assertFailsWith<IllegalArgumentException> {
             reports.file("x", source, PixelArea(0, 0, 100, 100), PixelArea(50, 50, 60, 10), byteArrayOf(), byteArrayOf())
@@ -141,7 +141,7 @@ class BugReportsTest {
         val report = file()
         fun run(vararg args: String): Pair<Int, String> {
             val out = StringBuilder()
-            val code = BugsCli { out.appendLine(it) }.run(listOf("--folder", root.toString()) + args)
+            val code = BugsCli { out.appendLine(it) }.run(listOf("--directory", root.toString()) + args)
             return code to out.toString()
         }
         val (listed, list) = run("list")

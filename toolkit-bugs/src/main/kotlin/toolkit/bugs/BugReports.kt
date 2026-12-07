@@ -32,7 +32,7 @@ class BugSource(
 )
 
 /**
- * The bug reports kept on this machine, every program's in one folder ([root]), one folder a report:
+ * The bug reports kept on this machine, every program's in one directory ([root]), one directory a report:
  *
  * ```
  * bug-reports/
@@ -45,25 +45,25 @@ class BugSource(
  *     frames.csv                     what the program attached ([BugSource.attachments]), as the editor its last frames
  * ```
  *
- * A report's folder is written whole beside the others and then moved in, so a listing never sees half of one.
+ * A report's directory is written whole beside the others and then moved in, so a listing never sees half of one.
  * `index.json` is made again from the reports' own files each time one is filed or changes, so it never says other
  * than they do. Writes from several programs at once take turns ([locked]).
  */
 class BugReports(val root: Path = defaultRoot()) {
-    /** Every report, newest first; a folder that does not read as one is left out. */
+    /** Every report, newest first; a directory that does not read as one is left out. */
     fun list(): List<BugReport> {
         if (!root.isDirectory()) return emptyList()
         return root.listDirectoryEntries()
             .filter { it.isDirectory() && !it.name.startsWith(".") }
-            .mapNotNull { folder -> runCatching { read(folder) }.getOrNull() }
+            .mapNotNull { directory -> runCatching { read(directory) }.getOrNull() }
             .sortedWith(compareByDescending<BugReport> { it.time }.thenByDescending { it.id })
     }
 
     /** The report [id], or null where there is none. */
-    fun find(id: String): BugReport? = folder(id).takeIf { it.isDirectory() }?.let { runCatching { read(it) }.getOrNull() }
+    fun find(id: String): BugReport? = directory(id).takeIf { it.isDirectory() }?.let { runCatching { read(it) }.getOrNull() }
 
-    /** Report [id]'s folder. */
-    fun folder(id: String): Path {
+    /** Report [id]'s directory. */
+    fun directory(id: String): Path {
         require(id.isNotBlank() && id.none { it in "/\\:" } && id != "." && id != "..") { "$id is not a report's id" }
         return root.resolve(id)
     }
@@ -91,7 +91,7 @@ class BugReports(val root: Path = defaultRoot()) {
             description = description.trim(), window = window, crop = crop, system = SYSTEM,
             history = listOf(BugReport.Change(BugStatus.NEW, time, null)), marks = marks,
         )
-        // A folder half-filed by a program that ended part way, which no one else writes while this holds the lock.
+        // A directory half-filed by a program that ended part way, which no one else writes while this holds the lock.
         root.listDirectoryEntries(".filing-*").forEach { it.toFile().deleteRecursively() }
         val filing = root.resolve(".filing-$id")
         Files.createDirectories(filing)
@@ -103,22 +103,22 @@ class BugReports(val root: Path = defaultRoot()) {
             Files.write(filing.resolve(name), bytes)
         }
         Files.writeString(filing.resolve(REPORT), BugReport.PRETTY.encodeToString(report.toJson()) + "\n")
-        Files.move(filing, folder(id), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+        Files.move(filing, directory(id), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
         index()
         report
     }
 
     /** Changes report [id]'s status to [status], [note] saying why or where (a commit); returns it changed. */
     fun setStatus(id: String, status: BugStatus, note: String? = null, time: OffsetDateTime = OffsetDateTime.now()): BugReport = locked {
-        val folder = folder(id)
-        require(folder.resolve(REPORT).exists()) { "there is no report $id in $root" }
-        val changed = read(folder).changed(status, time, note)
-        AtomicFiles.write(folder.resolve(REPORT), (BugReport.PRETTY.encodeToString(changed.toJson()) + "\n").toByteArray())
+        val directory = directory(id)
+        require(directory.resolve(REPORT).exists()) { "there is no report $id in $root" }
+        val changed = read(directory).changed(status, time, note)
+        AtomicFiles.write(directory.resolve(REPORT), (BugReport.PRETTY.encodeToString(changed.toJson()) + "\n").toByteArray())
         index()
         changed
     }
 
-    /** Makes `index.json` again from the reports, as filing and changing one do; for a folder changed by hand. */
+    /** Makes `index.json` again from the reports, as filing and changing one do; for a directory changed by hand. */
     fun reindex() = locked { index() }
 
     private fun index() {
@@ -139,17 +139,17 @@ class BugReports(val root: Path = defaultRoot()) {
         AtomicFiles.write(root.resolve(INDEX), (BugReport.PRETTY.encodeToString(json) + "\n").toByteArray())
     }
 
-    private fun read(folder: Path): BugReport = BugReport.parse(folder.resolve(REPORT).readText())
+    private fun read(directory: Path): BugReport = BugReport.parse(directory.resolve(REPORT).readText())
 
     private fun freeId(time: OffsetDateTime, app: String): String {
         val base = "${time.format(STAMP)}-${app.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.ifEmpty { Product.id }}"
         var id = base
         var n = 2
-        while (folder(id).exists() || root.resolve(".filing-$id").exists()) id = "$base-${n++}"
+        while (directory(id).exists() || root.resolve(".filing-$id").exists()) id = "$base-${n++}"
         return id
     }
 
-    /** Runs [work] holding the folder's lock, which every program writing reports takes in turn. */
+    /** Runs [work] holding the directory's lock, which every program writing reports takes in turn. */
     private fun <T> locked(work: () -> T): T = synchronized(WRITING) {
         // The system's lock is the process's: threads of one program take turns here first.
         Files.createDirectories(root)
@@ -185,16 +185,16 @@ class BugReports(val root: Path = defaultRoot()) {
         var source: BugSource? = null
 
         /**
-         * Where this machine's reports are kept: the product's `bugReports.folder` property where set
-         * (`moonshine.bugReports.folder`, as tests set it); otherwise `bug-reports` in toolkit.files.Product.home
+         * Where this machine's reports are kept: the product's `bugReports.directory` property where set
+         * (`moonshine.bugReports.directory`, as tests set it); otherwise `bug-reports` in toolkit.files.Product.home
          * (`~/.moonshine`), the one place the product keeps a person's own files, on every system.
          */
         fun defaultRoot(): Path {
-            System.getProperty(FOLDER_PROPERTY)?.takeIf { it.isNotBlank() }?.let { return Path.of(it) }
+            System.getProperty(DIRECTORY_PROPERTY)?.takeIf { it.isNotBlank() }?.let { return Path.of(it) }
             return Product.home().resolve("bug-reports")
         }
 
-        /** The property naming the folder reports are kept in, in place of the person's ([defaultRoot]). */
-        val FOLDER_PROPERTY: String get() = Product.property("bugReports.folder")
+        /** The property naming the directory reports are kept in, in place of the person's ([defaultRoot]). */
+        val DIRECTORY_PROPERTY: String get() = Product.property("bugReports.directory")
     }
 }

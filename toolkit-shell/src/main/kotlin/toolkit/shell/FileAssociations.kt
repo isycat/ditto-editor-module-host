@@ -18,7 +18,7 @@ import kotlin.io.path.writeText
 /**
  * Makes an exported app the opener of its own files ([FileOpener.fileTypes]) for the person using the computer, as it
  * starts, the way each system asks, with no prompt and no window: on Windows in the person's own classes in the registry
- * ([WindowsAssociations]), on Linux as a desktop entry and a shared MIME type in their own data folder, made the default
+ * ([WindowsAssociations]), on Linux as a desktop entry and a shared MIME type in their own data directory, made the default
  * through xdg-mime ([LinuxAssociations]), and on macOS by registering the app's bundle, whose Info.plist declares its
  * types as the export wrote it, with LaunchServices ([MacAssociations]). Each looks first, and changes nothing that is so
  * already. A choice the person made in the system of another opener stays theirs: Windows keeps it apart, beyond any
@@ -249,7 +249,7 @@ class WindowsRegistry(
 /**
  * Linux: the app's types in the person's shared MIME database (`mime/packages/<product>-<app>.xml`, compiled by
  * update-mime-database), a desktop entry for the app opening them (`applications/<product>-<app>.desktop`), and each type's
- * default opener set to it through xdg-mime where it is not already, all under the person's own data folder [data]. Only
+ * default opener set to it through xdg-mime where it is not already, all under the person's own data directory [data]. Only
  * the types the app declares ([FileType.declares]) go in the database; a program that takes no default
  * ([FileOpener.takesDefault]) is only offered for its types, by its desktop entry, and xdg-mime is never asked.
  */
@@ -287,7 +287,7 @@ class LinuxAssociations(private val data: Path, private val run: CommandRunner) 
             said += "Wrote $mime"
             run.run(listOf("update-mime-database", data.resolve("mime").toString()))
         }
-        // The icon among the person's own, by name: a single-file app's picture lies in a folder a new version replaces.
+        // The icon among the person's own, by name: a single-file app's picture lies in a directory a new version replaces.
         iconOf(launcher)?.let { picture ->
             val bytes = Files.readAllBytes(picture)
             val size = runCatching { javax.imageio.ImageIO.read(picture.toFile())?.width }.getOrNull()
@@ -351,7 +351,7 @@ class LinuxAssociations(private val data: Path, private val run: CommandRunner) 
         fun iconName(app: FileOpener) = "${Product.id}-${app.id}"
 
         /**
-         * The picture the app's launcher shows: jpackage keeps a Linux launcher's beside its folder, `lib/<launcher>.png`,
+         * The picture the app's launcher shows: jpackage keeps a Linux launcher's beside its directory, `lib/<launcher>.png`,
          * for [launcher] where it is jpackage's or the toolkit's front, or for the jpackage launcher running this app where
          * [launcher] is the single file it was unpacked from. Null where there is none.
          */

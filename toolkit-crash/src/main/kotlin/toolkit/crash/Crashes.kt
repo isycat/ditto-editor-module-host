@@ -18,7 +18,7 @@ import toolkit.files.Product
 
 /**
  * Crash reports for every program on the toolkit: its apps, the games it exports and their tests. [install] at the
- * start of `main`, and whatever ends the process leaves a report in its folder, with no tool or system setting outside
+ * start of `main`, and whatever ends the process leaves a report in its directory, with no tool or system setting outside
  * it:
  *
  * - a crash in native code (a driver, a library, the program's own) is caught in the process by the native handler, which
@@ -38,21 +38,21 @@ object Crashes {
     private var session: Session? = null
     private var gathered: List<CrashReport> = emptyList()
 
-    /** The folder reports go to, once installed. */
-    val folder: Path? get() = session?.root
+    /** The directory reports go to, once installed. */
+    val dir: Path? get() = session?.root
 
     /** Whether the native handler is in place, catching crashes in native code. */
     val native: Boolean get() = session?.native == true
 
     /**
      * Installs crash reporting for the program [app] (as `editor`, `plant` or a game's name), reporting into [root]:
-     * the player's cache for [app] unless `toolkit.crash.folder` names one, as tests do. Gathers what earlier runs
+     * the player's cache for [app] unless `toolkit.crash.directory` names one, as tests do. Gathers what earlier runs
      * left there first. Idempotent; returns whether the native handler is in place.
      */
     @Synchronized
-    fun install(app: String, root: Path = defaultFolder(app)): Boolean {
+    fun install(app: String, root: Path = defaultDirectory(app)): Boolean {
         session?.let { return it.native }
-        // Crash reporting never keeps a program from starting: where its folder cannot be written or locked (a cache
+        // Crash reporting never keeps a program from starting: where its directory cannot be written or locked (a cache
         // read-only, a share without locks), the program runs without it and says so.
         val started = runCatching {
             Files.createDirectories(root)
@@ -69,15 +69,15 @@ object Crashes {
 
     /**
      * Ends the run cleanly, once the program's own teardown is done (its world and GPU closed): the run is marked as
-     * ended well and its folder removed, so a run that ends well leaves nothing in the player's cache. Its breadcrumbs
+     * ended well and its directory removed, so a run that ends well leaves nothing in the player's cache. Its breadcrumbs
      * live on in memory, where a crash later in the process's end still finds them. A program that never calls it is
-     * marked clean as the JVM shuts down, and the next launch removes its folder.
+     * marked clean as the JVM shuts down, and the next launch removes its directory.
      */
     @Synchronized
     fun ended() {
         val started = session ?: return
         context.endedCleanly = true
-        runCatching { started.close() }.onFailure { System.err.println("crash reports: this run's crash folder was not removed: ${it.message}") }
+        runCatching { started.close() }.onFailure { System.err.println("crash reports: this run's crash directory was not removed: ${it.message}") }
     }
 
     /** Reports from earlier runs not yet shown, newest first. */
@@ -88,15 +88,15 @@ object Crashes {
 
     /**
      * Reports [failure] on [thread], with [extra] lines (a console's last). One that [ends] the program is its crash
-     * report, shown on the next launch; others are kept, already seen, as a record. [into] names a folder of reports
-     * in place of the program's own. Returns the report's folder, or null where it could not be written.
+     * report, shown on the next launch; others are kept, already seen, as a record. [into] names a directory of reports
+     * in place of the program's own. Returns the report's directory, or null where it could not be written.
      */
     fun exception(thread: Thread, failure: Throwable, ends: Boolean = true, extra: String? = null, into: Path? = null): Path? = runCatching {
         val started = session
         val target = when {
-            into != null -> newFolder(into, "exception")
-            ends && started != null -> started.folder
-            else -> newFolder(started?.root ?: defaultFolder(Product.id), "exception")
+            into != null -> newDirectory(into, "exception")
+            ends && started != null -> started.dir
+            else -> newDirectory(started?.root ?: defaultDirectory(Product.id), "exception")
         }
         Files.createDirectories(target)
         val trace = StringWriter().also { failure.printStackTrace(PrintWriter(it)) }
@@ -119,11 +119,11 @@ object Crashes {
     /**
      * Keeps the process as it is now, for [reason], without ending it: every thread's native and Java stack, the
      * breadcrumbs and, on Windows, a minidump, in a report of its own, shown on the next launch. As a lost GPU device
-     * does, which the program may survive but should not have met. Returns its folder, or null.
+     * does, which the program may survive but should not have met. Returns its directory, or null.
      */
     fun report(reason: String, name: String = "report"): Path? = runCatching {
         val started = session ?: return null
-        val target = newFolder(started.root, name)
+        val target = newDirectory(started.root, name)
         Files.createDirectories(target)
         if (!(started.native && NativeCrashHandler.report(target.toString(), reason))) {
             Files.writeString(target.resolve(CrashReport.REPORT), buildString {
@@ -145,41 +145,41 @@ object Crashes {
     }
 
     /**
-     * Where the program [app]'s reports go: `toolkit.crash.folder` if set, else `crashes/<app>` in the apps folder
+     * Where the program [app]'s reports go: `toolkit.crash.directory` if set, else `crashes/<app>` in the apps directory
      * beside the program it was started by (the product's `apps` property, which its launcher names:
-     * toolkit.files.Install), else, for a run from no install, `crashes/<app>` in the product's folder (Product.home): in plain
-     * sight, never the system's temporary folder. A run that ends well leaves nothing there. A game's go with its
+     * toolkit.files.Install), else, for a run from no install, `crashes/<app>` in the product's directory (Product.home): in plain
+     * sight, never the system's temporary directory. A run that ends well leaves nothing there. A game's go with its
      * player's data ([install]'s caller names them).
      */
-    fun defaultFolder(app: String): Path {
-        System.getProperty("toolkit.crash.folder")?.let { return Path.of(it) }
+    fun defaultDirectory(app: String): Path {
+        System.getProperty("toolkit.crash.directory")?.let { return Path.of(it) }
         val root = (Install.apps() ?: Product.home()).resolve("crashes")
         return root.resolve(app.filter { it !in "\\/:*?\"<>|" }.ifBlank { Product.id })
     }
 
-    private fun newFolder(root: Path, name: String): Path {
+    private fun newDirectory(root: Path, name: String): Path {
         val base = "${LocalDateTime.now().format(STAMP)}-${ProcessHandle.current().pid()}-$name"
-        var folder = root.resolve(base)
+        var dir = root.resolve(base)
         var n = 2
-        while (Files.exists(folder)) folder = root.resolve("$base-${n++}")
-        return folder
+        while (Files.exists(dir)) dir = root.resolve("$base-${n++}")
+        return dir
     }
 
     internal val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
     internal val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
     /**
-     * This run's folder under [root]'s `running`: what a crash writes into, a lock held for the run's life (which tells
+     * This run's directory under [root]'s `running`: what a crash writes into, a lock held for the run's life (which tells
      * a later launch that it ended), what the run was, and the breadcrumbs mapped into memory.
      */
     internal class Session private constructor(
-        val root: Path, val folder: Path, val app: String, val native: Boolean, private val lock: FileLock, private val mapped: MappedByteBuffer,
+        val root: Path, val dir: Path, val app: String, val native: Boolean, private val lock: FileLock, private val mapped: MappedByteBuffer,
     ) {
         private var closed = false
 
         /**
          * Moves the breadcrumbs back into memory, for this process and its native handler, unmaps their file, frees the
-         * lock and removes the run's folder, then `running` and [root] where nothing else is left in them.
+         * lock and removes the run's directory, then `running` and [root] where nothing else is left in them.
          */
         fun close() {
             if (closed) return
@@ -190,9 +190,9 @@ object Crashes {
             unmap(mapped)
             lock.release()
             lock.channel().close()
-            folder.toFile().deleteRecursively()
-            if (Files.exists(folder)) error("$folder is still there")
-            for (empty in listOf(folder.parent, root)) runCatching { Files.deleteIfExists(empty) }
+            dir.toFile().deleteRecursively()
+            if (Files.exists(dir)) error("$dir is still there")
+            for (empty in listOf(dir.parent, root)) runCatching { Files.deleteIfExists(empty) }
         }
 
         companion object {
@@ -207,26 +207,26 @@ object Crashes {
 
             fun start(root: Path, app: String): Session {
                 val pid = ProcessHandle.current().pid()
-                val folder = root.resolve(CrashGathering.RUNNING).resolve(pid.toString())
-                if (Files.exists(folder)) folder.toFile().deleteRecursively()
-                Files.createDirectories(folder)
-                val lock = FileChannel.open(folder.resolve(CrashGathering.LOCK), StandardOpenOption.CREATE, StandardOpenOption.WRITE).lock()
+                val dir = root.resolve(CrashGathering.RUNNING).resolve(pid.toString())
+                if (Files.exists(dir)) dir.toFile().deleteRecursively()
+                Files.createDirectories(dir)
+                val lock = FileChannel.open(dir.resolve(CrashGathering.LOCK), StandardOpenOption.CREATE, StandardOpenOption.WRITE).lock()
                 // A start that fails leaves no run behind, which the next launch would take for one that crashed.
                 try {
-                    return started(root, folder, app, pid, lock)
+                    return started(root, dir, app, pid, lock)
                 } catch (failure: Throwable) {
                     runCatching { lock.release(); lock.channel().close() }
-                    folder.toFile().deleteRecursively()
+                    dir.toFile().deleteRecursively()
                     throw failure
                 }
             }
 
-            private fun started(root: Path, folder: Path, app: String, pid: Long, lock: FileLock): Session {
+            private fun started(root: Path, dir: Path, app: String, pid: Long, lock: FileLock): Session {
                 val runtime = ManagementFactory.getRuntimeMXBean()
                 val errorFile = runCatching {
                     ManagementFactory.getPlatformMXBean(com.sun.management.HotSpotDiagnosticMXBean::class.java).getVMOption("ErrorFile").value
                 }.getOrNull().orEmpty()
-                Files.writeString(folder.resolve(CrashGathering.SESSION), buildString {
+                Files.writeString(dir.resolve(CrashGathering.SESSION), buildString {
                     append("app=").append(app).append('\n')
                     append("pid=").append(pid).append('\n')
                     append("started=").append(Instant.ofEpochMilli(runtime.startTime)).append('\n')
@@ -237,27 +237,27 @@ object Crashes {
                     append("errorFile=").append(errorFile).append('\n')
                     append("arguments=").append(runtime.inputArguments.joinToString(" ")).append('\n')
                 })
-                val mapped = FileChannel.open(folder.resolve(CrashGathering.CONTEXT), StandardOpenOption.CREATE, StandardOpenOption.READ, StandardOpenOption.WRITE).use { channel ->
+                val mapped = FileChannel.open(dir.resolve(CrashGathering.CONTEXT), StandardOpenOption.CREATE, StandardOpenOption.READ, StandardOpenOption.WRITE).use { channel ->
                     channel.map(FileChannel.MapMode.READ_WRITE, 0, CrashContext.SIZE.toLong())
                 }
                 context.moveTo(mapped)
-                val native = NativeCrashHandler.loaded && NativeCrashHandler.install(folder.toString(), app, context.memory)
-                return Session(root, folder, app, native, lock, mapped)
+                val native = NativeCrashHandler.loaded && NativeCrashHandler.install(dir.toString(), app, context.memory)
+                return Session(root, dir, app, native, lock, mapped)
             }
         }
     }
 }
 
-/** A report a run left: its [folder], what it was, and whether it has been shown. */
-class CrashReport(val folder: Path) {
+/** A report a run left: its [dir], what it was, and whether it has been shown. */
+class CrashReport(val dir: Path) {
     /** The report's main file, which says what happened and points to the rest. */
-    val file: Path get() = folder.resolve(REPORT)
+    val file: Path get() = dir.resolve(REPORT)
 
-    val seen: Boolean get() = Files.exists(folder.resolve(SEEN))
+    val seen: Boolean get() = Files.exists(dir.resolve(SEEN))
 
     /** When the run ended, as near as is known. */
     val time: LocalDateTime by lazy {
-        val modified = runCatching { Files.getLastModifiedTime(if (Files.exists(file)) file else folder).toInstant() }.getOrElse { Instant.now() }
+        val modified = runCatching { Files.getLastModifiedTime(if (Files.exists(file)) file else dir).toInstant() }.getOrElse { Instant.now() }
         LocalDateTime.ofInstant(modified, ZoneId.systemDefault())
     }
 
@@ -276,14 +276,14 @@ class CrashReport(val folder: Path) {
             ?: "no report was written"
 
     /** The files it holds, the report first. */
-    val files: List<Path> get() = runCatching { Files.list(folder).use { s -> s.filter { it.fileName.toString() != SEEN }.sorted(compareBy { if (it.fileName.toString() == REPORT) 0 else 1 }).toList() } }.getOrElse { emptyList() }
+    val files: List<Path> get() = runCatching { Files.list(dir).use { s -> s.filter { it.fileName.toString() != SEEN }.sorted(compareBy { if (it.fileName.toString() == REPORT) 0 else 1 }).toList() } }.getOrElse { emptyList() }
 
     /** Marks it shown, so the next launch does not show it again. */
     fun markSeen() {
-        runCatching { Files.createFile(folder.resolve(SEEN)) }
+        runCatching { Files.createFile(dir.resolve(SEEN)) }
     }
 
-    override fun toString(): String = "$folder: $summary"
+    override fun toString(): String = "$dir: $summary"
 
     companion object {
         const val REPORT = "report.txt"
@@ -296,7 +296,7 @@ class CrashReport(val folder: Path) {
         fun list(root: Path): List<CrashReport> = runCatching {
             Files.list(root).use { s ->
                 s.filter { Files.isDirectory(it) && it.fileName.toString() != CrashGathering.RUNNING && Files.exists(it.resolve(REPORT)) }.toList()
-            }.map(::CrashReport).sortedByDescending { it.folder.fileName.toString() }
+            }.map(::CrashReport).sortedByDescending { it.dir.fileName.toString() }
         }.getOrElse { emptyList() }
     }
 }

@@ -66,7 +66,7 @@ object Icons {
     val Pause = icon("M8.5 5v14", "M15.5 5v14")
     val Step = icon("M6 5.5l8.5 6.5L6 18.5z", "M18 5.5v13", filled = false)
     val Stop = icon("M6.5 6.5h11v11h-11z", filled = true)
-    val Folder = icon("M3 7.5A2 2 0 0 1 5 5.5h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z")
+    val Directory = icon("M3 7.5A2 2 0 0 1 5 5.5h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z")
     val File = icon("M14 3H6.5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V7.5z", "M14 3v4.5h4.5")
     /** An environment file, as a folded map: a place made of other things, apart from the ground and its settings. */
     val Scene = icon("M3.5 6.5l5.5-2.5 6 2.5 5.5-2.5v13.5l-5.5 2.5-6-2.5-5.5 2.5z", "M9 4v13.5", "M15 6.5V20")
@@ -168,11 +168,11 @@ object Icons {
     val ChevronRight = icon("M9.5 6l6 6-6 6")
     val Back = icon("M14.5 6l-6 6 6 6")
     val Forward = icon("M9.5 6l6 6-6 6")
-    /** To the folder holding this one. */
+    /** To the directory holding this one. */
     val Up = icon("M12 19V5", "M6 11l6-6 6 6")
     /** A disk drive. */
     val Drive = icon("M3.5 13.5l2.5-8h12l2.5 8", "M3.5 13.5h17v5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z", "M16.5 17h.01")
-    /** A person's home folder. */
+    /** A person's home directory. */
     val Home = icon("M4 11l8-7 8 7", "M6 9.5V20h12V9.5", "M10 20v-5h4v5")
     val ChevronDown = icon("M6 9.5l6 6 6-6")
     val More = icon("M5 12h.01M12 12h.01M19 12h.01")

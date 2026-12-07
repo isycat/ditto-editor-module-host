@@ -95,7 +95,7 @@ import kotlin.math.roundToInt
 class BugReporter(
     /** The window's next frame as its own pixels, BGRA and immutable; called on AWT's event thread. */
     private val capture: () -> CompletableFuture<org.jetbrains.skia.Bitmap>,
-    /** Where reports are filed: this machine's folder unless a test gives its own. */
+    /** Where reports are filed: this machine's directory unless a test gives its own. */
     private val reports: () -> BugReports = { BugReports() },
 ) {
     /** The markup's tool, colour and width, kept from one report of the window to the next. */
@@ -199,7 +199,7 @@ class BugReporter(
                 marked?.close()
                 original?.close()
                 open.release()
-                note = result.fold({ BugNote(it, tr("Bug report filed"), store.folder(it.id)) }, { BugNote(null, tr("The bug report could not be saved: {why}", "why" to it.message)) })
+                note = result.fold({ BugNote(it, tr("Bug report filed"), store.directory(it.id)) }, { BugNote(null, tr("The bug report could not be saved: {why}", "why" to it.message)) })
             }
         }, "bug report").apply { isDaemon = false }.start()
     }
@@ -263,8 +263,8 @@ class BugDraft internal constructor(internal val picture: org.jetbrains.skia.Bit
     }
 }
 
-/** What the note at a window's foot says: [report] where one was filed, in [folder], [text] in a line. */
-class BugNote(val report: BugReport?, val text: String, val folder: java.nio.file.Path? = null)
+/** What the note at a window's foot says: [report] where one was filed, in [directory], [text] in a line. */
+class BugNote(val report: BugReport?, val text: String, val directory: java.nio.file.Path? = null)
 
 /**
  * The bug report card over the window [reporter] reports from, while one is being written, and the note that one was
@@ -448,7 +448,7 @@ private fun DescriptionField(draft: BugDraft) {
 internal fun spanned(a: Offset, b: Offset): IntRect =
     IntRect(min(a.x, b.x).roundToInt(), min(a.y, b.y).roundToInt(), max(a.x, b.x).roundToInt(), max(a.y, b.y).roundToInt())
 
-/** The note at the window's foot: the report filed, with its folder a click away, or why it was not. */
+/** The note at the window's foot: the report filed, with its directory a click away, or why it was not. */
 @Composable
 private fun BugNoteBar(note: BugNote, onClose: () -> Unit) {
     widgetPlatform.Popup(AtFoot, onDismissRequest = null, focusable = false, onPreviewKeyEvent = null) {
@@ -462,7 +462,7 @@ private fun BugNoteBar(note: BugNote, onClose: () -> Unit) {
             val filed = note.report
             Icon(if (filed != null) Icons.Check else Icons.Warning, tint = if (filed != null) colors.success else colors.warning, size = 16.dp)
             Label(note.text, maxLines = 2)
-            note.folder?.let { folder -> Button(tr("Show"), icon = Icons.Folder) { toolkit.shell.Outside.reveal(folder) } }
+            note.directory?.let { directory -> Button(tr("Show"), icon = Icons.Directory) { toolkit.shell.Outside.reveal(directory) } }
             IconButton(Icons.Close, tr("Put this away"), size = 20.dp, onClick = onClose)
         }
     }

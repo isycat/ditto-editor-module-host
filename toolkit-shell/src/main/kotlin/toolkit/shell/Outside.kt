@@ -8,7 +8,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * What a program hands to the machine for the person at it: another program started to show them
- * something (their code editor at a line, a game just built), a file or a folder opened as the system opens it, a
+ * something (their code editor at a line, a game just built), a file or a directory opened as the system opens it, a
  * link opened in their browser. Each puts a window of another program's on their screen, in front of what they are
  * doing.
  *
@@ -49,7 +49,7 @@ object Outside {
         return true
     }
 
-    /** Opens [file], or shows a folder, as the system does; false where it is refused or the system cannot. */
+    /** Opens [file], or shows a directory, as the system does; false where it is refused or the system cannot. */
     fun open(file: Path): Boolean {
         if (!allowed) return refuse("open $file")
         if (!Desktop.isDesktopSupported()) return false
@@ -58,7 +58,7 @@ object Outside {
 
     /**
      * Shows [path] in the person's file manager, as "Show in Explorer" and "Reveal in Finder" do: a file selected in its
-     * folder's window, a folder opened ([FileManager]). Done on a thread of its own, the system being slow to answer at
+     * directory's window, a directory opened ([FileManager]). Done on a thread of its own, the system being slow to answer at
      * times; [failed] hears why where nothing could show it, there. False where it is refused, else true.
      */
     fun reveal(path: Path, failed: (String) -> Unit = {}): Boolean {
@@ -70,10 +70,10 @@ object Outside {
         return true
     }
 
-    /** Opens [folder] as the system opens it, for [FileManager]; false where the system cannot. */
-    internal fun desktopOpen(folder: Path): Boolean {
+    /** Opens [dir] as the system opens it, for [FileManager]; false where the system cannot. */
+    internal fun desktopOpen(dir: Path): Boolean {
         if (!allowed || !Desktop.isDesktopSupported()) return false
-        return runCatching { Desktop.getDesktop().open(folder.toFile()) }.isSuccess
+        return runCatching { Desktop.getDesktop().open(dir.toFile()) }.isSuccess
     }
 
     /**

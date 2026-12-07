@@ -58,7 +58,7 @@ object SpellChecking {
         if (!projects.add(key)) return
         installSystem()
         val words = runCatching { ProjectWords.of(key, libraries) }.getOrElse {
-            // Not read (the folder went, or cannot be listed): read again when it is next asked for.
+            // Not read (the directory went, or cannot be listed): read again when it is next asked for.
             projects.remove(key)
             return
         }

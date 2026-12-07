@@ -92,7 +92,7 @@ class FrameRecord(val capacity: Int = CAPACITY) {
 }
 
 /**
- * The saving of the editor's views' frame records ([FrameRecord]), in the folder the program showing them names: each
+ * The saving of the editor's views' frame records ([FrameRecord]), in the directory the program showing them names: each
  * view's record goes to a file of its own for this run of the editor, written again every [SAVE_EVERY_NANOS] while it draws and as the editor closes,
  * off the interface thread, so the file holds the last few minutes however the editor ends. The newest [KEPT] files are
  * kept and older ones removed.
@@ -103,22 +103,22 @@ object FrameRecords {
 
     private val started: String = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
 
-    /** The file [name]'s record goes to in this run of the editor, in [folder], which the program showing the views names. */
-    fun file(folder: Path, name: String): Path = folder.resolve("$started-$name.csv")
+    /** The file [name]'s record goes to in this run of the editor, in [directory], which the program showing the views names. */
+    fun file(directory: Path, name: String): Path = directory.resolve("$started-$name.csv")
 
     /** Saves [record] as [name]'s, off this thread, when [SAVE_EVERY_NANOS] have passed since [savedAt] and it has new frames. */
-    fun saveIfDue(folder: Path, nowNanos: Long, name: String, record: FrameRecord, saved: Saved) {
+    fun saveIfDue(directory: Path, nowNanos: Long, name: String, record: FrameRecord, saved: Saved) {
         if (record.recorded == saved.frames || nowNanos - saved.at < SAVE_EVERY_NANOS) return
-        save(folder, name, record, saved, nowNanos)
+        save(directory, name, record, saved, nowNanos)
     }
 
     /** Saves [record] as [name]'s, off this thread, if it has frames since it was last saved. */
-    fun save(folder: Path, name: String, record: FrameRecord, saved: Saved, nowNanos: Long = System.nanoTime()) {
+    fun save(directory: Path, name: String, record: FrameRecord, saved: Saved, nowNanos: Long = System.nanoTime()) {
         if (record.recorded == saved.frames) return
         saved.at = nowNanos
         saved.frames = record.recorded
         val copy = record.copy()
-        val target = file(folder, name)
+        val target = file(directory, name)
         writer.execute { write(target, copy.csv()) }
     }
 
@@ -129,11 +129,11 @@ object FrameRecords {
 
     private fun write(target: Path, text: String) {
         try {
-            val folder = Files.createDirectories(target.parent)
-            val written = Files.createTempFile(folder, ".frames", ".csv")
+            val directory = Files.createDirectories(target.parent)
+            val written = Files.createTempFile(directory, ".frames", ".csv")
             Files.writeString(written, text)
             Files.move(written, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
-            Files.list(folder).use { files ->
+            Files.list(directory).use { files ->
                 files.filter { it.fileName.toString().endsWith(".csv") && !it.fileName.toString().startsWith(".") }
                     .sorted(Comparator.comparing<Path, String> { it.fileName.toString() }.reversed())
                     .skip(KEPT.toLong()).forEach { Files.deleteIfExists(it) }

@@ -42,7 +42,7 @@ fun FileTypesBar(offer: FileTypesOffer, onChanged: (List<String>) -> Unit = {}) 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val failure = offer.failure
-            Icon(if (failure == null) Icons.Folder else Icons.Warning, size = 14.dp, tint = if (failure == null) colors.accent else colors.warning)
+            Icon(if (failure == null) Icons.Directory else Icons.Warning, size = 14.dp, tint = if (failure == null) colors.accent else colors.warning)
             Spacer(Modifier.width(10.dp))
             Label(
                 failure ?: offer.question,

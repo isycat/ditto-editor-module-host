@@ -26,14 +26,14 @@ import toolkit.text.tr
 
 /** Where a program asks which file to open or to save to: the system's own dialogs, or a test's answers. */
 interface HostDialogs {
-    /** The file to open, starting in [folder] where there is one; null if none was chosen. */
-    suspend fun openFile(title: String, folder: Path?, patterns: List<String>, description: String): Path?
+    /** The file to open, starting in [directory] where there is one; null if none was chosen. */
+    suspend fun openFile(title: String, directory: Path?, patterns: List<String>, description: String): Path?
 
     /** The file to save to, [suggested] at first; null if none was chosen. */
     suspend fun saveFile(title: String, suggested: Path, patterns: List<String>, description: String): Path?
 
-    /** The folder to work in, starting in [folder] where there is one; null if none was chosen, as dialogs that ask none choose. */
-    suspend fun chooseFolder(title: String, folder: Path?): Path? = null
+    /** The directory to work in, starting in [directory] where there is one; null if none was chosen, as dialogs that ask none choose. */
+    suspend fun chooseDirectory(title: String, directory: Path?): Path? = null
 }
 
 /**
@@ -77,13 +77,13 @@ open class HostDocuments(
      */
     val newMakesDocument: Boolean = false,
     /**
-     * Whether a file opened while the program works in no folder, with nothing else open, has it work in the file's
-     * folder from then on ([openFolder]), as an IDE opened on one file does.
+     * Whether a file opened while the program works in no directory, with nothing else open, has it work in the file's
+     * directory from then on ([openDirectory]), as an IDE opened on one file does.
      */
     private val worksWhereOpened: Boolean = false,
 ) {
     /**
-     * The folder the program works in ([openFolder]), whose files its documents and panels work with; null while it
+     * The directory the program works in ([openDirectory]), whose files its documents and panels work with; null while it
      * works on single files.
      */
     var workspace: Path? by mutableStateOf(null)
@@ -91,7 +91,7 @@ open class HostDocuments(
 
     /**
      * What its documents have to work with: its log, preferences, keys and documents, its modules' services, and the
-     * [workspace]. One for each folder opened: another folder opened, the last one's is closed with what it shared.
+     * [workspace]. One for each directory opened: another directory opened, the last one's is closed with what it shared.
      */
     var documentContext: HostContext by mutableStateOf(HostContext(this, preferences, settings.keymap, null))
         private set
@@ -184,7 +184,7 @@ open class HostDocuments(
 
     /**
      * Keeps each open document's unsaved work against a crash: written as its Save would write it, off the interface's
-     * thread, into this run's recovery folder, with the file it saves to. Called every so often while the program runs. A
+     * thread, into this run's recovery directory, with the file it saves to. Called every so often while the program runs. A
      * document never saved and never edited (a new plant as it started) keeps nothing: it has nothing to lose. Nor does
      * one whose file is very large ([HostRecovery.LARGEST]), which writing again every so often would cost more than it
      * keeps safe (U7): its work waits for Save alone. Each is kept as its type's, which opens it again.
@@ -375,61 +375,61 @@ open class HostDocuments(
         showStart()
     }
 
-    /** Shows [file] in the system's file manager, selected in its folder; [problem] says where it could not be. */
+    /** Shows [file] in the system's file manager, selected in its directory; [problem] says where it could not be. */
     fun reveal(file: Path) {
         toolkit.shell.Outside.reveal(file) { why -> problem = why }
     }
 
     /**
-     * Works in [folder] from now on: once every document is saved or let go, as quitting asks, they close and the
-     * documents' context is made anew for it ([documentContext]); kept first among the folders opened lately.
+     * Works in [directory] from now on: once every document is saved or let go, as quitting asks, they close and the
+     * documents' context is made anew for it ([documentContext]); kept first among the directories opened lately.
      */
-    fun openFolder(folder: Path) = open.whenSaved {
-        val normal = folder.toAbsolutePath().normalize()
+    fun openDirectory(directory: Path) = open.whenSaved {
+        val normal = directory.toAbsolutePath().normalize()
         for (document in documents.toList()) open.drop(document)
         val last = documentContext
         workspace = normal
         documentContext = HostContext(this, preferences, settings.keymap, normal)
         last.close()
-        folderFiles = emptyList()
+        directoryFiles = emptyList()
         lookForFiles()
         problem = null
-        recentFolders = (listOf(normal) + recentFolders.filter { it != normal }).take(RECENT)
-        val kept = recentFolders.joinToString("\n")
-        preferences?.let { preferences -> scope.launch(opensOn) { preferences.write(RECENT_FOLDERS_KEY, kept) } }
+        recentDirectories = (listOf(normal) + recentDirectories.filter { it != normal }).take(RECENT)
+        val kept = recentDirectories.joinToString("\n")
+        preferences?.let { preferences -> scope.launch(opensOn) { preferences.write(RECENT_DIRECTORIES_KEY, kept) } }
     }
 
     /**
      * The [workspace]'s files, as quick search finds them, in path order, but those the person's file view hides (dotfiles,
-     * what git ignores: [toolkit.ui.FileVisibility]): read off the interface's thread as the folder opens and each time
+     * what git ignores: [toolkit.ui.FileVisibility]): read off the interface's thread as the directory opens and each time
      * quick search opens ([lookForFiles]), so it never waits on the disk.
      */
-    var folderFiles: List<Path> by mutableStateOf(emptyList())
+    var directoryFiles: List<Path> by mutableStateOf(emptyList())
         private set
 
     private var looking: kotlinx.coroutines.Job? = null
 
-    /** Reads the [workspace]'s [folderFiles] again, off the interface's thread; a read of the folder worked in before stops. */
+    /** Reads the [workspace]'s [directoryFiles] again, off the interface's thread; a read of the directory worked in before stops. */
     fun lookForFiles() {
-        val folder = workspace ?: return
+        val directory = workspace ?: return
         looking?.cancel()
         // Made here, on the interface's thread, where it is made first: its state made on the reading thread would be
         // newer than the frame being composed, which then fails to read it and stops drawing the window.
         val visibility = toolkit.ui.FileVisibility.shared
         looking = scope.launch {
             val files = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                filesOf(folder, visibility.filter(toolkit.files.GitIgnore.of(folder))) { isActive }
+                filesOf(directory, visibility.filter(toolkit.files.GitIgnore.of(directory))) { isActive }
             }
-            if (workspace == folder) folderFiles = files
+            if (workspace == directory) directoryFiles = files
         }
     }
 
-    private fun filesOf(folder: Path, shown: toolkit.ui.FileVisibility.Filter, going: () -> Boolean): List<Path> {
+    private fun filesOf(directory: Path, shown: toolkit.ui.FileVisibility.Filter, going: () -> Boolean): List<Path> {
         val out = ArrayList<Path>()
-        java.nio.file.Files.walkFileTree(folder, object : java.nio.file.SimpleFileVisitor<Path>() {
+        java.nio.file.Files.walkFileTree(directory, object : java.nio.file.SimpleFileVisitor<Path>() {
             override fun preVisitDirectory(dir: Path, attrs: java.nio.file.attribute.BasicFileAttributes) =
                 if (!going()) java.nio.file.FileVisitResult.TERMINATE
-                else if (dir == folder || shown.shows(dir, true)) java.nio.file.FileVisitResult.CONTINUE else java.nio.file.FileVisitResult.SKIP_SUBTREE
+                else if (dir == directory || shown.shows(dir, true)) java.nio.file.FileVisitResult.CONTINUE else java.nio.file.FileVisitResult.SKIP_SUBTREE
 
             override fun visitFile(file: Path, attrs: java.nio.file.attribute.BasicFileAttributes): java.nio.file.FileVisitResult {
                 if (attrs.isRegularFile && shown.shows(file, false)) out.add(file)
@@ -438,19 +438,19 @@ open class HostDocuments(
 
             override fun visitFileFailed(file: Path, exc: java.io.IOException) = java.nio.file.FileVisitResult.CONTINUE
         })
-        out.sortBy { folder.relativize(it).joinToString("/") }
+        out.sortBy { directory.relativize(it).joinToString("/") }
         return out
     }
 
-    /** Asks which folder to work in, starting at the one worked in, then works in it ([openFolder]). */
-    fun chooseFolder() {
+    /** Asks which directory to work in, starting at the one worked in, then works in it ([openDirectory]). */
+    fun chooseDirectory() {
         scope.launch {
-            dialogs.chooseFolder(tr("Open a folder"), workspace ?: recentFolders.firstOrNull())?.let(::openFolder)
+            dialogs.chooseDirectory(tr("Open a directory"), workspace ?: recentDirectories.firstOrNull())?.let(::openDirectory)
         }
     }
 
-    /** The folders worked in lately ([openFolder]), the latest first, those still there. */
-    var recentFolders: List<Path> by mutableStateOf(readRecent(RECENT_FOLDERS_KEY))
+    /** The directories worked in lately ([openDirectory]), the latest first, those still there. */
+    var recentDirectories: List<Path> by mutableStateOf(readRecent(RECENT_DIRECTORIES_KEY))
         private set
 
     /**
@@ -460,7 +460,7 @@ open class HostDocuments(
     fun open(file: Path) {
         val parent = file.toAbsolutePath().normalize().parent
         if (worksWhereOpened && workspace == null && documents.isEmpty() && opening.isEmpty() && parent != null) {
-            openFolder(parent)
+            openDirectory(parent)
             if (workspace == parent) return open(file)
         }
         val opens = openOf(file.toAbsolutePath().normalize()) == null
@@ -565,9 +565,9 @@ open class HostDocuments(
     /** Asks which of the program's files to open, then opens it. */
     fun chooseFile() {
         scope.launch {
-            val folder = front?.let { fileOf(it).parent } ?: recent.firstOrNull()?.parent
+            val directory = front?.let { fileOf(it).parent } ?: recent.firstOrNull()?.parent
             val patterns = (opened + brought).map { "*.$it" }.ifEmpty { listOf("*") }
-            dialogs.openFile(tr("Open"), folder, patterns, filesName)?.let(::open)
+            dialogs.openFile(tr("Open"), directory, patterns, filesName)?.let(::open)
         }
     }
 
@@ -577,8 +577,8 @@ open class HostDocuments(
      */
     fun askOpen(title: String, patterns: List<String>, description: String, then: (Path) -> Unit) {
         scope.launch {
-            val folder = front?.let { fileOf(it).parent } ?: recent.firstOrNull()?.parent
-            dialogs.openFile(title, folder, patterns, description)?.let(then)
+            val directory = front?.let { fileOf(it).parent } ?: recent.firstOrNull()?.parent
+            dialogs.openFile(title, directory, patterns, description)?.let(then)
         }
     }
 
@@ -637,7 +637,7 @@ open class HostDocuments(
         // What was let go unsaved closes with its kept work, so none of it is offered back as the program next starts.
         open.unsaved.forEach(open::drop)
         // Nothing unsaved is left: this run's kept work goes before the program ends.
-        // After any copy still being written, so none comes back once its folder has gone.
+        // After any copy still being written, so none comes back once its directory has gone.
         recovery?.let { recovery -> runCatching { kotlinx.coroutines.runBlocking(opensOn) { recovery.close() } } }
         documentContext.close()
         docks.keep()
@@ -700,8 +700,8 @@ open class HostDocuments(
         }
     }
 
-    /** The file [document] saves to, or for one that is no file's, where Save as starts: its title in the documents folder. */
-    private fun fileOf(document: EditorDocument): Path = document.file ?: ditto.editormodule.documentsFolder().resolve(document.title)
+    /** The file [document] saves to, or for one that is no file's, where Save as starts: its title in the documents directory. */
+    private fun fileOf(document: EditorDocument): Path = document.file ?: ditto.editormodule.documentsDirectory().resolve(document.title)
 
     /** Puts [file] first among those opened lately, kept in the preferences off the interface's thread. */
     private fun noteRecent(file: Path) {
@@ -719,7 +719,7 @@ open class HostDocuments(
         const val RECENT = 8
 
         private const val RECENT_KEY = "recent-files"
-        private const val RECENT_FOLDERS_KEY = "recent-folders"
+        private const val RECENT_DIRECTORIES_KEY = "recent-directories"
 
         /** Where files open: a thread of the reading pool's, one file at a time. */
         val OPENING: kotlin.coroutines.CoroutineContext = kotlinx.coroutines.Dispatchers.IO.limitedParallelism(1)

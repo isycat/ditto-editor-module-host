@@ -39,14 +39,14 @@ object Product {
     fun property(name: String): String = "$id.$name"
 
     /**
-     * The one folder the product keeps the person's own small files in, on every system: `.<id>` in their home folder,
-     * in plain sight, never the system's application data folders. Nothing large goes here: what is large lives with
-     * the project or with the install. Or the folder its `preferences.home` property names, as tests name one of their
+     * The one directory the product keeps the person's own small files in, on every system: `.<id>` in their home directory,
+     * in plain sight, never the system's application data directories. Nothing large goes here: what is large lives with
+     * the project or with the install. Or the directory its `preferences.home` property names, as tests name one of their
      * own, so they neither read the person's choices nor change them.
      */
     fun home(): Path = System.getProperty(property(HOME))?.let(::Path) ?: Path(System.getProperty("user.home"), ".$id")
 
-    /** The property naming the folder [home] is in place of the person's. */
+    /** The property naming the directory [home] is in place of the person's. */
     val homeProperty: String get() = property(HOME)
 
     private const val HOME = "preferences.home"

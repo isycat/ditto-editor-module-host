@@ -175,17 +175,17 @@ class MarkupUiTest {
         key(Key.B)
         drag(Offset(0.1f, 0.33f), Offset(0.47f, 0.52f))
         waitForIdle()
-        pictures?.let { folder -> save(folder.resolve("bug-report-markup.png")) }
+        pictures?.let { directory -> save(directory.resolve("bug-report-markup.png")) }
         onNode(hasSetTextAction() and !hasTestTagOf(TEXT_MARK_TAG)).performTextInput("The light panel covers the list")
         onNode(hasSetTextAction() and !hasTestTagOf(TEXT_MARK_TAG)).performKeyInput { pressKey(Key.Enter) }
         waitUntil(timeoutMillis = 5_000) { settle(); reporter.note != null }
         val filed = assertNotNull(reporter.note?.report, reporter.note?.text)
         assertEquals(listOf("ellipse", "arrow", "text", "pixelate"), filed.marks.map { it.kind })
         assertEquals("the panel draws over the list", filed.marks[2].text)
-        val folder = store.folder(filed.id)
-        assertTrue(folder.resolve(BugReports.ORIGINAL).exists())
-        val original = org.jetbrains.skia.Image.makeFromEncoded(folder.resolve(BugReports.ORIGINAL).readBytes())
-        val full = org.jetbrains.skia.Image.makeFromEncoded(folder.resolve(BugReports.FULL).readBytes())
+        val directory = store.directory(filed.id)
+        assertTrue(directory.resolve(BugReports.ORIGINAL).exists())
+        val original = org.jetbrains.skia.Image.makeFromEncoded(directory.resolve(BugReports.ORIGINAL).readBytes())
+        val full = org.jetbrains.skia.Image.makeFromEncoded(directory.resolve(BugReports.FULL).readBytes())
         assertEquals(WIDTH, full.width)
         // The original is the picture as taken; the full picture has the ellipse drawn on the panel's left edge.
         val edge = filed.marks[0].area
@@ -199,7 +199,7 @@ class MarkupUiTest {
         val (hx, hy) = 150 to 140
         assertEquals(pixel(full, hx, hy), pixel(original, hx, hy))
         assertTrue(pixel(original, hx, hy) != 0xFF5B8DEF.toInt(), "the band's edge is no longer sharp in the original")
-        pictures?.let { out -> Files.write(out.resolve("bug-report-filed.png"), folder.resolve(BugReports.SCREENSHOT).readBytes()) }
+        pictures?.let { out -> Files.write(out.resolve("bug-report-filed.png"), directory.resolve(BugReports.SCREENSHOT).readBytes()) }
     }
 
     private fun pixel(image: org.jetbrains.skia.Image, x: Int, y: Int): Int {

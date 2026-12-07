@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** The program an app's files open with is the single file people start it by, never the folder it unpacked. */
+/** The program an app's files open with is the single file people start it by, never the directory it unpacked. */
 class LauncherTest {
     @Test
     fun aSingleFileNamesItselfForTheAppItUnpacked() {

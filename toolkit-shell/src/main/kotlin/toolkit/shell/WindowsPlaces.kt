@@ -10,8 +10,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Windows' places: home's usual folders where the shell keeps them (its known folders, SHGetKnownFolderPath, in
- * shell32), so a desktop or documents folder moved to OneDrive or another drive is the one listed, as Explorer lists
+ * Windows' places: home's usual directories where the shell keeps them (its known directories, SHGetKnownFolderPath, in
+ * shell32), so a desktop or documents directory moved to OneDrive or another drive is the one listed, as Explorer lists
  * it; then the drives as their type says (GetDriveTypeW, in kernel32): fixed, removable (USB sticks, card readers,
  * discs), each named as Explorer names it ("Data (D:)"), and network drives mapped to a letter, by their letter.
  */

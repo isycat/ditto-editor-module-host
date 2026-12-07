@@ -158,7 +158,7 @@ private fun JobRow(jobs: Jobs, job: Job, now: Long) {
                 said, Modifier.weight(1f), style = Theme.type.small, maxLines = 2,
                 color = if (job.state == JobState.FAILED) colors.error else colors.textMuted,
             )
-            job.result?.output?.let { output -> Button(tr("Show"), icon = Icons.Folder) { toolkit.shell.Outside.reveal(output) } }
+            job.result?.output?.let { output -> Button(tr("Show"), icon = Icons.Directory) { toolkit.shell.Outside.reveal(output) } }
         }
     }
 }

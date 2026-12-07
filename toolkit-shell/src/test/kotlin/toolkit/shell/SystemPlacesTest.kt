@@ -9,7 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Linux's places as a file picker lists them: home's folders as the desktop names them in `user-dirs.dirs`, those not
+ * Linux's places as a file picker lists them: home's directories as the desktop names them in `user-dirs.dirs`, those not
  * there left out, and the volumes from the mounts' table, removable ones under /media and network ones by type,
  * with the desktop's own network mounts (GVFS) named as a person reads them.
  */
@@ -23,7 +23,7 @@ class SystemPlacesTest {
     }
 
     @Test
-    fun homesFoldersAreTheOnesTheDesktopNames() {
+    fun homesDirectoriesAreTheOnesTheDesktopNames() {
         home.resolve("Bureau").createDirectories()
         home.resolve("Documents").createDirectories()
         home.resolve("Téléchargements").createDirectories()
@@ -39,7 +39,7 @@ class SystemPlacesTest {
         val places = LinuxPlaces(home, config, root.resolve("none"), null).usual()
         assertEquals(
             listOf("Home" to home, "Bureau" to home.resolve("Bureau"), "Documents" to home.resolve("Documents"), "Téléchargements" to home.resolve("Téléchargements")),
-            places.map { it.name to it.folder },
+            places.map { it.name to it.directory },
         )
         assertEquals(SystemPlace.Kind.DESKTOP, places[1].kind)
     }

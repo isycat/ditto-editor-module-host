@@ -2,7 +2,7 @@ package toolkit.shell
 
 /**
  * The program people start this app by, where a launcher of its own started it: the single file it ships as
- * ([singleFile]), never the folder that file unpacked, which a new version replaces; else the app folder's launcher,
+ * ([singleFile]), never the directory that file unpacked, which a new version replaces; else the app directory's launcher,
  * which names itself (`jpackage.app-path`: jpackage's, or on Linux the toolkit's, toolkit-single-native front_posix.c):
  * what a desktop entry or a file association names. Null run from a build.
  */
@@ -22,7 +22,7 @@ object Launcher {
         return single.takeIf {
             when {
                 os.startsWith("Windows") -> single.substringAfterLast('\\').equals(launcher.substringAfterLast('\\'), ignoreCase = true)
-                // A file association or desktop entry names it, not the folder it unpacked, which a new version replaces.
+                // A file association or desktop entry names it, not the directory it unpacked, which a new version replaces.
                 os.startsWith("Linux") -> single.substringAfterLast('/') == launcher.substringAfterLast('/')
                 else -> false
             }

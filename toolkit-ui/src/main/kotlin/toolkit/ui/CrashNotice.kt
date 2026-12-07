@@ -30,11 +30,11 @@ import toolkit.text.tr
 
 /**
  * Says, as a program opens, that its last run crashed, what happened and where the report is: [summary] in a line,
- * [folder] with the report, every thread's stack and the minidump, and how many [others] crashes were reported before
- * it. The folder opens in the file manager, or its path goes to the clipboard to pass on.
+ * [directory] with the report, every thread's stack and the minidump, and how many [others] crashes were reported before
+ * it. The directory opens in the file manager, or its path goes to the clipboard to pass on.
  */
 @Composable
-fun CrashNotice(program: String, time: LocalDateTime, summary: String, folder: Path, others: Int, onClose: () -> Unit) {
+fun CrashNotice(program: String, time: LocalDateTime, summary: String, directory: Path, others: Int, onClose: () -> Unit) {
     toolkit.ui.host.AppDialog(
         onCloseRequest = onClose,
         title = tr("{program} crashed", "program" to program),
@@ -49,13 +49,13 @@ fun CrashNotice(program: String, time: LocalDateTime, summary: String, folder: P
         },
     ) {
         TitleBar(Theme.colors.panel)
-        CrashNoticeContent(program, time, summary, folder, others, onClose)
+        CrashNoticeContent(program, time, summary, directory, others, onClose)
     }
 }
 
 /** What [CrashNotice] says, below its title bar: drawn apart from the dialog too, as its guide's picture is. */
 @Composable
-fun CrashNoticeContent(program: String, time: LocalDateTime, summary: String, folder: Path, others: Int, onClose: () -> Unit) {
+fun CrashNoticeContent(program: String, time: LocalDateTime, summary: String, directory: Path, others: Int, onClose: () -> Unit) {
     EditorTheme {
         Column(Modifier.fillMaxSize().background(Theme.colors.panel).padding(18.dp)) {
             Label(tr("{program} closed unexpectedly", "program" to program), style = Theme.type.heading)
@@ -66,15 +66,15 @@ fun CrashNoticeContent(program: String, time: LocalDateTime, summary: String, fo
             )
             Spacer(Modifier.height(10.dp))
             Label(
-                tr("The report, with every thread's stack and what the program was doing, is in this folder:"),
+                tr("The report, with every thread's stack and what the program was doing, is in this directory:"),
                 style = Theme.type.body, color = Theme.colors.textSecondary, maxLines = 2,
             )
             Spacer(Modifier.height(4.dp))
-            // The folder of reports on one line and the report's own folder below it: a path has no spaces to wrap
+            // The directory of reports on one line and the report's own directory below it: a path has no spaces to wrap
             // at, so as one line it would break at its drive's colon and lose its end, the part that names the run.
             SelectionContainer {
                 Column {
-                    val path = folder.toString()
+                    val path = directory.toString()
                     val cut = path.lastIndexOfAny(charArrayOf('/', '\\')) + 1
                     if (cut in 1 until path.length) Label(path.substring(0, cut), style = Theme.type.mono, maxLines = 1)
                     Label(path.substring(if (cut < path.length) cut else 0), style = Theme.type.mono, maxLines = 1)
@@ -89,9 +89,9 @@ fun CrashNoticeContent(program: String, time: LocalDateTime, summary: String, fo
             }
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Button(tr("Copy the path")) { SystemClipboard.put(folder.toString()) }
+                Button(tr("Copy the path")) { SystemClipboard.put(directory.toString()) }
                 Spacer(Modifier.width(8.dp))
-                Button(tr("Show the report"), icon = Icons.Folder) { toolkit.shell.Outside.reveal(folder) }
+                Button(tr("Show the report"), icon = Icons.Directory) { toolkit.shell.Outside.reveal(directory) }
                 Spacer(Modifier.width(8.dp))
                 Button(tr("Close"), primary = true, onClick = onClose)
             }
@@ -110,7 +110,7 @@ private val WHEN = DateTimeFormatter.ofPattern("'at' HH:mm, d MMMM")
 fun LastCrashNotice(program: String) {
     var reports by remember { mutableStateOf(LastCrash.take()) }
     val newest = reports?.firstOrNull() ?: return
-    CrashNotice(program, newest.time, newest.summary, newest.folder, reports!!.size - 1) {
+    CrashNotice(program, newest.time, newest.summary, newest.dir, reports!!.size - 1) {
         reports?.forEach { it.markSeen() }
         reports = null
     }

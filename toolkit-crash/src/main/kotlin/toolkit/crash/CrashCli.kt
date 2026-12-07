@@ -8,34 +8,34 @@ import kotlin.system.exitProcess
  * Crash reports from the command line:
  *
  * ```
- * toolkit-crash gather <folder>               gathers what ended runs left in <folder>, prints every report not
+ * toolkit-crash gather <directory>               gathers what ended runs left in <directory>, prints every report not
  *                                               yet shown and marks it shown
- * toolkit-crash list <folder>                 prints every report in <folder>, newest first
- * toolkit-crash crash <kind> [--folder <f>]   installs the handler and crashes as <kind> says, to see it reported:
+ * toolkit-crash list <directory>                 prints every report in <directory>, newest first
+ * toolkit-crash crash <kind> [--directory <f>]   installs the handler and crashes as <kind> says, to see it reported:
  *                                               null-call, null-write-native-thread, null-call-native-thread, abort
  * ```
  */
 fun main(args: Array<String>) {
     when (args.firstOrNull()) {
         "gather" -> {
-            val folder = Path.of(args.getOrNull(1) ?: usage())
-            CrashGathering.gather(folder)
-            // Every report not shown yet: a later run in the same folder may have gathered it already.
-            for (report in CrashReport.list(folder).filter { !it.seen }.reversed()) {
+            val directory = Path.of(args.getOrNull(1) ?: usage())
+            CrashGathering.gather(directory)
+            // Every report not shown yet: a later run in the same directory may have gathered it already.
+            for (report in CrashReport.list(directory).filter { !it.seen }.reversed()) {
                 println(describe(report))
                 report.markSeen()
             }
             // What the test agent's watchdog wrote as it stopped a test process (`stopped-<pid>.txt`): why, and every
             // thread's stack. A process it stops ends at once, so this is where the build hears why.
-            val stopped = Files.list(folder).use { files -> files.filter { it.fileName.toString().startsWith("stopped-") }.sorted().toList() }
+            val stopped = Files.list(directory).use { files -> files.filter { it.fileName.toString().startsWith("stopped-") }.sorted().toList() }
             for (file in stopped) {
                 println(Files.readString(file))
                 Files.delete(file)
             }
         }
         "list" -> {
-            val folder = Path.of(args.getOrNull(1) ?: usage())
-            for (report in CrashReport.list(folder)) println("${report.folder}  ${report.summary}")
+            val directory = Path.of(args.getOrNull(1) ?: usage())
+            for (report in CrashReport.list(directory)) println("${report.dir}  ${report.summary}")
         }
         "crash" -> {
             val kind = when (args.getOrNull(1)) {
@@ -45,9 +45,9 @@ fun main(args: Array<String>) {
                 "abort" -> CrashKind.Abort
                 else -> usage()
             }
-            val at = args.indexOf("--folder")
-            val folder = if (at >= 0) Path.of(args.getOrNull(at + 1) ?: usage()) else Crashes.defaultFolder("toolkit-crash")
-            if (!Crashes.install("toolkit-crash", folder)) {
+            val at = args.indexOf("--directory")
+            val directory = if (at >= 0) Path.of(args.getOrNull(at + 1) ?: usage()) else Crashes.defaultDirectory("toolkit-crash")
+            if (!Crashes.install("toolkit-crash", directory)) {
                 System.err.println("toolkit-crash: the native crash handler is not available here")
                 exitProcess(1)
             }
@@ -61,7 +61,7 @@ fun main(args: Array<String>) {
 
 /** A new report as a console shows it: where it is, what happened and the crashing thread's first frames. */
 fun describe(report: CrashReport): String = buildString {
-    append("Crash report: ").append(report.folder).append('\n')
+    append("Crash report: ").append(report.dir).append('\n')
     append("  ").append(report.summary).append('\n')
     val lines = report.text().lines()
     val stack = lines.indexOfFirst { it.startsWith("The thread that crashed") }
@@ -70,6 +70,6 @@ fun describe(report: CrashReport): String = buildString {
 }
 
 private fun usage(): Nothing {
-    System.err.println("usage: toolkit-crash gather <folder> | list <folder> | crash <kind> [--folder <folder>]")
+    System.err.println("usage: toolkit-crash gather <directory> | list <directory> | crash <kind> [--directory <directory>]")
     exitProcess(2)
 }
