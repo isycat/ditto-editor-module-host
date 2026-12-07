@@ -143,8 +143,14 @@ class OpeningCard private constructor(
         }, "opening card timings").start()
     }
 
-    /** The colours of a card's own: its [accent], in which its name's last words and its bar draw, and the [tile] its icon sits on. */
-    class Look(val accent: Color, val tile: Color)
+    /**
+     * The colours of a card's own: its [accent], in which its name's last words and its bar draw, and the [tile] its icon
+     * sits on. With a [wordmark] the card draws that in place of its name.
+     */
+    class Look(val accent: Color, val tile: Color, val wordmark: Wordmark? = null)
+
+    /** A name drawn on two lines: [small] in the name's colour, then [large] under it in the accent ("ditto", "CODE"). */
+    class Wordmark(val small: String, val large: String)
 
     companion object {
         /**
@@ -285,6 +291,11 @@ class OpeningCard private constructor(
         private const val ICON_ON_TILE = 76
         private const val TILE_CORNER = 0.22f
         private const val NAME_SIZE = 44
+
+        /** A [Wordmark]'s large line, and its small line as a share of it. */
+        private const val WORDMARK_SIZE = 72f
+        private const val WORDMARK_SMALL = 0.36f
+        private const val WORDMARK_GAP = 0.14f
         private const val STATUS_HEIGHT = 64
         private const val STATUS_SIZE = 14
         private const val STATUS_BASELINE = 26
@@ -307,7 +318,7 @@ class OpeningCard private constructor(
         private val APP_TILE = Color(0x14, 0x15, 0x1A)
 
         /** A product's own card: its mark's colour [accent], on the tile its mark sits on. */
-        fun mark(accent: Color): Look = Look(accent, MARK_TILE)
+        fun mark(accent: Color, wordmark: Wordmark? = null): Look = Look(accent, MARK_TILE, wordmark)
 
         /** An app's card: its icon's colour [accent], on the tile apps' icons sit on. */
         fun app(accent: androidx.compose.ui.graphics.Color): Look = Look(swing(accent), APP_TILE)
@@ -330,6 +341,30 @@ class OpeningCard private constructor(
      */
     private class Face(private val name: String, @Volatile var status: String, private val look: Look) {
         private val accent = look.accent
+
+        /**
+         * [wordmark] beside the icon, its two lines' ink centred on it: the small line a third of the large one's size,
+         * the large one bold, a gap between them, both narrowed to [room] where they would pass it.
+         */
+        private fun paintWordmark(g2: Graphics2D, wordmark: Wordmark, left: Int, top: Int, room: Int) {
+            val largeFull = Font(FAMILY, Font.BOLD, NAME_SIZE).deriveFont(WORDMARK_SIZE)
+            val wide = maxOf(g2.getFontMetrics(largeFull).stringWidth(wordmark.large), 1)
+            val scale = minOf(1f, room.toFloat() / wide)
+            val large = largeFull.deriveFont(WORDMARK_SIZE * scale)
+            val small = Font(FAMILY, Font.PLAIN, NAME_SIZE).deriveFont(WORDMARK_SIZE * scale * WORDMARK_SMALL)
+            // Each line's ink, as drawn: the small line's from its top to its baseline, the large line's capitals.
+            val smallInk = small.createGlyphVector(g2.fontRenderContext, wordmark.small).visualBounds
+            val largeInk = large.createGlyphVector(g2.fontRenderContext, wordmark.large).visualBounds
+            val gap = large.size2D * WORDMARK_GAP
+            val inked = -smallInk.y + gap + -largeInk.y
+            val smallBaseline = top + (ICON_SIZE - inked.toFloat()) / 2 + (-smallInk.y).toFloat()
+            g2.font = small
+            g2.color = NAME
+            g2.drawString(wordmark.small, left.toFloat(), smallBaseline)
+            g2.font = large
+            g2.color = accent
+            g2.drawString(wordmark.large, left.toFloat(), smallBaseline + gap + (-largeInk.y).toFloat())
+        }
 
         @Volatile var icon: Image? = null
 
@@ -358,16 +393,19 @@ class OpeningCard private constructor(
             val left = MARGIN + ICON_SIZE + GAP
             // As large as cardSTUDIO's name, or as fits between the icon and the margin.
             val room = width - left - MARGIN
-            val full = Font(FAMILY, Font.PLAIN, NAME_SIZE)
-            val wide = g2.getFontMetrics(full).stringWidth(name)
-            g2.font = if (wide <= room) full else full.deriveFont(NAME_SIZE.toFloat() * room / wide)
-            val metrics = g2.fontMetrics
-            val baseline = top + (ICON_SIZE + metrics.ascent - metrics.descent) / 2
-            val split = name.indexOf(' ').takeIf { it > 0 } ?: name.length
-            g2.color = NAME
-            g2.drawString(name.substring(0, split), left, baseline)
-            g2.color = accent
-            g2.drawString(name.substring(split), left + metrics.stringWidth(name.substring(0, split)), baseline)
+            val wordmark = look.wordmark
+            if (wordmark != null) paintWordmark(g2, wordmark, left, top, room) else {
+                val full = Font(FAMILY, Font.PLAIN, NAME_SIZE)
+                val wide = g2.getFontMetrics(full).stringWidth(name)
+                g2.font = if (wide <= room) full else full.deriveFont(NAME_SIZE.toFloat() * room / wide)
+                val metrics = g2.fontMetrics
+                val baseline = top + (ICON_SIZE + metrics.ascent - metrics.descent) / 2
+                val split = name.indexOf(' ').takeIf { it > 0 } ?: name.length
+                g2.color = NAME
+                g2.drawString(name.substring(0, split), left, baseline)
+                g2.color = accent
+                g2.drawString(name.substring(split), left + metrics.stringWidth(name.substring(0, split)), baseline)
+            }
 
             val strip = height - STATUS_HEIGHT
             g2.font = Font(FAMILY, Font.PLAIN, STATUS_SIZE)
