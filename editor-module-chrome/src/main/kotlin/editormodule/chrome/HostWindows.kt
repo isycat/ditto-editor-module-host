@@ -166,9 +166,10 @@ private fun AppWindowScope.HostFrame(
     DisposableEffect(window) {
         val window = window
         val dispatcher = java.awt.KeyEventDispatcher { key ->
-            val focus = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().focusOwner
             if (javax.swing.SwingUtilities.getWindowAncestor(key.component) !== window && key.component !== window) return@KeyEventDispatcher false
-            hostKey(state, key, interfaceHasKeys = focus != null && interfaceOwns(focus), search)
+            // The key goes to what has the keyboard: the interface's surface, which the scene then hands it to, or else
+            // the window itself or a view of a document's own.
+            hostKey(state, key, interfaceHasKeys = toolkit.ui.host.SceneWindow.drawsInterface(key.component), search)
         }
         java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(dispatcher)
         onDispose { java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(dispatcher) }
@@ -216,9 +217,6 @@ private fun AppWindowScope.HostFrame(
     }
 }
 
-/** Whether [component] is the interface's, Compose's drawing layer or within it, rather than a view of a document's own. */
-private fun interfaceOwns(component: java.awt.Component): Boolean =
-    generateSequence(component) { it.parent }.any { it is org.jetbrains.skiko.SkiaLayer }
 
 /** The system's own file dialogs, as a program on the host asks where to open and save. */
 object SystemDialogs : HostDialogs {

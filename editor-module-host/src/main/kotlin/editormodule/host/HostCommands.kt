@@ -185,8 +185,9 @@ fun hostKey(state: HostDocuments, key: KeyEvent, interfaceHasKeys: Boolean, onSe
     // A field being typed in, or about to be, owns the text keys.
     if (toolkit.ui.TextFocus.typing && toolkit.appshell.keys.KeyChord.of(key) in toolkit.appshell.keys.TEXT_EDITING_CHORDS) return false
     val keymap = state.settings.keymap
-    // The document in front's own actions first, once nothing in the interface took the key.
-    if (!interfaceHasKeys) {
+    // The document in front's own actions first, once nothing in the interface took the key and no field is being
+    // typed in: a field (quick search's, a name being given) has the keyboard, not the document behind it.
+    if (!interfaceHasKeys && !toolkit.ui.TextFocus.typing) {
         // One that cannot act now leaves its key to the program's commands.
         keymap.action(key, state.front?.keyActions.orEmpty().filter { it.enabled() })?.let { action ->
             action.run()

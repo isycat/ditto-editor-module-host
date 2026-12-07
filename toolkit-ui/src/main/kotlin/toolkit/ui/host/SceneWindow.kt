@@ -79,7 +79,7 @@ class SceneWindow(
     private val textInput: SceneTextInput
 
     /** The one native window everything is drawn on; the system's input methods compose text for it. */
-    val canvas: java.awt.Canvas = object : java.awt.Canvas() {
+    val canvas: java.awt.Canvas = object : InterfaceCanvas() {
         override fun paint(g: java.awt.Graphics) = Unit
         override fun update(g: java.awt.Graphics) = Unit
         override fun getInputMethodRequests(): java.awt.im.InputMethodRequests? = textInput.requests
@@ -497,8 +497,17 @@ class SceneWindow(
 
         /** The host drawing [window], if the one-window host draws it. On AWT's event thread. */
         fun of(window: java.awt.Window): SceneWindow? = hosts[window]
+
+        /**
+         * Whether [component] is the surface a one-window host draws its interface on, which hears a key before the
+         * window's hook does, rather than a view of a document's own or the window itself.
+         */
+        fun drawsInterface(component: java.awt.Component?): Boolean = component is InterfaceCanvas
     }
 }
+
+/** The kind of a [SceneWindow.canvas], by which [SceneWindow.drawsInterface] knows it. */
+private abstract class InterfaceCanvas : java.awt.Canvas()
 
 /** The window the content is drawn in; null outside the one-window host. */
 val LocalSceneWindow = androidx.compose.runtime.staticCompositionLocalOf<SceneWindow?> { null }
