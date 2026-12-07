@@ -1,0 +1,93 @@
+package ditto.editormodule.host
+
+import ditto.editormodule.Command
+import ditto.editormodule.Log
+import ditto.editormodule.extension.DocumentContext
+import ditto.editormodule.extension.EditorDocument
+import toolkit.appshell.keys.KeyChord
+import toolkit.appshell.keys.KeyDeclaration
+import toolkit.appshell.keys.KeyScope
+import toolkit.appshell.keys.Keymap
+import toolkit.appshell.keys.TEXT_EDITING_CHORDS
+import toolkit.appshell.keys.chordOf
+import toolkit.files.Preferences
+import java.nio.file.Path
+import kotlin.reflect.KClass
+
+/**
+ * What a program's documents have to work with on the host: its log and preferences, the person's keys, its other
+ * documents, the folder it works in where it has one, and its modules' services and what they share, closed as the
+ * program quits or works in another folder ([HostDocuments.openFolder]).
+ */
+class HostContext internal constructor(
+    private val documents: HostDocuments,
+    override val preferences: Preferences?,
+    /** The person's keys. */
+    private val keymap: Keymap<Command>,
+    override val workspace: Path?,
+) : DocumentContext, AutoCloseable {
+    override val log: Log get() = documents.log
+
+    /**
+     * Opens [file] as Open does, in front: the document where it is open already; else null, as it opens off the
+     * interface's thread and shows once read.
+     */
+    override fun open(file: Path): EditorDocument? {
+        documents.open(file)
+        val normal = file.toAbsolutePath().normalize()
+        return documents.documents.firstOrNull { !it.untitled && it.file?.toAbsolutePath()?.normalize() == normal }
+    }
+
+    override fun show(document: EditorDocument) = documents.show(document)
+
+    override fun close(document: EditorDocument) = documents.open.drop(document)
+
+    override fun preview(file: Path) = documents.preview(file)
+
+    override fun keep(file: Path) = documents.keep(file)
+
+    override fun replace(document: EditorDocument, with: EditorDocument) = documents.replace(document, with)
+
+    override val documentInFront: EditorDocument? get() = documents.front
+
+    override fun keys(command: Command): String? = keymap.label(command)
+
+    override fun keys(action: KeyDeclaration): String? = keymap.label(action)
+
+    override fun runs(command: Command, event: androidx.compose.ui.input.key.KeyEvent): Boolean =
+        chordOf(event)?.let { chord -> typed(chord) && keymap.runs(command, chord, IN_A_DOCUMENT) } == true
+
+    override fun runs(action: KeyDeclaration, event: java.awt.event.KeyEvent): Boolean = chords(action).any { it.matches(event) }
+
+    override fun runs(action: KeyDeclaration, event: androidx.compose.ui.input.key.KeyEvent): Boolean =
+        chordOf(event)?.let { chord -> typed(chord) && chord in chords(action) } == true
+
+    private fun chords(action: KeyDeclaration): List<KeyChord> = keymap.chords(action)
+
+    /** Whether [chord] is a key's own, not one a field being typed in takes. */
+    private fun typed(chord: KeyChord): Boolean = !(toolkit.ui.TextFocus.typing && chord in TEXT_EDITING_CHORDS)
+
+    private val sharedByType = LinkedHashMap<KClass<*>, Any>()
+
+    override fun <T : Any> shared(type: KClass<T>, make: () -> T): T = synchronized(sharedByType) {
+        @Suppress("UNCHECKED_CAST")
+        sharedByType.getOrPut(type, make) as T
+    }
+
+    /** A module's service, made once and shared, closed with the rest as the program quits. */
+    override fun <T : Any> service(type: KClass<T>): T? {
+        val maker = documents.extensions.serviceMaker(type) ?: return null
+        return shared(type) { type.javaObjectType.cast(maker(this)) }
+    }
+
+    /** Closes what its modules shared, as the program quits. */
+    override fun close() {
+        val shared = synchronized(sharedByType) { sharedByType.values.toList().also { sharedByType.clear() } }
+        for (each in shared.reversed()) if (each is AutoCloseable) runCatching { each.close() }.onFailure { log.warning("${each::class.simpleName} did not close cleanly: ${it.message}") }
+    }
+
+    private companion object {
+        /** Where a document's keys act: in its tab, and everywhere. */
+        val IN_A_DOCUMENT = setOf(KeyScope.DOCUMENT, KeyScope.EVERYWHERE)
+    }
+}

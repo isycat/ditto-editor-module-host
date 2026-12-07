@@ -1,0 +1,356 @@
+package ditto.editormodule.host
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import toolkit.text.SourceText
+import toolkit.ui.follow
+
+/**
+ * A panel a program docks: [name] is kept in saved layouts. A [document] panel shows in the middle, as a tab of the
+ * window's tab bar; every other docks in the panes round it.
+ */
+interface DockPanel {
+    val name: String
+    val title: SourceText
+    val icon: ImageVector
+    val document: Boolean
+}
+
+/** The four panes of the main window: the documents in the middle, and three round them that panels dock in. */
+enum class Pane { LEFT, CENTER, RIGHT, BOTTOM }
+
+/**
+ * Where panels dock in the main window: a pane, or the second half of one split in two, the left and right panes top
+ * and bottom, the bottom pane left and right.
+ */
+enum class Dock(val pane: Pane) {
+    LEFT(Pane.LEFT), LEFT_LOWER(Pane.LEFT), CENTER(Pane.CENTER), RIGHT(Pane.RIGHT), RIGHT_LOWER(Pane.RIGHT),
+    BOTTOM(Pane.BOTTOM), BOTTOM_RIGHT(Pane.BOTTOM);
+
+    /** Whether this is a pane's second half, which only shows once something docks there. */
+    val second: Boolean get() = this == LEFT_LOWER || this == RIGHT_LOWER || this == BOTTOM_RIGHT
+
+    companion object {
+        /** A pane's halves: its whole, or first half, then its second. */
+        fun of(pane: Pane): List<Dock> = entries.filter { it.pane == pane }
+    }
+}
+
+/**
+ * A tab being dragged to a new place: its panel, and where the pointer is in the main window, in its pixels. While
+ * one is, the place it would go shows; let go there, it docks; let go outside the work area, it floats in a window.
+ */
+class TabDrag<P : DockPanel>(val panel: P) {
+    var pointer: Offset by mutableStateOf(Offset.Unspecified)
+}
+
+/**
+ * Where the docks, their tabs and the work area around them lie in the main window, in its pixels, as laid out last:
+ * from its Compose root, where its places in the window are measured from, as the pointer's are. A place "in the
+ * window" as Compose works it out asks the system for the window's place on the screen, twice; asked as every tab and
+ * dock moved, it held the interface.
+ */
+class DockGeometry<P : DockPanel> {
+    val docks = mutableStateMapOf<Dock, Rect>()
+    var workspace: Rect by mutableStateOf(Rect.Zero)
+    val tabs = HashMap<P, Rect>()
+
+    /** The tab being dragged, if one is. */
+    var dragging: TabDrag<P>? by mutableStateOf(null)
+}
+
+/**
+ * Where a dragged tab would go: a [dock] and its place among that dock's tabs, shown as [zone]; no dock and [floats],
+ * out of the work area, into a window of its own; no dock otherwise, nowhere, as a panel over the documents.
+ */
+data class TabDrop(val dock: Dock?, val index: Int, val zone: Rect, val floats: Boolean = false)
+
+/**
+ * Which of a program's panels sits where: tabs in each dock, the sizes between them, and the panels that float in
+ * windows of their own. It saves as a few lines of text, so the layout reopens exactly as it was left, and resets to
+ * [defaults], where each panel docks by default, in order. [named] finds a panel by the name a saved layout keeps.
+ */
+open class Docks<P : DockPanel>(
+    private val named: (String) -> P?,
+    /** Where each panel docks by default, in order. */
+    val defaults: List<Pair<Dock, List<P>>>,
+) {
+    val tabs: Map<Dock, SnapshotStateList<P>> = Dock.entries.associateWith { mutableStateListOf() }
+    val active = mutableStateMapOf<Dock, P>()
+    val detached = mutableStateListOf<P>()
+
+    /** Where a detached panel returns to. */
+    private val home = HashMap<P, Dock>()
+
+    /** And its place among that dock's tabs. */
+    private val homeIndex = HashMap<P, Int>()
+
+    /** Where a panel dragged out of the main window was let go, for its window to open there. */
+    val floatingAt = HashMap<P, DpOffset>()
+
+    var leftWidth: Dp by mutableStateOf(DEFAULT_LEFT)
+    var rightWidth: Dp by mutableStateOf(DEFAULT_RIGHT)
+    var bottomHeight: Dp by mutableStateOf(DEFAULT_BOTTOM)
+
+    /** Where each split pane divides, as a share of it: of the left and right panes' height, the bottom's width. */
+    var leftSplit by mutableStateOf(DEFAULT_SPLIT)
+    var rightSplit by mutableStateOf(DEFAULT_RIGHT_SPLIT)
+    var bottomSplit by mutableStateOf(DEFAULT_SPLIT)
+
+    fun dockOf(panel: P): Dock? = Dock.entries.firstOrNull { panel in tabs.getValue(it) }
+
+    /** Whether [panel] shows now: every panel, but where the program shows some only beside what is in front. */
+    open fun visible(panel: P): Boolean = true
+
+    /** [dock]'s tabs that show now. */
+    fun shownTabs(dock: Dock): List<P> = tabs.getValue(dock).filter(::visible)
+
+    /** The panel [dock] shows: its active one while it shows, else its first that does; null when none does. */
+    fun shown(dock: Dock): P? = active[dock]?.takeIf(::visible) ?: shownTabs(dock).firstOrNull()
+
+    /** Whether [pane] shows: whether any of its tabs does, and the person has not hidden it ([showPane]). The middle always shows. */
+    fun paneShown(pane: Pane): Boolean = pane == Pane.CENTER || (pane !in hidden && holdsPanels(pane))
+
+    /** Whether any of [pane]'s tabs shows, hidden or not. */
+    fun holdsPanels(pane: Pane): Boolean = Dock.of(pane).any { shownTabs(it).isNotEmpty() }
+
+    /** The panes the person hid, as Alt+1 hides the left one: their panels stay docked there, out of sight, till shown. */
+    val hidden = mutableStateListOf<Pane>()
+
+    /** Shows [pane] or hides it, its panels as they were. */
+    fun showPane(pane: Pane, shown: Boolean) {
+        if (shown) hidden.remove(pane) else if (pane != Pane.CENTER && pane !in hidden) hidden += pane
+    }
+
+    /** Brings [panel] to the front of its dock, where it docks, its pane shown; one floating stays as it is. */
+    open fun show(panel: P) {
+        if (panel in detached) return
+        val dock = dockOf(panel) ?: return
+        active[dock] = panel
+        hidden.remove(dock.pane)
+    }
+
+    /** Moves [panel] to [dock], [index] among its tabs, the last by default, and brings it to the front there. */
+    fun moveTo(panel: P, dock: Dock, index: Int = Int.MAX_VALUE) {
+        require(panel.document == (dock == Dock.CENTER)) { "${panel.title} docks ${if (panel.document) "in the middle" else "beside it"}" }
+        val list = tabs.getValue(dock)
+        val was = list.indexOf(panel)
+        remove(panel)
+        // Within its own dock, the tabs after its old place each move one up as it leaves.
+        list.add((if (was in 0 until index) index - 1 else index).coerceIn(0, list.size), panel)
+        active[dock] = panel
+    }
+
+    /** Moves [panel] among its dock's tabs to where [order], the new order of those of its kind there, puts it. */
+    fun follow(panel: P, order: List<P>) {
+        val dock = dockOf(panel) ?: return
+        tabs.getValue(dock).follow(order, panel)
+    }
+
+    /** Puts [panel] in a window of its own, at [at] on the screen when given, as a tab dragged out lands. */
+    fun detach(panel: P, at: DpOffset? = null) {
+        val dock = dockOf(panel) ?: return
+        home[panel] = dock
+        homeIndex[panel] = tabs.getValue(dock).indexOf(panel)
+        remove(panel)
+        detached += panel
+        if (at != null) floatingAt[panel] = at else floatingAt.remove(panel)
+    }
+
+    /**
+     * Where a tab let go of at [point] goes, given where the docks lie. A document's tab goes to the middle, where the
+     * tab bar is, or floats outside the work area. A panel's: a pane showing nothing has a band [band] pixels wide
+     * along its edge of the work area that takes it; over a dock, that dock takes it, among its tabs where the point is on
+     * their strip, [strip] pixels tall, or after them; over the far part of a pane not yet split (its lower part, or the
+     * bottom pane's right), it splits the pane, its second half taking the tab; over the documents, nowhere. Outside the
+     * work area it floats.
+     */
+    fun dropAt(point: Offset, geometry: DockGeometry<P>, band: Float, strip: Float, panel: P? = null): TabDrop {
+        val area = geometry.workspace
+        if (area.isEmpty || !point.isSpecified || !area.contains(point)) return TabDrop(null, 0, Rect.Zero, floats = point.isSpecified)
+        if (panel?.document == true) {
+            val middle = geometry.docks[Dock.CENTER] ?: area
+            return TabDrop(Dock.CENTER, tabs.getValue(Dock.CENTER).size, middle)
+        }
+        val edges = listOf(
+            Dock.LEFT to Rect(area.left, area.top, area.left + band, area.bottom),
+            Dock.RIGHT to Rect(area.right - band, area.top, area.right, area.bottom),
+            Dock.BOTTOM to Rect(area.left, area.bottom - band, area.right, area.bottom),
+        )
+        for ((dock, zone) in edges) if (!paneShown(dock.pane) && zone.contains(point)) return TabDrop(dock, 0, zone)
+        val (dock, zone) = geometry.docks.entries.firstOrNull { (dock, zone) -> dock != Dock.CENTER && zone.contains(point) && shownTabs(dock).isNotEmpty() }
+            ?.toPair() ?: return TabDrop(null, 0, Rect.Zero)
+        // A pane not yet split splits where the pointer is on its far part.
+        val second = Dock.of(dock.pane).firstOrNull { it.second }
+        if (!dock.second && second != null && shownTabs(second).isEmpty()) {
+            val far = if (dock.pane == Pane.BOTTOM) {
+                Rect(zone.left + zone.width * (1 - SPLIT_ZONE), zone.top, zone.right, zone.bottom)
+            } else {
+                Rect(zone.left, zone.top + zone.height * (1 - SPLIT_ZONE), zone.right, zone.bottom)
+            }
+            if (far.contains(point) && point.y >= zone.top + strip) return TabDrop(second, 0, far)
+        }
+        val panels = tabs.getValue(dock)
+        val index = if (point.y < zone.top + strip) panels.count { tab -> geometry.tabs[tab]?.let { it.center.x < point.x } == true } else panels.size
+        return TabDrop(dock, index, zone)
+    }
+
+    fun attach(panel: P) {
+        if (!detached.remove(panel)) return
+        val dock = home[panel] ?: defaultDock(panel)
+        val list = tabs.getValue(dock)
+        // Back among its tabs where it was, as it left them.
+        list.add(homeIndex.remove(panel)?.coerceIn(0, list.size) ?: list.size, panel)
+        active[dock] = panel
+    }
+
+    private fun remove(panel: P) {
+        detached.remove(panel)
+        for ((dock, list) in tabs) {
+            if (!list.remove(panel)) continue
+            if (active[dock] == panel) list.firstOrNull()?.let { active[dock] = it } ?: active.remove(dock)
+        }
+    }
+
+    init {
+        layDefaults()
+    }
+
+    /** Every panel back where it docks by default ([defaults]), at the default sizes. */
+    open fun reset() = layDefaults()
+
+    private fun layDefaults() {
+        detached.clear()
+        home.clear()
+        homeIndex.clear()
+        floatingAt.clear()
+        hidden.clear()
+        tabs.values.forEach { it.clear() }
+        active.clear()
+        for ((dock, panels) in defaults) {
+            tabs.getValue(dock) += panels
+            panels.firstOrNull()?.let { active[dock] = it }
+        }
+        leftWidth = DEFAULT_LEFT
+        rightWidth = DEFAULT_RIGHT
+        bottomHeight = DEFAULT_BOTTOM
+        leftSplit = DEFAULT_SPLIT
+        rightSplit = DEFAULT_RIGHT_SPLIT
+        bottomSplit = DEFAULT_SPLIT
+    }
+
+    /** The layout as text: its version, one line per dock, then the floating panels, the sizes and the splits. */
+    fun save(): String = buildString {
+        append("layout ").append(VERSION).append('\n')
+        for (dock in Dock.entries) {
+            append("dock ").append(dock.name).append(' ').append(active[dock]?.name ?: "-")
+            for (panel in tabs.getValue(dock)) append(' ').append(panel.name)
+            append('\n')
+        }
+        append("detached")
+        for (panel in detached) append(' ').append(panel.name).append(':').append(home[panel]?.name ?: defaultDock(panel).name)
+        append('\n')
+        append("sizes ").append(leftWidth.value).append(' ').append(rightWidth.value).append(' ').append(bottomHeight.value).append('\n')
+        append("splits ").append(leftSplit).append(' ').append(rightSplit).append(' ').append(bottomSplit).append('\n')
+        if (hidden.isNotEmpty()) append("hidden ").append(hidden.joinToString(" ") { it.name }).append('\n')
+    }
+
+    /**
+     * Restores a layout [save] wrote; anything unreadable, or of another [VERSION], leaves the default, and every panel
+     * ends up somewhere.
+     */
+    fun load(text: String) {
+        reset()
+        val version = text.lines().firstNotNullOfOrNull { line -> line.trim().takeIf { it.startsWith("layout ") }?.removePrefix("layout ")?.toIntOrNull() }
+        if (version != VERSION) return
+        val placed = HashSet<P>()
+        val docks = HashMap<Dock, Pair<P?, List<P>>>()
+        val floating = ArrayList<Pair<P, Dock>>()
+        var sizes: List<Float>? = null
+        var splits: List<Float>? = null
+        var hiddenPanes: List<Pane> = emptyList()
+        for (line in text.lines()) {
+            val words = line.trim().split(' ').filter { it.isNotEmpty() }
+            when (words.firstOrNull()) {
+                "dock" -> {
+                    val dock = words.getOrNull(1)?.let { name -> Dock.entries.firstOrNull { it.name == name } } ?: continue
+                    val panels = words.drop(3).mapNotNull(named).filter { it.document == (dock == Dock.CENTER) && placed.add(it) }
+                    docks[dock] = named(words.getOrElse(2) { "-" }) to panels
+                }
+                "detached" -> for (word in words.drop(1)) {
+                    val panel = named(word.substringBefore(':')) ?: continue
+                    val dock = Dock.entries.firstOrNull { it.name == word.substringAfter(':') }?.takeIf { panel.document == (it == Dock.CENTER) } ?: defaultDock(panel)
+                    if (placed.add(panel)) floating += panel to dock
+                }
+                "sizes" -> sizes = words.drop(1).mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 3 }
+                "splits" -> splits = words.drop(1).mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 3 }
+                "hidden" -> hiddenPanes = words.drop(1).mapNotNull { name -> Pane.entries.firstOrNull { it.name == name && it != Pane.CENTER } }
+            }
+        }
+        if (placed.isEmpty()) return
+        tabs.values.forEach { it.clear() }
+        active.clear()
+        for ((dock, entry) in docks) {
+            tabs.getValue(dock) += entry.second
+            (entry.first?.takeIf { it in entry.second } ?: entry.second.firstOrNull())?.let { active[dock] = it }
+        }
+        for ((panel, dock) in floating) {
+            detached += panel
+            home[panel] = dock
+        }
+        // A panel missing from the saved layout (added since) goes to its default dock, right after its default
+        // predecessor if that panel is there.
+        for ((dock, panels) in defaults) for ((i, panel) in panels.withIndex()) {
+            if (panel !in placed) {
+                val list = tabs.getValue(dock)
+                val after = panels.getOrNull(i - 1)?.let(list::indexOf) ?: -1
+                list.add(if (after >= 0) after + 1 else list.size, panel)
+                if (active[dock] == null) active[dock] = panel
+            }
+        }
+        sizes?.let { (left, right, bottom) ->
+            leftWidth = left.coerceIn(120f, 1200f).dp
+            rightWidth = right.coerceIn(160f, 1200f).dp
+            bottomHeight = bottom.coerceIn(80f, 1200f).dp
+        }
+        hidden += hiddenPanes.distinct()
+        splits?.let { (left, right, bottom) ->
+            leftSplit = left.coerceIn(SPLITS)
+            rightSplit = right.coerceIn(SPLITS)
+            bottomSplit = bottom.coerceIn(SPLITS)
+        }
+    }
+
+    /** Where [panel] docks by default: as [defaults] say, else the middle for a document, the right for a panel. */
+    fun defaultDock(panel: P): Dock = defaults.firstOrNull { panel in it.second }?.first ?: if (panel.document) Dock.CENTER else Dock.RIGHT
+
+    companion object {
+        val DEFAULT_LEFT = 320.dp
+        val DEFAULT_RIGHT = 370.dp
+        val DEFAULT_BOTTOM = 230.dp
+        const val DEFAULT_SPLIT = 0.5f
+
+        /** The right pane's upper part, the smaller. */
+        const val DEFAULT_RIGHT_SPLIT = 0.36f
+
+        /** How far a split may move: neither half less than this share of its pane. */
+        val SPLITS = 0.12f..0.88f
+
+        /** The share of a pane, its far part, that a tab dropped on splits it. */
+        private const val SPLIT_ZONE = 0.35f
+
+        /** The layout's version; a layout of another gives way to the default. */
+        const val VERSION = 4
+    }
+}

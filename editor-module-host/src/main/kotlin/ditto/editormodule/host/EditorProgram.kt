@@ -1,0 +1,54 @@
+package ditto.editormodule.host
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import toolkit.appshell.keys.KeyScope
+import toolkit.ui.MenuItem
+
+/**
+ * A program made of editor modules on the host, as dittoCAD is, and each of moonshine's apps: what it is called and
+ * wears, what its keys page calls its main view, its menu's own entries, and what shows with no document open.
+ */
+class EditorProgram(
+    /** What it keeps the person's choices under (editor-module-chrome's runEditor): "dittocad". */
+    val id: String,
+    /** Its name, as its window, its title bar and its messages say it. */
+    val name: String,
+    /** What shows beside its name in its title bar; the host's logo where null. */
+    val icon: ImageVector? = null,
+    /** The colour its [icon] is drawn in. */
+    val accent: Color = toolkit.ui.EditorColors().accent,
+    /** What its keys page calls [toolkit.appshell.keys.KeyScope.VIEW]: "the model view"; null where it has no main view. */
+    val mainView: String? = null,
+    /** Keys the program itself installs, beyond its modules', listed on its keys page: the engine apps' bug-report picture. */
+    val keys: List<toolkit.appshell.keys.KeyDeclaration> = emptyList(),
+    /** Its menu's own entries, after New, for the documents as they stand: none by default. */
+    val menu: (HostDocuments) -> List<MenuItem> = { emptyList() },
+    /**
+     * Whether it works in a folder, as an IDE does ([HostDocuments.openFolder]): its menu opens one and lists those worked
+     * in lately, and its documents and panels work with it ([ditto.editormodule.extension.DocumentContext.workspace]).
+     */
+    val folders: Boolean = false,
+    /**
+     * Whether a warning or error its modules log (a file the IDE's files could not make, a build Gradle could not read)
+     * shows across the top of its main window, as its own problems do; its log alone holds them otherwise.
+     */
+    val showsWarnings: Boolean = false,
+    /** Its own pages of Preferences, before the keyboard's and its modules': none by default. */
+    val pages: (HostDocuments) -> List<toolkit.appshell.PreferencesPage> = { emptyList() },
+    /** What shows with no document open: what starts one, and what opens one. */
+    val start: @Composable (HostDocuments) -> Unit,
+) {
+    init {
+        require(id.isNotEmpty() && id.all { it in 'a'..'z' || it in '0'..'9' || it == '-' }) { "a program's id is lowercase letters, digits and hyphens: \"$id\"" }
+    }
+
+    /** Where its commands' keys can act: in a document's tab, in its main view where it has one, and everywhere. */
+    val keyScopes: List<KeyScope> get() = if (mainView == null) SCOPES else listOf(KeyScope.DOCUMENT, KeyScope.VIEW, KeyScope.EVERYWHERE)
+
+    companion object {
+        /** Where a program's keys can act without a main view: in a document's tab, and everywhere. */
+        val SCOPES: List<KeyScope> = listOf(KeyScope.DOCUMENT, KeyScope.EVERYWHERE)
+    }
+}
