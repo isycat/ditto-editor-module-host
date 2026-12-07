@@ -172,7 +172,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 (async () => {
   const server = await serve(path.resolve(pageArg));
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const chrome = await browser();
+  const devtools = await browser();
   let failed = 0;
   const fail = (text) => { console.log('FAIL ' + text); failed++; };
   try {
@@ -180,9 +180,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
       { name: 'desktop', width: 1280, height: 800, scale: 1, touch: false },
       { name: 'phone', width: 390, height: 844, scale: 3, touch: true },
     ]) {
-      const { targetId } = await chrome.send('Target.createTarget', { url: 'about:blank' });
-      const { sessionId } = await chrome.send('Target.attachToTarget', { targetId, flatten: true });
-      const send = (method, params) => chrome.send(method, params, sessionId);
+      const { targetId } = await devtools.send('Target.createTarget', { url: 'about:blank' });
+      const { sessionId } = await devtools.send('Target.attachToTarget', { targetId, flatten: true });
+      const send = (method, params) => devtools.send(method, params, sessionId);
       const evaluate = async (expression) => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value;
       await send('Runtime.enable');
       await send('Page.enable');
@@ -292,12 +292,12 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
           await pageStill(what);
         }
       }
-      await chrome.send('Target.closeTarget', { targetId });
+      await devtools.send('Target.closeTarget', { targetId });
     }
   } catch (failure) {
     fail(String(failure && failure.stack || failure));
   } finally {
-    await chrome.close();
+    await devtools.close();
     server.close();
   }
   process.exit(failed ? 1 : 0);

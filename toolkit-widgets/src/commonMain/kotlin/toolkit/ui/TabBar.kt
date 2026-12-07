@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import toolkit.text.tr
 
 // The tab bar the editor, its apps and their web pages share: a menu, the start tab, a tab for each document, and
-// actions at its end. A desktop window wraps it in its own title bar (WindowChrome's ChromeBar), with its logo, its
+// actions at its end. A desktop window wraps it in its own title bar (WindowTitleBars' WindowTabBar), with its logo, its
 // window buttons and tabs that drag off the bar; a page shows it as it is.
 
 /** How tall the window's tab bar is: taller than a pane's, as the row of the window's documents. */

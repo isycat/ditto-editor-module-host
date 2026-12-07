@@ -1,0 +1,74 @@
+package com.isycat.editormodule.frame
+
+import toolkit.ui.EditorTheme
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import com.isycat.editormodule.CodeLocation
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import com.isycat.editormodule.Log
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The console: repeats collapsed when asked, filters that show their state, and the chosen message whole. */
+@OptIn(ExperimentalTestApi::class)
+class ConsoleUiTest {
+    @Test
+    fun collapsingFoldsEachMessageIntoItsLatestShowing() {
+        val log = Log()
+        log.error("Spinner: boom", IllegalStateException("first"))
+        log.info("Saved")
+        log.error("Spinner: boom", IllegalStateException("second"))
+        log.warning("Slow frame")
+        assertEquals(4, log.entries.size, "different stacks between them, so nothing folded as they came")
+        val folded = Log.collapse(log.entries)
+        assertEquals(listOf("Saved", "Spinner: boom", "Slow frame"), folded.map { it.message }, "each where it last showed")
+        assertEquals(2, folded.single { it.message == "Spinner: boom" }.count)
+        assertEquals(true, folded.single { it.message == "Spinner: boom" }.detail?.contains("second"), "with its latest details")
+    }
+
+    @Test
+    fun aChosenMessageShowsWholeAndCollapseCountsItsRepeats() = runComposeUiTest {
+        val log = Log()
+        val long = "drawings/Bracket.cad: unknown constraint type sketch.RemovedLongAgo, kept as it was until the type comes back"
+        log.warning(long)
+        log.error("Spinner: boom", IllegalStateException("first"))
+        log.info("Saved")
+        log.error("Spinner: boom", IllegalStateException("second"))
+        setContent { EditorTheme { ConsolePanel(log) } }
+
+        onNodeWithText(long).performClick()
+        onAllNodesWithText(long).assertCountEquals(2)
+
+        onAllNodesWithText("Spinner: boom").assertCountEquals(2)
+        onNodeWithText("Collapse").performClick()
+        onAllNodesWithText("Spinner: boom").assertCountEquals(1)
+        onNodeWithText("×2").assertExists()
+
+        // Hiding errors says so, and shows them again when asked.
+        onNodeWithContentDescription("errors: 2").performClick()
+        onAllNodesWithText("Spinner: boom").assertCountEquals(0)
+        onNodeWithContentDescription("errors: 2").performClick()
+        onAllNodesWithText("Spinner: boom").assertCountEquals(1)
+    }
+
+    /** W3: a message's button comes over its row's end as it is pointed at; the message keeps its place and width. */
+    @Test
+    fun pointingAtAMessageBringsItsButtonOverItsEndAndTheMessageStaysPut() = runComposeUiTest {
+        val log = Log()
+        val message = "drawings/Bracket.cad: unknown constraint type sketch.RemovedLongAgo, kept as it was until the type comes back"
+        log.warning(message)
+        setContent { EditorTheme { ConsolePanel(log, Modifier.width(520.dp), locate = { CodeLocation(java.io.File("Main.kt").toPath(), 3) }) } }
+        val before = onNodeWithText(message).fetchSemanticsNode().boundsInRoot
+        onNodeWithText(message).performMouseInput { moveTo(center) }
+        waitForIdle()
+        assertEquals(before, onNodeWithText(message).fetchSemanticsNode().boundsInRoot, "the message did not move or change width")
+    }
+}

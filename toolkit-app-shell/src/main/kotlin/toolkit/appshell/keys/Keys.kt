@@ -136,7 +136,7 @@ class KeySection(val title: SourceText, val keys: List<KeyDeclaration>) {
 }
 
 /**
- * A key of a [context]'s own that a module declares as it installs ([ditto.editormodule.extension.EditorExtensionHost.keys], or a program declares):
+ * A key of a [context]'s own that a module declares as it installs ([com.isycat.editormodule.extension.EditorExtensionHost.keys], or a program declares):
  * [title], as quick search and the keys page name it, what it [explains] (English, which they translate as they show it), and its [defaults] keys, which the person can
  * change on the keys page whether or not anything of the module is open. [id] names it within its context in the keymap
  * file. Where the module's tab or tool is in front, a [KeyAction] made from it runs it. [formerly] is the editor command

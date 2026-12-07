@@ -372,7 +372,7 @@ fun QuickSearchLayer(
         onPreviewKeyEvent = { event -> quickSearchKeys(state, event, { dismiss.value() }, ::choose) },
     ) {
         EditorTheme {
-            Box(Modifier.size(QUICK_SEARCH_WIDTH.dp, (QUICK_SEARCH_CHROME + rows * QUICK_SEARCH_ROW).dp).clip(RoundedCornerShape(Metrics.radius))) {
+            Box(Modifier.size(QUICK_SEARCH_WIDTH.dp, (QUICK_SEARCH_OUTSIDE_ROWS + rows * QUICK_SEARCH_ROW).dp).clip(RoundedCornerShape(Metrics.radius))) {
                 QuickSearchPanel(state, results, list, focus, finds) { choose(it) }
             }
         }
@@ -414,7 +414,7 @@ const val QUICK_SEARCH_FIELD_TAG = "quick-search-field"
 /** A result row's height, the most rows the window grows to hold, and the height of all but its rows. */
 const val QUICK_SEARCH_ROW = 28
 const val QUICK_SEARCH_MOST_ROWS = 14
-const val QUICK_SEARCH_CHROME = 96
+const val QUICK_SEARCH_OUTSIDE_ROWS = 96
 
 /** What an action of what is in front adds to its match: less than a match at a word's start gains over one inside a word. */
 internal const val LOCAL = 50
