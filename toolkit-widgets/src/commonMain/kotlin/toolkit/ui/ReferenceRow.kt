@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -30,8 +31,8 @@ import toolkit.text.tr
 /**
  * A reference's field, alike whatever it points at: what it points at, by its icon and [name] ([none] while unset);
  * a way to it, [locate], with what that does; clearing it while it is set; and the picker [onOpen] opens. It is edged
- * while [open], and warns while a reference that must be set is not. Ctrl+click (Cmd+click on macOS) takes [locate]'s
- * way, as a code editor goes to a definition.
+ * while [open], and warns while a reference that must be set is not. Ctrl+click (Cmd+click on macOS) goes to what it
+ * points at, as a code editor goes to a definition: [goTo], by default [locate]'s way.
  */
 @Composable
 fun ReferenceRow(
@@ -43,29 +44,13 @@ fun ReferenceRow(
     locate: Pair<() -> Unit, String>?,
     onClear: (() -> Unit)?,
     onOpen: () -> Unit,
+    goTo: (() -> Unit)? = locate?.first,
 ) {
     val colors = Theme.colors
     val hover = rememberHover()
-    val going = rememberUpdatedState(locate?.first)
     Row(
         Modifier.fillMaxWidth().height(Metrics.fieldHeight).clip(Shape)
-            // Seen before the click that opens the picker, which then never gets it.
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val (event, down) = awaitPress(pass = PointerEventPass.Initial)
-                    val go = going.value ?: return@awaitEachGesture
-                    if (!event.buttons.isPrimaryPressed || !(event.keyboardModifiers.isCtrlPressed || event.keyboardModifiers.isMetaPressed)) return@awaitEachGesture
-                    down.consume()
-                    while (true) {
-                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
-                        change.consume()
-                        if (!change.pressed) {
-                            go()
-                            break
-                        }
-                    }
-                }
-            }
+            .ctrlClick(goTo)
             .background(if (hover.hovered || open) colors.fieldHover else colors.field)
             .border(
                 1.dp,
@@ -88,5 +73,29 @@ fun ReferenceRow(
         locate?.let { (go, tip) -> IconButton(Icons.Search, tip, size = 18.dp, onClick = go) }
         onClear?.let { IconButton(Icons.Close, tr("Clear it"), size = 18.dp, tint = colors.textMuted, onClick = it) }
         Icon(Icons.ChevronDown, size = 13.dp)
+    }
+}
+
+/**
+ * Ctrl+click (Cmd+click on macOS) runs [go], as a code editor goes to a definition with it; a plain click is left to
+ * what else the element does. Seen before that, which then never gets the click.
+ */
+fun Modifier.ctrlClick(go: (() -> Unit)?): Modifier = composed {
+    val going = rememberUpdatedState(go)
+    pointerInput(Unit) {
+        awaitEachGesture {
+            val (event, down) = awaitPress(pass = PointerEventPass.Initial)
+            val action = going.value ?: return@awaitEachGesture
+            if (!event.buttons.isPrimaryPressed || !(event.keyboardModifiers.isCtrlPressed || event.keyboardModifiers.isMetaPressed)) return@awaitEachGesture
+            down.consume()
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                change.consume()
+                if (!change.pressed) {
+                    action()
+                    break
+                }
+            }
+        }
     }
 }
