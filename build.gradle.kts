@@ -5,7 +5,7 @@ import org.jetbrains.kotlin.gradle.targets.jvm.KotlinJvmTarget
 
 plugins {
     // ditto-build-logic's classes (HeadlessDisplay) on the root's class path, for the integration tests.
-    id("ditto.native") apply false
+    id("com.isycat.native") apply false
 }
 
 /** The repository programs take these modules from (README.md): https://repo.isycat.com, its group com.isycat. */

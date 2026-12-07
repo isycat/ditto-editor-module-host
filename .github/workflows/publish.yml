@@ -68,3 +68,5 @@ jobs:
                   if [ "$VISIBILITY" = "private" ]; then REPO=IsycatPrivate; else REPO=Isycat; fi
                   echo "Publishing $CLEAN_VERSION to $REPO"
                   ./gradlew "-Pversion=$CLEAN_VERSION" "publishAllPublicationsTo${REPO}Repository"
+                  # The build logic (plugin com.isycat.native), an included build of its own.
+                  ./gradlew -p ditto-build-logic "-Pversion=$CLEAN_VERSION" "publishAllPublicationsTo${REPO}Repository"

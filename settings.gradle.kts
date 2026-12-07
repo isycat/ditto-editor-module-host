@@ -1,7 +1,7 @@
 rootProject.name = "editor-module-host"
 
 pluginManagement {
-    // The native plugin (ditto.native: Zig, Cargo, the Kotlin/Native targets, the pinned toolchains) and the display
+    // The native plugin (com.isycat.native: Zig, Cargo, the Kotlin/Native targets, the pinned toolchains) and the display
     // tests open windows on.
     includeBuild("ditto-build-logic")
     repositories {

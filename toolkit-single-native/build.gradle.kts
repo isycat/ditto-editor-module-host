@@ -1,6 +1,6 @@
 plugins {
     `java-library`
-    id("ditto.native")
+    id("com.isycat.native")
 }
 
 /*
