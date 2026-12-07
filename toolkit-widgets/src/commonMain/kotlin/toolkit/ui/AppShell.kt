@@ -167,8 +167,10 @@ fun <D : ShellDocument> AppShell(
             },
             actions = {
                 actions()
-                SearchPill(searchKeys, hidden = state.searching) { state.searching = true }
-                Spacer(Modifier.width(6.dp))
+                if (SearchBar.shown) {
+                    SearchPill(searchKeys, hidden = state.searching) { state.searching = true }
+                    Spacer(Modifier.width(6.dp))
+                }
                 // The buttons follow the front document's edits, as its tab's mark does.
                 front?.dirty
                 UndoRedoButtons(front?.undo, undoKeys, redoKeys, onUndo = { front?.undo?.undo() }, onRedo = { front?.undo?.redo() })

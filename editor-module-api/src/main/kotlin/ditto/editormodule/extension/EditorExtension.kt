@@ -65,6 +65,13 @@ interface EditorExtensionHost {
     fun layer(layer: @androidx.compose.runtime.Composable (PanelPlace) -> Unit)
 
     /**
+     * A sign of the module's own in the window's bar, after search, in the order added: the jobs its work runs
+     * (toolkit.appshell.jobs.JobsSign), where it runs any. A host whose modules add none shows none: no sign stands for
+     * work no module does.
+     */
+    fun barItem(item: @androidx.compose.runtime.Composable () -> Unit)
+
+    /**
      * Provides a service of [type] to every other module's documents, one made by [make] for each directory the host has
      * open ([DocumentContext.service]): modules reach each other through such services alone, never by depending on
      * each other. One module provides each type.

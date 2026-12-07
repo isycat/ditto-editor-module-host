@@ -98,7 +98,8 @@ open class HostDocuments(
     /** The tabs, their windows and the save prompt's question, as every program has them. */
     val open = OpenDocuments(object : DocumentKind<EditorDocument> {
         override fun title(document: EditorDocument) = document.title
-        override fun unsaved(document: EditorDocument) = document.dirty || document.untitled
+        // A document never saved has nothing to save until something is put in it: as empty as it began, it closes without asking.
+        override fun unsaved(document: EditorDocument) = document.dirty
         override fun save(document: EditorDocument, then: () -> Unit) = this@HostDocuments.save(document, then)
         override fun discard(document: EditorDocument) = document.discard()
         override fun closed(document: EditorDocument) {

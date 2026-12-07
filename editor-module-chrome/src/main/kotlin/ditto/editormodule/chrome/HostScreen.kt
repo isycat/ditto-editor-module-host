@@ -157,10 +157,15 @@ fun HostScreen(
                 }
             },
             actions = {
-                Tip(tr("Search commands and files")) { toolkit.ui.SearchPill(keymap.label(Command.QUICK_SEARCH), hidden = searching, onClick = onSearch) }
-                Spacer(Modifier.width(6.dp))
-                toolkit.appshell.jobs.JobsSign()
-                Spacer(Modifier.width(2.dp))
+                if (toolkit.ui.SearchBar.shown) {
+                    Tip(tr("Search commands and files")) { toolkit.ui.SearchPill(keymap.label(Command.QUICK_SEARCH), hidden = searching, onClick = onSearch) }
+                    Spacer(Modifier.width(6.dp))
+                }
+                // The modules' signs, as the jobs a module's work runs: none where no module adds one.
+                for (item in state.extensions.barItems) {
+                    item()
+                    Spacer(Modifier.width(2.dp))
+                }
                 // The buttons follow the front document's edits, as its tab's mark does.
                 front?.dirty
                 UndoButtons(front?.undo, keymap) { command -> perform(state, command) }

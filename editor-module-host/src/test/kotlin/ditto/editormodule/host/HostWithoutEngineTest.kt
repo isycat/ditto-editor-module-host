@@ -77,7 +77,7 @@ class HostWithoutEngineTest {
     fun aNewDocumentAsksWhereAndTakesItsTypesExtension() {
         assertTrue(documents.new(NoteModule.NoteType))
         val note = documents.front as NoteModule.Note
-        assertTrue(documents.unsaved(note), "never saved, it has work to lose")
+        assertFalse(documents.unsaved(note), "new, as it began: nothing to lose until something is put in it")
         documents.save(note)
         assertTrue(note.untitled, "Save asked where, and nothing was chosen")
         saveTo = scratch.resolve("Plans")

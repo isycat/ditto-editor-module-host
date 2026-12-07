@@ -31,6 +31,10 @@ class InterfaceSettings(private val store: Preferences?) {
     var wideWindowButtons: Boolean by mutableStateOf(store?.read(WIDE_KEY)?.trim()?.toBooleanStrictOrNull() ?: DEFAULT_WIDE_WINDOW_BUTTONS)
         private set
 
+    /** Whether windows show the search bar in their title bars ([toolkit.ui.SearchBar]); its keys search either way. */
+    var searchBar: Boolean by mutableStateOf(store?.read(SEARCH_BAR_KEY)?.trim()?.toBooleanStrictOrNull() ?: DEFAULT_SEARCH_BAR)
+        private set
+
     /** The language the interface shows its text in, by its code ([Language.code]), or null for the system's ([shownLanguage]). */
     var language: String? by mutableStateOf(store?.read(LANGUAGE_KEY)?.trim()?.ifEmpty { null })
         private set
@@ -40,6 +44,7 @@ class InterfaceSettings(private val store: Preferences?) {
         if (store != null) {
             loadCatalogs(store.directory.parent.resolve("languages"))
             Languages.current = shownLanguage
+            toolkit.ui.SearchBar.shown = searchBar
         }
     }
 
@@ -64,6 +69,13 @@ class InterfaceSettings(private val store: Preferences?) {
         store?.write(WIDE_KEY, wide.toString())
     }
 
+    /** Shows or hides the search bar in every window of the process; other programs follow as they next start. */
+    fun chooseSearchBar(shown: Boolean) {
+        searchBar = shown
+        store?.write(SEARCH_BAR_KEY, shown.toString())
+        toolkit.ui.SearchBar.shown = shown
+    }
+
     /** Moves the interface size [steps] sizes up, or down when negative, as Ctrl and = or - do. */
     fun stepInterfaceSize(steps: Int) {
         val at = INTERFACE_SIZES.indexOf(interfaceSize).takeIf { it >= 0 } ?: INTERFACE_SIZES.indexOf(1.0)
@@ -71,18 +83,20 @@ class InterfaceSettings(private val store: Preferences?) {
     }
 
     /** Whether any differs from the defaults. */
-    val changed: Boolean get() = interfaceSize != DEFAULT_INTERFACE_SIZE || wideWindowButtons != DEFAULT_WIDE_WINDOW_BUTTONS || language != null
+    val changed: Boolean get() = interfaceSize != DEFAULT_INTERFACE_SIZE || wideWindowButtons != DEFAULT_WIDE_WINDOW_BUTTONS || searchBar != DEFAULT_SEARCH_BAR || language != null
 
     /** Each back as the defaults. */
     fun reset() {
         chooseLanguage(null)
         chooseInterfaceSize(DEFAULT_INTERFACE_SIZE)
         chooseWideWindowButtons(DEFAULT_WIDE_WINDOW_BUTTONS)
+        chooseSearchBar(DEFAULT_SEARCH_BAR)
     }
 
     companion object {
         const val DEFAULT_INTERFACE_SIZE = 1.0
         const val DEFAULT_WIDE_WINDOW_BUTTONS = false
+        const val DEFAULT_SEARCH_BAR = true
 
         /** The interface sizes on offer, as shares of the size the system sets. */
         val INTERFACE_SIZES = listOf(0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0)
@@ -108,12 +122,13 @@ class InterfaceSettings(private val store: Preferences?) {
             for ((file, why) in Languages.addDirectory(dir)) System.err.println("The translation $file could not be read: $why")
         }
         private const val WIDE_KEY = "wide-window-buttons"
+        private const val SEARCH_BAR_KEY = "search-bar"
     }
 }
 
 /**
  * The Interface section's rows every program's General page has: the language, the interface size (which the keyboard
- * changes too) and the window buttons' spacing.
+ * changes too), the window buttons' spacing and the search bar.
  */
 @Composable
 fun InterfaceRows(settings: InterfaceSettings) {
@@ -139,6 +154,14 @@ fun InterfaceRows(settings: InterfaceSettings) {
         { settings.chooseWideWindowButtons(InterfaceSettings.DEFAULT_WIDE_WINDOW_BUTTONS) },
     ) {
         Checkbox(settings.wideWindowButtons, settings::chooseWideWindowButtons)
+        Spacer(Modifier.weight(1f))
+    }
+    PreferenceRow(
+        tr("Search bar"), tr("The search box in the title bar; off, its keys still open search (Preferences ▸ Keyboard)"),
+        settings.searchBar != InterfaceSettings.DEFAULT_SEARCH_BAR, onOff(InterfaceSettings.DEFAULT_SEARCH_BAR),
+        { settings.chooseSearchBar(InterfaceSettings.DEFAULT_SEARCH_BAR) },
+    ) {
+        Checkbox(settings.searchBar, settings::chooseSearchBar)
         Spacer(Modifier.weight(1f))
     }
 }

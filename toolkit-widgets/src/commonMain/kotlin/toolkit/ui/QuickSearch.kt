@@ -271,6 +271,13 @@ private fun ResultRow(result: SearchResult, query: String, chosen: Boolean, onPo
     }
 }
 
+/**
+ * Whether windows show the search bar ([SearchPill]) in their title bars, as the person's interface settings say
+ * (toolkit.appshell.InterfaceSettings, which every program shares): shown unless turned off. Its keys search either way.
+ */
+object SearchBar {
+    var shown: Boolean by mutableStateOf(true)
+}
 
 /**
  * Where quick search waits in the tab bar, saying how to reach it from anywhere ([keys]); [hidden] while quick search
