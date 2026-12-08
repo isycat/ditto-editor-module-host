@@ -38,6 +38,7 @@ import toolkit.files.path
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDialogs
 import com.isycat.editormodule.host.HostDocuments
+import com.isycat.editormodule.host.InputRouter
 import com.isycat.editormodule.host.WindowBounds
 import com.isycat.editormodule.host.hostKey
 import com.isycat.editormodule.host.hostKeys
@@ -100,6 +101,8 @@ fun HostWindows(
         state.lookForFiles()
         searching = true
     }
+    // Each window's keys, routed with its own text field's.
+    val mainKeys = remember(state) { InputRouter(state, toolkit.ui.TextFocus(), search) }
     CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat()) {
         AppWindow(
             onCloseRequest = state::quit,
@@ -109,10 +112,10 @@ fun HostWindows(
             icon = icon,
             // Off the screen, it never takes the keyboard from what the person is using.
             focusable = !OffScreen.running,
-            onKeyEvent = hostKeys(state, search),
+            onKeyEvent = hostKeys(mainKeys),
         ) {
             main()
-            HostFrame(state, program, null, windowState, search, searching, around, fileTypes) { searching = false }
+            HostFrame(state, program, null, mainKeys, windowState, search, searching, around, fileTypes) { searching = false }
             if (state.preferencesOpen) {
                 toolkit.appshell.PreferencesWindow(hostPreferencesPages(state, program), icon = icon, focusable = !OffScreen.running) { state.preferencesOpen = false }
             }
@@ -133,6 +136,7 @@ fun HostWindows(
                 position = OffScreen.position(torn.at?.let { WindowPosition((it.x - TORN_GRIP_X).dp, (it.y - TORN_GRIP_Y).dp) } ?: WindowPosition.PlatformDefault),
                 size = DpSize(TORN_WIDTH.dp, TORN_HEIGHT.dp),
             )
+            val tornKeys = remember(state, torn) { InputRouter(state, toolkit.ui.TextFocus(), search) }
             AppWindow(
                 onCloseRequest = { state.closeWindow(torn) },
                 ownTitleBar = true,
@@ -141,9 +145,9 @@ fun HostWindows(
                 icon = icon,
                 // Off the screen, it never takes the keyboard from what the person is using.
                 focusable = !OffScreen.running,
-                onKeyEvent = hostKeys(state, search),
+                onKeyEvent = hostKeys(tornKeys),
             ) {
-                HostFrame(state, program, torn, tornState, search, searching, around, null) { searching = false }
+                HostFrame(state, program, torn, tornKeys, tornState, search, searching, around, null) { searching = false }
             }
         }
     }
@@ -155,6 +159,7 @@ private fun AppWindowScope.HostFrame(
     state: HostDocuments,
     program: EditorProgram,
     torn: TabWindow<EditorDocument>?,
+    keys: InputRouter,
     windowState: WindowState,
     search: () -> Unit,
     searching: Boolean,
@@ -174,7 +179,7 @@ private fun AppWindowScope.HostFrame(
             if (javax.swing.SwingUtilities.getWindowAncestor(key.component) !== window && key.component !== window) return@KeyEventDispatcher false
             // The key goes to what has the keyboard: the interface's surface, which the scene then hands it to, or else
             // the window itself or a view of a document's own.
-            hostKey(state, key, interfaceHasKeys = toolkit.ui.host.SceneWindow.drawsInterface(key.component), search)
+            hostKey(keys, key, interfaceHasKeys = toolkit.ui.host.SceneWindow.drawsInterface(key.component))
         }
         java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(dispatcher)
         onDispose { java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(dispatcher) }
@@ -207,7 +212,7 @@ private fun AppWindowScope.HostFrame(
             CustomTitleBar.remove(window)
         }
     }
-    CompositionLocalProvider(toolkit.ui.LocalCommandFailures provides state.log.failures) {
+    CompositionLocalProvider(toolkit.ui.LocalCommandFailures provides state.log.failures, toolkit.ui.LocalTextFocus provides keys.text) {
         around {
             EditorTheme {
                 TitleBar(Theme.colors.header)

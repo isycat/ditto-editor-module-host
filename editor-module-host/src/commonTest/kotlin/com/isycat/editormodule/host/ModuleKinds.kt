@@ -35,6 +35,7 @@ class LineModule(
     override val id: String,
     private val read: suspend (DocumentContext, FilePath) -> String,
     private val write: suspend (DocumentContext, FilePath, String) -> Unit,
+    private val keys: (Line) -> List<toolkit.appshell.keys.KeyAction> = { emptyList() },
 ) : EditorExtension {
     override val name = "Lines"
 
@@ -52,6 +53,7 @@ class LineModule(
         override val title: String get() = file.name
         override val undo: UndoStack? = null
         override val dirty: Boolean get() = text != saved
+        override val keyActions: List<toolkit.appshell.keys.KeyAction> get() = keys(this)
 
         override fun save() = error("saved through saveAndWait")
 

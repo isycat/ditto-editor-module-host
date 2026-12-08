@@ -469,7 +469,8 @@ fun TextInput(
     var picked by remember(value) { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value, selection ?: androidx.compose.ui.text.TextRange(value.length))) }
     var focused by remember { mutableStateOf(false) }
     val typing = remember { Any() }
-    DisposableEffect(typing) { onDispose { TextFocus.left(typing) } }
+    val textFocus = checkNotNull(LocalTextFocus.current) { "a text field is drawn within an EditorTheme" }
+    DisposableEffect(typing, textFocus) { onDispose { textFocus.left(typing) } }
     val colors = Theme.colors
     // A slider's fill is the text's grey, faint, and its rail along the bottom shows even at nought: blue means
     // focus and selection, never an amount.
@@ -489,7 +490,7 @@ fun TextInput(
         // Typed in from the moment it shows: the text keys are claimed now, not once the keyboard arrives a frame or
         // more later (after a menu closes and hands the keyboard back), so a quick Ctrl+A selects the name, never the world.
         DisposableEffect(typing) {
-            TextFocus.entered(typing, leaving.takeIf { leave.value != null })
+            textFocus.entered(typing, leaving.takeIf { leave.value != null })
             onDispose {}
         }
         LaunchedEffect(typing) { (focusRequester ?: ownFocus)!!.requestFocus() }
@@ -562,7 +563,7 @@ fun TextInput(
                     keepSelected = false
                 }
                 focused = it.isFocused
-                if (it.isFocused) TextFocus.entered(typing, leaving.takeIf { leave.value != null }) else TextFocus.left(typing)
+                if (it.isFocused) textFocus.entered(typing, leaving.takeIf { leave.value != null }) else textFocus.left(typing)
             }
             .onPreviewKeyEvent { event ->
                 // Ctrl+Enter on a link goes to it.
@@ -1796,27 +1797,33 @@ fun androidx.compose.foundation.layout.BoxScope.ListScrollbar(state: androidx.co
 
 
 /**
- * Whether a text field has the keys. A view that takes a plain key as a shortcut (Space to play) asks here first, so
- * a key typed into a field stays in the field.
+ * Whether a text field in one window has the keys. A view that takes a plain key as a shortcut (Space to play) asks
+ * here first, so a key typed into a field stays in the field. Each window has its own ([LocalTextFocus], made by the
+ * window's [EditorTheme]): a field being typed in one window never takes the text keys of another.
  */
-object TextFocus {
+class TextFocus {
     private var owner: Any? = null
 
     /** The field being typed in, where it ends on a press outside it ([TextInput]'s `onLeave`): where it is, and how it ends. */
     private var leaving: Leaving? = null
 
     /**
-     * Whether a [TextInput] is being typed in, or is about to be: one that takes the keyboard as it shows claims it at
-     * once. While it is, the text keys belong to the field, never to a window's shortcuts.
+     * Whether a [TextInput] in this window is being typed in, or is about to be: one that takes the keyboard as it
+     * shows claims it at once. While it is, the text keys belong to the field, never to the window's shortcuts.
      */
     val typing: Boolean get() = owner != null
 
-    internal fun entered(token: Any, leaves: Leaving? = null) {
+    /**
+     * [token]'s field has the window's text keys from now: a [TextInput] as it takes the keyboard, or a view of its own
+     * that edits text. [leaves] where it ends on a press outside it.
+     */
+    fun entered(token: Any, leaves: Leaving? = null) {
         owner = token
         leaving = leaves
     }
 
-    internal fun left(token: Any) {
+    /** [token]'s field gave the text keys up, where it had them. */
+    fun left(token: Any) {
         if (owner === token) {
             owner = null
             leaving = null
@@ -1833,14 +1840,47 @@ object TextFocus {
     }
 
     /** A field that ends on a press outside it: [area], where it is in its window, and [end], which takes the keyboard from it. */
-    internal class Leaving(val area: () -> androidx.compose.ui.geometry.Rect, val end: () -> Unit)
+    class Leaving(val area: () -> androidx.compose.ui.geometry.Rect, val end: () -> Unit)
+
+    companion object {
+        private val shown = ArrayList<TextFocus>()
+
+        /** The window the keys are in: the last one a key was pressed in or that took the keyboard ([keysIn]). */
+        private var keys: TextFocus? = null
+
+        /**
+         * Whether a field is being typed in, in the window the keys are in: for code that has a key but not its window,
+         * as a module's key actions do. Before any key, whether one is in any window.
+         */
+        val typing: Boolean get() = keys?.typing ?: shown.any { it.typing }
+
+        /** The keys are in [window]'s: each key pressed in a window says so before anything in it sees the key. */
+        fun keysIn(window: TextFocus) {
+            keys = window
+        }
+
+        internal fun shows(window: TextFocus) {
+            shown += window
+        }
+
+        internal fun hides(window: TextFocus) {
+            shown -= window
+            if (keys === window) keys = null
+        }
+    }
 }
+
+/**
+ * The window's [TextFocus]: its root [EditorTheme] makes one unless what holds the window provides it, as a host's frame
+ * does to route the window's keys.
+ */
+val LocalTextFocus = androidx.compose.runtime.staticCompositionLocalOf<TextFocus?> { null }
 
 /**
  * Tells [TextFocus] of each press in it, before what is under the press sees it, so a field that ends on a press
  * elsewhere ends ([TextInput]'s `onLeave`). [EditorTheme] puts it round every window's interface.
  */
-fun Modifier.pressesEndFields(): Modifier = composed {
+fun Modifier.pressesEndFields(text: TextFocus): Modifier = composed {
     var place by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
     onGloballyPositioned { place = it }.pointerInput(Unit) {
         awaitPointerEventScope {
@@ -1848,7 +1888,7 @@ fun Modifier.pressesEndFields(): Modifier = composed {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 if (event.type != PointerEventType.Press) continue
                 val at = event.changes.firstOrNull()?.position ?: continue
-                TextFocus.pressed(place?.takeIf { it.isAttached }?.localToWindow(at) ?: at)
+                text.pressed(place?.takeIf { it.isAttached }?.localToWindow(at) ?: at)
             }
         }
     }

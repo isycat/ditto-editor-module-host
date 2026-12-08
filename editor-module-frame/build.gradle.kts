@@ -40,6 +40,10 @@ kotlin {
         commonMain.dependencies {
             api(project(":editor-module-host"))
         }
+        // The native programs' own window loops pace their frames by the host's scheduler.
+        getByName("desktopNativeMain").dependencies {
+            implementation(project(":toolkit-frames"))
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
             // A module to run on it.

@@ -29,6 +29,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDialogs
+import com.isycat.editormodule.host.InputRouter
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.HostExtensions
 import com.isycat.editormodule.host.HostSettings
@@ -139,7 +140,7 @@ class HostWindowTest {
             val modifiers = (if (chord.control) java.awt.event.InputEvent.CTRL_DOWN_MASK else 0) or
                 (if (chord.shift) java.awt.event.InputEvent.SHIFT_DOWN_MASK else 0) or (if (chord.alt) java.awt.event.InputEvent.ALT_DOWN_MASK else 0)
             val event = java.awt.event.KeyEvent(object : java.awt.Component() {}, java.awt.event.KeyEvent.KEY_PRESSED, 0L, modifiers, chord.key, java.awt.event.KeyEvent.CHAR_UNDEFINED)
-            return hostKey(state, event, interfaceHasKeys) {}
+            return hostKey(InputRouter(state, toolkit.ui.TextFocus()) {}, event, interfaceHasKeys)
         }
         assertTrue(press(Command.SHORTCUTS, interfaceHasKeys = true))
         assertTrue(state.shortcutsOpen)

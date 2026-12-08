@@ -53,6 +53,9 @@ internal actual object NativeDesktop {
 
     actual val dialogs: HostDialogs get() = MacDialogs
 
+    // Compose's own window loop paces the frames, at the display's refreshes.
+    actual val frames: Pair<Long, Long>? get() = null
+
     actual fun window(title: String, size: DpSize, content: @Composable (quit: () -> Unit) -> Unit) {
         val application = NSApplication.sharedApplication
         application.setActivationPolicy(NSApplicationActivationPolicy.NSApplicationActivationPolicyRegular)

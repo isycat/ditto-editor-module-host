@@ -222,7 +222,7 @@ private fun <P : DockPanel> Tab(panel: P, active: Boolean, layout: Docks<P>, geo
                 .alpha(if (dragged) 0.45f else 1f)
                 .background(if (active) colors.panel else if (hover.hovered) colors.hover else Color.Transparent)
                 .hoverable(hover.source)
-                .tabGestures(panel, layout, geometry, { origin }, { layout.show(panel) }) { menu = it }
+                .tabGestures(panel, layout, geometry, LocalOpensWindows.current, { origin }, { layout.show(panel) }) { menu = it }
                 .padding(start = 10.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -235,16 +235,14 @@ private fun <P : DockPanel> Tab(panel: P, active: Boolean, layout: Docks<P>, geo
             Spacer(Modifier.width(4.dp))
             // Offered where the pointer is, so eight tabs do not each wear it; the space stays, so tabs never shift.
             Box(Modifier.size(24.dp)) {
-                if (hover.hovered) IconButton(Icons.Detach, "Move {panel} into its own window".loc("panel" to inSentence(panel.title.loc)), size = 24.dp) { layout.detach(panel) }
+                if (hover.hovered && LocalOpensWindows.current) IconButton(Icons.Detach, "Move {panel} into its own window".loc("panel" to inSentence(panel.title.loc)), size = 24.dp) { layout.detach(panel) }
             }
         }
         menu?.let { at ->
             val current = layout.dockOf(panel)
             PopupMenu(
-                listOf(
-                    MenuItem("Open in its own window".loc, icon = Icons.Detach) { layout.detach(panel) },
-                    MenuItem.SEPARATOR,
-                ) + Dock.entries.filter { it != current && it != Dock.CENTER }.map { dock ->
+                (if (LocalOpensWindows.current) listOf(MenuItem("Open in its own window".loc, icon = Icons.Detach) { layout.detach(panel) }, MenuItem.SEPARATOR) else emptyList()) +
+                    Dock.entries.filter { it != current && it != Dock.CENTER }.map { dock ->
                     MenuItem(moveTo(dock)) { layout.moveTo(panel, dock) }
                 },
                 onDismiss = { menu = null },
@@ -263,10 +261,12 @@ private fun <P : DockPanel> Modifier.tabGestures(
     panel: P,
     layout: Docks<P>,
     geometry: DockGeometry<P>,
+    /** Whether a panel let go outside the work area floats in a window of its own ([LocalOpensWindows]). */
+    opensWindows: Boolean,
     origin: () -> Offset,
     onSelect: () -> Unit,
     onMenu: (IntOffset) -> Unit,
-): Modifier = pointerInput(panel) {
+): Modifier = pointerInput(panel, opensWindows) {
     awaitEachGesture {
         val (event, down) = awaitPress()
         if (event.buttons.isSecondaryPressed) {
@@ -287,7 +287,7 @@ private fun <P : DockPanel> Modifier.tabGestures(
                     geometry.dragging = null
                     val drop = layout.dropAt(finished.pointer, geometry, DROP_BAND.toPx(), Metrics.headerHeight.toPx(), panel)
                     val dock = drop.dock
-                    if (dock == null && drop.floats) {
+                    if (dock == null && drop.floats && opensWindows) {
                         // Out of the work area: the panel floats where it was let go, on the screen.
                         layout.detach(panel, pointerOnScreen())
                     } else if (dock != null) {
@@ -310,3 +310,12 @@ private fun <P : DockPanel> Modifier.tabGestures(
 
 /** Where the pointer is on the screen, where a panel let go out of the window floats; null where the platform does not say. */
 internal expect fun pointerOnScreen(): DpOffset?
+
+/**
+ * Whether the program can open windows of its own, as a panel dragged out of its window or opened "in its own window"
+ * needs: the desktop frame's windows can; a page, and a program drawn in one native window, cannot, and offer none.
+ */
+val LocalOpensWindows = androidx.compose.runtime.staticCompositionLocalOf { OPENS_WINDOWS }
+
+/** Whether this platform's frame opens windows of its own: the JVM's does; the browser's and the native ones do not yet. */
+internal expect val OPENS_WINDOWS: Boolean

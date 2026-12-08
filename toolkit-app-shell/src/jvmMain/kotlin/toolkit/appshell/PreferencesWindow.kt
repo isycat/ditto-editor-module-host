@@ -59,23 +59,3 @@ fun PreferencesWindow(
         }
     }
 }
-
-/** What the Preferences window shows under its title bar: a tab for each of [pages], [shown] below, where they are kept at the foot. */
-@Composable
-fun PreferencesContent(pages: List<PreferencesPage>, shown: PreferencesPage, modifier: Modifier, onShow: (PreferencesPage) -> Unit) {
-    // The window's own title names it; the page starts with what it holds.
-    Column(modifier.background(Theme.colors.panel)) {
-        Row(Modifier.fillMaxWidth().background(Theme.colors.header).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            for (page in pages) {
-                LabelledIconButton(page.icon, page.title.loc, page.description.loc, selected = shown === page) { onShow(page) }
-                Spacer(Modifier.width(2.dp))
-            }
-        }
-        shown.content(Modifier.weight(1f))
-        Separator()
-        Label(
-            "Saved for you on this computer, not in any project.".loc,
-            Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = Theme.type.small, color = Theme.colors.textMuted, maxLines = 2,
-        )
-    }
-}

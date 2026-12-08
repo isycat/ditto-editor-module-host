@@ -83,7 +83,8 @@ fun Window(
 
 /**
  * The main thread's event loop: X11's events, the work Compose and the program queue (DesktopNativeMainThread) and each
- * window's frames, until no window is left.
+ * window's frames, until no window is left. Where the program paces frames itself ([windowFrames]) it draws them,
+ * through [renderWindows]; else each turn draws the windows that want it.
  */
 fun runWindows() {
     val display = X11.display
@@ -99,9 +100,41 @@ fun runWindows() {
                 if (window != null) window.handle(event) else if (target == X11.clipboard.owner) X11.clipboard.handle(event)
             }
         }
-        for (window in X11.windows.values.toList()) window.renderIfNeeded()
-        if (X11.windows.values.none { it.needsRender } && !DesktopNativeMainThread.hasWork && XPending(display) == 0) X11.waitForWork()
+        X11.present?.check()
+        val paced = windowFrames != null
+        if (!paced) for (window in X11.windows.values.toList()) window.renderIfNeeded()
+        if ((paced || !windowsWantFrames) && !DesktopNativeMainThread.hasWork && XPending(display) == 0) {
+            X11.waitForWork(X11.present?.waitMillis ?: -1)
+        }
     }
+}
+
+/**
+ * Told each time a window comes to want a frame, where the program paces the windows' frames itself, as a frame
+ * scheduler does at the screen's refreshes ([atNextRefresh]); it then draws them with [renderWindows]. Unset, each turn of
+ * [runWindows] draws the windows that want a frame.
+ */
+var windowFrames: (() -> Unit)? = null
+
+/** Draws each window that wants a frame; whether one drew. */
+fun renderWindows(): Boolean {
+    var drew = false
+    for (window in X11.windows.values.toList()) if (window.renderIfNeeded()) drew = true
+    return drew
+}
+
+/** Whether a window wants a frame: its content changed, or what it shows waits for the next frame. */
+val windowsWantFrames: Boolean get() = X11.windows.values.any { it.needsRender }
+
+/**
+ * Calls [onRefresh] once, on the main thread, as the screen starts its next refresh, told by the X server's Present
+ * extension; false, calling nothing, where the server has none. A screen asleep tells none: a tenth of a second on, the
+ * call comes anyway.
+ */
+fun atNextRefresh(onRefresh: () -> Unit): Boolean {
+    val present = X11.present ?: return false
+    present.ask(onRefresh)
+    return true
 }
 
 internal object X11 {
@@ -117,6 +150,9 @@ internal object X11 {
     /** The display's clipboard, the windows' clipboard unless the program gives its own (systemClipboard). */
     val clipboard = X11Clipboard(display).also { if (systemClipboard == null) systemClipboard = it }
     private val cursors = HashMap<Int, Cursor>()
+
+    /** The screen's refreshes, where the server has Present. */
+    val present: X11Present? by lazy { X11Present.of(display) }
 
     /** A pipe the main thread waits on beside the display's connection: work queued from another thread wakes it. */
     private val wakePipe = IntArray(2).also { fds ->
@@ -139,13 +175,14 @@ internal object X11 {
 
     fun cursor(shape: Int): Cursor = cursors.getOrPut(shape) { XCreateFontCursor(display, shape.toUInt()) }
 
-    fun waitForWork() = memScoped {
+    /** Waits until the display or the main thread's queue has work, or [timeoutMillis] passed (-1: without end). */
+    fun waitForWork(timeoutMillis: Int) = memScoped {
         val fds = allocArray<pollfd>(2)
         fds[0].fd = XConnectionNumber(display)
         fds[0].events = POLLIN.toShort()
         fds[1].fd = wakePipe[0]
         fds[1].events = POLLIN.toShort()
-        poll(fds, 2u, -1)
+        poll(fds, 2u, timeoutMillis)
         if (fds[1].revents.toInt() and POLLIN != 0) {
             val buffer = allocArray<ByteVar>(64)
             read(wakePipe[0], buffer, 64u)
@@ -164,7 +201,10 @@ internal class ComposeX11Window(
     var title = title
         private set
     var needsRender = true
-        private set
+        private set(value) {
+            if (value && !field) windowFrames?.invoke()
+            field = value
+        }
     private var disposed = false
     private var width = (size.width.value * X11.scale).toInt()
     private var height = (size.height.value * X11.scale).toInt()
@@ -258,8 +298,9 @@ internal class ComposeX11Window(
         XFlush(display)
     }
 
-    fun renderIfNeeded() {
-        if (!needsRender || disposed) return
+    /** Draws the window where it wants a frame; whether it drew. */
+    fun renderIfNeeded(): Boolean {
+        if (!needsRender || disposed) return false
         needsRender = false
         glXMakeCurrent(display, id, gl)
         val context = context ?: DirectContext.makeGL().also { context = it }
@@ -280,6 +321,7 @@ internal class ComposeX11Window(
         }
         context.flush()
         glXSwapBuffers(display, id)
+        return true
     }
 
     fun handle(event: XEvent) {

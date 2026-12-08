@@ -19,6 +19,7 @@ import toolkit.ui.Icons
 import toolkit.ui.MenuItem
 import toolkit.ui.Theme
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import com.isycat.editormodule.host.routesKeys
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.documentMenu
@@ -44,6 +45,8 @@ fun HostScreen(
     torn: toolkit.ui.TabWindow<EditorDocument>? = null,
     /** Each key before what has the keyboard takes it: true where it was taken. */
     onPreviewKey: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { false },
+    /** The window's keys, where they come through Compose alone (a page, a native window); null where the system's own hook routes them. */
+    keys: com.isycat.editormodule.host.InputRouter? = null,
     /** What stands across the top of the window under its tab bar, as the desktop's offer to open the program's files. */
     banner: @Composable () -> Unit = {},
     /** Whether a tab pulled off the bar goes to another of the program's windows or one of its own; a program of one window keeps its tabs on its bar. */
@@ -66,7 +69,7 @@ fun HostScreen(
     HostEffects(state, program, front, torn)
     Column(
         Modifier.fillMaxSize().background(Theme.colors.window).filesDropped { files -> state.openDropped(files) > 0 }
-            .onPreviewKeyEvent(onPreviewKey),
+            .onPreviewKeyEvent(onPreviewKey).let { if (keys != null) it.routesKeys(keys) else it },
     ) {
         WindowTabBar(
             controls, state.workspace?.name ?: hostTitle(program), settings.wideWindowButtons,

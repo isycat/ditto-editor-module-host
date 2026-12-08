@@ -130,6 +130,13 @@ class SceneWindow(
             override fun windowClosing(e: WindowEvent) = onCloseRequest()
             override fun windowActivated(e: WindowEvent) = focus(true)
             override fun windowDeactivated(e: WindowEvent) = focus(false)
+
+            // Back from the taskbar: what changed while it was there is drawn now.
+            override fun windowDeiconified(e: WindowEvent) = changed()
+        })
+        // Shown again: what changed while it was hidden, which it did not draw then ([wantsFrame]), is drawn now.
+        window.addComponentListener(object : ComponentAdapter() {
+            override fun componentShown(e: ComponentEvent) = changed()
         })
         canvas.addComponentListener(object : ComponentAdapter() {
             override fun componentResized(e: ComponentEvent) = changed()
@@ -247,11 +254,26 @@ class SceneWindow(
         InterfaceFrames.request()
     }
 
-    /** Whether the window wants another frame: its scene changed while it drew. */
+    /** Whether anything shows what the window draws: shown, and not on the taskbar (AWT counts an iconified frame as showing). */
+    private val canDraw: Boolean
+        get() = surface != null && window.isShowing && (((window as? java.awt.Frame)?.extendedState ?: 0) and java.awt.Frame.ICONIFIED) == 0
+
+    /**
+     * Whether the window wants another frame: its scene changed while it drew. A window that cannot draw now (hidden, on
+     * the taskbar, or not yet shown) wants none, as a frame would draw nothing of it; it draws once it shows.
+     */
     internal fun wantsFrame(): Boolean {
         val laid = scene ?: return false
+        if (!canDraw) return false
         if (laid.hasInvalidations()) dirty = true
         return dirty
+    }
+
+    /** What the window's drawing stands on, as a frame that drew nothing of it and asked again records ([InterfaceFrames]). */
+    internal fun drawState(): String {
+        val title = (window as? java.awt.Frame)?.title ?: (window as? java.awt.Dialog)?.title ?: ""
+        val size = surface?.let { "${it.width}x${it.height}" } ?: "none"
+        return "'$title' draws $canDraw, showing ${window.isShowing}, surface $size, dirty $dirty, invalidated ${scene?.hasInvalidations()}"
     }
 
     private fun rescale() {
@@ -282,8 +304,8 @@ class SceneWindow(
     internal fun render(): Boolean {
         val made = surface ?: return false
         val laid = scene ?: return false
-        // Hidden: nothing shows what it would draw; it draws as it shows again.
-        if (!window.isShowing) return false
+        // Hidden or on the taskbar: nothing shows what it would draw; it draws as it shows again.
+        if (!canDraw) return false
         if (!dirty && !laid.hasInvalidations()) return false
         dirty = false
         made.makeCurrent()

@@ -11,8 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.Command
@@ -23,7 +21,7 @@ import com.isycat.editormodule.host.HostDialogs
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.HostExtensions
 import com.isycat.editormodule.host.HostSettings
-import com.isycat.editormodule.host.hostChord
+import com.isycat.editormodule.host.InputRouter
 import com.isycat.editormodule.host.hostTitle
 import com.isycat.editormodule.host.systemHost
 import kotlinx.cinterop.allocArray
@@ -31,7 +29,6 @@ import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.toKString
 import kotlinx.coroutines.runBlocking
-import toolkit.appshell.keys.chordOf
 import toolkit.files.FilePath
 import toolkit.files.Preferences
 import toolkit.files.Product
@@ -92,19 +89,20 @@ fun runEditor(
         }
         CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat()) {
             EditorTheme {
+                val text = checkNotNull(toolkit.ui.LocalTextFocus.current)
+                val keys = remember(state, text) { InputRouter(state, text, search) }
                 // The system keeps the window's own title bar, as the JVM host's does on macOS: the tab bar stands under it.
                 HostScreen(
                     state, program, controls = null, onSearch = search, searching = searching,
-                    // Its keys come through Compose alone, as a page's: each pressed that nothing in the window took.
-                    onPreviewKey = { event ->
-                        event.type == KeyEventType.KeyDown && chordOf(event)?.let { hostChord(state, it, interfaceHasKeys = false, onSearch = search) } == true
-                    },
+                    // Its keys come through Compose alone, as a page's, in the order the JVM window's take.
+                    keys = keys,
                     tearsOff = false,
                 )
                 InWindowLayers(state, program, searching, search) { searching = false }
             }
         }
     }
+    if (run.timed) NativeDesktop.frames?.let { (frames, drawn) -> println("${program.name}: $frames frames ran, $drawn drew") }
     exitProcess(0)
 }
 
@@ -157,6 +155,12 @@ internal expect object NativeDesktop {
      * the main thread until the window closes, as the person closes it or [content] calls the quit it is given.
      */
     fun window(title: String, size: DpSize, content: @Composable (quit: () -> Unit) -> Unit)
+
+    /**
+     * The frames the window ran and how many of them drew, where the host's scheduler paces them; null where the
+     * system's own loop does (Compose's on macOS, at the display's refreshes).
+     */
+    val frames: Pair<Long, Long>?
 }
 
 /** The size the window opens at, as the JVM host's the first time. */
