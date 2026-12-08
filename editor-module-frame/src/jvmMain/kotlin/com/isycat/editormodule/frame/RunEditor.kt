@@ -1,8 +1,10 @@
 package com.isycat.editormodule.frame
 
 import toolkit.files.filePath
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import toolkit.ui.host.AppWindowScope
 import androidx.compose.runtime.rememberCoroutineScope
 import com.isycat.editormodule.app.appIcon
 import com.isycat.editormodule.extension.EditorExtension
@@ -36,6 +38,14 @@ fun runEditor(
     modules: List<EditorExtension> = ServiceLoader.load(EditorExtension::class.java).toList(),
     /** Where it keeps the person's choices: its own directory in its product's ([Product.home]), which they can see. */
     home: Path = Product.home().resolve(program.id),
+    /** Offered while its file types open in another program, as [HostWindows] offers it; none where null. */
+    fileTypes: toolkit.appshell.FileTypesOffer? = null,
+    /** What wraps every window's content, as [HostWindows] wraps it: the program's own locals and layers. */
+    around: @Composable (content: @Composable () -> Unit) -> Unit = { it() },
+    /** What runs in the main window's composition, as [HostWindows] runs it: what waits for its first frame, its own checks. */
+    main: @Composable AppWindowScope.() -> Unit = {},
+    /** Told what failed where the program fails as it runs, before the process ends with 1: to keep or report it. */
+    failed: (Throwable) -> Unit = {},
 ): Nothing {
     if ("--off-screen" in args) toolkit.ui.host.PrivateDesktop.startThere(args)?.let { exitProcess(it) }
     val run = EditorRun.of(args) ?: exitProcess(2)
@@ -76,13 +86,14 @@ fun runEditor(
             // Its own icon, which its windows' title bars show too; none where it names none.
             val icon = program.icon?.let { appIcon(it, program.accent) }
             androidx.compose.runtime.CompositionLocalProvider(toolkit.ui.LocalAppIcon provides icon) {
-                HostWindows(state, program, rememberHostWindowState(kept.preferences), icon)
+                HostWindows(state, program, rememberHostWindowState(kept.preferences), icon, fileTypes, around, main)
             }
         }
         0
     } catch (failure: Throwable) {
         log.error("${program.name} failed", failure)
         System.err.println("${program.name}: it failed: $failure")
+        failed(failure)
         1
     }
     exitProcess(status)
