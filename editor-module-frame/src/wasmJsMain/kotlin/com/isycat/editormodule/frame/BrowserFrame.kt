@@ -65,7 +65,7 @@ fun BrowserEditor(program: EditorProgram, modules: List<EditorExtension>) {
     val scope = rememberCoroutineScope()
     val dialogs = remember { BrowserDialogs() }
     // A page has no quit of its own: it goes as the person closes it, asked first while anything is unsaved.
-    val state = remember { EditorSession(program, modules, scope, dialogs, sessionHome(FilePath.of("/"), program.id), onQuit = {}).documents }
+    val state = remember { EditorSession(program, modules, scope, dialogs, sessionHome(FilePath.of("/"), program.id, scope), onQuit = {}).documents }
     // While anything is unsaved, the page asks before it closes or goes elsewhere, as the desktop's window asks as it closes.
     val leaving = remember { LeavingPage() }
     val unsaved = state.documents.any { state.unsaved(it) }

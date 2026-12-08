@@ -1,8 +1,14 @@
 package com.isycat.editormodule.host
 
+import com.isycat.editormodule.LogFile
+import kotlinx.coroutines.CoroutineScope
 import toolkit.files.FilePath
 import toolkit.files.Preferences
+import toolkit.files.systemFiles
 
-// The person's choices and the unsaved work; the log comes with its native store (frames step 5, docs/frames.md).
-actual fun sessionHome(directory: FilePath, program: String): SessionHome =
-    SessionHome(Preferences(directory.resolve("preferences")), HostRecovery(directory.resolve("recovery")), null)
+actual fun sessionHome(directory: FilePath, program: String, scope: CoroutineScope): SessionHome = SessionHome(
+    Preferences(directory.resolve("preferences")),
+    HostRecovery(directory.resolve("recovery")),
+    // This run's log beside the last runs', as on the JVM.
+    LogFile(directory.resolve("logs"), program, systemRuns.own, systemFiles, scope),
+)

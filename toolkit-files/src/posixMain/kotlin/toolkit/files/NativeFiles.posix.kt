@@ -15,6 +15,8 @@ import platform.posix.ENOENT
 import platform.posix.closedir
 import platform.posix.errno
 import platform.posix.fclose
+import platform.posix.fflush
+import platform.posix.fputs
 import platform.posix.fopen
 import platform.posix.fread
 import platform.posix.fwrite
@@ -126,6 +128,24 @@ internal actual object NativeFiles {
     actual fun size(path: String): Long? = memScoped {
         val info = alloc<stat>()
         if (stat(path, info.ptr) != 0 || isDirectory(info)) null else sizeOf(info)
+    }
+
+    actual fun appending(path: String): Appending {
+        val opened = fopen(path, "ab") ?: throw problem(path)
+        return object : Appending {
+            private var file: kotlinx.cinterop.CPointer<platform.posix.FILE>? = opened
+
+            override fun append(text: String) {
+                val to = file ?: return
+                // Through the C library's buffer to the system at once: a crash after it loses nothing.
+                if (fputs(text, to) < 0 || fflush(to) != 0) close()
+            }
+
+            override fun close() {
+                file?.let { fclose(it) }
+                file = null
+            }
+        }
     }
 
     actual fun environment(name: String): String? = getenv(name)?.toKString()

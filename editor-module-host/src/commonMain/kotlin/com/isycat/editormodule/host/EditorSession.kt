@@ -72,9 +72,10 @@ class SessionHome(val preferences: Preferences?, val recovery: DocumentRecovery?
 
 /**
  * Where [program] (its id) keeps what lasts on this platform, under [directory], which the person can see: its
- * `preferences`, its `recovery` and its `logs` on the desktop; the origin's own storage in a browser.
+ * `preferences`, its `recovery` and its `logs` (a [com.isycat.editormodule.LogFile] a run, the oldest let go in
+ * [scope]) on the desktop; the origin's own storage and files in a browser.
  */
-expect fun sessionHome(directory: FilePath, program: String): SessionHome
+expect fun sessionHome(directory: FilePath, program: String, scope: CoroutineScope): SessionHome
 
 /** How often a session keeps its documents' unsaved work against a crash ([HostDocuments.keepUnsaved]). */
 const val KEEP_UNSAVED_MILLIS = 60_000L

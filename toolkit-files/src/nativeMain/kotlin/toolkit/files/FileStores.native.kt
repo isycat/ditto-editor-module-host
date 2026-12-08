@@ -37,6 +37,11 @@ class NativeFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileS
     override suspend fun move(from: FilePath, to: FilePath) = withContext(on) { NativeFiles.move(from.text, to.text) }
 
     override suspend fun size(file: FilePath): Long? = withContext(on) { NativeFiles.size(file.text) }
+
+    override fun appending(file: FilePath): Appending {
+        file.parent?.let { NativeFiles.makeDirectories(it.text) }
+        return NativeFiles.appending(file.text)
+    }
 }
 
 /** A file or directory as the system lists it: its name in its directory, its kind, size in bytes and last change in ms since 1970. */
@@ -72,6 +77,9 @@ internal expect object NativeFiles {
 
     /** The size of the file at [path], in bytes; null where there is no file. */
     fun size(path: String): Long?
+
+    /** [path] opened to be written at its end, each append handed to the system before it returns ([FileStore.appending]). */
+    fun appending(path: String): Appending
 
     /** The environment variable [name], or null. */
     fun environment(name: String): String?

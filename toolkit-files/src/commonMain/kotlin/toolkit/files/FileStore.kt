@@ -34,6 +34,27 @@ interface FileStore {
 
     /** The size of the file at [file], in bytes; null where there is no file. */
     suspend fun size(file: FilePath): Long?
+
+    /**
+     * [file], made with its directories where it is not there yet, to be written at its end as a program runs (its
+     * log). Unlike the other calls, this one and the [Appending]'s never wait: where the system writes without waiting
+     * (the desktop's), each [Appending.append] is in the file as it returns, so a crash loses none of it; where every
+     * file call waits (a browser's), the text is written in order as soon as the store can. A [FileProblem] where it
+     * can't be opened.
+     */
+    fun appending(file: FilePath): Appending
+}
+
+/**
+ * A file being written at its end ([FileStore.appending]). Calls come one at a time: whoever writes keeps its writers in
+ * turn (a log holds its lock while it writes).
+ */
+interface Appending {
+    /** Writes [text] at the file's end. A failure to write (the disk full, the file gone) ends the file, never the caller. */
+    fun append(text: String)
+
+    /** Lets the file go; appends after it do nothing. */
+    fun close()
 }
 
 /** What a [FilePath] names in a [FileStore]. */

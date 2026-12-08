@@ -14,6 +14,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import toolkit.files.Appending
 import toolkit.files.FileEntry
 import toolkit.files.FileKind
 import toolkit.files.FilePath
@@ -134,6 +135,23 @@ internal class MemoryFiles : FileStore {
     }
 
     override suspend fun size(file: FilePath): Long? = files[file]?.size?.toLong()
+
+    override fun appending(file: FilePath): Appending = object : Appending {
+        private var open = true
+
+        // Made as it opens, as a disk's is.
+        init {
+            files.getOrPut(file) { ByteArray(0) }
+        }
+
+        override fun append(text: String) {
+            if (open) files[file] = (files[file] ?: ByteArray(0)) + text.encodeToByteArray()
+        }
+
+        override fun close() {
+            open = false
+        }
+    }
 }
 
 /** A host platform over [MemoryFiles], everything run at once. */
