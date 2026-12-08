@@ -1,7 +1,7 @@
 package com.isycat.editormodule.frame
 
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -35,32 +34,23 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.WindowPosition
-import androidx.compose.ui.window.rememberWindowState
 import kotlin.math.roundToInt
 import toolkit.text.inSentence
 import toolkit.text.loc
 import toolkit.ui.EditorPopup
-import toolkit.ui.EditorTheme
 import toolkit.ui.Icon
 import toolkit.ui.IconButton
 import toolkit.ui.Icons
 import toolkit.ui.Label
 import toolkit.ui.MenuItem
-import toolkit.ui.OffScreen
 import toolkit.ui.Metrics
-import toolkit.ui.PanelHeader
 import toolkit.ui.PopupMenu
 import toolkit.ui.Splitter
 import toolkit.ui.Theme
-import toolkit.ui.TitleBar
 import toolkit.ui.awaitPress
-import toolkit.ui.host.AppWindow
 import toolkit.ui.rememberHover
-import toolkit.ui.scaled
 import com.isycat.editormodule.host.Dock
 import com.isycat.editormodule.host.DockGeometry
 import com.isycat.editormodule.host.DockPanel
@@ -299,8 +289,7 @@ private fun <P : DockPanel> Modifier.tabGestures(
                     val dock = drop.dock
                     if (dock == null && drop.floats) {
                         // Out of the work area: the panel floats where it was let go, on the screen.
-                        val screen = runCatching { java.awt.MouseInfo.getPointerInfo()?.location }.getOrNull()
-                        layout.detach(panel, screen?.let { DpOffset(it.x.dp, it.y.dp) })
+                        layout.detach(panel, pointerOnScreen())
                     } else if (dock != null) {
                         layout.moveTo(panel, dock, drop.index)
                     }
@@ -319,24 +308,5 @@ private fun <P : DockPanel> Modifier.tabGestures(
     }
 }
 
-/** A panel in a window of its own; closing the window docks it back where it came from. */
-@Composable
-fun <P : DockPanel> DetachedPanel(panel: P, docks: Docks<P>, title: String, icon: Painter, content: @Composable () -> Unit) {
-    // Where a tab dragged out of the main window was let go, its title bar under the pointer; else where the system puts it.
-    val at = docks.floatingAt[panel]
-    val state = rememberWindowState(
-        position = OffScreen.position(at?.let { WindowPosition(it.x - 60.dp, it.y - 14.dp) } ?: WindowPosition.PlatformDefault),
-        size = scaled(DpSize(720.dp, 480.dp)),
-    )
-    AppWindow(onCloseRequest = { docks.attach(panel) }, state = state, title = title, icon = icon) {
-        EditorTheme {
-            TitleBar(Theme.colors.header)
-            Column(Modifier.fillMaxSize().background(Theme.colors.panel)) {
-                PanelHeader(panel.title.loc, panel.icon) {
-                    IconButton(Icons.Attach, "Dock this panel back into the main window".loc, size = 24.dp) { docks.attach(panel) }
-                }
-                Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-            }
-        }
-    }
-}
+/** Where the pointer is on the screen, where a panel let go out of the window floats; null where the platform does not say. */
+internal expect fun pointerOnScreen(): DpOffset?

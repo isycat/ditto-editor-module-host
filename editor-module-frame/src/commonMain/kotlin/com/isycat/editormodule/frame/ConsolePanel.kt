@@ -46,7 +46,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.CodeLocation
 import com.isycat.editormodule.Log
-import java.time.format.DateTimeFormatter
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.ui.semantics.contentDescription
@@ -136,7 +135,6 @@ fun ConsolePanel(
     }
 }
 
-private val TIME = DateTimeFormatter.ofPattern("HH:mm:ss")
 
 /**
  * A message's row: a click shows its detail; a message pointing into source code opens there on a double-click, or
@@ -167,7 +165,7 @@ private fun EntryRow(
     Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, tint = tint, size = 14.dp)
         Spacer(Modifier.width(8.dp))
-        Label(java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(entry.time), java.time.ZoneId.systemDefault()).format(TIME), style = Theme.type.mono, color = colors.textMuted)
+        Label(timeOfDay(entry.time), style = Theme.type.mono, color = colors.textMuted)
         Spacer(Modifier.width(10.dp))
         Label(entry.message, Modifier.weight(1f), color = if (entry.level == Log.Level.INFO) colors.text else tint)
         if (entry.count > 1) Label("×${entry.count}", style = Theme.type.small, color = colors.textMuted)
@@ -208,3 +206,6 @@ private fun LevelToggle(icon: androidx.compose.ui.graphics.vector.ImageVector, l
         }
     }
 }
+
+/** [millis] since 1970 as the time of day where the program runs, to the second: `14:03:27`. */
+internal expect fun timeOfDay(millis: Long): String
