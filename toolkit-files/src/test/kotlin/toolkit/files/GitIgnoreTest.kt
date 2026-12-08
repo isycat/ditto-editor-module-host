@@ -47,7 +47,7 @@ class GitIgnoreTest {
             "docs/a/b/x.tmp", "docs/x.tmp", "x.tmp",
             "out/a/b.kt", "#hash", "space ", "foo", "bar/foo/z.kt",
             "ax.bin", "dx.bin", "local.cfg", "sub/local.cfg", "notes.swp", "Main.kt",
-        )
+        ).filter { possible(it) }
         for (file in files) write(file)
         val rules = rules()
         val git = gitIgnored(files)
@@ -56,7 +56,7 @@ class GitIgnoreTest {
             assertEquals(expected, rules.ignored(tree.resolve(file)), file)
         }
         // What this test expects is what git says, where git is here to ask.
-        if (git != null) assertEquals(EXPECTED, git, "git check-ignore")
+        if (git != null) assertEquals(EXPECTED.filter { possible(it) }.toSet(), git, "git check-ignore")
         assertTrue(rules.ignored(tree.resolve("build"), directory = true), "the directory itself")
         assertFalse(rules.ignored(tree.resolve("foo")), "a directory's pattern leaves a file of its name")
     }
@@ -130,6 +130,9 @@ class GitIgnoreTest {
         check.waitFor()
         out.map { it.trim('"') }.toSet()
     }.getOrNull()
+
+    /** Whether the system can name a file [path]: Windows names none ending in a space. */
+    private fun possible(path: String): Boolean = !(System.getProperty("os.name").startsWith("Windows") && path.endsWith(' '))
 
     private companion object {
         val EXPECTED = setOf(
