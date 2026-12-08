@@ -83,7 +83,7 @@ class HostRecovery(
             .flatMap { run -> listOf(run) + directories(run).filter { it.name.startsWith(CLAIMED) } }
         return runDirectories.flatMap { run ->
             files.entries(run).filter { it.kind == FileKind.FILE && it.path.name.count { c -> c == '.' } == 1 }.map { it.path }.sortedBy { it.name }.map { copy ->
-                val lines = runCatching { files.read(note(copy)).decodeToString().lines() }.getOrDefault(emptyList())
+                val lines = runCatching { files.read(note(copy)).decodeToString(throwOnInvalidSequence = true).lines() }.getOrDefault(emptyList())
                 val file = lines.getOrNull(0)?.takeIf { it.isNotBlank() }?.let { runCatching { FilePath.of(it) }.getOrNull() }
                 Kept(copy, file, lines.getOrNull(1).orEmpty().ifBlank { copy.name }, lines.getOrNull(2)?.takeIf { it.isNotBlank() })
             }
