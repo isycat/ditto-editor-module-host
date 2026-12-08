@@ -40,6 +40,7 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import toolkit.text.listed
 import toolkit.text.loc
 import toolkit.ui.Crumb
 import toolkit.ui.Dropdown
@@ -158,7 +159,7 @@ fun KeyboardPage(
                         Label(context.title.loc, Modifier.padding(top = 6.dp, bottom = 2.dp), style = Theme.type.label, color = Theme.colors.textMuted)
                     }
                     for (action in actions) {
-                        val entry = actionEntry(action, keymap, all)
+                        val entry = actionEntry(action, keymap, all, mainView)
                         KeyRow(
                             entry, capturing == entry.id,
                             onCapture = { capturing = it },
@@ -241,6 +242,13 @@ class KeyEntry(
     val held: Map<String, String> = emptyMap(),
     /** How a chord reads on this system ([Keymap.text]). */
     val text: (KeyChord) -> String = { it.toString() },
+    /**
+     * For a key of a context that may act in scopes of its own ([KeyDeclaration.scopes]): the scopes offered, each a
+     * toggle, those it acts in ([acting]), and turning one on or off ([toggle]), which says what that did.
+     */
+    val offered: List<KeyScope> = emptyList(),
+    val acting: Set<KeyScope> = emptySet(),
+    val toggle: ((KeyScope) -> String)? = null,
 )
 
 /** Of [chords], those [keymap] says the system keeps, as text, each with what the system does with it. */
@@ -259,7 +267,7 @@ fun commandEntry(command: KeyCommand, keymap: Keymap<*>, mainView: String?) = Ke
     clear = { keymap.clear(command); "“{command}” has no keys now.".loc("command" to command.title.loc) },
     reset = { keymap.reset(command); reset(command.title.loc, keymap.label(command)) },
     // Where the program's commands can act in more than one scope, which one this one's keys act in.
-    where = if (keymap.scopes.size > 1) keymap.scopesOf(command).minBy { it.ordinal } else null,
+    where = if (keymap.scopes.size > 1) keymap.scopesOf(command).minBy { keymap.scopes.indexOf(it).takeIf { at -> at >= 0 } ?: Int.MAX_VALUE } else null,
     setWhere = if (keymap.scopes.size > 1) { scope ->
         keymap.scope(command, setOf(scope))
         "“{command}” keys act {where}.".loc("command" to command.title.loc, "where" to scope.within(mainView))
@@ -271,7 +279,7 @@ fun commandEntry(command: KeyCommand, keymap: Keymap<*>, mainView: String?) = Ke
 )
 
 /** The keys page's row for [action], one of [among], its context's keys, bound by [keymap]. */
-fun actionEntry(action: KeyDeclaration, keymap: Keymap<*>, among: List<KeyDeclaration>) = KeyEntry(
+fun actionEntry(action: KeyDeclaration, keymap: Keymap<*>, among: List<KeyDeclaration>, mainView: String? = null) = KeyEntry(
     action.key, action.title.loc, action.explains.loc, keymap.chords(action).map(keymap::text), keymap.isChanged(action),
     keymap.defaultsOf(action).joinToString("  ") { keymap.text(it) }.ifEmpty { "none".loc },
     assign = { chord -> assigned(keymap.text(chord), action.title.loc, keymap.assign(action, chord, among)?.let { it.title.loc to keymap.label(it) }) + heldNote(chord, keymap) },
@@ -279,6 +287,20 @@ fun actionEntry(action: KeyDeclaration, keymap: Keymap<*>, among: List<KeyDeclar
     reset = { keymap.reset(action); reset(action.title.loc, keymap.label(action)) },
     held = heldOf(keymap.chords(action), keymap),
     text = keymap::text,
+    scopeTitle = { it.title(mainView) },
+    // Where its keys may act in more than one scope, toggled each on its own; at least one stays on.
+    offered = if (action.scopes.size > 1) action.scopes else emptyList(),
+    acting = keymap.scopesOf(action),
+    toggle = if (action.scopes.size > 1) { scope ->
+        val now = keymap.scopesOf(action)
+        val next = if (scope in now) now - scope else now + scope
+        if (next.isEmpty()) {
+            "“{command}” keys act {where} until another place is chosen for them.".loc("command" to action.title.loc, "where" to scope.within(mainView))
+        } else {
+            keymap.scope(action, next, among)
+            "“{command}” keys act {where}.".loc("command" to action.title.loc, "where" to listed(action.scopes.filter { it in next }.map { it.within(mainView) }))
+        }
+    } else null,
 )
 
 /** What a note says where [keys] now run [command]: taken from [previous] (its title and the keys it keeps) where another had them. */
@@ -390,6 +412,18 @@ private fun KeyRow(
                 Dropdown(entry.where!!, entry.scopes, entry.scopeTitle, { onNote(set(it)) }, Modifier.width(WHERE).testTag("where ${entry.id}"))
             }
         }
+        entry.toggle?.let { toggle ->
+            Spacer(Modifier.width(4.dp))
+            // A toggle a scope, in the order declared: those its keys act in shown chosen.
+            Row(Modifier.width(WHERE), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                for (scope in entry.offered) {
+                    IconButton(
+                        scope.icon ?: Icons.Keyboard, entry.scopeTitle(scope), Modifier.testTag("scope ${entry.id} ${scope.id}"),
+                        selected = scope in entry.acting, size = SCOPE_TOGGLE,
+                    ) { onNote(toggle(scope)) }
+                }
+            }
+        }
         val clearable = pointed && chords.isNotEmpty()
         IconButton(
             Icons.Close, if (clearable) "Leave it without keys; its menu still runs it".loc else null,
@@ -411,4 +445,7 @@ private val KEYS = 170.dp
 
 /** The column that says where a command's keys act. */
 private val WHERE = 170.dp
+
+/** A scope's toggle on a key's row: seven of them fill [WHERE]. */
+private val SCOPE_TOGGLE = 22.dp
 

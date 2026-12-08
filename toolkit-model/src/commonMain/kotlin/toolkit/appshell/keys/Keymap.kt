@@ -67,7 +67,10 @@ class Keymap<C : KeyCommand>(
      */
     private var chosen: Map<String, List<KeyChord>> by mutableStateOf(emptyMap())
 
-    /** Where commands' keys act, by id, for those the scheme in use sets apart from [KeyScope.EVERYWHERE]. */
+    /**
+     * Where keys act, for those the scheme in use sets apart from where they start: commands' by id, apart from
+     * [KeyScope.EVERYWHERE]; contexts' actions' by key ([KeyDeclaration.key]), apart from the first scope each declares.
+     */
     private var scoped: Map<String, Set<KeyScope>> by mutableStateOf(emptyMap())
 
     /**
@@ -287,7 +290,7 @@ class Keymap<C : KeyCommand>(
         for (command in commands) chords[command.id]?.let { line(command.id, it) }
         for ((key, kept) in chords.entries.filter { it.key !in byId }.sortedBy { it.key }) line(key, kept)
         val ordered = commands.mapNotNull { command -> scopes[command.id]?.let { command.id to it } } + scopes.entries.filter { it.key !in byId }.sortedBy { it.key }.map { it.key to it.value }
-        for ((id, where) in ordered) append("scope.").append(id).append(" = ").append(KeyScope.written(where)).append('\n')
+        for ((id, where) in ordered) append("scope.").append(id).append(" = ").append(KeyScope.written(where, this@Keymap.scopes)).append('\n')
     }
 
     /**
@@ -304,7 +307,10 @@ class Keymap<C : KeyCommand>(
             if (key.isEmpty() || key == "scheme") continue
             if (key.startsWith("scope.")) {
                 val where = KeyScope.read(value) ?: continue
-                if (where != setOf(KeyScope.EVERYWHERE)) scopes[key.removePrefix("scope.")] = where
+                // A command acts everywhere unless kept otherwise; a context's key in the first scope it declares, so
+                // its choice of everywhere is kept.
+                val id = key.removePrefix("scope.")
+                if (id !in byId || where != setOf(KeyScope.EVERYWHERE)) scopes[id] = where
                 continue
             }
             // Chords are written apart by ", ": a key's own name may be a comma (Ctrl+,).
@@ -346,7 +352,59 @@ class Keymap<C : KeyCommand>(
      * The action among [active], the actions of the contexts in front, nearest first, that [pressed] runs; null for one
      * none of them takes, which then goes to the program's commands.
      */
-    fun action(pressed: KeyChord, active: List<KeyAction>): KeyAction? = active.firstOrNull { action -> pressed in chords(action) }
+    fun action(pressed: KeyChord, active: List<KeyAction>): KeyAction? = action(pressed, active, emptyList())
+
+    /**
+     * The action among [active], the actions of the contexts in front, nearest first, that [pressed] runs where the
+     * scopes [on] are on now, most particular first: an action with scopes of its own ([KeyDeclaration.scopes]) only
+     * where one it acts in ([scopesOf]) is on, and then before one acting wherever its context is in front, the one in
+     * the most particular scope first; null for one none of them takes, which then goes to the program's commands.
+     */
+    fun action(pressed: KeyChord, active: List<KeyAction>, on: List<KeyScope>): KeyAction? {
+        var best: KeyAction? = null
+        var bestRank = Int.MAX_VALUE
+        for (action in active) {
+            if (pressed !in chords(action)) continue
+            val rank = if (action.scopes.isEmpty()) on.size else scopesOf(action).minOf { on.indexOf(it).takeIf { at -> at >= 0 } ?: Int.MAX_VALUE }
+            if (rank < bestRank) {
+                best = action
+                bestRank = rank
+            }
+        }
+        return best
+    }
+
+    /**
+     * Where [action]'s keys act within its context: as the scheme says, else the first scope it declares; none for keys
+     * acting wherever their context is in front.
+     */
+    fun scopesOf(action: KeyDeclaration): Set<KeyScope> = when {
+        action.scopes.isEmpty() -> emptySet()
+        else -> keeperOf(action)?.scopesOf(action)
+            ?: scoped[action.key]?.filter { it in action.scopes }?.toSet()?.takeIf { it.isNotEmpty() } ?: setOf(action.scopes.first())
+    }
+
+    /** Whether [a] and [b] can be pressed at once: in one context, where their scopes meet, or either has none. */
+    private fun meet(a: KeyDeclaration, b: KeyDeclaration): Boolean =
+        a.context == b.context && (a.scopes.isEmpty() || b.scopes.isEmpty() || scopesOf(a).any(scopesOf(b)::contains))
+
+    /**
+     * Makes [action]'s keys act in [where], at least one of the scopes it declares, taking its keys from any other of
+     * [context], its context's keys, that has them there.
+     */
+    fun scope(action: KeyDeclaration, where: Set<KeyScope>, context: List<KeyDeclaration>) {
+        require(where.isNotEmpty() && where.all { it in action.scopes }) { "keys act in scopes their key declares" }
+        keeperOf(action)?.let { return it.scope(action, where, context) }
+        own()
+        scoped = if (where == setOf(action.scopes.first())) scoped - action.key else scoped + (action.key to where)
+        val next = chosen.toMutableMap()
+        for (other in context) {
+            if (other.key == action.key || !meet(other, action)) continue
+            val kept = chords(other).filter { it !in chords(action) }
+            if (kept != chords(other)) next[other.key] = kept
+        }
+        keepActions(next, context + action)
+    }
 
     /**
      * Gives [action] the chord [chord], in place of those it had, taking it from whichever of [context], the actions
@@ -354,7 +412,7 @@ class Keymap<C : KeyCommand>(
      */
     fun assign(action: KeyDeclaration, chord: KeyChord, context: List<KeyDeclaration>): KeyDeclaration? {
         keeperOf(action)?.let { return it.assign(action, chord, context) }
-        val taken = context.filter { other -> other.key != action.key && other.context == action.context && chords(other).any { clash(it, chord) } }
+        val taken = context.filter { other -> other.key != action.key && meet(other, action) && chords(other).any { clash(it, chord) } }
         val next = chosen.toMutableMap()
         for (other in taken) next[other.key] = chords(other).filterNot { clash(it, chord) }
         val previous = taken.firstOrNull()
@@ -372,12 +430,14 @@ class Keymap<C : KeyCommand>(
     /** Gives [action] its defaults back. */
     fun reset(action: KeyDeclaration) {
         keeperOf(action)?.let { return it.reset(action) }
+        own()
+        scoped = scoped - action.key
         keepActions(chosen - action.key - listOfNotNull(action.formerly).toSet(), listOf(action))
     }
 
     /** Whether [action] runs from other chords than its defaults. */
     fun isChanged(action: KeyDeclaration): Boolean =
-        keeperOf(action)?.isChanged(action) ?: (action.key in chosen || action.formerly?.let { it in chosen } == true)
+        keeperOf(action)?.isChanged(action) ?: (action.key in chosen || action.key in scoped || action.formerly?.let { it in chosen } == true)
 
     private fun keepActions(changed: Map<String, List<KeyChord>>, known: List<KeyDeclaration>) {
         own()
@@ -434,7 +494,10 @@ class Keymap<C : KeyCommand>(
     /** The command [pressed] runs, or null for one none does. */
     fun command(pressed: KeyChord, on: Set<KeyScope> = KeyScope.ALL): C? = commands
         .filter { command -> pressed in chords(command) && scopesOf(command).any(on::contains) }
-        .minByOrNull { command -> scopesOf(command).filter(on::contains).minOf { it.ordinal } }
+        .minByOrNull { command -> scopesOf(command).filter(on::contains).minOf { rank(it) } }
+
+    /** How particular [scope] is among the program's [scopes], the most first; one it does not list, after them. */
+    private fun rank(scope: KeyScope): Int = scopes.indexOf(scope).takeIf { it >= 0 } ?: (scopes.size + KeyScope.entries.indexOf(scope))
 
     /** Where [command]'s keys act: as the scheme says, else everywhere. */
     fun scopesOf(command: KeyCommand): Set<KeyScope> = scoped[command.id] ?: setOf(KeyScope.EVERYWHERE)

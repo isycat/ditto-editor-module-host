@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import toolkit.appshell.keys.tapOf
+import toolkit.appshell.keys.KeyScope
 import toolkit.appshell.keys.TEXT_EDITING_CHORDS
 import toolkit.appshell.keys.chordOf
 import toolkit.ui.TextFocus
@@ -100,7 +101,15 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
         // A field being typed in, or about to be (quick search's, a name being given), has the keyboard, not the
         // document behind it. One action that cannot act now leaves its key to the program's commands.
         if (!text.typing) {
-            keymap.action(pressed, frontActions())?.let { action ->
+            val front = state.front
+            val actions = frontActions()
+            // Asked only of a key with scopes of its own: most keys act wherever their tab is in front.
+            val on = if (actions.any { it.scopes.isNotEmpty() && pressed in keymap.chords(it) }) {
+                state.extensions.keyScopesOn() + listOfNotNull(KeyScope.DOCUMENT.takeIf { front != null }, KeyScope.EVERYWHERE)
+            } else {
+                emptyList()
+            }
+            keymap.action(pressed, actions, on)?.let { action ->
                 action.run()
                 return true
             }

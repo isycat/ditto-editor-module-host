@@ -75,6 +75,14 @@ interface ModuleDeclarations {
     fun keysKeptIn(keeper: () -> toolkit.appshell.keys.Keymap<*>?) {}
 
     /**
+     * A scope its keys can act in ([toolkit.appshell.keys.KeyDeclaration.scopes]), on while [on] says so: in a sketch,
+     * with something movable picked. A key in front acting in scopes of its own runs only where one of them is on, the
+     * one in the scope declared first among those on going first; the host's own [toolkit.appshell.keys.KeyScope.DOCUMENT]
+     * and [toolkit.appshell.keys.KeyScope.EVERYWHERE] are on as the host knows them, and come after every module's.
+     */
+    fun keyScope(scope: toolkit.appshell.keys.KeyScope, on: () -> Boolean) {}
+
+    /**
      * Lines of the keyboard shortcuts window for what the module's tools answer, under [group]: they join the host's
      * group of that title, ahead of its own lines, or make a group of their own after the host's.
      */
