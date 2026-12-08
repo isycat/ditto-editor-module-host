@@ -134,12 +134,11 @@ class InterfaceSettings(private val store: Preferences?) {
 fun InterfaceRows(settings: InterfaceSettings) {
     fun sizeName(size: Double) = if (size == 1.0) tr("{percent}% (follows the system)", "percent" to (size * 100).toInt()) else tr("{percent}%", "percent" to (size * 100).toInt())
     fun onOff(on: Boolean) = if (on) tr("on") else tr("off")
-    fun languageName(code: String?) = code?.let { Languages.named(it)?.name ?: it } ?: tr("System ({language})", "language" to InterfaceSettings.systemLanguage.name)
     PreferenceRow(
         tr("Language"), tr("The language the interface shows its text in; System follows the computer's where there is a translation into it"),
         settings.language != null, languageName(null), { settings.chooseLanguage(null) },
     ) {
-        Dropdown(settings.language, listOf(null) + Languages.available.map { it.code }, ::languageName, settings::chooseLanguage, Modifier.weight(1f))
+        LanguageDropdown(settings, Modifier.weight(1f))
     }
     PreferenceRow(
         tr("Interface size"), tr("How large the interface draws its text and controls; the keyboard changes it too (Preferences ▸ Keyboard)"),
@@ -164,4 +163,18 @@ fun InterfaceRows(settings: InterfaceSettings) {
         Checkbox(settings.searchBar, settings::chooseSearchBar)
         Spacer(Modifier.weight(1f))
     }
+}
+
+/** A language by its [code] as the dropdown names it: in its own words, or for null the system's, which it follows. */
+private fun languageName(code: String?): String =
+    code?.let { Languages.named(it)?.name ?: it } ?: tr("System ({language})", "language" to InterfaceSettings.systemLanguage.name)
+
+/**
+ * The interface language's choice, as Preferences and a program's start page offer it: each window of the process
+ * shows the language chosen at once, and the program starts in it from then on. A [leading] icon marks it where no
+ * row names it.
+ */
+@Composable
+fun LanguageDropdown(settings: InterfaceSettings, modifier: Modifier = Modifier, leading: androidx.compose.ui.graphics.vector.ImageVector? = null) {
+    Dropdown(settings.language, listOf(null) + Languages.available.map { it.code }, ::languageName, settings::chooseLanguage, modifier, leading = leading)
 }
