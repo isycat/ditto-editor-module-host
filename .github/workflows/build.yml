@@ -54,6 +54,8 @@ jobs:
                   npm install --no-save playwright@1
                   npx playwright install --with-deps chromium
                   node .github/scripts/browser-shot.mjs http://localhost:8137/ build/browser-shots
+                  # Also in the log, for a reader that can fetch the run's log but not its artifacts.
+                  for f in build/browser-shots/*.png; do echo "picture-base64 $(basename "$f") $(base64 -w0 "$f")"; done
 
             - uses: actions/upload-artifact@v4
               if: runner.os == 'Linux' && always()
