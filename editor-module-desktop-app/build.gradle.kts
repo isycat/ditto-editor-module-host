@@ -9,12 +9,10 @@ plugins {
 kotlin {
     jvmToolchain(21)
     jvm()
-    // Compose's UI is published for macOS alone among native desktops (docs/editor-module-native.md, step 1).
-    macosArm64 {
-        binaries.executable {
-            entryPoint = "com.isycat.editormodule.desktopapp.main"
-            baseName = "notes"
-        }
+    // Native desktops: macOS on Compose's own publication, Linux on compose-native's (ditto.gradle.ComposeNativeVariants).
+    for (target in listOf(macosArm64(), linuxX64())) target.binaries.executable {
+        entryPoint = "com.isycat.editormodule.desktopapp.main"
+        baseName = "notes"
     }
 
     sourceSets {
@@ -31,12 +29,16 @@ kotlin {
 
 // The native program reads Toolkit Symbols from beside itself.
 val symbols = rootProject.file("toolkit-widgets/src/commonMain/resources/fonts/toolkit-symbols.ttf")
-kotlin.macosArm64().binaries.withType<org.jetbrains.kotlin.gradle.plugin.mpp.Executable>().configureEach {
-    val executable = this
-    linkTaskProvider.configure {
-        val directory = executable.outputDirectory
-        doLast {
-            symbols.copyTo(directory.resolve("fonts/toolkit-symbols.ttf"), overwrite = true)
+kotlin.targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget>().configureEach {
+    binaries.withType<org.jetbrains.kotlin.gradle.plugin.mpp.Executable>().configureEach {
+        val executable = this
+        linkTaskProvider.configure {
+            // The files themselves, not the script's values, kept with the task for the configuration cache.
+            val directory = executable.outputDirectory
+            val font = symbols
+            doLast {
+                font.copyTo(directory.resolve("fonts/toolkit-symbols.ttf"), overwrite = true)
+            }
         }
     }
 }

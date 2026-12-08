@@ -1,0 +1,71 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
+package com.isycat.editormodule.frame
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.window.Window
+import com.isycat.editormodule.host.HostDialogs
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.allocArray
+import kotlinx.cinterop.convert
+import kotlinx.cinterop.get
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.set
+import kotlinx.cinterop.sizeOf
+import kotlinx.cinterop.value
+import platform.AppKit.NSApplication
+import platform.AppKit.NSApplicationActivationPolicy
+import platform.AppKit.NSApplicationDelegateProtocol
+import platform.Foundation.NSBundle
+import platform.darwin.CTL_KERN
+import platform.darwin.KERN_PROC
+import platform.darwin.KERN_PROC_PID
+import platform.darwin.NSObject
+import platform.darwin.kinfo_proc
+import platform.darwin.sysctl
+import platform.posix.getpid
+import platform.posix.gettimeofday
+import platform.posix.size_tVar
+import platform.posix.timeval
+import toolkit.files.FilePath
+
+/** macOS: Compose's own window on AppKit, AppKit's panels, and the kernel's record of the process. */
+internal actual object NativeDesktop {
+    actual fun executableDirectory(): FilePath? = NSBundle.mainBundle.executablePath?.let(FilePath::of)?.parent
+
+    actual fun millisSinceStart(): Long = memScoped {
+        val info = alloc<kinfo_proc>()
+        val size = alloc<size_tVar>()
+        size.value = sizeOf<kinfo_proc>().convert()
+        val name = allocArray<kotlinx.cinterop.IntVar>(4)
+        name[0] = CTL_KERN
+        name[1] = KERN_PROC
+        name[2] = KERN_PROC_PID
+        name[3] = getpid()
+        sysctl(name, 4u, info.ptr, size.ptr, null, 0u)
+        val started = info.kp_proc.p_un.__p_starttime
+        val now = alloc<timeval>()
+        gettimeofday(now.ptr, null)
+        (now.tv_sec - started.tv_sec) * 1000L + (now.tv_usec - started.tv_usec) / 1000L
+    }
+
+    actual val dialogs: HostDialogs get() = MacDialogs
+
+    actual fun window(title: String, size: DpSize, content: @Composable (quit: () -> Unit) -> Unit) {
+        val application = NSApplication.sharedApplication
+        application.setActivationPolicy(NSApplicationActivationPolicy.NSApplicationActivationPolicyRegular)
+        val delegate = LastWindowEnds()
+        application.delegate = delegate
+        val quit = { application.terminate(null) }
+        Window(title, size) { content(quit) }
+        application.activateIgnoringOtherApps(true)
+        application.run()
+    }
+}
+
+/** The program ends as its window closes. */
+private class LastWindowEnds : NSObject(), NSApplicationDelegateProtocol {
+    override fun applicationShouldTerminateAfterLastWindowClosed(sender: NSApplication): Boolean = true
+}

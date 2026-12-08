@@ -18,7 +18,10 @@ kotlin {
     wasmJs { browser() }
     // Native desktops: macOS on Compose's own publication, Linux on compose-native's (ditto.gradle.ComposeNativeVariants).
     macosArm64()
-    linuxX64()
+    linuxX64 {
+        // The desktop's file dialogs, through xdg-desktop-portal over GLib's D-Bus client (src/nativeInterop/cinterop).
+        compilations.getByName("main").cinterops { create("gio") { definitionFile.set(file("src/nativeInterop/cinterop/gio.def")) } }
+    }
     // The desktop's programs, the JVM's and the native ones: their tests draw the window to compare its pictures.
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
