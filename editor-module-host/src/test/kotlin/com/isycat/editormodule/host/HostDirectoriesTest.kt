@@ -56,9 +56,9 @@ class HostDirectoriesTest {
         }
     }
 
-    private fun documents() = HostDocuments(
+    private fun documents(worksWhereOpened: Boolean = false, directoryOf: (Path) -> Path? = { it.parent }) = HostDocuments(
         "Notes", HostExtensions.of(listOf(FilesModule())), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined),
-        preferences = preferences, opensOn = Dispatchers.Unconfined,
+        preferences = preferences, opensOn = Dispatchers.Unconfined, worksWhereOpened = worksWhereOpened, directoryOf = directoryOf,
     )
 
     @AfterTest
@@ -142,5 +142,25 @@ class HostDirectoriesTest {
         assertEquals(listOf("a.note", "b2.note", "c.note"), documents.documents.map { it.title })
         assertSame(moved, documents.front)
         assertTrue((b as NoteModule.Note).closed)
+    }
+
+    @Test
+    fun aFileOpenedFirstWorksInTheDirectoryTheProgramNamesForIt() {
+        val project = Files.createDirectories(scratch.resolve("project"))
+        val notes = Files.createDirectories(project.resolve("notes"))
+        val note = notes.resolve("Shopping.note").also { Files.writeString(it, "note: eggs") }
+        val own = documents(worksWhereOpened = true)
+        own.open(note)
+        assertEquals(notes.toAbsolutePath().normalize(), own.workspace, "its own directory, where the program names none")
+        assertEquals("Shopping.note", own.front?.title)
+        val named = documents(worksWhereOpened = true, directoryOf = { project.toAbsolutePath().normalize() })
+        named.open(note)
+        assertEquals(project.toAbsolutePath().normalize(), named.workspace)
+        assertEquals("Shopping.note", named.front?.title)
+        // A program that names none for a file works in none, and the file opens alone.
+        val none = documents(worksWhereOpened = true, directoryOf = { null })
+        none.open(note)
+        assertNull(none.workspace)
+        assertEquals("Shopping.note", none.front?.title)
     }
 }
