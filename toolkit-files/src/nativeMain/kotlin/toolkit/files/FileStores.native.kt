@@ -33,6 +33,10 @@ class NativeFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileS
     override suspend fun makeDirectories(directory: FilePath) = withContext(on) { NativeFiles.makeDirectories(directory.text) }
 
     override suspend fun delete(path: FilePath) = withContext(on) { NativeFiles.delete(path.text) }
+
+    override suspend fun move(from: FilePath, to: FilePath) = withContext(on) { NativeFiles.move(from.text, to.text) }
+
+    override suspend fun size(file: FilePath): Long? = withContext(on) { NativeFiles.size(file.text) }
 }
 
 /** A file or directory as the system lists it: its name in its directory, its kind, size in bytes and last change in ms since 1970. */
@@ -62,6 +66,12 @@ internal expect object NativeFiles {
 
     /** Deletes the file, or empty directory, at [path]; nothing where there is none. */
     fun delete(path: String)
+
+    /** Moves the file or directory at [from] to [to] in one step, a file there replaced ([FileStore.move]). */
+    fun move(from: String, to: String)
+
+    /** The size of the file at [path], in bytes; null where there is no file. */
+    fun size(path: String): Long?
 
     /** The environment variable [name], or null. */
     fun environment(name: String): String?

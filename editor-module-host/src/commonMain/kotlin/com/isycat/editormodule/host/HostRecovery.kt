@@ -1,0 +1,204 @@
+package com.isycat.editormodule.host
+
+import com.isycat.editormodule.extension.EditorDocument
+import com.isycat.editormodule.host.DocumentRecovery.Kept
+import toolkit.files.FileKind
+import toolkit.files.FilePath
+import toolkit.files.FileStore
+
+/**
+ * Work a program keeps against a crash, the same on every platform: each open document with work unsaved written as its
+ * Save writes it into a directory of this run's own under [directory], named by the run ([Runs.own]), with a note of the
+ * file it saves to and its title beside it. A document saved, closed or dropped takes its copy with it, and quitting
+ * takes the run's directory. A run's directory that is there while its run no longer runs was left by a run that
+ * crashed or was killed: its copies are the work [left] offers back as the program starts, and [claim] takes them for
+ * one run alone, should two start at once. Its files go through [files]: the computer's on the desktop, the origin's in
+ * a browser.
+ */
+class HostRecovery(
+    val directory: FilePath,
+    private val files: FileStore = systemHost.files,
+    private val runs: Runs = systemRuns,
+    /** The largest file a copy is kept of, in bytes ([LARGEST]). */
+    private val largest: Long = LARGEST,
+) : DocumentRecovery {
+    /** This run's own directory. */
+    val own: FilePath = directory.resolve(runs.own)
+
+    /** Each document's copy's name, by the document, as long as it has one. */
+    private val names = ArrayList<Pair<EditorDocument, String>>()
+    private var made = 0
+
+    /** Where [document]'s copy goes, a file with [extension]. On the interface's thread. */
+    override fun copyOf(document: EditorDocument, extension: String): FilePath {
+        val name = names.firstOrNull { it.first === document }?.second ?: "${++made}".also { names += document to it }
+        return own.resolve("$name.$extension")
+    }
+
+    /**
+     * Notes beside [copy], just written, the [file] its document saves to (null for one never saved), its [title] and
+     * its file [type]'s id. Off the interface's thread.
+     */
+    override suspend fun noted(copy: FilePath, file: FilePath?, title: String, type: String?) {
+        files.write(note(copy), ((file?.text ?: "") + "\n" + title + "\n" + (type ?: "") + "\n").encodeToByteArray())
+        locked(copyFiles) { for (written in listOf(copy, note(copy))) if (written !in copyFiles) copyFiles += written }
+        val started = own.resolve(STARTED)
+        val at = runs.started
+        if (at != null && files.kind(started) == null) files.write(started, "$at\n".encodeToByteArray())
+    }
+
+    /** The copy of [document] it has, if any, which goes now it is saved, closed or dropped: the files to delete. */
+    override fun forget(document: EditorDocument): List<FilePath> {
+        val index = names.indexOfFirst { it.first === document }
+        if (index < 0) return emptyList()
+        val name = names.removeAt(index).second
+        // The copy and its note, whatever its extension.
+        return locked(copyFiles) { copyFiles.filter { it.name.substringBefore('.') == name }.also { copyFiles -= it.toSet() } }
+    }
+
+    /** The files of copies written so far, as [noted] heard of them, for [forget], which runs on the interface's thread. */
+    private val copyFiles = ArrayList<FilePath>()
+
+    /** Deletes [files], as [forget] names them. Off the interface's thread. */
+    override suspend fun delete(files: List<FilePath>) {
+        for (file in files) this.files.delete(file)
+    }
+
+    /** Deletes this run's directory, as the program quits with nothing unsaved. Off the interface's thread, or as it ends. */
+    override suspend fun close() {
+        names.clear()
+        locked(copyFiles) { copyFiles.clear() }
+        deleteDirectory(own)
+    }
+
+    /**
+     * The work left by runs no longer running, each copy with its note. A copy whose note is missing or does not read
+     * (the run ended between writing the two) is offered too, as work never saved, named by its copy. Reads the disk:
+     * off the interface's thread.
+     */
+    override suspend fun left(): List<Kept> {
+        if (files.kind(directory) != FileKind.DIRECTORY) return emptyList()
+        // A run that crashed after taking another's work ([claim]) holds that work in a directory of its own, offered too.
+        val runDirectories = directories(directory).filter { it != own && it.name != SET_ASIDE && !running(it) }
+            .flatMap { run -> listOf(run) + directories(run).filter { it.name.startsWith(CLAIMED) } }
+        return runDirectories.flatMap { run ->
+            files.entries(run).filter { it.kind == FileKind.FILE && it.path.name.count { c -> c == '.' } == 1 }.map { it.path }.sortedBy { it.name }.map { copy ->
+                val lines = runCatching { files.read(note(copy)).decodeToString().lines() }.getOrDefault(emptyList())
+                val file = lines.getOrNull(0)?.takeIf { it.isNotBlank() }?.let { runCatching { FilePath.of(it) }.getOrNull() }
+                Kept(copy, file, lines.getOrNull(1).orEmpty().ifBlank { copy.name }, lines.getOrNull(2)?.takeIf { it.isNotBlank() })
+            }
+        }
+    }
+
+    /**
+     * Takes the runs' directories [kept] came from for this run alone, moving each into its own directory, and returns the work
+     * as it now lies; work another run took first is left out. Off the interface's thread.
+     */
+    override suspend fun claim(kept: List<Kept>): List<Kept> = kept.groupBy { it.copy.parent!! }.flatMap { (run, work) ->
+        val to = own.resolve(CLAIMED + run.name)
+        val moved = runCatching {
+            files.makeDirectories(own)
+            files.move(run, to)
+            // Taken from a run that had taken it and crashed: that run's directory, now empty, goes.
+            val above = run.parent!!
+            runCatching { if (run.name.startsWith(CLAIMED) && above != directory && files.entries(above).all { it.path.name == STARTED }) deleteDirectory(above) }
+        }.isSuccess
+        if (moved) work.map { Kept(to.resolve(it.copy.name), it.file, it.title, it.type) } else emptyList()
+    }
+
+    /** Deletes the directories [kept] came from, once their work is opened again or let go. Off the interface's thread. */
+    override suspend fun release(kept: List<Kept>) {
+        for (run in kept.map { it.copy.parent!! }.distinct()) {
+            deleteDirectory(run)
+            // A crashed run's directory that held only work it had taken goes with it.
+            val above = run.parent!!
+            if (run.name.startsWith(CLAIMED) && above != own && above != directory && files.kind(above) == FileKind.DIRECTORY &&
+                files.entries(above).all { it.path.name == STARTED }
+            ) deleteDirectory(above)
+        }
+    }
+
+    /**
+     * Moves the copy of work that does not open, with its note, into the recovery directory's [SET_ASIDE] directory, where the
+     * person can find it and it is offered no more; where it now is. Off the interface's thread.
+     */
+    override suspend fun setAside(kept: Kept): FilePath {
+        val aside = directory.resolve(SET_ASIDE)
+        files.makeDirectories(aside)
+        val copy = kept.copy
+        var to = aside.resolve(copy.name)
+        var n = 0
+        while (files.kind(to) != null) to = aside.resolve("${copy.name.substringBefore('.')} ${++n}.${copy.name.substringAfter('.')}")
+        files.move(copy, to)
+        val note = note(copy)
+        if (files.kind(note) != null) files.move(note, note(to))
+        return to
+    }
+
+    /** Whether the run that made [run] is running, as [runs] tells, by its name and when it said it started ([STARTED]). */
+    private suspend fun running(run: FilePath): Boolean {
+        val said = runCatching { files.read(run.resolve(STARTED)).decodeToString().trim() }.getOrNull()
+        return runs.running(run.name, said)
+    }
+
+    private fun note(copy: FilePath): FilePath = copy.sibling(copy.name + NOTE)
+
+    private suspend fun directories(of: FilePath): List<FilePath> =
+        if (files.kind(of) != FileKind.DIRECTORY) emptyList() else files.entries(of).filter { it.kind == FileKind.DIRECTORY }.map { it.path }
+
+    private suspend fun deleteDirectory(run: FilePath) {
+        if (files.kind(run) != FileKind.DIRECTORY) return
+        for (entry in files.entries(run)) if (entry.kind == FileKind.DIRECTORY) deleteDirectory(entry.path) else files.delete(entry.path)
+        files.delete(run)
+    }
+
+    /** Whether [file] is too large to keep a copy of ([largest]); a file that is not there yet is not. Off the interface's thread. */
+    override suspend fun tooLarge(file: FilePath): Boolean = runCatching { (files.size(file) ?: 0L) > largest }.getOrDefault(false)
+
+    companion object {
+        /**
+         * The largest file a copy is kept of, in bytes: past it, writing the whole of it again every so often costs the
+         * disk more than the copy keeps safe, and its work waits for Save alone (docs/ux-standards.md U7).
+         */
+        const val LARGEST: Long = 256L shl 20
+
+        /** In a run's directory, when its run started: what tells it from a later run given its name. */
+        private const val STARTED = "started"
+
+        /** What a copy's note adds to the copy's name. */
+        private const val NOTE = ".from"
+
+        /** What a crashed run's directory is named by, once this run took its work ([claim]). */
+        private const val CLAIMED = "claimed-"
+
+        /** Where work that does not open is moved to, out of the way ([setAside]). */
+        private const val SET_ASIDE = "not opened"
+    }
+}
+
+/**
+ * The program's runs, as the platform tells them, for the work kept against a crash: this run's name, and which others
+ * still run. A process on the desktop; a page in a browser, each tab its own run.
+ */
+interface Runs {
+    /** This run's name, which names its directory of kept work. */
+    val own: String
+
+    /** When this run started, as [running] reads it again, which tells it from a later run given its name; null where names are never given twice. */
+    val started: String?
+
+    /** Whether the run named [name], which said it started at [started] (null where it said nothing), still runs. A name no run of this platform has is no run's: not running. */
+    suspend fun running(name: String, started: String?): Boolean
+
+    companion object {
+        /** A run named [name] that has ended, as a crashed one has: what a check stands for one with. */
+        fun ended(name: String): Runs = object : Runs {
+            override val own = name
+            override val started: String? = null
+            override suspend fun running(name: String, started: String?) = false
+        }
+    }
+}
+
+/** The platform's own [Runs]: processes on the desktop, tabs in a browser. */
+expect val systemRuns: Runs

@@ -109,14 +109,31 @@ internal class MemoryFiles : FileStore {
         else -> null
     }
 
-    override suspend fun entries(directory: FilePath): List<FileEntry> =
-        files.filterKeys { it.parent == directory }.map { (path, bytes) -> FileEntry(path, FileKind.FILE, bytes.size.toLong(), 0L) }
+    override suspend fun entries(directory: FilePath): List<FileEntry> {
+        val within = files.filterKeys { it != directory && it.startsWith(directory) }
+        val here = within.filterKeys { it.parent == directory }.map { (path, bytes) -> FileEntry(path, FileKind.FILE, bytes.size.toLong(), 0L) }
+        val below = within.keys.filter { it.parent != directory }
+            .map { directory.resolve(it.names[directory.names.size]) }.distinct()
+            .map { FileEntry(it, FileKind.DIRECTORY, 0L, 0L) }
+        return here + below
+    }
 
     override suspend fun makeDirectories(directory: FilePath) {}
 
     override suspend fun delete(path: FilePath) {
         files.remove(path)
     }
+
+    override suspend fun move(from: FilePath, to: FilePath) {
+        val moving = files.keys.filter { it == from || it.startsWith(from) }
+        if (moving.isEmpty()) throw FileProblem("There is no $from")
+        for (path in moving) {
+            val bytes = files.remove(path)!!
+            files[if (path == from) to else path.names.drop(from.names.size).fold(to) { at, name -> at.resolve(name) }] = bytes
+        }
+    }
+
+    override suspend fun size(file: FilePath): Long? = files[file]?.size?.toLong()
 }
 
 /** A host platform over [MemoryFiles], everything run at once. */

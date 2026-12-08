@@ -54,6 +54,13 @@ class SystemFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileS
 
     override suspend fun delete(path: FilePath) = io(path) { Files.deleteIfExists(path.path); Unit }
 
+    override suspend fun move(from: FilePath, to: FilePath) = io(from) {
+        Files.move(from.path, to.path, java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        Unit
+    }
+
+    override suspend fun size(file: FilePath): Long? = io(file) { if (Files.isRegularFile(file.path)) Files.size(file.path) else null }
+
     private suspend fun <T> io(path: FilePath, work: () -> T): T = withContext(on) {
         try {
             work()

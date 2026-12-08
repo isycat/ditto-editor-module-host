@@ -104,6 +104,10 @@ seam native-files = toolkit-files/src/linuxMain/kotlin/toolkit/files/Modified.li
 # Explorer through ShellExecuteW. Tests never start them (Outside refuses them), so none has run yet.
 seam native-file-manager = toolkit-shell/src/appleMain/kotlin/toolkit/shell/FileManager.apple.kt toolkit-shell/src/linuxMain/kotlin/toolkit/shell/FileManager.linux.kt toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Spawn.linux.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/FileManager.mingw.kt
 untested native-file-manager windows linux macos
+# Which processes run, for the work a program keeps against a crash (HostRecovery): this one's id and when a process
+# started, /proc on Linux, the kernel's process table on macOS, the process's times on Windows.
+seam native-processes = toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Processes.linux.kt toolkit-shell/src/appleMain/kotlin/toolkit/shell/Processes.apple.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/Processes.mingw.kt
+untested native-processes windows macos
 # The interface's language: macOS's NSLocale in a native program, which Compose builds for macOS alone among native
 # desktops; on Linux and Windows the interface runs on the JVM, whose Locale reads the system's (InterfaceRows.kt, plain Java).
 seam system-language = toolkit-app-shell/src/appleMain/kotlin/toolkit/appshell/LanguageApple.kt toolkit-app-shell/src/jvmMain/kotlin/toolkit/appshell/InterfaceRows.kt
