@@ -81,6 +81,8 @@ val linuxLauncher by tasks.registering(ditto.gradle.ZigLinuxProgram::class) {
     libraries.set(listOf("pthread", "dl"))
     output.set(layout.buildDirectory.dir("native-linux"))
     gradleUserHome.set(gradle.gradleUserHomeDir)
+    // Built on every host (the host's own on Linux, else x86-64), so a jar published from any host carries it.
+    ditto.gradle.ZigToolchain.platform().let { host -> platform.set(if (host.startsWith("linux")) host else "linux-x86_64") }
 }
 
 /*
