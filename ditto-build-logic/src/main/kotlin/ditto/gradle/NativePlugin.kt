@@ -18,9 +18,12 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.TaskProvider
 import java.io.File
 
-/** Brings [ZigLibrary] to a module whose code is partly C, built with the pinned [ZigToolchain], and [CargoLibrary] to one partly Rust. */
+/**
+ * Brings [ZigLibrary] to a module whose code is partly C, built with the pinned [ZigToolchain], and [CargoLibrary] to one
+ * partly Rust; and Compose's native desktop variants ([ComposeNativeVariants]) to its dependencies.
+ */
 class NativePlugin : Plugin<Project> {
-    override fun apply(project: Project) = Unit
+    override fun apply(project: Project) = ComposeNativeVariants.apply(project.dependencies)
 }
 
 /**

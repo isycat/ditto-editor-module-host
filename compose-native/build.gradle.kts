@@ -2,6 +2,8 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 // Compose's sources at the release the host builds against, fetched once into the build: only the parts built here.
 val composeVersion = libs.versions.compose.get()
+/** This build's revision of Compose's release: raised with every change to what it publishes. */
+val revision = 1
 val release = "v$composeVersion"
 val sources = layout.buildDirectory.dir("compose-sources")
 
@@ -35,6 +37,11 @@ class Module(
      * desktops take them as they are. Those that differ from the JVM desktop's are written here (desktopNativeMain).
      */
     val sharedFromMacos: List<String> = emptyList(),
+    /**
+     * Compose's files this build leaves out, by source set, for its own beside them: those that take a main thread's
+     * dispatcher from kotlinx.coroutines, which has none on Linux or Windows (DesktopNativeMainThread).
+     */
+    val replaced: Map<String, List<String>> = emptyMap(),
 )
 
 val collection = "androidx.collection:collection:1.5.0"
@@ -48,7 +55,7 @@ val coroutines = "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0"
 val skiko = "org.jetbrains.skiko:skiko:${libs.versions.skiko.get()}"
 
 val modules = mapOf(
-    "ui-util" to Module("compose/ui/ui-util", implementation = listOf(collection, runtime)),
+    "ui-util" to Module("compose/ui/ui-util", implementation = listOf(collection, runtime, atomicfu)),
     "ui-geometry" to Module("compose/ui/ui-geometry", api = listOf(annotation), implementation = listOf(runtime, ":ui-util")),
     "ui-unit" to Module(
         "compose/ui/ui-unit", api = listOf(annotation, ":ui-geometry"),
@@ -62,6 +69,7 @@ val modules = mapOf(
         "compose/ui/ui-text", api = listOf(":ui-graphics", ":ui-unit", skiko),
         implementation = listOf(collection, runtime, saveable, ":ui-util", collectionInternal, atomicfu, coroutines),
         optIns = listOf("androidx.compose.ui.text.ExperimentalTextApi"),
+        replaced = mapOf("commonMain" to listOf("androidx/compose/ui/text/platform/Dispatcher.kt")),
     ),
     "ui-backhandler" to Module(
         "compose/ui/ui-backhandler", api = listOf(runtime, ":ui-util"),
@@ -83,6 +91,7 @@ val modules = mapOf(
             "androidx.navigationevent:navigationevent-compose:1.1.0",
         ),
         optIns = listOf("androidx.compose.ui.ExperimentalComposeUiApi", "androidx.compose.ui.InternalComposeUiApi"),
+        replaced = mapOf("nonJvmMain" to listOf("androidx/compose/ui/Actuals.nonJvm.kt")),
     ),
     "animation-core" to Module(
         "compose/animation/animation-core", api = listOf(coroutines),
@@ -109,13 +118,45 @@ val modules = mapOf(
     ),
 )
 
+/** Compose's own coordinates of a module named `:name` here, else [dependency] as it is. */
+fun coordinates(dependency: String): String {
+    val name = dependency.removePrefix(":").takeIf { it != dependency } ?: return dependency
+    return "${jetbrainsModule(name)}:$composeVersion"
+}
+
+/** The group and name Compose publishes [name] under: org.jetbrains.compose.<its directory in Compose's tree>. */
+fun jetbrainsModule(name: String): String =
+    "org.jetbrains.compose.${modules.getValue(name).upstream.split('/')[1]}:$name"
+
 subprojects {
     val module = modules[name] ?: return@subprojects
+    // Each module's publication names its Compose neighbours by Compose's coordinates, so a build that adds this
+    // module's Linux and Windows variants to Compose's own (ComposeNativeVariants) resolves one Compose; here they are
+    // the projects built beside it.
+    configurations.configureEach {
+        resolutionStrategy.dependencySubstitution {
+            for (other in modules.keys) substitute(module(jetbrainsModule(other))).using(project(":$other"))
+        }
+    }
     apply(plugin = "org.jetbrains.kotlin.multiplatform")
     apply(plugin = "org.jetbrains.kotlin.plugin.compose")
+    apply(plugin = "maven-publish")
+    // To repo.isycat.com from the host's publish-compose workflow (ISYCAT_REPO_MASTER_TOKEN), and to mavenLocal.
+    configure<PublishingExtension> {
+        repositories.maven {
+            name = "isycat"
+            url = uri("https://repo.isycat.com")
+            credentials(HttpHeaderCredentials::class) {
+                name = "Authorization"
+                value = "Bearer " + System.getenv("ISYCAT_REPO_MASTER_TOKEN").orEmpty()
+            }
+            authentication { create<HttpHeaderAuthentication>("header") }
+        }
+    }
     group = "com.isycat.compose"
-    version = composeVersion
-    val upstream = sources.map { it.dir("${module.upstream}/src") }
+    // Compose's version, then this build's revision of it: ditto.gradle.ComposeNativeVariants.REVISION names the one programs take.
+    version = "$composeVersion-$revision"
+    val upstream = rootProject.tasks.named("composeSources").map { sources.get().dir("${module.upstream}/src") }
     val sharedFromMacos = tasks.register<Sync>("sharedFromMacos") {
         dependsOn(composeSources)
         from(upstream.map { it.dir("macosMain/kotlin") }) { include { it.isDirectory || it.name in module.sharedFromMacos } }
@@ -150,6 +191,7 @@ subprojects {
             if (set == "desktopNativeMain" && module.sharedFromMacos.isNotEmpty()) kotlin.srcDir(sharedFromMacos)
             // Compose's set for every JetBrains target is what the native desktops see past what Android does.
             if (set == "nonAndroidMain") kotlin.srcDir(upstream.map { it.dir("jbMain/kotlin") })
+            module.replaced[set]?.let { files -> kotlin.exclude { it.path in files } }
             languageSettings {
                 optIn("kotlin.RequiresOptIn")
                 optIn("kotlinx.cinterop.ExperimentalForeignApi")
@@ -158,8 +200,8 @@ subprojects {
             }
         }
         sourceSets.getByName("commonMain").dependencies {
-            for (dependency in module.api) api(if (dependency.startsWith(":")) project(dependency) else dependency)
-            for (dependency in module.implementation) implementation(if (dependency.startsWith(":")) project(dependency) else dependency)
+            for (dependency in module.api) api(coordinates(dependency))
+            for (dependency in module.implementation) implementation(coordinates(dependency))
         }
         compilerOptions {
             freeCompilerArgs.addAll("-Xexpect-actual-classes", "-Xcontext-parameters")

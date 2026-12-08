@@ -14,6 +14,25 @@ plugins {
 val ISYCAT_REPOSITORY = "https://repo.isycat.com"
 
 allprojects {
+    // Compose for the native desktops Compose does not publish (compose-native).
+    ditto.gradle.ComposeNativeVariants.apply(dependencies)
+    // Skia's Linux library (skiko) carries its native code as archives inside its own, which the Kotlin/Native compiler's
+    // cache of it leaves out: a program linked from the cache misses every org_jetbrains_skia_* function. Skia finds
+    // fonts through fontconfig, which a Linux program links (the Kotlin/Native sysroot's).
+    plugins.withId("org.jetbrains.kotlin.multiplatform") {
+        the<KotlinMultiplatformExtension>().targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget>()
+            .matching { it.konanTarget == org.jetbrains.kotlin.konan.target.KonanTarget.LINUX_X64 }
+            .configureEach {
+                binaries.all {
+                    linkerOpts("-lfontconfig")
+                    @OptIn(org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeCacheApi::class)
+                    disableNativeCache(
+                        org.jetbrains.kotlin.gradle.plugin.mpp.DisableCacheInKotlinVersion.`2_3_20`,
+                        "skiko's linuxX64 klib embeds Skia's static archives, which its compiler cache does not link",
+                    )
+                }
+            }
+    }
     group = "com.isycat"
     version = providers.gradleProperty("version").get()
     // Tests and programs the build starts name files in every character, whatever the locale (ditto.gradle.Utf8Locale).

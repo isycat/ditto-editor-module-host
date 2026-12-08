@@ -16,15 +16,19 @@ kotlin {
     jvm()
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs { browser() }
-    // Compose's UI is published for macOS alone among native desktops (docs/editor-module-native.md, step 1).
+    // Native desktops: macOS on Compose's own publication, Linux on compose-native's (ditto.gradle.ComposeNativeVariants).
     macosArm64()
+    linuxX64()
     // The desktop's programs, the JVM's and the native ones: their tests draw the window to compare its pictures.
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
         common {
             group("desktop") {
                 withJvm()
-                withMacosArm64()
+                group("desktopNative") {
+                    withMacosArm64()
+                    withLinuxX64()
+                }
             }
         }
     }
@@ -52,7 +56,7 @@ kotlin {
 ditto.gradle.WasmSkiko.add(project, libs.versions.skiko.get())
 
 // Each desktop target's test draws the window (HostScreenPictureTest) into the build's pictures; nativePicture checks
-// that the native program's are the JVM's pixel for pixel, on macOS, where both run.
+// that the native program's are the JVM's pixel for pixel, on the system the build runs on.
 val pictures = layout.buildDirectory.dir("pictures").get().asFile
 val symbols = rootProject.file("toolkit-widgets/src/commonMain/resources/fonts/toolkit-symbols.ttf")
 tasks.withType<Test>().configureEach { environment("FRAME_PICTURES", pictures) }
@@ -62,7 +66,7 @@ tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
 }
 tasks.register("nativePicture") {
     description = "Checks that the native program draws the window as the JVM's does, pixel for pixel."
-    dependsOn("jvmTest", "macosArm64Test")
+    dependsOn("jvmTest", if (System.getProperty("os.name").startsWith("Mac")) "macosArm64Test" else "linuxX64Test")
     // The files themselves, not the script's values, kept with the task for the configuration cache.
     val jvmPicture = pictures.resolve("host-screen-jvm.rgba")
     val nativePicture = pictures.resolve("host-screen-native.rgba")
