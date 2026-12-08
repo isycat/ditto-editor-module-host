@@ -1,5 +1,6 @@
 package toolkit.shell
 
+import org.junit.Assume
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
@@ -69,6 +70,7 @@ class OutsideTest {
 
     @Test
     fun linuxsFileManagerIsAskedToSelectTheFileByItsAddress() {
+        Assume.assumeTrue("a Linux path is one only on Linux", System.getProperty("os.name") == "Linux")
         val file = Path.of("/home/someone/My plants/Lamp post.plant")
         val command = FileManager.linuxShowItems(file)
         assertEquals("dbus-send", command.first())
