@@ -354,7 +354,7 @@ open class HostDocuments(
     }
 
     /** Moves [document] out of its window into a window of its own, opening at [at] on the screen, in use and showing it. */
-    fun tearOff(document: EditorDocument, at: java.awt.Point?) = open.tearOff(document, at)
+    fun tearOff(document: EditorDocument, at: androidx.compose.ui.unit.IntOffset?) = open.tearOff(document, at)
 
     /**
      * Moves [document] into [window], the main one for null, with [index] of that window's other tabs before it,

@@ -76,7 +76,7 @@ class OpenDocuments<D : Any>(
     }
 
     /** Moves [document] out of its window into a window of its own, opening at [at] on the screen, in use and showing it. */
-    fun tearOff(document: D, at: java.awt.Point?) = windows.tearOff(document, at)
+    fun tearOff(document: D, at: androidx.compose.ui.unit.IntOffset?) = windows.tearOff(document, at)
 
     /**
      * Moves [document] into [window], the main one for null, with [index] of that window's other tabs before it, showing
@@ -97,7 +97,7 @@ class OpenDocuments<D : Any>(
         val shown = documentsIn(active)
         val at = front?.let(shown::indexOf)?.takeIf { it >= 0 }
         if (shown.isEmpty() || (shown.size == 1 && at != null)) return null
-        return shown[Math.floorMod((at ?: if (step > 0) -1 else 0) + step, shown.size)]
+        return shown[((at ?: if (step > 0) -1 else 0) + step).mod(shown.size)]
     }
 
     /** Brings forward the tab [step] along ([along]); false with no other tab to bring. */

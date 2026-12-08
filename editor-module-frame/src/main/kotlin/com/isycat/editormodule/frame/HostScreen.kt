@@ -96,7 +96,7 @@ fun HostScreen(
         documents,
         family = state,
         onReceive = { key, index -> state.moveInto(key as EditorDocument, torn, index).let { true } },
-        onLetGo = { letGo -> state.tearOff(letGo.key as EditorDocument, letGo.screen) },
+        onLetGo = { letGo -> state.tearOff(letGo.key as EditorDocument, letGo.screen?.let { androidx.compose.ui.unit.IntOffset(it.x, it.y) }) },
     ) { key, order -> state.documents.follow(order.filterIsInstance<EditorDocument>(), key as EditorDocument) }
     // Documents save by themselves where Preferences say so: as the window loses the keyboard, as another document comes
     // forward, and once edits have rested.

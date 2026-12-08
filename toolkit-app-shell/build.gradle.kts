@@ -17,6 +17,8 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            // The widgets' models every program shares: its tab windows.
+            api(project(":toolkit-widgets"))
             api(project(":toolkit-text"))
             api(libs.compose.runtime)
             // KeyDeclaration's icon.

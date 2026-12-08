@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.IntOffset
 
 /**
  * A window beside an app's main one, holding tabs dragged out of a tab bar to it ([TabWindows]): where it opens, the
@@ -14,8 +15,8 @@ import androidx.compose.runtime.setValue
  */
 @Stable
 class TabWindow<T : Any> internal constructor(
-    /** Where on the screen its first tab was let go, in AWT's points, for it to open there; null where the system puts it. */
-    val at: java.awt.Point?,
+    /** Where on the screen its first tab was let go, in the screen's points (AWT's on the desktop), for it to open there; null where the system puts it. */
+    val at: IntOffset?,
 ) {
     /** Its tab in front; null shows what the app shows with no document open. */
     var front: T? by mutableStateOf(null)
@@ -94,7 +95,7 @@ class TabWindows<T : Any>(
     }
 
     /** Moves [item] out of its window into a window of its own, opening at [at] on the screen, in use and showing it. */
-    fun tearOff(item: T, at: java.awt.Point?) {
+    fun tearOff(item: T, at: IntOffset?) {
         leaveMain(item)
         val window = TabWindow<T>(at)
         windows += window
@@ -165,4 +166,17 @@ class TabWindows<T : Any>(
 
     /** Where among [left] tabs the one coming forward lies, the tab at [at] having gone. */
     private fun neighbour(at: Int, left: Int): Int = (if (nextComesForward) at else at - 1).coerceIn(0, (left - 1).coerceAtLeast(0))
+}
+
+/**
+ * Moves [item] in this list to where [order], the new order of the tabs of its kind, puts it: before the one that
+ * follows it there, or after the one before it where it is last. Items of the list [order] does not hold keep their places.
+ */
+fun <T> MutableList<T>.follow(order: List<T>, item: T) {
+    val at = order.indexOf(item)
+    if (at < 0 || item !in this) return
+    remove(item)
+    val next = order.getOrNull(at + 1)?.let(::indexOf)?.takeIf { it >= 0 }
+    val previous = order.getOrNull(at - 1)?.let(::indexOf)?.takeIf { it >= 0 }
+    add(next ?: previous?.plus(1) ?: size, item)
 }
