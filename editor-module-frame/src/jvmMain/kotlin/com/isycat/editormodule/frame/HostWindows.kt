@@ -42,7 +42,8 @@ import com.isycat.editormodule.host.InputRouter
 import com.isycat.editormodule.host.WindowBounds
 import com.isycat.editormodule.host.hostKey
 import com.isycat.editormodule.host.hostKeys
-import com.isycat.editormodule.host.hostSearchables
+import com.isycat.editormodule.host.swallowsChordSpace
+import toolkit.ui.AwtWindowControls
 import com.isycat.editormodule.host.hostTitle
 
 /**
@@ -101,6 +102,7 @@ fun HostWindows(
         state.lookForFiles()
         searching = true
     }
+    val windows = remember(icon) { AwtWindows(icon) }
     // Each window's keys, routed with its own text field's.
     val mainKeys = remember(state) { InputRouter(state, toolkit.ui.TextFocus(), search) }
     CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat()) {
@@ -115,13 +117,7 @@ fun HostWindows(
             onKeyEvent = hostKeys(mainKeys),
         ) {
             main()
-            HostFrame(state, program, null, mainKeys, windowState, search, searching, around, fileTypes) { searching = false }
-            if (state.preferencesOpen) {
-                toolkit.appshell.PreferencesWindow(hostPreferencesPages(state, program), icon = icon, focusable = !OffScreen.running) { state.preferencesOpen = false }
-            }
-            if (state.shortcutsOpen) {
-                ShortcutsWindow(state.settings.keymap, shortcutGroups(HOST_SHORTCUTS, state.extensions.shortcuts), focusable = !OffScreen.running) { state.shortcutsOpen = false }
-            }
+            HostFrame(state, program, null, mainKeys, windowState, windows, search, searching, around, fileTypes) { searching = false }
         }
         // The modules' panels dragged out of the main window, each in a window of its own.
         for (panel in state.docks.detached.toList()) androidx.compose.runtime.key(panel) {
@@ -147,7 +143,7 @@ fun HostWindows(
                 focusable = !OffScreen.running,
                 onKeyEvent = hostKeys(tornKeys),
             ) {
-                HostFrame(state, program, torn, tornKeys, tornState, search, searching, around, null) { searching = false }
+                HostFrame(state, program, torn, tornKeys, tornState, windows, search, searching, around, null) { searching = false }
             }
         }
     }
@@ -161,6 +157,7 @@ private fun AppWindowScope.HostFrame(
     torn: TabWindow<EditorDocument>?,
     keys: InputRouter,
     windowState: WindowState,
+    windows: FrameWindows,
     search: () -> Unit,
     searching: Boolean,
     around: @Composable (content: @Composable () -> Unit) -> Unit,
@@ -216,12 +213,17 @@ private fun AppWindowScope.HostFrame(
         around {
             EditorTheme {
                 TitleBar(Theme.colors.header)
-                HostScreen(state, program, window.takeIf { ownTitleBar }, windowState, search, searching, torn, fileTypes)
-                if (searching && state.active === torn) {
-                    toolkit.ui.QuickSearchLayer({ hostSearchables(state, program, search) }, state.log.failures,
-                        scale = window.graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0, finds = FINDS.loc, onDismiss = onSearched)
-                }
-                toolkit.appshell.SavePrompt(state.open, torn)
+                val controls = if (ownTitleBar) remember(window, windowState) { AwtWindowControls(window, windowState) } else null
+                val keymap = state.settings.keymap
+                EditorWindow(
+                    state, program, windows, keys, composeKeys = false, search, searching, onSearched, torn, controls,
+                    searchScale = window.graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0,
+                    // The space Alt+Space types after a chord the keymap runs is the chord's.
+                    onPreviewKey = { swallowsChordSpace(keymap, it) },
+                    banner = {
+                        if (torn == null) fileTypes?.let { offer -> toolkit.appshell.FileTypesBar(offer) { lines -> lines.forEach(state.log::info) } }
+                    },
+                )
             }
         }
     }
@@ -242,8 +244,35 @@ object SystemDialogs : HostDialogs {
 /** The preference keeping where a program's window was. */
 private const val WINDOW = "window"
 
-/** What quick search finds besides commands ([hostSearchables]). */
-private const val FINDS: SourceText = "files opened lately"
+/**
+ * The desktop's dialogs: each a window of its own over the program's, which stays over it, wearing [icon]; off the
+ * screen it never takes the keyboard from what the person is using.
+ */
+private class AwtWindows(private val icon: Painter?) : FrameWindows {
+    override val tearsOff: Boolean get() = true
+
+    @Composable
+    override fun Dialog(
+        title: String,
+        size: DpSize,
+        titleColor: androidx.compose.ui.graphics.Color,
+        resizable: Boolean,
+        onClose: () -> Unit,
+        onPreviewKey: (androidx.compose.ui.input.key.KeyEvent) -> Boolean,
+        content: @Composable (androidx.compose.ui.Modifier) -> Unit,
+    ) {
+        toolkit.ui.host.AppDialog(
+            onCloseRequest = onClose, title = title,
+            state = androidx.compose.ui.window.rememberDialogState(position = OffScreen.dialogPosition, size = toolkit.ui.scaled(size)),
+            icon = icon, resizable = resizable, focusable = !OffScreen.running, onPreviewKeyEvent = onPreviewKey,
+        ) {
+            EditorTheme {
+                TitleBar(titleColor)
+                content(androidx.compose.ui.Modifier.fillMaxSize())
+            }
+        }
+    }
+}
 
 /** The size a program's window opens at the first time, and off the screen. */
 private val SIZE = DpSize(1500.dp, 920.dp)

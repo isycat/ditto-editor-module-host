@@ -80,9 +80,10 @@ fun BrowserEditor(program: EditorProgram, modules: List<EditorExtension>) {
 }
 
 /**
- * The page's program as every program on the host shows it: the tab bar with the menu, a tab for each document and the
- * start, quick search and undo; below it the document in front with the modules' panels docked round it; the save
- * prompt over it while it asks. Each chord pressed in the page reaches the program in the desktop window's order ([InputRouter]).
+ * The page's program as every program on the host shows it ([EditorWindow]): the tab bar with the menu, a tab for each
+ * document and the start, quick search and undo; below it the document in front with the modules' panels docked round
+ * it; quick search, Preferences, the shortcuts and the save prompt as layers of the page ([LayerWindows]). Each chord
+ * pressed in the page reaches the program in the desktop window's order ([InputRouter]).
  */
 @Composable
 fun BrowserScreen(state: HostDocuments, program: EditorProgram) {
@@ -91,34 +92,8 @@ fun BrowserScreen(state: HostDocuments, program: EditorProgram) {
         state.lookForFiles()
         searching = true
     }
-    val keymap = state.settings.keymap
-    val front = state.frontOf(null)
-    HostEffects(state, program, front, null)
     // A page's keys come through Compose alone, in the order the desktop window's take ([InputRouter]).
     val text = checkNotNull(LocalTextFocus.current)
     val keys = remember(state, text) { InputRouter(state, text, search) }
-    Column(Modifier.fillMaxSize().background(Theme.colors.window).routesKeys(keys)) {
-        TabBar(
-            menu = { HostMenu(state, hostMenu(state, program, search)) },
-            tabs = {
-                for (document in state.documentsIn(null)) key(document) {
-                    TabWithMenu(document, { documentMenu(state, document) }) { menuOpens ->
-                        BarTab(
-                            document.title, document.icon ?: program.icon ?: Icons.File, front === document, document.tip,
-                            dirty = state.unsaved(document), onClose = { state.close(document) }, modifier = menuOpens,
-                            preview = state.previews(document),
-                        ) { state.show(document) }
-                    }
-                }
-                // A file still opening, as a tab saying so, where its document will show.
-                for (file in state.opening.toList()) key(file) {
-                    BarTab("Opening {file}…".loc("file" to file.name), program.icon ?: Icons.File, false, file.shown) {}
-                }
-            },
-            actions = { HostBarActions(state, front, searching, search) },
-            startTab = StartTab(withKeys("Start: a new document, or one to open".loc, Command.NEW, keymap), shown = front == null) { state.showStart() },
-        )
-        HostBody(state, program, front, null)
-    }
-    InWindowLayers(state, program, searching, search) { searching = false }
+    EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search, searching, onSearched = { searching = false })
 }
