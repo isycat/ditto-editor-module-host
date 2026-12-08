@@ -26,6 +26,7 @@ import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.toKString
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.runBlocking
 import toolkit.files.FilePath
 import toolkit.files.Product
@@ -45,7 +46,7 @@ import kotlin.system.exitProcess
  * It opens the files given. What the person chose (their keys, the interface's size, the files opened lately) is kept in
  * [home]'s `preferences`. `--quit-after` ends it after that many seconds; `--timed` says on its output how long after
  * the process started its window composed its first frame. Its popups, quick search and save prompt are layers of its window
- * ([InWindowLayers]); its tabs stay on its bar. Toolkit Symbols is read from `fonts/toolkit-symbols.ttf` beside it.
+ * ([LayerWindows]); its tabs stay on its bar. Toolkit Symbols is read from `fonts/toolkit-symbols.ttf` beside it.
  */
 fun runEditor(
     program: EditorProgram,
@@ -59,7 +60,8 @@ fun runEditor(
     beside?.resolve("fonts/toolkit-symbols.ttf")?.let { font ->
         runCatching { runBlocking { systemHost.files.read(font) } }.getOrNull()?.let { useSymbolFont(it) }
     }
-    val kept = sessionHome(home, program.id)
+    // The log's oldest runs go on the IO threads, for as long as the program runs.
+    val kept = sessionHome(home, program.id, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO))
     // The system's close goes through the session's Quit, which asks about unsaved work first, as on the JVM.
     var closeAsked: () -> Unit = {}
     NativeDesktop.window(hostTitle(program), SIZE, onCloseRequest = { closeAsked() }) { quit ->
@@ -89,13 +91,9 @@ fun runEditor(
                 val text = checkNotNull(toolkit.ui.LocalTextFocus.current)
                 val keys = remember(state, text) { InputRouter(state, text, search) }
                 // The system keeps the window's own title bar, as the JVM host's does on macOS: the tab bar stands under it.
-                HostScreen(
-                    state, program, controls = null, onSearch = search, searching = searching,
-                    // Its keys come through Compose alone, as a page's, in the order the JVM window's take.
-                    keys = keys,
-                    tearsOff = false,
-                )
-                InWindowLayers(state, program, searching, search) { searching = false }
+                // Its keys come through Compose alone, as a page's, in the order the JVM window's take; what opens over
+                // it, as layers of its one window.
+                EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search, searching, onSearched = { searching = false })
             }
         }
     }
