@@ -25,6 +25,9 @@ kotlin {
             // A module to run on it.
             implementation(project(":editor-module-sample"))
         }
+        wasmJsTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
+        }
         jvmTest.dependencies {
             // Its window's screen drawn headless, as the person sees it.
             implementation(libs.compose.ui.test)
