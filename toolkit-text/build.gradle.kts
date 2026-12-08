@@ -11,6 +11,9 @@ kotlin {
     jvm()
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs { browser() }
+    macosArm64()
+    linuxX64()
+    mingwX64()
     ditto.gradle.NativeTargets.add(this)
     ditto.gradle.NativeTargets.addAndroid(this, project)
 

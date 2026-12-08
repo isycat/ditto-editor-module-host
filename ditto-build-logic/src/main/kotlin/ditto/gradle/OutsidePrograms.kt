@@ -76,14 +76,21 @@ abstract class OutsideProgramsCheck : DefaultTask() {
 
 /** What [OutsideProgramsCheck] reads and decides, apart from Gradle, for its tests. */
 object OutsidePrograms {
-    /** The one place that starts a program for the person at the screen. */
-    const val OUTSIDE = "toolkit-shell/src/main/kotlin/toolkit/shell/Outside.kt"
+    /**
+     * The one place that starts a program for the person at the screen: `toolkit.shell.Outside`, on the JVM, and in a
+     * native program with each system's file manager call it makes (FileManager.<system>.kt, Spawn.<system>.kt).
+     */
+    val OUTSIDE = Regex("""toolkit-shell/src/\w+Main/kotlin/toolkit/shell/(?:Outside|FileManager|Spawn)(?:\.\w+)?\.kt""")
 
     /** How Java and Kotlin start a program or hand a file or a link to the system's desktop, each by what it is called here. */
     private val starts: Map<String, Regex> = linkedMapOf(
         "ProcessBuilder" to Regex("""\bProcessBuilder\s*\("""),
         "Runtime.exec" to Regex("""\bgetRuntime\(\)\s*\.exec\b"""),
         "Desktop" to Regex("""\bDesktop\s*\.\s*getDesktop\b"""),
+        // Kotlin/Native's: a POSIX program started, Windows' shell, macOS's workspace.
+        "posix_spawn" to Regex("""\bposix_spawnp?\s*\("""),
+        "ShellExecute" to Regex("""\bShellExecute(?:Ex)?[AW]?\s*\("""),
+        "NSWorkspace" to Regex("""\bNSWorkspace\b"""),
     )
 
     /** Code saying a person is at the program: `Outside.forPerson = true`. */
@@ -142,7 +149,7 @@ object OutsidePrograms {
         val problems = ArrayList<String>()
         for ((path, source) in main) {
             val found = startsInCode(source)
-            if (found.isNotEmpty() && path != OUTSIDE && path !in manifest.quiet) {
+            if (found.isNotEmpty() && !OUTSIDE.matches(path) && path !in manifest.quiet) {
                 problems += "$path starts a program (${found.joinToString()}): through toolkit.shell.Outside where a person is to see it, else listed `quiet` with what it runs"
             }
             if (saysPersonCode(source) && path !in manifest.person) problems += "$path says a person is at the program: only a program's own main does, listed `person`"

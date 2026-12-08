@@ -45,23 +45,23 @@ untested pointer macos
 # On Linux the interface thread is raised by RealtimeKit, asked over the system D-Bus in plain Java (RealtimeKit.kt).
 covers toolkit-ui/src/main/kotlin/toolkit/ui/host/UiThreadPriority.kt linux
 untested toolkit-ui/src/main/kotlin/toolkit/ui/host/UiThreadPriority.kt macos
-covers toolkit-shell/src/main/kotlin/toolkit/shell/FileAssociations.kt linux
-untested toolkit-shell/src/main/kotlin/toolkit/shell/FileAssociations.kt macos
+covers toolkit-shell/src/jvmMain/kotlin/toolkit/shell/FileAssociations.kt linux
+untested toolkit-shell/src/jvmMain/kotlin/toolkit/shell/FileAssociations.kt macos
 
 # Apps as the system shows them: taskbar identity, the launcher's splash, the single-file launcher, icons.
-seam app-identity = toolkit-shell/src/main/kotlin/toolkit/shell/AppUserModel.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/TaskbarEntry.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Class.kt
+seam app-identity = toolkit-shell/src/jvmMain/kotlin/toolkit/shell/AppUserModel.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/TaskbarEntry.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Class.kt
 # macOS knows an app by its bundle's identifier (its product's identifier: ditto.gradle.Packaging.macIdentity).
 untested app-identity macos
-covers toolkit-shell/src/main/kotlin/toolkit/shell/LauncherSplash.kt linux
-untested toolkit-shell/src/main/kotlin/toolkit/shell/LauncherSplash.kt macos
+covers toolkit-shell/src/jvmMain/kotlin/toolkit/shell/LauncherSplash.kt linux
+untested toolkit-shell/src/jvmMain/kotlin/toolkit/shell/LauncherSplash.kt macos
 # A file picker's places: Windows' known directories (shell32) and drive types (kernel32); Linux's XDG user directories and mount
 # table, macOS's fixed directories and /Volumes, read as plain files by Java (SystemPlacesTest runs Linux's).
-seam system-places = toolkit-shell/src/main/kotlin/toolkit/shell/WindowsPlaces.kt toolkit-shell/src/main/kotlin/toolkit/shell/SystemPlaces.kt
+seam system-places = toolkit-shell/src/jvmMain/kotlin/toolkit/shell/WindowsPlaces.kt toolkit-shell/src/jvmMain/kotlin/toolkit/shell/SystemPlaces.kt
 covers system-places linux
 untested system-places macos
 # Showing a file in the file manager: Windows' shell by shell32, Finder by `open -R`, Linux's by its session bus (FileManager1).
-covers toolkit-shell/src/main/kotlin/toolkit/shell/FileManager.kt linux
-untested toolkit-shell/src/main/kotlin/toolkit/shell/FileManager.kt macos
+covers toolkit-shell/src/jvmMain/kotlin/toolkit/shell/FileManager.kt linux
+untested toolkit-shell/src/jvmMain/kotlin/toolkit/shell/FileManager.kt macos
 covers toolkit-single-native/build.gradle.kts linux
 untested toolkit-single-native/build.gradle.kts macos
 # On macOS the app is its bundle; its front shows Java's splash as it starts (front_mac.c).
@@ -94,3 +94,17 @@ untested system-keys windows macos
 seam spell-check = toolkit-ui/src/main/kotlin/toolkit/ui/spell/WindowsSpell.kt toolkit-ui/src/main/kotlin/toolkit/ui/spell/MacSpell.kt toolkit-ui/src/main/kotlin/toolkit/ui/spell/LibrarySpell.kt
 covers spell-check linux
 untested spell-check windows macos
+
+# Kotlin/Native programs (IDE-63). A file's modified time and its replacing save: POSIX in toolkit-files' posixMain, the
+# stat field each system names its own way (Modified.<system>.kt), and Windows' wide calls whole (NativeFiles.mingw.kt).
+# Run by nativeTest on each system's CI runner.
+seam native-files = toolkit-files/src/linuxMain/kotlin/toolkit/files/Modified.linux.kt toolkit-files/src/appleMain/kotlin/toolkit/files/Modified.apple.kt toolkit-files/src/mingwMain/kotlin/toolkit/files/NativeFiles.mingw.kt
+# A file shown in the file manager and the person's documents directory, as toolkit.shell.Outside's (FileManager.kt) on the JVM:
+# Finder through NSWorkspace, a Linux desktop's file manager over D-Bus (dbus-send, else xdg-open, started by posix_spawnp),
+# Explorer through ShellExecuteW. Tests never start them (Outside refuses them), so none has run yet.
+seam native-file-manager = toolkit-shell/src/appleMain/kotlin/toolkit/shell/FileManager.apple.kt toolkit-shell/src/linuxMain/kotlin/toolkit/shell/FileManager.linux.kt toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Spawn.linux.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/FileManager.mingw.kt
+untested native-file-manager windows linux macos
+# The interface's language: macOS's NSLocale in a native program, which Compose builds for macOS alone among native
+# desktops; on Linux and Windows the interface runs on the JVM, whose Locale reads the system's (InterfaceRows.kt, plain Java).
+seam system-language = toolkit-app-shell/src/appleMain/kotlin/toolkit/appshell/LanguageApple.kt toolkit-app-shell/src/jvmMain/kotlin/toolkit/appshell/InterfaceRows.kt
+covers system-language linux windows
