@@ -72,6 +72,11 @@ fun BrowserEditor(program: EditorProgram, modules: List<EditorExtension>) {
             HostSettings(preferences, Command.STANDARD, program.keyScopes, program.mainView),
         )
     }
+    // While anything is unsaved, the page asks before it closes or goes elsewhere, as the desktop's window asks as it closes.
+    val leaving = remember { LeavingPage() }
+    val unsaved = state.documents.any { state.unsaved(it) }
+    androidx.compose.runtime.SideEffect { leaving.ask(unsaved) }
+    androidx.compose.runtime.DisposableEffect(leaving) { onDispose { leaving.ask(false) } }
     CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat()) {
         EditorTheme {
             BrowserScreen(state, program)

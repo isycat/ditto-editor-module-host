@@ -331,7 +331,7 @@ private fun KeyRow(
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
                         val chord = chordOf(event) ?: return@onPreviewKeyEvent true
                         // Escape alone gives up; with modifiers it is a chord like any other.
-                        if (chord == KeyChord(java.awt.event.KeyEvent.VK_ESCAPE)) onCapture(null) else onPressed(chord)
+                        if (chord == KeyChord(KeyCodes.ESCAPE)) onCapture(null) else onPressed(chord)
                         true
                     }
                     // Clickable is focusable too: the focus requester and the key handler above reach it.
