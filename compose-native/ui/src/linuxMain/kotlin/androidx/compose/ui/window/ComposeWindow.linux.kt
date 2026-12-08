@@ -298,12 +298,30 @@ internal class ComposeX11Window(
         XFlush(display)
     }
 
+    /**
+     * The window's swaps return at once (swap interval 0): the screen's refreshes pace its frames ([atNextRefresh]), and a
+     * swap that also waited for one would make each frame wait two. GLX_EXT_swap_control, else GLX_MESA_swap_control;
+     * neither there, the driver's own interval stands.
+     */
+    private fun swapsAtOnce() {
+        val ext = memScoped { glXGetProcAddressARB("glXSwapIntervalEXT".cstr.ptr.reinterpret()) }
+        if (ext != null) {
+            ext.reinterpret<CFunction<(CPointer<Display>?, ULong, Int) -> Unit>>()(display, id, 0)
+            return
+        }
+        val mesa = memScoped { glXGetProcAddressARB("glXSwapIntervalMESA".cstr.ptr.reinterpret()) } ?: return
+        mesa.reinterpret<CFunction<(UInt) -> Int>>()(0u)
+    }
+
     /** Draws the window where it wants a frame; whether it drew. */
     fun renderIfNeeded(): Boolean {
         if (!needsRender || disposed) return false
         needsRender = false
         glXMakeCurrent(display, id, gl)
-        val context = context ?: DirectContext.makeGL().also { context = it }
+        val context = context ?: DirectContext.makeGL().also {
+            context = it
+            swapsAtOnce()
+        }
         if (surface == null) {
             val target = BackendRenderTarget.makeGL(width, height, 0, 8, 0, FramebufferFormat.GR_GL_RGBA8)
             this.target = target

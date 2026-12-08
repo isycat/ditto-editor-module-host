@@ -12,3 +12,5 @@ GLXContext glXCreateContext(Display *dpy, XVisualInfo *vis, GLXContext shareList
 Bool glXMakeCurrent(Display *dpy, GLXDrawable drawable, GLXContext ctx);
 void glXSwapBuffers(Display *dpy, GLXDrawable drawable);
 void glXDestroyContext(Display *dpy, GLXContext ctx);
+typedef void (*__GLXextFuncPtr)(void);
+__GLXextFuncPtr glXGetProcAddressARB(const unsigned char *procName);
