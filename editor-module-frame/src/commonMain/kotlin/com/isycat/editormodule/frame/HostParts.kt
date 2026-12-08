@@ -190,7 +190,7 @@ internal fun HostMenu(state: HostDocuments, items: List<MenuItem>) {
  */
 @Composable
 @androidx.compose.runtime.NonSkippableComposable
-fun UndoButtons(undo: toolkit.ui.model.UndoStack?, keys: Keymap<Command>, perform: (Command) -> Unit) {
+fun UndoButtons(undo: toolkit.ui.model.DocumentHistory?, keys: Keymap<Command>, perform: (Command) -> Unit) {
     fun named(label: String, command: Command) = withKeys(label, command, keys)
     IconButton(Icons.Undo, named(undo?.undoLabel ?: "Undo".loc, Command.UNDO), enabled = undo?.canUndo == true) { perform(Command.UNDO) }
     IconButton(Icons.Redo, named(undo?.redoLabel ?: "Redo".loc, Command.REDO), enabled = undo?.canRedo == true) { perform(Command.REDO) }

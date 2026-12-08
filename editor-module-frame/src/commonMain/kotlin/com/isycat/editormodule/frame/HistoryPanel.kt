@@ -9,7 +9,7 @@ import toolkit.ui.Metrics
 import toolkit.ui.Theme
 import toolkit.ui.Tip
 import toolkit.ui.rememberHover
-import toolkit.ui.model.UndoStack
+import toolkit.ui.model.DocumentHistory
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 @NonSkippableComposable
-fun HistoryPanel(undo: UndoStack, title: String, jumpTo: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun HistoryPanel(undo: DocumentHistory, title: String, jumpTo: (Int) -> Unit, modifier: Modifier = Modifier) {
     val done = undo.history
     val undone = undo.future
     val list = rememberLazyListState()

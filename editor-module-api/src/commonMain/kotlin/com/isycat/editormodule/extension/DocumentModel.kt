@@ -3,7 +3,7 @@ package com.isycat.editormodule.extension
 import toolkit.files.FilePath
 import toolkit.files.FileStore
 import toolkit.text.loc
-import toolkit.ui.model.UndoStack
+import toolkit.ui.model.DocumentHistory
 
 /**
  * A document as data, as a module declares it (docs/module-api-split.md): its file, its tab's title, whether it has
@@ -40,7 +40,7 @@ interface DocumentModel : AutoCloseable, DocumentSaving {
      * Its own undo, whose steps the History panel and Ctrl+Z take while it is in front; null for a document whose
      * content undoes as it is typed, as a text field's, which Ctrl+Z then leaves to it.
      */
-    val undo: UndoStack?
+    val undo: DocumentHistory?
 
     /**
      * Saves it where it writes its own file ([snapshot] null), as Save and closing its tab ask ([DocumentSaving]), and
