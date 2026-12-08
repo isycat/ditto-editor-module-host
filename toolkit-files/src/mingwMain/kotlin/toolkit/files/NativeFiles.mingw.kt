@@ -3,6 +3,9 @@
 package toolkit.files
 
 import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.CFunction
+import kotlinx.cinterop.COpaquePointer
+import kotlinx.cinterop.invoke
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.allocArray
@@ -47,7 +50,9 @@ import platform.windows.MoveFileExW
 import platform.windows.OPEN_EXISTING
 import platform.windows.ReadFile
 import platform.windows.RemoveDirectoryW
-import platform.windows.SetFileInformationByHandle
+import platform.windows.GetModuleHandleW
+import platform.windows.GetProcAddress
+import platform.windows.HANDLE
 import platform.windows.WIN32_FIND_DATAW
 import platform.windows.WriteFile
 
@@ -113,7 +118,7 @@ internal actual object NativeFiles {
      * Renames the open [file] to [target] with POSIX semantics (FileRenameInfoEx): replacing a file others hold open, so
      * long as they let it be deleted. False where the system or its file system has no such rename.
      */
-    private fun renameOver(file: platform.windows.HANDLE?, target: String): Boolean = memScoped {
+    private fun renameOver(file: HANDLE?, target: String): Boolean = memScoped {
         val name = target.replace('/', '\\')
         val nameBytes = name.length * 2
         // FILE_RENAME_INFO: its flags, its root directory's handle, the name's length in bytes, then the name.
@@ -127,7 +132,16 @@ internal actual object NativeFiles {
             info[NAME_AT + 2 * i] = c.code.toByte()
             info[NAME_AT + 2 * i + 1] = (c.code shr 8).toByte()
         }
-        SetFileInformationByHandle(file, platform.windows._FILE_INFO_BY_HANDLE_CLASS.byValue(FILE_RENAME_INFO_EX), info.reinterpret(), size.convert()) != 0
+        setFileInformation(file, FILE_RENAME_INFO_EX, info.reinterpret(), size.convert()) != 0
+    }
+
+    /**
+     * SetFileInformationByHandle taking its class as a number: mingw's headers end its classes before FileRenameInfoEx
+     * (22), so Kotlin/Native's enum of them has no such entry and its byValue fails.
+     */
+    private val setFileInformation by lazy {
+        GetProcAddress(GetModuleHandleW("kernel32.dll"), "SetFileInformationByHandle")!!
+            .reinterpret<CFunction<(HANDLE?, Int, COpaquePointer?, UInt) -> Int>>()
     }
 
     actual fun kind(path: String): FileKind? {
@@ -181,7 +195,7 @@ internal actual object NativeFiles {
 
     private val SHARE_ALL = (FILE_SHARE_READ or FILE_SHARE_WRITE or FILE_SHARE_DELETE).convert<UInt>()
     private const val DELETE_ACCESS = 0x00010000u
-    private const val FILE_RENAME_INFO_EX = 22u
+    private const val FILE_RENAME_INFO_EX = 22
     private const val REPLACE_IF_EXISTS = 0x1
     private const val POSIX_SEMANTICS = 0x2
 
