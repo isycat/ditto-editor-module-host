@@ -17,6 +17,7 @@ import toolkit.appshell.OpenDocuments
 import toolkit.appshell.keys.Keymap
 import toolkit.files.FilePath
 import toolkit.files.Preferences
+import toolkit.files.shown
 import toolkit.text.loc
 
 /** Where a program asks which file to open or to save to: the system's own dialogs, or a test's answers. */
@@ -250,7 +251,7 @@ open class HostDocuments(
                     failed += if (aside == null) {
                         "{file}'s unsaved work does not open: {why}".loc("file" to left.title, "why" to why)
                     } else {
-                        "{file}'s unsaved work does not open: {why}. It is kept at {place}".loc("file" to left.title, "why" to why, "place" to aside)
+                        "{file}'s unsaved work does not open: {why}. It is kept at {place}".loc("file" to left.title, "why" to why, "place" to aside.shown)
                     }
                     log.error(failed.last(), failure)
                     continue
