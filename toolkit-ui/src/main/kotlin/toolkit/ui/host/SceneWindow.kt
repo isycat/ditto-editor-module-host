@@ -131,6 +131,10 @@ class SceneWindow(
             override fun windowActivated(e: WindowEvent) = focus(true)
             override fun windowDeactivated(e: WindowEvent) = focus(false)
         })
+        // Shown again: what changed while it was hidden, which it did not draw then ([wantsFrame]), is drawn now.
+        window.addComponentListener(object : ComponentAdapter() {
+            override fun componentShown(e: ComponentEvent) = changed()
+        })
         canvas.addComponentListener(object : ComponentAdapter() {
             override fun componentResized(e: ComponentEvent) = changed()
         })
@@ -247,11 +251,22 @@ class SceneWindow(
         InterfaceFrames.request()
     }
 
-    /** Whether the window wants another frame: its scene changed while it drew. */
+    /**
+     * Whether the window wants another frame: its scene changed while it drew. A window that cannot draw now (hidden, or
+     * not yet shown) wants none, as a frame would draw nothing of it; it draws once it shows.
+     */
     internal fun wantsFrame(): Boolean {
         val laid = scene ?: return false
+        if (surface == null || !window.isShowing) return false
         if (laid.hasInvalidations()) dirty = true
         return dirty
+    }
+
+    /** What the window's drawing stands on, as a frame that drew nothing of it and asked again records ([InterfaceFrames]). */
+    internal fun drawState(): String {
+        val title = (window as? java.awt.Frame)?.title ?: (window as? java.awt.Dialog)?.title ?: ""
+        val size = surface?.let { "${it.width}x${it.height}" } ?: "none"
+        return "'$title' showing ${window.isShowing}, surface $size, dirty $dirty, invalidated ${scene?.hasInvalidations()}"
     }
 
     private fun rescale() {

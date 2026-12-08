@@ -105,11 +105,13 @@ internal object InterfaceFrames {
 
     /**
      * Runs frames as they are asked for: at once after a rest, and otherwise once the compositor has shown the frame
-     * before, so the interface draws once a refresh and never more often than the screen shows.
+     * before, or a refresh's time after the frame before began where it showed nothing and asked for another, so frames
+     * never run more often than the screen shows, whatever asks for them.
      */
     private fun pace() {
         var last = 0L
-        // Whether the frame before was shown with no composition to wait for: this one is paced by time.
+        // Whether the frame before left no composition to wait for (it presented nothing and asked for this one, no
+        // screen shows the windows, or the system told no composition): this one is paced by time.
         var timed = false
         while (true) {
             if (asked.poll(REST_MILLIS, java.util.concurrent.TimeUnit.MILLISECONDS) == null) {
@@ -117,16 +119,14 @@ internal object InterfaceFrames {
                 refreshes?.rest()
                 asked.take()
             }
-            if (toolkit.ui.OffScreen.running || timed) {
-                // No screen shows the windows, or the system told no composition (none at all, or a screen asleep):
-                // a refresh's time paces them.
+            if (timed) {
                 val wait = last + REFRESH_NANOS - System.nanoTime()
                 if (wait > 0) Thread.sleep(wait / 1_000_000, (wait % 1_000_000).toInt())
             }
             last = System.nanoTime()
             EventQueue.invokeLater(::frame)
             val presented = ended.take()
-            timed = presented && !toolkit.ui.OffScreen.running && !waitForComposition()
+            timed = toolkit.ui.OffScreen.running || if (presented) !waitForComposition() else askedAgain
         }
     }
 
@@ -145,6 +145,7 @@ internal object InterfaceFrames {
 
     private fun frame() {
         asked.poll()
+        askedAgain = false
         UiThreadPriority.keep()
         var presented = false
         try {
@@ -169,11 +170,34 @@ internal object InterfaceFrames {
                 rendering = false
             }
             if (presented) frames++
-            if (recomposer.hasPendingWork() || windows.any { it.wantsFrame() }) request()
+            val composing = recomposer.hasPendingWork()
+            val again = composing || windows.any { it.wantsFrame() }
+            if (again) request()
+            // Frames that draw nothing and ask for another, one after another, change nothing on screen: what asks is
+            // recorded once, in what a crash report keeps, and cleared once frames draw again.
+            askedAgain = again
+            if (!presented && again) {
+                if (++idle == IDLE_NOTED) asking.set("frames drew nothing and asked again: composition work $composing; " + windows.joinToString("; ") { it.drawState() })
+            } else {
+                if (idle >= IDLE_NOTED) asking.set("")
+                idle = 0
+            }
         } finally {
             ended.offer(presented)
         }
     }
+
+    /** Whether the frame that ended last asked for another: read by the pacing thread once the frame has ended. */
+    @Volatile
+    private var askedAgain = false
+
+    /** Frames in a row that drew nothing and asked for another. On AWT's event thread. */
+    private var idle = 0
+
+    /** How many such frames are recorded ([asking]): two seconds' at a refresh's pace. */
+    private const val IDLE_NOTED = 120
+
+    private val asking = toolkit.crash.Crashes.context.value("interface frames")
 
     private const val REFRESH_NANOS = 16_666_667L
 
