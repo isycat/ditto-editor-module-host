@@ -358,7 +358,8 @@ fun Project.singleFileTask(name: String, directory: Provider<Directory>, launche
  */
 fun Exec.linuxFront(image: Provider<Directory>, vararg names: String) {
     if (!System.getProperty("os.name").startsWith("Linux")) return
-    val tool = packagingTool(project)
+    // A file collection, as a configuration cannot be kept in the configuration cache.
+    val tool = project.files(packagingTool(project))
     inputs.files(tool).withPropertyName("packagingTool")
     val launchers = names.toList()
     val java = buildJava()
