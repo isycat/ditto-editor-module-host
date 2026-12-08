@@ -57,6 +57,20 @@ subprojects {
         }
     }
 
+    // Each module's jar carries the notice of the files others made that it holds (third-party/third-party.txt), which a
+    // program taking it passes on (ditto.gradle.ModuleNotices).
+    val notices = tasks.register<ditto.gradle.ModuleNotices>("moduleNotices") {
+        val repository = rootProject.layout.projectDirectory
+        registry.set(repository.file("third-party/third-party.txt"))
+        root.set(repository)
+        module.set(project.name)
+        texts.from(repository.dir("third-party").asFileTree.matching { include("third-party.txt") })
+        texts.from(provider { ditto.gradle.ThirdPartyRegistry.read(repository.file("third-party/third-party.txt").asFile).entries
+            .filter { it.kind == "file" && project.name in it.projects }.flatMap { it.texts }.map { repository.file(it) } })
+        output.set(layout.buildDirectory.dir("module-notices"))
+    }
+    tasks.withType<Jar>().matching { it.name == "jar" || it.name == "jvmJar" }.configureEach { from(notices) }
+
     // A jar holds the same bytes whenever it holds the same files.
     tasks.withType<AbstractArchiveTask>().configureEach {
         isPreserveFileTimestamps = false

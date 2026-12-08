@@ -62,5 +62,6 @@ include(":toolkit-ui")
 include(":toolkit-widgets")
 include(":toolkit-app-shell")
 include(":toolkit-single-native")
+include(":toolkit-package")
 // The agent every test runs with: no test window takes the focus, a hung test is stopped with its stacks.
 include(":toolkit-test-agent")

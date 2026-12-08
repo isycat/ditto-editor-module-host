@@ -86,9 +86,8 @@ val linuxLauncher by tasks.registering(ditto.gradle.ZigLinuxProgram::class) {
 /*
  * The launcher of a Linux app directory jpackage made (src/native/front_posix.c): bin/<name> in place of jpackage's, which
  * starts the JVM itself with a character set that writes every file name (moonshine.gradle.Packaging.linuxFront puts it
- * in place). Not in the jar: packaging takes it from the build, and exports for Linux made on another
- * system take it from the editor ([ditto.gradle.PLAYER_NATIVES]), so it is built on every host: the host's own
- * on Linux, else the PC's.
+ * in place, through toolkit-package's `linux-front`). In the jar, which the packaging tool runs with; built on every host,
+ * the host's own on Linux, else the PC's.
  */
 val linuxFront by tasks.registering(ditto.gradle.ZigLinuxProgram::class) {
     description = "Compiles the front launcher of Linux app directories with the pinned Zig."
@@ -132,5 +131,6 @@ sourceSets.main {
     resources.srcDir(consoleLauncher)
     resources.srcDir(desktopProgram)
     resources.srcDir(linuxLauncher)
+    resources.srcDir(linuxFront)
     resources.srcDir(macFront)
 }

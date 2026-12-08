@@ -1,0 +1,303 @@
+package toolkit.packaging
+
+import java.io.BufferedOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.name
+
+/**
+ * An app directory (a launcher, its jars and its Java runtime, as jpackage makes one) as one program: the toolkit's
+ * single-file launcher (toolkit-single-native) with the directory carried after it. Its first run unpacks the directory
+ * beside the program, into `apps/<name>-<key>` in the program's own directory (never the account's app data), and
+ * every run starts the directory's launcher there with its own arguments, handles and working directory, and old versions are
+ * removed once nothing runs from them (src/native/single.c and single_posix.c in that module). On Windows it wears the
+ * directory's launcher's icon and version, so it shows as the app does; on Linux each file keeps its permissions. A single
+ * program for Windows is written on any system, from an app directory exported for Windows; one for Linux on Linux, which
+ * reads each file's permissions.
+ *
+ * The app's own JVM keeps its temporary files, crash logs and heap dumps beside it too, in `apps/temp/<name>` and
+ * `apps/launches/<name>`: options added to the launcher's .cfg as it is carried ([withAppOptions]), never set through the
+ * environment, which every program the app starts (a terminal, the person's Gradle) would inherit.
+ *
+ * Given the app's splash (a directory toolkit.ui.OpeningCard.writeSplash wrote), it shows the app's opening card the
+ * moment it starts, before it unpacks or starts anything, and the app's own card takes its place once Java is up.
+ */
+object SingleFile {
+    /** Where a system's single-file launcher rides on the class path: on Windows, for a [console] launcher, its console build. */
+    private fun stub(system: PackageSystem, console: Boolean = false) = when {
+        system == PackageSystem.LINUX -> "toolkit/single/native/linux-x86_64/toolkit-single"
+        console -> "toolkit/single/native/windows-x86_64/toolkit-single-console.exe"
+        else -> "toolkit/single/native/windows-x86_64/toolkit-single.exe"
+    }
+
+    /**
+     * The format's version: each file carries its modified time to the nanosecond, which the JVM's class cache checks the
+     * jars by, and Linux's (6) its permissions too; Windows' is 5.
+     */
+    private fun version(system: PackageSystem) = if (system == PackageSystem.LINUX) 6 else 5
+    private const val RT_ICON = 3
+    private const val RT_GROUP_ICON = 14
+    private const val RT_VERSION = 16
+
+    /**
+     * [cfg], a jpackage launcher's .cfg, with the options that name the apps directory beside the single program to the app
+     * (toolkit.files.Install) and keep its temporary files, crash logs and heap dumps there, for the app [name] (its launcher's name, as the single-file launcher
+     * names its directories). `$ROOTDIR` is the unpacked directory, `apps/<name>-<key>`.
+     */
+    fun withAppOptions(cfg: String, name: String): String {
+        val options = listOf(
+            // The apps directory itself, which toolkit.files.Install keeps the large files the app makes again in.
+            "-D${toolkit.files.Install.property}=\$ROOTDIR/..",
+            "-Djava.io.tmpdir=\$ROOTDIR/../temp/$name",
+            "-XX:ErrorFile=\$ROOTDIR/../launches/$name/hs_err_pid%p.log",
+            "-XX:+HeapDumpOnOutOfMemoryError",
+            "-XX:HeapDumpPath=\$ROOTDIR/../launches/$name",
+            // No performance data file, which the JVM writes to the system's temporary directory whatever java.io.tmpdir says
+            // (hsperfdata_<user>, in AppData on Windows), for tools listing JVMs (jps) alone.
+            "-XX:-UsePerfData",
+        ).joinToString("") { "java-options=$it\n" }
+        val lines = cfg.lines()
+        val section = lines.indexOfFirst { it.trim() == "[JavaOptions]" }
+        if (section < 0) return cfg.trimEnd('\r', '\n') + "\n[JavaOptions]\n" + options
+        return (lines.take(section + 1) + options.trimEnd('\n') + lines.drop(section + 1)).joinToString("\n")
+    }
+
+    /**
+     * Writes [directory] as the single program [out], which starts [launcher], the directory's own launcher as a path in it
+     * ('/' between names), and is named after it, showing [splash] as it starts where one is given, for [system]: this
+     * machine's unless given. [out] is written beside itself and moved into place whole.
+     */
+    fun write(directory: Path, launcher: String, out: Path, splash: Path? = null, system: PackageSystem? = PackageSystem.host()) {
+        require(system == PackageSystem.WINDOWS || (system == PackageSystem.LINUX && PackageSystem.host() == PackageSystem.LINUX)) {
+            "single-file apps are for Windows, written on any system, and for Linux, written on Linux; not for ${system?.label ?: "this system"}"
+        }
+        val linux = system == PackageSystem.LINUX
+        val files = Files.walk(directory).use { paths ->
+            paths.filter { it.isRegularFile() }.map { directory.relativize(it).toString().replace('\\', '/') }.toList().sorted()
+        }
+        Files.createDirectories(out.toAbsolutePath().parent)
+        val partial = out.resolveSibling("${out.name}.partial")
+        try {
+            stubWearing(directory, launcher, system, console = false, partial)
+            val splashBlock = splash?.let(::splashBlock)
+            splashBlock?.let { Files.write(partial, it, java.nio.file.StandardOpenOption.APPEND) }
+            val offset = Files.size(partial)
+            val digest = MessageDigest.getInstance("SHA-256")
+            var size = 0L
+            BufferedOutputStream(Files.newOutputStream(partial, java.nio.file.StandardOpenOption.APPEND), 1 shl 20).use { stream ->
+                fun put(bytes: ByteArray, length: Int = bytes.size) {
+                    stream.write(bytes, 0, length)
+                    digest.update(bytes, 0, length)
+                    size += length
+                }
+                fun name(path: String) {
+                    val utf8 = path.toByteArray(Charsets.UTF_8)
+                    require(utf8.size <= 0xFFFF) { "$path is too long a path" }
+                    put(ByteBuffer.allocate(2).order(ByteOrder.LITTLE_ENDIAN).putShort(utf8.size.toShort()).array())
+                    put(utf8)
+                }
+                name(launcher.replace('\\', '/'))
+                // The app's name, as the single-file launcher takes it: its launcher's file name, on Windows without its extension.
+                val app = launcher.replace('\\', '/').substringAfterLast('/').let { if (linux) it else it.substringBeforeLast('.') }
+                val buffer = ByteArray(1 shl 20)
+                for (path in files) {
+                    val file = directory.resolve(path)
+                    name(path)
+                    if (linux) {
+                        // Its permissions, a program's to run among them.
+                        val mode = Files.getPosixFilePermissions(file).sumOf { 1 shl (8 - it.ordinal) }
+                        put(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(mode).array())
+                    }
+                    // Its modified time, in nanoseconds since 1970 (UTC), whole, so the class cache made against it holds: on
+                    // Windows the JVM checks a jar by its 100 ns ticks, and in milliseconds no unpacked jar matched (0 classes from the cache).
+                    put(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(Files.getLastModifiedTime(file).to(TimeUnit.NANOSECONDS)).array())
+                    // A launcher's options in the app directory (`app/` on Windows, `lib/app/` on Linux), with the app's own added.
+                    val options = path.endsWith(".cfg") && path.substringBeforeLast('/') == (if (linux) "lib/app" else "app")
+                    if (options) {
+                        val bytes = withAppOptions(Files.readString(file), app).toByteArray(Charsets.UTF_8)
+                        put(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(bytes.size.toLong()).array())
+                        put(bytes)
+                        continue
+                    }
+                    val length = Files.size(file)
+                    put(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(length).array())
+                    var left = length
+                    Files.newInputStream(file).use { input ->
+                        while (left > 0) {
+                            val read = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+                            check(read > 0) { "$file changed while it was written" }
+                            put(buffer, read)
+                            left -= read
+                        }
+                    }
+                }
+                val key = digest.digest().take(16).joinToString("") { "%02x".format(it) }
+                val trailer = ByteBuffer.allocate(64).order(ByteOrder.LITTLE_ENDIAN)
+                trailer.put("MSSINGLE".toByteArray(Charsets.US_ASCII)).putLong(offset).putLong(size)
+                trailer.put(key.toByteArray(Charsets.US_ASCII)).putInt(version(system)).putInt(splashBlock?.size ?: 0)
+                stream.write(trailer.array())
+            }
+            if (linux) Files.setPosixFilePermissions(partial, java.nio.file.attribute.PosixFilePermissions.fromString("rwxr-xr-x"))
+            Files.move(partial, out, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            Files.deleteIfExists(partial)
+        }
+    }
+
+    /**
+     * Writes the companion of [program], the single program [write] made of [directory]: another of the directory's launchers,
+     * [launcher] (its path in the directory, '/' between names; the editor's command line), as a program of its own beside
+     * [program], named as the launcher is, which starts that launcher from the directory [program] unpacks, unpacking it
+     * where no run has yet. It carries no app (src/native/single.c, "A companion"). On Windows it is the launcher's
+     * console build, wearing [launcher]'s icons and version, as a command line is a console program there. Gives its path.
+     */
+    fun writeCompanion(directory: Path, launcher: String, program: Path, system: PackageSystem? = PackageSystem.host()): Path {
+        require(system == PackageSystem.WINDOWS || (system == PackageSystem.LINUX && PackageSystem.host() == PackageSystem.LINUX)) {
+            "single-file apps are for Windows, written on any system, and for Linux, written on Linux; not for ${system?.label ?: "this system"}"
+        }
+        val out = program.resolveSibling(launcher.substringAfterLast('/'))
+        require(out != program) { "$launcher is the app's own launcher" }
+        val partial = out.resolveSibling("${out.name}.partial")
+        try {
+            stubWearing(directory, launcher, system, console = true, partial)
+            val name = program.name.toByteArray(Charsets.UTF_8)
+            val path = launcher.toByteArray(Charsets.UTF_8)
+            require(name.size <= 0xFFFF && path.size <= 0xFFFF) { "$program or $launcher is too long a name" }
+            val trailer = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN)
+            trailer.put("MSSINGLC".toByteArray(Charsets.US_ASCII)).putShort(name.size.toShort()).putShort(path.size.toShort()).putInt(version(system))
+            Files.write(partial, name + path + trailer.array(), java.nio.file.StandardOpenOption.APPEND)
+            if (system == PackageSystem.LINUX) Files.setPosixFilePermissions(partial, java.nio.file.attribute.PosixFilePermissions.fromString("rwxr-xr-x"))
+            Files.move(partial, out, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            Files.deleteIfExists(partial)
+        }
+        return out
+    }
+
+    /**
+     * Writes [system]'s single-file launcher ([console]: its console build) to [to], wearing the icons and version of
+     * [launcher], a launcher in [directory], on Windows: they go on first, as Windows' resource updating drops what is
+     * carried after them.
+     */
+    private fun stubWearing(directory: Path, launcher: String, system: PackageSystem, console: Boolean, to: Path) {
+        val resource = stub(system, console)
+        val launcherFile = directory.resolve(launcher)
+        require(launcherFile.isRegularFile()) { "$directory has no launcher $launcher" }
+        val stub = SingleFile::class.java.classLoader.getResourceAsStream(resource)?.use { it.readBytes() }
+            ?: error("the single-file launcher is not on the class path ($resource): toolkit-single-native was not built for ${system.label}")
+        Files.createDirectories(to.toAbsolutePath().parent)
+        Files.write(to, stub)
+        if (system == PackageSystem.LINUX) return
+        val program = Files.readAllBytes(launcherFile)
+        val worn = PeResources.of(program).filter { it.type == RT_ICON || it.type == RT_GROUP_ICON || it.type == RT_VERSION }
+        if (worn.isNotEmpty()) {
+            val own = PeResources.of(stub).filter { it.type == RT_ICON || it.type == RT_GROUP_ICON || it.type == RT_VERSION }
+            PeResources.write(to, remove = own, put = worn.map { PeResources.Data(it.type, it.id, it.language, it.bytes(program)) })
+        }
+    }
+
+    /**
+     * The splash block the launcher shows (src/native/single.c, "The splash"), from [directory]'s `splash.txt` and the
+     * pictures it names: `card <width> <height>` in the interface's units; `quiet <option>` for each option with which
+     * the app shows no card; `off-screen <option>`; and `image <scale %> <width> <height> <bar x> <y> <width> <height>
+     * <empty.png> <full.png> <half.png>` for each scale, in pixels, the bar empty, full and half full.
+     */
+    internal fun splashBlock(directory: Path): ByteArray {
+        val lines = Files.readAllLines(directory.resolve("splash.txt")).map { it.trim() }.filter { it.isNotEmpty() }.map { it.split(' ') }
+        val card = lines.single { it[0] == "card" }.drop(1).map(String::toInt)
+        val quiet = lines.filter { it[0] == "quiet" }.joinToString("\n") { it[1] }.toByteArray(Charsets.UTF_8)
+        val offScreen = lines.singleOrNull { it[0] == "off-screen" }?.get(1).orEmpty().toByteArray(Charsets.UTF_8)
+        val images = lines.filter { it[0] == "image" }.map { it.drop(1) }
+        require(card.size == 2 && images.isNotEmpty()) { "${directory.resolve("splash.txt")} names no card size or no image" }
+        val pictures = images.map { image ->
+            val (width, height, barX, barY, barW, barH) = image.subList(1, 7).map(String::toInt)
+            val empty = premultiplied(directory.resolve(image[7]), width, height)
+            val full = premultiplied(directory.resolve(image[8]), width, height)
+            // The track full, then the bar's round right end over the track, from the card half full, whose bar ends
+            // at a whole pixel.
+            require(barW % 2 == 0) { "the bar of ${image[7]} is not an even number of pixels wide" }
+            val half = premultiplied(directory.resolve(image[9]), width, height)
+            val ends = (barH + 1) / 2
+            val bar = IntArray(barW * barH) { full[(barY + it / barW) * width + barX + it % barW] }
+            val end = IntArray(ends * barH) { half[(barY + it / ends) * width + barX + barW / 2 - ends + it % ends] }
+            listOf(runs(empty), pixels(bar + end))
+        }
+        val header = 24 + images.size * 44 + 2 + quiet.size + 2 + offScreen.size
+        val size = header + pictures.sumOf { pair -> pair.sumOf { it.size } }
+        val block = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
+        block.put("MSSPLASH".toByteArray(Charsets.US_ASCII)).putInt(header).putInt(card[0]).putInt(card[1]).putInt(images.size)
+        var at = header
+        for ((image, pair) in images.zip(pictures)) {
+            for (number in image.take(7)) block.putInt(number.toInt())
+            for (picture in pair) {
+                block.putInt(at).putInt(picture.size)
+                at += picture.size
+            }
+        }
+        block.putShort(quiet.size.toShort()).put(quiet).putShort(offScreen.size.toShort()).put(offScreen)
+        for (pair in pictures) for (picture in pair) block.put(picture)
+        check(!block.hasRemaining())
+        return block.array()
+    }
+
+    private operator fun <T> List<T>.component6(): T = this[5]
+
+    /** The picture [file], [width] by [height], as premultiplied ARGB, as Windows composes a layered window's pixels. */
+    private fun premultiplied(file: Path, width: Int, height: Int): IntArray {
+        val image = javax.imageio.ImageIO.read(file.toFile()) ?: error("$file is not a picture")
+        require(image.width == width && image.height == height) { "$file is ${image.width} by ${image.height}, not $width by $height" }
+        return image.getRGB(0, 0, width, height, null, 0, width).map { argb ->
+            val a = argb ushr 24
+            fun channel(shift: Int) = ((argb ushr shift and 0xFF) * a + 127) / 255 shl shift
+            (a shl 24) or channel(16) or channel(8) or channel(0)
+        }.toIntArray()
+    }
+
+    /** [argb] as the launcher reads it, each pixel a little-endian u32, so B, G, R, A in memory. */
+    private fun pixels(argb: IntArray): ByteArray =
+        ByteBuffer.allocate(argb.size * 4).order(ByteOrder.LITTLE_ENDIAN).also { buffer -> argb.forEach { buffer.putInt(it) } }.array()
+
+    /**
+     * [argb] as runs (single.c's unrun): a u32 with its top bit set repeats the pixel after it that many times; one
+     * without is followed by that many pixels as they are. A card is mostly flat colour, so it packs to a little of its size.
+     */
+    private fun runs(argb: IntArray): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val word = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN)
+        fun put(value: Int) = out.write(word.clear().putInt(value).array(), 0, 4)
+        var at = 0
+        while (at < argb.size) {
+            var same = 1
+            while (at + same < argb.size && argb[at + same] == argb[at]) same++
+            if (same >= 3) {
+                put(same or Int.MIN_VALUE)
+                put(argb[at])
+                at += same
+            } else {
+                // Pixels as they are, up to where three alike begin.
+                var end = at
+                while (end < argb.size && !(end + 2 < argb.size && argb[end] == argb[end + 1] && argb[end] == argb[end + 2])) end++
+                put(end - at)
+                for (i in at until end) put(argb[i])
+                at = end
+            }
+        }
+        return out.toByteArray()
+    }
+
+    /** The key [program], a single-file app, unpacks under: its directory is `<name>-<key>`. */
+    fun key(program: Path): String {
+        val bytes = Files.newByteChannel(program).use { channel ->
+            channel.position(channel.size() - 64)
+            ByteBuffer.allocate(64).also { while (it.hasRemaining() && channel.read(it) > 0) Unit }.array()
+        }
+        require(String(bytes, 0, 8, Charsets.US_ASCII) == "MSSINGLE") { "$program is not a single-file app" }
+        return String(bytes, 24, 32, Charsets.US_ASCII)
+    }
+}

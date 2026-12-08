@@ -25,8 +25,17 @@ gradlePlugin {
             id = "com.isycat.native"
             implementationClass = "ditto.gradle.NativePlugin"
         }
+        // A program packaged as it ships: its jars for jpackage with their notices (packageJars), and through the
+        // functions beside it, its single program (singleFileTask), its class cache (ClassArchive) and Linux front.
+        register("packaging") {
+            id = "com.isycat.packaging"
+            implementationClass = "ditto.gradle.PackagingPlugin"
+        }
     }
 }
+
+// Its version in its jar, which the packaging tool it runs is taken at (ditto.gradle.Packaging.VERSION).
+tasks.jar { manifest { attributes("Implementation-Version" to project.version) } }
 
 // Published beside the modules, so a program builds native code as they do: plugins { id("com.isycat.native") }.
 publishing {
