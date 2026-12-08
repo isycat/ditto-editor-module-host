@@ -50,10 +50,10 @@ object SingleFile {
      * (toolkit.files.Install) and keep its temporary files, crash logs and heap dumps there, for the app [name] (its launcher's name, as the single-file launcher
      * names its directories). `$ROOTDIR` is the unpacked directory, `apps/<name>-<key>`.
      */
-    fun withAppOptions(cfg: String, name: String): String {
+    fun withAppOptions(cfg: String, name: String, product: String): String {
         val options = listOf(
             // The apps directory itself, which toolkit.files.Install keeps the large files the app makes again in.
-            "-D${toolkit.files.Install.property}=\$ROOTDIR/..",
+            "-D${toolkit.files.Install.propertyOf(product)}=\$ROOTDIR/..",
             "-Djava.io.tmpdir=\$ROOTDIR/../temp/$name",
             "-XX:ErrorFile=\$ROOTDIR/../launches/$name/hs_err_pid%p.log",
             "-XX:+HeapDumpOnOutOfMemoryError",
@@ -70,10 +70,10 @@ object SingleFile {
 
     /**
      * Writes [directory] as the single program [out], which starts [launcher], the directory's own launcher as a path in it
-     * ('/' between names), and is named after it, showing [splash] as it starts where one is given, for [system]: this
+     * ('/' between names), for the product [product] (toolkit.files.Product.id), and is named after it, showing [splash] as it starts where one is given, for [system]: this
      * machine's unless given. [out] is written beside itself and moved into place whole.
      */
-    fun write(directory: Path, launcher: String, out: Path, splash: Path? = null, system: PackageSystem? = PackageSystem.host()) {
+    fun write(directory: Path, launcher: String, out: Path, product: String, splash: Path? = null, system: PackageSystem? = PackageSystem.host()) {
         require(system == PackageSystem.WINDOWS || (system == PackageSystem.LINUX && PackageSystem.host() == PackageSystem.LINUX)) {
             "single-file apps are for Windows, written on any system, and for Linux, written on Linux; not for ${system?.label ?: "this system"}"
         }
@@ -120,7 +120,7 @@ object SingleFile {
                     // A launcher's options in the app directory (`app/` on Windows, `lib/app/` on Linux), with the app's own added.
                     val options = path.endsWith(".cfg") && path.substringBeforeLast('/') == (if (linux) "lib/app" else "app")
                     if (options) {
-                        val bytes = withAppOptions(Files.readString(file), app).toByteArray(Charsets.UTF_8)
+                        val bytes = withAppOptions(Files.readString(file), app, product).toByteArray(Charsets.UTF_8)
                         put(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(bytes.size.toLong()).array())
                         put(bytes)
                         continue

@@ -11,7 +11,10 @@ import kotlin.io.path.Path
  */
 object Install {
     /** The system property naming the apps directory beside the program the app was started by. */
-    val property: String get() = Product.property("apps")
+    val property: String get() = propertyOf(Product.id)
+
+    /** The product [product]'s apps directory property, as a packaging tool names it for the product it packages. */
+    fun propertyOf(product: String): String = "$product.apps"
 
     /** The apps directory beside the program this app was started by; null for a run from no install (a build's or a test's). */
     fun apps(): Path? = System.getProperty(property)?.takeIf { it.isNotBlank() }?.let { Path(it).toAbsolutePath().normalize() }

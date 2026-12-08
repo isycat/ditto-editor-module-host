@@ -36,7 +36,7 @@ class SingleFileForWindowsTest {
         Files.setLastModifiedTime(directory.resolve("app.exe"), FileTime.from(Instant.ofEpochSecond(1_700_000_000, 123_456_700)))
         val out = scratch.resolve("app-single.exe")
 
-        SingleFile.write(directory, "app.exe", out, system = PackageSystem.WINDOWS)
+        SingleFile.write(directory, "app.exe", out, "app", system = PackageSystem.WINDOWS)
 
         val program = Files.readAllBytes(out)
         assertEquals("MZ", String(program, 0, 2, Charsets.US_ASCII), "not a Windows program")
@@ -62,7 +62,7 @@ class SingleFileForWindowsTest {
         assertEquals(listOf("app.exe", "app/app.cfg"), files.keys.toList())
         // The launcher's options keep the app's temporary files, crash logs and heap dumps beside the program.
         assertEquals(
-            "[Application]\n[JavaOptions]\njava-options=-Dtoolkit.apps=\$ROOTDIR/..\njava-options=-Djava.io.tmpdir=\$ROOTDIR/../temp/app\njava-options=-XX:ErrorFile=\$ROOTDIR/../launches/app/hs_err_pid%p.log\n" +
+            "[Application]\n[JavaOptions]\njava-options=-Dapp.apps=\$ROOTDIR/..\njava-options=-Djava.io.tmpdir=\$ROOTDIR/../temp/app\njava-options=-XX:ErrorFile=\$ROOTDIR/../launches/app/hs_err_pid%p.log\n" +
                 "java-options=-XX:+HeapDumpOnOutOfMemoryError\njava-options=-XX:HeapDumpPath=\$ROOTDIR/../launches/app\njava-options=-XX:-UsePerfData\n",
             String(files["app/app.cfg"]!!, Charsets.UTF_8),
         )
@@ -76,7 +76,7 @@ class SingleFileForWindowsTest {
         Files.write(directory.resolve("app-cli.exe"), stub)
         Files.writeString(directory.resolve("app/app.cfg"), "[Application]\n")
         val out = scratch.resolve("app.exe")
-        SingleFile.write(directory, "app.exe", out, system = PackageSystem.WINDOWS)
+        SingleFile.write(directory, "app.exe", out, "app", system = PackageSystem.WINDOWS)
 
         val companion = SingleFile.writeCompanion(directory, "app-cli.exe", out, PackageSystem.WINDOWS)
 
@@ -97,9 +97,9 @@ class SingleFileForWindowsTest {
     @Test
     fun theAppsOptionsJoinTheLaunchersOwn() {
         val cfg = "[Application]\napp.mainclass=a.Main\n\n[JavaOptions]\njava-options=-Xss4m\n\n[ArgOptions]\n"
-        val with = SingleFile.withAppOptions(cfg, "ide")
+        val with = SingleFile.withAppOptions(cfg, "ide", "app")
         assertEquals(
-            listOf("[JavaOptions]", "java-options=-Dtoolkit.apps=\$ROOTDIR/.."),
+            listOf("[JavaOptions]", "java-options=-Dapp.apps=\$ROOTDIR/.."),
             with.lines().dropWhile { it != "[JavaOptions]" }.take(2),
         )
         assertTrue("java-options=-Xss4m\n\n[ArgOptions]" in with, with)

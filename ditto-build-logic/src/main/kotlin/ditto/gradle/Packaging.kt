@@ -319,12 +319,12 @@ internal fun packagingTool(project: Project): org.gradle.api.artifacts.Configura
  * Registers [name], which writes the app directory [directory] jpackage made as one program [program] that unpacks it
  * once into apps beside itself (toolkit.packaging.SingleFile): its launcher [launcher] (a path in it) and all it runs on,
  * showing the app's opening card from [splash] (a directory toolkit.ui.OpeningCard.writeSplash wrote) the moment it
- * starts. Windows and Linux have a launcher for it (toolkit-single-native). On macOS the app is its bundle, one item as
+ * starts, for the product [product] (its toolkit.files.Product id, which names its apps directory's property). Windows and Linux have a launcher for it (toolkit-single-native). On macOS the app is its bundle, one item as
  * Finder shows it: [directory] is copied to [program] (`<app>.app`) made to show the splash as it starts
  * (toolkit.packaging.MacSplash), and signed again. Each of [companions], another launcher of the directory (its path in
  * it), is written beside [program] as a program of its own that starts it from the directory [program] unpacks.
  */
-fun Project.singleFileTask(name: String, directory: Provider<Directory>, launcher: String, program: Provider<RegularFile>, splash: Provider<Directory>? = null, companions: List<String> = emptyList()): TaskProvider<JavaExec> {
+fun Project.singleFileTask(name: String, directory: Provider<Directory>, launcher: String, program: Provider<RegularFile>, product: String, splash: Provider<Directory>? = null, companions: List<String> = emptyList()): TaskProvider<JavaExec> {
     val tool = packagingTool(this)
     val mac = System.getProperty("os.name").startsWith("Mac")
     return tasks.register(name, JavaExec::class.java) {
@@ -336,6 +336,7 @@ fun Project.singleFileTask(name: String, directory: Provider<Directory>, launche
         jvmArgs("--enable-native-access=ALL-UNNAMED")
         inputs.dir(directory).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("directory")
         inputs.property("launcher", launcher)
+        inputs.property("product", product)
         splash?.let { inputs.dir(it).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("splash") }
         if (mac) outputs.dir(program.map { it.asFile }) else outputs.file(program)
         // On macOS the app's other launchers are in its bundle.
@@ -343,7 +344,7 @@ fun Project.singleFileTask(name: String, directory: Provider<Directory>, launche
         inputs.property("companions", beside)
         for (companion in beside) outputs.file(program.map { it.asFile.resolveSibling(companion.substringAfterLast('/')) })
         argumentProviders += CommandLineArgumentProvider {
-            listOf("single-file", directory.get().asFile.absolutePath, program.get().asFile.absolutePath, "--launcher", launcher) +
+            listOf("single-file", directory.get().asFile.absolutePath, program.get().asFile.absolutePath, "--launcher", launcher, "--product", product) +
                 (splash?.let { listOf("--splash", it.get().asFile.absolutePath) } ?: emptyList()) + beside.flatMap { listOf("--companion", it) }
         }
     }
