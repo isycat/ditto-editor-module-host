@@ -21,7 +21,7 @@ class TaskbarEntryTest {
             try {
                 frame.addNotify()
                 TaskbarEntry.group(frame, AppUserModel.group("plant-editor"))
-                assertEquals("isycat.moonshine-plant-editor", TaskbarEntry.read(frame, TaskbarEntry.ID))
+                assertEquals("isycat.toolkit-plant-editor", TaskbarEntry.read(frame, TaskbarEntry.ID))
                 assertEquals(true, TaskbarEntry.read(frame, TaskbarEntry.PREVENT_PINNING))
                 TaskbarEntry.clear(frame)
                 assertNull(TaskbarEntry.read(frame, TaskbarEntry.ID))
@@ -41,7 +41,7 @@ class TaskbarEntryTest {
                 // Followed before AWT makes its native window, as apps do; the window is never shown.
                 TaskbarEntry.follow(frame, AppUserModel.group("plant-editor"))
                 frame.addNotify()
-                assertEquals("isycat.moonshine-plant-editor", X11Class.read(frame))
+                assertEquals("isycat.toolkit-plant-editor", X11Class.read(frame))
             } finally {
                 frame.dispose()
             }

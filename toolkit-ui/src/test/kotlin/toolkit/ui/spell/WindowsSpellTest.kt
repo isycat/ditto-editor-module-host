@@ -54,7 +54,7 @@ class WindowsSpellTest {
             assertEquals(count + 1, method.shape.size, "${method.name}: the native call takes the object too")
             val arguments = LongArray(count) { it + 10L }
             assertEquals(listOf(7L) + arguments.toList(), method.arguments(7L, arguments).toList(), method.name)
-            // One argument too few, or one too many, fails here before reaching the native call.
+            // One argument too few, or one too many, fails here, as it did on the local machine in the native call.
             assertFailsWith<IllegalArgumentException> { method.arguments(7L, LongArray(count + 1)) }
             assertFailsWith<IllegalArgumentException> { method.arguments(7L, LongArray(count - 1)) }
         }

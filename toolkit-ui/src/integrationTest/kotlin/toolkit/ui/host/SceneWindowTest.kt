@@ -110,7 +110,7 @@ class SceneWindowTest {
     /**
      * The keys a window gets as it opens go to its interface, before anything in it is clicked: Escape on a dialog just
      * opened cancels it. Its canvas is the window's focus from the start, as the one thing in it; before, the keys went
-     * to the window's root pane until a click, and Escape did nothing to a delete confirmation.
+     * to the window's root pane until a click, and Escape did nothing to a delete confirmation .
      */
     @Test
     fun aWindowsFirstKeysReachItsInterfaceBeforeAnyClick() {

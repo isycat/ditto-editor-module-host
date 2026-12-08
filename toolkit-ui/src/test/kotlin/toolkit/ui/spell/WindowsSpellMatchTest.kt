@@ -226,7 +226,7 @@ class WindowsSpellMatchTest {
         private const val RRF_RT_REG_MULTI_SZ = 0x20L
         private const val MUI_LANGUAGE_NAME = 0x8L
         private val ACTIONS = listOf("none", "suggest", "replace", "delete")
-        private val PROBES = listOf("colour", "color", "organise", "organize", "realise", "theatre", "center", "centre", "recieve", "teh", "don't", "moonshine", "Kotlin", "Isabella")
+        private val PROBES = listOf("colour", "color", "organise", "organize", "realise", "theatre", "center", "centre", "recieve", "teh", "don't", "moonshine", "Kotlin", "isycat")
         private val PROSE = listOf(
             "The colour of the theatre's centre was organised so that we'd realise its behaviour.",
             "I recieve teh letter and definately beleive it's seperate from the the other one.",

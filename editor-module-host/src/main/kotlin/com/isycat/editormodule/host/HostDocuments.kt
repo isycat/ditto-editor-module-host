@@ -81,6 +81,11 @@ open class HostDocuments(
      * directory from then on ([openDirectory]), as an IDE opened on one file does.
      */
     private val worksWhereOpened: Boolean = false,
+    /**
+     * The directory a file opened so works in ([worksWhereOpened]): its own directory, unless the program knows better,
+     * as an IDE opens a source file with its build's root.
+     */
+    private val directoryOf: (Path) -> Path? = { it.parent },
 ) {
     /**
      * The directory the program works in ([openDirectory]), whose files its documents and panels work with; null while it
@@ -459,10 +464,12 @@ open class HostDocuments(
      * newly opened takes the preview tab's place where it shows a preview ([previews]), as a tab of its own.
      */
     fun open(file: Path) {
-        val parent = file.toAbsolutePath().normalize().parent
-        if (worksWhereOpened && workspace == null && documents.isEmpty() && opening.isEmpty() && parent != null) {
-            openDirectory(parent)
-            if (workspace == parent) return open(file)
+        if (worksWhereOpened && workspace == null && documents.isEmpty() && opening.isEmpty()) {
+            val directory = directoryOf(file.toAbsolutePath().normalize())
+            if (directory != null) {
+                openDirectory(directory)
+                if (workspace == directory) return open(file)
+            }
         }
         val opens = openOf(file.toAbsolutePath().normalize()) == null
         open(file) { opened ->

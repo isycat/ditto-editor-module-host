@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
 /**
  * On Windows itself (elsewhere it is skipped), Alt+Space as Windows delivers it: WM_SYSKEYDOWN, posted to the window
  * that has the keyboard (AWT's focus proxy, the frame; no input sent to the system), then the WM_SYSCHAR the message
- * loop makes of it. A frame with moonshine's own title bar opens no window menu while Alt+Space runs a command
+ * loop makes of it. A frame with its own title bar opens no window menu while Alt+Space runs a command
  * ([CustomTitleBar.keepsWindowMenuKey]), and opens it otherwise, which shows the check sees the menu (UX-05). Taking the
  * key in Java is not enough: AWT hands the character to the system whatever Java does with the press, as the window
  * here takes every space bar press. Off every screen, on the run's private desktop.
