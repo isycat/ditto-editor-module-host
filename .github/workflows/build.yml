@@ -1,6 +1,6 @@
 name: Build
 
-# Compiles every module and runs the unit tests, as a program taking these modules would build them.
+# Compiles every module and runs the unit and integration tests, as a program taking these modules would build them.
 
 on:
     workflow_dispatch:
@@ -29,6 +29,13 @@ jobs:
 
             - uses: gradle/actions/setup-gradle@v4
 
-            # JVM, wasm and Linux/Windows native compiles; the JVM unit tests.
+            - name: Xvfb and EGL, which the integration tests open and draw their windows with (ditto.gradle.HeadlessDisplay, toolkit.ui.host.Egl)
+              run: sudo apt-get update && sudo apt-get install -y xvfb libegl1 libegl-mesa0
+
+            # JVM, wasm and Linux/Windows native compiles; the JVM unit tests; the tests that open windows.
             - name: Build and test
-              run: ./gradlew build
+              run: ./gradlew build integrationTest
+
+            - name: Failed tests' output
+              if: failure()
+              run: for f in */build/test-results/*/*.xml; do grep -q "<failure" "$f" && sed -n '/<system-out>/,$p' "$f" | head -400; done; cat */build/crashes/* 2>/dev/null | head -200
