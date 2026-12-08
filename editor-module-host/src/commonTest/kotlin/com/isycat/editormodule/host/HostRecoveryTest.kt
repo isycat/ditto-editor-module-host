@@ -31,4 +31,13 @@ class HostRecoveryTest {
         next.close()
         assertTrue(files.files.isEmpty(), "nothing left once it is opened again and the run quits")
     }
+
+    @Test
+    fun aNoteThatIsNotTextLeavesTheWorkOfferedByItsCopysName() = runTest {
+        val files = MemoryFiles()
+        val copy = FilePath.of("/recovery/crashed/3.note")
+        files.write(copy, "note: a broken note".encodeToByteArray())
+        files.write(FilePath.of("/recovery/crashed/3.note.from"), byteArrayOf(-1, -2, -3, 10, -4))
+        assertEquals(listOf("3.note"), HostRecovery(directory, files, Runs.ended("next")).left().map { it.title })
+    }
 }

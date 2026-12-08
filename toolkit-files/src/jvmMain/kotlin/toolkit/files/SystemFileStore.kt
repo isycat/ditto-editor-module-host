@@ -7,6 +7,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
+import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.BasicFileAttributes
 import kotlin.io.path.Path
 import kotlin.io.path.invariantSeparatorsPathString
@@ -60,6 +61,33 @@ class SystemFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileS
     }
 
     override suspend fun size(file: FilePath): Long? = io(file) { if (Files.isRegularFile(file.path)) Files.size(file.path) else null }
+
+    override fun appending(file: FilePath): Appending {
+        val writer = try {
+            file.parent?.let { Files.createDirectories(it.path) }
+            Files.newBufferedWriter(file.path, Charsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND)
+        } catch (failure: IOException) {
+            throw FileProblem("$file can't be written: ${failure.message ?: failure::class.simpleName}", failure)
+        }
+        return object : Appending {
+            private var out: java.io.Writer? = writer
+
+            override fun append(text: String) {
+                val to = out ?: return
+                try {
+                    to.write(text)
+                    to.flush()
+                } catch (failure: IOException) {
+                    close()
+                }
+            }
+
+            override fun close() {
+                runCatching { out?.close() }
+                out = null
+            }
+        }
+    }
 
     private suspend fun <T> io(path: FilePath, work: () -> T): T = withContext(on) {
         try {

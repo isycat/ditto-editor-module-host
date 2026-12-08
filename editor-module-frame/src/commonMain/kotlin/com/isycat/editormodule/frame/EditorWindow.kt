@@ -1,0 +1,165 @@
+package com.isycat.editormodule.frame
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import com.isycat.editormodule.extension.EditorDocument
+import com.isycat.editormodule.host.EditorProgram
+import com.isycat.editormodule.host.HostDocuments
+import com.isycat.editormodule.host.InputRouter
+import com.isycat.editormodule.host.hostSearchables
+import toolkit.appshell.SavePromptBody
+import toolkit.text.SourceText
+import toolkit.text.loc
+import toolkit.ui.EditorPopup
+import toolkit.ui.IconButton
+import toolkit.ui.Icons
+import toolkit.ui.Label
+import toolkit.ui.TabWindow
+import toolkit.ui.Theme
+import toolkit.ui.WindowControls
+
+/**
+ * What a platform gives the frame for what a program's window opens over itself: a window of its own where the platform
+ * opens windows (the desktop's), a layer of the window where it has one surface ([LayerWindows]: a page, a native
+ * program of one window). The frame's content is the same on every platform ([EditorWindow]); only this differs.
+ */
+interface FrameWindows {
+    /** Whether a tab pulled off the bar goes to a window of its own, or to another of the program's windows. */
+    val tearsOff: Boolean
+
+    /**
+     * [content] as a dialog over its window, [title]d on [titleColor], [size] large at first: Preferences, the keyboard
+     * shortcuts, the save prompt. Where it is a window, the person resizes it where [resizable]. It closes by Escape, by
+     * [onClose], and, as a layer, by a click outside it; [onPreviewKey] sees its keys first.
+     */
+    @Composable
+    fun Dialog(
+        title: String,
+        size: DpSize,
+        titleColor: Color,
+        resizable: Boolean,
+        onClose: () -> Unit,
+        onPreviewKey: (KeyEvent) -> Boolean,
+        content: @Composable (Modifier) -> Unit,
+    )
+}
+
+/** Dialogs as layers over the one window or page, each with its title above its content and a close button. */
+object LayerWindows : FrameWindows {
+    override val tearsOff: Boolean get() = false
+
+    @Composable
+    override fun Dialog(
+        title: String,
+        size: DpSize,
+        titleColor: Color,
+        resizable: Boolean,
+        onClose: () -> Unit,
+        onPreviewKey: (KeyEvent) -> Boolean,
+        content: @Composable (Modifier) -> Unit,
+    ) {
+        EditorPopup(
+            onDismissRequest = onClose, alignment = Alignment.Center, focusable = true,
+            onPreviewKeyEvent = { event ->
+                onPreviewKey(event) || (event.type == KeyEventType.KeyDown && event.key == Key.Escape).also { if (it) onClose() }
+            },
+        ) {
+            Column(Modifier.size(size).background(Theme.colors.panel)) {
+                Row(Modifier.fillMaxWidth().background(titleColor).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Label(title, Modifier.weight(1f), style = Theme.type.label)
+                    IconButton(Icons.Close, "Close".loc, onClick = onClose)
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) { content(Modifier.fillMaxSize()) }
+            }
+        }
+    }
+}
+
+/**
+ * What each of a program's windows holds, the same on every platform: its screen ([HostScreen]: the tab bar, with
+ * [controls] where the window's caption came off, and the document in front), quick search over it while [searching]
+ * in it, and the save prompt while closing asks about its documents; over the main one ([torn] null), Preferences and
+ * the keyboard shortcuts while they are open. What opens over it opens as [windows] show it. Its keys reach the program
+ * through [keys]: through Compose where [composeKeys] (a page, a native window), else the platform's own hook takes them
+ * before (AWT's); [onPreviewKey] sees each first. [banner] stands under the tab bar.
+ */
+@Composable
+fun EditorWindow(
+    state: HostDocuments,
+    program: EditorProgram,
+    windows: FrameWindows,
+    keys: InputRouter,
+    composeKeys: Boolean,
+    search: () -> Unit,
+    searching: Boolean,
+    onSearched: () -> Unit,
+    torn: TabWindow<EditorDocument>? = null,
+    controls: WindowControls? = null,
+    /** The window's scale for quick search's own window, where it opens one; 1 for a layer. */
+    searchScale: Double = 1.0,
+    onPreviewKey: (KeyEvent) -> Boolean = { false },
+    banner: @Composable () -> Unit = {},
+) {
+    CompositionLocalProvider(toolkit.ui.LocalCommandFailures provides state.log.failures, toolkit.ui.LocalTextFocus provides keys.text) {
+        HostScreen(
+            state, program, controls, search, searching, torn, onPreviewKey,
+            keys = keys.takeIf { composeKeys }, banner = banner, tearsOff = windows.tearsOff,
+        )
+        if (searching && state.active === torn) {
+            toolkit.ui.QuickSearchLayer({ hostSearchables(state, program, search) }, state.log.failures, scale = searchScale, finds = FINDS.loc, onDismiss = onSearched)
+        }
+        if (torn == null && state.preferencesOpen) {
+            val pages = hostPreferencesPages(state, program)
+            var shown by remember { mutableStateOf(pages.first()) }
+            windows.Dialog("Preferences".loc, DpSize(600.dp, 560.dp), Theme.colors.header, resizable = true, onClose = { state.preferencesOpen = false }, onPreviewKey = { false }) { modifier ->
+                toolkit.appshell.PreferencesContent(pages, shown, modifier) { shown = it }
+            }
+        }
+        if (torn == null && state.shortcutsOpen) {
+            windows.Dialog("Keyboard shortcuts".loc, DpSize(560.dp, 640.dp), Theme.colors.panel, resizable = true, onClose = { state.shortcutsOpen = false }, onPreviewKey = { false }) { modifier ->
+                ShortcutsContent(state.settings.keymap, shortcutGroups(HOST_SHORTCUTS, state.extensions.shortcuts), modifier)
+            }
+        }
+        state.open.asking?.takeIf { it.over === torn }?.let { asked ->
+            val names = asked.documents.map(state.open::title)
+            windows.Dialog(
+                "Unsaved changes".loc, DpSize(460.dp, if (names.size == 1) 180.dp else 230.dp), Theme.colors.panel, resizable = false, onClose = state.open::cancelAsked,
+                onPreviewKey = { event ->
+                    when {
+                        event.type != KeyEventType.KeyDown -> false
+                        event.key == Key.Enter || event.key == Key.NumPadEnter -> true.also { state.open.saveAsked() }
+                        event.key == Key.Escape -> true.also { state.open.cancelAsked() }
+                        else -> false
+                    }
+                },
+            ) { modifier ->
+                SavePromptBody(names, state.open::saveAsked, state.open::discardAsked, state.open::cancelAsked, modifier)
+            }
+        }
+    }
+}
+
+/** What quick search finds besides commands ([hostSearchables]). */
+private const val FINDS: SourceText = "files opened lately"

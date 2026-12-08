@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateListOf
 
 /**
  * What the console shows: the editor's own messages and the game's, newest last; kept as well where [file] is given (on
- * the desktop a [LogFile]), a message repeated noted there once the repeats end.
+ * any target a [LogFile]), a message repeated noted there once the repeats end.
  */
 class Log(private val capacity: Int = 5000, private val file: LogWriter? = null) {
     enum class Level { INFO, WARNING, ERROR }
@@ -69,7 +69,7 @@ class Log(private val capacity: Int = 5000, private val file: LogWriter? = null)
     }
 }
 
-/** Where a [Log] keeps what is said, line by line, as it is said: on the desktop a [LogFile]. */
+/** Where a [Log] keeps what is said, line by line, as it is said: a [LogFile]. */
 fun interface LogWriter {
     /** Keeps [line], and [detail] beneath it, said now at [level]. */
     fun write(level: Log.Level, line: String, detail: String?)
@@ -83,8 +83,28 @@ internal expect inline fun <T> locked(lock: Any, work: () -> T): T
 /** Now, in milliseconds since 1970. */
 internal expect fun nowMillis(): Long
 
+/** [millis]'s date and time of day where the program runs: year, month (1 to 12), day, hours, minutes and seconds. */
+internal expect fun localFields(millis: Long): IntArray
+
 /** [millis]'s time of day where the program runs, as a log reads it: `14:03:07.250`. */
-internal expect fun clockText(millis: Long): String
+internal fun clockText(millis: Long): String {
+    val at = localFields(millis)
+    return "${two(at[3])}:${two(at[4])}:${two(at[5])}.${(millis % 1000).toString().padStart(3, '0')}"
+}
+
+/** [millis]'s date and time where the program runs, as a log's lines read it: `2026-12-08 14:03:07.250`. */
+internal fun timeText(millis: Long): String {
+    val at = localFields(millis)
+    return "${at[0]}-${two(at[1])}-${two(at[2])} ${clockText(millis)}"
+}
+
+/** [millis] as a log file's name holds it: `20261208-140307`. */
+internal fun stampText(millis: Long): String {
+    val at = localFields(millis)
+    return "${at[0]}${two(at[1])}${two(at[2])}-${two(at[3])}${two(at[4])}${two(at[5])}"
+}
+
+private fun two(n: Int) = n.toString().padStart(2, '0')
 
 /** Says [line] where the program's errors go. */
 internal expect fun printError(line: String)

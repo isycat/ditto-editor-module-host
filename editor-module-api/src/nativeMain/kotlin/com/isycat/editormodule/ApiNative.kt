@@ -27,13 +27,12 @@ internal actual inline fun <T> locked(lock: Any, work: () -> T): T = synchronize
 @OptIn(kotlin.time.ExperimentalTime::class)
 internal actual fun nowMillis(): Long = kotlin.time.Clock.System.now().toEpochMilliseconds()
 
-internal actual fun clockText(millis: Long): String = memScoped {
+internal actual fun localFields(millis: Long): IntArray = memScoped {
     val seconds = alloc<time_tVar>()
     seconds.value = millis / 1000
     val local = alloc<tm>()
     localtime_r(seconds.ptr, local.ptr)
-    fun two(n: Int) = n.toString().padStart(2, '0')
-    "${two(local.tm_hour)}:${two(local.tm_min)}:${two(local.tm_sec)}.${(millis % 1000).toString().padStart(3, '0')}"
+    intArrayOf(local.tm_year + 1900, local.tm_mon + 1, local.tm_mday, local.tm_hour, local.tm_min, local.tm_sec)
 }
 
 internal actual fun printError(line: String) {

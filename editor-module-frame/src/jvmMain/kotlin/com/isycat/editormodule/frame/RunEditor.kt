@@ -47,7 +47,8 @@ fun runEditor(
     FinderFiles.install()
     toolkit.ui.InterfaceSetup.prepare()
     // What lasts goes to its home: its preferences, its unsaved work and this run's log; nothing kept off the screen.
-    val kept = if (run.offScreen) SessionHome.NOTHING else sessionHome(home.filePath, program.id)
+    // The log's oldest runs go on the IO threads, for as long as the program runs.
+    val kept = if (run.offScreen) SessionHome.NOTHING else sessionHome(home.filePath, program.id, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO))
     val log = com.isycat.editormodule.Log(file = kept.log)
     javax.swing.SwingUtilities.invokeAndWait(toolkit.ui.SwingPainting::dark)
     if (!run.offScreen) javax.swing.SwingUtilities.invokeAndWait(toolkit.ui.SwingPainting::tiled)
