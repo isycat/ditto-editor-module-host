@@ -1,27 +1,24 @@
 package com.isycat.editormodule.frame
 
-import toolkit.files.filePath
+import toolkit.files.FilePath
 import toolkit.files.shown
 import toolkit.text.loc
+import toolkit.ui.WindowControls
 import toolkit.ui.WindowTabBar
 import toolkit.ui.StartTab
 import toolkit.ui.follow
 import androidx.compose.foundation.background
-import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.window.WindowState
 import com.isycat.editormodule.Command
 import com.isycat.editormodule.extension.EditorDocument
 import toolkit.ui.Icons
 import toolkit.ui.MenuItem
 import toolkit.ui.Theme
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import com.isycat.editormodule.host.swallowsChordSpace
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.documentMenu
@@ -31,7 +28,7 @@ import com.isycat.editormodule.host.withKeys
 
 /**
  * A program's window below its title bar, as every program on the host has it: the tab bar, which on Windows is the
- * title bar too ([window] given once its caption came off), with the program's menu behind the hamburger, a tab for each
+ * title bar too ([controls] given once the window's caption came off), with the program's menu behind the hamburger, a tab for each
  * document open and its unsaved mark, quick search and the front document's undo and redo; below it the document in
  * front, or the program's start; and across its top, what went wrong last, until it is put away.
  */
@@ -40,14 +37,15 @@ import com.isycat.editormodule.host.withKeys
 fun HostScreen(
     state: HostDocuments,
     program: EditorProgram,
-    window: java.awt.Window?,
-    windowState: WindowState,
+    controls: WindowControls?,
     onSearch: () -> Unit,
     searching: Boolean = false,
     /** The window beside the main one this is, holding tabs dragged out to it; null for the main one. */
     torn: toolkit.ui.TabWindow<EditorDocument>? = null,
-    /** The offer to open the program's files when they are double-clicked, which the main window shows in a bar; none where it is never made. */
-    fileTypes: toolkit.appshell.FileTypesOffer? = null,
+    /** Each key before what has the keyboard takes it: true where it was taken. */
+    onPreviewKey: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { false },
+    /** What stands across the top of the window under its tab bar, as the desktop's offer to open the program's files. */
+    banner: @Composable () -> Unit = {},
 ) {
     val settings = state.settings
     val keymap = settings.keymap
@@ -55,18 +53,6 @@ fun HostScreen(
     val documents = state.documentsIn(torn)
     // Files dropped on the window from the system's file manager open as Open opens them: the program's own files and those it
     // brings in, the rest passed over.
-    val dropped = remember(state) {
-        object : androidx.compose.ui.draganddrop.DragAndDropTarget {
-            override fun onDrop(event: androidx.compose.ui.draganddrop.DragAndDropEvent): Boolean {
-                val drop = event.nativeEvent as? java.awt.dnd.DropTargetDropEvent ?: return false
-                if (!drop.isDataFlavorSupported(java.awt.datatransfer.DataFlavor.javaFileListFlavor)) return false
-                drop.acceptDrop(java.awt.dnd.DnDConstants.ACTION_COPY)
-                @Suppress("UNCHECKED_CAST")
-                val files = (drop.transferable.getTransferData(java.awt.datatransfer.DataFlavor.javaFileListFlavor) as List<java.io.File>).map { it.toPath().filePath }
-                return state.openDropped(files) > 0
-            }
-        }
-    }
     // The tabs drag along the bar to a new order; pulled off it, into another of the program's windows let go on its bar,
     // or a window of their own where they are let go.
     val strip = toolkit.ui.rememberTabStrip(
@@ -77,11 +63,11 @@ fun HostScreen(
     ) { key, order -> state.documents.follow(order.filterIsInstance<EditorDocument>(), key as EditorDocument) }
     HostEffects(state, program, front, torn)
     Column(
-        Modifier.fillMaxSize().background(Theme.colors.window).dragAndDropTarget(shouldStartDragAndDrop = { true }, target = dropped)
-            .onPreviewKeyEvent { swallowsChordSpace(keymap, it) },
+        Modifier.fillMaxSize().background(Theme.colors.window).filesDropped { files -> state.openDropped(files) > 0 }
+            .onPreviewKeyEvent(onPreviewKey),
     ) {
         WindowTabBar(
-            window, windowState, state.workspace?.name ?: hostTitle(program), settings.wideWindowButtons,
+            controls, state.workspace?.name ?: hostTitle(program), settings.wideWindowButtons,
             menu = { HostMenu(state, hostMenu(state, program, onSearch)) },
             tabs = {
                 for (document in documents) key(document) {
@@ -109,8 +95,7 @@ fun HostScreen(
             strip = strip,
             onClose = state::quit,
         )
-        // The offer to open the program's files, across the top of the main window.
-        if (torn == null) fileTypes?.let { offer -> toolkit.appshell.FileTypesBar(offer) { lines -> lines.forEach(state.log::info) } }
+        banner()
         HostBody(state, program, front, torn)
     }
 }
@@ -152,3 +137,9 @@ fun DocumentTab(
         )
     }
 }
+
+/**
+ * Files dropped on the window from the system's file manager, given to [onDrop], which says whether it took them. Each
+ * system's window hands them over its own way.
+ */
+internal expect fun Modifier.filesDropped(onDrop: (List<FilePath>) -> Boolean): Modifier
