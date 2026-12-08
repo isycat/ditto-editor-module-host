@@ -119,7 +119,13 @@ someone else's runs there through case 2.
    interval 0 (Xvfb: 2 frames in 8 s idle, both at start; 62 frames in 4 s of pointer motion); its keys through
    `InputRouter`; `EditorSession`; the window manager's close through Quit. macOS: Quit from the menu asks; its window's
    close button, next, checked on a Mac.
-6. Next, in Fable's order (review.md): the browser frame on a `requestAnimationFrame` clock and its idle check in
-   headless Chromium; a native and browser log store; one common `EditorFrame`; a `WindowSystem` seam (AWT, X11, Win32,
-   AppKit, the browser canvas) with Windows native; the API split into declarations and content; the bridge for another
-   runtime, prototyped and measured first (case 2); `toolkit-ui` split.
+6. Done: the browser's idle check in headless Chromium (CI's Linux job, `.github/scripts/browser-shot.mjs`): it counts
+   the animation frames the page asks for and the WebGL draw calls it makes. Compose's page already asks only when
+   something changed: starting, 1 frame and 10 draw calls; at rest on the start and in a note, 0 and 0 in 4 s. The page
+   moves onto the common scheduler with the browser canvas's `WindowSystem` adapter (8).
+7. Done (0503145): one log store on every target: `FileStore.appending` (the JVM's and the C library's write each line
+   through before it returns; Windows' `WriteFile` with no buffer of ours; the origin's files in order as the browser
+   can) under a common `LogFile`, a file a run named by `systemRuns`.
+8. Next, in Fable's order (review.md): one common `EditorFrame`; a `WindowSystem` seam (AWT, X11, Win32, AppKit, the
+   browser canvas) with Windows native; the API split into declarations and content; the bridge for another runtime,
+   prototyped and measured first (case 2); `toolkit-ui` split.
