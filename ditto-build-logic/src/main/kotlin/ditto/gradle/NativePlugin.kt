@@ -23,7 +23,7 @@ import java.io.File
  * partly Rust; and Compose's native desktop variants ([ComposeNativeVariants]) to its dependencies.
  */
 class NativePlugin : Plugin<Project> {
-    override fun apply(project: Project) = ComposeNativeVariants.apply(project.dependencies)
+    override fun apply(project: Project) = ComposeNativeVariants.apply(project)
 }
 
 /**

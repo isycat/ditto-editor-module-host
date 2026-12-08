@@ -164,7 +164,16 @@ subprojects {
         into(layout.buildDirectory.dir("shared-from-macos"))
     }
     configure<KotlinMultiplatformExtension> {
-        linuxX64()
+        linuxX64 {
+            // A module's additions to its library's manifest (src/linuxMain/klib.manifest): linker options its programs take.
+            val manifest = project.file("src/linuxMain/klib.manifest")
+            if (manifest.exists()) {
+                compilations.getByName("main").compileTaskProvider.configure {
+                    inputs.file(manifest)
+                    compilerOptions.freeCompilerArgs.addAll("-manifest", manifest.path)
+                }
+            }
+        }
         // Compose's own source sets, in the order each sees the last, then the native desktops' own: what the JVM
         // desktop does in plain Kotlin, shared (desktopNative), and each system's.
         @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)

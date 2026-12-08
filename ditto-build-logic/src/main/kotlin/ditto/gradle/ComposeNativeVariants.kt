@@ -1,8 +1,9 @@
 package ditto.gradle
 
+import org.gradle.api.Project
+import org.gradle.api.artifacts.CacheableRule
 import org.gradle.api.artifacts.ComponentMetadataContext
 import org.gradle.api.artifacts.ComponentMetadataRule
-import org.gradle.api.artifacts.dsl.DependencyHandler
 import org.gradle.api.attributes.Attribute
 import javax.inject.Inject
 
@@ -28,12 +29,20 @@ object ComposeNativeVariants {
     /** Native targets compose-native publishes, by the name Kotlin gives their target attribute. */
     val TARGETS = mapOf("linuxX64" to "linux_x64")
 
-    fun apply(dependencies: DependencyHandler) {
+    /** Adds the variants to [project]'s dependencies, once however many times it is asked (the root build and com.isycat.native). */
+    fun apply(project: Project) {
+        val extra = project.extensions.extraProperties
+        if (extra.has(APPLIED)) return
+        extra.set(APPLIED, true)
+        val dependencies = project.dependencies
         for ((module, group) in MODULES) {
             dependencies.components.withModule("org.jetbrains.compose.$group:$module", Variants::class.java) { params(module) }
         }
     }
 
+    private const val APPLIED = "ditto.composeNativeVariants"
+
+    @CacheableRule
     abstract class Variants @Inject constructor(private val module: String) : ComponentMetadataRule {
         override fun execute(context: ComponentMetadataContext) {
             val version = context.details.id.version

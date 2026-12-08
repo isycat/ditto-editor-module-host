@@ -1,5 +1,6 @@
 package androidx.compose.ui.util
 
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.CoroutineContext
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -14,15 +15,15 @@ import kotlinx.coroutines.Runnable
  */
 object DesktopNativeMainThread {
     private val lock = SynchronizedObject()
-    private var queue = ArrayList<Runnable>()
-    private var running = ArrayList<Runnable>()
+    private val queue = ArrayDeque<Runnable>()
 
     /** Called after work is queued, on the thread that queued it: the event loop's way to stop waiting. */
+    @Volatile
     var wake: () -> Unit = {}
 
     val dispatcher: CoroutineDispatcher = object : CoroutineDispatcher() {
         override fun dispatch(context: CoroutineContext, block: Runnable) {
-            synchronized(lock) { queue.add(block) }
+            synchronized(lock) { queue.addLast(block) }
             wake()
         }
 
@@ -32,18 +33,16 @@ object DesktopNativeMainThread {
     /** Whether work is waiting. */
     val hasWork: Boolean get() = synchronized(lock) { queue.isNotEmpty() }
 
-    /** Runs the work queued so far, on the calling thread, which is the main thread; work it queues waits for the next call. */
+    /**
+     * Runs the work queued so far, in order, on the calling thread, which is the main thread. Work it queues waits for
+     * the next call; a loop run inside a block (a modal's) takes the next work itself; a block that throws leaves the
+     * rest queued.
+     */
     fun runs() {
-        val work = synchronized(lock) {
-            val ready = queue
-            queue = running
-            running = ready
-            ready
-        }
-        try {
-            for (block in work) block.run()
-        } finally {
-            work.clear()
+        var left = synchronized(lock) { queue.size }
+        while (left-- > 0) {
+            val block = synchronized(lock) { queue.removeFirstOrNull() } ?: return
+            block.run()
         }
     }
 }
