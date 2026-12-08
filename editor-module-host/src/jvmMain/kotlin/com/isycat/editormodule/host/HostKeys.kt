@@ -8,8 +8,6 @@ import androidx.compose.ui.input.key.utf16CodePoint
 import com.isycat.editormodule.Command
 import java.awt.event.KeyEvent
 import toolkit.appshell.keys.Keymap
-import toolkit.appshell.keys.action
-import toolkit.appshell.keys.command
 import toolkit.appshell.keys.of
 
 // The desktop window's keys, as AWT sends them to it: a browser's page takes its keys through Compose alone.
@@ -23,21 +21,8 @@ import toolkit.appshell.keys.of
  */
 fun hostKey(state: HostDocuments, key: KeyEvent, interfaceHasKeys: Boolean, onSearch: () -> Unit): Boolean {
     if (key.id != KeyEvent.KEY_PRESSED) return false
-    // A field being typed in, or about to be, owns the text keys.
-    if (toolkit.ui.TextFocus.typing && toolkit.appshell.keys.KeyChord.of(key) in toolkit.appshell.keys.TEXT_EDITING_CHORDS) return false
-    val keymap = state.settings.keymap
-    // The document in front's own actions first, once nothing in the interface took the key and no field is being
-    // typed in: a field (quick search's, a name being given) has the keyboard, not the document behind it.
-    if (!interfaceHasKeys && !toolkit.ui.TextFocus.typing) {
-        // One that cannot act now leaves its key to the program's commands.
-        keymap.action(key, state.front?.keyActions.orEmpty().filter { it.enabled() })?.let { action ->
-            action.run()
-            return true
-        }
-    }
-    val command = keymap.command(key) ?: return false
-    if (interfaceHasKeys && command !in HOST_COMMANDS) return false
-    return perform(state, command, onSearch)
+    val pressed = toolkit.appshell.keys.KeyChord.of(key) ?: return false
+    return hostChord(state, pressed, interfaceHasKeys, onSearch)
 }
 
 /** The window's key hook: each key pressed that what has the keyboard in the interface did not take ([hostKey]). */

@@ -22,9 +22,9 @@ allprojects {
 
 
 subprojects {
-    // Every module but the sample publishes: to repo.isycat.com (or its /private) from the publish workflow
+    // Every module but the samples publishes: to repo.isycat.com (or its /private) from the publish workflow
     // (ISYCAT_REPO_MASTER_TOKEN), and to mavenLocal for a program built beside a checkout of this one.
-    if (path != ":editor-module-sample") publishes()
+    if (path !in setOf(":editor-module-sample", ":editor-module-browser-app")) publishes()
 
     // Each module's jar carries the notice of the files others made that it holds (third-party/third-party.txt), which a
     // program taking it passes on (ditto.gradle.ModuleNotices).

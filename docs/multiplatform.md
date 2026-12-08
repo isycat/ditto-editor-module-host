@@ -66,6 +66,12 @@ What landing 5 (host core multiplatform) changes for a program on the host:
 - `toolkit.files.shown` writes a `FilePath` as the platform shows paths (`C:\w\a.note` on Windows).
 - The test module `NoteModule` is `com.isycat.editormodule.sample.NoteModule` in `editor-module-sample` (not published).
 
+Landing 6 (frame multiplatform) changes nothing a JVM program calls: the docks, the console and history panels and the
+window's body (`HostEffects`, `HostBarActions`, `HostBody`, `TabWithMenu`) are common, `hostChord` is the common form of
+`hostKey`, and `SavePromptBody` is the save prompt's content. A page runs a program with `runBrowserEditor(program,
+modules)` (or composes `BrowserEditor`), its questions of where to open and save asked in the page (`BrowserDialogs`).
+`editor-module-browser-app` is the minimal page, not published; CI keeps its pictures (artifact `browser-host-pictures`).
+
 ## Landings
 
 Each landing keeps every JVM consumer working (moonshine, dittoCODE) and is published as a host version. The

@@ -51,6 +51,8 @@ include(":editor-module-host")
 include(":editor-module-frame")
 // A module on the API alone, which the tests and the browser host app run; not published.
 include(":editor-module-sample")
+// A minimal program on the host in a browser page, showing the sample module; not published.
+include(":editor-module-browser-app")
 // The toolkit they stand on.
 include(":toolkit-libraries")
 include(":toolkit-crash")

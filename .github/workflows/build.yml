@@ -43,6 +43,25 @@ jobs:
               shell: bash
               run: ./gradlew build ${{ runner.os == 'Linux' && 'integrationTest' || '' }}
 
+            # The browser host app in headless Chromium: its pictures are kept with the run.
+            - name: Browser host app's pictures
+              if: runner.os == 'Linux'
+              shell: bash
+              run: |
+                  ./gradlew :editor-module-browser-app:wasmJsBrowserDistribution
+                  mkdir -p build/browser-shots
+                  (cd editor-module-browser-app/build/dist/wasmJs/productionExecutable && python3 -m http.server 8137 >/dev/null 2>&1 &)
+                  npm install --no-save playwright@1
+                  npx playwright install --with-deps chromium
+                  node .github/scripts/browser-shot.mjs http://localhost:8137/ build/browser-shots
+
+            - uses: actions/upload-artifact@v4
+              if: runner.os == 'Linux' && always()
+              with:
+                  name: browser-host-pictures
+                  path: build/browser-shots
+                  if-no-files-found: ignore
+
             - name: Failed tests' output
               if: failure()
               shell: bash
