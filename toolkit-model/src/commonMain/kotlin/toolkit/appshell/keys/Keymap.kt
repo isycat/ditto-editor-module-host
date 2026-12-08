@@ -334,7 +334,8 @@ class Keymap<C : KeyCommand>(
      * editor's keys kept with the code editor's own program). Where it gives none, they are this keymap's again.
      */
     fun keepActionsIn(keys: Set<String>, keeper: () -> Keymap<*>?) {
-        kept = kept + (keys to keeper)
+        // Once for each set of keys: settings several windows share are told the same keepers by each.
+        kept = kept.filterNot { it.first == keys } + (keys to keeper)
     }
 
     /** The keymap [action]'s keys are kept in, where not this one. */

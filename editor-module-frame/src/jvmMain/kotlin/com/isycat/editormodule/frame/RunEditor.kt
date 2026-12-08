@@ -46,6 +46,11 @@ fun runEditor(
     main: @Composable AppWindowScope.() -> Unit = {},
     /** Told what failed where the program fails as it runs, before the process ends with 1: to keep or report it. */
     failed: (Throwable) -> Unit = {},
+    /**
+     * The person's choices it runs with, where the program made them first, as from [home]'s `preferences`: so it reads
+     * and changes the same keys the host does. Made here where null.
+     */
+    settings: HostSettings<Command>? = null,
 ): Nothing {
     if ("--off-screen" in args) toolkit.ui.host.PrivateDesktop.startThere(args)?.let { exitProcess(it) }
     val run = EditorRun.of(args) ?: exitProcess(2)
@@ -66,7 +71,7 @@ fun runEditor(
         toolkit.ui.host.runApplication {
             val scope = rememberCoroutineScope()
             val session = remember {
-                EditorSession(program, modules, scope, SystemDialogs, kept, onQuit = ::exitApplication, log = log).also { session ->
+                EditorSession(program, modules, scope, SystemDialogs, kept, onQuit = ::exitApplication, log = log, shared = settings).also { session ->
                     session.open(run.files.map { it.filePath })
                     FinderFiles.openWith { session.documents.open(it.filePath) }.forEach { session.documents.open(it.filePath) }
                 }
