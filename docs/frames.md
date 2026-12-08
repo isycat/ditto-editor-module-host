@@ -105,16 +105,21 @@ someone else's runs there through case 2.
 
 ## Landings
 
-1. `toolkit-frames` (common, every target): `FrameScheduler`, `RefreshClock`, the timer clock, the stepped test clock,
-   and their unit tests. The JVM host (`InterfaceFrames`) on it, with its clocks as adapters. Interim fix before it:
-   host cc1e80d (frames that drew nothing paced; hidden windows ask for none).
-2. The idle checks in the gate on the JVM (Linux, Windows and macOS CI), and the IDE's frame clock loops
-   (`MarkdownLive.reveal`, `CodeView` grammar pump) given bounds or moved off the frame clock.
-3. The native loops (native-frame branch) on the scheduler: one composition for all windows, swap interval 0, one
-   refresh wait, a window drawn only when it changed; the idle checks on each native target.
-4. The browser frame on the scheduler with a `requestAnimationFrame` clock, and its idle check in headless Chromium.
-5. Fable's order continues (review.md): native close through `quit` and entries a target cannot do hidden; one input
-   router with text owned per window; one `EditorSession` (one close path, recovery and log seams); one common
-   `EditorFrame`; a `WindowSystem` seam (AWT, X11, Win32, AppKit, the browser canvas) with Windows native; the API
-   split into declarations and content; the bridge for another runtime, prototyped and measured first (case 2);
-   `toolkit-ui` split.
+1. Done (128f3fc): `toolkit-frames` (common, every target): `FrameScheduler`, `RefreshClock`, the timer clock, the
+   stepped test clock, and their unit tests; the JVM host (`InterfaceFrames`) on it. Measured on Linux (Xvfb): idle 0
+   frames/s at 0.0% CPU, a submenu open 0, an awaited frame clock that draws nothing 60/s at 1.3% (was 16,586/s at 94%),
+   a hidden window whose content changes 0.
+2. Done (afcfc62): Preferences, the shortcuts and the unsaved-work prompt in common code; the browser's page asks
+   before it closes with work unsaved; entries a target cannot do (detaching a panel where there are no windows) hidden.
+3. Done (ace0a79, f254d9f): `InputRouter` in common code, one key order on every target; `TextFocus` per window.
+4. Done (98ca8a5, 8c3eb1a): `EditorSession` and `sessionHome` on every target; Quit waits for the kept work without
+   blocking (`HostPlatform.finish` gone); `HostRecovery` in common code over `FileStore`, with `Runs`: processes on the
+   desktop (`toolkit.shell.Processes` on native), each browser tab its own run held by a Web Lock.
+5. On the native-frame branch, until Windows native: the Linux loop on the scheduler at X11 Present's refreshes, swap
+   interval 0 (Xvfb: 2 frames in 8 s idle, both at start; 62 frames in 4 s of pointer motion); its keys through
+   `InputRouter`; `EditorSession`; the window manager's close through Quit. macOS: Quit from the menu asks; its window's
+   close button, next, checked on a Mac.
+6. Next, in Fable's order (review.md): the browser frame on a `requestAnimationFrame` clock and its idle check in
+   headless Chromium; a native and browser log store; one common `EditorFrame`; a `WindowSystem` seam (AWT, X11, Win32,
+   AppKit, the browser canvas) with Windows native; the API split into declarations and content; the bridge for another
+   runtime, prototyped and measured first (case 2); `toolkit-ui` split.
