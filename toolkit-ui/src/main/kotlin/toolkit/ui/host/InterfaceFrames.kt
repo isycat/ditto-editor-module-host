@@ -9,7 +9,6 @@ import org.lwjgl.system.JNI
 import org.lwjgl.system.Library
 import org.lwjgl.system.Platform
 import java.awt.EventQueue
-import java.util.concurrent.ArrayBlockingQueue
 
 /**
  * An application's interface frames: one composition clock for every [SceneWindow], run on AWT's event thread as
@@ -78,15 +77,22 @@ internal object InterfaceFrames {
         }
     }
 
-    /** A frame asked for; holds one, as any number of asks before a frame make one. */
-    private val asked = ArrayBlockingQueue<Unit>(1)
+    /** The interface's thread, as the frame scheduler and its clocks run on it. */
+    private val ui = kotlinx.coroutines.CoroutineScope(Dispatchers.Swing + kotlinx.coroutines.SupervisorJob())
 
-    /** A frame's end, and whether it presented anything. */
-    private val ended = ArrayBlockingQueue<Boolean>(1)
-
-    private val pacer = Thread(::pace, "interface frames").apply {
-        isDaemon = true
-        start()
+    /**
+     * When frames run (toolkit-frames, docs/frames.md): at most once a refresh, whatever a frame drew, and only while
+     * something asks. Off the screen refreshes are told by time alone.
+     */
+    private val scheduler = toolkit.frames.FrameScheduler(
+        ui,
+        if (toolkit.ui.OffScreen.running) toolkit.frames.TimedRefreshes(ui, System::nanoTime) else SystemRefreshes,
+        System::nanoTime,
+        ::frame,
+    ).apply {
+        // Frames that draw nothing and ask for another, one after another, change nothing on screen: what asks is
+        // recorded, in what a crash report keeps, and cleared once frames draw again.
+        onStuck = { stuck -> asking.set(if (stuck) "frames drew nothing and asked again: ${askers()}" else "") }
     }
 
     fun add(window: SceneWindow) {
@@ -99,36 +105,7 @@ internal object InterfaceFrames {
     }
 
     /** Asks for a frame, from any thread. */
-    fun request() {
-        asked.offer(Unit)
-    }
-
-    /**
-     * Runs frames as they are asked for: at once after a rest, and otherwise once the compositor has shown the frame
-     * before, or a refresh's time after the frame before began where it showed nothing and asked for another, so frames
-     * never run more often than the screen shows, whatever asks for them.
-     */
-    private fun pace() {
-        var last = 0L
-        // Whether the frame before left no composition to wait for (it presented nothing and asked for this one, no
-        // screen shows the windows, or the system told no composition): this one is paced by time.
-        var timed = false
-        while (true) {
-            if (asked.poll(REST_MILLIS, java.util.concurrent.TimeUnit.MILLISECONDS) == null) {
-                // Resting: no refresh is waited for until a frame is asked for again.
-                refreshes?.rest()
-                asked.take()
-            }
-            if (timed) {
-                val wait = last + REFRESH_NANOS - System.nanoTime()
-                if (wait > 0) Thread.sleep(wait / 1_000_000, (wait % 1_000_000).toInt())
-            }
-            last = System.nanoTime()
-            EventQueue.invokeLater(::frame)
-            val presented = ended.take()
-            timed = toolkit.ui.OffScreen.running || if (presented) !waitForComposition() else askedAgain
-        }
-    }
+    fun request() = scheduler.request()
 
     /**
      * What hears the application running ([runApplication]) fail where it cannot go on: its composition failing, or a
@@ -143,66 +120,37 @@ internal object InterfaceFrames {
         hearer(failure)
     }
 
-    private fun frame() {
-        asked.poll()
-        askedAgain = false
+    private fun frame(nanos: Long): toolkit.frames.FrameEnd {
         UiThreadPriority.keep()
         var presented = false
+        rendering = true
         try {
-            rendering = true
             try {
-                try {
-                    recomposer.performFrame(System.nanoTime())
-                } catch (failure: Throwable) {
-                    // A composition that failed composes nothing again: the application it belongs to ends with the
-                    // failure rather than waiting on it for ever.
-                    fail(failure)
-                    return
-                }
-                // After the frame's composition, as views drawn in it have drawn their pictures.
-                for (watcher in watchers.toTypedArray()) watcher.frameStarts()
-                for (window in windows.toTypedArray()) presented = window.render() or presented
-                if (ending.isNotEmpty() && windows.isNotEmpty()) {
-                    if (!presented) windows.first().makeCurrent()
-                    runEnding()
-                }
-            } finally {
-                rendering = false
+                recomposer.performFrame(nanos)
+            } catch (failure: Throwable) {
+                // A composition that failed composes nothing again: the application it belongs to ends with the
+                // failure rather than waiting on it for ever.
+                fail(failure)
+                return toolkit.frames.FrameEnd(drew = false, again = false)
             }
-            if (presented) frames++
-            val composing = recomposer.hasPendingWork()
-            val again = composing || windows.any { it.wantsFrame() }
-            if (again) request()
-            // Frames that draw nothing and ask for another, one after another, change nothing on screen: what asks is
-            // recorded once, in what a crash report keeps, and cleared once frames draw again.
-            askedAgain = again
-            if (!presented && again) {
-                if (++idle == IDLE_NOTED) asking.set("frames drew nothing and asked again: composition work $composing; " + windows.joinToString("; ") { it.drawState() })
-            } else {
-                if (idle >= IDLE_NOTED) asking.set("")
-                idle = 0
+            // After the frame's composition, as views drawn in it have drawn their pictures.
+            for (watcher in watchers.toTypedArray()) watcher.frameStarts()
+            for (window in windows.toTypedArray()) presented = window.render() or presented
+            if (ending.isNotEmpty() && windows.isNotEmpty()) {
+                if (!presented) windows.first().makeCurrent()
+                runEnding()
             }
         } finally {
-            ended.offer(presented)
+            rendering = false
         }
+        if (presented) frames++
+        return toolkit.frames.FrameEnd(drew = presented, again = recomposer.hasPendingWork() || windows.any { it.wantsFrame() })
     }
 
-    /** Whether the frame that ended last asked for another: read by the pacing thread once the frame has ended. */
-    @Volatile
-    private var askedAgain = false
-
-    /** Frames in a row that drew nothing and asked for another. On AWT's event thread. */
-    private var idle = 0
-
-    /** How many such frames are recorded ([asking]): two seconds' at a refresh's pace. */
-    private const val IDLE_NOTED = 120
+    /** What asks for frames: the composition's work, and each window's drawing state. */
+    private fun askers(): String = "composition work ${recomposer.hasPendingWork()}; " + windows.joinToString("; ") { it.drawState() }
 
     private val asking = toolkit.crash.Crashes.context.value("interface frames")
-
-    private const val REFRESH_NANOS = 16_666_667L
-
-    /** How long the interface asks for no frame before it rests ([ScreenRefreshes.rest]). */
-    private const val REST_MILLIS = 1_000L
 
     /** dwmapi's DwmFlush, which waits for the compositor's next composition; 0 where there is none. */
     private val flush: Long by lazy {
@@ -217,7 +165,50 @@ internal object InterfaceFrames {
         else -> null
     }
 
-    /** Waits for the compositor's next composition, on the pacing thread; false where none came to wait for. */
+    /**
+     * The screen's refreshes as the system tells them (DwmFlush, X11's Present, macOS's display link), waited for on a
+     * thread of their own so AWT's thread never waits for the screen; where none comes, a refresh's time.
+     */
+    private object SystemRefreshes : toolkit.frames.RefreshClock {
+        /** A tick to give at the next refresh, or [REST]. At most one of each is ever waiting. */
+        private val asks = java.util.concurrent.ArrayBlockingQueue<Any>(2)
+
+        private val REST = Any()
+
+        private val waiter = Thread(::waitForTicks, "interface refreshes").apply {
+            isDaemon = true
+            start()
+        }
+
+        override fun tickOnce(onTick: () -> Unit) {
+            check(asks.offer(onTick)) { "a tick asked for twice" }
+        }
+
+        override fun rest() {
+            asks.offer(REST)
+        }
+
+        private fun waitForTicks() {
+            var last = 0L
+            while (true) {
+                val ask = asks.take()
+                if (ask === REST) {
+                    // No frame is wanted: no refresh is watched for until one is.
+                    refreshes?.rest()
+                    continue
+                }
+                if (!waitForComposition()) {
+                    val wait = last + intervalNanos - System.nanoTime()
+                    if (wait > 0) Thread.sleep(wait / 1_000_000, (wait % 1_000_000).toInt())
+                }
+                last = System.nanoTime()
+                @Suppress("UNCHECKED_CAST")
+                EventQueue.invokeLater(ask as () -> Unit)
+            }
+        }
+    }
+
+    /** Waits for the compositor's next composition, on the refreshes' thread; false where none came to wait for. */
     private fun waitForComposition(): Boolean {
         if (flush != 0L) return JNI.callI(flush) == 0
         val clock = refreshes ?: return false

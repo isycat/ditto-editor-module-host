@@ -25,6 +25,8 @@ dependencies {
     // Windows' shell: the taskbar id each app claims as it starts (AppUserModel), which its windows name too.
     api(project(":toolkit-shell"))
     implementation(libs.kotlinx.coroutines.swing)
+    // When frames run: the scheduler shared by every platform (docs/frames.md).
+    implementation(project(":toolkit-frames"))
     // The product's desktop program (<product>-desktop), which an app run off the screen on Windows starts again on a private desktop through (PrivateDesktop).
     runtimeOnly(project(":toolkit-single-native"))
     // The system's own file and directory pickers (nativefiledialog-extended): Windows' with its places down the side.
