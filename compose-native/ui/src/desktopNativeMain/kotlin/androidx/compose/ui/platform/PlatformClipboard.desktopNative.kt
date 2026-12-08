@@ -1,6 +1,7 @@
 package androidx.compose.ui.platform
 
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.text.AnnotatedString
 
 /**
@@ -42,10 +43,20 @@ private class DesktopNativeClipboardManager : ClipboardManager {
     override fun setClip(clipEntry: ClipEntry?) = Unit
 }
 
+/**
+ * The clipboard as Compose's text reads it: the system's plain text, and while that is still what this program copied,
+ * the styled text it copied, as the JVM desktop keeps its own transferable while it owns the clipboard.
+ */
 private class DesktopNativePlatformClipboard : Clipboard {
-    override suspend fun getClipEntry(): ClipEntry? = systemClipboard?.text()?.takeIf { it.isNotEmpty() }?.let(ClipEntry::withPlainText)
+    private var copied: ClipEntry? = null
+
+    override suspend fun getClipEntry(): ClipEntry? {
+        val text = systemClipboard?.text()?.takeIf { it.isNotEmpty() } ?: return null
+        return copied?.takeIf { it.getPlainText() == text } ?: ClipEntry.withPlainText(text)
+    }
 
     override suspend fun setClipEntry(clipEntry: ClipEntry?) {
+        copied = clipEntry
         systemClipboard?.setText(clipEntry?.getPlainText())
     }
 
@@ -58,15 +69,22 @@ internal actual fun createPlatformClipboardManager(): ClipboardManager = Desktop
 
 internal actual fun createPlatformClipboard(): Clipboard = DesktopNativePlatformClipboard()
 
-actual class ClipEntry internal constructor(private val plainText: String?) {
+actual class ClipEntry internal constructor(private val plainText: String?, private val styled: AnnotatedString? = null) {
     actual val clipMetadata: ClipMetadata
         get() = throw UnsupportedOperationException("a native desktop's clip entry holds plain text alone: getPlainText()")
 
     @ExperimentalComposeUiApi
     fun getPlainText(): String? = plainText
 
+    /** The styled text copied, where this program copied it ([withAnnotatedString]). */
+    @InternalComposeUiApi
+    fun getAnnotatedString(): AnnotatedString? = styled
+
     companion object {
         @ExperimentalComposeUiApi
         fun withPlainText(text: String): ClipEntry = ClipEntry(text)
+
+        @InternalComposeUiApi
+        fun withAnnotatedString(text: AnnotatedString): ClipEntry = ClipEntry(text.text, text)
     }
 }

@@ -103,7 +103,8 @@ val modules = mapOf(
         sharedFromMacos = listOf(
             "Clickable", "Overscroll", "RequestFocusOnClick", "LazyList", "CoreTextField", "TextFieldPointerModifier",
             "TouchMode", "TextFieldCoreModifier", "TextFieldKeyEventHandler", "TextFieldMagnifierNode", "SelectionController",
-            "DefaultTextSelectionColors", "SelectionGestures", "SelectionHandles",
+            "DefaultTextSelectionColors", "SelectionGestures", "SelectionHandles", "Scrollable", "TextFieldScroll", "ContextMenu", "SelectionManager",
+            "TextFieldSelectionManager",
         ).map { "$it.macos.kt" },
     ),
 )
