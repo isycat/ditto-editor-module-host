@@ -73,8 +73,8 @@ seam launchers = toolkit-single-native/src/native/single.c toolkit-single-native
 # Files, timings and native libraries. Linux runs them through POSIX and the JVM (rename(2), ThreadMXBean,
 # /proc/self/status, the libraries' default-visibility exports), checked by their tests on Linux; macOS runs the same
 # (its memory as the JVM counts what is committed), and blocks.c cross-compiles for it.
-covers toolkit-files/src/main/kotlin/toolkit/files/AtomicFiles.kt linux
-untested toolkit-files/src/main/kotlin/toolkit/files/AtomicFiles.kt macos
+covers toolkit-files/src/jvmMain/kotlin/toolkit/files/AtomicFiles.kt linux
+untested toolkit-files/src/jvmMain/kotlin/toolkit/files/AtomicFiles.kt macos
 covers toolkit-lwjgl/src/main/kotlin/toolkit/lwjgl/ThreadCpu.kt linux
 untested toolkit-lwjgl/src/main/kotlin/toolkit/lwjgl/ThreadCpu.kt macos
 

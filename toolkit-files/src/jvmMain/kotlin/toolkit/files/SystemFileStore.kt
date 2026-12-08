@@ -1,0 +1,62 @@
+package toolkit.files
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.NoSuchFileException
+import java.nio.file.Path
+import java.nio.file.attribute.BasicFileAttributes
+import kotlin.io.path.Path
+import kotlin.io.path.invariantSeparatorsPathString
+import kotlin.io.path.readAttributes
+
+/** [path] as the toolkit's [FilePath]. */
+val Path.filePath: FilePath get() = FilePath.of(toAbsolutePath().normalize().invariantSeparatorsPathString)
+
+/** The JVM's path to where [FilePath] is. */
+val FilePath.path: Path get() = Path(text)
+
+/** The computer's own files, through java.nio, written whole with [AtomicFiles]. Calls wait on the IO threads. */
+object SystemFileStore : FileStore {
+    override suspend fun read(file: FilePath): ByteArray = io(file) { Files.readAllBytes(file.path) }
+
+    override suspend fun write(file: FilePath, bytes: ByteArray) = io(file) { AtomicFiles.write(file.path, bytes) }
+
+    override suspend fun kind(path: FilePath): FileKind? = io(path) {
+        val file = path.path
+        when {
+            Files.isDirectory(file) -> FileKind.DIRECTORY
+            Files.exists(file) -> FileKind.FILE
+            else -> null
+        }
+    }
+
+    override suspend fun entries(directory: FilePath): List<FileEntry> = io(directory) {
+        Files.newDirectoryStream(directory.path).use { listing ->
+            listing.mapNotNull { child ->
+                val attributes = runCatching { child.readAttributes<BasicFileAttributes>() }.getOrNull() ?: return@mapNotNull null
+                FileEntry(
+                    directory.resolve(child.fileName.toString()),
+                    if (attributes.isDirectory) FileKind.DIRECTORY else FileKind.FILE,
+                    if (attributes.isDirectory) 0L else attributes.size(),
+                    attributes.lastModifiedTime().toMillis(),
+                )
+            }
+        }
+    }
+
+    override suspend fun makeDirectories(directory: FilePath) = io(directory) { Files.createDirectories(directory.path); Unit }
+
+    override suspend fun delete(path: FilePath) = io(path) { Files.deleteIfExists(path.path); Unit }
+
+    private suspend fun <T> io(path: FilePath, work: () -> T): T = withContext(Dispatchers.IO) {
+        try {
+            work()
+        } catch (missing: NoSuchFileException) {
+            throw FileProblem("There is no $path", missing)
+        } catch (failure: IOException) {
+            throw FileProblem("$path can't be read or written: ${failure.message ?: failure::class.simpleName}", failure)
+        }
+    }
+}
