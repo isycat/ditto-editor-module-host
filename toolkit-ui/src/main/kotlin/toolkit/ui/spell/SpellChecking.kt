@@ -51,11 +51,14 @@ object SpellChecking {
 
     /**
      * Makes the words of the project at [root] and of its [libraries] right ([ProjectWords]), read once per project per
-     * run, on the calling thread: reading files waits, so not on a frame thread. The session's views read again after.
+     * run, on the calling thread once the program's first window has drawn ([toolkit.ui.FirstPicture]): reading files
+     * waits, so not on a frame thread. The session's views read again after.
      */
     fun learnProject(root: java.nio.file.Path, libraries: List<java.nio.file.Path> = emptyList()) {
         val key = root.toAbsolutePath().normalize()
         if (!projects.add(key)) return
+        // Read once the program's first window has drawn: a project's code is up to 64 MB to read (ProjectWords).
+        toolkit.ui.FirstPicture.await()
         installSystem()
         val words = runCatching { ProjectWords.of(key, libraries) }.getOrElse {
             // Not read (the directory went, or cannot be listed): read again when it is next asked for.

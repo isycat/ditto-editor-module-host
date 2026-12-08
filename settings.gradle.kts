@@ -34,6 +34,12 @@ dependencyResolutionManagement {
             forRepository { google() }
             filter { includeGroupByRegex("""androidx\..*""") }
         }
+        // isycat's libraries (fluent-kotlin, toolkit-text's catalogs) come from isycat's repository alone, and nothing
+        // else is asked of it.
+        exclusiveContent {
+            forRepository { maven("https://repo.isycat.com") }
+            filter { includeGroupAndSubgroups("com.isycat") }
+        }
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
     }

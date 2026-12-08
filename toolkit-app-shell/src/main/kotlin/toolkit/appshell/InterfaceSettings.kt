@@ -119,7 +119,7 @@ class InterfaceSettings(private val store: Preferences?) {
             if (loaded) return
             loaded = true
             Languages.addShipped()
-            for ((file, why) in Languages.addDirectory(dir)) System.err.println("The translation $file could not be read: $why")
+            for ((file, why) in Languages.addDirectory(dir)) System.err.println("Part of the translation $file does not read, and is left out: $why")
         }
         private const val WIDE_KEY = "wide-window-buttons"
         private const val SEARCH_BAR_KEY = "search-bar"

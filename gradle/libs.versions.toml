@@ -2,6 +2,8 @@
 # dependency resolution; it pins its own where it needs to.
 
 [versions]
+# Project Fluent (.ftl) for Kotlin Multiplatform, the catalogs' format (toolkit-text): isycat's, from repo.isycat.com.
+fluent = "0.1.0"
 kotlin = "2.3.20"
 lwjgl = "3.3.6"
 kotlinx-serialization = "1.9.0"
@@ -11,6 +13,7 @@ kotlinx-coroutines = "1.10.2"
 jna = "5.14.0"
 
 [libraries]
+fluent-core = { module = "com.isycat:fluent-core", version.ref = "fluent" }
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 lwjgl-core = { module = "org.lwjgl:lwjgl", version.ref = "lwjgl" }
 lwjgl-jawt = { module = "org.lwjgl:lwjgl-jawt", version.ref = "lwjgl" }

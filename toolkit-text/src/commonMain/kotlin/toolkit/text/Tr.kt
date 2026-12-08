@@ -8,7 +8,7 @@ package toolkit.text
 typealias SourceText = String
 
 /** [source], English, in the current language ([Languages.current]). In composition, what calls it redraws when the language changes. */
-fun tr(source: String): String = Languages.current.text(source, null)
+fun tr(source: String): String = Languages.current.text(source, null, NO_ARGUMENTS)
 
 /**
  * [source] in the current language, each of its placeholders ({file}) replaced by the argument of that name:
@@ -16,14 +16,14 @@ fun tr(source: String): String = Languages.current.text(source, null)
  * ("Open" as a state, not a command): `tr("Open", context = "state")`.
  */
 fun tr(source: String, vararg arguments: Pair<String, Any?>, context: String? = null): String =
-    fill(Languages.current.text(source, context), arguments, null)
+    Languages.current.text(source, context, arguments)
 
 /**
  * [one] or [other] (the English for one and for any other number), in the form [count] takes in the current language,
  * its {count} replaced by [count] and its other placeholders by [arguments]: `tr("{count} file", "{count} files", n)`.
  */
 fun tr(one: String, other: String, count: Int, vararg arguments: Pair<String, Any?>, context: String? = null): String =
-    fill(Languages.current.plural(one, other, count.toLong(), context), arguments, count)
+    Languages.current.plural(one, other, count, context, arguments)
 
 /**
  * [text], already in the current language, as it reads inside a sentence of it, by that language's rule
@@ -46,8 +46,10 @@ fun listed(items: List<String>): String = when (items.size) {
     }
 }
 
+private val NO_ARGUMENTS = emptyArray<Pair<String, Any?>>()
+
 /** [text] with each {name} replaced by its argument, {count} by [count] where there is one. */
-private fun fill(text: String, arguments: Array<out Pair<String, Any?>>, count: Int?): String {
+internal fun fill(text: String, arguments: Array<out Pair<String, Any?>>, count: Int?): String {
     if ('{' !in text) return text
     val out = StringBuilder(text.length + 16)
     var i = 0

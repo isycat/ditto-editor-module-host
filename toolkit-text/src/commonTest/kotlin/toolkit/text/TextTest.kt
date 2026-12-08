@@ -3,8 +3,8 @@ package toolkit.text
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class TextTest {
     @AfterTest
@@ -12,50 +12,28 @@ class TextTest {
         Languages.current = English
     }
 
-    private val german = Catalog.of(
-        Po.read(
-            """
-            msgid ""
-            msgstr ""
-            "Language: de\n"
-            "X-Language-Name: Deutsch\n"
-            "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-            "X-Sentence-Case: keep\n"
+    private fun id(source: String, context: String? = null) = messageId(source, context)
 
-            #. The command that writes the open document to its file.
-            #: moonshine-app-shell/src/main/kotlin/moonshine/appshell/SavePrompt.kt
-            msgid "Save"
-            msgstr "Speichern"
+    private val germanFile = """
+        language-name = Deutsch
+        language-sentence-case = keep
 
-            msgctxt "state"
-            msgid "Open"
-            msgstr "Geöffnet"
+        # The command that writes the open document to its file.
+        ${id("Save")} = Speichern
+        ${id("Open", "state")} = Geöffnet
+        ${id("Open")} = Öffnen
+        ${id("Saved {file}")} = { ${'$'}file } gespeichert
+        ${id("{count} file")} =
+            { ${'$'}count ->
+                [one] { ${'$'}count } Datei
+               *[other] { ${'$'}count } Dateien
+            }
+        ${id("Line one\nand \"two\"")} =
+            Zeile eins
+            und "zwei"
+    """.trimIndent()
 
-            msgid "Open"
-            msgstr "Öffnen"
-
-            msgid "Saved {file}"
-            msgstr "{file} gespeichert"
-
-            msgid "{count} file"
-            msgid_plural "{count} files"
-            msgstr[0] "{count} Datei"
-            msgstr[1] "{count} Dateien"
-
-            #, fuzzy
-            msgid "Close"
-            msgstr "Schließen"
-
-            msgid "Line one\n"
-            "and \"two\""
-            msgstr "Zeile eins\n"
-            "und \"zwei\""
-
-            msgid "Untranslated"
-            msgstr ""
-            """.trimIndent(),
-        ),
-    )
+    private val german = Catalog.of("de", listOf(germanFile))
 
     @Test
     fun aNameInsideASentenceFollowsTheLanguage() {
@@ -93,65 +71,84 @@ class TextTest {
     @Test
     fun whatIsNotTranslatedShowsInEnglish() {
         Languages.current = german
-        assertEquals("Close", tr("Close"), "a fuzzy guess is not shown")
-        assertEquals("Untranslated", tr("Untranslated"))
         assertEquals("Not in the catalog", tr("Not in the catalog"))
+        assertEquals("Saved a.env twice", tr("Saved {file} twice", "file" to "a.env"))
         assertEquals("2 trees", tr("{count} tree", "{count} trees", 2))
     }
 
     @Test
-    fun pluralRules() {
-        val polish = PluralForms.parse("nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);")
-        assertEquals(listOf(2, 0, 1, 1, 2, 2, 2, 1, 2), listOf(0L, 1, 2, 4, 5, 12, 14, 22, 25).map(polish::of))
-        val arabic = PluralForms.parse("nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);")
-        assertEquals(listOf(0, 1, 2, 3, 4, 5), listOf(0L, 1, 2, 5, 11, 100).map(arabic::of))
-        val french = PluralForms.parse("nplurals=2; plural=(n > 1);")
-        assertEquals(listOf(0, 0, 1), listOf(0L, 1, 2).map(french::of))
-        val japanese = PluralForms.parse("nplurals=1; plural=0;")
-        assertEquals(listOf(0, 0), listOf(1L, 7).map(japanese::of))
-        assertFailsWith<IllegalArgumentException> { PluralForms.parse("nplurals=2; plural=(n !! 1);") }
-        assertFailsWith<IllegalArgumentException> { PluralForms.parse("plural=(n != 1);") }
+    fun pluralsFollowTheLanguagesRules() {
+        val polish = Catalog.of(
+            "pl",
+            listOf(
+                """
+                ${id("{count} file")} =
+                    { ${'$'}count ->
+                        [one] { ${'$'}count } plik
+                        [few] { ${'$'}count } pliki
+                       *[many] { ${'$'}count } plików
+                    }
+                """.trimIndent(),
+            ),
+        )
+        Languages.current = polish
+        assertEquals(listOf("1 plik", "2 pliki", "5 plików", "22 pliki", "25 plików"), listOf(1, 2, 5, 22, 25).map { tr("{count} file", "{count} files", it) })
     }
 
     @Test
     fun catalogsOfOneLanguageMerge() {
-        val program = Catalog.of(Po.read("msgid \"\"\nmsgstr \"Language: de\\n\"\n\nmsgid \"Sketch\"\nmsgstr \"Skizze\"\n\nmsgid \"Save\"\nmsgstr \"Sichern\"\n"))
-        Languages.current = german.with(program)
+        val program = "${id("Sketch")} = Skizze\n${id("Save")} = Sichern\n"
+        Languages.current = Catalog.of("de", listOf(germanFile, program))
         assertEquals("Skizze", tr("Sketch"))
-        assertEquals("Speichern", tr("Save"), "the first catalog's translation stands")
+        assertEquals("Speichern", tr("Save"), "the first file's translation stands")
     }
 
     @Test
-    fun poWritesWhatItReads() {
-        val entries = listOf(
-            PoEntry(null, "Save", notes = listOf("A command."), places = listOf("a/B.kt")),
-            PoEntry("state", "Open"),
-            PoEntry(null, "{count} file", plural = "{count} files"),
-            PoEntry(null, "Tab\there, \"quoted\"\\ and\nnew line"),
+    fun theTemplateSaysEachTextAsTheCodeDoes() {
+        val texts = listOf(
+            "Save", "Saved {file}", "{{literal}} braces", "a } and a {", "Line one\nand \"two\"", " leading space", "trailing space ",
+            "[not a variant", "*not a default", ".not an attribute", "Two lines\n  the second indented\n\nand a blank one", "100% {count}",
+            "\nled by a break", "ended by a break\n", "{1}, {a b} and {} stay", "a\ttab", "\n", "ends in a tab\t",
         )
-        val read = Po.read(Po.write(mapOf("Language" to "de"), entries))
-        assertEquals(mapOf("Language" to "de"), read.header)
-        assertEquals(entries.map { it.copy(translations = emptyList()) }, read.entries.map { if (it.translations.all(String::isEmpty)) it.copy(translations = emptyList()) else it })
+        val arguments = arrayOf<Pair<String, Any?>>("file" to "a.env", "literal" to "x", "count" to "3")
+        val same = Catalog.of("en-x-template", listOf(texts.joinToString("\n") { fluentMessage(it, null, null) }))
+        for (text in texts) assertEquals(English.text(text, null, arguments), same.text(text, null, arguments), text)
+        val plural = Catalog.of("en-x-template", listOf(fluentMessage("{count} file in {place}", "{count} files in {place}", "a context")))
+        for (count in listOf(1, 2)) {
+            assertEquals(tr("{count} file in {place}", "{count} files in {place}", count, "place" to "a"), plural.plural("{count} file in {place}", "{count} files in {place}", count, "a context", arrayOf("place" to "a")))
+        }
     }
 
     @Test
-    fun aBrokenCatalogSaysWhere() {
-        val e = assertFailsWith<IllegalArgumentException> { Po.read("msgid \"Save\"\nmsgstr \"Speichern\"\nmsgwhat \"x\"\n") }
-        assertEquals("line 3: \"msgwhat\" is not a PO field", e.message)
-        assertFailsWith<IllegalArgumentException> { Catalog.of(Po.read("msgid \"Save\"\nmsgstr \"Speichern\"\n")) }
+    fun aBrokenCatalogSaysWhereAndKeepsTheRest() {
+        val problems = mutableListOf<String>()
+        val broken = Catalog.of("de", listOf("${id("Save")} = Speichern\n${id("Open")} = { \n"), problem = { _, it -> problems += it })
+        assertEquals(1, problems.size, problems.toString())
+        Languages.current = broken
+        assertEquals("Speichern", tr("Save"))
+        assertEquals("Open", tr("Open"))
+    }
+
+    @Test
+    fun idsAreStableAndApart() {
+        assertEquals(id("Saved {file}"), id("Saved {file}"))
+        assertTrue(id("Saved {file}").startsWith("saved-file-"))
+        assertTrue(id("3D view").startsWith("text-3d-view-"))
+        assertTrue(id("Open") != id("Open", "state"))
+        assertTrue(Regex("[a-z][a-z0-9-]*").matches(id("Ünïcode — and 3D!")))
     }
 
     @Test
     fun pseudoKeepsPlaceholdersAndKeyLetters() {
         Languages.current = Pseudo
-        assertEquals("[Šåṽé ţĥé ƒîľé {file}····]", Pseudo.text("Save the file {file}", null))
+        assertEquals("[Šåṽé ţĥé ƒîľé {file}····]", Pseudo.text("Save the file {file}", null, emptyArray()))
         assertEquals("[&Såṽé·]", tr("&Save"))
         assertEquals("[Šåṽéđ a.env··]", tr("Saved {file}", "file" to "a.env"))
     }
 
     @Test
     fun aSystemLanguageFindsItsClosest() {
-        Languages.add(german)
+        Languages.add("de", listOf(germanFile))
         assertEquals("de", Languages.closest("de_AT").code)
         assertEquals("de", Languages.closest("de").code)
         assertSame(English, Languages.closest("sv-SE"))

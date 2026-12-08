@@ -3,18 +3,28 @@ package toolkit.text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.isycat.fluent.FluentArgs
+import com.isycat.fluent.FluentBundle
+import com.isycat.fluent.FluentError
+import com.isycat.fluent.FluentFormatter
+import com.isycat.fluent.FluentPattern
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * A language a program shows its text in: its [code] (BCP 47, "de", "pt-BR"), its [name] in itself ("Deutsch"), and
- * how it says an English [source] ([text]) and a number's plural ([plural]). Where it has no translation, the English
- * shows.
+ * how it says an English [source] ([text]) and a number's plural ([plural]), each placeholder ({file}) filled from the
+ * arguments of that name. Where it has no translation, the English shows.
  */
 abstract class Language(val code: String, val name: String) {
-    /** [source] in this language, in [context] where the English means more than one thing. */
-    abstract fun text(source: String, context: String?): String
+    /** [source] in this language, in [context] where the English means more than one thing, filled from [arguments]. */
+    abstract fun text(source: String, context: String?, arguments: Array<out Pair<String, Any?>>): String
 
-    /** The plural form of [one] and [other] (the English singular and plural) [count] takes in this language. */
-    abstract fun plural(one: String, other: String, count: Long, context: String?): String
+    /**
+     * The plural form of [one] and [other] (the English singular and plural) [count] takes in this language, its
+     * {count} [count] and its other placeholders filled from [arguments].
+     */
+    abstract fun plural(one: String, other: String, count: Int, context: String?, arguments: Array<out Pair<String, Any?>>): String
 
     /**
      * [text], already in this language, as it reads inside one of its sentences (ICU's capitalisation for the middle of a
@@ -35,59 +45,75 @@ abstract class Language(val code: String, val name: String) {
 
 /** The English a program is written in: each text as its source says it. */
 object English : Language("en", "English") {
-    override fun text(source: String, context: String?) = source
-    override fun plural(one: String, other: String, count: Long, context: String?) = if (count == 1L) one else other
+    override fun text(source: String, context: String?, arguments: Array<out Pair<String, Any?>>) = fill(source, arguments, null)
+
+    override fun plural(one: String, other: String, count: Int, context: String?, arguments: Array<out Pair<String, Any?>>) =
+        fill(if (count == 1) one else other, arguments, count)
 }
 
 /**
- * Translations read from PO files ([of]), as many as name the same language merged into one ([with]): the program's own
- * and those of its modules or a game with text of its own.
+ * Translations read from Fluent files (.ftl), every file of one language ([of]) in one bundle: the program's own and
+ * those of its modules or a game with text of its own, the first file's message kept where two name the same text. Each
+ * message is named by its English ([messageId]); its plural forms are those of the language's CLDR rules, selected by
+ * `$count`. Two messages of its own say what the files cannot: `language-name` (its name in itself, "Deutsch") and
+ * `language-sentence-case`, `keep` where its words keep their capitals inside a sentence ([inSentence]).
  */
-class Catalog private constructor(
-    code: String,
-    name: String,
-    val plurals: PluralForms,
-    private val texts: Map<String, List<String>>,
-    private val keepsCapitals: Boolean,
-) : Language(code, name) {
+@OptIn(ExperimentalAtomicApi::class)
+class Catalog private constructor(code: String, name: String, private val bundle: FluentBundle, private val keepsCapitals: Boolean) : Language(code, name) {
     /** How many texts it translates. */
-    val size: Int get() = texts.size
+    val size: Int get() = bundle.messageIds.count { it != NAME && it != SENTENCE_CASE }
 
-    override fun text(source: String, context: String?): String =
-        texts[key(source, context)]?.firstOrNull()?.takeIf { it.isNotEmpty() } ?: source
+    override fun text(source: String, context: String?, arguments: Array<out Pair<String, Any?>>): String {
+        val pattern = bundle.getMessage(messageId(source, context))?.value ?: return English.text(source, context, arguments)
+        return format(pattern, arguments, null)
+    }
 
-    override fun plural(one: String, other: String, count: Long, context: String?): String {
-        val forms = texts[key(one, context)] ?: return English.plural(one, other, count, context)
-        return forms.getOrNull(plurals.of(count))?.takeIf { it.isNotEmpty() } ?: English.plural(one, other, count, context)
+    override fun plural(one: String, other: String, count: Int, context: String?, arguments: Array<out Pair<String, Any?>>): String {
+        val pattern = bundle.getMessage(messageId(one, context))?.value ?: return English.plural(one, other, count, context, arguments)
+        return format(pattern, arguments, count)
     }
 
     override fun inSentence(text: String): String = if (keepsCapitals) text else lowerFirst(text)
 
-    /** This catalog and [other]'s texts in one, this one's translation kept where both have one. */
-    fun with(other: Catalog): Catalog {
-        require(other.code == code) { "$other is not $this" }
-        return Catalog(code, name, plurals, other.texts + texts, keepsCapitals || other.keepsCapitals)
+    /** One formatting's formatter and arguments, kept for the next: one thread at a time takes it, any other makes its own. */
+    private class Formatting(val formatter: FluentFormatter, val arguments: FluentArgs)
+
+    private val idle = AtomicReference<Formatting?>(null)
+
+    private fun format(pattern: FluentPattern, arguments: Array<out Pair<String, Any?>>, count: Int?): String {
+        val formatting = idle.exchange(null) ?: Formatting(bundle.newFormatter(), FluentArgs())
+        val args = formatting.arguments.clear()
+        for ((name, value) in arguments) args[name] = value
+        if (count != null) args["count"] = count
+        try {
+            return formatting.formatter.format(pattern, args)
+        } finally {
+            args.clear()
+            idle.store(formatting)
+        }
     }
 
     companion object {
+        private const val NAME = "language-name"
+        private const val SENTENCE_CASE = "language-sentence-case"
+
         /**
-         * The PO file [po]'s translations: unchecked guesses (fuzzy) and empty ones left out, as gettext leaves them. Its
-         * header's `X-Sentence-Case: keep` says the language keeps a word's capital inside a sentence ([inSentence]).
+         * The language [code]'s catalog of the Fluent [files], the first file's message kept where two have one. What a
+         * file has that does not read as Fluent is left out, and said to [problem] with the file's index.
          */
-        fun of(po: Po): Catalog {
-            val code = po.header["Language"]?.takeIf { it.isNotEmpty() }?.replace('_', '-')
-                ?: throw IllegalArgumentException("a catalog names its language in its header (Language: de)")
-            val plurals = po.header["Plural-Forms"]?.let(PluralForms::parse) ?: PluralForms.ENGLISH
-            val texts = HashMap<String, List<String>>(po.entries.size * 2)
-            for (entry in po.entries) {
-                if (entry.fuzzy || entry.translations.all { it.isEmpty() }) continue
-                texts[key(entry.source, entry.context)] = entry.translations
+        fun of(code: String, files: List<String>, problem: (file: Int, problem: String) -> Unit = { _, _ -> }): Catalog {
+            // Isolation marks keep a name of the other direction in its place: needed in a right-to-left language, and in a
+            // left-to-right one only marks in copied text, titles and logs.
+            val bundle = FluentBundle(code, useIsolating = code.substringBefore('-').lowercase() in RIGHT_TO_LEFT)
+            for ((i, file) in files.withIndex()) for (error in bundle.addResource(file)) {
+                if (error.kind != FluentError.Kind.OVERRIDE) problem(i, error.message)
             }
-            return Catalog(code, po.header["X-Language-Name"]?.takeIf { it.isNotEmpty() } ?: code, plurals, texts, po.header["X-Sentence-Case"]?.trim() == "keep")
+            fun meta(id: String) = bundle.getMessage(id)?.value?.let { bundle.format(it) }
+            return Catalog(code, meta(NAME) ?: code, bundle, meta(SENTENCE_CASE)?.trim() == "keep")
         }
 
-        /** Where a text is kept: its source, after its context and gettext's separator where it has one. */
-        private fun key(source: String, context: String?) = if (context == null) source else "$context\u0004$source"
+        /** The languages written right to left (CLDR's character order), by their main code. */
+        private val RIGHT_TO_LEFT = setOf("ar", "dv", "fa", "he", "ks", "ku", "ps", "sd", "ug", "ur", "yi")
     }
 }
 
@@ -97,8 +123,10 @@ class Catalog private constructor(
  * would cut off. Placeholders ({file}) and the key letter after & stay as they are.
  */
 object Pseudo : Language("qps-ploc", "Pseudo") {
-    override fun text(source: String, context: String?) = pseudo(source)
-    override fun plural(one: String, other: String, count: Long, context: String?) = pseudo(if (count == 1L) one else other)
+    override fun text(source: String, context: String?, arguments: Array<out Pair<String, Any?>>) = fill(pseudo(source), arguments, null)
+
+    override fun plural(one: String, other: String, count: Int, context: String?, arguments: Array<out Pair<String, Any?>>) =
+        fill(pseudo(if (count == 1) one else other), arguments, count)
 
     /** As it was translated: its bracket first, the English rule would change nothing a picture shows. */
     override fun inSentence(text: String) = text
@@ -144,18 +172,33 @@ object Pseudo : Language("qps-ploc", "Pseudo") {
 object Languages {
     private var catalogs: Map<String, Catalog> by mutableStateOf(emptyMap())
 
+    /** Each language's Fluent files as added: a person's own first, then those shipped, each in the order added. */
+    private val own = HashMap<String, List<String>>()
+    private val shipped = HashMap<String, List<String>>()
+
     /** The language shown now. */
     var current: Language by mutableStateOf<Language>(English)
 
     /** English, each catalog's language by name, and the pseudolocale last. */
     val available: List<Language> get() = listOf(English) + catalogs.values.sortedBy { it.name } + Pseudo
 
-    /** Adds [catalog]'s translations, merged into those of its language already added. */
-    fun add(catalog: Catalog) {
-        val known = catalogs[catalog.code]
-        val merged = known?.with(catalog) ?: catalog
-        catalogs = catalogs + (catalog.code to merged)
-        if (current.code == catalog.code) current = merged
+    /**
+     * Adds the Fluent files [ftl] to the language [code]: shipped with a program, whose messages already added are kept
+     * where both have one, or a person's [own], which stand before every shipped one. Returns what of them does not read
+     * as Fluent, which is left out, with each file's index in [ftl].
+     */
+    fun add(code: String, ftl: List<String>, own: Boolean = false): List<Pair<Int, String>> {
+        val kept = if (own) this.own else shipped
+        val before = kept.getOrElse(code) { emptyList() }
+        kept[code] = before + ftl
+        val all = this.own.getOrElse(code) { emptyList() } + shipped.getOrElse(code) { emptyList() }
+        // Where the new files stand among all, so their problems alone are said.
+        val first = (if (own) 0 else this.own.getOrElse(code) { emptyList() }.size) + before.size
+        val problems = mutableListOf<Pair<Int, String>>()
+        val catalog = Catalog.of(code, all) { file, problem -> if (file - first in ftl.indices) problems += (file - first) to problem }
+        catalogs = catalogs + (code to catalog)
+        if (current.code == code) current = catalog
+        return problems
     }
 
     /** The language whose [code][Language.code] is [code], or null where there is none. */
