@@ -1,0 +1,104 @@
+# Platform code: the modules run on Windows, Linux and macOS alike.
+#
+# `./gradlew platformCode` (part of `everyBuildTests` and `check`) finds every main source file that calls one system's own
+# APIs (Win32, WGL, X11, EGL, Cocoa, Metal, a system library by name) and checks it against this list:
+#
+#   seam <name> = <file> ...         files that each implement one thing for some systems, covering all three between them
+#   covers <seam or file> <system>   plain Java or Kotlin in it serves that system (checked on it), with no API call to see
+#   gap <seam or file> <system> ...  exactly the systems it still lacks
+#   untested <seam or file> <system> ...  it serves that system, by a counterpart written for it or by plain Java or
+#                                    Kotlin, but has never run there (no such machine was at hand): what a first run on
+#                                    that system must check, then taken off
+#
+# New single-system code fails the check: it comes with its counterparts, never with a new gap. A gap filled in fails
+# the check until it is taken off, so this list only shrinks. Systems: windows, linux, macos.
+
+# The interface's GPU surface and windows: OpenGL on Windows (WGL) and Linux (EGL), Skia on Metal in a CAMetalLayer on macOS.
+# NativeWindow reads an AWT window's HWND or X11 window; on macOS the host reaches AWT's window through its layer
+# surfaces instead (MetalSurface), and nothing asks for a native window there.
+# Xlib is toolkit-lwjgl's own binding of the X client library, which every Linux half calls (in place of LWJGL's X11 class, PLAT-12).
+seam interface-gpu = toolkit-ui/src/main/kotlin/toolkit/ui/host/NativeWindow.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/Wgl.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/Egl.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MetalSurface.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/Objc.kt toolkit-lwjgl/src/main/kotlin/toolkit/lwjgl/Xlib.kt
+untested interface-gpu macos
+# macOS: views' pictures come as Metal objects and are copied on the GPU for Skia to draw (MetalSharedView.kt).
+seam view-pictures = toolkit-ui/src/main/kotlin/toolkit/ui/host/SharedView.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MetalSharedView.kt
+untested view-pictures macos
+seam composition = toolkit-ui/src/main/kotlin/toolkit/ui/host/InterfaceFrames.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Vblank.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MacRefreshes.kt
+untested composition macos
+
+# Window title bars, the opening card, off-screen running.
+seam window-title-bar = toolkit-ui/src/main/kotlin/toolkit/ui/WindowTitleBars.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Frame.kt
+# macOS keeps its own title bar, the tab bar under it, its appearance dark or light as the interface's (WindowFrames).
+untested window-title-bar macos
+seam window-shapes = toolkit-ui/src/main/kotlin/toolkit/ui/WindowFrames.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Shape.kt
+# On macOS windows show through where they draw nothing, so none is cut; its frames are rounded by the system.
+untested window-shapes macos
+untested toolkit-ui/src/main/kotlin/toolkit/ui/OpeningCard.kt macos
+seam off-screen-windows = toolkit-ui/src/main/kotlin/toolkit/ui/DesktopWidgets.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/PrivateDesktop.kt toolkit-single-native/src/native/desktop.h toolkit-single-native/src/native/desktop.c toolkit-ui/src/main/kotlin/toolkit/ui/host/WindowPrint.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11WindowPixels.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Hidden.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MacWindowPixels.kt
+# macOS: windows off every screen, read from the window server's picture of them (CGWindowListCreateImage), the
+# process's own needing no screen-recording permission; whether macOS lets a window stand off every screen, and whether
+# the call still answers on macOS 15, are what a first run there checks.
+untested off-screen-windows macos
+
+# The editor's views: pointer capture and raw mouse, the interface thread's priority, printing windows.
+seam pointer = toolkit-ui/src/main/kotlin/toolkit/ui/host/Win32Pointer.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Pointer.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MacPointer.kt
+untested pointer macos
+# The wheel's step as the player set the system (docs/in-game-ui.md, Scrolling): Windows' mouse setting
+# (SystemParametersInfoW, through LWJGL on the JVM), KDE's settings file on Linux, macOS's deltas as they come.
+# Fingers on a game's window, which GLFW does not read (docs/in-game-ui.md): Windows' pointer messages in a procedure
+# put in front of GLFW's, X11's XInput 2.2 touches on a connection of the hook's own, a Mac trackpad's touches through an
+# AppKit event monitor (Macs have no touch screens), the monitor's handler an Objective-C block (ObjcBlock, which the
+# interface's Objc makes its blocks with too).
+seam window-touches = toolkit-lwjgl/src/main/kotlin/toolkit/lwjgl/ObjcBlock.kt
+untested window-touches macos
+# On Linux the interface thread is raised by RealtimeKit, asked over the system D-Bus in plain Java (RealtimeKit.kt).
+covers toolkit-ui/src/main/kotlin/toolkit/ui/host/UiThreadPriority.kt linux
+untested toolkit-ui/src/main/kotlin/toolkit/ui/host/UiThreadPriority.kt macos
+covers toolkit-shell/src/main/kotlin/toolkit/shell/FileAssociations.kt linux
+untested toolkit-shell/src/main/kotlin/toolkit/shell/FileAssociations.kt macos
+
+# Apps as the system shows them: taskbar identity, the launcher's splash, the single-file launcher, icons.
+seam app-identity = toolkit-shell/src/main/kotlin/toolkit/shell/AppUserModel.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/TaskbarEntry.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Class.kt
+# macOS knows an app by its bundle's identifier (its product's identifier: ditto.gradle.Packaging.macIdentity).
+untested app-identity macos
+covers toolkit-shell/src/main/kotlin/toolkit/shell/LauncherSplash.kt linux
+untested toolkit-shell/src/main/kotlin/toolkit/shell/LauncherSplash.kt macos
+# A file picker's places: Windows' known directories (shell32) and drive types (kernel32); Linux's XDG user directories and mount
+# table, macOS's fixed directories and /Volumes, read as plain files by Java (SystemPlacesTest runs Linux's).
+seam system-places = toolkit-shell/src/main/kotlin/toolkit/shell/WindowsPlaces.kt toolkit-shell/src/main/kotlin/toolkit/shell/SystemPlaces.kt
+covers system-places linux
+untested system-places macos
+# Showing a file in the file manager: Windows' shell by shell32, Finder by `open -R`, Linux's by its session bus (FileManager1).
+covers toolkit-shell/src/main/kotlin/toolkit/shell/FileManager.kt linux
+untested toolkit-shell/src/main/kotlin/toolkit/shell/FileManager.kt macos
+covers toolkit-single-native/build.gradle.kts linux
+untested toolkit-single-native/build.gradle.kts macos
+# On macOS the app is its bundle; its front shows Java's splash as it starts (front_mac.c).
+# The toolkit's own launchers: the single-file one, Windows' and Linux's, and Linux's front before a jpackage launcher,
+# which starts Java with a character set that writes every file name (Java names Windows' files in UTF-16 and a Mac's in
+# UTF-8 whatever the locale, so their jpackage launchers need no front).
+seam launchers = toolkit-single-native/src/native/single.c toolkit-single-native/src/native/single_posix.c toolkit-single-native/src/native/front_posix.c toolkit-single-native/src/native/front_mac.c
+
+# Files, timings and native libraries. Linux runs them through POSIX and the JVM (rename(2), ThreadMXBean,
+# /proc/self/status, the libraries' default-visibility exports), checked by their tests on Linux; macOS runs the same
+# (its memory as the JVM counts what is committed), and blocks.c cross-compiles for it.
+covers toolkit-files/src/main/kotlin/toolkit/files/AtomicFiles.kt linux
+untested toolkit-files/src/main/kotlin/toolkit/files/AtomicFiles.kt macos
+covers toolkit-lwjgl/src/main/kotlin/toolkit/lwjgl/ThreadCpu.kt linux
+untested toolkit-lwjgl/src/main/kotlin/toolkit/lwjgl/ThreadCpu.kt macos
+
+# Crash reports. macOS reads the loaded image's own symbol table and Darwin's thread state; cross-compiled only.
+untested toolkit-crash-native/src/native/crash.c macos
+# JNI's own declarations for every system, so the handler cross-compiles: Windows' and the 64-bit Unix systems'.
+covers toolkit-crash-native/src/native/jni/jni_md.h linux
+untested toolkit-crash-native/src/native/jni/jni_md.h macos
+
+# Keys the system keeps for itself (UX-05): Windows' input methods' hot keys (imm32), the X server's grabs asked by
+# grabbing on Linux (XCB, its errors checked by the caller) with GNOME's settings, macOS's symbolic hot keys (NSUserDefaults).
+seam system-keys = toolkit-ui/src/main/kotlin/toolkit/ui/host/Win32Keys.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Keys.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MacKeys.kt
+untested system-keys windows macos
+
+# Spell checking: Windows' Spell Checking API through COM, macOS' NSSpellChecker through Objective-C messages, and Enchant or
+# Hunspell where a Linux desktop installs them (found by soname, plain Kotlin).
+seam spell-check = toolkit-ui/src/main/kotlin/toolkit/ui/spell/WindowsSpell.kt toolkit-ui/src/main/kotlin/toolkit/ui/spell/MacSpell.kt toolkit-ui/src/main/kotlin/toolkit/ui/spell/LibrarySpell.kt
+covers spell-check linux
+untested spell-check windows macos
