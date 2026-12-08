@@ -185,6 +185,19 @@ internal actual object NativeFiles {
         if (ok == 0) throw problem(path)
     }
 
+    actual fun move(from: String, to: String) {
+        if (MoveFileExW(from, to, (MOVEFILE_REPLACE_EXISTING or MOVEFILE_WRITE_THROUGH).convert()) == 0) throw problem(from)
+    }
+
+    actual fun size(path: String): Long? = memScoped {
+        val found = alloc<WIN32_FIND_DATAW>()
+        val search = FindFirstFileW(path, found.ptr)
+        if (search == INVALID_HANDLE_VALUE) return null
+        FindClose(search)
+        if (found.dwFileAttributes and FILE_ATTRIBUTE_DIRECTORY.convert() != 0u) null
+        else (found.nFileSizeHigh.toLong() shl 32) or found.nFileSizeLow.toLong()
+    }
+
     actual fun environment(name: String): String? = memScoped { _wgetenv(name.wcstr.ptr)?.toKString() }
 
     private fun problem(path: String): FileProblem {

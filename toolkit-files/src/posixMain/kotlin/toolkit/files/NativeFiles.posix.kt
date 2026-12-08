@@ -119,6 +119,15 @@ internal actual object NativeFiles {
         if (remove(path) != 0 && errno != ENOENT) throw problem(path)
     }
 
+    actual fun move(from: String, to: String) {
+        if (rename(from, to) != 0) throw problem(from)
+    }
+
+    actual fun size(path: String): Long? = memScoped {
+        val info = alloc<stat>()
+        if (stat(path, info.ptr) != 0 || isDirectory(info)) null else sizeOf(info)
+    }
+
     actual fun environment(name: String): String? = getenv(name)?.toKString()
 
     private fun problem(path: String): FileProblem {

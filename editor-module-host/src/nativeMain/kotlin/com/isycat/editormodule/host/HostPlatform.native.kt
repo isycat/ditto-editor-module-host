@@ -4,7 +4,6 @@ import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.runBlocking
 import kotlin.coroutines.CoroutineContext
 import toolkit.files.FileKind
 import toolkit.files.FilePath
@@ -37,9 +36,6 @@ open class NativeHost(override val opening: CoroutineContext = Dispatchers.IO.li
 
     override fun documentsDirectory(): FilePath = toolkit.shell.documentsDirectory()
 
-    override fun finish(work: suspend () -> Unit) {
-        runBlocking(opening) { work() }
-    }
 }
 
 actual val systemHost: HostPlatform = NativeHost()

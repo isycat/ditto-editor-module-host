@@ -25,6 +25,15 @@ interface FileStore {
 
     /** Deletes the file, or empty directory, at [path]; nothing where there is none. */
     suspend fun delete(path: FilePath)
+
+    /**
+     * Moves the file or directory at [from] to [to] in one step, a file there replaced; a [FileProblem] where nothing is
+     * at [from] (as when another program moved it first).
+     */
+    suspend fun move(from: FilePath, to: FilePath)
+
+    /** The size of the file at [file], in bytes; null where there is no file. */
+    suspend fun size(file: FilePath): Long?
 }
 
 /** What a [FilePath] names in a [FileStore]. */
