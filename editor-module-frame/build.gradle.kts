@@ -63,9 +63,12 @@ tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
 tasks.register("nativePicture") {
     description = "Checks that the native program draws the window as the JVM's does, pixel for pixel."
     dependsOn("jvmTest", "macosArm64Test")
+    // The files themselves, not the script's values, kept with the task for the configuration cache.
+    val jvmPicture = pictures.resolve("host-screen-jvm.rgba")
+    val nativePicture = pictures.resolve("host-screen-native.rgba")
     doLast {
-        val jvm = pictures.resolve("host-screen-jvm.rgba").readBytes()
-        val native = pictures.resolve("host-screen-native.rgba").readBytes()
+        val jvm = jvmPicture.readBytes()
+        val native = nativePicture.readBytes()
         val differing = if (jvm.size != native.size) -1 else jvm.indices.count { jvm[it] != native[it] }
         if (differing != 0) throw GradleException("The native window's picture differs from the JVM's: ${if (differing < 0) "sizes" else "$differing bytes"} (build/pictures)")
         logger.lifecycle("The native window draws as the JVM's: ${jvm.size / 4} pixels the same")
