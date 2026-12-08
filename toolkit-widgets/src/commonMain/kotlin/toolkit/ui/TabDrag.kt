@@ -1,5 +1,7 @@
 package toolkit.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -9,11 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -28,13 +28,13 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import toolkit.ui.host.LocalSceneWindow
-import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -45,13 +45,39 @@ import kotlin.math.roundToInt
 class RootOnScreen(val x: Double, val y: Double, val scale: Double)
 
 /**
- * Where the window an interface is drawn in lies on the screen; null where it is not known. The one-window host's
- * window says; a test gives its own.
+ * Where the window an interface is drawn in lies on the screen; null where it is not known. A test gives its own;
+ * else its window says ([LocalTabWindowPlace]).
  */
 val LocalRootOnScreen = androidx.compose.runtime.staticCompositionLocalOf<(() -> RootOnScreen?)?> { null }
 
-/** A tab let go off its bar ([TabStrip]): which, where on the screen in AWT's points, and where in its window in pixels. */
-class TabLetGo(val key: Any, val screen: java.awt.Point?, val inWindow: Offset)
+/**
+ * What a window host tells a tab bar of the window it is drawn in, for a tab dragged off one window onto another's:
+ * where the window's interface lies on the screen, where the pointer is on the screen, and how far in front the
+ * window stands. Each host gives its own (the JVM's SceneWindow, a native window); none knows nothing of it.
+ */
+interface TabWindowPlace {
+    /** Where the window's interface lies on the screen; null where it is not known. */
+    fun rootOnScreen(): RootOnScreen?
+
+    /** Where the pointer is on the screen, in the screen's points; null where it is not known. */
+    fun pointerOnScreen(): IntOffset?
+
+    /** Where the window stands among the program's: higher in front, the one in use highest. */
+    fun inFront(): Int
+
+    /** A window whose place is not known: one alone, as a test's. */
+    object Unknown : TabWindowPlace {
+        override fun rootOnScreen(): RootOnScreen? = null
+        override fun pointerOnScreen(): IntOffset? = null
+        override fun inFront(): Int = 0
+    }
+}
+
+/** The window the interface is drawn in, as its host tells it ([TabWindowPlace]). */
+val LocalTabWindowPlace = androidx.compose.runtime.staticCompositionLocalOf<TabWindowPlace> { TabWindowPlace.Unknown }
+
+/** A tab let go off its bar ([TabStrip]): which, where on the screen in the screen's points, and where in its window in pixels. */
+class TabLetGo(val key: Any, val screen: IntOffset?, val inWindow: Offset)
 
 /**
  * A window's row of tabs as they are dragged, the same in the editor, its apps and the IDE. Along the bar the tab
@@ -69,7 +95,7 @@ class TabStrip internal constructor(internal val family: Any?) {
     internal var onLetGo: ((TabLetGo) -> Unit)? = null
     internal var onReceive: ((Any, Int) -> Boolean)? = null
     internal var onScreen: () -> RootOnScreen? = { null }
-    internal var pointerOnScreen: () -> java.awt.Point? = { null }
+    internal var pointerOnScreen: () -> IntOffset? = { null }
     internal lateinit var scope: CoroutineScope
 
     /** The tab being dragged, if one is. */
@@ -98,18 +124,17 @@ class TabStrip internal constructor(internal val family: Any?) {
 
     private var settling: Job? = null
 
-    /** The bar's bounds on the screen, in AWT's points; null where the window's place is not known. */
-    internal fun screenBounds(): java.awt.Rectangle? {
+    /** The bar's bounds on the screen, in the screen's points; null where the window's place is not known. */
+    internal fun screenBounds(): IntRect? {
         val root = onScreen() ?: return null
         if (shown.isEmpty) return null
-        return java.awt.Rectangle(
-            (root.x + shown.left / root.scale).roundToInt(), (root.y + shown.top / root.scale).roundToInt(),
-            (shown.width / root.scale).roundToInt(), (shown.height / root.scale).roundToInt(),
-        )
+        val left = (root.x + shown.left / root.scale).roundToInt()
+        val top = (root.y + shown.top / root.scale).roundToInt()
+        return IntRect(left, top, left + (shown.width / root.scale).roundToInt(), top + (shown.height / root.scale).roundToInt())
     }
 
     /** How many of this bar's tabs lie before [screen], counted from the left: where a tab let go there goes. */
-    internal fun indexAt(screen: java.awt.Point): Int {
+    internal fun indexAt(screen: IntOffset): Int {
         val root = onScreen() ?: return tabs.size
         val x = ((screen.x - root.x) * root.scale).toFloat()
         val area = area ?: return tabs.size
@@ -189,7 +214,7 @@ class TabStrip internal constructor(internal val family: Any?) {
             dragged = null
             offset = 0f
             val screen = screenPoint(at)
-            val target = screen?.let { point -> bars.filter { it !== this && family != null && it.family == family && it.screenBounds()?.contains(point) == true }.maxByOrNull { it.inFront() } }
+            val target = screen?.let { point -> bars.filter { it !== this && family != null && it.family == family && it.screenBounds()?.holds(point) == true }.maxByOrNull { it.inFront() } }
             if (target != null && screen != null && target.onReceive?.invoke(key, target.indexAt(screen)) == true) return
             onLetGo?.invoke(TabLetGo(key, screen, at))
             return
@@ -221,11 +246,14 @@ class TabStrip internal constructor(internal val family: Any?) {
         }
     }
 
-    /** Where [at] in the window is on the screen, in AWT's points. */
-    private fun screenPoint(at: Offset): java.awt.Point? {
+    /** Where [at] in the window is on the screen, in the screen's points. */
+    private fun screenPoint(at: Offset): IntOffset? {
         val root = onScreen() ?: return pointerOnScreen()
-        return java.awt.Point((root.x + at.x / root.scale).roundToInt(), (root.y + at.y / root.scale).roundToInt())
+        return IntOffset((root.x + at.x / root.scale).roundToInt(), (root.y + at.y / root.scale).roundToInt())
     }
+
+    /** Whether [point] lies in the rectangle, its right and bottom edges outside it, as a screen's pixels are counted. */
+    private fun IntRect.holds(point: IntOffset): Boolean = point.x >= left && point.x < right && point.y >= top && point.y < bottom
 
     /** Where this bar's window stands among the application's: higher in front, the one in use highest. */
     internal var inFront: () -> Int = { 0 }
@@ -241,8 +269,8 @@ class TabStrip internal constructor(internal val family: Any?) {
         /** How far past the bar's edge a tab is pulled before it lifts away. */
         val TEAR_OFF = 28.dp
 
-        /** Every window's bar, for a tab let go over another window's. */
-        private val bars = CopyOnWriteArrayList<TabStrip>()
+        /** Every window's bar, for a tab let go over another window's. On the interface's thread, as every bar's drag is. */
+        private val bars = ArrayList<TabStrip>()
     }
 }
 
@@ -263,9 +291,8 @@ fun rememberTabStrip(
 ): TabStrip {
     val strip = remember(family) { TabStrip(family) }
     strip.scope = rememberCoroutineScope()
-    val scene = LocalSceneWindow.current
     val given = LocalRootOnScreen.current
-    val pointer = LocalPointerOnScreen.current
+    val place = LocalTabWindowPlace.current
     SideEffect {
         // While a tab drags its own order stands, the bar's catching up with it.
         if (strip.dragged == null) strip.tabs = tabs
@@ -273,21 +300,9 @@ fun rememberTabStrip(
         strip.onMove = onMove
         strip.onReceive = onReceive
         strip.onLetGo = onLetGo
-        strip.pointerOnScreen = pointer
-        strip.inFront = {
-            val window = scene?.canvas?.let(javax.swing.SwingUtilities::getWindowAncestor)
-            when {
-                window == null -> 0
-                window.isActive -> Int.MAX_VALUE
-                else -> java.awt.Window.getOwnerlessWindows().indexOf(window)
-            }
-        }
-        strip.onScreen = given ?: {
-            scene?.canvas?.takeIf { it.isShowing }?.let { canvas ->
-                val at = canvas.locationOnScreen
-                RootOnScreen(at.x.toDouble(), at.y.toDouble(), canvas.graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0)
-            }
-        }
+        strip.pointerOnScreen = place::pointerOnScreen
+        strip.inFront = place::inFront
+        strip.onScreen = given ?: place::rootOnScreen
     }
     DisposableEffect(strip) {
         strip.register()

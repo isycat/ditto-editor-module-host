@@ -73,7 +73,7 @@ fun HostScreen(
         documents,
         family = state,
         onReceive = { key, index -> state.moveInto(key as EditorDocument, torn, index).let { true } },
-        onLetGo = { letGo -> state.tearOff(letGo.key as EditorDocument, letGo.screen?.let { androidx.compose.ui.unit.IntOffset(it.x, it.y) }) },
+        onLetGo = { letGo -> state.tearOff(letGo.key as EditorDocument, letGo.screen) },
     ) { key, order -> state.documents.follow(order.filterIsInstance<EditorDocument>(), key as EditorDocument) }
     HostEffects(state, program, front, torn)
     Column(

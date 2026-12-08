@@ -4,7 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
@@ -20,12 +19,6 @@ import java.nio.ByteOrder
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ImageInfo
-
-/**
- * The program's own icon, which a window's title bar shows where the window names none of its own: given by the
- * program as it starts its interface (a product's logo, [drawnIcon]); none where it gives none.
- */
-val LocalAppIcon = staticCompositionLocalOf<Painter?> { null }
 
 /** An image [draw] makes at a size in pixels (a logo, an app's mark), drawn at [size] for the screen's density. */
 @Composable
