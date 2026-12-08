@@ -1,12 +1,28 @@
 // Opens the browser host app (editor-module-browser-app's distribution, served at the address given) in headless
 // Chromium, makes a note through its start and menu as a person would, and saves pictures of the page; fails where
-// the page reports an error or never draws.
+// the page reports an error or never draws, or where it asks for frames at rest (docs/frames.md: idle, nothing runs).
 import { chromium } from 'playwright';
 
 const [address, out] = process.argv.slice(2);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
 const errors = [];
+// Every animation frame the page asks the browser for, counted: Compose's frames come from requestAnimationFrame.
+await page.addInitScript(() => {
+    const ask = window.requestAnimationFrame.bind(window);
+    window.__framesAsked = 0;
+    window.requestAnimationFrame = (callback) => { window.__framesAsked++; return ask(callback); };
+});
+// Frames asked in [millis] of rest, no input: [most] at most, else the check fails, naming the state.
+async function rest(name, millis, most) {
+    await page.mouse.move(1270, 790);
+    await page.waitForTimeout(1000);
+    const before = await page.evaluate(() => window.__framesAsked);
+    await page.waitForTimeout(millis);
+    const asked = (await page.evaluate(() => window.__framesAsked)) - before;
+    console.log(`rest ${name}: ${asked} frames asked in ${millis} ms (at most ${most})`);
+    if (asked > most) errors.push(`${name} at rest asked for ${asked} frames in ${millis} ms, more than ${most}`);
+}
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 await page.goto(address);
@@ -14,10 +30,14 @@ await page.waitForSelector('canvas', { timeout: 60000 });
 // Compose draws its first frame once the wasm module has started.
 await page.waitForTimeout(4000);
 await page.screenshot({ path: `${out}/browser-host-start.png` });
+// The start at rest: nothing moves, so no frame (one or two as the pointer leaves).
+await rest('start', 4000, 2);
 // The start's button makes a note: its tab opens beside the start.
 await page.mouse.click(640, 430);
 await page.waitForTimeout(1500);
 await page.screenshot({ path: `${out}/browser-host-note.png` });
+// A note at rest: its caret blinks every 530 ms, a frame each, so 8 in 4 s; a frame on every refresh would be 240.
+await rest('note', 4000, 10);
 await browser.close();
 if (errors.length) {
     console.error(errors.join('\n'));
