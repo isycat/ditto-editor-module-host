@@ -2,7 +2,7 @@ package toolkit.appshell.keys
 
 import java.awt.event.KeyEvent
 import toolkit.text.SourceText
-import toolkit.text.tr
+import toolkit.text.loc
 
 /** A key and the modifiers held with it, written as menus and the preferences write it: "Ctrl+Shift+S". */
 data class KeyChord(val key: Int, val control: Boolean = false, val shift: Boolean = false, val alt: Boolean = false) {
@@ -79,18 +79,18 @@ enum class KeyScope {
 
     /** What the keys page calls it, in a program whose main view is called [mainView] ("the environment view", translated). */
     fun title(mainView: String?): String = when (this) {
-        TOOL -> tr("With a tool chosen")
-        DOCUMENT -> tr("In a document's tab")
-        VIEW -> tr("In {view}", "view" to checkNotNull(mainView) { "a program with no main view has no keys in one" })
-        EVERYWHERE -> tr("Everywhere")
+        TOOL -> "With a tool chosen".loc
+        DOCUMENT -> "In a document's tab".loc
+        VIEW -> "In {view}".loc("view" to checkNotNull(mainView) { "a program with no main view has no keys in one" })
+        EVERYWHERE -> "Everywhere".loc
     }
 
     /** Where it acts, as a sentence goes on after "keys act" ("in the environment view"): [title] written to follow other words. */
     fun within(mainView: String?): String = when (this) {
-        TOOL -> tr("with a tool chosen")
-        DOCUMENT -> tr("in a document's tab")
-        VIEW -> tr("in {view}", "view" to checkNotNull(mainView) { "a program with no main view has no keys in one" })
-        EVERYWHERE -> tr("everywhere")
+        TOOL -> "with a tool chosen".loc
+        DOCUMENT -> "in a document's tab".loc
+        VIEW -> "in {view}".loc("view" to checkNotNull(mainView) { "a program with no main view has no keys in one" })
+        EVERYWHERE -> "everywhere".loc
     }
 
     companion object {

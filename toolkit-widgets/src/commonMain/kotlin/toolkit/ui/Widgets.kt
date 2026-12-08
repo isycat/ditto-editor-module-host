@@ -107,7 +107,7 @@ import androidx.compose.ui.window.PopupProperties
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import toolkit.text.SourceText
-import toolkit.text.tr
+import toolkit.text.loc
 
 val Shape = RoundedCornerShape(Metrics.radius)
 
@@ -799,7 +799,7 @@ private fun GoTo(name: String, go: () -> Unit) {
             Modifier.shadow(4.dp, Shape).clip(Shape).background(Theme.colors.accent).pointerHoverIcon(PointerIcon.Hand).clickable(onClick = go)
                 .padding(horizontal = 8.dp, vertical = 3.dp),
         ) {
-            Label(tr("Go to {name}", "name" to name), style = Theme.type.small, color = Theme.colors.window)
+            Label("Go to {name}".loc("name" to name), style = Theme.type.small, color = Theme.colors.window)
         }
     }
 }
@@ -857,7 +857,7 @@ fun rollSeed(current: Int, range: IntRange = 0..Int.MAX_VALUE, random: kotlin.ra
 /** A seed's die, inside its field at the right end: a click rolls a new one, from [rollSeed]. */
 @Composable
 fun DiceButton(onRoll: () -> Unit, modifier: Modifier = Modifier, size: Dp = 26.dp, iconSize: Dp = Metrics.iconSize) {
-    IconButton(Icons.Dice, tr("Roll a new seed"), modifier.testTag("roll seed").focusProperties { canFocus = false }, size = size, iconSize = iconSize, onClick = onRoll)
+    IconButton(Icons.Dice, "Roll a new seed".loc, modifier.testTag("roll seed").focusProperties { canFocus = false }, size = size, iconSize = iconSize, onClick = onRoll)
 }
 
 /**
@@ -1262,7 +1262,7 @@ fun moved(value: Double, default: Double): Boolean = kotlin.math.abs(value - def
 @Composable
 fun BackToDefault(default: String?, onReset: () -> Unit) {
     Box(Modifier.width(ROW_END), contentAlignment = Alignment.Center) {
-        if (default != null) IconButton(Icons.Reset, tr("Back to the default, {value}", "value" to default.ifEmpty { tr("none") }), Modifier.testTag("back to default"), size = 18.dp, tint = Theme.colors.textMuted, onClick = onReset)
+        if (default != null) IconButton(Icons.Reset, "Back to the default, {value}".loc("value" to default.ifEmpty { "none".loc }), Modifier.testTag("back to default"), size = 18.dp, tint = Theme.colors.textMuted, onClick = onReset)
     }
 }
 

@@ -19,7 +19,7 @@ import androidx.compose.ui.window.WindowState
 import com.isycat.editormodule.extension.EditorDocument
 import toolkit.files.Preferences
 import toolkit.text.SourceText
-import toolkit.text.tr
+import toolkit.text.loc
 import androidx.compose.foundation.layout.fillMaxSize
 import toolkit.ui.CustomTitleBar
 import toolkit.ui.EditorTheme
@@ -118,7 +118,7 @@ fun HostWindows(
         }
         // The modules' panels dragged out of the main window, each in a window of its own.
         for (panel in state.docks.detached.toList()) androidx.compose.runtime.key(panel) {
-            DetachedPanel(panel, state.docks, tr(panel.title), icon ?: androidx.compose.ui.graphics.vector.rememberVectorPainter(panel.icon)) {
+            DetachedPanel(panel, state.docks, panel.title.loc, icon ?: androidx.compose.ui.graphics.vector.rememberVectorPainter(panel.icon)) {
                 CompositionLocalProvider(toolkit.ui.LocalCommandFailures provides state.log.failures) {
                     panel.panel.Content(state.panelPlace, androidx.compose.ui.Modifier.fillMaxSize())
                 }
@@ -209,7 +209,7 @@ private fun AppWindowScope.HostFrame(
                 HostScreen(state, program, window.takeIf { ownTitleBar }, windowState, search, searching, torn)
                 if (searching && state.active === torn) {
                     toolkit.ui.QuickSearchLayer({ hostSearchables(state, program, search) }, state.log.failures,
-                        scale = window.graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0, finds = tr(FINDS), onDismiss = onSearched)
+                        scale = window.graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0, finds = FINDS.loc, onDismiss = onSearched)
                 }
                 toolkit.appshell.SavePrompt(state.open, torn)
             }

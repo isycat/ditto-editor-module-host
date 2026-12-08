@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.awt.event.KeyEvent
 import toolkit.text.SourceText
-import toolkit.text.tr
+import toolkit.text.loc
 
 /**
  * Which chords run which commands: each command's defaults, unless the person chose others in the preferences. Only
@@ -87,9 +87,9 @@ class Keymap<C : KeyCommand>(
 
     /** What is wrong with [name] as a scheme's name, in plain words, or null where it will do. */
     fun nameProblem(name: String): String? = when {
-        name.isBlank() -> tr("A scheme needs a name")
-        name.any { it == '[' || it == ']' || it == '\n' } -> tr("A scheme's name has no brackets or line breaks")
-        name.trim() in schemes -> tr("There is a scheme called {name} already", "name" to name.trim())
+        name.isBlank() -> "A scheme needs a name".loc
+        name.any { it == '[' || it == ']' || it == '\n' } -> "A scheme's name has no brackets or line breaks".loc
+        name.trim() in schemes -> "There is a scheme called {name} already".loc("name" to name.trim())
         else -> null
     }
 
@@ -119,7 +119,7 @@ class Keymap<C : KeyCommand>(
 
     /** Renames the scheme in use, one of the person's own, to [to]; says why not where it cannot. */
     fun rename(to: String): String? {
-        if (scheme == STANDARD) return tr("The standard scheme keeps its name")
+        if (scheme == STANDARD) return "The standard scheme keeps its name".loc
         nameProblem(to)?.let { return it }
         scheme = to.trim()
         save()

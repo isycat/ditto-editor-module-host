@@ -9,7 +9,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntRect
 import toolkit.text.SourceText
-import toolkit.text.tr
+import toolkit.text.loc
 import toolkit.ui.model.Edit
 import toolkit.ui.model.UndoStack
 import kotlin.math.abs
@@ -106,7 +106,7 @@ class Markup(val width: Int, val height: Int) {
     // Each change ends the text being typed first, so the typing is its own step and the change one after it.
     fun add(mark: Mark) {
         finishText()
-        change(tr("Add {mark}", "mark" to tr(mark.kind.noun)), state.copy(marks = marks + mark))
+        change("Add {mark}".loc("mark" to mark.kind.noun.loc), state.copy(marks = marks + mark))
     }
 
     /** Replaces the mark of [mark]'s id with it. */
@@ -118,7 +118,7 @@ class Markup(val width: Int, val height: Int) {
     fun delete(id: Int) {
         finishText()
         val mark = marks.firstOrNull { it.id == id } ?: return
-        change(tr("Delete {mark}", "mark" to tr(mark.kind.noun)), state.copy(marks = marks.filter { it.id != id }))
+        change("Delete {mark}".loc("mark" to mark.kind.noun.loc), state.copy(marks = marks.filter { it.id != id }))
         if (selected == id) selected = null
         if (editing == id) editing = null
     }
@@ -126,7 +126,7 @@ class Markup(val width: Int, val height: Int) {
     /** Keeps [area] of the picture, or all of it where null, as one undo step. */
     fun cropTo(area: IntRect?) {
         finishText()
-        change(if (area == null) tr("Keep the whole window") else tr("Crop"), state.copy(crop = area))
+        change(if (area == null) "Keep the whole window".loc else "Crop".loc, state.copy(crop = area))
     }
 
     fun undo() {
@@ -178,10 +178,10 @@ class Markup(val width: Int, val height: Int) {
             }
             mark.text.isBlank() -> {
                 live(state.copy(marks = marks.filter { it.id != id }))
-                commit(tr("Delete text"))
+                commit("Delete text".loc)
                 selected = null
             }
-            else -> commit(if (editingNew) tr("Add text") else tr("Edit text"))
+            else -> commit(if (editingNew) "Add text".loc else "Edit text".loc)
         }
     }
 

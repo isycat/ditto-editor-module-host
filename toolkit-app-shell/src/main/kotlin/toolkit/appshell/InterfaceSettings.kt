@@ -12,7 +12,7 @@ import toolkit.text.Language
 import toolkit.text.Languages
 import toolkit.text.addDirectory
 import toolkit.text.addShipped
-import toolkit.text.tr
+import toolkit.text.loc
 import toolkit.ui.Checkbox
 import toolkit.ui.Dropdown
 import toolkit.ui.PreferenceRow
@@ -132,23 +132,23 @@ class InterfaceSettings(private val store: Preferences?) {
  */
 @Composable
 fun InterfaceRows(settings: InterfaceSettings) {
-    fun sizeName(size: Double) = if (size == 1.0) tr("{percent}% (follows the system)", "percent" to (size * 100).toInt()) else tr("{percent}%", "percent" to (size * 100).toInt())
-    fun onOff(on: Boolean) = if (on) tr("on") else tr("off")
+    fun sizeName(size: Double) = if (size == 1.0) "{percent}% (follows the system)".loc("percent" to (size * 100).toInt()) else "{percent}%".loc("percent" to (size * 100).toInt())
+    fun onOff(on: Boolean) = if (on) "on".loc else "off".loc
     PreferenceRow(
-        tr("Language"), tr("The language the interface shows its text in; System follows the computer's where there is a translation into it"),
+        "Language".loc, "The language the interface shows its text in; System follows the computer's where there is a translation into it".loc,
         settings.language != null, languageName(null), { settings.chooseLanguage(null) },
     ) {
         LanguageDropdown(settings, Modifier.weight(1f))
     }
     PreferenceRow(
-        tr("Interface size"), tr("How large the interface draws its text and controls; the keyboard changes it too (Preferences ▸ Keyboard)"),
+        "Interface size".loc, "How large the interface draws its text and controls; the keyboard changes it too (Preferences ▸ Keyboard)".loc,
         settings.interfaceSize != InterfaceSettings.DEFAULT_INTERFACE_SIZE, sizeName(InterfaceSettings.DEFAULT_INTERFACE_SIZE),
         { settings.chooseInterfaceSize(InterfaceSettings.DEFAULT_INTERFACE_SIZE) },
     ) {
         Dropdown(settings.interfaceSize, InterfaceSettings.INTERFACE_SIZES, ::sizeName, settings::chooseInterfaceSize, Modifier.weight(1f))
     }
     PreferenceRow(
-        tr("Wide window buttons"), tr("Minimise, maximise and close stand as far apart as Windows spaces its own; off, they sit closer together"),
+        "Wide window buttons".loc, "Minimise, maximise and close stand as far apart as Windows spaces its own; off, they sit closer together".loc,
         settings.wideWindowButtons != InterfaceSettings.DEFAULT_WIDE_WINDOW_BUTTONS, onOff(InterfaceSettings.DEFAULT_WIDE_WINDOW_BUTTONS),
         { settings.chooseWideWindowButtons(InterfaceSettings.DEFAULT_WIDE_WINDOW_BUTTONS) },
     ) {
@@ -156,7 +156,7 @@ fun InterfaceRows(settings: InterfaceSettings) {
         Spacer(Modifier.weight(1f))
     }
     PreferenceRow(
-        tr("Search bar"), tr("The search box in the title bar; off, its keys still open search (Preferences ▸ Keyboard)"),
+        "Search bar".loc, "The search box in the title bar; off, its keys still open search (Preferences ▸ Keyboard)".loc,
         settings.searchBar != InterfaceSettings.DEFAULT_SEARCH_BAR, onOff(InterfaceSettings.DEFAULT_SEARCH_BAR),
         { settings.chooseSearchBar(InterfaceSettings.DEFAULT_SEARCH_BAR) },
     ) {
@@ -167,7 +167,7 @@ fun InterfaceRows(settings: InterfaceSettings) {
 
 /** A language by its [code] as the dropdown names it: in its own words, or for null the system's, which it follows. */
 private fun languageName(code: String?): String =
-    code?.let { Languages.named(it)?.name ?: it } ?: tr("System ({language})", "language" to InterfaceSettings.systemLanguage.name)
+    code?.let { Languages.named(it)?.name ?: it } ?: "System ({language})".loc("language" to InterfaceSettings.systemLanguage.name)
 
 /**
  * The interface language's choice, as Preferences and a program's start page offer it: each window of the process

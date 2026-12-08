@@ -18,7 +18,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import toolkit.text.tr
+import toolkit.text.loc
 import toolkit.ui.Button
 import toolkit.ui.Checkbox
 import toolkit.ui.Icon
@@ -57,16 +57,16 @@ fun FileTypesBar(offer: FileTypesOffer, onChanged: (List<String>) -> Unit = {}) 
                 ) {
                     Checkbox(offer.dontAskAgain, { if (!offer.working) offer.dontAskAgain = it })
                     Spacer(Modifier.width(6.dp))
-                    Label(tr("Don't ask again"), style = Theme.type.small, color = colors.textSecondary)
+                    Label("Don't ask again".loc, style = Theme.type.small, color = colors.textSecondary)
                 }
                 Spacer(Modifier.width(14.dp))
-                Button(tr("Not now"), enabled = !offer.working, onClick = offer::decline)
+                Button("Not now".loc, enabled = !offer.working, onClick = offer::decline)
                 Spacer(Modifier.width(8.dp))
                 Button(offer.answer, primary = true, enabled = !offer.working) {
                     scope.launch { offer.accept().takeIf { it.isNotEmpty() }?.let(onChanged) }
                 }
             } else {
-                Button(tr("Close"), onClick = offer::decline)
+                Button("Close".loc, onClick = offer::decline)
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))

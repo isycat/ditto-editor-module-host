@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import toolkit.files.GitIgnore
 import toolkit.files.Preferences
 import java.nio.file.Path
-import toolkit.text.tr
+import toolkit.text.loc
 
 /**
  * What every file panel shows of a directory (the IDE's, the editor's source panel): dotfiles (a name starting with `.`)
@@ -75,11 +75,11 @@ class FileVisibility(private val kept: Preferences? = Preferences.shared()) {
 fun FileVisibilityMenu(visibility: FileVisibility, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        IconButton(Icons.Eye, tr("What the files show"), selected = open) { open = true }
+        IconButton(Icons.Eye, "What the files show".loc, selected = open) { open = true }
         if (open) PopupMenu(
             listOf(
-                MenuItem(tr("Dotfiles"), checked = visibility.dotfiles) { visibility.showDotfiles(!visibility.dotfiles) },
-                MenuItem(tr("Git-ignored files"), checked = visibility.ignored) { visibility.showIgnored(!visibility.ignored) },
+                MenuItem("Dotfiles".loc, checked = visibility.dotfiles) { visibility.showDotfiles(!visibility.dotfiles) },
+                MenuItem("Git-ignored files".loc, checked = visibility.ignored) { visibility.showIgnored(!visibility.ignored) },
             ),
             onDismiss = { open = false }, below = true,
         )

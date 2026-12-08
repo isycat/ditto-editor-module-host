@@ -26,7 +26,7 @@ import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
-import toolkit.text.tr
+import toolkit.text.loc
 
 /**
  * A reference's field, alike whatever it points at: what it points at, by its icon and [name] ([none] while unset);
@@ -71,7 +71,7 @@ fun ReferenceRow(
         Spacer(Modifier.width(5.dp))
         Label(name ?: none, Modifier.weight(1f), color = if (name == null) colors.textMuted else colors.text, maxLines = 1)
         locate?.let { (go, tip) -> IconButton(Icons.Search, tip, size = 18.dp, onClick = go) }
-        onClear?.let { IconButton(Icons.Close, tr("Clear it"), size = 18.dp, tint = colors.textMuted, onClick = it) }
+        onClear?.let { IconButton(Icons.Close, "Clear it".loc, size = 18.dp, tint = colors.textMuted, onClick = it) }
         Icon(Icons.ChevronDown, size = 13.dp)
     }
 }

@@ -10,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import toolkit.text.tr
+import toolkit.text.loc
 
 /** How tall a document's toolbar is, under its tab. */
 val DOCUMENT_TOOLBAR_HEIGHT = 36.dp
@@ -27,7 +27,7 @@ fun PreferencesPageHeader(resetTip: String, enabled: Boolean, onReset: () -> Uni
     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         content()
         Spacer(Modifier.width(8.dp))
-        Tip(resetTip) { Button(tr("Reset this page"), icon = Icons.Reset, enabled = enabled, onClick = onReset) }
+        Tip(resetTip) { Button("Reset this page".loc, icon = Icons.Reset, enabled = enabled, onClick = onReset) }
     }
 }
 

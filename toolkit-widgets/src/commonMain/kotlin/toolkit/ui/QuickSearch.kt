@@ -53,7 +53,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import toolkit.text.SourceText
-import toolkit.text.tr
+import toolkit.text.loc
 
 // Quick search, as every app has it: what it finds and how it ranks it, the panel that shows it, the box in
 // the tab bar that opens it, and the panel as a layer of the app's own window where it has no window of its own.
@@ -71,9 +71,9 @@ class SearchResult(
     val shortcut: String? = null,
     val enabled: Boolean = true,
     /** What choosing it does, as the footer says of Enter: "runs" a command, "selects" an entity, "opens" an environment. */
-    val verb: String = tr("runs", context = "what Enter does to a command"),
+    val verb: String = "runs".loc(context = "what Enter does to a command"),
     /** What it is, as its row's last column says: "Command", "Entity", or an asset's kind, "Environment". */
-    val what: String = tr(kind.label),
+    val what: String = kind.label.loc,
     /**
      * Whether it is an action of what is in front, as the tab's or the chosen tool's own: listed first with nothing
      * typed, and ranked a little above an equal match otherwise.
@@ -199,7 +199,7 @@ fun QuickSearchPanel(
     list: androidx.compose.foundation.lazy.LazyListState,
     focus: FocusRequester,
     /** What it finds besides commands, as its field and footer say: the editor's entities and assets, the IDE's files. */
-    finds: String = tr(QUICK_SEARCH_FINDS),
+    finds: String = QUICK_SEARCH_FINDS.loc,
     choose: (SearchResult) -> Unit,
 ) {
     val colors = Theme.colors
@@ -207,13 +207,13 @@ fun QuickSearchPanel(
         SearchField(
             state.query, state::type,
             Modifier.fillMaxWidth().padding(QUICK_SEARCH_FIELD_MARGIN.dp).height(QUICK_SEARCH_FIELD_HEIGHT.dp).testTag(QUICK_SEARCH_FIELD_TAG),
-            placeholder = tr("Search commands, {finds}", "finds" to finds), focusRequester = focus, large = true,
+            placeholder = "Search commands, {finds}".loc("finds" to finds), focusRequester = focus, large = true,
         )
         AutoFocus(focus)
         Separator()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (results.isEmpty()) {
-                Label(tr("Nothing matches “{query}”", "query" to state.query.trim()), Modifier.padding(14.dp), color = colors.textMuted)
+                Label("Nothing matches “{query}”".loc("query" to state.query.trim()), Modifier.padding(14.dp), color = colors.textMuted)
             } else {
                 LazyColumn(Modifier.fillMaxSize().padding(vertical = 4.dp), state = list) {
                     itemsIndexed(results) { index, result ->
@@ -224,10 +224,10 @@ fun QuickSearchPanel(
         }
         Separator()
         // What Enter does to the chosen result, as its kind has it.
-        val enter = tr("Enter {verb}", "verb" to (state.choice?.verb ?: tr("runs", context = "what Enter does to a command")))
+        val enter = "Enter {verb}".loc("verb" to (state.choice?.verb ?: "runs".loc(context = "what Enter does to a command")))
         Label(
-            if (state.query.isBlank()) tr("Type to find {finds} too · ↑ ↓ choose · {enter} · Esc closes", "finds" to finds, "enter" to enter)
-            else tr("↑ ↓ choose · {enter} · Esc closes", "enter" to enter),
+            if (state.query.isBlank()) "Type to find {finds} too · ↑ ↓ choose · {enter} · Esc closes".loc("finds" to finds, "enter" to enter)
+            else "↑ ↓ choose · {enter} · Esc closes".loc("enter" to enter),
             Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = Theme.type.small, color = colors.textMuted,
         )
     }
@@ -302,7 +302,7 @@ fun SearchPill(keys: String?, modifier: Modifier = Modifier, hidden: Boolean = f
     ) {
         Icon(Icons.Search, size = 12.dp, tint = colors.textMuted)
         Spacer(Modifier.width(6.dp))
-        Label(tr("Search"), Modifier.weight(1f), style = Theme.type.small, color = colors.textMuted, maxLines = 1)
+        Label("Search".loc, Modifier.weight(1f), style = Theme.type.small, color = colors.textMuted, maxLines = 1)
         keys?.let {
             Spacer(Modifier.width(8.dp))
             Label(it, style = Theme.type.small, color = colors.textMuted, maxLines = 1)
@@ -343,7 +343,7 @@ fun QuickSearchLayer(
     /** The window's scale beyond the interface's size, as a desktop's display has it. */
     scale: Double = 1.0,
     /** What it finds besides commands ([QuickSearchPanel]). */
-    finds: String = tr(QUICK_SEARCH_FINDS),
+    finds: String = QUICK_SEARCH_FINDS.loc,
     onDismiss: () -> Unit,
 ) {
     val state = remember { QuickSearchState(found(), initialQuery) }

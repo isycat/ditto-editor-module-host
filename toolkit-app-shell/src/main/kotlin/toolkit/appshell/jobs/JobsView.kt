@@ -27,7 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import toolkit.text.tr
+import toolkit.text.loc
 import toolkit.ui.Button
 import toolkit.ui.EditorPopup
 import toolkit.ui.Icon
@@ -49,9 +49,9 @@ fun JobsSign(jobs: Jobs = Jobs.program, modifier: Modifier = Modifier) {
     val ended = jobs.all.size - running
     val failed = jobs.all.any { it.state == JobState.FAILED }
     val tip = when {
-        running > 0 -> tr("{count} job running", "{count} jobs running", running)
-        ended > 0 -> tr("{count} job ended", "{count} jobs ended", ended)
-        else -> tr("No jobs")
+        running > 0 -> "{count} job running".loc(running, "{count} jobs running")
+        ended > 0 -> "{count} job ended".loc(ended, "{count} jobs ended")
+        else -> "No jobs".loc
     }
     Box(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -95,13 +95,13 @@ fun JobsList(jobs: Jobs = Jobs.program, modifier: Modifier = Modifier) {
     ) {
         // The heading keeps its height whether or not Dismiss ended shows, so the rows below never move.
         Row(Modifier.heightIn(min = Metrics.headerHeight), verticalAlignment = Alignment.CenterVertically) {
-            Label(tr("Jobs"), style = Theme.type.heading)
+            Label("Jobs".loc, style = Theme.type.heading)
             Spacer(Modifier.weight(1f))
-            if (jobs.all.any { it.state != JobState.RUNNING }) Button(tr("Dismiss ended")) { jobs.dismissEnded() }
+            if (jobs.all.any { it.state != JobState.RUNNING }) Button("Dismiss ended".loc) { jobs.dismissEnded() }
         }
         Spacer(Modifier.size(8.dp))
         if (jobs.all.isEmpty()) {
-            Label(tr("No jobs. Imports, bakes, builds and exports show here as they run."), color = colors.textMuted, maxLines = 3)
+            Label("No jobs. Imports, bakes, builds and exports show here as they run.".loc, color = colors.textMuted, maxLines = 3)
             return@Column
         }
         Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -139,26 +139,26 @@ private fun JobRow(jobs: Jobs, job: Job, now: Long) {
             Label(duration(job.elapsed(now)), style = Theme.type.small, color = colors.textMuted)
             Spacer(Modifier.width(6.dp))
             if (job.state == JobState.RUNNING) {
-                Button(tr("Cancel"), enabled = !job.cancelling) { job.cancel() }
+                Button("Cancel".loc, enabled = !job.cancelling) { job.cancel() }
             } else {
-                IconButton(Icons.Close, tr("Dismiss"), size = 22.dp) { jobs.dismiss(job) }
+                IconButton(Icons.Close, "Dismiss".loc, size = 22.dp) { jobs.dismiss(job) }
             }
         }
         Spacer(Modifier.size(4.dp))
         val detail = when (job.state) {
-            JobState.RUNNING -> if (job.cancelling) job.step?.let { tr("Cancelling: stopping {step}", "step" to it.replaceFirstChar(Char::lowercase)) } ?: tr("Cancelling: stopping its work")
+            JobState.RUNNING -> if (job.cancelling) job.step?.let { "Cancelling: stopping {step}".loc("step" to it.replaceFirstChar(Char::lowercase)) } ?: "Cancelling: stopping its work".loc
             else listOfNotNull(job.step, job.progress?.let { "${(it * 100).toInt()}%" }).joinToString("  ·  ")
-            JobState.CANCELLED -> job.result?.summary?.let { tr("Cancelled; {summary}", "summary" to it) } ?: tr("Cancelled; nothing it began is left")
+            JobState.CANCELLED -> job.result?.summary?.let { "Cancelled; {summary}".loc("summary" to it) } ?: "Cancelled; nothing it began is left".loc
             else -> job.result?.summary.orEmpty()
         }
         if (job.state == JobState.RUNNING) ProgressBar(job.progress, Modifier.fillMaxWidth())
         Row(verticalAlignment = Alignment.CenterVertically) {
-            val said = if (job.source != JobSource.PERSON) tr("{source}: {detail}", "source" to tr(job.source.title), "detail" to detail) else detail
+            val said = if (job.source != JobSource.PERSON) "{source}: {detail}".loc("source" to job.source.title.loc, "detail" to detail) else detail
             Label(
                 said, Modifier.weight(1f), style = Theme.type.small, maxLines = 2,
                 color = if (job.state == JobState.FAILED) colors.error else colors.textMuted,
             )
-            job.result?.output?.let { output -> Button(tr("Show"), icon = Icons.Directory) { toolkit.shell.Outside.reveal(output) } }
+            job.result?.output?.let { output -> Button("Show".loc, icon = Icons.Directory) { toolkit.shell.Outside.reveal(output) } }
         }
     }
 }
@@ -167,9 +167,9 @@ private fun JobRow(jobs: Jobs, job: Job, now: Long) {
 fun duration(millis: Long): String {
     val seconds = millis / 1000
     return when {
-        seconds < 60 -> tr("{s} s", "s" to seconds)
-        seconds < 3600 -> tr("{min} min {s} s", "min" to seconds / 60, "s" to (seconds % 60).toString().padStart(2, '0'))
-        else -> tr("{h} h {min} min", "h" to seconds / 3600, "min" to (seconds / 60 % 60).toString().padStart(2, '0'))
+        seconds < 60 -> "{s} s".loc("s" to seconds)
+        seconds < 3600 -> "{min} min {s} s".loc("min" to seconds / 60, "s" to (seconds % 60).toString().padStart(2, '0'))
+        else -> "{h} h {min} min".loc("h" to seconds / 3600, "min" to (seconds / 60 % 60).toString().padStart(2, '0'))
     }
 }
 

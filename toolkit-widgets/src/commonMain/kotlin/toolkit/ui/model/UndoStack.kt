@@ -2,7 +2,7 @@ package toolkit.ui.model
 
 import toolkit.text.inSentence
 import toolkit.text.listed
-import toolkit.text.tr
+import toolkit.text.loc
 
 /** One undoable action, named as the Edit menu shows it: "Set albedo colour". */
 interface Edit {
@@ -118,8 +118,8 @@ class UndoStack(private val limit: Int = 1000) {
     val nextRedo: Edit? get() = undone.lastOrNull()
 
     /** "Undo set albedo colour", or "Undo" when there is nothing to undo. */
-    val undoLabel: String get() = nextUndo?.let { tr("Undo {edit}", "edit" to inSentence(it.name)) } ?: tr("Undo")
-    val redoLabel: String get() = nextRedo?.let { tr("Redo {edit}", "edit" to inSentence(it.name)) } ?: tr("Redo")
+    val undoLabel: String get() = nextUndo?.let { "Undo {edit}".loc("edit" to inSentence(it.name)) } ?: "Undo".loc
+    val redoLabel: String get() = nextRedo?.let { "Redo {edit}".loc("edit" to inSentence(it.name)) } ?: "Redo".loc
 
     /**
      * Whether the document differs from what was last saved: an edit that changes it ([Edit.changesDocument]) done
@@ -337,11 +337,7 @@ class SharedStep private constructor(
         val later = parts.filter { it.stack != null && it.stack.nextUndo !== it }.map { it.document }
         if (later.isNotEmpty()) {
             said(
-                tr(
-                    "{documents} has changes after {edit}: undo them there first, then this undoes everywhere at once",
-                    "{documents} have changes after {edit}: undo them there first, then this undoes everywhere at once",
-                    later.size, "documents" to listed(later), "edit" to inSentence(name),
-                ),
+                "{documents} has changes after {edit}: undo them there first, then this undoes everywhere at once".loc(later.size, "{documents} have changes after {edit}: undo them there first, then this undoes everywhere at once", "documents" to listed(later), "edit" to inSentence(name)),
             )
             return false
         }
@@ -358,11 +354,7 @@ class SharedStep private constructor(
         val later = parts.filter { it.stack != null && it.stack.nextRedo !== it }.map { it.document }
         if (later.isNotEmpty()) {
             said(
-                tr(
-                    "{documents} has been edited since {edit} was undone: it can be redone no more",
-                    "{documents} have been edited since {edit} was undone: it can be redone no more",
-                    later.size, "documents" to listed(later), "edit" to inSentence(name),
-                ),
+                "{documents} has been edited since {edit} was undone: it can be redone no more".loc(later.size, "{documents} have been edited since {edit} was undone: it can be redone no more", "documents" to listed(later), "edit" to inSentence(name)),
             )
             return false
         }
@@ -380,10 +372,10 @@ class SharedStep private constructor(
         val not = "failed" to listed(failed)
         said(
             when {
-                failed.isEmpty() && undid -> tr("Undid {edit} in {documents}", edit, documents)
-                failed.isEmpty() -> tr("Redid {edit} in {documents}", edit, documents)
-                undid -> tr("Undid {edit} in {documents}; not in {failed}, which changed since", edit, documents, not)
-                else -> tr("Redid {edit} in {documents}; not in {failed}, which changed since", edit, documents, not)
+                failed.isEmpty() && undid -> "Undid {edit} in {documents}".loc(documents, edit)
+                failed.isEmpty() -> "Redid {edit} in {documents}".loc(documents, edit)
+                undid -> "Undid {edit} in {documents}; not in {failed}, which changed since".loc(documents, edit, not)
+                else -> "Redid {edit} in {documents}; not in {failed}, which changed since".loc(documents, edit, not)
             },
         )
     }

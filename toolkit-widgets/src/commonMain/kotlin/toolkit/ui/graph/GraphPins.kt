@@ -22,7 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import toolkit.text.SourceText
-import toolkit.text.tr
+import toolkit.text.loc
 import toolkit.ui.Label
 import toolkit.ui.Shape
 import toolkit.ui.Theme
@@ -83,11 +83,11 @@ fun PinKey(kinds: List<PinKind>, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         for (kind in kinds) {
-            Tip(tr(kind.explains)) {
+            Tip(kind.explains.loc) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PinMark(kind)
                     Spacer(Modifier.width(5.dp))
-                    Label(tr(kind.word), color = colors.textSecondary, style = Theme.type.small)
+                    Label(kind.word.loc, color = colors.textSecondary, style = Theme.type.small)
                 }
             }
         }

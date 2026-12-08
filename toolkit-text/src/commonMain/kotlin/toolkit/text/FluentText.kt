@@ -39,7 +39,7 @@ private const val MAX_WORDS = 5
 private const val MAX_SLUG = 40
 
 /**
- * [text], written as tr takes it ({file} a placeholder, `{{` and `}}` a brace), as a Fluent pattern: `{ $file }`, and
+ * [text], written as loc takes it ({file} a placeholder, `{{` and `}}` a brace), as a Fluent pattern: `{ $file }`, and
  * what Fluent would read otherwise as a string literal: a brace, a `{name}` whose name is no Fluent identifier, a line's
  * leading blank or its first `[`, `*` or `.`, the text's last blank and a line break at its start or end. A text with a
  * line break inside is written as a block, each line indented.

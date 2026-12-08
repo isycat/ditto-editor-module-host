@@ -21,7 +21,7 @@ import toolkit.appshell.PreferencesPage
 import toolkit.appshell.keys.KeyDeclaration
 import toolkit.appshell.keys.Keymap
 import toolkit.text.SourceText
-import toolkit.text.tr
+import toolkit.text.loc
 import toolkit.ui.EditorTheme
 import toolkit.ui.Icons
 import toolkit.ui.Label
@@ -93,22 +93,22 @@ val HOST_SHORTCUTS: List<ShortcutGroup> = listOf(
 @Composable
 fun ShortcutsWindow(keymap: Keymap<Command>, groups: List<ShortcutGroup>, focusable: Boolean = true, onClose: () -> Unit) {
     AppDialog(
-        onCloseRequest = onClose, title = tr("Keyboard shortcuts"), state = rememberDialogState(position = OffScreen.dialogPosition, size = scaled(DpSize(560.dp, 640.dp))),
+        onCloseRequest = onClose, title = "Keyboard shortcuts".loc, state = rememberDialogState(position = OffScreen.dialogPosition, size = scaled(DpSize(560.dp, 640.dp))),
         focusable = focusable,
     ) {
         EditorTheme {
             TitleBar(Theme.colors.panel)
             ScrollColumn(Modifier.fillMaxSize().background(Theme.colors.panel), Modifier.padding(18.dp)) {
-                Label(tr("Preferences ▸ Keyboard changes the keys of any command here."), style = Theme.type.small, color = Theme.colors.textMuted)
+                Label("Preferences ▸ Keyboard changes the keys of any command here.".loc, style = Theme.type.small, color = Theme.colors.textMuted)
                 Spacer(Modifier.height(12.dp))
                 for (group in groups) {
-                    Label(tr(group.title), style = Theme.type.heading)
+                    Label(group.title.loc, style = Theme.type.heading)
                     Spacer(Modifier.height(6.dp))
                     for (row in group.rows) {
                         val (keys, does) = when (row) {
-                            is ShortcutRow.Gesture -> tr(row.keys) to tr(row.does)
-                            is ShortcutRow.Of -> (keymap.chords(row.command).joinToString("  ").ifEmpty { tr("None") }) to tr(row.command.title)
-                            is ShortcutRow.Declared -> (keymap.chords(row.key).joinToString("  ").ifEmpty { tr("None") }) to tr(row.key.title)
+                            is ShortcutRow.Gesture -> row.keys.loc to row.does.loc
+                            is ShortcutRow.Of -> (keymap.chords(row.command).joinToString("  ").ifEmpty { "None".loc }) to row.command.title.loc
+                            is ShortcutRow.Declared -> (keymap.chords(row.key).joinToString("  ").ifEmpty { "None".loc }) to row.key.title.loc
                             ShortcutRow.Given -> continue
                         }
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {

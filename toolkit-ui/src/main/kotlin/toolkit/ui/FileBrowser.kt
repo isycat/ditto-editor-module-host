@@ -13,7 +13,7 @@ import java.nio.file.attribute.BasicFileAttributes
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
-import toolkit.text.tr
+import toolkit.text.loc
 
 /** One row of a directory in the file picker: a directory or a file, its size in bytes and when it last changed, in ms. */
 class FileEntry(val path: Path, val name: String, val dir: Boolean, val size: Long, val modified: Long, val hidden: Boolean = false)
@@ -45,7 +45,7 @@ class FileBrowser(
 
     /** What [problem] says of [path], outside [root]. */
     private fun outside(path: Any): String =
-        root?.let { tr("{path} is outside {directory}", "path" to path, "directory" to it.name) } ?: tr("{path} is outside this directory", "path" to path)
+        root?.let { "{path} is outside {directory}".loc("path" to path, "directory" to it.name) } ?: "{path} is outside this directory".loc("path" to path)
 
     /** Whether [path] is within [root], where there is one. */
     fun within(path: Path?): Boolean = root == null || (path != null && path.toAbsolutePath().normalize().startsWith(root))
@@ -207,7 +207,7 @@ class FileBrowser(
             if (at >= 0) click(at)
         }.onFailure { failure ->
             entries = emptyList()
-            problem = reading?.let { tr("{directory} can't be read: {why}", "directory" to it, "why" to why(failure)) } ?: tr("The drives can't be read: {why}", "why" to why(failure))
+            problem = reading?.let { "{directory} can't be read: {why}".loc("directory" to it, "why" to why(failure)) } ?: "The drives can't be read: {why}".loc("why" to why(failure))
         }
     }
 
@@ -263,7 +263,7 @@ class FileBrowser(
             }.exceptionOrNull()
         }
         if (failure != null) {
-            return if (failure is java.nio.file.FileAlreadyExistsException) tr("{name} is already there", "name" to trimmed) else tr("{name} can't be renamed: {why}", "name" to path.name, "why" to why(failure))
+            return if (failure is java.nio.file.FileAlreadyExistsException) "{name} is already there".loc("name" to trimmed) else "{name} can't be renamed: {why}".loc("name" to path.name, "why" to why(failure))
         }
         refresh(io)
         shown.indexOfFirst { it.path == target }.takeIf { it >= 0 }?.let { click(it) }
@@ -278,7 +278,7 @@ class FileBrowser(
         val at = dir ?: return null
         val made = withContext(io) {
             runCatching {
-                generateSequence(1) { it + 1 }.map { if (it == 1) tr("New directory") else tr("New directory {number}", "number" to it) }
+                generateSequence(1) { it + 1 }.map { if (it == 1) "New directory".loc else "New directory {number}".loc("number" to it) }
                     .map(at::resolve).first { !Files.exists(it, LinkOption.NOFOLLOW_LINKS) }
                     .let(Files::createDirectory)
             }
@@ -288,7 +288,7 @@ class FileBrowser(
             shown.indexOfFirst { it.path == path }.takeIf { it >= 0 }?.let { click(it) }
             path
         }, { failure ->
-            problem = tr("No directory can be made in {directory}: {why}", "directory" to at.name, "why" to why(failure))
+            problem = "No directory can be made in {directory}: {why}".loc("directory" to at.name, "why" to why(failure))
             null
         })
     }
@@ -303,7 +303,7 @@ class FileBrowser(
         if (trimmed.isEmpty()) return null
         val path = runCatching { (dir?.resolve(trimmed) ?: Path.of(trimmed)).toAbsolutePath().normalize() }.getOrNull()
         if (path == null || path.fileName == null) {
-            problem = tr("{name} is no file name", "name" to trimmed)
+            problem = "{name} is no file name".loc("name" to trimmed)
             return null
         }
         if (!within(path)) {
@@ -322,7 +322,7 @@ class FileBrowser(
         val named = if (extension != null && !allFiles && !matches(path.name)) path.resolveSibling(path.name + extension) else path
         val parent = named.parent
         if (parent == null || !withContext(io) { runCatching { parent.isDirectory() }.getOrDefault(false) }) {
-            problem = tr("There is no directory {directory} to save into", "directory" to (parent ?: named))
+            problem = "There is no directory {directory} to save into".loc("directory" to (parent ?: named))
             return null
         }
         return named
@@ -404,7 +404,7 @@ class FileBrowser(
         if (trimmed.isEmpty()) return null
         val path = runCatching { (dir?.resolve(trimmed) ?: Path.of(trimmed)).toAbsolutePath().normalize() }.getOrNull()
         if (path == null) {
-            problem = tr("{path} is no path", "path" to trimmed)
+            problem = "{path} is no path".loc("path" to trimmed)
             return null
         }
         if (!within(path)) {
@@ -416,7 +416,7 @@ class FileBrowser(
         when {
             directory -> go(path)
             file -> return listOf(path)
-            else -> problem = tr("There is no directory or file at {path}", "path" to path)
+            else -> problem = "There is no directory or file at {path}".loc("path" to path)
         }
         return null
     }
@@ -472,11 +472,11 @@ class FileBrowser(
 
         /** Why [name] can't name a file on any of the systems the toolkit runs on; null where it can. */
         fun nameProblem(name: String): String? = when {
-            name.isEmpty() -> tr("A name is needed")
-            name == "." || name == ".." -> tr("{name} is no name", "name" to name)
-            name.any { it in FORBIDDEN || it < ' ' } -> FORBIDDEN.filter { it in name }.ifEmpty { null }?.let { tr("A name can't hold {characters}", "characters" to it) } ?: tr("A name can't hold control characters")
-            name.endsWith(' ') || name.endsWith('.') -> tr("A name can't end in a space or a full stop")
-            name.substringBefore('.').uppercase() in RESERVED -> tr("{name} is a name Windows keeps for itself", "name" to name.substringBefore('.'))
+            name.isEmpty() -> "A name is needed".loc
+            name == "." || name == ".." -> "{name} is no name".loc("name" to name)
+            name.any { it in FORBIDDEN || it < ' ' } -> FORBIDDEN.filter { it in name }.ifEmpty { null }?.let { "A name can't hold {characters}".loc("characters" to it) } ?: "A name can't hold control characters".loc
+            name.endsWith(' ') || name.endsWith('.') -> "A name can't end in a space or a full stop".loc
+            name.substringBefore('.').uppercase() in RESERVED -> "{name} is a name Windows keeps for itself".loc("name" to name.substringBefore('.'))
             else -> null
         }
 
@@ -485,8 +485,8 @@ class FileBrowser(
         private val RESERVED = setOf("CON", "PRN", "AUX", "NUL") + (1..9).flatMap { listOf("COM$it", "LPT$it") }
 
         private fun why(failure: Throwable): String = when (failure) {
-            is java.nio.file.AccessDeniedException -> tr("access is denied")
-            is java.nio.file.NoSuchFileException -> tr("it is no longer there")
+            is java.nio.file.AccessDeniedException -> "access is denied".loc
+            is java.nio.file.NoSuchFileException -> "it is no longer there".loc
             is java.nio.file.FileSystemException -> failure.reason ?: failure::class.simpleName.orEmpty()
             else -> failure.message ?: failure::class.simpleName.orEmpty()
         }

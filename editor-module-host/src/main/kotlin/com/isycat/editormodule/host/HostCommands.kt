@@ -1,7 +1,7 @@
 package com.isycat.editormodule.host
 
 import toolkit.text.SourceText
-import toolkit.text.tr
+import toolkit.text.loc
 import androidx.compose.ui.awt.awtEventOrNull
 import com.isycat.editormodule.Command
 import com.isycat.editormodule.extension.EditorDocument
@@ -38,24 +38,24 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
     val directories = recentDirectories(state.recent)
     val recent = state.recent.map { file -> MenuItem(file.name, tip = file.toString(), detail = directories[file]) { state.open(file) } }
     return buildList {
-        add(MenuItem(if (state.newMakesDocument) tr("New file") else tr("New…"), keys.label(Command.NEW), Icons.Plus, searchAs = tr("New")) { state.newDocument() })
+        add(MenuItem(if (state.newMakesDocument) "New file".loc else "New…".loc, keys.label(Command.NEW), Icons.Plus, searchAs = "New".loc) { state.newDocument() })
         addAll(program.menu(state))
         add(MenuItem.SEPARATOR)
-        add(MenuItem(tr("Open…"), keys.label(Command.OPEN), Icons.Directory) { state.chooseFile() })
+        add(MenuItem("Open…".loc, keys.label(Command.OPEN), Icons.Directory) { state.chooseFile() })
         add(
             MenuItem(
-                tr(RECENT), enabled = recent.isNotEmpty(), children = recent,
-                tip = if (recent.isEmpty()) tr("Nothing opened yet") else null,
+                RECENT.loc, enabled = recent.isNotEmpty(), children = recent,
+                tip = if (recent.isEmpty()) "Nothing opened yet".loc else null,
             ),
         )
         if (program.directories) {
-            add(MenuItem(tr("Open a directory…"), icon = Icons.Directory) { state.chooseDirectory() })
+            add(MenuItem("Open a directory…".loc, icon = Icons.Directory) { state.chooseDirectory() })
             val worked = state.recentDirectories.map { directory -> MenuItem(directory.name, tip = directory.toString()) { state.openDirectory(directory) } }
-            add(MenuItem(tr(RECENT_DIRECTORIES), enabled = worked.isNotEmpty(), children = worked, tip = if (worked.isEmpty()) tr("No directory opened yet") else null))
+            add(MenuItem(RECENT_DIRECTORIES.loc, enabled = worked.isNotEmpty(), children = worked, tip = if (worked.isEmpty()) "No directory opened yet".loc else null))
         }
-        add(MenuItem(tr("Save"), keys.label(Command.SAVE), Icons.Save, enabled = front != null) { front?.let(state::save) })
-        add(MenuItem(tr("Save as…"), keys.label(Command.SAVE_AS), enabled = front != null) { front?.let { state.saveAs(it) } })
-        add(MenuItem(tr("Close"), keys.label(Command.CLOSE_TAB), enabled = front != null) { front?.let(state::close) })
+        add(MenuItem("Save".loc, keys.label(Command.SAVE), Icons.Save, enabled = front != null) { front?.let(state::save) })
+        add(MenuItem("Save as…".loc, keys.label(Command.SAVE_AS), enabled = front != null) { front?.let { state.saveAs(it) } })
+        add(MenuItem("Close".loc, keys.label(Command.CLOSE_TAB), enabled = front != null) { front?.let(state::close) })
         add(showInFileManager(state, front))
         // The document in front's own commands, as its exports (docs/ux-standards.md W7).
         front?.commands()?.takeIf { it.isNotEmpty() }?.let {
@@ -65,34 +65,34 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
         add(MenuItem.SEPARATOR)
         // The front document's last step to undo and redo, by name, with their keys.
         val undo = front?.undo
-        add(MenuItem(undo?.undoLabel ?: tr("Undo"), keys.label(Command.UNDO), Icons.Undo, enabled = undo?.canUndo == true, searchAs = tr("Undo")) { undo?.undo() })
-        add(MenuItem(undo?.redoLabel ?: tr("Redo"), keys.label(Command.REDO), Icons.Redo, enabled = undo?.canRedo == true, searchAs = tr("Redo")) { undo?.redo() })
+        add(MenuItem(undo?.undoLabel ?: "Undo".loc, keys.label(Command.UNDO), Icons.Undo, enabled = undo?.canUndo == true, searchAs = "Undo".loc) { undo?.undo() })
+        add(MenuItem(undo?.redoLabel ?: "Redo".loc, keys.label(Command.REDO), Icons.Redo, enabled = undo?.canRedo == true, searchAs = "Redo".loc) { undo?.redo() })
         add(MenuItem.SEPARATOR)
         // The left pane's panels shown or hidden, where the program's modules dock any there (the IDE's files).
         if (state.docks.holdsPanels(Pane.LEFT)) {
             val shown = state.docks.paneShown(Pane.LEFT)
-            add(MenuItem(if (shown) tr("Hide the left panels") else tr("Show the left panels"), keys.label(Command.LEFT_PANELS)) { state.docks.showPane(Pane.LEFT, !shown) })
+            add(MenuItem(if (shown) "Hide the left panels".loc else "Show the left panels".loc, keys.label(Command.LEFT_PANELS)) { state.docks.showPane(Pane.LEFT, !shown) })
         }
-        add(MenuItem(tr("Quick search…"), keys.label(Command.QUICK_SEARCH), Icons.Search) { onSearch() })
-        add(MenuItem(tr("Preferences…"), keys.label(Command.PREFERENCES), Icons.Settings) { state.preferencesOpen = true })
-        add(MenuItem(tr("Keyboard shortcuts"), keys.label(Command.SHORTCUTS), Icons.Keyboard) { state.shortcutsOpen = true })
+        add(MenuItem("Quick search…".loc, keys.label(Command.QUICK_SEARCH), Icons.Search) { onSearch() })
+        add(MenuItem("Preferences…".loc, keys.label(Command.PREFERENCES), Icons.Settings) { state.preferencesOpen = true })
+        add(MenuItem("Keyboard shortcuts".loc, keys.label(Command.SHORTCUTS), Icons.Keyboard) { state.shortcutsOpen = true })
         add(MenuItem.SEPARATOR)
-        add(MenuItem(tr("Quit")) { state.quit() })
+        add(MenuItem("Quit".loc) { state.quit() })
     }
 }
 
 /** A document's tab's right-click menu: showing its file in the file manager, and closing it. */
 fun documentMenu(state: HostDocuments, document: EditorDocument): List<MenuItem> = listOf(
     showInFileManager(state, document),
-    MenuItem(tr("Close"), state.settings.keymap.label(Command.CLOSE_TAB)) { state.close(document) },
+    MenuItem("Close".loc, state.settings.keymap.label(Command.CLOSE_TAB)) { state.close(document) },
 )
 
 /** Shows [document]'s file in the file manager; greyed while there is none, before it is first saved. */
 private fun showInFileManager(state: HostDocuments, document: EditorDocument?): MenuItem {
     val file = document?.takeUnless { it.untitled }?.file
     return MenuItem(
-        tr(SHOW_IN_FILE_MANAGER), icon = Icons.Directory, enabled = file != null,
-        tip = if (document != null && file == null) tr("Save it first: it is in no file yet") else null,
+        SHOW_IN_FILE_MANAGER.loc, icon = Icons.Directory, enabled = file != null,
+        tip = if (document != null && file == null) "Save it first: it is in no file yet".loc else null,
     ) { file?.let(state::reveal) }
 }
 
@@ -110,23 +110,23 @@ fun hostSearchables(state: HostDocuments, program: EditorProgram, onSearch: () -
         }
         // A submenu's entries are found by their own names, said to be from it; the files opened
         // lately are found as files, below.
-        if (label == tr(RECENT)) continue
+        if (label == RECENT.loc) continue
         for (child in children) {
             val name = child.searchAs ?: child.label ?: continue
             add(SearchResult(name.removeSuffix("…"), "${program.name} › $label", SearchKind.COMMAND, child.icon ?: item.icon, enabled = child.enabled, run = child.action))
         }
     }
     // The commands the program's modules add.
-    for (command in state.extensions.commands) add(SearchResult(tr(command.title), program.name, SearchKind.COMMAND, command.icon, run = command.run))
+    for (command in state.extensions.commands) add(SearchResult(command.title.loc, program.name, SearchKind.COMMAND, command.icon, run = command.run))
     // The directory's files, as an IDE's quick search finds them.
     state.workspace?.let { directory ->
         for (file in state.directoryFiles) {
             val within = directory.relativize(file.parent ?: directory).joinToString("/").ifEmpty { directory.fileName.toString() }
-            add(SearchResult(file.name, tr("in {directory}", "directory" to within), SearchKind.ASSET, Icons.File, verb = tr("opens", context = "what Enter does to a file"), what = tr("File")) { state.open(file) })
+            add(SearchResult(file.name, "in {directory}".loc("directory" to within), SearchKind.ASSET, Icons.File, verb = "opens".loc(context = "what Enter does to a file"), what = "File".loc) { state.open(file) })
         }
     }
     for (file in state.recent) {
-        add(SearchResult(file.name, tr("in {directory}", "directory" to file.parent), SearchKind.ASSET, program.icon, verb = tr("opens", context = "what Enter does to a file"), what = state.filesName) { state.open(file) })
+        add(SearchResult(file.name, "in {directory}".loc("directory" to file.parent), SearchKind.ASSET, program.icon, verb = "opens".loc(context = "what Enter does to a file"), what = state.filesName) { state.open(file) })
     }
 }
 
@@ -250,4 +250,4 @@ private const val LAST_DIRECTORIES = 2
 
 
 /** [text] with the keys [command] has in [keys], as a tip names them. */
-fun withKeys(text: String, command: Command, keys: Keymap<Command>): String = keys.label(command)?.let { tr("{text}  ({keys})", "text" to text, "keys" to it) } ?: text
+fun withKeys(text: String, command: Command, keys: Keymap<Command>): String = keys.label(command)?.let { "{text}  ({keys})".loc("text" to text, "keys" to it) } ?: text

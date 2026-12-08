@@ -1,6 +1,6 @@
 package com.isycat.editormodule.frame
 
-import toolkit.text.tr
+import toolkit.text.loc
 import toolkit.ui.EmptyMessage
 import toolkit.ui.Icon
 import toolkit.ui.IconButton
@@ -90,7 +90,7 @@ fun ConsolePanel(
     }
     Column(modifier.background(Theme.colors.panel)) {
         Row(Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(Icons.Trash, tr("Clear the console")) { log.clear() }
+            IconButton(Icons.Trash, "Clear the console".loc) { log.clear() }
             Spacer(Modifier.width(6.dp))
             LevelToggle(Icons.Info, Log.Level.INFO, entries.count { it.level == Log.Level.INFO }, showInfo, Theme.colors.textSecondary) { showInfo = !showInfo }
             Spacer(Modifier.width(2.dp))
@@ -99,16 +99,16 @@ fun ConsolePanel(
             LevelToggle(Icons.Error, Log.Level.ERROR, entries.count { it.level == Log.Level.ERROR }, showErrors, Theme.colors.error) { showErrors = !showErrors }
             Spacer(Modifier.width(8.dp))
             LabelledIconButton(
-                Icons.Layout, tr("Collapse"),
-                if (collapsed) tr("Showing each message once, where it last happened: click to show every one") else tr("Show each message once, counting its repeats"),
+                Icons.Layout, "Collapse".loc,
+                if (collapsed) "Showing each message once, where it last happened: click to show every one".loc else "Show each message once, counting its repeats".loc,
                 selected = collapsed,
             ) { collapsed = !collapsed }
             Spacer(Modifier.weight(1f))
-            SearchField(query, { query = it }, Modifier.width(220.dp), placeholder = tr("Filter messages"))
+            SearchField(query, { query = it }, Modifier.width(220.dp), placeholder = "Filter messages".loc)
         }
         Separator()
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (shown.isEmpty()) EmptyMessage(if (entries.isEmpty()) tr("Nothing to report.") else tr("No messages match the filters."), Modifier.fillMaxSize())
+            if (shown.isEmpty()) EmptyMessage(if (entries.isEmpty()) "Nothing to report.".loc else "No messages match the filters.".loc, Modifier.fillMaxSize())
             LazyColumn(Modifier.fillMaxSize(), state = list) {
                 itemsIndexed(shown) { index, entry ->
                     val location = remember(entry) { locate(entry) }
@@ -176,7 +176,7 @@ private fun EntryRow(
     if (location != null && hover.hovered) {
         val where = "${location.file.fileName}:${location.line}"
         Box(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).background(background)) {
-            IconButton(Icons.Detach, if (codeEditor == null) tr("Open {place}  (double-click)", "place" to where) else tr("Open {place} in {editor}  (double-click)", "place" to where, "editor" to codeEditor), size = 24.dp, onClick = onOpen)
+            IconButton(Icons.Detach, if (codeEditor == null) "Open {place}  (double-click)".loc("place" to where) else "Open {place} in {editor}  (double-click)".loc("place" to where, "editor" to codeEditor), size = 24.dp, onClick = onOpen)
         }
     }
     }
@@ -188,9 +188,9 @@ private fun LevelToggle(icon: androidx.compose.ui.graphics.vector.ImageVector, l
     val hover = rememberHover()
     val colors = Theme.colors
     val (tip, what) = when (level) {
-        Log.Level.INFO -> (if (on) tr("Showing information: click to hide them") else tr("Hiding information: click to show them")) to tr("information: {count}", "count" to count)
-        Log.Level.WARNING -> (if (on) tr("Showing warnings: click to hide them") else tr("Hiding warnings: click to show them")) to tr("warnings: {count}", "count" to count)
-        Log.Level.ERROR -> (if (on) tr("Showing errors: click to hide them") else tr("Hiding errors: click to show them")) to tr("errors: {count}", "count" to count)
+        Log.Level.INFO -> (if (on) "Showing information: click to hide them".loc else "Hiding information: click to show them".loc) to "information: {count}".loc("count" to count)
+        Log.Level.WARNING -> (if (on) "Showing warnings: click to hide them".loc else "Hiding warnings: click to show them".loc) to "warnings: {count}".loc("count" to count)
+        Log.Level.ERROR -> (if (on) "Showing errors: click to hide them".loc else "Hiding errors: click to show them".loc) to "errors: {count}".loc("count" to count)
     }
     Tip(tip) {
         Row(

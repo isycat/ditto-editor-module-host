@@ -61,7 +61,7 @@ import org.lwjgl.system.jawt.JAWTWin32DrawingSurfaceInfo
 import java.awt.Window
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
-import toolkit.text.tr
+import toolkit.text.loc
 
 /**
  * Gives the window's title bar [caption], the colour of what lies under it, with the editor's text and border colours,
@@ -514,11 +514,11 @@ private fun Modifier.windowMoves(window: java.awt.Window, state: WindowState): M
 @Composable
 fun WindowButtons(state: WindowState, width: androidx.compose.ui.unit.Dp, onClose: () -> Unit) {
     val maximised = state.placement == androidx.compose.ui.window.WindowPlacement.Maximized
-    WindowButton(Icons.Minimise, tr("Minimise"), Theme.colors.hover, width) { state.isMinimized = true }
-    WindowButton(if (maximised) Icons.Restore else Icons.Maximise, if (maximised) tr("Put back") else tr("Maximise"), Theme.colors.hover, width) {
+    WindowButton(Icons.Minimise, "Minimise".loc, Theme.colors.hover, width) { state.isMinimized = true }
+    WindowButton(if (maximised) Icons.Restore else Icons.Maximise, if (maximised) "Put back".loc else "Maximise".loc, Theme.colors.hover, width) {
         state.placement = if (maximised) androidx.compose.ui.window.WindowPlacement.Floating else androidx.compose.ui.window.WindowPlacement.Maximized
     }
-    WindowButton(Icons.Close, tr("Close"), Color(0xFFC42B1C), width, onClose)
+    WindowButton(Icons.Close, "Close".loc, Color(0xFFC42B1C), width, onClose)
 }
 
 /** How wide each of the window's own buttons is: close together, or as far apart as Windows spaces its own. */
