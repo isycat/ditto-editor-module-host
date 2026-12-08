@@ -1,0 +1,193 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
+package toolkit.files
+
+import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.allocArray
+import kotlinx.cinterop.convert
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.set
+import kotlinx.cinterop.toKString
+import kotlinx.cinterop.usePinned
+import kotlinx.cinterop.value
+import kotlinx.cinterop.wcstr
+import platform.posix._wgetenv
+import platform.windows.CloseHandle
+import platform.windows.CREATE_ALWAYS
+import platform.windows.CreateDirectoryW
+import platform.windows.CreateFileW
+import platform.windows.DWORDVar
+import platform.windows.DeleteFileW
+import platform.windows.ERROR_ALREADY_EXISTS
+import platform.windows.ERROR_FILE_NOT_FOUND
+import platform.windows.ERROR_PATH_NOT_FOUND
+import platform.windows.FILE_ATTRIBUTE_DIRECTORY
+import platform.windows.FILE_ATTRIBUTE_NORMAL
+import platform.windows.FILE_SHARE_DELETE
+import platform.windows.FILE_SHARE_READ
+import platform.windows.FILE_SHARE_WRITE
+import platform.windows.FindClose
+import platform.windows.FindFirstFileW
+import platform.windows.FindNextFileW
+import platform.windows.GENERIC_READ
+import platform.windows.GENERIC_WRITE
+import platform.windows.GetFileAttributesW
+import platform.windows.GetFileSizeEx
+import platform.windows.GetLastError
+import platform.windows.INVALID_FILE_ATTRIBUTES
+import platform.windows.INVALID_HANDLE_VALUE
+import platform.windows.LARGE_INTEGER
+import platform.windows.MOVEFILE_REPLACE_EXISTING
+import platform.windows.MOVEFILE_WRITE_THROUGH
+import platform.windows.MoveFileExW
+import platform.windows.OPEN_EXISTING
+import platform.windows.ReadFile
+import platform.windows.RemoveDirectoryW
+import platform.windows.SetFileInformationByHandle
+import platform.windows.WIN32_FIND_DATAW
+import platform.windows.WriteFile
+
+/**
+ * Windows' own file calls, with wide-character paths, so any name reads as written. A file is replaced with POSIX
+ * semantics where the system has them (Windows 10 1709 and later, on NTFS), as the JVM's AtomicFiles does: what was
+ * there goes even while someone reads it.
+ */
+internal actual object NativeFiles {
+    actual val separator: String = "\\"
+
+    actual fun shown(path: String): String = path.replace('/', '\\')
+
+    actual fun read(path: String): ByteArray = memScoped {
+        val file = CreateFileW(path, GENERIC_READ.convert(), SHARE_ALL, null, OPEN_EXISTING.convert(), FILE_ATTRIBUTE_NORMAL.convert(), null)
+        if (file == INVALID_HANDLE_VALUE) throw problem(path)
+        try {
+            val size = alloc<LARGE_INTEGER>()
+            if (GetFileSizeEx(file, size.ptr) == 0) throw problem(path)
+            val bytes = ByteArray(size.QuadPart.toInt())
+            var at = 0
+            val got = alloc<DWORDVar>()
+            while (at < bytes.size) {
+                val ok = bytes.usePinned { ReadFile(file, it.addressOf(at), (bytes.size - at).convert(), got.ptr, null) }
+                if (ok == 0) throw problem(path)
+                if (got.value == 0u) break
+                at += got.value.toInt()
+            }
+            if (at == bytes.size) bytes else bytes.copyOf(at)
+        } finally {
+            CloseHandle(file)
+        }
+    }
+
+    actual fun writeWhole(path: String, bytes: ByteArray) = memScoped {
+        val temporary = path + SAVING
+        val file = CreateFileW(temporary, GENERIC_WRITE.convert<UInt>() or DELETE_ACCESS, SHARE_ALL, null, CREATE_ALWAYS.convert(), FILE_ATTRIBUTE_NORMAL.convert(), null)
+        if (file == INVALID_HANDLE_VALUE) throw problem(temporary)
+        var renamed = false
+        try {
+            var at = 0
+            val wrote = alloc<DWORDVar>()
+            while (at < bytes.size) {
+                val ok = bytes.usePinned { WriteFile(file, it.addressOf(at), (bytes.size - at).convert(), wrote.ptr, null) }
+                if (ok == 0) throw problem(temporary)
+                at += wrote.value.toInt()
+            }
+            renamed = renameOver(file, path)
+        } catch (failure: FileProblem) {
+            CloseHandle(file)
+            DeleteFileW(temporary)
+            throw failure
+        }
+        CloseHandle(file)
+        if (!renamed && MoveFileExW(temporary, path, (MOVEFILE_REPLACE_EXISTING or MOVEFILE_WRITE_THROUGH).convert()) == 0) {
+            val failure = problem(path)
+            DeleteFileW(temporary)
+            throw failure
+        }
+    }
+
+    /**
+     * Renames the open [file] to [target] with POSIX semantics (FileRenameInfoEx): replacing a file others hold open, so
+     * long as they let it be deleted. False where the system or its file system has no such rename.
+     */
+    private fun renameOver(file: platform.windows.HANDLE?, target: String): Boolean = memScoped {
+        val name = target.replace('/', '\\')
+        val nameBytes = name.length * 2
+        // FILE_RENAME_INFO: its flags, its root directory's handle, the name's length in bytes, then the name.
+        val size = NAME_AT + nameBytes + 2
+        val info = allocArray<ByteVar>(size)
+        for (i in 0 until size) info[i] = 0
+        val flags = REPLACE_IF_EXISTS or POSIX_SEMANTICS
+        for (i in 0 until 4) info[i] = (flags shr (8 * i)).toByte()
+        for (i in 0 until 4) info[16 + i] = (nameBytes shr (8 * i)).toByte()
+        name.forEachIndexed { i, c ->
+            info[NAME_AT + 2 * i] = c.code.toByte()
+            info[NAME_AT + 2 * i + 1] = (c.code shr 8).toByte()
+        }
+        SetFileInformationByHandle(file, platform.windows._FILE_INFO_BY_HANDLE_CLASS.byValue(FILE_RENAME_INFO_EX), info.reinterpret(), size.convert()) != 0
+    }
+
+    actual fun kind(path: String): FileKind? {
+        val attributes = GetFileAttributesW(path)
+        if (attributes == INVALID_FILE_ATTRIBUTES) return null
+        return if (attributes and FILE_ATTRIBUTE_DIRECTORY.convert() != 0u) FileKind.DIRECTORY else FileKind.FILE
+    }
+
+    actual fun entries(directory: String): List<NativeEntry> = memScoped {
+        val found = alloc<WIN32_FIND_DATAW>()
+        val search = FindFirstFileW("$directory/*", found.ptr)
+        if (search == INVALID_HANDLE_VALUE) throw problem(directory)
+        val out = ArrayList<NativeEntry>()
+        try {
+            do {
+                val name = found.cFileName.toKString()
+                if (name == "." || name == "..") continue
+                val isDirectory = found.dwFileAttributes and FILE_ATTRIBUTE_DIRECTORY.convert() != 0u
+                val size = (found.nFileSizeHigh.toLong() shl 32) or found.nFileSizeLow.toLong()
+                val ticks = (found.ftLastWriteTime.dwHighDateTime.toLong() shl 32) or found.ftLastWriteTime.dwLowDateTime.toLong()
+                out += NativeEntry(name, if (isDirectory) FileKind.DIRECTORY else FileKind.FILE, if (isDirectory) 0L else size, ticks / 10_000 - EPOCH_MILLIS)
+            } while (FindNextFileW(search, found.ptr) != 0)
+        } finally {
+            FindClose(search)
+        }
+        out
+    }
+
+    actual fun makeDirectories(path: String) {
+        if (kind(path) == FileKind.DIRECTORY) return
+        FilePath.of(path).parent?.takeIf { it.names.isNotEmpty() }?.let { makeDirectories(it.text) }
+        if (CreateDirectoryW(path, null) == 0 && GetLastError() != ERROR_ALREADY_EXISTS.convert<UInt>()) throw problem(path)
+    }
+
+    actual fun delete(path: String) {
+        val ok = when (kind(path)) {
+            null -> return
+            FileKind.DIRECTORY -> RemoveDirectoryW(path)
+            FileKind.FILE -> DeleteFileW(path)
+        }
+        if (ok == 0) throw problem(path)
+    }
+
+    actual fun environment(name: String): String? = memScoped { _wgetenv(name.wcstr.ptr)?.toKString() }
+
+    private fun problem(path: String): FileProblem {
+        val code = GetLastError()
+        return if (code == ERROR_FILE_NOT_FOUND.convert<UInt>() || code == ERROR_PATH_NOT_FOUND.convert<UInt>()) FileProblem("There is no $path")
+        else FileProblem("$path can't be read or written: Windows error $code")
+    }
+
+    private val SHARE_ALL = (FILE_SHARE_READ or FILE_SHARE_WRITE or FILE_SHARE_DELETE).convert<UInt>()
+    private const val DELETE_ACCESS = 0x00010000u
+    private const val FILE_RENAME_INFO_EX = 22u
+    private const val REPLACE_IF_EXISTS = 0x1
+    private const val POSIX_SEMANTICS = 0x2
+
+    /** FILE_RENAME_INFO's name, after its flags, its root directory's handle and the name's length, in bytes. */
+    private const val NAME_AT = 20
+
+    /** 1601-01-01 to 1970-01-01, which Windows' file times start from, in ms. */
+    private const val EPOCH_MILLIS = 11_644_473_600_000L
+}
