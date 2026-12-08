@@ -148,44 +148,66 @@ val TEXT_EDITING_CHORDS: Set<KeyChord> = setOf(
     ctrl(KeyCodes.DELETE), ctrl(KeyCodes.BACK_SPACE),
 )
 /**
- * Where a command's keys act: everywhere, or only while something is so, as in the program's main view, in a document's
- * tab, or with a tool chosen. In a scope the keys win over the same keys bound to another command everywhere, and two
- * commands conflict over keys only where their scopes meet. The entries go from the most particular to everywhere.
+ * Where keys act: everywhere, or only while something is so, as in the program's main view, in a document's tab, or
+ * with a tool chosen. In a scope the keys win over the same keys bound everywhere, and two commands conflict over keys
+ * only where their scopes meet. The host's own are [TOOL], [DOCUMENT], [VIEW] and [EVERYWHERE]; a module declares its
+ * own for its keys ([KeyDeclaration.scopes]) with what tells when each is on
+ * (com.isycat.editormodule.extension.EditorExtensionHost.keyScope): in a sketch, with something movable picked. [id]
+ * names it in the keymap file; [named] is what the keys page calls it and [following] how a sentence says it after
+ * "keys act" ("in a sketch"), English that they translate as they show it; [icon] stands for it where its keys' scopes
+ * are toggled.
  */
-enum class KeyScope {
-    TOOL,
-    DOCUMENT,
-
-    /** In the program's main view, which the program names ([title]): the game editor's environment view. */
-    VIEW,
-    EVERYWHERE,
-    ;
+class KeyScope(
+    val id: String,
+    private val named: SourceText,
+    private val following: SourceText,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+) {
+    init {
+        require(id.isNotEmpty() && id.none { it == '/' || it == '=' || it == ',' || it.isWhitespace() }) { "a key scope's id is one word: \"$id\"" }
+    }
 
     /** What the keys page calls it, in a program whose main view is called [mainView] ("the environment view", translated). */
     fun title(mainView: String?): String = when (this) {
-        TOOL -> "With a tool chosen".loc
-        DOCUMENT -> "In a document's tab".loc
         VIEW -> "In {view}".loc("view" to checkNotNull(mainView) { "a program with no main view has no keys in one" })
-        EVERYWHERE -> "Everywhere".loc
+        else -> named.loc
     }
 
     /** Where it acts, as a sentence goes on after "keys act" ("in the environment view"): [title] written to follow other words. */
     fun within(mainView: String?): String = when (this) {
-        TOOL -> "with a tool chosen".loc
-        DOCUMENT -> "in a document's tab".loc
         VIEW -> "in {view}".loc("view" to checkNotNull(mainView) { "a program with no main view has no keys in one" })
-        EVERYWHERE -> "everywhere".loc
+        else -> following.loc
     }
 
-    companion object {
-        /** Scopes as the keymap file keeps them: their names, comma-separated. */
-        fun written(scopes: Set<KeyScope>): String = entries.filter { it in scopes }.joinToString(",") { it.name }
+    override fun equals(other: Any?) = other is KeyScope && other.id == id
 
-        /** The scopes [text] names, or null where it names none. */
-        fun read(text: String): Set<KeyScope>? =
-            text.split(',').mapNotNull { name -> entries.firstOrNull { it.name == name.trim() } }.toSet().takeIf { it.isNotEmpty() }
+    override fun hashCode() = id.hashCode()
+
+    override fun toString() = id
+
+    companion object {
+        val TOOL = KeyScope("TOOL", "With a tool chosen", "with a tool chosen")
+        val DOCUMENT = KeyScope("DOCUMENT", "In a document's tab", "in a document's tab")
+
+        /** In the program's main view, which the program names ([title]): the game editor's environment view. */
+        val VIEW = KeyScope("VIEW", "In {view}", "in {view}")
+        val EVERYWHERE = KeyScope("EVERYWHERE", "Everywhere", "everywhere")
+
+        /** The host's own scopes, from the most particular to everywhere. */
+        val entries: List<KeyScope> = listOf(TOOL, DOCUMENT, VIEW, EVERYWHERE)
 
         val ALL: Set<KeyScope> = entries.toSet()
+
+        /** Scopes as the keymap file keeps them: their ids, comma-separated, in the order of [order]. */
+        fun written(scopes: Set<KeyScope>, order: List<KeyScope> = entries): String =
+            (order.filter { it in scopes } + scopes.filter { it !in order }).joinToString(",") { it.id }
+
+        /**
+         * The scopes [text] names, or null where it names none: the host's own as they are, a module's by its id alone,
+         * which is all a scope is known by in the file and all it is compared by.
+         */
+        fun read(text: String): Set<KeyScope>? = text.split(',').map { it.trim() }.filter { it.isNotEmpty() && it.none { c -> c == '/' || c == '=' || c.isWhitespace() } }
+            .map { id -> entries.firstOrNull { it.id == id } ?: KeyScope(id, id, id) }.toSet().takeIf { it.isNotEmpty() }
     }
 }
 
@@ -233,6 +255,12 @@ open class KeyDeclaration(
     val context: KeyContext,
     val defaults: List<KeyChord>,
     val formerly: String? = null,
+    /**
+     * Where its keys may act within its context, most particular first, the person choosing among them on the keys page
+     * (each a toggle), its keys acting in the first until they do: none for keys that act wherever its context is in
+     * front, as most do.
+     */
+    val scopes: List<KeyScope> = emptyList(),
 ) {
     init {
         require(id.isNotEmpty() && id.none { it == '/' || it == '=' || it == ',' || it.isWhitespace() }) { "a key's id is one word: \"$id\"" }
@@ -258,11 +286,12 @@ class KeyAction(
     val enabled: () -> Boolean = { true },
     val fromWindow: Boolean = true,
     formerly: String? = null,
+    scopes: List<KeyScope> = emptyList(),
     val run: () -> Unit,
-) : KeyDeclaration(id, title, explains, context, defaults, formerly) {
+) : KeyDeclaration(id, title, explains, context, defaults, formerly, scopes) {
     /** The key [declared], as its module declared it, run by [run] where [enabled] says it can. */
     constructor(declared: KeyDeclaration, enabled: () -> Boolean = { true }, fromWindow: Boolean = true, run: () -> Unit) :
-        this(declared.id, declared.title, declared.explains, declared.context, declared.defaults, enabled, fromWindow, declared.formerly, run)
+        this(declared.id, declared.title, declared.explains, declared.context, declared.defaults, enabled, fromWindow, declared.formerly, declared.scopes, run)
 }
 
 /**

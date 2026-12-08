@@ -37,6 +37,13 @@ fun SharedView(pictures: SharedPictures, modifier: Modifier = Modifier) {
     Box(modifier.then(shown))
 }
 
+/**
+ * Has the interface draw again, from any thread: a source shown in a [SharedView] has finished a picture, which the
+ * interface's next frame takes. A source that draws only when what it shows changes says so after each picture; one
+ * drawing every frame need not.
+ */
+fun showNewerPictures() = InterfaceFrames.request()
+
 private data class SharedPicturesElement(val pictures: SharedPictures) : ModifierNodeElement<SharedPicturesNode>() {
     override fun create() = SharedPicturesNode(pictures)
     override fun update(node: SharedPicturesNode) = node.show(pictures)

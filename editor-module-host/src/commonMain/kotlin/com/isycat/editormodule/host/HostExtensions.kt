@@ -12,6 +12,7 @@ import com.isycat.editormodule.extension.PanelPlace
 import com.isycat.editormodule.extension.ShortcutLine
 import toolkit.appshell.PreferencesPage
 import toolkit.appshell.keys.KeyDeclaration
+import toolkit.appshell.keys.KeyScope
 import toolkit.files.FilePath
 import kotlin.reflect.KClass
 import toolkit.text.SourceText
@@ -23,6 +24,7 @@ import toolkit.text.SourceText
 class HostExtensions : EditorExtensionHost {
     private val commandList = ArrayList<ExtensionCommand>()
     private val declaredKeys = LinkedHashMap<String, KeyDeclaration>()
+    private val scopes = ArrayList<Pair<KeyScope, () -> Boolean>>()
     private val keysByModule = LinkedHashMap<SourceText, MutableList<KeyDeclaration>>()
 
     /** The name of the module installing now, whose section of the keys page the keys it declares go in. */
@@ -80,6 +82,14 @@ class HostExtensions : EditorExtensionHost {
 
     /** The other programs' schemes the modules declared ([keyPresets]), one of each name. */
     val keyPresets: List<toolkit.appshell.keys.KeyPreset> get() = toolkit.appshell.keys.KeyPreset.merged(presetList)
+
+    override fun keyScope(scope: KeyScope, on: () -> Boolean) {
+        require(scopes.none { it.first == scope }) { "the key scope ${scope.id} is declared twice" }
+        scopes += scope to on
+    }
+
+    /** The modules' key scopes on now, in the order declared ([EditorExtensionHost.keyScope]). */
+    fun keyScopesOn(): List<KeyScope> = scopes.filter { (_, on) -> on() }.map { it.first }
 
     override fun shortcuts(group: SourceText, lines: List<ShortcutLine>) {
         shortcutLines.getOrPut(group) { ArrayList() } += lines
