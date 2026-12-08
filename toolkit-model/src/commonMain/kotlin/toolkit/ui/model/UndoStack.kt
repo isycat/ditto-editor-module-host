@@ -5,8 +5,8 @@ import toolkit.text.listed
 import toolkit.text.loc
 
 /** One undoable action, named as the Edit menu shows it: "Set albedo colour". */
-interface Edit {
-    val name: String
+interface Edit : HistoryStep {
+    override val name: String
 
     /** Does, or redoes, the action. */
     fun apply()
@@ -76,7 +76,7 @@ class CompositeEdit(override val name: String, val edits: List<Edit>) : Edit {
  * fold into one step. The stack knows whether the document matches what was last saved, through any mix of undo,
  * redo and new edits.
  */
-class UndoStack(private val limit: Int = 1000) {
+class UndoStack(private val limit: Int = 1000) : DocumentHistory {
     private val done = ArrayDeque<Edit>()
     private val undone = ArrayDeque<Edit>()
 
@@ -94,32 +94,32 @@ class UndoStack(private val limit: Int = 1000) {
     /** Called after every change to the stack, so views can refresh. */
     var onChange: () -> Unit = {}
 
-    val canUndo: Boolean get() = done.isNotEmpty()
-    val canRedo: Boolean get() = undone.isNotEmpty()
+    override val canUndo: Boolean get() = done.isNotEmpty()
+    override val canRedo: Boolean get() = undone.isNotEmpty()
 
     /** The edits done, oldest first; and those undone that redo would bring back, the next one first. */
-    val history: List<Edit> get() = done.toList()
-    val future: List<Edit> get() = undone.reversed()
+    override val history: List<Edit> get() = done.toList()
+    override val future: List<Edit> get() = undone.reversed()
 
     /** How many edits were done when the document was last saved, or -1 once that state can no longer be reached. */
-    val savedAt: Int get() = savedDepth
+    override val savedAt: Int get() = savedDepth
 
     /** Undoes or redoes until [depth] edits are done, as clicking a step in the history does. */
-    fun jumpTo(depth: Int) {
+    override fun jumpTo(depth: Int) {
         // A step shared with another document that has edits after it stops the jump there, as its undo says.
         while (done.size > depth && done.isNotEmpty()) undo() ?: return
         while (done.size < depth && undone.isNotEmpty()) redo() ?: return
     }
 
     /** The edit undo would revert, or null. */
-    val nextUndo: Edit? get() = done.lastOrNull()
+    override val nextUndo: Edit? get() = done.lastOrNull()
 
     /** The edit redo would apply, or null. */
-    val nextRedo: Edit? get() = undone.lastOrNull()
+    override val nextRedo: Edit? get() = undone.lastOrNull()
 
     /** "Undo set albedo colour", or "Undo" when there is nothing to undo. */
-    val undoLabel: String get() = nextUndo?.let { "Undo {edit}".loc("edit" to inSentence(it.name)) } ?: "Undo".loc
-    val redoLabel: String get() = nextRedo?.let { "Redo {edit}".loc("edit" to inSentence(it.name)) } ?: "Redo".loc
+    override val undoLabel: String get() = nextUndo?.let { "Undo {edit}".loc("edit" to inSentence(it.name)) } ?: "Undo".loc
+    override val redoLabel: String get() = nextRedo?.let { "Redo {edit}".loc("edit" to inSentence(it.name)) } ?: "Redo".loc
 
     /**
      * Whether the document differs from what was last saved: an edit that changes it ([Edit.changesDocument]) done
@@ -201,7 +201,7 @@ class UndoStack(private val limit: Int = 1000) {
      * together, or, where another of them has edits after it, nowhere ([SharedStep.undo] says why). The edit undone, or
      * null.
      */
-    fun undo(): Edit? {
+    override fun undo(): Edit? {
         check(group == null) { "cannot undo inside a group" }
         (done.lastOrNull() as? SharedStep.Part)?.let { part -> return part.step.takeIf { it.undo() }?.let { part } }
         return undoTop()
@@ -218,7 +218,7 @@ class UndoStack(private val limit: Int = 1000) {
     }
 
     /** Redoes the edit undone last; one of a [SharedStep] redoes in each of its documents together, as [undo] undoes it. */
-    fun redo(): Edit? {
+    override fun redo(): Edit? {
         check(group == null) { "cannot redo inside a group" }
         (undone.lastOrNull() as? SharedStep.Part)?.let { part -> return part.step.takeIf { it.redo() }?.let { part } }
         return redoTop()

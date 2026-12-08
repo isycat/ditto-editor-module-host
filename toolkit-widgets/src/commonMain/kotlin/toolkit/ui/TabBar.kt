@@ -214,7 +214,7 @@ fun ProblemBar(problem: String, modifier: Modifier, icon: ImageVector = Icons.Wa
  */
 @Composable
 @androidx.compose.runtime.NonSkippableComposable
-fun UndoRedoButtons(undo: toolkit.ui.model.UndoStack?, undoKeys: String?, redoKeys: String?, onUndo: () -> Unit, onRedo: () -> Unit) {
+fun UndoRedoButtons(undo: toolkit.ui.model.DocumentHistory?, undoKeys: String?, redoKeys: String?, onUndo: () -> Unit, onRedo: () -> Unit) {
     fun named(label: String, keys: String?) = if (keys == null) label else "$label ($keys)"
     IconButton(Icons.Undo, named(undo?.undoLabel ?: "Undo", undoKeys), enabled = undo?.canUndo == true) { onUndo() }
     IconButton(Icons.Redo, named(undo?.redoLabel ?: "Redo", redoKeys), enabled = undo?.canRedo == true) { onRedo() }
