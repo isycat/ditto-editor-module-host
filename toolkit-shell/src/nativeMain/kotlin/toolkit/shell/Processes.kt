@@ -2,7 +2,7 @@ package toolkit.shell
 
 /**
  * The system's processes, by id: this one's, and when one started, which tells a process from a later one the system
- * gave the same id. One implementation per system: /proc on Linux, the kernel's process table on macOS, the process's
+ * gave the same id. One implementation per system: /proc on Linux, libproc on macOS, the process's
  * times on Windows.
  */
 expect object Processes {
