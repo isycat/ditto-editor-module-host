@@ -33,7 +33,6 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -385,6 +384,3 @@ private val KEYS = 170.dp
 /** The column that says where a command's keys act. */
 private val WHERE = 170.dp
 
-/** The chord the key [event] presses, by the same key codes the window's shortcuts read, or null for a modifier alone. */
-fun chordOf(event: androidx.compose.ui.input.key.KeyEvent): KeyChord? =
-    KeyChord.of(event.key.nativeKeyCode, event.isCtrlPressed || event.isMetaPressed, event.isShiftPressed, event.isAltPressed)

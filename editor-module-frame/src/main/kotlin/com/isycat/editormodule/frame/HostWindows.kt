@@ -32,7 +32,9 @@ import toolkit.ui.Theme
 import toolkit.ui.TitleBar
 import toolkit.ui.host.AppWindow
 import toolkit.ui.host.AppWindowScope
-import java.nio.file.Path
+import toolkit.files.FilePath
+import toolkit.files.filePath
+import toolkit.files.path
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDialogs
 import com.isycat.editormodule.host.HostDocuments
@@ -80,7 +82,8 @@ fun rememberHostWindowState(preferences: Preferences?): WindowState {
  * while they are about it. Every key pressed in a window reaches the program ([hostKey]), which acts on the window in use
  * ([HostDocuments.active]); Preferences and the shortcuts window open over the main one. [around] wraps what each
  * window holds, as a host with more to give its documents provides it; [main] is composed in the main window, before
- * what it holds.
+ * what it holds. [fileTypes], where the program makes one, is the offer to open its files when they are double-clicked,
+ * which the main window shows in a bar.
  */
 @Composable
 fun HostWindows(
@@ -88,6 +91,7 @@ fun HostWindows(
     program: EditorProgram,
     windowState: WindowState,
     icon: Painter?,
+    fileTypes: toolkit.appshell.FileTypesOffer? = null,
     around: @Composable (content: @Composable () -> Unit) -> Unit = { it() },
     main: @Composable AppWindowScope.() -> Unit = {},
 ) {
@@ -108,7 +112,7 @@ fun HostWindows(
             onKeyEvent = hostKeys(state, search),
         ) {
             main()
-            HostFrame(state, program, null, windowState, search, searching, around) { searching = false }
+            HostFrame(state, program, null, windowState, search, searching, around, fileTypes) { searching = false }
             if (state.preferencesOpen) {
                 toolkit.appshell.PreferencesWindow(hostPreferencesPages(state, program), icon = icon, focusable = !OffScreen.running) { state.preferencesOpen = false }
             }
@@ -139,7 +143,7 @@ fun HostWindows(
                 focusable = !OffScreen.running,
                 onKeyEvent = hostKeys(state, search),
             ) {
-                HostFrame(state, program, torn, tornState, search, searching, around) { searching = false }
+                HostFrame(state, program, torn, tornState, search, searching, around, null) { searching = false }
             }
         }
     }
@@ -155,6 +159,7 @@ private fun AppWindowScope.HostFrame(
     search: () -> Unit,
     searching: Boolean,
     around: @Composable (content: @Composable () -> Unit) -> Unit,
+    fileTypes: toolkit.appshell.FileTypesOffer?,
     onSearched: () -> Unit,
 ) {
     // Dark behind all it holds from its first paint, whatever Compose made it with.
@@ -206,7 +211,7 @@ private fun AppWindowScope.HostFrame(
         around {
             EditorTheme {
                 TitleBar(Theme.colors.header)
-                HostScreen(state, program, window.takeIf { ownTitleBar }, windowState, search, searching, torn)
+                HostScreen(state, program, window.takeIf { ownTitleBar }, windowState, search, searching, torn, fileTypes)
                 if (searching && state.active === torn) {
                     toolkit.ui.QuickSearchLayer({ hostSearchables(state, program, search) }, state.log.failures,
                         scale = window.graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0, finds = FINDS.loc, onDismiss = onSearched)
@@ -220,11 +225,13 @@ private fun AppWindowScope.HostFrame(
 
 /** The system's own file dialogs, as a program on the host asks where to open and save. */
 object SystemDialogs : HostDialogs {
-    override suspend fun openFile(title: String, directory: Path?, patterns: List<String>, description: String) = NativeDialogs.openFile(title, directory, patterns, description)
+    override suspend fun openFile(title: String, directory: FilePath?, patterns: List<String>, description: String) =
+        NativeDialogs.openFile(title, directory?.path, patterns, description)?.filePath
 
-    override suspend fun saveFile(title: String, suggested: Path, patterns: List<String>, description: String) = NativeDialogs.saveFile(title, suggested, patterns, description)
+    override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String) =
+        NativeDialogs.saveFile(title, suggested.path, patterns, description)?.filePath
 
-    override suspend fun chooseDirectory(title: String, directory: Path?) = NativeDialogs.chooseDirectory(title, directory)
+    override suspend fun chooseDirectory(title: String, directory: FilePath?) = NativeDialogs.chooseDirectory(title, directory?.path)?.filePath
 }
 
 /** The preference keeping where a program's window was. */

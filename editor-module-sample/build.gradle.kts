@@ -1,0 +1,22 @@
+// A module written as another program would write one on the editor module API alone: notes, opened from `.note` files,
+// edited with undo and saved. The host's and the standard look's tests run it, and the browser host app shows it. It is
+// not published.
+plugins {
+    kotlin("multiplatform")
+    kotlin("plugin.compose")
+}
+
+kotlin {
+    jvmToolchain(21)
+    jvm()
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs { browser() }
+
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":editor-module-api"))
+        }
+    }
+}
+
+ditto.gradle.WasmSkiko.add(project, libs.versions.skiko.get())

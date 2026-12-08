@@ -1,5 +1,7 @@
 package com.isycat.editormodule.frame
 
+import toolkit.files.filePath
+import toolkit.files.shown
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import toolkit.text.loc
@@ -71,6 +73,8 @@ fun HostScreen(
     searching: Boolean = false,
     /** The window beside the main one this is, holding tabs dragged out to it; null for the main one. */
     torn: toolkit.ui.TabWindow<EditorDocument>? = null,
+    /** The offer to open the program's files when they are double-clicked, which the main window shows in a bar; none where it is never made. */
+    fileTypes: toolkit.appshell.FileTypesOffer? = null,
 ) {
     val settings = state.settings
     val keymap = settings.keymap
@@ -85,7 +89,7 @@ fun HostScreen(
                 if (!drop.isDataFlavorSupported(java.awt.datatransfer.DataFlavor.javaFileListFlavor)) return false
                 drop.acceptDrop(java.awt.dnd.DnDConstants.ACTION_COPY)
                 @Suppress("UNCHECKED_CAST")
-                val files = (drop.transferable.getTransferData(java.awt.datatransfer.DataFlavor.javaFileListFlavor) as List<java.io.File>).map { it.toPath() }
+                val files = (drop.transferable.getTransferData(java.awt.datatransfer.DataFlavor.javaFileListFlavor) as List<java.io.File>).map { it.toPath().filePath }
                 return state.openDropped(files) > 0
             }
         }
@@ -141,7 +145,7 @@ fun HostScreen(
             .onPreviewKeyEvent { swallowsChordSpace(keymap, it) },
     ) {
         WindowTabBar(
-            window, windowState, state.workspace?.fileName?.toString() ?: hostTitle(program), settings.wideWindowButtons,
+            window, windowState, state.workspace?.name ?: hostTitle(program), settings.wideWindowButtons,
             menu = { HostMenu(state, hostMenu(state, program, onSearch)) },
             tabs = {
                 for (document in documents) key(document) {
@@ -153,7 +157,7 @@ fun HostScreen(
                 }
                 // A file still opening, as a tab saying so, where its document will show.
                 if (torn == null) for (file in state.opening.toList()) key(file) {
-                    DocumentTab("Opening {file}…".loc("file" to file.fileName), program.icon ?: Icons.File, false, file.toString()) {}
+                    DocumentTab("Opening {file}…".loc("file" to file.name), program.icon ?: Icons.File, false, file.shown) {}
                 }
             },
             actions = {
@@ -181,7 +185,7 @@ fun HostScreen(
             onClose = state::quit,
         )
         // The offer to open the program's files, across the top of the main window.
-        if (torn == null) state.fileTypes?.let { offer -> toolkit.appshell.FileTypesBar(offer) { lines -> lines.forEach(state.log::info) } }
+        if (torn == null) fileTypes?.let { offer -> toolkit.appshell.FileTypesBar(offer) { lines -> lines.forEach(state.log::info) } }
         val middle: @Composable () -> Unit = {
             Box(Modifier.fillMaxSize()) {
                 // Each document in a composition of its own: what it remembers, a view's own window among it, is its own,

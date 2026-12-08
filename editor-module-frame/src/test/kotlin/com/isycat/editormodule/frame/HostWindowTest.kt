@@ -1,5 +1,8 @@
 package com.isycat.editormodule.frame
 
+import com.isycat.editormodule.host.DesktopHost
+import toolkit.files.filePath
+import toolkit.files.FilePath
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
@@ -29,7 +32,7 @@ import com.isycat.editormodule.host.HostDialogs
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.HostExtensions
 import com.isycat.editormodule.host.HostSettings
-import com.isycat.editormodule.host.NoteModule
+import com.isycat.editormodule.sample.NoteModule
 import com.isycat.editormodule.host.hostKey
 import com.isycat.editormodule.host.hostMenu
 import com.isycat.editormodule.host.hostSearchables
@@ -44,11 +47,11 @@ import com.isycat.editormodule.host.perform
 class HostWindowTest {
     private val scratch: Path = Files.createTempDirectory("host-window")
     private val dialogs = object : HostDialogs {
-        override suspend fun openFile(title: String, directory: Path?, patterns: List<String>, description: String): Path? = null
-        override suspend fun saveFile(title: String, suggested: Path, patterns: List<String>, description: String): Path? = null
+        override suspend fun openFile(title: String, directory: FilePath?, patterns: List<String>, description: String): FilePath? = null
+        override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String): FilePath? = null
     }
     private val state = HostDocuments(
-        "Notes", HostExtensions.of(listOf(NoteModule())), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined), opensOn = Dispatchers.Unconfined,
+        "Notes", HostExtensions.of(listOf(NoteModule())), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined),
     )
     private val program = EditorProgram("notes", "Notes") { toolkit.ui.Label("Start a note") }
 
@@ -62,7 +65,7 @@ class HostWindowTest {
         setContent { EditorTheme { Box(Modifier.size(1100.dp, 640.dp)) { HostScreen(state, program, null, WindowState(), {}) } } }
         waitForIdle()
         onNodeWithText("Start a note").assertExists()
-        state.open(scratch.resolve("Shopping.note").also { Files.writeString(it, "note: eggs") })
+        state.open(scratch.resolve("Shopping.note").also { Files.writeString(it, "note: eggs") }.filePath)
         waitForIdle()
         onNodeWithText("Shopping.note").assertExists()
         onNodeWithText("note: eggs").assertExists()
@@ -71,7 +74,7 @@ class HostWindowTest {
 
     @Test
     fun theMenuNamesEachCommandsKeysAndRunsIt() {
-        state.open(scratch.resolve("Shopping.note").also { Files.writeString(it, "note: eggs") })
+        state.open(scratch.resolve("Shopping.note").also { Files.writeString(it, "note: eggs") }.filePath)
         val note = state.front as NoteModule.Note
         note.add("milk")
         fun menu() = hostMenu(state, program) {}.filter { it.label != null }
@@ -112,7 +115,7 @@ class HostWindowTest {
             }
         }
         val documents = HostDocuments(
-            "Notes", HostExtensions.of(listOf(NoteModule(), module)), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined), opensOn = Dispatchers.Unconfined,
+            "Notes", HostExtensions.of(listOf(NoteModule(), module)), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined),
         )
         val menu = hostMenu(documents, program) {}
         assertEquals(documents.settings.keymap.label(Command.PREFERENCES), menu.single { it.label == "Preferences…" }.shortcut)
@@ -129,7 +132,7 @@ class HostWindowTest {
 
     @Test
     fun theProgramsKeysRunItsCommandsAsThePersonBoundThem() {
-        state.open(scratch.resolve("Shopping.note").also { Files.writeString(it, "note: eggs") })
+        state.open(scratch.resolve("Shopping.note").also { Files.writeString(it, "note: eggs") }.filePath)
         val keymap = state.settings.keymap
         fun press(command: Command, interfaceHasKeys: Boolean): Boolean {
             val chord = keymap.chords(command).first()

@@ -20,6 +20,8 @@ kotlin {
             // The widgets' models every program shares: its tab windows.
             api(project(":toolkit-widgets"))
             api(project(":toolkit-text"))
+            // The preferences every program shares: the keymap file, the interface settings and saving without being asked.
+            api(project(":toolkit-files"))
             api(libs.compose.runtime)
             // KeyDeclaration's icon.
             api("org.jetbrains.compose.ui:ui:${libs.versions.compose.get()}")
@@ -30,8 +32,6 @@ kotlin {
         jvmMain.dependencies {
             api(project(":toolkit-ui"))
             api(project(":toolkit-shell"))
-            // The preferences every program shares: the keymap file and the interface settings.
-            api(project(":toolkit-files"))
             implementation(libs.compose.foundation)
             implementation(libs.kotlinx.coroutines.swing)
         }

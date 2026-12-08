@@ -52,6 +52,20 @@ What a JVM module or host moving from 0.3 changes:
   key's code on every platform.
 - `PreferencesPage` is in common code (same package).
 
+What landing 5 (host core multiplatform) changes for a program on the host:
+
+- `HostDocuments` takes and gives `FilePath`: `open`, `preview`, `keep`, `openDirectory`, `openDropped`, `reveal`,
+  `workspace`, `recent`, `recentDirectories`, `directoryOf`, and `HostDialogs`' three choices. `opensOn` is now
+  `platform: HostPlatform` (default `systemHost`: `DesktopHost` on the JVM, `BrowserHost` in a browser); a test that ran it
+  on `Dispatchers.Unconfined` passes `platform = DesktopHost(Dispatchers.Unconfined)`.
+- `HostDocuments.fileTypes` is gone: `HostWindows(..., fileTypes = offer)` (and `HostScreen`) take the offer.
+- `recovery` is a `DocumentRecovery`; `HostRecovery` (JVM) is one. `hostTitle` and `recentDirectories` take `FilePath`.
+- `hostKey`, `hostKeys` and `swallowsChordSpace` (AWT) are JVM-only, same package.
+- `InterfaceSettings`, `PersonKeymap`, `localSearchables`, `chordOf(KeyEvent)` and `toolkit.ui.AutoSave` are common code in
+  `toolkit-app-shell` (same packages); `InterfaceRows` and `LanguageDropdown` stay JVM.
+- `toolkit.files.shown` writes a `FilePath` as the platform shows paths (`C:\w\a.note` on Windows).
+- The test module `NoteModule` is `com.isycat.editormodule.sample.NoteModule` in `editor-module-sample` (not published).
+
 ## Landings
 
 Each landing keeps every JVM consumer working (moonshine, dittoCODE) and is published as a host version. The

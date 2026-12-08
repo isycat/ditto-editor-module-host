@@ -1,5 +1,6 @@
 package com.isycat.editormodule.frame
 
+import toolkit.files.FilePath
 import toolkit.ui.EditorTheme
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals

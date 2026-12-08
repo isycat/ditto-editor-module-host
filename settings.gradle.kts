@@ -49,6 +49,8 @@ dependencyResolutionManagement {
 include(":editor-module-api")
 include(":editor-module-host")
 include(":editor-module-frame")
+// A module on the API alone, which the tests and the browser host app run; not published.
+include(":editor-module-sample")
 // The toolkit they stand on.
 include(":toolkit-libraries")
 include(":toolkit-crash")

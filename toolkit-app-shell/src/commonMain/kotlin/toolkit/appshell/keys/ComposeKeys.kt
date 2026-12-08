@@ -1,9 +1,19 @@
 package toolkit.appshell.keys
 
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
 
 /** The [KeyCodes] code of the key [key] names: on the JVM Java's own, which Compose's key carries; elsewhere by [KEY_CODES]. */
 expect val Key.code: Int
+
+/** The chord the key [event] presses, by the same key codes the window's shortcuts read, or null for a modifier alone. */
+fun chordOf(event: KeyEvent): KeyChord? =
+    KeyChord.of(event.key.code, event.isCtrlPressed || event.isMetaPressed, event.isShiftPressed, event.isAltPressed)
 
 /** Compose's keys by their [KeyCodes] codes, for a platform whose key events carry no Java code (a browser's). */
 internal val KEY_CODES: Map<Key, Int> = mapOf(

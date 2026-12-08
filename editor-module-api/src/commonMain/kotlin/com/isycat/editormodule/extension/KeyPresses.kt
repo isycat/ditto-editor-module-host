@@ -1,15 +1,10 @@
 package com.isycat.editormodule.extension
 
 import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.isAltPressed
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
-import androidx.compose.ui.input.key.isShiftPressed
-import androidx.compose.ui.input.key.key
 import com.isycat.editormodule.Command
 import toolkit.appshell.keys.KeyChord
 import toolkit.appshell.keys.KeyDeclaration
-import toolkit.appshell.keys.code
+import toolkit.appshell.keys.chordOf
 
 /**
  * Whether [event] presses this key, for a view that hears its document's keys itself while it has the keyboard: by
@@ -27,6 +22,3 @@ fun KeyDeclaration.keysIn(context: DocumentContext?): String? = if (context != n
 
 /** What a menu or tip writes beside [Command], as [keysIn] does for a module's own keys. */
 fun Command.keysIn(context: DocumentContext?): String? = if (context != null) context.keys(this) else defaults.firstOrNull()?.toString()
-
-private fun chordOf(event: KeyEvent): KeyChord? =
-    KeyChord.of(event.key.code, event.isCtrlPressed || event.isMetaPressed, event.isShiftPressed, event.isAltPressed)

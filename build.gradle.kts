@@ -22,42 +22,9 @@ allprojects {
 
 
 subprojects {
-    // Every module publishes: to repo.isycat.com (or its /private) from the publish workflow (ISYCAT_REPO_MASTER_TOKEN), and to
-    // mavenLocal for a program built beside a checkout of this one.
-    apply(plugin = "maven-publish")
-    extensions.configure<PublishingExtension> {
-        repositories {
-            fun isycat(id: String, address: String) = maven {
-                name = id
-                url = uri(address)
-                credentials(HttpHeaderCredentials::class) {
-                    name = "Authorization"
-                    value = "Bearer " + System.getenv("ISYCAT_REPO_MASTER_TOKEN").orEmpty()
-                }
-                authentication { create<HttpHeaderAuthentication>("header") }
-            }
-            isycat("isycat", ISYCAT_REPOSITORY)
-            isycat("isycatPrivate", "$ISYCAT_REPOSITORY/private")
-        }
-        publications.withType<MavenPublication>().configureEach {
-            pom {
-                url.set("https://github.com/isycat/ditto-editor-module-host")
-                scm {
-                    url.set("https://github.com/isycat/ditto-editor-module-host")
-                    connection.set("scm:git:https://github.com/isycat/ditto-editor-module-host.git")
-                }
-            }
-        }
-    }
-    // A Kotlin/JVM or Java module publishes its jar with its sources; a multiplatform one publishes each target itself.
-    plugins.withId("java") {
-        if (!plugins.hasPlugin("org.jetbrains.kotlin.multiplatform")) {
-            extensions.configure<JavaPluginExtension> { withSourcesJar() }
-            extensions.configure<PublishingExtension> {
-                publications.create<MavenPublication>("maven") { from(components["java"]) }
-            }
-        }
-    }
+    // Every module but the sample publishes: to repo.isycat.com (or its /private) from the publish workflow
+    // (ISYCAT_REPO_MASTER_TOKEN), and to mavenLocal for a program built beside a checkout of this one.
+    if (path != ":editor-module-sample") publishes()
 
     // Each module's jar carries the notice of the files others made that it holds (third-party/third-party.txt), which a
     // program taking it passes on (ditto.gradle.ModuleNotices).
@@ -164,6 +131,44 @@ subprojects {
             listOf("-Dtoolkit.crash.directory=$directory", "-XX:ErrorFile=$directory${File.separator}hs_err_pid%p.log", "-Dtoolkit.test.stoppedDirectory=${stoppedTests.get().asFile.absolutePath}")
         }
         if (project.path != ":toolkit-crash") finalizedBy("gatherCrashes")
+    }
+}
+
+/** Publishes the module: its jar with its sources, or each multiplatform target's. */
+fun Project.publishes() {
+    apply(plugin = "maven-publish")
+    extensions.configure<PublishingExtension> {
+        repositories {
+            fun isycat(id: String, address: String) = maven {
+                name = id
+                url = uri(address)
+                credentials(HttpHeaderCredentials::class) {
+                    name = "Authorization"
+                    value = "Bearer " + System.getenv("ISYCAT_REPO_MASTER_TOKEN").orEmpty()
+                }
+                authentication { create<HttpHeaderAuthentication>("header") }
+            }
+            isycat("isycat", ISYCAT_REPOSITORY)
+            isycat("isycatPrivate", "$ISYCAT_REPOSITORY/private")
+        }
+        publications.withType<MavenPublication>().configureEach {
+            pom {
+                url.set("https://github.com/isycat/ditto-editor-module-host")
+                scm {
+                    url.set("https://github.com/isycat/ditto-editor-module-host")
+                    connection.set("scm:git:https://github.com/isycat/ditto-editor-module-host.git")
+                }
+            }
+        }
+    }
+    // A Kotlin/JVM or Java module publishes its jar with its sources; a multiplatform one publishes each target itself.
+    plugins.withId("java") {
+        if (!plugins.hasPlugin("org.jetbrains.kotlin.multiplatform")) {
+            extensions.configure<JavaPluginExtension> { withSourcesJar() }
+            extensions.configure<PublishingExtension> {
+                publications.create<MavenPublication>("maven") { from(components["java"]) }
+            }
+        }
     }
 }
 

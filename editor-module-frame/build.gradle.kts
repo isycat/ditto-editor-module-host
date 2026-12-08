@@ -15,7 +15,8 @@ kotlin {
 dependencies {
     api(project(":editor-module-host"))
     testImplementation(kotlin("test"))
-    testImplementation(testFixtures(project(":editor-module-host")))
+    // A module to run on it.
+    testImplementation(project(":editor-module-sample"))
     // Its window's screen drawn headless, as the person sees it.
     testImplementation(libs.compose.ui.test)
     for (skiko in listOf(libs.skiko.windows, libs.skiko.linux, libs.skiko.macos.x64, libs.skiko.macos.arm64)) testRuntimeOnly(skiko)

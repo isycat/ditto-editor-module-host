@@ -1,5 +1,6 @@
 package com.isycat.editormodule.frame
 
+import toolkit.files.filePath
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,8 +64,8 @@ fun runEditor(
                 val settings = HostSettings(preferences, Command.STANDARD, program.keyScopes, program.mainView)
                 HostDocuments(program.name, extensions, log, SystemDialogs, scope, preferences, settings, onQuit = ::exitApplication, recovery = recovery)
                     .also { state ->
-                        run.files.forEach(state::open)
-                        FinderFiles.openWith(state::open).forEach(state::open)
+                        run.files.forEach { state.open(it.filePath) }
+                        FinderFiles.openWith { state.open(it.filePath) }.forEach { state.open(it.filePath) }
                     }
             }
             run.quitAfter?.let { seconds ->
