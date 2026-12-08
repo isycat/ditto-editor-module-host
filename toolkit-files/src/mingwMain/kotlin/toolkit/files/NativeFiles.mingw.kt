@@ -47,6 +47,7 @@ import platform.windows.LARGE_INTEGER
 import platform.windows.MOVEFILE_REPLACE_EXISTING
 import platform.windows.MOVEFILE_WRITE_THROUGH
 import platform.windows.MoveFileExW
+import platform.windows.OPEN_ALWAYS
 import platform.windows.OPEN_EXISTING
 import platform.windows.ReadFile
 import platform.windows.RemoveDirectoryW
@@ -198,6 +199,35 @@ internal actual object NativeFiles {
         else (found.nFileSizeHigh.toLong() shl 32) or found.nFileSizeLow.toLong()
     }
 
+    actual fun appending(path: String): Appending {
+        // Opened for appending alone: each write lands at the end, as the system has it then.
+        val opened = CreateFileW(path, APPEND_DATA, SHARE_ALL, null, OPEN_ALWAYS.convert(), FILE_ATTRIBUTE_NORMAL.convert(), null)
+        if (opened == INVALID_HANDLE_VALUE) throw problem(path)
+        return object : Appending {
+            private var file: HANDLE? = opened
+
+            override fun append(text: String) {
+                val to = file ?: return
+                val bytes = text.encodeToByteArray()
+                memScoped {
+                    val wrote = alloc<DWORDVar>()
+                    var at = 0
+                    // Straight to the system, no buffer of the program's own: a crash after it loses nothing.
+                    while (at < bytes.size) {
+                        val ok = bytes.usePinned { WriteFile(to, it.addressOf(at), (bytes.size - at).convert(), wrote.ptr, null) }
+                        if (ok == 0) return close()
+                        at += wrote.value.toInt()
+                    }
+                }
+            }
+
+            override fun close() {
+                file?.let { CloseHandle(it) }
+                file = null
+            }
+        }
+    }
+
     actual fun environment(name: String): String? = memScoped { _wgetenv(name.wcstr.ptr)?.toKString() }
 
     private fun problem(path: String): FileProblem {
@@ -208,6 +238,8 @@ internal actual object NativeFiles {
 
     private val SHARE_ALL = (FILE_SHARE_READ or FILE_SHARE_WRITE or FILE_SHARE_DELETE).convert<UInt>()
     private const val DELETE_ACCESS = 0x00010000u
+    /** FILE_APPEND_DATA: writes go to the file's end. */
+    private const val APPEND_DATA = 0x0004u
     private const val FILE_RENAME_INFO_EX = 22
     private const val REPLACE_IF_EXISTS = 0x1
     private const val POSIX_SEMANTICS = 0x2

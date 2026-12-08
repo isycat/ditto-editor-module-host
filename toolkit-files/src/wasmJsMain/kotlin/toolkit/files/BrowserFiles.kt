@@ -69,6 +69,19 @@ object BrowserFileStore : FileStore {
         return sizeIn(parent, file.name).await<JsNumber>().toDouble().takeIf { it >= 0 }?.toLong()
     }
 
+    /**
+     * The page cannot wait for a file, so appends gather while one is written and go in the next write, in order; each
+     * write is the browser's swap file put in place, so a reader sees whole appends. A failure ends the file.
+     */
+    override fun appending(file: FilePath): Appending {
+        val writer = openAppending(file.text)
+        return object : Appending {
+            override fun append(text: String) = appendText(writer, text)
+
+            override fun close() = closeAppending(writer)
+        }
+    }
+
     /** The directory handle of [directory], made where [create] says so. */
     private suspend fun directory(directory: FilePath, create: Boolean): JsAny {
         var handle = storageRoot().await<JsAny>()
@@ -88,6 +101,38 @@ object BrowserFileStore : FileStore {
 }
 
 private fun storageRoot(): Promise<JsAny> = js("navigator.storage.getDirectory()")
+
+// An appending file: its handle on the way, the text not yet written, whether a write runs, whether it has ended.
+private fun openAppending(path: String): JsAny = js(
+    """(() => {
+        const names = path.split('/').filter(n => n.length > 0);
+        const file = names.pop();
+        const writer = { pending: '', busy: false, ended: false };
+        writer.handle = navigator.storage.getDirectory().then(async (root) => {
+            let directory = root;
+            for (const name of names) directory = await directory.getDirectoryHandle(name, { create: true });
+            return directory.getFileHandle(file, { create: true });
+        });
+        writer.pump = () => {
+            if (writer.busy || writer.ended || writer.pending.length === 0) return;
+            const text = writer.pending;
+            writer.pending = '';
+            writer.busy = true;
+            writer.handle.then(async (handle) => {
+                const size = (await handle.getFile()).size;
+                const stream = await handle.createWritable({ keepExistingData: true });
+                await stream.write({ type: 'write', position: size, data: text });
+                await stream.close();
+            }).then(() => { writer.busy = false; writer.pump(); }, () => { writer.ended = true; });
+        };
+        return writer;
+    })()"""
+)
+
+private fun appendText(writer: JsAny, text: String): Unit = js("void (writer.ended || writer.closed || (writer.pending += text, writer.pump()))")
+
+// Ends the file once what was appended before it is written.
+private fun closeAppending(writer: JsAny): Unit = js("void (writer.closed = true)")
 
 private fun directoryHandle(parent: JsAny, name: String, create: Boolean): Promise<JsAny> = js("parent.getDirectoryHandle(name, { create: create })")
 

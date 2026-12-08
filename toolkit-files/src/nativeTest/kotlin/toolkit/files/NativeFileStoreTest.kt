@@ -54,4 +54,23 @@ class NativeFileStoreTest {
         NativeFiles.delete(directory.resolve("theme").text)
         NativeFiles.delete(directory.text)
     }
+
+    @Test
+    fun appendsAreInTheFileAsTheyReturnAndAddToWhatWasThere() = runTest {
+        val root = scratch()
+        val log = root.resolve("logs/run.log")
+        val first = store.appending(log)
+        first.append("one\n")
+        assertEquals("one\n", store.read(log).decodeToString(), "in the file before anything waits")
+        first.append("twö\n")
+        first.close()
+        first.append("after closing\n")
+        val again = store.appending(log)
+        again.append("three\n")
+        again.close()
+        assertEquals("one\ntwö\nthree\n", store.read(log).decodeToString())
+        store.delete(log)
+        store.delete(root.resolve("logs"))
+        store.delete(root)
+    }
 }

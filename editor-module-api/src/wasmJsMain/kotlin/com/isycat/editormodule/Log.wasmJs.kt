@@ -7,13 +7,17 @@ internal actual inline fun <T> locked(lock: Any, work: () -> T): T = work()
 
 internal actual fun nowMillis(): Long = dateNow().toLong()
 
-internal actual fun clockText(millis: Long): String = clockOf(millis.toDouble())
+internal actual fun localFields(millis: Long): IntArray {
+    val at = millis.toDouble()
+    return intArrayOf(dateField(at, 0), dateField(at, 1) + 1, dateField(at, 2), dateField(at, 3), dateField(at, 4), dateField(at, 5))
+}
 
 internal actual fun printError(line: String) = consoleError(line)
 
 private fun dateNow(): Double = js("Date.now()")
 
-private fun clockOf(millis: Double): String =
-    js("(() => { const d = new Date(millis); const p = (n, w) => String(n).padStart(w, '0'); return p(d.getHours(), 2) + ':' + p(d.getMinutes(), 2) + ':' + p(d.getSeconds(), 2) + '.' + p(d.getMilliseconds(), 3); })()")
+// The [field]th of the local year, month (from 0), day, hours, minutes and seconds of the time [millis].
+private fun dateField(millis: Double, field: Int): Int =
+    js("(() => { const d = new Date(millis); return [d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()][field]; })()")
 
 private fun consoleError(line: String): Unit = js("console.error(line)")

@@ -31,4 +31,21 @@ class SystemFileStoreTest {
             root.path.toFile().deleteRecursively()
         }
     }
+
+    @Test
+    fun appendsAreInTheFileAsTheyReturnAndAddToWhatWasThere() = runTest {
+        val root = Files.createTempDirectory("toolkit-store").toRealPath().filePath
+        val log = root.resolve("logs/run.log")
+        val first = store.appending(log)
+        first.append("one\n")
+        assertEquals("one\n", Files.readString(log.path), "in the file before anything waits")
+        first.append("twö\n")
+        first.close()
+        first.append("after closing\n")
+        val again = store.appending(log)
+        again.append("three\n")
+        again.close()
+        assertEquals("one\ntwö\nthree\n", store.read(log).decodeToString())
+        root.path.toFile().deleteRecursively()
+    }
 }
