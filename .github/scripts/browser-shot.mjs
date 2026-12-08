@@ -29,6 +29,10 @@ await page.goto(address);
 await page.waitForSelector('canvas', { timeout: 60000 });
 // Compose draws its first frame once the wasm module has started.
 await page.waitForTimeout(4000);
+// The count sees Compose's frames: starting, it asked for some (else a rest of 0 would prove nothing).
+const starting = await page.evaluate(() => window.__framesAsked);
+console.log(`start: ${starting} frames asked while the page started`);
+if (starting === 0) errors.push('no frame was asked for while the page started: the count does not see Compose\'s frames');
 await page.screenshot({ path: `${out}/browser-host-start.png` });
 // The start at rest: nothing moves, so no frame (one or two as the pointer leaves).
 await rest('start', 4000, 2);
