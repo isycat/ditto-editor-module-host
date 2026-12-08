@@ -15,9 +15,9 @@
 
 # The interface's GPU surface and windows: OpenGL on Windows (WGL) and Linux (EGL), Skia on Metal in a CAMetalLayer on macOS.
 # NativeWindow reads an AWT window's HWND or X11 window; on macOS the host reaches AWT's window through its layer
-# surfaces instead (MetalSurface), and nothing asks for a native window there.
+# surfaces instead (MetalSurface), and nothing asks for a native window there. Objc makes its Objective-C blocks with ObjcBlock.
 # Xlib is toolkit-lwjgl's own binding of the X client library, which every Linux half calls (in place of LWJGL's X11 class, PLAT-12).
-seam interface-gpu = toolkit-ui/src/main/kotlin/toolkit/ui/host/NativeWindow.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/Wgl.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/Egl.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MetalSurface.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/Objc.kt toolkit-lwjgl/src/main/kotlin/toolkit/lwjgl/Xlib.kt
+seam interface-gpu = toolkit-ui/src/main/kotlin/toolkit/ui/host/NativeWindow.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/Wgl.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/Egl.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MetalSurface.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/Objc.kt toolkit-lwjgl/src/main/kotlin/toolkit/lwjgl/ObjcBlock.kt toolkit-lwjgl/src/main/kotlin/toolkit/lwjgl/Xlib.kt
 untested interface-gpu macos
 # macOS: views' pictures come as Metal objects and are copied on the GPU for Skia to draw (MetalSharedView.kt).
 seam view-pictures = toolkit-ui/src/main/kotlin/toolkit/ui/host/SharedView.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MetalSharedView.kt
@@ -42,14 +42,6 @@ untested off-screen-windows macos
 # The editor's views: pointer capture and raw mouse, the interface thread's priority, printing windows.
 seam pointer = toolkit-ui/src/main/kotlin/toolkit/ui/host/Win32Pointer.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Pointer.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MacPointer.kt
 untested pointer macos
-# The wheel's step as the player set the system (docs/in-game-ui.md, Scrolling): Windows' mouse setting
-# (SystemParametersInfoW, through LWJGL on the JVM), KDE's settings file on Linux, macOS's deltas as they come.
-# Fingers on a game's window, which GLFW does not read (docs/in-game-ui.md): Windows' pointer messages in a procedure
-# put in front of GLFW's, X11's XInput 2.2 touches on a connection of the hook's own, a Mac trackpad's touches through an
-# AppKit event monitor (Macs have no touch screens), the monitor's handler an Objective-C block (ObjcBlock, which the
-# interface's Objc makes its blocks with too).
-seam window-touches = toolkit-lwjgl/src/main/kotlin/toolkit/lwjgl/ObjcBlock.kt
-untested window-touches macos
 # On Linux the interface thread is raised by RealtimeKit, asked over the system D-Bus in plain Java (RealtimeKit.kt).
 covers toolkit-ui/src/main/kotlin/toolkit/ui/host/UiThreadPriority.kt linux
 untested toolkit-ui/src/main/kotlin/toolkit/ui/host/UiThreadPriority.kt macos

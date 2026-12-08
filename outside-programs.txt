@@ -24,3 +24,5 @@ quiet editor-module-frame/src/main/kotlin/com/isycat/editormodule/frame/FinderFi
 
 # The desktop's own settings, read.
 quiet toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Keys.kt gsettings, reading GNOME's window manager keys
+quiet toolkit-package/src/main/kotlin/toolkit/packaging/Cli.kt codesign, signing the Mac bundle it packaged
+quiet toolkit-test-agent/src/main/java/toolkit/testagent/MemoryWatch.java powershell.exe and vmmap, reading the test process's peak memory
