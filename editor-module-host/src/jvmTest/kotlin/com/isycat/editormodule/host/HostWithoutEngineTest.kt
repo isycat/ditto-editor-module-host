@@ -118,7 +118,7 @@ class HostWithoutEngineTest {
         val directory = scratch.resolve("recovery")
         val crashed = HostDocuments(
             "Notes", HostExtensions.of(listOf(NoteModule())), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined),
-            platform = DesktopHost(Dispatchers.Unconfined), recovery = HostRecovery(directory, pid = Long.MAX_VALUE),
+            platform = DesktopHost(Dispatchers.Unconfined), recovery = HostRecovery(directory.filePath, files = toolkit.files.SystemFileStore(Dispatchers.Unconfined), runs = com.isycat.editormodule.host.Runs.ended("crashed")),
         )
         crashed.new(NoteModule.NoteType)
         (crashed.front as NoteModule.Note).add("unsaved")
@@ -126,7 +126,7 @@ class HostWithoutEngineTest {
 
         val next = HostDocuments(
             "Notes", HostExtensions.of(listOf(NoteModule())), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined),
-            platform = DesktopHost(Dispatchers.Unconfined), recovery = HostRecovery(directory),
+            platform = DesktopHost(Dispatchers.Unconfined), recovery = HostRecovery(directory.filePath, files = toolkit.files.SystemFileStore(Dispatchers.Unconfined)),
         )
         assertEquals(listOf("test.note"), next.leftUnsaved.map { it.type })
         next.openLeftUnsaved()

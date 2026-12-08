@@ -1,0 +1,150 @@
+package com.isycat.editormodule.frame
+
+import toolkit.files.FilePath
+import toolkit.files.shown
+import toolkit.text.loc
+import toolkit.ui.WindowControls
+import toolkit.ui.WindowTabBar
+import toolkit.ui.StartTab
+import toolkit.ui.follow
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import com.isycat.editormodule.Command
+import com.isycat.editormodule.extension.EditorDocument
+import toolkit.ui.Icons
+import toolkit.ui.MenuItem
+import toolkit.ui.Theme
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import com.isycat.editormodule.host.routesKeys
+import com.isycat.editormodule.host.EditorProgram
+import com.isycat.editormodule.host.HostDocuments
+import com.isycat.editormodule.host.documentMenu
+import com.isycat.editormodule.host.hostMenu
+import com.isycat.editormodule.host.hostTitle
+import com.isycat.editormodule.host.withKeys
+
+/**
+ * A program's window below its title bar, as every program on the host has it: the tab bar, which on Windows is the
+ * title bar too ([controls] given once the window's caption came off), with the program's menu behind the hamburger, a tab for each
+ * document open and its unsaved mark, quick search and the front document's undo and redo; below it the document in
+ * front, or the program's start; and across its top, what went wrong last, until it is put away.
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Composable
+fun HostScreen(
+    state: HostDocuments,
+    program: EditorProgram,
+    controls: WindowControls?,
+    onSearch: () -> Unit,
+    searching: Boolean = false,
+    /** The window beside the main one this is, holding tabs dragged out to it; null for the main one. */
+    torn: toolkit.ui.TabWindow<EditorDocument>? = null,
+    /** Each key before what has the keyboard takes it: true where it was taken. */
+    onPreviewKey: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { false },
+    /** The window's keys, where they come through Compose alone (a page, a native window); null where the system's own hook routes them. */
+    keys: com.isycat.editormodule.host.InputRouter? = null,
+    /** What stands across the top of the window under its tab bar, as the desktop's offer to open the program's files. */
+    banner: @Composable () -> Unit = {},
+    /** Whether a tab pulled off the bar goes to another of the program's windows or one of its own; a program of one window keeps its tabs on its bar. */
+    tearsOff: Boolean = true,
+) {
+    val settings = state.settings
+    val keymap = settings.keymap
+    val front = state.frontOf(torn)
+    val documents = state.documentsIn(torn)
+    // Files dropped on the window from the system's file manager open as Open opens them: the program's own files and those it
+    // brings in, the rest passed over.
+    // The tabs drag along the bar to a new order; pulled off it, into another of the program's windows let go on its bar,
+    // or a window of their own where they are let go.
+    val strip = toolkit.ui.rememberTabStrip(
+        documents,
+        family = state.takeIf { tearsOff },
+        onReceive = { key, index -> state.moveInto(key as EditorDocument, torn, index).let { true } },
+        onLetGo = if (tearsOff) { letGo -> state.tearOff(letGo.key as EditorDocument, letGo.screen) } else null,
+    ) { key, order -> state.documents.follow(order.filterIsInstance<EditorDocument>(), key as EditorDocument) }
+    HostEffects(state, program, front, torn)
+    Column(
+        Modifier.fillMaxSize().background(Theme.colors.window).filesDropped { files -> state.openDropped(files) > 0 }
+            .onPreviewKeyEvent(onPreviewKey).let { if (keys != null) it.routesKeys(keys) else it },
+    ) {
+        WindowTabBar(
+            controls, state.workspace?.name ?: hostTitle(program), settings.wideWindowButtons,
+            menu = { HostMenu(state, hostMenu(state, program, onSearch)) },
+            tabs = {
+                for (document in documents) key(document) {
+                    DocumentTab(
+                        document.title, document.icon ?: program.icon ?: Icons.File, front === document, document.tip,
+                        dirty = state.unsaved(document), onClose = { state.close(document) }, strip = strip, key = document,
+                        menuItems = { documentMenu(state, document) }, preview = state.previews(document),
+                    ) { state.show(document) }
+                }
+                // A file still opening, as a tab saying so, where its document will show.
+                if (torn == null) for (file in state.opening.toList()) key(file) {
+                    DocumentTab("Opening {file}…".loc("file" to file.name), program.icon ?: Icons.File, false, file.shown) {}
+                }
+            },
+            actions = {
+                HostBarActions(state, front, searching, onSearch)
+            },
+            icon = program.icon,
+            iconTint = program.accent,
+            // The start, where a new document begins, as New shows it: the first tab, always there, lit while in front.
+            startTab = StartTab(withKeys("Start: a new document, or one to open".loc, Command.NEW, keymap), shown = front == null) {
+                state.active = torn
+                state.showStart()
+            },
+            strip = strip,
+            onClose = state::quit,
+        )
+        banner()
+        HostBody(state, program, front, torn)
+    }
+}
+
+
+/**
+ * A document's tab in the tab bar, taller than a pane's: the one in front lit, darker as its toolbar below is and
+ * joined to it. Given a [strip] it drags along the bar and off it ([toolkit.ui.TabStrip]). It closes from its tab, or
+ * a middle click on it, an unsaved one wearing a dot there until the pointer is on it; a right-click opens its
+ * [menuItems] where it is, and [end] shows what it holds at its end while the pointer is on it.
+ */
+@Composable
+fun DocumentTab(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    tip: String?,
+    dirty: Boolean = false,
+    onClose: (() -> Unit)? = null,
+    strip: toolkit.ui.TabStrip? = null,
+    /** What the tab is among [strip]'s: its title by default. */
+    key: Any? = null,
+    /** Its right-click menu, as a document's shows its file in the file manager; none by default. */
+    menuItems: (() -> List<MenuItem>)? = null,
+    /** Whether it is the preview tab, which the next file previewed takes over ([HostDocuments.preview]). */
+    preview: Boolean = false,
+    end: (@Composable (hovered: Boolean) -> Unit)? = null,
+    onSelect: () -> Unit,
+) {
+    TabWithMenu(key ?: title, menuItems) { menuOpens ->
+        toolkit.ui.WindowTab(
+            title, icon, selected, tip, dirty, onClose,
+            modifier = menuOpens,
+            end = end,
+            strip = strip,
+            key = key ?: title,
+            preview = preview,
+            onSelect = onSelect,
+        )
+    }
+}
+
+/**
+ * Files dropped on the window from the system's file manager, given to [onDrop], which says whether it took them. Each
+ * system's window hands them over its own way.
+ */
+internal expect fun Modifier.filesDropped(onDrop: (List<FilePath>) -> Boolean): Modifier

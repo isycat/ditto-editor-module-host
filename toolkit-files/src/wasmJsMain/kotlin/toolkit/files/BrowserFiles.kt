@@ -57,6 +57,18 @@ object BrowserFileStore : FileStore {
         removeEntry(parent, path.name).await<JsAny?>()
     }
 
+    override suspend fun move(from: FilePath, to: FilePath) = attempt(from) {
+        val parent = directory(from.parentOrRoot(), create = false)
+        val handle = handleIn(parent, from.name).await<JsAny?>() ?: throw FileProblem("There is no $from")
+        moveTo(handle, directory(to.parentOrRoot(), create = true), to.name).await<JsAny?>()
+        Unit
+    }
+
+    override suspend fun size(file: FilePath): Long? {
+        val parent = runCatching { directory(file.parentOrRoot(), create = false) }.getOrNull() ?: return null
+        return sizeIn(parent, file.name).await<JsNumber>().toDouble().takeIf { it >= 0 }?.toLong()
+    }
+
     /** The directory handle of [directory], made where [create] says so. */
     private suspend fun directory(directory: FilePath, create: Boolean): JsAny {
         var handle = storageRoot().await<JsAny>()
@@ -101,6 +113,22 @@ private fun listEntries(directory: JsAny): Promise<JsArray<JsAny>> = js(
             else list.push({ name: n, directory: true, size: 0, modified: 0 });
         }
         return list;
+    })()""",
+)
+
+private fun handleIn(parent: JsAny, name: String): Promise<JsAny?> = js(
+    """(async () => {
+        for await (const [n, h] of parent.entries()) if (n === name) return h;
+        return null;
+    })()""",
+)
+
+private fun moveTo(handle: JsAny, parent: JsAny, name: String): Promise<JsAny?> = js("handle.move(parent, name)")
+
+private fun sizeIn(parent: JsAny, name: String): Promise<JsNumber> = js(
+    """(async () => {
+        for await (const [n, h] of parent.entries()) if (n === name) return h.kind === "file" ? (await h.getFile()).size : -1;
+        return -1;
     })()""",
 )
 

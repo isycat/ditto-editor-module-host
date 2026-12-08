@@ -136,10 +136,13 @@ object PlatformCode {
         ),
     )
 
-    /** POSIX calls, which Linux and macOS share: C headers, and Kotlin/Native's posix calls that Windows lacks. */
+    /**
+     * POSIX calls, which Linux and macOS share: C headers, and Kotlin/Native's posix calls that Windows lacks. Its POSIX
+     * threads are not among them: Kotlin/Native's mingw posix has them too (winpthreads).
+     */
     private val posix = Regex(
         """<unistd\.h>|<pthread\.h>|<signal\.h>|\bsigaction\b|<dlfcn\.h>|<sys/mman\.h>|\bclock_gettime\b|""" +
-            """\bplatform\.posix\.(?:dlopen|dlsym|dlerror|dlclose|readlink|realpath|mmap|pthread_\w+)\b""",
+            """\bplatform\.posix\.(?:dlopen|dlsym|dlerror|dlclose|readlink|realpath|mmap)\b""",
     )
 
     /** Kotlin/Native source sets of one system's targets: what is in them builds for that system alone, whatever it calls. */

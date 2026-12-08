@@ -31,8 +31,6 @@ interface HostPlatform {
     /** Why [failure] happened, in the system's few words ("No space left on device"); null where it says none. */
     fun reason(failure: Throwable): String? = failure.message
 
-    /** Runs [work] to its end before the program quits: at once where the platform can wait for it, else as soon as it can. */
-    fun finish(work: suspend () -> Unit)
 }
 
 /** The platform's own [HostPlatform]: the computer's files and file manager on the desktop, the origin's files in a browser. */

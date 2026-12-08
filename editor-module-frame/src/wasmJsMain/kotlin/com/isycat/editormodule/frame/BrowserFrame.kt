@@ -17,27 +17,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
 import com.isycat.editormodule.Command
-import com.isycat.editormodule.Log
 import com.isycat.editormodule.extension.EditorExtension
 import com.isycat.editormodule.host.EditorProgram
+import com.isycat.editormodule.host.EditorSession
+import com.isycat.editormodule.host.sessionHome
 import com.isycat.editormodule.host.HostDocuments
-import com.isycat.editormodule.host.HostExtensions
-import com.isycat.editormodule.host.HostSettings
 import com.isycat.editormodule.host.documentMenu
-import com.isycat.editormodule.host.hostChord
+import com.isycat.editormodule.host.InputRouter
+import com.isycat.editormodule.host.routesKeys
 import com.isycat.editormodule.host.hostMenu
 import com.isycat.editormodule.host.hostSearchables
 import com.isycat.editormodule.host.withKeys
 import kotlinx.browser.document
 import toolkit.appshell.SavePromptBody
-import toolkit.appshell.keys.chordOf
+import toolkit.files.FilePath
 import toolkit.files.Preferences
 import toolkit.files.shown
 import toolkit.text.loc
@@ -46,6 +44,7 @@ import toolkit.ui.EditorPopup
 import toolkit.ui.EditorTheme
 import toolkit.ui.Icons
 import toolkit.ui.LocalInterfaceSize
+import toolkit.ui.LocalTextFocus
 import toolkit.ui.StartTab
 import toolkit.ui.TabBar
 import toolkit.ui.Theme
@@ -65,13 +64,13 @@ fun runBrowserEditor(program: EditorProgram, modules: List<EditorExtension>) {
 fun BrowserEditor(program: EditorProgram, modules: List<EditorExtension>) {
     val scope = rememberCoroutineScope()
     val dialogs = remember { BrowserDialogs() }
-    val state = remember {
-        val preferences = Preferences.shared()
-        HostDocuments(
-            program.name, HostExtensions.of(modules), Log(), dialogs, scope, preferences,
-            HostSettings(preferences, Command.STANDARD, program.keyScopes, program.mainView),
-        )
-    }
+    // A page has no quit of its own: it goes as the person closes it, asked first while anything is unsaved.
+    val state = remember { EditorSession(program, modules, scope, dialogs, sessionHome(FilePath.of("/"), program.id), onQuit = {}).documents }
+    // While anything is unsaved, the page asks before it closes or goes elsewhere, as the desktop's window asks as it closes.
+    val leaving = remember { LeavingPage() }
+    val unsaved = state.documents.any { state.unsaved(it) }
+    androidx.compose.runtime.SideEffect { leaving.ask(unsaved) }
+    androidx.compose.runtime.DisposableEffect(leaving) { onDispose { leaving.ask(false) } }
     CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat()) {
         EditorTheme {
             BrowserScreen(state, program)
@@ -83,7 +82,7 @@ fun BrowserEditor(program: EditorProgram, modules: List<EditorExtension>) {
 /**
  * The page's program as every program on the host shows it: the tab bar with the menu, a tab for each document and the
  * start, quick search and undo; below it the document in front with the modules' panels docked round it; the save
- * prompt over it while it asks. Each chord pressed in the page that nothing in it took reaches the program ([hostChord]).
+ * prompt over it while it asks. Each chord pressed in the page reaches the program in the desktop window's order ([InputRouter]).
  */
 @Composable
 fun BrowserScreen(state: HostDocuments, program: EditorProgram) {
@@ -95,12 +94,10 @@ fun BrowserScreen(state: HostDocuments, program: EditorProgram) {
     val keymap = state.settings.keymap
     val front = state.frontOf(null)
     HostEffects(state, program, front, null)
-    Column(
-        Modifier.fillMaxSize().background(Theme.colors.window).onPreviewKeyEvent { event ->
-            // A page's keys come through Compose alone: each pressed, as the desktop window's hook takes AWT's.
-            event.type == KeyEventType.KeyDown && chordOf(event)?.let { hostChord(state, it, interfaceHasKeys = false, onSearch = search) } == true
-        },
-    ) {
+    // A page's keys come through Compose alone, in the order the desktop window's take ([InputRouter]).
+    val text = checkNotNull(LocalTextFocus.current)
+    val keys = remember(state, text) { InputRouter(state, text, search) }
+    Column(Modifier.fillMaxSize().background(Theme.colors.window).routesKeys(keys)) {
         TabBar(
             menu = { HostMenu(state, hostMenu(state, program, search)) },
             tabs = {
@@ -123,26 +120,5 @@ fun BrowserScreen(state: HostDocuments, program: EditorProgram) {
         )
         HostBody(state, program, front, null)
     }
-    if (searching) toolkit.ui.QuickSearchLayer({ hostSearchables(state, program, search) }, state.log.failures, finds = FINDS.loc) { searching = false }
-    state.open.asking?.takeIf { it.over == null }?.let { asked ->
-        val names = asked.documents.map(state.open::title)
-        EditorPopup(
-            onDismissRequest = state.open::cancelAsked, alignment = Alignment.Center, focusable = true,
-            onPreviewKeyEvent = { event ->
-                when {
-                    event.type != KeyEventType.KeyDown -> false
-                    event.key == Key.Enter || event.key == Key.NumPadEnter -> true.also { state.open.saveAsked() }
-                    event.key == Key.Escape -> true.also { state.open.cancelAsked() }
-                    else -> false
-                }
-            },
-        ) {
-            Box(Modifier.size(460.dp, if (names.size == 1) 180.dp else 230.dp)) {
-                SavePromptBody(names, state.open::saveAsked, state.open::discardAsked, state.open::cancelAsked, Modifier.fillMaxSize())
-            }
-        }
-    }
+    InWindowLayers(state, program, searching, search) { searching = false }
 }
-
-/** What quick search finds besides commands ([hostSearchables]). */
-private const val FINDS: toolkit.text.SourceText = "files opened lately"

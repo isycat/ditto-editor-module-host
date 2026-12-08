@@ -188,7 +188,9 @@ fun main(args: Array<String>) {
 ```
 
 `runEditor` opens the files given on the command line, runs until the last window closes and ends the process.
-`--off-screen` runs it where no one sees it and it takes no input (a check, a test); `--quit-after <seconds>` ends it.
+`--off-screen` runs it where no one sees it and it takes no input (a check, a test); `--quit-after <seconds>` ends it;
+`--timed` says how long after the process started its window composed its first frame. This program, whole, is
+`editor-module-desktop-app` (`./gradlew :editor-module-desktop-app:runJvm`).
 
 ## 4. The core alone, drawn your own way
 

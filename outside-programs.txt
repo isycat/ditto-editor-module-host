@@ -19,7 +19,7 @@
 quiet toolkit-ui/src/main/kotlin/toolkit/ui/host/PrivateDesktop.kt this app again, off the screen, on a private desktop no one sees (<product>-desktop)
 
 # The system's own settings: file types registered, a file put in the bin, files Finder hands over. None opens a window.
-quiet toolkit-shell/src/main/kotlin/toolkit/shell/FileAssociations.kt reg, xdg-mime and lsregister, registering the app's file types
+quiet toolkit-shell/src/jvmMain/kotlin/toolkit/shell/FileAssociations.kt reg, xdg-mime and lsregister, registering the app's file types
 quiet editor-module-frame/src/jvmMain/kotlin/com/isycat/editormodule/frame/FinderFiles.kt no program: the handler for files Finder opens with the app
 
 # The desktop's own settings, read.

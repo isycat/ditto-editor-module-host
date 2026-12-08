@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.TextStyle
@@ -126,7 +127,12 @@ fun EditorTheme(content: @Composable () -> Unit) {
     // The interface's signs ready wherever its text lacks them, before its text needs them (symbolFamily).
     val fonts = LocalFontFamilyResolver.current
     LaunchedEffect(fonts) { symbolFamily?.let { runCatching { fonts.preload(it) } } }
+    // Each window's own text keys: the one its frame provides, else its own.
+    val given = LocalTextFocus.current
+    val text = if (enclosing == null) given ?: androidx.compose.runtime.remember { TextFocus() } else given
+    if (enclosing == null) WindowTextFocus(text!!)
     CompositionLocalProvider(
+        LocalTextFocus provides text,
         LocalColors provides colors,
         LocalType provides EditorType(),
         LocalWindowDensities provides WindowDensities(window, drawn),
@@ -143,10 +149,28 @@ fun EditorTheme(content: @Composable () -> Unit) {
         // A window's own theme hears every press in it: one away from a name being typed ends it ([TextFocus.pressed]).
         // The box lays its content out as the window does, one over another at the window's size; a theme within a
         // window adds nothing, so what it holds stays laid out by what holds it.
-        if (enclosing == null) androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(), propagateMinConstraints = true) { content() }
+        if (enclosing == null) androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { content() }
         else content()
     }
 }
+
+/** [text] as its window's while the window shows, and the one the keys are in while the window has the keyboard. */
+@Composable
+private fun WindowTextFocus(text: TextFocus) {
+    androidx.compose.runtime.DisposableEffect(text) {
+        TextFocus.shows(text)
+        onDispose { TextFocus.hides(text) }
+    }
+    val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(text, focused) { if (focused) TextFocus.keysIn(text) }
+}
+
+/** Each key pressed in the window, before anything in it sees the key: the keys are in [text]'s window. */
+private fun androidx.compose.ui.Modifier.keysEnter(text: TextFocus): androidx.compose.ui.Modifier =
+    onPreviewKeyEvent {
+        TextFocus.keysIn(text)
+        false
+    }
 
 /** How large the editor draws its interface, as a share of the size the system sets; the preferences set it. */
 val LocalInterfaceSize = compositionLocalOf { 1f }

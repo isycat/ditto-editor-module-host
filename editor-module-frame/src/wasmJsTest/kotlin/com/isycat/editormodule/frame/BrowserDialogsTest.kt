@@ -22,7 +22,6 @@ class BrowserDialogsTest {
         override suspend fun filesOf(directory: FilePath, going: () -> Boolean) = this@BrowserDialogsTest.files
         override fun reveal(file: FilePath, failed: (String) -> Unit) = failed("none")
         override fun documentsDirectory() = FilePath.of("/")
-        override fun finish(work: suspend () -> Unit) = Unit
     }
 
     @Test

@@ -70,7 +70,7 @@ class HostContext internal constructor(
 
     private fun chords(action: KeyDeclaration): List<KeyChord> = keymap.chords(action)
 
-    /** Whether [chord] is a key's own, not one a field being typed in takes. */
+    /** Whether [chord] is a key's own, not one a field being typed in takes, in the window the key is in. */
     private fun typed(chord: KeyChord): Boolean = !(toolkit.ui.TextFocus.typing && chord in TEXT_EDITING_CHORDS)
 
     private val sharedByType = LinkedHashMap<KClass<*>, Any>()

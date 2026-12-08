@@ -43,6 +43,17 @@ jobs:
               shell: bash
               run: ./gradlew build ${{ runner.os == 'Linux' && 'integrationTest' || '' }}
 
+            # The native program's window against the JVM's, pixel for pixel (docs/editor-module-native.md); the pictures
+            # also in the log, for a reader that can fetch the run's log but not its artifacts.
+            - name: Native window's picture
+              if: runner.os == 'macOS'
+              shell: bash
+              run: |
+                  status=0
+                  ./gradlew :editor-module-frame:nativePicture || status=$?
+                  for f in editor-module-frame/build/pictures/*.png; do echo "picture-base64 $(basename "$f") $(base64 -i "$f" | tr -d '\n')"; done
+                  exit $status
+
             # The browser host app in headless Chromium: its pictures are kept with the run.
             - name: Browser host app's pictures
               if: runner.os == 'Linux'

@@ -2,12 +2,12 @@
 
 package toolkit.ui.host
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionContext
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.draganddrop.DragAndDropEvent
 import androidx.compose.ui.draganddrop.DragAndDropTransferAction
 import androidx.compose.ui.geometry.Offset
@@ -130,6 +130,13 @@ class SceneWindow(
             override fun windowClosing(e: WindowEvent) = onCloseRequest()
             override fun windowActivated(e: WindowEvent) = focus(true)
             override fun windowDeactivated(e: WindowEvent) = focus(false)
+
+            // Back from the taskbar: what changed while it was there is drawn now.
+            override fun windowDeiconified(e: WindowEvent) = changed()
+        })
+        // Shown again: what changed while it was hidden, which it did not draw then ([wantsFrame]), is drawn now.
+        window.addComponentListener(object : ComponentAdapter() {
+            override fun componentShown(e: ComponentEvent) = changed()
         })
         canvas.addComponentListener(object : ComponentAdapter() {
             override fun componentResized(e: ComponentEvent) = changed()
@@ -210,6 +217,7 @@ class SceneWindow(
                 // Text fields made on a TextFieldValue copy and paste through the older clipboard.
                 @Suppress("DEPRECATION") androidx.compose.ui.platform.LocalClipboardManager provides SceneClipboard.textOf(clipboard),
                 LocalSceneWindow provides this,
+                toolkit.ui.LocalTabWindowPlace provides SceneTabPlace(this),
                 toolkit.ui.LocalGpuWarmUp provides InterfaceFrames.warmUp,
                 // What the interface reads its window from, as in Compose's own windows: drop targets, dialogs' owners.
                 androidx.compose.ui.awt.LocalAwtWindow provides window,
@@ -246,11 +254,26 @@ class SceneWindow(
         InterfaceFrames.request()
     }
 
-    /** Whether the window wants another frame: its scene changed while it drew. */
+    /** Whether anything shows what the window draws: shown, and not on the taskbar (AWT counts an iconified frame as showing). */
+    private val canDraw: Boolean
+        get() = surface != null && window.isShowing && (((window as? java.awt.Frame)?.extendedState ?: 0) and java.awt.Frame.ICONIFIED) == 0
+
+    /**
+     * Whether the window wants another frame: its scene changed while it drew. A window that cannot draw now (hidden, on
+     * the taskbar, or not yet shown) wants none, as a frame would draw nothing of it; it draws once it shows.
+     */
     internal fun wantsFrame(): Boolean {
         val laid = scene ?: return false
+        if (!canDraw) return false
         if (laid.hasInvalidations()) dirty = true
         return dirty
+    }
+
+    /** What the window's drawing stands on, as a frame that drew nothing of it and asked again records ([InterfaceFrames]). */
+    internal fun drawState(): String {
+        val title = (window as? java.awt.Frame)?.title ?: (window as? java.awt.Dialog)?.title ?: ""
+        val size = surface?.let { "${it.width}x${it.height}" } ?: "none"
+        return "'$title' draws $canDraw, showing ${window.isShowing}, surface $size, dirty $dirty, invalidated ${scene?.hasInvalidations()}"
     }
 
     private fun rescale() {
@@ -281,8 +304,8 @@ class SceneWindow(
     internal fun render(): Boolean {
         val made = surface ?: return false
         val laid = scene ?: return false
-        // Hidden: nothing shows what it would draw; it draws as it shows again.
-        if (!window.isShowing) return false
+        // Hidden or on the taskbar: nothing shows what it would draw; it draws as it shows again.
+        if (!canDraw) return false
         if (!dirty && !laid.hasInvalidations()) return false
         dirty = false
         made.makeCurrent()
@@ -531,4 +554,25 @@ private class CanvasFocus(private val canvas: java.awt.Canvas) : java.awt.FocusT
     override fun getFirstComponent(root: java.awt.Container): java.awt.Component = canvas
     override fun getLastComponent(root: java.awt.Container): java.awt.Component = canvas
     override fun getDefaultComponent(root: java.awt.Container): java.awt.Component = canvas
+}
+
+/**
+ * Where [scene]'s window lies for a tab bar in it ([toolkit.ui.TabWindowPlace]): its canvas on the screen and the
+ * screen's scale, the system's pointer (as a tip reads it, [toolkit.ui.LocalPointerOnScreen]), and its place among the
+ * program's windows, the one in use in front.
+ */
+private class SceneTabPlace(private val scene: SceneWindow) : toolkit.ui.TabWindowPlace {
+    override fun rootOnScreen(): toolkit.ui.RootOnScreen? = scene.canvas.takeIf { it.isShowing }?.let { canvas ->
+        val at = canvas.locationOnScreen
+        toolkit.ui.RootOnScreen(at.x.toDouble(), at.y.toDouble(), canvas.graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0)
+    }
+
+    override fun pointerOnScreen(): androidx.compose.ui.unit.IntOffset? =
+        (if (toolkit.ui.OffScreen.running) java.awt.Point(toolkit.ui.OffScreen.AT, toolkit.ui.OffScreen.AT) else runCatching { java.awt.MouseInfo.getPointerInfo()?.location }.getOrNull())
+            ?.let { androidx.compose.ui.unit.IntOffset(it.x, it.y) }
+
+    override fun inFront(): Int {
+        val window = javax.swing.SwingUtilities.getWindowAncestor(scene.canvas) ?: return 0
+        return if (window.isActive) Int.MAX_VALUE else java.awt.Window.getOwnerlessWindows().indexOf(window)
+    }
 }

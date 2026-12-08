@@ -11,6 +11,8 @@ kotlin {
     jvm()
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs { browser() }
+    // Compose's UI is published for macOS alone among native desktops (docs/multiplatform.md, decision 6).
+    macosArm64()
 
     sourceSets {
         commonMain.dependencies {

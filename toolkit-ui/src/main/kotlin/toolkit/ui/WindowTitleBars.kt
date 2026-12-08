@@ -1,41 +1,16 @@
 package toolkit.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.pointer.isPrimaryPressed
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowState
-import java.awt.Cursor
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -47,21 +22,9 @@ import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil
 import org.lwjgl.system.MemoryUtil.memAddress
 import org.lwjgl.system.Platform
-import org.lwjgl.system.jawt.JAWT
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_DrawingSurface_FreeDrawingSurfaceInfo
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_DrawingSurface_GetDrawingSurfaceInfo
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_DrawingSurface_Lock
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_DrawingSurface_Unlock
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_FreeDrawingSurface
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_GetAWT
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_GetDrawingSurface
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_LOCK_ERROR
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_VERSION_9
-import org.lwjgl.system.jawt.JAWTWin32DrawingSurfaceInfo
 import java.awt.Window
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
-import toolkit.text.loc
 
 /**
  * Gives the window's title bar [caption], the colour of what lies under it, with the editor's text and border colours,
@@ -426,14 +389,25 @@ fun WindowScope.ownTitleBar(): Boolean {
     return own
 }
 
-/**
- * A window's tab bar as the editor draws its own, for the editor's window, an app's and the IDE's alike:
- * the [menu] behind its hamburger at its start, its [startTab] first where there is one, then its [tabs], and its
- * [actions] at its end. Given the [window] whose
- * caption came off, it is the window's title bar too: its logo and [title] first, its own buttons last ([wideButtons]
- * spaced as Windows spaces its own), a press on its empty part moving the window and a double-click maximising it, its
- * top edge the window's top border to the system ([CustomTitleBar]).
- */
+
+/** [WindowControls] of an AWT [window] and its Compose [state]: the system's move through [CustomTitleBar.drag], none without a window. */
+class AwtWindowControls(private val window: java.awt.Window?, private val state: WindowState) : WindowControls {
+    override val maximised: Boolean get() = state.placement == androidx.compose.ui.window.WindowPlacement.Maximized
+
+    override fun minimise() {
+        state.isMinimized = true
+    }
+
+    override fun toggleMaximised() {
+        state.placement = if (maximised) androidx.compose.ui.window.WindowPlacement.Floating else androidx.compose.ui.window.WindowPlacement.Maximized
+    }
+
+    override fun move() {
+        window?.let(CustomTitleBar::drag)
+    }
+}
+
+/** [toolkit.ui.WindowTabBar] for an AWT [window] whose caption came off ([ownTitleBar]); none for a window that keeps its own. */
 @Composable
 fun WindowTabBar(
     window: java.awt.Window?,
@@ -443,154 +417,19 @@ fun WindowTabBar(
     menu: @Composable () -> Unit,
     tabs: @Composable () -> Unit,
     actions: @Composable RowScope.() -> Unit,
-    /** What stands beside the [title] in place of the program's icon ([LocalAppIcon]), in the accent, as an app's own icon. */
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    /** The colour [icon] is drawn in: the interface's accent unless the app has its own. */
     iconTint: Color = Theme.colors.accent,
-    /** The app's start as its first tab, always there; none without it. */
     startTab: StartTab? = null,
-    /** The [tabs]' drags ([TabStrip]), where they drag. */
     strip: TabStrip? = null,
     onClose: () -> Unit,
 ) {
-    TabBar(
-        menu, tabs, actions,
-        modifier = if (window != null) Modifier.windowMoves(window, state) else Modifier,
-        startTab = startTab,
-        tabsArea = if (strip != null) Modifier.tabStripArea(strip) else Modifier,
-        leading = {
-            if (window != null) {
-                Spacer(Modifier.width(6.dp))
-                if (icon != null) Icon(icon, tint = iconTint, size = 18.dp) else LocalAppIcon.current?.let { androidx.compose.foundation.Image(it, null, Modifier.size(18.dp)) }
-                Spacer(Modifier.width(8.dp))
-                Label(title, Modifier.widthIn(max = 320.dp), style = Theme.type.small, color = Theme.colors.textSecondary, maxLines = 1)
-                Spacer(Modifier.width(6.dp))
-            }
-        },
-        trailing = if (window != null) {
-            { WindowButtons(state, if (wideButtons) WIDE_WINDOW_BUTTON else WINDOW_BUTTON, onClose) }
-        } else {
-            null
-        },
-    )
+    val controls = if (window != null) remember(window, state) { AwtWindowControls(window, state) } else null
+    WindowTabBar(controls, title, wideButtons, menu, tabs, actions, icon, iconTint, startTab, strip, onClose)
 }
 
-/**
- * A press on the title bar where nothing else takes it moves the window through the system's own move, which snaps to
- * the screen's edges, once the pointer moves while pressed; a double-click maximises it or puts it back. The move
- * starts only once the pointer moves: started on the press, the system's move took the pointer until the button went
- * up, and the second click of a double-click never reached the title bar, which took three or four clicks.
- */
-private fun Modifier.windowMoves(window: java.awt.Window, state: WindowState): Modifier = pointerInput(window) {
-    var lastClick = 0L
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = true)
-        if (!currentEvent.buttons.isPrimaryPressed) return@awaitEachGesture
-        if (down.uptimeMillis - lastClick < viewConfiguration.doubleTapTimeoutMillis) {
-            lastClick = 0L
-            state.placement = if (state.placement == androidx.compose.ui.window.WindowPlacement.Maximized) {
-                androidx.compose.ui.window.WindowPlacement.Floating
-            } else {
-                androidx.compose.ui.window.WindowPlacement.Maximized
-            }
-            return@awaitEachGesture
-        }
-        while (true) {
-            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
-            if (!change.pressed) {
-                lastClick = change.uptimeMillis
-                return@awaitEachGesture
-            }
-            if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
-                lastClick = 0L
-                CustomTitleBar.drag(window)
-                return@awaitEachGesture
-            }
-        }
-    }
-}
-
-/** The window's own buttons at the end of its title bar: minimise, maximise or put back, and close, which turns red. */
+/** [toolkit.ui.WindowButtons] for a window of Compose [state]. */
 @Composable
 fun WindowButtons(state: WindowState, width: androidx.compose.ui.unit.Dp, onClose: () -> Unit) {
-    val maximised = state.placement == androidx.compose.ui.window.WindowPlacement.Maximized
-    WindowButton(Icons.Minimise, "Minimise".loc, Theme.colors.hover, width) { state.isMinimized = true }
-    WindowButton(if (maximised) Icons.Restore else Icons.Maximise, if (maximised) "Put back".loc else "Maximise".loc, Theme.colors.hover, width) {
-        state.placement = if (maximised) androidx.compose.ui.window.WindowPlacement.Floating else androidx.compose.ui.window.WindowPlacement.Maximized
-    }
-    WindowButton(Icons.Close, "Close".loc, Color(0xFFC42B1C), width, onClose)
+    val controls = remember(state) { AwtWindowControls(null, state) }
+    WindowButtons(controls, width, onClose)
 }
-
-/** How wide each of the window's own buttons is: close together, or as far apart as Windows spaces its own. */
-val WINDOW_BUTTON = 34.dp
-val WIDE_WINDOW_BUTTON = 46.dp
-
-/** How large their glyphs draw, whichever width they are: as large as the editor's other icons read. */
-val WINDOW_GLYPH = 20.dp
-
-@Composable
-private fun WindowButton(icon: androidx.compose.ui.graphics.vector.ImageVector, tip: String, hoverColour: Color, width: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
-    val hover = rememberHover()
-    Tip(tip) {
-        Box(
-            Modifier.width(width).fillMaxHeight().background(if (hover.hovered) hoverColour else Color.Transparent)
-                .hoverable(hover.source).clickable(hover.source, indication = null, onClick = onClick)
-                .semantics { contentDescription = tip },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, size = WINDOW_GLYPH, tint = if (hover.hovered && hoverColour != Theme.colors.hover) Color.White else Theme.colors.textSecondary)
-        }
-    }
-}
-
-/**
- * A document's tab in a window's tab bar ([WindowTabBar]), taller than a pane's: the one in front lit, darker as what is
- * below it and joined to it. One that closes does so from its cross or a middle click, as browsers' and editors' tabs
- * close; an unsaved one wears a dot there until the pointer is on it. Given a [strip] and its [key] there, it drags
- * along the bar and off it ([TabStrip]). [modifier] goes on the tab before its shape; [gestures] take its presses in
- * place of a click selecting it, on a tab of no strip; [end] stands where the cross would, on a tab that does not close.
- */
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-@Composable
-fun WindowTab(
-    title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    selected: Boolean,
-    tip: String?,
-    dirty: Boolean = false,
-    onClose: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
-    gestures: Modifier? = null,
-    end: (@Composable (hovered: Boolean) -> Unit)? = null,
-    strip: TabStrip? = null,
-    key: Any? = null,
-    preview: Boolean = false,
-    onSelect: () -> Unit,
-) {
-    val colors = Theme.colors
-    val dragging = if (strip != null && key != null) Modifier.stripTab(strip, key, onSelect) else null
-    BarTab(
-        title, icon, selected, tip, dirty, onClose,
-        modifier = modifier.then(dragging ?: Modifier),
-        // A tab that drags takes its presses through its drag; any other through [gestures], else a click.
-        gestures = if (dragging != null) Modifier else gestures,
-        hoverLit = strip?.dragged == null,
-        preview = preview,
-        end = end,
-        onSelect = onSelect,
-    )
-    // Pulled off the bar, the tab is drawn under the pointer, as it would stand on a bar.
-    if (strip != null && key != null) {
-        LiftedTab(strip, key) {
-            Row(
-                Modifier.height(TAB_BAR_HEIGHT - 6.dp)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                    .background(colors.window)
-                    .border(1.dp, colors.border, androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                    .padding(start = 12.dp, end = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) { TabFace(title, icon, true) {} }
-        }
-    }
-}
-

@@ -32,8 +32,20 @@ can be JVM, native or multiplatform, and every host app takes any of them. This 
    preferences and opening outside programs are interfaces in `editor-module-api` `commonMain`. The frame implements
    them for each target: desktop through `toolkit-ui`/`toolkit-shell`, the browser through its own APIs.
 5. **Preferences** keep their text format; on the desktop in `~/.<product>`, in the browser in the origin's storage.
-6. **Native (IDE-63/64).** Compose UI has no Windows or Linux native target, so the desktop frame stays JVM. A module
-   compiled for native runs in a JVM host through its C interface; that is IDE-64's design, after this.
+6. **Native (IDE-63/64).** The module API is common code, so a module is written once for whichever targets it
+   chooses. How a host finds one is its target's: on the JVM, `ServiceLoader` (`META-INF/services/
+   com.isycat.editormodule.extension.EditorExtension`); on native and wasm, the program's own build links the module in
+   and its `main` passes it to the host (Kotlin/Native and wasm have no class loading, and nothing is found by
+   reflection). Compose's UI is published for macOS alone among native desktops, so the Compose modules
+   (`toolkit-widgets`, `toolkit-app-shell`, `editor-module-api`, `editor-module-host`, `editor-module-sample`) add
+   `macosArm64`; `toolkit-text`, `toolkit-files` and `toolkit-shell` also build for `linuxX64` and `mingwX64`. A native
+   host is `NativeHost`: files through `toolkit.files.NativeFileStore` (POSIX, Windows' wide calls), the file manager
+   and documents directory through `toolkit.shell.Outside` (Finder, a Linux desktop's FileManager1 over D-Bus,
+   Explorer). Native programs on Linux and Windows wait for a drawing path there: IDE-64's design.
+
+   Checked by tests in `editor-module-host`: a `commonMain`-only module (`CommonModuleTest`, every target), a JVM-only
+   module found by `ServiceLoader` (`JvmModuleTest`) and a native-only module on C stdio (`NativeModuleTest`, run on
+   the macOS CI runner) each open, edit, save and close a document in a host.
 
 ## API changes for consumers (landing 4, host 0.4.0)
 

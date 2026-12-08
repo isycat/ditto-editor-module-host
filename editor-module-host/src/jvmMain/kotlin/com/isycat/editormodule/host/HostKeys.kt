@@ -13,24 +13,25 @@ import toolkit.appshell.keys.of
 // The desktop window's keys, as AWT sends them to it: a browser's page takes its keys through Compose alone.
 
 /**
- * The program's key for [key] pressed in its window, from wherever the system sends it: Close, and each command its keymap
- * gives it. While the interface has the keyboard ([interfaceHasKeys]), only the program's own commands are taken here and the
- * editing keys (undo, copy, delete and the rest) go on to what has the keyboard, a text field taking its own first, then
- * to the window's hook ([hostKeys]); while it does not, as when nothing in the window has it, every key is taken here, so
- * none is lost. Whether it was taken.
+ * [key] as AWT sends it to the window, from wherever the system sends it, to [router]: where the interface has the
+ * keyboard ([interfaceHasKeys]) before the interface sees it ([InputRouter.first]), the rest coming back through the
+ * window's hook ([hostKeys]); where it does not, as when a view of a document's own or nothing in the window has it,
+ * every step at once ([InputRouter.only]), so none is lost. Whether it was taken.
  */
-fun hostKey(state: HostDocuments, key: KeyEvent, interfaceHasKeys: Boolean, onSearch: () -> Unit): Boolean {
+fun hostKey(router: InputRouter, key: KeyEvent, interfaceHasKeys: Boolean): Boolean {
     if (key.id != KeyEvent.KEY_PRESSED) return false
     val pressed = toolkit.appshell.keys.KeyChord.of(key) ?: return false
-    return hostChord(state, pressed, interfaceHasKeys, onSearch)
+    return if (interfaceHasKeys) router.first(pressed) else router.only(pressed)
 }
 
-/** The window's key hook: each key pressed that what has the keyboard in the interface did not take ([hostKey]). */
-fun hostKeys(state: HostDocuments, onSearch: () -> Unit): (androidx.compose.ui.input.key.KeyEvent) -> Boolean = handler@{ event ->
+/** The window's key hook: each key pressed that what has the keyboard in the interface did not take ([InputRouter.last]). */
+fun hostKeys(router: InputRouter): (androidx.compose.ui.input.key.KeyEvent) -> Boolean = handler@{ event ->
     // The system's key event the window's own wraps: what the window hands its hook is
     // Compose's wrapping of it, never the system's event itself.
     val key = event.awtEventOrNull ?: return@handler false
-    hostKey(state, key, interfaceHasKeys = false, onSearch)
+    if (key.id != KeyEvent.KEY_PRESSED) return@handler false
+    val pressed = toolkit.appshell.keys.KeyChord.of(key) ?: return@handler false
+    router.last(pressed)
 }
 
 /**
