@@ -81,9 +81,9 @@ object PrivateDesktop {
         }.getOrNull()
     }
 
-    /** The product's desktop program (<product>-desktop), written out of this app's classes once per version of it, with the install (toolkit.files.Install). */
+    /** The toolkit's desktop program (toolkit-single-native's toolkit-desktop.exe) as the product's (<product>-desktop), written out of this app's classes once per version of it, with the install (toolkit.files.Install). */
     private fun exe(): Path? {
-        val bytes = PrivateDesktop::class.java.classLoader.getResourceAsStream("toolkit/single/native/windows-x86_64/${Product.id}-desktop.exe")?.use { it.readBytes() } ?: return null
+        val bytes = PrivateDesktop::class.java.classLoader.getResourceAsStream("toolkit/single/native/windows-x86_64/toolkit-desktop.exe")?.use { it.readBytes() } ?: return null
         val key = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).take(8).joinToString("") { "%02x".format(it) }
         val base = toolkit.files.Install.cache("desktop")
         val file = base.resolve("${Product.id}-desktop-$key.exe")
