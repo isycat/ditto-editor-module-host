@@ -186,9 +186,11 @@ class SceneWindow(
      */
     fun show() {
         check(surface == null) { "a window is shown once; it hides and shows again by its visibility" }
-        if (!window.isDisplayable) window.addNotify()
-        DropTarget(canvas, DnDConstants.ACTION_COPY_OR_MOVE or DnDConstants.ACTION_LINK, drops, true)
         firstWindow = !anyShown.getAndSet(true)
+        if (firstWindow) toolkit.ui.StartSteps.mark("first window asked to show")
+        if (!window.isDisplayable) window.addNotify()
+        if (firstWindow) toolkit.ui.StartSteps.mark("first window's native window made")
+        DropTarget(canvas, DnDConstants.ACTION_COPY_OR_MOVE or DnDConstants.ACTION_LINK, drops, true)
         val made = InterfaceSurface.of(canvas)
         surface = made
         if (firstWindow) toolkit.ui.StartSteps.mark("first window's surface made")

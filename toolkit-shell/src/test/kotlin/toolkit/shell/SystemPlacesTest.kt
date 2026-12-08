@@ -1,5 +1,6 @@
 package toolkit.shell
 
+import org.junit.Assume
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -46,6 +47,7 @@ class SystemPlacesTest {
 
     @Test
     fun volumesAreTheRootThenRemovableThenNetwork() {
+        Assume.assumeTrue("GVFS names hold ':', which only Linux allows in a file name", System.getProperty("os.name") == "Linux")
         val mounts = root.resolve("mounts")
         mounts.writeText(
             """

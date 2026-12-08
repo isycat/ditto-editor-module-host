@@ -39,3 +39,11 @@ sourceSets.main { resources.srcDir(nativeLibrary) }
 
 // Every system's, for exports to other systems.
 playerNatives(nativeLibrary)
+
+// Every system's library in the published jar, as the same jar is taken on every system: this host's and those Zig
+// makes for the others (playerNatives).
+sourceSets.main {
+    for (platform in ditto.gradle.PLAYER_PLATFORMS.filter { it != ditto.gradle.ZigToolchain.platform() }) {
+        resources.srcDir(tasks.named(nativeLibrary.name + platform.split('-', '_').joinToString("") { it.replaceFirstChar(Char::uppercase) }))
+    }
+}
