@@ -1,15 +1,13 @@
 package com.isycat.editormodule.host
 
+import com.isycat.editormodule.Log
 import com.isycat.editormodule.extension.DocumentContext
 import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.extension.EditorExtension
 import com.isycat.editormodule.extension.EditorExtensionHost
 import com.isycat.editormodule.extension.ExtensionCommand
-import com.isycat.editormodule.extension.ShortcutLine
-import com.isycat.editormodule.Log
-import toolkit.appshell.keys.KeyContext
-import toolkit.appshell.keys.KeyDeclaration
 import com.isycat.editormodule.extension.FileDocumentType
+import com.isycat.editormodule.extension.ShortcutLine
 import java.nio.file.Path
 import kotlin.reflect.KClass
 import kotlin.test.Test
@@ -17,6 +15,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import toolkit.appshell.keys.KeyContext
+import toolkit.appshell.keys.KeyDeclaration
+import toolkit.appshell.keys.action
 
 /** A host with no engine holds what its modules add as they install, in the order they add it. */
 class HostExtensionsTest {

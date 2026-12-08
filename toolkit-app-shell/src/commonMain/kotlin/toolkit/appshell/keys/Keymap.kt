@@ -3,7 +3,6 @@ package toolkit.appshell.keys
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import java.awt.event.KeyEvent
 import toolkit.text.SourceText
 import toolkit.text.loc
 
@@ -26,7 +25,7 @@ class Keymap<C : KeyCommand>(
     private val read: () -> String? = { null },
     private val write: (String) -> Unit = {},
     /** Whether the system is macOS: its own defaults where they differ ([KeyCommand.macDefaults]), and Cmd and Option for Ctrl and Alt. */
-    val mac: Boolean = System.getProperty("os.name", "").contains("Mac", ignoreCase = true),
+    val mac: Boolean = systemIsMac,
     /** Where the program's commands' keys can act, most particular first; the keys page offers a choice where there is more than one. */
     val scopes: List<KeyScope> = listOf(KeyScope.EVERYWHERE),
 ) {
@@ -253,10 +252,10 @@ class Keymap<C : KeyCommand>(
     fun label(action: KeyDeclaration): String? = chords(action).let { chords -> chords.firstOrNull { it !in held } ?: chords.firstOrNull() }?.let(::text)
 
     /**
-     * The action among [active], the actions of the contexts in front, nearest first, that [event] runs; null for one
+     * The action among [active], the actions of the contexts in front, nearest first, that [pressed] runs; null for one
      * none of them takes, which then goes to the program's commands.
      */
-    fun action(event: KeyEvent, active: List<KeyAction>): KeyAction? = active.firstOrNull { action -> chords(action).any { it.matches(event) } }
+    fun action(pressed: KeyChord, active: List<KeyAction>): KeyAction? = active.firstOrNull { action -> pressed in chords(action) }
 
     /**
      * Gives [action] the chord [chord], in place of those it had, taking it from whichever of [context], the actions
@@ -284,7 +283,7 @@ class Keymap<C : KeyCommand>(
         own()
         // Chords kept under a key's former command id move to its own key as it changes.
         val next = changed.toMutableMap()
-        for (action in known) next.remove(action.formerly ?: continue)?.let { next.putIfAbsent(action.key, it) }
+        for (action in known) next.remove(action.formerly ?: continue)?.let { if (action.key !in next) next[action.key] = it }
         val defaults = known.associate { it.key to it.defaults }
         chosen = next.filter { (key, chords) -> defaults[key]?.let { chords != it } ?: true }
         saveKeys()
@@ -307,21 +306,19 @@ class Keymap<C : KeyCommand>(
     var held: Map<KeyChord, String> by mutableStateOf(emptyMap())
 
     /**
-     * Asks [system] which chords it keeps, into [held]: every key a program binds with every mix of Ctrl, Shift and Alt,
-     * so that one given to a command later is known too.
+     * Asks [system] which of [asked]'s chords it keeps, with what it does with each, into [held]: every key a program
+     * binds with every mix of Ctrl, Shift and Alt, so that one given to a command later is known too.
      */
-    fun learnHeld(system: toolkit.ui.host.SystemKeys) {
-        val asked = ASKED_KEYS.flatMap { key -> (0 until 8).map { mix -> KeyChord(key, mix and 1 != 0, mix and 2 != 0, mix and 4 != 0) } }
-            .associateBy { toolkit.ui.host.SystemChord(it.key, it.control, it.shift, it.alt) }
-        held = system.held(asked.keys).mapKeys { (chord, _) -> asked.getValue(chord) }
+    fun learnHeld(system: (asked: List<KeyChord>) -> Map<KeyChord, String>) {
+        held = system(ASKED_KEYS.flatMap { key -> (0 until 8).map { mix -> KeyChord(key, mix and 1 != 0, mix and 2 != 0, mix and 4 != 0) } })
     }
 
     /** Whether [chord] runs one of the program's commands. */
     fun runs(chord: KeyChord): Boolean = commands.any { chord in chords(it) }
 
-    /** The command [event] runs, or null for one none does. */
-    fun command(event: KeyEvent, on: Set<KeyScope> = KeyScope.ALL): C? = commands
-        .filter { command -> chords(command).any { it.matches(event) } && scopesOf(command).any(on::contains) }
+    /** The command [pressed] runs, or null for one none does. */
+    fun command(pressed: KeyChord, on: Set<KeyScope> = KeyScope.ALL): C? = commands
+        .filter { command -> pressed in chords(command) && scopesOf(command).any(on::contains) }
         .minByOrNull { command -> scopesOf(command).filter(on::contains).minOf { it.ordinal } }
 
     /** Where [command]'s keys act: as the scheme says, else everywhere. */
@@ -397,12 +394,12 @@ class Keymap<C : KeyCommand>(
 
     companion object {
         /** The keys whose chords [learnHeld] asks the system about: those a command can be given. */
-        private val ASKED_KEYS: List<Int> = (KeyEvent.VK_A..KeyEvent.VK_Z) + (KeyEvent.VK_0..KeyEvent.VK_9) + (KeyEvent.VK_F1..KeyEvent.VK_F12) + listOf(
-            KeyEvent.VK_SPACE, KeyEvent.VK_TAB, KeyEvent.VK_ENTER, KeyEvent.VK_ESCAPE, KeyEvent.VK_BACK_SPACE, KeyEvent.VK_DELETE,
-            KeyEvent.VK_INSERT, KeyEvent.VK_HOME, KeyEvent.VK_END, KeyEvent.VK_PAGE_UP, KeyEvent.VK_PAGE_DOWN, KeyEvent.VK_LEFT,
-            KeyEvent.VK_RIGHT, KeyEvent.VK_UP, KeyEvent.VK_DOWN, KeyEvent.VK_COMMA, KeyEvent.VK_PERIOD, KeyEvent.VK_SLASH,
-            KeyEvent.VK_SEMICOLON, KeyEvent.VK_EQUALS, KeyEvent.VK_MINUS, KeyEvent.VK_OPEN_BRACKET, KeyEvent.VK_CLOSE_BRACKET,
-            KeyEvent.VK_BACK_SLASH, KeyEvent.VK_BACK_QUOTE, KeyEvent.VK_QUOTE, KeyEvent.VK_PRINTSCREEN,
+        private val ASKED_KEYS: List<Int> = (KeyCodes.A..KeyCodes.Z) + (KeyCodes.DIGIT_0..KeyCodes.DIGIT_9) + (KeyCodes.F1..KeyCodes.F12) + listOf(
+            KeyCodes.SPACE, KeyCodes.TAB, KeyCodes.ENTER, KeyCodes.ESCAPE, KeyCodes.BACK_SPACE, KeyCodes.DELETE,
+            KeyCodes.INSERT, KeyCodes.HOME, KeyCodes.END, KeyCodes.PAGE_UP, KeyCodes.PAGE_DOWN, KeyCodes.LEFT,
+            KeyCodes.RIGHT, KeyCodes.UP, KeyCodes.DOWN, KeyCodes.COMMA, KeyCodes.PERIOD, KeyCodes.SLASH,
+            KeyCodes.SEMICOLON, KeyCodes.EQUALS, KeyCodes.MINUS, KeyCodes.OPEN_BRACKET, KeyCodes.CLOSE_BRACKET,
+            KeyCodes.BACK_SLASH, KeyCodes.BACK_QUOTE, KeyCodes.QUOTE, KeyCodes.PRINTSCREEN,
         )
 
         /** The shipped scheme's name: the keys every command starts with, which a change leaves as they are. */

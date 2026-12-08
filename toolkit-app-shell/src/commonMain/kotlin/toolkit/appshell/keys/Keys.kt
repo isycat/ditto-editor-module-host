@@ -1,6 +1,5 @@
 package toolkit.appshell.keys
 
-import java.awt.event.KeyEvent
 import toolkit.text.SourceText
 import toolkit.text.loc
 
@@ -13,20 +12,13 @@ data class KeyChord(val key: Int, val control: Boolean = false, val shift: Boole
         if (control) append(if (mac) "Cmd+" else "Ctrl+")
         if (shift) append("Shift+")
         if (alt) append(if (mac) "Option+" else "Alt+")
-        append(KEY_NAMES[key] ?: KeyEvent.getKeyText(key))
+        append(KEY_NAMES[key] ?: keyName(key))
     }
 
-    /** Whether [event] presses it: its key, with exactly its modifiers held, Cmd counting as Ctrl. */
-    fun matches(event: KeyEvent): Boolean =
-        event.keyCode == key && (event.isControlDown || event.isMetaDown) == control && event.isShiftDown == shift && event.isAltDown == alt
-
     companion object {
-        /** The chord [event] presses, or null while only modifiers are down. */
-        fun of(event: KeyEvent): KeyChord? = of(event.keyCode, event.isControlDown || event.isMetaDown, event.isShiftDown, event.isAltDown)
-
         /** The chord of [key] with these modifiers, or null when [key] is itself a modifier. */
         fun of(key: Int, control: Boolean, shift: Boolean, alt: Boolean): KeyChord? =
-            if (key in MODIFIER_KEYS || key == KeyEvent.VK_UNDEFINED) null else KeyChord(key, control, shift, alt)
+            if (key in MODIFIER_KEYS || key == KeyCodes.UNDEFINED) null else KeyChord(key, control, shift, alt)
 
         /** The chord [text] writes as [toString] writes it, or null for none. */
         fun parse(text: String): KeyChord? {
@@ -46,9 +38,15 @@ data class KeyChord(val key: Int, val control: Boolean = false, val shift: Boole
             return KEYS_BY_NAME[rest]?.let { KeyChord(it, control, shift, alt) }
         }
 
-        private val MODIFIER_KEYS = setOf(KeyEvent.VK_CONTROL, KeyEvent.VK_SHIFT, KeyEvent.VK_ALT, KeyEvent.VK_META, KeyEvent.VK_ALT_GRAPH, KeyEvent.VK_WINDOWS)
+        private val MODIFIER_KEYS = setOf(KeyCodes.CONTROL, KeyCodes.SHIFT, KeyCodes.ALT, KeyCodes.META, KeyCodes.ALT_GRAPH, KeyCodes.WINDOWS)
     }
 }
+
+/** The name a platform gives [key] where [KEY_NAMES] has none. */
+internal expect fun keyName(key: Int): String
+
+/** Whether the program runs on macOS, where Cmd and Option stand for Ctrl and Alt. */
+internal expect val systemIsMac: Boolean
 
 private fun ctrl(key: Int) = KeyChord(key, control = true)
 
@@ -58,10 +56,10 @@ private fun ctrl(key: Int) = KeyChord(key, control = true)
  * the keymap gives them.
  */
 val TEXT_EDITING_CHORDS: Set<KeyChord> = setOf(
-    ctrl(KeyEvent.VK_A), ctrl(KeyEvent.VK_C), ctrl(KeyEvent.VK_X), ctrl(KeyEvent.VK_V), ctrl(KeyEvent.VK_Z), ctrl(KeyEvent.VK_Y),
-    KeyChord(KeyEvent.VK_Z, control = true, shift = true), ctrl(KeyEvent.VK_INSERT), KeyChord(KeyEvent.VK_INSERT, shift = true),
-    KeyChord(KeyEvent.VK_DELETE, shift = true), KeyChord(KeyEvent.VK_DELETE), KeyChord(KeyEvent.VK_BACK_SPACE),
-    ctrl(KeyEvent.VK_DELETE), ctrl(KeyEvent.VK_BACK_SPACE),
+    ctrl(KeyCodes.A), ctrl(KeyCodes.C), ctrl(KeyCodes.X), ctrl(KeyCodes.V), ctrl(KeyCodes.Z), ctrl(KeyCodes.Y),
+    KeyChord(KeyCodes.Z, control = true, shift = true), ctrl(KeyCodes.INSERT), KeyChord(KeyCodes.INSERT, shift = true),
+    KeyChord(KeyCodes.DELETE, shift = true), KeyChord(KeyCodes.DELETE), KeyChord(KeyCodes.BACK_SPACE),
+    ctrl(KeyCodes.DELETE), ctrl(KeyCodes.BACK_SPACE),
 )
 /**
  * Where a command's keys act: everywhere, or only while something is so, as in the program's main view, in a document's
@@ -214,44 +212,44 @@ class ProgramCommand(
 
 /** How chords write their keys, where Java's own names would differ by locale or read poorly. */
 private val KEY_NAMES: Map<Int, String> = buildMap {
-    for (letter in 'A'..'Z') put(KeyEvent.VK_A + (letter - 'A'), letter.toString())
+    for (letter in 'A'..'Z') put(KeyCodes.A + (letter - 'A'), letter.toString())
     for (digit in 0..9) {
-        put(KeyEvent.VK_0 + digit, digit.toString())
-        put(KeyEvent.VK_NUMPAD0 + digit, "Num $digit")
+        put(KeyCodes.DIGIT_0 + digit, digit.toString())
+        put(KeyCodes.NUMPAD_0 + digit, "Num $digit")
     }
-    for (number in 1..12) put(KeyEvent.VK_F1 + number - 1, "F$number")
-    put(KeyEvent.VK_DELETE, "Delete")
-    put(KeyEvent.VK_BACK_SPACE, "Backspace")
-    put(KeyEvent.VK_INSERT, "Insert")
-    put(KeyEvent.VK_HOME, "Home")
-    put(KeyEvent.VK_END, "End")
-    put(KeyEvent.VK_PAGE_UP, "Page Up")
-    put(KeyEvent.VK_PAGE_DOWN, "Page Down")
-    put(KeyEvent.VK_ENTER, "Enter")
-    put(KeyEvent.VK_TAB, "Tab")
-    put(KeyEvent.VK_SPACE, "Space")
-    put(KeyEvent.VK_ESCAPE, "Escape")
-    put(KeyEvent.VK_LEFT, "Left")
-    put(KeyEvent.VK_RIGHT, "Right")
-    put(KeyEvent.VK_UP, "Up")
-    put(KeyEvent.VK_DOWN, "Down")
-    put(KeyEvent.VK_COMMA, ",")
-    put(KeyEvent.VK_PERIOD, ".")
-    put(KeyEvent.VK_SLASH, "/")
-    put(KeyEvent.VK_BACK_SLASH, "\\")
-    put(KeyEvent.VK_SEMICOLON, ";")
-    put(KeyEvent.VK_QUOTE, "'")
-    put(KeyEvent.VK_BACK_QUOTE, "`")
-    put(KeyEvent.VK_OPEN_BRACKET, "[")
-    put(KeyEvent.VK_CLOSE_BRACKET, "]")
-    put(KeyEvent.VK_MINUS, "-")
-    put(KeyEvent.VK_EQUALS, "=")
-    put(KeyEvent.VK_PLUS, "Plus")
-    put(KeyEvent.VK_ADD, "Num +")
-    put(KeyEvent.VK_SUBTRACT, "Num -")
-    put(KeyEvent.VK_MULTIPLY, "Num *")
-    put(KeyEvent.VK_DIVIDE, "Num /")
-    put(KeyEvent.VK_DECIMAL, "Num .")
+    for (number in 1..12) put(KeyCodes.F1 + number - 1, "F$number")
+    put(KeyCodes.DELETE, "Delete")
+    put(KeyCodes.BACK_SPACE, "Backspace")
+    put(KeyCodes.INSERT, "Insert")
+    put(KeyCodes.HOME, "Home")
+    put(KeyCodes.END, "End")
+    put(KeyCodes.PAGE_UP, "Page Up")
+    put(KeyCodes.PAGE_DOWN, "Page Down")
+    put(KeyCodes.ENTER, "Enter")
+    put(KeyCodes.TAB, "Tab")
+    put(KeyCodes.SPACE, "Space")
+    put(KeyCodes.ESCAPE, "Escape")
+    put(KeyCodes.LEFT, "Left")
+    put(KeyCodes.RIGHT, "Right")
+    put(KeyCodes.UP, "Up")
+    put(KeyCodes.DOWN, "Down")
+    put(KeyCodes.COMMA, ",")
+    put(KeyCodes.PERIOD, ".")
+    put(KeyCodes.SLASH, "/")
+    put(KeyCodes.BACK_SLASH, "\\")
+    put(KeyCodes.SEMICOLON, ";")
+    put(KeyCodes.QUOTE, "'")
+    put(KeyCodes.BACK_QUOTE, "`")
+    put(KeyCodes.OPEN_BRACKET, "[")
+    put(KeyCodes.CLOSE_BRACKET, "]")
+    put(KeyCodes.MINUS, "-")
+    put(KeyCodes.EQUALS, "=")
+    put(KeyCodes.PLUS, "Plus")
+    put(KeyCodes.ADD, "Num +")
+    put(KeyCodes.SUBTRACT, "Num -")
+    put(KeyCodes.MULTIPLY, "Num *")
+    put(KeyCodes.DIVIDE, "Num /")
+    put(KeyCodes.DECIMAL, "Num .")
 }
 
 private val KEYS_BY_NAME: Map<String, Int> = KEY_NAMES.entries.associate { (key, name) -> name to key }

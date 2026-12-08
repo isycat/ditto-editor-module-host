@@ -4,15 +4,16 @@ import com.isycat.editormodule.Command
 import com.isycat.editormodule.Log
 import com.isycat.editormodule.extension.DocumentContext
 import com.isycat.editormodule.extension.EditorDocument
+import java.nio.file.Path
+import kotlin.reflect.KClass
 import toolkit.appshell.keys.KeyChord
 import toolkit.appshell.keys.KeyDeclaration
 import toolkit.appshell.keys.KeyScope
 import toolkit.appshell.keys.Keymap
 import toolkit.appshell.keys.TEXT_EDITING_CHORDS
 import toolkit.appshell.keys.chordOf
+import toolkit.appshell.keys.matches
 import toolkit.files.Preferences
-import java.nio.file.Path
-import kotlin.reflect.KClass
 
 /**
  * What a program's documents have to work with on the host: its log and preferences, the person's keys, its other

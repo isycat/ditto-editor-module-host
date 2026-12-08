@@ -1,6 +1,5 @@
 package toolkit.appshell.keys
 
-import java.awt.event.KeyEvent
 import toolkit.text.SourceText
 
 /**
@@ -17,13 +16,13 @@ object EditingCommands {
     /** The heading they stand under on the keys page. */
     const val HEADING: SourceText = "Editing"
 
-    val CUT: KeyCommand = Shared("cut", "Cut", "Copies what is chosen and deletes it", listOf(ctrl(KeyEvent.VK_X)))
-    val COPY: KeyCommand = Shared("copy", "Copy", "Copies what is chosen", listOf(ctrl(KeyEvent.VK_C)))
-    val PASTE: KeyCommand = Shared("paste", "Paste", "Pastes what was copied last", listOf(ctrl(KeyEvent.VK_V)))
+    val CUT: KeyCommand = Shared("cut", "Cut", "Copies what is chosen and deletes it", listOf(ctrl(KeyCodes.X)))
+    val COPY: KeyCommand = Shared("copy", "Copy", "Copies what is chosen", listOf(ctrl(KeyCodes.C)))
+    val PASTE: KeyCommand = Shared("paste", "Paste", "Pastes what was copied last", listOf(ctrl(KeyCodes.V)))
 
     /** On macOS Cmd+Backspace too, as Finder deletes. */
     val DELETE: KeyCommand = Shared(
-        "delete", "Delete", "Deletes what is chosen", listOf(KeyChord(KeyEvent.VK_DELETE)), listOf(KeyChord(KeyEvent.VK_DELETE), ctrl(KeyEvent.VK_BACK_SPACE)),
+        "delete", "Delete", "Deletes what is chosen", listOf(KeyChord(KeyCodes.DELETE)), listOf(KeyChord(KeyCodes.DELETE), ctrl(KeyCodes.BACK_SPACE)),
     )
-    val RENAME: KeyCommand = Shared("rename", "Rename", "Renames what is chosen", listOf(KeyChord(KeyEvent.VK_F2)))
+    val RENAME: KeyCommand = Shared("rename", "Rename", "Renames what is chosen", listOf(KeyChord(KeyCodes.F2)))
 }

@@ -1,24 +1,27 @@
 package com.isycat.editormodule.host
 
-import toolkit.text.SourceText
-import toolkit.text.loc
 import androidx.compose.ui.awt.awtEventOrNull
-import com.isycat.editormodule.Command
-import com.isycat.editormodule.extension.EditorDocument
-import toolkit.ui.Icons
-import toolkit.ui.MenuItem
-import toolkit.ui.SearchKind
-import toolkit.appshell.keys.localSearchables
-import toolkit.ui.SearchResult
-import java.awt.event.KeyEvent
-import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.type
-import toolkit.appshell.keys.Keymap
+import androidx.compose.ui.input.key.utf16CodePoint
+import com.isycat.editormodule.Command
 import com.isycat.editormodule.app.SHOW_IN_FILE_MANAGER
+import com.isycat.editormodule.extension.EditorDocument
+import java.awt.event.KeyEvent
 import java.nio.file.Path
 import kotlin.io.path.name
+import toolkit.appshell.keys.Keymap
+import toolkit.appshell.keys.action
+import toolkit.appshell.keys.command
+import toolkit.appshell.keys.localSearchables
+import toolkit.appshell.keys.of
+import toolkit.text.SourceText
+import toolkit.text.loc
+import toolkit.ui.Icons
+import toolkit.ui.MenuItem
+import toolkit.ui.SearchKind
+import toolkit.ui.SearchResult
 
 /**
  * The window's title: the program's name, after the directory it works in where it works in one ([HostDocuments.workspace]),

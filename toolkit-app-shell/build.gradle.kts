@@ -3,27 +3,47 @@
 // window title (windowTitle), every job running in one list with progress and Cancel (jobs.Jobs, jobs.JobsSign), and the offer, as it starts, to open its own files when they are double-clicked (FileTypesOffer, FileTypesBar),
 // which toolkit-shell's FileAssociations carries out.
 plugins {
-    kotlin("jvm")
+    kotlin("multiplatform")
     kotlin("plugin.compose")
 }
 
+// Keys, their chords and the keymap are common code (docs/multiplatform.md, landing 1); the windows, pages and files
+// of a desktop program are the JVM's.
 kotlin {
     jvmToolchain(21)
+    jvm()
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs { browser() }
+
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":toolkit-text"))
+            api(libs.compose.runtime)
+            // KeyDeclaration's icon.
+            api("org.jetbrains.compose.ui:ui:${libs.versions.compose.get()}")
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
+        jvmMain.dependencies {
+            api(project(":toolkit-ui"))
+            api(project(":toolkit-shell"))
+            // The preferences every program shares: the keymap file and the interface settings.
+            api(project(":toolkit-files"))
+            implementation(libs.compose.foundation)
+            implementation(libs.kotlinx.coroutines.swing)
+        }
+        jvmTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
+            // The jobs list driven headless, as a person clicks it (JobsListTest).
+            implementation(libs.compose.ui.test)
+            for (skiko in listOf(libs.skiko.windows, libs.skiko.linux, libs.skiko.macos.x64, libs.skiko.macos.arm64)) runtimeOnly(skiko)
+        }
+    }
 }
 
-dependencies {
-    api(project(":toolkit-ui"))
-    api(project(":toolkit-shell"))
-    // The preferences every program shares: the keymap file and the interface settings.
-    api(project(":toolkit-files"))
-    implementation(libs.compose.foundation)
-    implementation(libs.kotlinx.coroutines.swing)
-    testImplementation(kotlin("test"))
-    testImplementation(libs.kotlinx.coroutines.test)
-    // The jobs list driven headless, as a person clicks it (JobsListTest).
-    testImplementation(libs.compose.ui.test)
-    for (skiko in listOf(libs.skiko.windows, libs.skiko.linux, libs.skiko.macos.x64, libs.skiko.macos.arm64)) testRuntimeOnly(skiko)
-}
+// Skia's wasm runtime beside the browser tests' bundle.
+ditto.gradle.WasmSkiko.add(project, libs.versions.skiko.get())
 
 tasks.withType<Test>().configureEach {
     // Where JobsTest keeps the pictures it draws for a person to look at: -Ptoolkit.jobs.pictures=<dir>.
