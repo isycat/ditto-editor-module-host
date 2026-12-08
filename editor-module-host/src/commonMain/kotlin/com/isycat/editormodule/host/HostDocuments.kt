@@ -624,12 +624,15 @@ open class HostDocuments(
     fun quit() = open.whenSaved {
         // What was let go unsaved closes with its kept work, so none of it is offered back as the program next starts.
         open.unsaved.forEach(open::drop)
-        // Nothing unsaved is left: this run's kept work goes before the program ends.
-        // After any copy still being written, so none comes back once its directory has gone.
-        recovery?.let { recovery -> runCatching { platform.finish { recovery.close() } } }
         documentContext.close()
         docks.keep()
-        onQuit()
+        // Nothing unsaved is left: this run's kept work goes, after any copy still being written (on the same thread
+        // as each copy), so none comes back once its directory has gone; then the program ends. Nothing blocks: the
+        // frame lets its windows go once it is told.
+        scope.launch {
+            recovery?.let { recovery -> runCatching { withContext(opensOn) { recovery.close() } } }
+            onQuit()
+        }
     }
 
     /** Answers [asking]: saves its documents, then does what was asked. */

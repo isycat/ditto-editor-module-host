@@ -125,5 +125,4 @@ internal class MemoryHost(override val files: MemoryFiles = MemoryFiles()) : Hos
     override suspend fun filesOf(directory: FilePath, going: () -> Boolean): List<FilePath> = files.files.keys.filter { it.startsWith(directory) }
     override fun reveal(file: FilePath, failed: (String) -> Unit) = failed("no file manager")
     override fun documentsDirectory(): FilePath = FilePath.of("/")
-    override fun finish(work: suspend () -> Unit) {}
 }

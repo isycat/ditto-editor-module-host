@@ -7,7 +7,6 @@ import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 import toolkit.files.FilePath
@@ -54,9 +53,6 @@ open class DesktopHost(override val opening: CoroutineContext = Dispatchers.IO.l
     override fun reason(failure: Throwable): String? =
         generateSequence(failure) { it.cause }.firstNotNullOfOrNull { (it as? FileSystemException)?.reason } ?: failure.message
 
-    override fun finish(work: suspend () -> Unit) {
-        runBlocking(opening) { work() }
-    }
 }
 
 actual val systemHost: HostPlatform = DesktopHost()

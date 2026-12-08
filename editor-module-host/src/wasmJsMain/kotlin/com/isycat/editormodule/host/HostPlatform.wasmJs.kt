@@ -1,8 +1,6 @@
 package com.isycat.editormodule.host
 
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.launch
 import kotlin.coroutines.CoroutineContext
 import toolkit.files.BrowserFileStore
 import toolkit.files.FileKind
@@ -37,11 +35,6 @@ open class BrowserHost : HostPlatform {
 
     override fun documentsDirectory(): FilePath = FilePath.of("/")
 
-    /** A page goes as it closes, waiting for nothing: the work runs as soon as it can. */
-    @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
-    override fun finish(work: suspend () -> Unit) {
-        GlobalScope.launch { work() }
-    }
 }
 
 actual val systemHost: HostPlatform = BrowserHost()

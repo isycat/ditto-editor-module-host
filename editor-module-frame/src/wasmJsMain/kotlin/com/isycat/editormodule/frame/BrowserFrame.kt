@@ -22,12 +22,11 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
 import com.isycat.editormodule.Command
-import com.isycat.editormodule.Log
 import com.isycat.editormodule.extension.EditorExtension
 import com.isycat.editormodule.host.EditorProgram
+import com.isycat.editormodule.host.EditorSession
+import com.isycat.editormodule.host.sessionHome
 import com.isycat.editormodule.host.HostDocuments
-import com.isycat.editormodule.host.HostExtensions
-import com.isycat.editormodule.host.HostSettings
 import com.isycat.editormodule.host.documentMenu
 import com.isycat.editormodule.host.InputRouter
 import com.isycat.editormodule.host.routesKeys
@@ -36,6 +35,7 @@ import com.isycat.editormodule.host.hostSearchables
 import com.isycat.editormodule.host.withKeys
 import kotlinx.browser.document
 import toolkit.appshell.SavePromptBody
+import toolkit.files.FilePath
 import toolkit.files.Preferences
 import toolkit.files.shown
 import toolkit.text.loc
@@ -64,13 +64,8 @@ fun runBrowserEditor(program: EditorProgram, modules: List<EditorExtension>) {
 fun BrowserEditor(program: EditorProgram, modules: List<EditorExtension>) {
     val scope = rememberCoroutineScope()
     val dialogs = remember { BrowserDialogs() }
-    val state = remember {
-        val preferences = Preferences.shared()
-        HostDocuments(
-            program.name, HostExtensions.of(modules), Log(), dialogs, scope, preferences,
-            HostSettings(preferences, Command.STANDARD, program.keyScopes, program.mainView),
-        )
-    }
+    // A page has no quit of its own: it goes as the person closes it, asked first while anything is unsaved.
+    val state = remember { EditorSession(program, modules, scope, dialogs, sessionHome(FilePath.of("/"), program.id), onQuit = {}).documents }
     // While anything is unsaved, the page asks before it closes or goes elsewhere, as the desktop's window asks as it closes.
     val leaving = remember { LeavingPage() }
     val unsaved = state.documents.any { state.unsaved(it) }
