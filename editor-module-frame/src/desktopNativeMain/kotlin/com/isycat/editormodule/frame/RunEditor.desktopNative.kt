@@ -13,14 +13,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.isycat.editormodule.Command
-import com.isycat.editormodule.Log
 import com.isycat.editormodule.extension.EditorExtension
 import com.isycat.editormodule.host.EditorProgram
+import com.isycat.editormodule.host.EditorSession
+import com.isycat.editormodule.host.sessionHome
 import com.isycat.editormodule.host.HostDialogs
 import com.isycat.editormodule.host.HostDocuments
-import com.isycat.editormodule.host.HostExtensions
-import com.isycat.editormodule.host.HostSettings
 import com.isycat.editormodule.host.InputRouter
 import com.isycat.editormodule.host.hostTitle
 import com.isycat.editormodule.host.systemHost
@@ -30,7 +28,6 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.toKString
 import kotlinx.coroutines.runBlocking
 import toolkit.files.FilePath
-import toolkit.files.Preferences
 import toolkit.files.Product
 import toolkit.ui.EditorTheme
 import toolkit.ui.LocalInterfaceSize
@@ -59,19 +56,19 @@ fun runEditor(
 ): Nothing {
     val run = NativeRun.of(args) ?: exitProcess(2)
     val beside = NativeDesktop.executableDirectory()
-    val preferences = Preferences(home.resolve("preferences"))
     beside?.resolve("fonts/toolkit-symbols.ttf")?.let { font ->
         runCatching { runBlocking { systemHost.files.read(font) } }.getOrNull()?.let { useSymbolFont(it) }
     }
-    val extensions = HostExtensions.of(modules)
-    val log = Log()
-    NativeDesktop.window(hostTitle(program), SIZE) { quit ->
+    val kept = sessionHome(home, program.id)
+    // The system's close goes through the session's Quit, which asks about unsaved work first, as on the JVM.
+    var closeAsked: () -> Unit = {}
+    NativeDesktop.window(hostTitle(program), SIZE, onCloseRequest = { closeAsked() }) { quit ->
         val scope = rememberCoroutineScope()
-        val state = remember {
-            val settings = HostSettings(preferences, Command.STANDARD, program.keyScopes, program.mainView)
-            HostDocuments(program.name, extensions, log, NativeDesktop.dialogs, scope, preferences, settings, onQuit = quit)
-                .also { state -> run.files.forEach(state::open) }
+        val session = remember {
+            EditorSession(program, modules, scope, NativeDesktop.dialogs, kept, onQuit = quit).also { it.open(run.files) }
         }
+        androidx.compose.runtime.SideEffect { closeAsked = session::quit }
+        val state = session.documents
         var searching by remember { mutableStateOf(false) }
         val search = {
             state.lookForFiles()
@@ -152,9 +149,10 @@ internal expect object NativeDesktop {
 
     /**
      * Opens the program's one window titled [title] at [size], drawing [content], and runs the system's event loop on
-     * the main thread until the window closes, as the person closes it or [content] calls the quit it is given.
+     * the main thread until the window closes, as [content] calls the quit it is given. The person's asking the system to
+     * close it, or to quit the program, calls [onCloseRequest], which closes it through that quit once it may.
      */
-    fun window(title: String, size: DpSize, content: @Composable (quit: () -> Unit) -> Unit)
+    fun window(title: String, size: DpSize, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit)
 
     /**
      * The frames the window ran and how many of them drew, where the host's scheduler paces them; null where the

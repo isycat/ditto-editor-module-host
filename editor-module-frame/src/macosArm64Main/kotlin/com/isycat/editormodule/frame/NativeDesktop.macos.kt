@@ -18,6 +18,7 @@ import kotlinx.cinterop.value
 import platform.AppKit.NSApplication
 import platform.AppKit.NSApplicationActivationPolicy
 import platform.AppKit.NSApplicationDelegateProtocol
+import platform.AppKit.NSApplicationTerminateReply
 import platform.Foundation.NSBundle
 import platform.darwin.CTL_KERN
 import platform.darwin.KERN_PROC
@@ -56,19 +57,31 @@ internal actual object NativeDesktop {
     // Compose's own window loop paces the frames, at the display's refreshes.
     actual val frames: Pair<Long, Long>? get() = null
 
-    actual fun window(title: String, size: DpSize, content: @Composable (quit: () -> Unit) -> Unit) {
+    actual fun window(title: String, size: DpSize, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) {
         val application = NSApplication.sharedApplication
         application.setActivationPolicy(NSApplicationActivationPolicy.NSApplicationActivationPolicyRegular)
-        val delegate = LastWindowEnds()
+        val delegate = LastWindowEnds(onCloseRequest)
         application.delegate = delegate
-        val quit = { application.terminate(null) }
+        val quit = {
+            delegate.ending = true
+            application.terminate(null)
+        }
         Window(title, size) { content(quit) }
         application.activateIgnoringOtherApps(true)
         application.run()
     }
 }
 
-/** The program ends as its window closes. */
-private class LastWindowEnds : NSObject(), NSApplicationDelegateProtocol {
+/** The program ends as its window closes; Quit from the system's menu asks first ([onQuitAsked]), ending once told to. */
+private class LastWindowEnds(private val onQuitAsked: () -> Unit) : NSObject(), NSApplicationDelegateProtocol {
+    /** Whether the program said it ends: Quit then ends it at once. */
+    var ending = false
+
     override fun applicationShouldTerminateAfterLastWindowClosed(sender: NSApplication): Boolean = true
+
+    override fun applicationShouldTerminate(sender: NSApplication): NSApplicationTerminateReply {
+        if (ending) return NSApplicationTerminateReply.NSTerminateNow
+        onQuitAsked()
+        return NSApplicationTerminateReply.NSTerminateCancel
+    }
 }

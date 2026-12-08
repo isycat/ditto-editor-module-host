@@ -57,7 +57,7 @@ internal actual object NativeDesktop {
 
     actual val frames: Pair<Long, Long>? get() = scheduler?.let { it.frames to it.drawn }
 
-    actual fun window(title: String, size: DpSize, content: @Composable (quit: () -> Unit) -> Unit) {
+    actual fun window(title: String, size: DpSize, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) {
         // Each frame at a refresh of the screen, as the JVM host's are, whatever it drew ([FrameScheduler]).
         val ui = CoroutineScope(DesktopNativeMainThread.dispatcher + SupervisorJob())
         val clock = TimeSource.Monotonic.markNow()
@@ -67,7 +67,7 @@ internal actual object NativeDesktop {
         }
         windowFrames = scheduler::request
         this.scheduler = scheduler
-        Window(title, size) {
+        Window(title, size, onCloseRequest = { onCloseRequest() }) {
             PortalDialogs.parent = "x11:" + window.id.toString(16)
             content { window.close() }
         }
