@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
  * target. Common code, checked here on the JVM.
  */
 @OptIn(ExperimentalTestApi::class)
-class InWindowLayersTest {
+class LayerWindowsTest {
     private val dialogs = object : HostDialogs {
         override suspend fun openFile(title: String, directory: FilePath?, patterns: List<String>, description: String): FilePath? = null
         override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String): FilePath? = null
@@ -40,10 +40,13 @@ class InWindowLayersTest {
 
     @Test
     fun preferencesAndTheShortcutsShowAsLayersOfTheWindow() = runComposeUiTest {
-        setContent { EditorTheme { Box(Modifier.size(1100.dp, 700.dp)) { InWindowLayers(state, program, searching = false, onSearch = {}) {} } } }
+        val keys = com.isycat.editormodule.host.InputRouter(state, toolkit.ui.TextFocus()) {}
+        setContent {
+            EditorTheme { Box(Modifier.size(1100.dp, 700.dp)) { EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}) } }
+        }
         state.preferencesOpen = true
         waitForIdle()
-        onNodeWithText("Preferences").assertExists()
+        assertTrue(onAllNodesWithText("Preferences").fetchSemanticsNodes().isNotEmpty())
         onNodeWithText("Saved for you on this computer, not in any project.").assertExists()
         state.preferencesOpen = false
         state.shortcutsOpen = true
