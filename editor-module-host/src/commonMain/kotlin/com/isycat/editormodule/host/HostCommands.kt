@@ -168,30 +168,6 @@ val HOST_COMMANDS = setOf(
     Command.LARGER_INTERFACE, Command.SMALLER_INTERFACE, Command.INTERFACE_AS_SET, Command.NEXT_TAB, Command.PREVIOUS_TAB, Command.LEFT_PANELS,
 )
 
-/**
- * The program's chord [pressed] in its window, on any platform ([hostKey] on the desktop): each command its keymap gives
- * it, and the document in front's own actions. While the interface has the keyboard ([interfaceHasKeys]), only the
- * program's own commands are taken here and the editing keys go on to what has the keyboard, a text field taking its
- * own first; while it does not, every chord is taken here, so none is lost. Whether it was taken.
- */
-fun hostChord(state: HostDocuments, pressed: toolkit.appshell.keys.KeyChord, interfaceHasKeys: Boolean, onSearch: () -> Unit): Boolean {
-    // A field being typed in, or about to be, owns the text keys.
-    if (toolkit.ui.TextFocus.typing && pressed in toolkit.appshell.keys.TEXT_EDITING_CHORDS) return false
-    val keymap = state.settings.keymap
-    // The document in front's own actions first, once nothing in the interface took the key and no field is being
-    // typed in: a field (quick search's, a name being given) has the keyboard, not the document behind it.
-    if (!interfaceHasKeys && !toolkit.ui.TextFocus.typing) {
-        // One that cannot act now leaves its key to the program's commands.
-        keymap.action(pressed, state.front?.keyActions.orEmpty().filter { it.enabled() })?.let { action ->
-            action.run()
-            return true
-        }
-    }
-    val command = keymap.command(pressed) ?: return false
-    if (interfaceHasKeys && command !in HOST_COMMANDS) return false
-    return perform(state, command, onSearch)
-}
-
 /** The menu of the files opened lately. */
 const val RECENT: SourceText = "Open recent"
 
