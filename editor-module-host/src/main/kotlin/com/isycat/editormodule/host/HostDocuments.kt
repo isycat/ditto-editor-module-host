@@ -1,27 +1,30 @@
 package com.isycat.editormodule.host
 
-import toolkit.appshell.DocumentKind
-import toolkit.appshell.FileTypesOffer
-import toolkit.appshell.OpenDocuments
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.isycat.editormodule.Command
+import com.isycat.editormodule.Log
 import com.isycat.editormodule.extension.EditorDocument
+import com.isycat.editormodule.extension.FileDocumentType
 import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.exists
 import kotlin.io.path.extension
 import kotlin.io.path.name
-import com.isycat.editormodule.Command
-import com.isycat.editormodule.Log
-import com.isycat.editormodule.extension.FileDocumentType
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import toolkit.appshell.DocumentKind
+import toolkit.appshell.FileTypesOffer
+import toolkit.appshell.OpenDocuments
 import toolkit.appshell.keys.Keymap
+import toolkit.files.FilePath
 import toolkit.files.Preferences
+import toolkit.files.filePath
+import toolkit.files.path
 import toolkit.text.loc
 
 /** Where a program asks which file to open or to save to: the system's own dialogs, or a test's answers. */
@@ -53,7 +56,7 @@ open class HostDocuments(
     /** Where it says what went wrong. */
     val log: Log,
     private val dialogs: HostDialogs,
-    private val scope: CoroutineScope,
+    internal val scope: CoroutineScope,
     /** Where it keeps the files opened lately, and its documents their own choices, or nowhere. */
     private val preferences: Preferences? = null,
     /**
@@ -68,7 +71,7 @@ open class HostDocuments(
      * interface's thread, one at a time, so a file that takes long to read or write never holds the window; a test's own,
      * at once.
      */
-    private val opensOn: kotlin.coroutines.CoroutineContext = OPENING,
+    internal val opensOn: kotlin.coroutines.CoroutineContext = OPENING,
     /** Where unsaved work is kept against a crash ([keepUnsaved]), or nowhere. */
     private val recovery: HostRecovery? = null,
     /**
@@ -209,7 +212,7 @@ open class HostDocuments(
                 runCatching {
                     if (!untitled && recovery.tooLarge(file)) return@runCatching
                     java.nio.file.Files.createDirectories(copy.parent)
-                    save.write(copy)
+                    save.write(documentContext.files, copy.filePath)
                     recovery.noted(copy, if (untitled) null else file, title, type)
                 }.onSuccess { keepFailed = false }.onFailure { failure ->
                     log.warning("Could not keep $title's unsaved work: ${failure.message}")
@@ -297,7 +300,7 @@ open class HostDocuments(
     private val typed: MutableMap<EditorDocument, FileDocumentType> = java.util.IdentityHashMap()
 
     private fun typeOf(document: EditorDocument): FileDocumentType? =
-        synchronized(typed) { typed[document] } ?: types.singleOrNull() ?: document.file?.let { file -> extensions.typesNaming(file).singleOrNull() }
+        synchronized(typed) { typed[document] } ?: types.singleOrNull() ?: document.file?.let { file -> extensions.typesNaming(file.path).singleOrNull() }
 
     /** Shows [document], new, of [type]: what Save as offers it and its crash copies are kept as. */
     fun show(document: EditorDocument, type: FileDocumentType) {
@@ -319,11 +322,11 @@ open class HostDocuments(
      * [file] as a document of the first type that names its extension and opens it, else of one taking any file: off the
      * interface's thread. Throws saying why where none does.
      */
-    private fun read(file: Path): EditorDocument {
+    private suspend fun read(file: Path): EditorDocument {
         val candidates = extensions.typesFor(file)
         require(candidates.isNotEmpty()) { "$programName opens ${(opened + brought).joinToString(", ") { ".$it" }} files" }
         for (type in candidates) {
-            val document = type.open(documentContext, file) ?: continue
+            val document = type.open(documentContext, file.filePath) ?: continue
             synchronized(typed) { typed[document] = type }
             return document
         }
@@ -331,10 +334,10 @@ open class HostDocuments(
     }
 
     /** Work a run that crashed left, as a document of the type it was kept as, else of one naming its file's extension. */
-    private fun recover(left: HostRecovery.Kept): EditorDocument {
+    private suspend fun recover(left: HostRecovery.Kept): EditorDocument {
         val kept = types.filter { it.id == left.type }
         for (type in kept.ifEmpty { extensions.typesFor(left.file ?: left.copy) }) {
-            val document = type.recover(documentContext, left.copy, left.file) ?: continue
+            val document = type.recover(documentContext, left.copy.filePath, left.file?.filePath) ?: continue
             synchronized(typed) { typed[document] = type }
             return document
         }
@@ -540,7 +543,7 @@ open class HostDocuments(
 
     /** Makes [file]'s preview tab one of its own, as a double click on the file does. */
     fun keep(file: Path) {
-        if (previewing?.file?.toAbsolutePath()?.normalize() == file.toAbsolutePath().normalize()) previewing = null
+        if (previewing?.file == file.filePath) previewing = null
     }
 
     /** Puts [with] where [document] is among the tabs, showing, and closes [document], its unsaved changes dropped. */
@@ -668,7 +671,7 @@ open class HostDocuments(
         // One that writes only its own file saves as it saves itself.
         val save = document.snapshot() ?: return saveItself(document, file)
         try {
-            withContext(opensOn) { save.write(file) }
+            withContext(opensOn) { save.write(documentContext.files, file.filePath) }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
@@ -676,7 +679,7 @@ open class HostDocuments(
             log.error(problem!!, failure)
             return false
         }
-        save.savedAs(file)
+        save.savedAs(file.filePath)
         recovered -= document
         forgetKept(document)
         problem = save.said
@@ -705,7 +708,7 @@ open class HostDocuments(
     }
 
     /** The file [document] saves to, or for one that is no file's, where Save as starts: its title in the documents directory. */
-    private fun fileOf(document: EditorDocument): Path = document.file ?: com.isycat.editormodule.documentsDirectory().resolve(document.title)
+    private fun fileOf(document: EditorDocument): Path = document.file?.path ?: com.isycat.editormodule.documentsDirectory().resolve(document.title)
 
     /** Puts [file] first among those opened lately, kept in the preferences off the interface's thread. */
     private fun noteRecent(file: Path) {

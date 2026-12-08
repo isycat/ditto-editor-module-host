@@ -20,6 +20,7 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import toolkit.files.filePath
 
 /** A program that works in a directory, as an IDE does, with a module's panel docked beside its documents. */
 class HostDirectoriesTest {
@@ -82,7 +83,7 @@ class HostDirectoriesTest {
         chosen = directory
         documents.chooseDirectory()
         assertEquals(directory.toAbsolutePath().normalize(), documents.workspace)
-        assertEquals(documents.workspace, documents.documentContext.workspace)
+        assertEquals(documents.workspace?.filePath, documents.documentContext.workspace)
         assertNotSame(before, documents.documentContext)
         assertTrue(shared, "the last directory's context closed what it shared")
         assertTrue(opened.closed)
@@ -137,7 +138,7 @@ class HostDirectoriesTest {
         files.forEach { documents.open(it) }
         val (_, b, _) = documents.documents.toList()
         val renamed = scratch.resolve("b2.note").also { Files.writeString(it, "note: b") }
-        val moved = NoteModule.NoteType.open(documents.documentContext, renamed)
+        val moved = kotlinx.coroutines.runBlocking { NoteModule.NoteType.open(documents.documentContext, renamed.filePath) }
         documents.replace(b, moved)
         assertEquals(listOf("a.note", "b2.note", "c.note"), documents.documents.map { it.title })
         assertSame(moved, documents.front)

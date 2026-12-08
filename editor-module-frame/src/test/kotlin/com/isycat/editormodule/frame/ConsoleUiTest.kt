@@ -65,7 +65,7 @@ class ConsoleUiTest {
         val log = Log()
         val message = "drawings/Bracket.cad: unknown constraint type sketch.RemovedLongAgo, kept as it was until the type comes back"
         log.warning(message)
-        setContent { EditorTheme { ConsolePanel(log, Modifier.width(520.dp), locate = { CodeLocation(java.io.File("Main.kt").toPath(), 3) }) } }
+        setContent { EditorTheme { ConsolePanel(log, Modifier.width(520.dp), locate = { CodeLocation(toolkit.files.FilePath.of("Main.kt"), 3) }) } }
         val before = onNodeWithText(message).fetchSemanticsNode().boundsInRoot
         onNodeWithText(message).performMouseInput { moveTo(center) }
         waitForIdle()

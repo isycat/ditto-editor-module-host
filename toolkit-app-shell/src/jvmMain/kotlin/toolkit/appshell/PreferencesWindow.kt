@@ -33,18 +33,6 @@ import toolkit.ui.LocalAppIcon
 import toolkit.ui.scaled
 
 /**
- * A page of Preferences: its tab's [title], [icon] and tooltip [description] (English, translated as shown), and its [content]. [id] names it where
- * an agent or a command asks for it ([PreferencesWindow]'s first page), as its title does too.
- */
-class PreferencesPage(
-    val title: SourceText,
-    val icon: ImageVector,
-    val description: SourceText,
-    val id: String = title.lowercase(),
-    val content: @Composable (Modifier) -> Unit,
-)
-
-/**
  * The person's own preferences, across projects, as every program shows them: a tab for each of [pages] across
  * the top, the one chosen below, and where they are kept at the foot. It opens at the page [first] names, by id or
  * title, else the first. A dialog of the program's window, so it stays over it rather than slipping behind; [focusable]

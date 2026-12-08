@@ -13,6 +13,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import toolkit.files.filePath
 
 /**
  * A program on the host alone, as dittoCAD's is: a module installed, its document opened, edited, undone, saved and
@@ -83,7 +84,7 @@ class HostWithoutEngineTest {
         saveTo = scratch.resolve("Plans")
         documents.save(note)
         assertFalse(note.untitled)
-        assertEquals(scratch.resolve("Plans.note"), note.file, "a name typed bare takes its type's extension")
+        assertEquals(scratch.resolve("Plans.note").filePath, note.file, "a name typed bare takes its type's extension")
         assertEquals("note:", Files.readString(scratch.resolve("Plans.note")))
     }
 

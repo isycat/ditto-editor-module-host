@@ -18,6 +18,9 @@ import toolkit.ui.model.Edit
 import toolkit.ui.model.UndoStack
 import java.nio.file.Files
 import java.nio.file.Path
+import toolkit.files.FilePath
+import toolkit.files.filePath
+import toolkit.files.path
 
 /**
  * A module written as another program would write one on the host alone, with no engine: notes, each a line of text,
@@ -35,25 +38,25 @@ class NoteModule : EditorExtension {
         override val icon = toolkit.ui.Icons.File
         override val extensions = listOf("note")
 
-        override fun open(context: DocumentContext, file: Path): EditorDocument {
-            val text = Files.readString(file)
+        override suspend fun open(context: DocumentContext, file: FilePath): EditorDocument {
+            val text = Files.readString(file.path)
             require(text.startsWith("note:")) { "it is not a note" }
             return Note(file, text, untitled = false)
         }
 
-        override fun new(context: DocumentContext): EditorDocument = Note(Path.of("Untitled.note").toAbsolutePath(), "note:", untitled = true)
+        override fun new(context: DocumentContext): EditorDocument = Note(Path.of("Untitled.note").filePath, "note:", untitled = true)
 
-        override fun recover(context: DocumentContext, copy: Path, file: Path?): EditorDocument =
-            Note(file ?: copy.resolveSibling("Recovered.note"), Files.readString(copy), untitled = true)
+        override suspend fun recover(context: DocumentContext, copy: FilePath, file: FilePath?): EditorDocument =
+            Note(file ?: copy.sibling("Recovered.note"), Files.readString(copy.path), untitled = true)
     }
 
     /** A note open: its text, edited a word at a time, each one undo step. */
-    class Note(file: Path, text: String, untitled: Boolean) : EditorDocument {
-        override var file: Path by mutableStateOf(file)
+    class Note(file: FilePath, text: String, untitled: Boolean) : EditorDocument {
+        override var file: FilePath by mutableStateOf(file)
             private set
         override var untitled by mutableStateOf(untitled)
             private set
-        override val title: String get() = file.fileName.toString()
+        override val title: String get() = file.name
         override val undo = UndoStack()
         var text by mutableStateOf(text)
             private set
@@ -77,7 +80,7 @@ class NoteModule : EditorExtension {
         }
 
         override fun save() {
-            Files.writeString(file, text)
+            Files.writeString(file.path, text)
             saved = text
         }
 

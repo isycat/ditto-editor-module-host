@@ -16,6 +16,9 @@ import toolkit.appshell.keys.action
 import toolkit.appshell.keys.command
 import toolkit.appshell.keys.localSearchables
 import toolkit.appshell.keys.of
+import toolkit.files.FilePath
+import toolkit.files.filePath
+import toolkit.files.path
 import toolkit.text.SourceText
 import toolkit.text.loc
 import toolkit.ui.Icons
@@ -96,7 +99,7 @@ private fun showInFileManager(state: HostDocuments, document: EditorDocument?): 
     return MenuItem(
         SHOW_IN_FILE_MANAGER.loc, icon = Icons.Directory, enabled = file != null,
         tip = if (document != null && file == null) "Save it first: it is in no file yet".loc else null,
-    ) { file?.let(state::reveal) }
+    ) { file?.let { state.reveal(it.path) } }
 }
 
 /** What quick search finds in a program: its menu's commands, the commands its modules add, and the files it opened lately. */

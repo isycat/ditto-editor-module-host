@@ -13,7 +13,10 @@ import toolkit.appshell.keys.Keymap
 import toolkit.appshell.keys.TEXT_EDITING_CHORDS
 import toolkit.appshell.keys.chordOf
 import toolkit.appshell.keys.matches
+import toolkit.files.FilePath
 import toolkit.files.Preferences
+import toolkit.files.filePath
+import toolkit.files.path
 
 /**
  * What a program's documents have to work with on the host: its log and preferences, the person's keys, its other
@@ -25,27 +28,35 @@ class HostContext internal constructor(
     override val preferences: Preferences?,
     /** The person's keys. */
     private val keymap: Keymap<Command>,
-    override val workspace: Path?,
+    /** The directory it works in, where it has one. */
+    directory: Path?,
 ) : DocumentContext, AutoCloseable {
+    override val workspace: FilePath? = directory?.filePath
+
+    /** The computer's files, read and written on the host's own IO context. */
+    override val files: toolkit.files.FileStore = toolkit.files.SystemFileStore(documents.opensOn)
+
     override val log: Log get() = documents.log
+
+    override val scope: kotlinx.coroutines.CoroutineScope =
+        kotlinx.coroutines.CoroutineScope(documents.scope.coroutineContext + kotlinx.coroutines.SupervisorJob(documents.scope.coroutineContext[kotlinx.coroutines.Job]))
 
     /**
      * Opens [file] as Open does, in front: the document where it is open already; else null, as it opens off the
      * interface's thread and shows once read.
      */
-    override fun open(file: Path): EditorDocument? {
-        documents.open(file)
-        val normal = file.toAbsolutePath().normalize()
-        return documents.documents.firstOrNull { !it.untitled && it.file?.toAbsolutePath()?.normalize() == normal }
+    override fun open(file: FilePath): EditorDocument? {
+        documents.open(file.path)
+        return documents.documents.firstOrNull { !it.untitled && it.file == file }
     }
 
     override fun show(document: EditorDocument) = documents.show(document)
 
     override fun close(document: EditorDocument) = documents.open.drop(document)
 
-    override fun preview(file: Path) = documents.preview(file)
+    override fun preview(file: FilePath) = documents.preview(file.path)
 
-    override fun keep(file: Path) = documents.keep(file)
+    override fun keep(file: FilePath) = documents.keep(file.path)
 
     override fun replace(document: EditorDocument, with: EditorDocument) = documents.replace(document, with)
 
@@ -58,7 +69,7 @@ class HostContext internal constructor(
     override fun runs(command: Command, event: androidx.compose.ui.input.key.KeyEvent): Boolean =
         chordOf(event)?.let { chord -> typed(chord) && keymap.runs(command, chord, IN_A_DOCUMENT) } == true
 
-    override fun runs(action: KeyDeclaration, event: java.awt.event.KeyEvent): Boolean = chords(action).any { it.matches(event) }
+    override fun runs(action: KeyDeclaration, pressed: KeyChord): Boolean = pressed in chords(action)
 
     override fun runs(action: KeyDeclaration, event: androidx.compose.ui.input.key.KeyEvent): Boolean =
         chordOf(event)?.let { chord -> typed(chord) && chord in chords(action) } == true
@@ -83,6 +94,7 @@ class HostContext internal constructor(
 
     /** Closes what its modules shared, as the program quits. */
     override fun close() {
+        scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
         val shared = synchronized(sharedByType) { sharedByType.values.toList().also { sharedByType.clear() } }
         for (each in shared.reversed()) if (each is AutoCloseable) runCatching { each.close() }.onFailure { log.warning("${each::class.simpleName} did not close cleanly: ${it.message}") }
     }

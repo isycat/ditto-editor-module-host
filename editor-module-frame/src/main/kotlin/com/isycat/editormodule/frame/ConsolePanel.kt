@@ -167,14 +167,14 @@ private fun EntryRow(
     Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, tint = tint, size = 14.dp)
         Spacer(Modifier.width(8.dp))
-        Label(entry.time.format(TIME), style = Theme.type.mono, color = colors.textMuted)
+        Label(java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(entry.time), java.time.ZoneId.systemDefault()).format(TIME), style = Theme.type.mono, color = colors.textMuted)
         Spacer(Modifier.width(10.dp))
         Label(entry.message, Modifier.weight(1f), color = if (entry.level == Log.Level.INFO) colors.text else tint)
         if (entry.count > 1) Label("×${entry.count}", style = Theme.type.small, color = colors.textMuted)
     }
     // Pointed at, the button comes over the row's end, so the message keeps its width (W3).
     if (location != null && hover.hovered) {
-        val where = "${location.file.fileName}:${location.line}"
+        val where = "${location.file.name}:${location.line}"
         Box(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).background(background)) {
             IconButton(Icons.Detach, if (codeEditor == null) "Open {place}  (double-click)".loc("place" to where) else "Open {place} in {editor}  (double-click)".loc("place" to where, "editor" to codeEditor), size = 24.dp, onClick = onOpen)
         }

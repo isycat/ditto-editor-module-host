@@ -2,6 +2,7 @@ package toolkit.files
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
@@ -17,8 +18,11 @@ val Path.filePath: FilePath get() = FilePath.of(toAbsolutePath().normalize().inv
 /** The JVM's path to where [FilePath] is. */
 val FilePath.path: Path get() = Path(text)
 
-/** The computer's own files, through java.nio, written whole with [AtomicFiles]. Calls wait on the IO threads. */
-object SystemFileStore : FileStore {
+/**
+ * The computer's own files, through java.nio, written whole with [AtomicFiles]. Calls wait while the work runs [on]
+ * that context: Java's IO threads, or a host's own (its tests' runs at once).
+ */
+class SystemFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileStore {
     override suspend fun read(file: FilePath): ByteArray = io(file) { Files.readAllBytes(file.path) }
 
     override suspend fun write(file: FilePath, bytes: ByteArray) = io(file) { AtomicFiles.write(file.path, bytes) }
@@ -50,7 +54,7 @@ object SystemFileStore : FileStore {
 
     override suspend fun delete(path: FilePath) = io(path) { Files.deleteIfExists(path.path); Unit }
 
-    private suspend fun <T> io(path: FilePath, work: () -> T): T = withContext(Dispatchers.IO) {
+    private suspend fun <T> io(path: FilePath, work: () -> T): T = withContext(on) {
         try {
             work()
         } catch (missing: NoSuchFileException) {

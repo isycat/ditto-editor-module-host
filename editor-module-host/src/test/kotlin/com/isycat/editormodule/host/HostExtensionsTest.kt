@@ -31,6 +31,7 @@ class HostExtensionsTest {
 
     private val context = object : DocumentContext {
         override val log = Log()
+        override val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined)
         override fun show(document: EditorDocument) {}
         override fun close(document: EditorDocument) {}
         override fun <T : Any> shared(type: KClass<T>, make: () -> T): T = make()
@@ -95,7 +96,7 @@ class HostExtensionsTest {
         override val name = id
         override val icon = toolkit.ui.Icons.Code
         override val extensions = extensions.toList()
-        override fun open(context: DocumentContext, file: Path): EditorDocument? = null
+        override suspend fun open(context: DocumentContext, file: toolkit.files.FilePath): EditorDocument? = null
     }
 
     @Test

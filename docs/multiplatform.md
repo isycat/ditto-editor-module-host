@@ -35,6 +35,23 @@ can be JVM, native or multiplatform, and every host app takes any of them. This 
 6. **Native (IDE-63/64).** Compose UI has no Windows or Linux native target, so the desktop frame stays JVM. A module
    compiled for native runs in a JVM host through its C interface; that is IDE-64's design, after this.
 
+## API changes for consumers (landing 4, host 0.4.0)
+
+What a JVM module or host moving from 0.3 changes:
+
+- `java.nio.file.Path` in the API is `toolkit.files.FilePath`: `EditorDocument.file`, `DocumentContext.workspace`,
+  `open`/`preview`/`keep`, `CodeLocation.file`, `FileDocumentType.open`/`recover`, `DocumentSnapshot.write`/`savedAs`.
+  On the JVM, `path.filePath` and `filePath.path` convert.
+- `FileDocumentType.open` and `recover` are `suspend` (the host calls them off the interface's thread, as before).
+- `DocumentSnapshot.write(file)` is `suspend fun write(files: FileStore, file: FilePath)`.
+- `DocumentContext` has `files` (default: the platform's own) and `scope` (no default: work that waits, cancelled as the
+  context closes); `runs(action, java.awt.event.KeyEvent)` is `runs(action, KeyChord)`.
+- `Log.Entry.time` is milliseconds since 1970; `Log` takes a `LogWriter` (a `LogFile` is one).
+- Keys: `KeyChord.of(awtEvent)`, `chord.matches(awtEvent)`, `keymap.command(awtEvent)`, `keymap.action(awtEvent, ...)` and
+  `keymap.learnHeld(SystemKeys)` are JVM extensions in `toolkit.appshell.keys`: import them. `Key.code` gives a Compose
+  key's code on every platform.
+- `PreferencesPage` is in common code (same package).
+
 ## Landings
 
 Each landing keeps every JVM consumer working (moonshine, dittoCODE) and is published as a host version. The
@@ -44,9 +61,8 @@ API change (landing 4) is one minor version, with moonshine and dittoCODE moved 
    mapping in `jvmMain`. Module becomes multiplatform (jvm + wasmJs).
 2. `toolkit-files`: `FilePath`, `FileStore`, `Preferences` in `commonMain`; nio store in `jvmMain`; browser store in
    `wasmJsMain`.
-3. Widgets the modules use move from `toolkit-ui` to `toolkit-widgets` `commonMain` (Theme, EditorTheme, Label,
-   Icon(s), IconButton, MenuItem, PopupMenu, Separator, Splitter, Tip, ListScrollbar, ScrollColumn, SearchField,
-   PanelHeader, EmptyMessage, Metrics...). `toolkit-ui` re-exports nothing: callers import the new place.
+3. Widgets the modules use are in `toolkit-widgets` `commonMain` already (Theme, Label, Icons, menus, popups, the undo
+   stack): nothing to move.
 4. `editor-module-api` multiplatform: `FilePath` in its types, seams from decision 4, AWT moved to `jvmMain`.
    moonshine and dittoCODE take the new API.
 5. `editor-module-host` multiplatform (documents, history, keymap, docking, commands in `commonMain`).
