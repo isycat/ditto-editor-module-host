@@ -165,6 +165,9 @@ subprojects {
     }
     configure<KotlinMultiplatformExtension> {
         linuxX64 {
+            // A module's bindings to Linux's own libraries (src/nativeInterop/cinterop/<name>.def).
+            val defs = project.file("src/nativeInterop/cinterop").listFiles { f -> f.extension == "def" }.orEmpty()
+            compilations.getByName("main").cinterops { for (def in defs) create(def.nameWithoutExtension) { definitionFile.set(def) } }
             // A module's additions to its library's manifest (src/linuxMain/klib.manifest): linker options its programs take.
             val manifest = project.file("src/linuxMain/klib.manifest")
             if (manifest.exists()) {
