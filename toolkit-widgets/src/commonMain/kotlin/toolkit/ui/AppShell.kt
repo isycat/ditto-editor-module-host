@@ -21,7 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import toolkit.text.tr
+import toolkit.text.loc
 import toolkit.ui.model.UndoStack
 
 /** A document an app shows in a tab of its own: its name, its icon, its unsaved mark, its undo, and what it shows. */
@@ -86,7 +86,7 @@ class ShellState<D : ShellDocument>(private val confirm: (question: String) -> B
 
     /** Closes [document], asking first where it has changes not saved; whether it closed. */
     fun close(document: D): Boolean {
-        if (document.dirty && !confirm(tr("{document} has changes not saved. Close it and lose them?", "document" to document.title))) return false
+        if (document.dirty && !confirm("{document} has changes not saved. Close it and lose them?".loc("document" to document.title))) return false
         val at = documents.indexOfFirst { it === document }
         if (at < 0) return true
         documents.removeAt(at)
@@ -114,7 +114,7 @@ fun <D : ShellDocument> AppShell(
     modifier: Modifier = Modifier,
     /** What quick search says its commands are from: the app's name. */
     appName: String = "",
-    startTip: String = tr("Start: a new document, or one to open"),
+    startTip: String = "Start: a new document, or one to open".loc,
     /**
      * Documents drawn once, unseen, before the app shows (then closed), so that what a document's first frame stops to
      * make is made then: one of each kind the app opens, as a new one opens.
@@ -153,7 +153,7 @@ fun <D : ShellDocument> AppShell(
         TabBar(
             menu = {
                 Box {
-                    IconButton(Icons.Menu, tr("The menu: new, open, save and close"), selected = state.menuOpen, size = 30.dp) { state.menuOpen = !state.menuOpen }
+                    IconButton(Icons.Menu, "The menu: new, open, save and close".loc, selected = state.menuOpen, size = 30.dp) { state.menuOpen = !state.menuOpen }
                     if (state.menuOpen) PopupMenu(withCommands(menu, front), onDismiss = { state.menuOpen = false }, below = true)
                 }
             },

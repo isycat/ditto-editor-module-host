@@ -18,7 +18,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import toolkit.text.tr
+import toolkit.text.loc
 import toolkit.ui.Button
 import toolkit.ui.EditorTheme
 import toolkit.ui.Label
@@ -37,7 +37,7 @@ fun SavePrompt(names: List<String>, onSave: () -> Unit, onDiscard: () -> Unit, o
     val one = names.size == 1
     toolkit.ui.host.AppDialog(
         onCloseRequest = onCancel,
-        title = tr("Unsaved changes"),
+        title = "Unsaved changes".loc,
         resizable = false,
         state = androidx.compose.ui.window.rememberDialogState(position = OffScreen.dialogPosition, size = scaled(DpSize(460.dp, if (one) 180.dp else 230.dp))),
         onPreviewKeyEvent = { event ->
@@ -52,20 +52,20 @@ fun SavePrompt(names: List<String>, onSave: () -> Unit, onDiscard: () -> Unit, o
         TitleBar(Theme.colors.panel)
         EditorTheme {
             Column(Modifier.fillMaxSize().background(Theme.colors.panel).padding(18.dp)) {
-                Label(if (one) tr("Save changes to {document}?", "document" to names[0]) else tr("Save changes to {count} document?", "Save changes to {count} documents?", names.size), style = Theme.type.heading, maxLines = 2)
+                Label(if (one) "Save changes to {document}?".loc("document" to names[0]) else "Save changes to {count} document?".loc(names.size, "Save changes to {count} documents?"), style = Theme.type.heading, maxLines = 2)
                 Spacer(Modifier.height(8.dp))
                 if (!one) {
                     Label(names.joinToString(", "), color = Theme.colors.textSecondary, maxLines = 3)
                     Spacer(Modifier.height(6.dp))
                 }
-                Label(tr("Your changes are lost if you don't save them."), color = Theme.colors.textSecondary)
+                Label("Your changes are lost if you don't save them.".loc, color = Theme.colors.textSecondary)
                 Spacer(Modifier.weight(1f))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Button(tr("Don't save"), onClick = onDiscard)
+                    Button("Don't save".loc, onClick = onDiscard)
                     Spacer(Modifier.width(8.dp))
-                    Button(tr("Cancel"), onClick = onCancel)
+                    Button("Cancel".loc, onClick = onCancel)
                     Spacer(Modifier.width(8.dp))
-                    Button(if (one) tr("Save") else tr("Save all"), primary = true, onClick = onSave)
+                    Button(if (one) "Save".loc else "Save all".loc, primary = true, onClick = onSave)
                 }
             }
         }

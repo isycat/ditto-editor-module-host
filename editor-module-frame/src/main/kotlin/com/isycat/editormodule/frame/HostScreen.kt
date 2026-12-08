@@ -2,7 +2,7 @@ package com.isycat.editormodule.frame
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import toolkit.text.tr
+import toolkit.text.loc
 import toolkit.ui.WindowTabBar
 import toolkit.ui.ProblemBar
 import toolkit.ui.StartTab
@@ -153,12 +153,12 @@ fun HostScreen(
                 }
                 // A file still opening, as a tab saying so, where its document will show.
                 if (torn == null) for (file in state.opening.toList()) key(file) {
-                    DocumentTab(tr("Opening {file}…", "file" to file.fileName), program.icon ?: Icons.File, false, file.toString()) {}
+                    DocumentTab("Opening {file}…".loc("file" to file.fileName), program.icon ?: Icons.File, false, file.toString()) {}
                 }
             },
             actions = {
                 if (toolkit.ui.SearchBar.shown) {
-                    Tip(tr("Search commands and files")) { toolkit.ui.SearchPill(keymap.label(Command.QUICK_SEARCH), hidden = searching, onClick = onSearch) }
+                    Tip("Search commands and files".loc) { toolkit.ui.SearchPill(keymap.label(Command.QUICK_SEARCH), hidden = searching, onClick = onSearch) }
                     Spacer(Modifier.width(6.dp))
                 }
                 // The modules' signs, as the jobs a module's work runs: none where no module adds one.
@@ -173,7 +173,7 @@ fun HostScreen(
             icon = program.icon,
             iconTint = program.accent,
             // The start, where a new document begins, as New shows it: the first tab, always there, lit while in front.
-            startTab = StartTab(withKeys(tr("Start: a new document, or one to open"), Command.NEW, keymap), shown = front == null) {
+            startTab = StartTab(withKeys("Start: a new document, or one to open".loc, Command.NEW, keymap), shown = front == null) {
                 state.active = torn
                 state.showStart()
             },
@@ -222,15 +222,15 @@ private fun LeftUnsavedBar(state: HostDocuments, modifier: Modifier) {
         toolkit.ui.Icon(Icons.Warning, tint = Theme.colors.warning)
         Spacer(Modifier.width(8.dp))
         val said = if (left.size == 1) {
-            tr("{file} had changes not saved when {program} last ended.", "file" to left[0].title, "program" to state.programName)
+            "{file} had changes not saved when {program} last ended.".loc("file" to left[0].title, "program" to state.programName)
         } else {
-            tr("{count} {files} had changes not saved when {program} last ended.", "{count} {files} had changes not saved when {program} last ended.", left.size, "files" to state.filesName, "program" to state.programName)
+            "{count} {files} had changes not saved when {program} last ended.".loc(left.size, "{count} {files} had changes not saved when {program} last ended.", "files" to state.filesName, "program" to state.programName)
         }
         Label(said, Modifier.weight(1f, fill = false), maxLines = 2)
         Spacer(Modifier.width(12.dp))
-        toolkit.ui.Button(if (left.size == 1) tr("Open it") else tr("Open them"), primary = true) { state.openLeftUnsaved() }
+        toolkit.ui.Button(if (left.size == 1) "Open it".loc else "Open them".loc, primary = true) { state.openLeftUnsaved() }
         Spacer(Modifier.width(6.dp))
-        toolkit.ui.Button(if (left.size == 1) tr("Let it go") else tr("Let them go")) { state.letLeftUnsavedGo() }
+        toolkit.ui.Button(if (left.size == 1) "Let it go".loc else "Let them go".loc) { state.letLeftUnsavedGo() }
     }
 }
 
@@ -239,7 +239,7 @@ private fun LeftUnsavedBar(state: HostDocuments, modifier: Modifier) {
 @Composable
 private fun HostMenu(state: HostDocuments, items: List<MenuItem>) {
     Box {
-        IconButton(Icons.Menu, tr("The menu: new, open, save and close"), selected = state.menuOpen, size = 30.dp) { state.menuOpen = !state.menuOpen }
+        IconButton(Icons.Menu, "The menu: new, open, save and close".loc, selected = state.menuOpen, size = 30.dp) { state.menuOpen = !state.menuOpen }
         if (state.menuOpen) PopupMenu(items, onDismiss = { state.menuOpen = false; state.submenuOpen = null }, below = true, opened = state.submenuOpen)
     }
 }
@@ -255,8 +255,8 @@ private fun HostMenu(state: HostDocuments, items: List<MenuItem>) {
 @androidx.compose.runtime.NonSkippableComposable
 fun UndoButtons(undo: toolkit.ui.model.UndoStack?, keys: Keymap<Command>, perform: (Command) -> Unit) {
     fun named(label: String, command: Command) = withKeys(label, command, keys)
-    IconButton(Icons.Undo, named(undo?.undoLabel ?: tr("Undo"), Command.UNDO), enabled = undo?.canUndo == true) { perform(Command.UNDO) }
-    IconButton(Icons.Redo, named(undo?.redoLabel ?: tr("Redo"), Command.REDO), enabled = undo?.canRedo == true) { perform(Command.REDO) }
+    IconButton(Icons.Undo, named(undo?.undoLabel ?: "Undo".loc, Command.UNDO), enabled = undo?.canUndo == true) { perform(Command.UNDO) }
+    IconButton(Icons.Redo, named(undo?.redoLabel ?: "Redo".loc, Command.REDO), enabled = undo?.canRedo == true) { perform(Command.REDO) }
 }
 
 /**

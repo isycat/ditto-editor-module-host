@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.nio.file.Path
-import toolkit.text.tr
+import toolkit.text.loc
 
 
 /** Where a program keeps whether it may offer to open its files ([FileTypesOffer]), which the person can turn off. */
@@ -34,11 +34,11 @@ class FileTypesOffer(
 ) {
     /** What the bar asks, naming the program and each kind of file that changes, as ".msplant and .plant". */
     val question: String
-        get() = if (app.takesDefault) tr("Make {program} open {types} files when you double-click them?", "program" to app.name, "types" to extensions(app))
-        else tr("List {program} under Open with for {types} files?", "program" to app.name, "types" to extensions(app, MOST_NAMED))
+        get() = if (app.takesDefault) "Make {program} open {types} files when you double-click them?".loc("program" to app.name, "types" to extensions(app))
+        else "List {program} under Open with for {types} files?".loc("program" to app.name, "types" to extensions(app, MOST_NAMED))
 
     /** The bar's yes. */
-    val answer: String get() = if (app.takesDefault) tr("Open them with {program}", "program" to app.name) else tr("List it")
+    val answer: String get() = if (app.takesDefault) "Open them with {program}".loc("program" to app.name) else "List it".loc
 
     /** Whether the offer stands, for the bar to show. */
     var asking by mutableStateOf(false)
@@ -79,8 +79,8 @@ class FileTypesOffer(
             throw cancelled
         } catch (failed: Exception) {
             val why = failed.message ?: failed::class.simpleName
-            failure = if (app.takesDefault) tr("Could not make {program} open {types} files: {why}", "program" to app.name, "types" to extensions(app), "why" to why)
-            else tr("Could not list {program} under Open with: {why}", "program" to app.name, "why" to why)
+            failure = if (app.takesDefault) "Could not make {program} open {types} files: {why}".loc("program" to app.name, "types" to extensions(app), "why" to why)
+            else "Could not list {program} under Open with: {why}".loc("program" to app.name, "why" to why)
             return emptyList()
         } finally {
             working = false
@@ -107,8 +107,8 @@ class FileTypesOffer(
 fun extensions(app: FileOpener, most: Int = Int.MAX_VALUE): String {
     val names = app.fileTypes.map { ".${it.extension}" }.distinct()
     return when {
-        names.size > most -> tr("{list} and {count} more", "{list} and {count} more", names.size - most, "list" to names.take(most).joinToString(tr(", ", context = "between the items of a list")))
+        names.size > most -> "{list} and {count} more".loc(names.size - most, "{list} and {count} more", "list" to names.take(most).joinToString(", ".loc(context = "between the items of a list")))
         names.size <= 1 -> names.joinToString()
-        else -> tr("{list} and {last}", "list" to names.dropLast(1).joinToString(tr(", ", context = "between the items of a list")), "last" to names.last())
+        else -> "{list} and {last}".loc("list" to names.dropLast(1).joinToString(", ".loc(context = "between the items of a list")), "last" to names.last())
     }
 }

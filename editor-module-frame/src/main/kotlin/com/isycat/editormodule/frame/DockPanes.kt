@@ -42,7 +42,7 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberWindowState
 import kotlin.math.roundToInt
 import toolkit.text.inSentence
-import toolkit.text.tr
+import toolkit.text.loc
 import toolkit.ui.EditorPopup
 import toolkit.ui.EditorTheme
 import toolkit.ui.Icon
@@ -200,13 +200,13 @@ private fun <P : DockPanel> DockArea(dock: Dock, layout: Docks<P>, geometry: Doc
 
 /** A tab's menu item that moves its panel to [dock]. */
 private fun moveTo(dock: Dock): String = when (dock) {
-    Dock.LEFT -> tr("Move to the left pane")
-    Dock.LEFT_LOWER -> tr("Move to the left pane's lower half")
-    Dock.CENTER -> tr("Move to the middle")
-    Dock.RIGHT -> tr("Move to the right pane")
-    Dock.RIGHT_LOWER -> tr("Move to the right pane's lower half")
-    Dock.BOTTOM -> tr("Move to the bottom pane")
-    Dock.BOTTOM_RIGHT -> tr("Move to the bottom pane's right half")
+    Dock.LEFT -> "Move to the left pane".loc
+    Dock.LEFT_LOWER -> "Move to the left pane's lower half".loc
+    Dock.CENTER -> "Move to the middle".loc
+    Dock.RIGHT -> "Move to the right pane".loc
+    Dock.RIGHT_LOWER -> "Move to the right pane's lower half".loc
+    Dock.BOTTOM -> "Move to the bottom pane".loc
+    Dock.BOTTOM_RIGHT -> "Move to the bottom pane's right half".loc
 }
 
 /**
@@ -241,18 +241,18 @@ private fun <P : DockPanel> Tab(panel: P, active: Boolean, layout: Docks<P>, geo
             Spacer(Modifier.width(6.dp))
             Icon(panel.icon, size = 13.dp, tint = if (active) colors.text else colors.textMuted)
             Spacer(Modifier.width(6.dp))
-            Label(tr(panel.title), style = Theme.type.label, color = if (active) colors.text else colors.textSecondary)
+            Label(panel.title.loc, style = Theme.type.label, color = if (active) colors.text else colors.textSecondary)
             Spacer(Modifier.width(4.dp))
             // Offered where the pointer is, so eight tabs do not each wear it; the space stays, so tabs never shift.
             Box(Modifier.size(24.dp)) {
-                if (hover.hovered) IconButton(Icons.Detach, tr("Move {panel} into its own window", "panel" to inSentence(tr(panel.title))), size = 24.dp) { layout.detach(panel) }
+                if (hover.hovered) IconButton(Icons.Detach, "Move {panel} into its own window".loc("panel" to inSentence(panel.title.loc)), size = 24.dp) { layout.detach(panel) }
             }
         }
         menu?.let { at ->
             val current = layout.dockOf(panel)
             PopupMenu(
                 listOf(
-                    MenuItem(tr("Open in its own window"), icon = Icons.Detach) { layout.detach(panel) },
+                    MenuItem("Open in its own window".loc, icon = Icons.Detach) { layout.detach(panel) },
                     MenuItem.SEPARATOR,
                 ) + Dock.entries.filter { it != current && it != Dock.CENTER }.map { dock ->
                     MenuItem(moveTo(dock)) { layout.moveTo(panel, dock) }
@@ -332,8 +332,8 @@ fun <P : DockPanel> DetachedPanel(panel: P, docks: Docks<P>, title: String, icon
         EditorTheme {
             TitleBar(Theme.colors.header)
             Column(Modifier.fillMaxSize().background(Theme.colors.panel)) {
-                PanelHeader(tr(panel.title), panel.icon) {
-                    IconButton(Icons.Attach, tr("Dock this panel back into the main window"), size = 24.dp) { docks.attach(panel) }
+                PanelHeader(panel.title.loc, panel.icon) {
+                    IconButton(Icons.Attach, "Dock this panel back into the main window".loc, size = 24.dp) { docks.attach(panel) }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) { content() }
             }

@@ -15,7 +15,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api("org.jetbrains.compose.foundation:foundation:${libs.versions.compose.get()}")
-            // Every text the widgets show is translatable, and every program on them shares one current language (tr).
+            // Every text the widgets show is translatable, and every program on them shares one current language (loc).
             api(project(":toolkit-text"))
         }
         commonTest.dependencies {

@@ -106,6 +106,9 @@ class SceneWindow(
     var frames = 0L
         private set
 
+    /** Whether this is the program's first window shown, whose first frame a timed start prints the steps of ([toolkit.ui.StartSteps]). */
+    private var firstWindow = false
+
     /** The size, in device pixels, the scene was last laid out at, which is the surface's. */
     val laidOut: IntSize? get() = scene?.size
 
@@ -185,8 +188,10 @@ class SceneWindow(
         check(surface == null) { "a window is shown once; it hides and shows again by its visibility" }
         if (!window.isDisplayable) window.addNotify()
         DropTarget(canvas, DnDConstants.ACTION_COPY_OR_MOVE or DnDConstants.ACTION_LINK, drops, true)
+        firstWindow = !anyShown.getAndSet(true)
         val made = InterfaceSurface.of(canvas)
         surface = made
+        if (firstWindow) toolkit.ui.StartSteps.mark("first window's surface made")
         val (width, height) = made.deviceSize()
         made.fit(width, height)
         val laid = CanvasLayersComposeScene(
@@ -286,6 +291,8 @@ class SceneWindow(
             sized(made.width, made.height)
         }
         laid.measureAndLayout()
+        val timedFrame = firstWindow && frames == 0L
+        if (timedFrame) toolkit.ui.StartSteps.mark("first frame laid out")
         for (drawing in InterfaceFrames.warmUp.take()) {
             val size = androidx.compose.ui.geometry.Size(drawing.size.width.toFloat(), drawing.size.height.toFloat())
             made.offscreen(
@@ -298,6 +305,7 @@ class SceneWindow(
         val canvas = made.surface!!.canvas
         canvas.clear(0)
         laid.draw(canvas.asComposeCanvas())
+        if (timedFrame) toolkit.ui.StartSteps.mark("first frame drawn")
         capturing?.let { asked ->
             capturing = null
             try {
@@ -307,6 +315,7 @@ class SceneWindow(
             }
         }
         made.present()
+        if (timedFrame) toolkit.ui.StartSteps.mark("first frame presented")
         frames++
         return true
     }
@@ -494,6 +503,7 @@ class SceneWindow(
     companion object {
         private val hosts = java.util.WeakHashMap<java.awt.Window, SceneWindow>()
         private val captureAsked = java.util.concurrent.atomic.AtomicBoolean(false)
+        private val anyShown = java.util.concurrent.atomic.AtomicBoolean(false)
 
         /** The host drawing [window], if the one-window host draws it. On AWT's event thread. */
         fun of(window: java.awt.Window): SceneWindow? = hosts[window]

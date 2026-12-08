@@ -1,4 +1,4 @@
-// What a program shows people, in their language (docs/ux-standards.md, N6; backlog UX-36): tr() and its plurals and
+// What a program shows people, in their language (docs/ux-standards.md, N6; backlog UX-36): .loc and its plurals and
 // arguments, the languages' catalogs (Project Fluent's .ftl through fluent-kotlin, which each program ships as
 // toolkit/text/<language>.ftl) and the pseudolocale. Common code on every target, so a program's windows, its modules and its games share one current language.
 plugins {

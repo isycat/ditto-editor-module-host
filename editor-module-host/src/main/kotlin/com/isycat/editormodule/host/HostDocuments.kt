@@ -22,7 +22,7 @@ import com.isycat.editormodule.Log
 import com.isycat.editormodule.extension.FileDocumentType
 import toolkit.appshell.keys.Keymap
 import toolkit.files.Preferences
-import toolkit.text.tr
+import toolkit.text.loc
 
 /** Where a program asks which file to open or to save to: the system's own dialogs, or a test's answers. */
 interface HostDialogs {
@@ -217,7 +217,7 @@ open class HostDocuments(
                     if (!keepFailed) {
                         keepFailed = true
                         val why = (failure as? java.nio.file.FileSystemException)?.reason ?: failure.message ?: failure::class.simpleName
-                        scope.launch { problem = tr("Unsaved work can't be kept against a crash ({why}). Save your work to keep it safe.", "why" to why) }
+                        scope.launch { problem = "Unsaved work can't be kept against a crash ({why}). Save your work to keep it safe.".loc("why" to why) }
                     }
                 }
             }
@@ -254,9 +254,9 @@ open class HostDocuments(
                     val aside = recovery?.let { recovery -> withContext(opensOn) { runCatching { recovery.setAside(left) }.getOrNull() } }
                     val why = failure.message ?: failure::class.simpleName
                     failed += if (aside == null) {
-                        tr("{file}'s unsaved work does not open: {why}", "file" to left.title, "why" to why)
+                        "{file}'s unsaved work does not open: {why}".loc("file" to left.title, "why" to why)
                     } else {
-                        tr("{file}'s unsaved work does not open: {why}. It is kept at {place}", "file" to left.title, "why" to why, "place" to aside)
+                        "{file}'s unsaved work does not open: {why}. It is kept at {place}".loc("file" to left.title, "why" to why, "place" to aside)
                     }
                     log.error(failed.last(), failure)
                     continue
@@ -291,7 +291,7 @@ open class HostDocuments(
     private val brought: List<String> get() = types.flatMap { it.imports }.distinct()
 
     /** What its dialogs call its files: its one type's name, or the program's files. */
-    val filesName: String get() = types.singleOrNull()?.name?.let(::tr) ?: tr("{program} files", "program" to programName)
+    val filesName: String get() = types.singleOrNull()?.name?.loc ?: "{program} files".loc("program" to programName)
 
     /** The type each open document is of, as it opened as one, written off the interface's thread; one shown new is of the type naming its file's extension. */
     private val typed: MutableMap<EditorDocument, FileDocumentType> = java.util.IdentityHashMap()
@@ -451,7 +451,7 @@ open class HostDocuments(
     /** Asks which directory to work in, starting at the one worked in, then works in it ([openDirectory]). */
     fun chooseDirectory() {
         scope.launch {
-            dialogs.chooseDirectory(tr("Open a directory"), workspace ?: recentDirectories.firstOrNull())?.let(::openDirectory)
+            dialogs.chooseDirectory("Open a directory".loc, workspace ?: recentDirectories.firstOrNull())?.let(::openDirectory)
         }
     }
 
@@ -497,7 +497,7 @@ open class HostDocuments(
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                problem = tr("{file} does not open: {why}", "file" to normal.name, "why" to (failure.message ?: failure::class.simpleName))
+                problem = "{file} does not open: {why}".loc("file" to normal.name, "why" to (failure.message ?: failure::class.simpleName))
                 log.error(problem!!, failure)
                 null
             } finally {
@@ -559,11 +559,7 @@ open class HostDocuments(
     fun openDropped(files: List<Path>): Int {
         val taken = files.filter { extensions.typesFor(it).isNotEmpty() }
         if (taken.isEmpty()) {
-            problem = tr(
-                "{program} opens {types} files: {dropped} is none of them",
-                "{program} opens {types} files: {dropped} are none of them",
-                files.size, "program" to programName, "types" to (opened + brought).joinToString(", ") { ".$it" }, "dropped" to files.joinToString { it.name },
-            )
+            problem = "{program} opens {types} files: {dropped} is none of them".loc(files.size, "{program} opens {types} files: {dropped} are none of them", "program" to programName, "types" to (opened + brought).joinToString(", ") { ".$it" }, "dropped" to files.joinToString { it.name })
             return 0
         }
         taken.forEach(::open)
@@ -575,7 +571,7 @@ open class HostDocuments(
         scope.launch {
             val directory = front?.let { fileOf(it).parent } ?: recent.firstOrNull()?.parent
             val patterns = (opened + brought).map { "*.$it" }.ifEmpty { listOf("*") }
-            dialogs.openFile(tr("Open"), directory, patterns, filesName)?.let(::open)
+            dialogs.openFile("Open".loc, directory, patterns, filesName)?.let(::open)
         }
     }
 
@@ -630,7 +626,7 @@ open class HostDocuments(
     fun saveAs(document: EditorDocument, then: () -> Unit = {}) {
         val own = typeOf(document)?.extensions.orEmpty()
         scope.launch {
-            val chosen = dialogs.saveFile(tr("Save {file}", "file" to document.title), fileOf(document), own.map { "*.$it" }.ifEmpty { listOf("*") }, typeOf(document)?.name?.let(::tr) ?: filesName) ?: return@launch
+            val chosen = dialogs.saveFile("Save {file}".loc("file" to document.title), fileOf(document), own.map { "*.$it" }.ifEmpty { listOf("*") }, typeOf(document)?.name?.loc ?: filesName) ?: return@launch
             // A name typed without an extension takes its type's own; one of its type's own keeps it.
             val file = if (own.isEmpty() || chosen.extension.lowercase() in own) chosen else chosen.resolveSibling("${chosen.name}.${own.first()}")
             if (saveTo(document, file)) then()
@@ -676,7 +672,7 @@ open class HostDocuments(
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            problem = tr("{file} could not be saved: {why}", "file" to document.title, "why" to (failure.message ?: failure::class.simpleName))
+            problem = "{file} could not be saved: {why}".loc("file" to document.title, "why" to (failure.message ?: failure::class.simpleName))
             log.error(problem!!, failure)
             return false
         }
@@ -691,7 +687,7 @@ open class HostDocuments(
     /** Saves [document], which writes its own file alone ([EditorDocument.snapshot] null), as its [EditorDocument.saveAndWait] says. */
     private suspend fun saveItself(document: EditorDocument, file: Path): Boolean {
         if (document.untitled || document.file != file) {
-            problem = tr("{file} saves to its own file alone", "file" to document.title)
+            problem = "{file} saves to its own file alone".loc("file" to document.title)
             return false
         }
         return when (val outcome = document.saveAndWait()) {
@@ -702,7 +698,7 @@ open class HostDocuments(
                 true
             }
             is com.isycat.editormodule.extension.SaveOutcome.NotSaved -> {
-                problem = tr("{file} could not be saved: {why}", "file" to document.title, "why" to outcome.why)
+                problem = "{file} could not be saved: {why}".loc("file" to document.title, "why" to outcome.why)
                 false
             }
         }

@@ -69,7 +69,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import toolkit.text.tr
+import toolkit.text.loc
 
 /**
  * How the next mark is drawn, kept between reports of a window as the tools of every annotator are: the [tool], its
@@ -115,7 +115,7 @@ val MARK_COLOURS: List<Color> = listOf(
 @Composable
 internal fun MarkupBar(markup: Markup, style: MarkupStyle, drawing: MarkupDrawing?, density: Float, onTool: () -> Unit) {
     val keys = MarkupKeys.installed
-    fun tip(command: MarkupCommand) = keys.label(command)?.let { tr("{command} ({keys})", "command" to tr(command.title), "keys" to it) } ?: tr(command.title)
+    fun tip(command: MarkupCommand) = keys.label(command)?.let { "{command} ({keys})".loc("command" to command.title.loc, "keys" to it) } ?: command.title.loc
     Row(verticalAlignment = Alignment.CenterVertically) {
         for (tool in MarkupTool.entries) {
             IconButton(tool.icon, tip(tool.command), selected = style.tool == tool) {
@@ -128,9 +128,9 @@ internal fun MarkupBar(markup: Markup, style: MarkupStyle, drawing: MarkupDrawin
         val picked = markup.selectedMark
         for (colour in MARK_COLOURS) {
             val chosen = (picked?.colour ?: style.colour) == colour
-            ColourSwatch(colour, chosen, tr("Colour {hex}", "hex" to hex(colour))) {
+            ColourSwatch(colour, chosen, "Colour {hex}".loc("hex" to hex(colour))) {
                 style.colour = colour
-                picked?.let { markup.replace(tr("Recolour {mark}", "mark" to tr(it.kind.noun)), it.recoloured(colour)) }
+                picked?.let { markup.replace("Recolour {mark}".loc("mark" to it.kind.noun.loc), it.recoloured(colour)) }
                 onTool()
             }
         }
@@ -138,12 +138,12 @@ internal fun MarkupBar(markup: Markup, style: MarkupStyle, drawing: MarkupDrawin
         val kind = picked?.kind ?: style.tool.kind
         val widthNow = if (picked != null) stepOf(picked, style, density) else style.widthStep
         for ((step, icon) in listOf(Icons.LineThin, Icons.LineMedium, Icons.LineThick).withIndex()) {
-            val tip = if (kind == MarkKind.TEXT) listOf(tr("Thin text"), tr("Medium text"), tr("Thick text"))[step] else listOf(tr("Thin lines"), tr("Medium lines"), tr("Thick lines"))[step]
+            val tip = if (kind == MarkKind.TEXT) listOf("Thin text".loc, "Medium text".loc, "Thick text".loc)[step] else listOf("Thin lines".loc, "Medium lines".loc, "Thick lines".loc)[step]
             IconButton(icon, tip, selected = widthNow == step) {
                 style.widthStep = step
                 picked?.let { mark ->
                     val widened = mark.widened(style.width(mark.kind, step, density))
-                    markup.replace(tr("Change {mark} width", "mark" to tr(mark.kind.noun)), drawing?.fitted(widened) ?: widened)
+                    markup.replace("Change {mark} width".loc("mark" to mark.kind.noun.loc), drawing?.fitted(widened) ?: widened)
                 }
                 onTool()
             }
@@ -289,15 +289,15 @@ internal fun MarkupPicture(draft: BugDraft, drawing: MarkupDrawing, style: Marku
                             } else {
                                 drag(moved.id, ::follow)
                                 when (gesture) {
-                                    is MarkGesture.Crop -> markup.commit(if (markup.crop == null) tr("Keep the whole window") else tr("Crop"))
-                                    is MarkGesture.Reshape -> markup.commit(tr("Resize {mark}", "mark" to tr(gesture.mark.kind.noun)))
-                                    is MarkGesture.Move -> markup.commit(tr("Move {mark}", "mark" to tr(gesture.mark.kind.noun)))
+                                    is MarkGesture.Crop -> markup.commit(if (markup.crop == null) "Keep the whole window".loc else "Crop".loc)
+                                    is MarkGesture.Reshape -> markup.commit("Resize {mark}".loc("mark" to gesture.mark.kind.noun.loc))
+                                    is MarkGesture.Move -> markup.commit("Move {mark}".loc("mark" to gesture.mark.kind.noun.loc))
                                     is MarkGesture.Draw -> {
                                         val drawn = markup.marks.firstOrNull { it.id == gesture.id }
                                         if (drawn == null || drawn.bounds.width.coerceAtLeast(drawn.bounds.height) < MIN_MARK * pixelsPerDp) {
                                             markup.abandon()
                                             markup.selected = null
-                                        } else markup.commit(tr("Add {mark}", "mark" to tr(gesture.kind.noun)))
+                                        } else markup.commit("Add {mark}".loc("mark" to gesture.kind.noun.loc))
                                     }
                                     MarkGesture.None -> markup.abandon()
                                 }

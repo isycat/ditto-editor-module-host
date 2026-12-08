@@ -209,6 +209,8 @@ object Icons {
     val Layout = icon("M3.5 3.5h17v17h-17z", "M3.5 9h17", "M9 9v11.5")
     /** Four views, as an editor's split viewport: a square in quarters. */
     val Split = icon("M3.5 3.5h17v17h-17z", "M3.5 12h17", "M12 3.5v17")
+    /** X-ray: two squares, the one behind seen through the one in front, as Blender's x-ray button draws it. */
+    val XRay = icon("M3.5 9.5h11v11h-11z", "M9.5 3.5h11v11h-11z")
     val Console = icon("M4.5 17l5.5-5-5.5-5", "M12.5 18.5h7")
     val Warning = icon("M12 3.5l9.5 17h-19z", "M12 10v4.5", "M12 17.6v.01")
     val Error = icon(CIRCLE, "M9 9l6 6M15 9l-6 6")

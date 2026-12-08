@@ -37,7 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import toolkit.text.tr
+import toolkit.text.loc
 import toolkit.ui.spell.SpellChecking
 import toolkit.ui.spell.squiggle
 import androidx.compose.ui.focus.FocusRequester
@@ -146,7 +146,7 @@ class BugReporter(
             EventQueue.invokeLater {
                 capturing = false
                 if (closed) picture?.close()
-                else if (failure != null || picture == null) note = BugNote(null, tr("The window's picture could not be taken: {why}", "why" to ((failure?.cause ?: failure)?.message ?: tr("nothing was drawn"))))
+                else if (failure != null || picture == null) note = BugNote(null, "The window's picture could not be taken: {why}".loc("why" to ((failure?.cause ?: failure)?.message ?: "nothing was drawn".loc)))
                 else draft = BugDraft(picture, source)
             }
         }
@@ -199,7 +199,7 @@ class BugReporter(
                 marked?.close()
                 original?.close()
                 open.release()
-                note = result.fold({ BugNote(it, tr("Bug report filed"), store.directory(it.id)) }, { BugNote(null, tr("The bug report could not be saved: {why}", "why" to it.message)) })
+                note = result.fold({ BugNote(it, "Bug report filed".loc, store.directory(it.id)) }, { BugNote(null, "The bug report could not be saved: {why}".loc("why" to it.message)) })
             }
         }, "bug report").apply { isDaemon = false }.start()
     }
@@ -320,9 +320,9 @@ private fun BugReportCard(draft: BugDraft, style: MarkupStyle, appName: String, 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Bug, tint = colors.accent, size = 18.dp)
                     Spacer(Modifier.width(8.dp))
-                    Label(tr("Report a bug"), style = Theme.type.heading)
+                    Label("Report a bug".loc, style = Theme.type.heading)
                     Spacer(Modifier.width(8.dp))
-                    Label(tr("in {program}, kept on this computer", "program" to appName), color = colors.textMuted)
+                    Label("in {program}, kept on this computer".loc("program" to appName), color = colors.textMuted)
                 }
                 Spacer(Modifier.height(12.dp))
                 val resolver = LocalFontFamilyResolver.current
@@ -340,24 +340,24 @@ private fun BugReportCard(draft: BugDraft, style: MarkupStyle, appName: String, 
                     val crop = draft.crop
                     Label(
                         when {
-                            style.tool != MarkupTool.CROP -> tr(style.tool.command.explains)
-                            crop == null -> tr("Drag across the picture to keep part of it")
-                            else -> tr("Keeping {width} × {height} of {pictureWidth} × {pictureHeight}", "width" to crop.width, "height" to crop.height, "pictureWidth" to draft.picture.width, "pictureHeight" to draft.picture.height)
+                            style.tool != MarkupTool.CROP -> style.tool.command.explains.loc
+                            crop == null -> "Drag across the picture to keep part of it".loc
+                            else -> "Keeping {width} × {height} of {pictureWidth} × {pictureHeight}".loc("width" to crop.width, "height" to crop.height, "pictureWidth" to draft.picture.width, "pictureHeight" to draft.picture.height)
                         },
                         color = colors.textSecondary,
                     )
                     Spacer(Modifier.weight(1f))
-                    if (crop != null) Button(tr("Keep the whole window"), icon = Icons.Reset) { draft.crop = null }
+                    if (crop != null) Button("Keep the whole window".loc, icon = Icons.Reset) { draft.crop = null }
                 }
                 Spacer(Modifier.height(10.dp))
                 DescriptionField(draft)
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Label(tr("Enter files it  ·  Shift+Enter starts a new line  ·  Esc cancels"), color = colors.textMuted, style = Theme.type.small)
+                    Label("Enter files it  ·  Shift+Enter starts a new line  ·  Esc cancels".loc, color = colors.textMuted, style = Theme.type.small)
                     Spacer(Modifier.weight(1f))
-                    Button(tr("Cancel"), onClick = onCancel)
+                    Button("Cancel".loc, onClick = onCancel)
                     Spacer(Modifier.width(8.dp))
-                    Button(tr("File report"), primary = true, enabled = draft.description.isNotBlank(), onClick = onFile)
+                    Button("File report".loc, primary = true, enabled = draft.description.isNotBlank(), onClick = onFile)
                 }
             }
         }
@@ -375,7 +375,7 @@ private fun DescriptionField(draft: BugDraft) {
         Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(Metrics.radius)).background(colors.field)
             .border(1.dp, if (focused) colors.focus else colors.border, RoundedCornerShape(Metrics.radius)).padding(8.dp),
     ) {
-        if (draft.description.isEmpty()) Label(tr("What went wrong, and what did you expect?"), color = colors.textMuted)
+        if (draft.description.isEmpty()) Label("What went wrong, and what did you expect?".loc, color = colors.textMuted)
         // The misspelled words of the text, read again once typing has rested, away from the interface's thread.
         var marked by remember { mutableStateOf(emptyList<toolkit.ui.spell.SpellWord>() to "") }
         var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
@@ -421,7 +421,7 @@ private fun DescriptionField(draft: BugDraft) {
                         menu = SpellMenuOpen(word, place.at(down.position), null)
                     }
                 }
-                .semantics { if (words.isNotEmpty()) stateDescription = tr("{count} misspelled", "{count} misspelled", words.size) }
+                .semantics { if (words.isNotEmpty()) stateDescription = "{count} misspelled".loc(words.size, "{count} misspelled") }
                 .drawWithContent {
                     drawContent()
                     val laid = layout ?: return@drawWithContent
@@ -462,8 +462,8 @@ private fun BugNoteBar(note: BugNote, onClose: () -> Unit) {
             val filed = note.report
             Icon(if (filed != null) Icons.Check else Icons.Warning, tint = if (filed != null) colors.success else colors.warning, size = 16.dp)
             Label(note.text, maxLines = 2)
-            note.directory?.let { directory -> Button(tr("Show"), icon = Icons.Directory) { toolkit.shell.Outside.reveal(directory) } }
-            IconButton(Icons.Close, tr("Put this away"), size = 20.dp, onClick = onClose)
+            note.directory?.let { directory -> Button("Show".loc, icon = Icons.Directory) { toolkit.shell.Outside.reveal(directory) } }
+            IconButton(Icons.Close, "Put this away".loc, size = 20.dp, onClick = onClose)
         }
     }
 }
@@ -493,15 +493,15 @@ private class SpellMenuOpen(val word: toolkit.ui.spell.SpellWord, val at: androi
 
 /** The menu of a misspelled [word] of the description: its [suggestions] (one replaces the word), Add to dictionary and Ignore. */
 private fun spellItems(draft: BugDraft, word: toolkit.ui.spell.SpellWord, suggestions: List<String>, session: toolkit.ui.spell.SpellSession?): List<MenuItem> = buildList {
-    if (suggestions.isEmpty()) add(MenuItem(tr("No suggestions"), enabled = false))
+    if (suggestions.isEmpty()) add(MenuItem("No suggestions".loc, enabled = false))
     for (suggestion in suggestions) add(MenuItem(suggestion) {
         // The word has moved if the text has: nothing is replaced then.
         val text = draft.description
         if (word.range.last < text.length && text.substring(word.range) == word.text) draft.description = text.replaceRange(word.range, suggestion)
     })
     add(MenuItem.SEPARATOR)
-    add(MenuItem(tr("Add to dictionary")) { session?.addToDictionary(word.text) })
-    add(MenuItem(tr("Ignore")) { session?.ignore(word.text) })
+    add(MenuItem("Add to dictionary".loc) { session?.addToDictionary(word.text) })
+    add(MenuItem("Ignore".loc) { session?.ignore(word.text) })
 }
 
 /** How many suggestions the spelling menu offers. */

@@ -1,6 +1,6 @@
 package toolkit.appshell.keys
 
-import toolkit.text.tr
+import toolkit.text.loc
 import toolkit.ui.SearchKind
 import toolkit.ui.SearchResult
 
@@ -10,7 +10,7 @@ import toolkit.ui.SearchResult
  */
 fun localSearchables(actions: List<KeyAction>, keymap: Keymap<*>): List<SearchResult> = actions.map { action ->
     SearchResult(
-        tr(action.title).removeSuffix("…"), tr(action.context.title), SearchKind.COMMAND, action.icon, keymap.label(action), action.enabled(),
+        action.title.loc.removeSuffix("…"), action.context.title.loc, SearchKind.COMMAND, action.icon, keymap.label(action), action.enabled(),
         local = true, run = action.run,
     )
 }

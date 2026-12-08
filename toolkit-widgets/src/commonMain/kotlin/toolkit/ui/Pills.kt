@@ -22,7 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import toolkit.text.tr
+import toolkit.text.loc
 
 /**
  * A named value entered once and then held whole, as a group a parameter is in: drawn as a pill, its [colour] a dot
@@ -43,7 +43,7 @@ fun Pill(text: String, colour: Color, modifier: Modifier = Modifier, selected: B
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onColour != null) {
-                Tip(tr("{name}'s colour", "name" to text)) {
+                Tip("{name}'s colour".loc("name" to text)) {
                     Box(Modifier.size(16.dp).clip(CircleShape).clickable(onClick = onColour).testTag("colour $text"), contentAlignment = Alignment.Center) {
                         Box(Modifier.size(10.dp).background(colour, CircleShape).border(1.dp, colors.text.copy(alpha = 0.5f), CircleShape))
                     }
@@ -56,7 +56,7 @@ fun Pill(text: String, colour: Color, modifier: Modifier = Modifier, selected: B
             Label(text, color = colors.text, style = Theme.type.small, maxLines = 1)
             if (onRemove != null) {
                 Spacer(Modifier.width(2.dp))
-                IconButton(Icons.Close, tr("Take {name} off", "name" to text), size = 18.dp, iconSize = 10.dp, onClick = onRemove)
+                IconButton(Icons.Close, "Take {name} off".loc("name" to text), size = 18.dp, iconSize = 10.dp, onClick = onRemove)
             }
         }
     }
@@ -87,7 +87,7 @@ val NAME_COLOURS = listOf(
 fun NameColourChoice(name: String, chosen: Color?, onChoose: (Color?) -> Unit, modifier: Modifier = Modifier) {
     val colors = Theme.colors
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Pill(tr("Automatic"), autoColour(name), selected = chosen == null, tip = tr("The colour its name picks")) { onChoose(null) }
+        Pill("Automatic".loc, autoColour(name), selected = chosen == null, tip = "The colour its name picks".loc) { onChoose(null) }
         for (colour in NAME_COLOURS) {
             Spacer(Modifier.width(4.dp))
             Box(

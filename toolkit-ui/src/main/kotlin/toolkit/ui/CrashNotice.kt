@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import java.nio.file.Path
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import toolkit.text.tr
+import toolkit.text.loc
 
 /**
  * Says, as a program opens, that its last run crashed, what happened and where the report is: [summary] in a line,
@@ -37,7 +37,7 @@ import toolkit.text.tr
 fun CrashNotice(program: String, time: LocalDateTime, summary: String, directory: Path, others: Int, onClose: () -> Unit) {
     toolkit.ui.host.AppDialog(
         onCloseRequest = onClose,
-        title = tr("{program} crashed", "program" to program),
+        title = "{program} crashed".loc("program" to program),
         resizable = false,
         state = androidx.compose.ui.window.rememberDialogState(position = OffScreen.dialogPosition, size = scaled(DpSize(560.dp, 270.dp))),
         onPreviewKeyEvent = { event ->
@@ -58,15 +58,15 @@ fun CrashNotice(program: String, time: LocalDateTime, summary: String, directory
 fun CrashNoticeContent(program: String, time: LocalDateTime, summary: String, directory: Path, others: Int, onClose: () -> Unit) {
     EditorTheme {
         Column(Modifier.fillMaxSize().background(Theme.colors.panel).padding(18.dp)) {
-            Label(tr("{program} closed unexpectedly", "program" to program), style = Theme.type.heading)
+            Label("{program} closed unexpectedly".loc("program" to program), style = Theme.type.heading)
             Spacer(Modifier.height(8.dp))
             Label(
-                tr("Its last run ended {time}: {summary}", "time" to time.format(WHEN), "summary" to summary),
+                "Its last run ended {time}: {summary}".loc("time" to time.format(WHEN), "summary" to summary),
                 style = Theme.type.body, color = Theme.colors.textSecondary, maxLines = 3,
             )
             Spacer(Modifier.height(10.dp))
             Label(
-                tr("The report, with every thread's stack and what the program was doing, is in this directory:"),
+                "The report, with every thread's stack and what the program was doing, is in this directory:".loc,
                 style = Theme.type.body, color = Theme.colors.textSecondary, maxLines = 2,
             )
             Spacer(Modifier.height(4.dp))
@@ -83,17 +83,17 @@ fun CrashNoticeContent(program: String, time: LocalDateTime, summary: String, di
             if (others > 0) {
                 Spacer(Modifier.height(10.dp))
                 Label(
-                    tr("An earlier crash's report is beside it, not shown before.", "{count} earlier crashes' reports are beside it, not shown before.", others),
+                    "An earlier crash's report is beside it, not shown before.".loc(others, "{count} earlier crashes' reports are beside it, not shown before."),
                     style = Theme.type.body, color = Theme.colors.textSecondary, maxLines = 2,
                 )
             }
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Button(tr("Copy the path")) { SystemClipboard.put(directory.toString()) }
+                Button("Copy the path".loc) { SystemClipboard.put(directory.toString()) }
                 Spacer(Modifier.width(8.dp))
-                Button(tr("Show the report"), icon = Icons.Directory) { toolkit.shell.Outside.reveal(directory) }
+                Button("Show the report".loc, icon = Icons.Directory) { toolkit.shell.Outside.reveal(directory) }
                 Spacer(Modifier.width(8.dp))
-                Button(tr("Close"), primary = true, onClick = onClose)
+                Button("Close".loc, primary = true, onClick = onClose)
             }
         }
     }

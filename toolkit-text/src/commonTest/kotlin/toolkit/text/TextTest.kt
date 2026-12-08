@@ -48,32 +48,32 @@ class TextTest {
     @Test
     fun englishIsTheSourceItself() {
         val source = "Save environment as…"
-        assertSame(source, tr(source))
-        assertEquals("Saved a.env", tr("Saved {file}", "file" to "a.env"))
-        assertEquals("1 file", tr("{count} file", "{count} files", 1))
-        assertEquals("0 files", tr("{count} file", "{count} files", 0))
-        assertEquals("{literal} braces", tr("{{literal}} braces", "literal" to "x"))
+        assertSame(source, source.loc)
+        assertEquals("Saved a.env", "Saved {file}".loc("file" to "a.env"))
+        assertEquals("1 file", "{count} file".loc(1, "{count} files"))
+        assertEquals("0 files", "{count} file".loc(0, "{count} files"))
+        assertEquals("{literal} braces", "{{literal}} braces".loc("literal" to "x"))
     }
 
     @Test
     fun aCatalogTranslatesByTheEnglish() {
         Languages.current = german
-        assertEquals("Speichern", tr("Save"))
-        assertEquals("Öffnen", tr("Open"))
-        assertEquals("Geöffnet", tr("Open", context = "state"))
-        assertEquals("a.env gespeichert", tr("Saved {file}", "file" to "a.env"))
-        assertEquals("1 Datei", tr("{count} file", "{count} files", 1))
-        assertEquals("3 Dateien", tr("{count} file", "{count} files", 3))
-        assertEquals("Zeile eins\nund \"zwei\"", tr("Line one\nand \"two\""))
+        assertEquals("Speichern", "Save".loc)
+        assertEquals("Öffnen", "Open".loc)
+        assertEquals("Geöffnet", "Open".loc(context = "state"))
+        assertEquals("a.env gespeichert", "Saved {file}".loc("file" to "a.env"))
+        assertEquals("1 Datei", "{count} file".loc(1, "{count} files"))
+        assertEquals("3 Dateien", "{count} file".loc(3, "{count} files"))
+        assertEquals("Zeile eins\nund \"zwei\"", "Line one\nand \"two\"".loc)
         assertEquals("Deutsch", german.name)
     }
 
     @Test
     fun whatIsNotTranslatedShowsInEnglish() {
         Languages.current = german
-        assertEquals("Not in the catalog", tr("Not in the catalog"))
-        assertEquals("Saved a.env twice", tr("Saved {file} twice", "file" to "a.env"))
-        assertEquals("2 trees", tr("{count} tree", "{count} trees", 2))
+        assertEquals("Not in the catalog", "Not in the catalog".loc)
+        assertEquals("Saved a.env twice", "Saved {file} twice".loc("file" to "a.env"))
+        assertEquals("2 trees", "{count} tree".loc(2, "{count} trees"))
     }
 
     @Test
@@ -92,15 +92,15 @@ class TextTest {
             ),
         )
         Languages.current = polish
-        assertEquals(listOf("1 plik", "2 pliki", "5 plików", "22 pliki", "25 plików"), listOf(1, 2, 5, 22, 25).map { tr("{count} file", "{count} files", it) })
+        assertEquals(listOf("1 plik", "2 pliki", "5 plików", "22 pliki", "25 plików"), listOf(1, 2, 5, 22, 25).map { "{count} file".loc(it, "{count} files") })
     }
 
     @Test
     fun catalogsOfOneLanguageMerge() {
         val program = "${id("Sketch")} = Skizze\n${id("Save")} = Sichern\n"
         Languages.current = Catalog.of("de", listOf(germanFile, program))
-        assertEquals("Skizze", tr("Sketch"))
-        assertEquals("Speichern", tr("Save"), "the first file's translation stands")
+        assertEquals("Skizze", "Sketch".loc)
+        assertEquals("Speichern", "Save".loc, "the first file's translation stands")
     }
 
     @Test
@@ -115,7 +115,7 @@ class TextTest {
         for (text in texts) assertEquals(English.text(text, null, arguments), same.text(text, null, arguments), text)
         val plural = Catalog.of("en-x-template", listOf(fluentMessage("{count} file in {place}", "{count} files in {place}", "a context")))
         for (count in listOf(1, 2)) {
-            assertEquals(tr("{count} file in {place}", "{count} files in {place}", count, "place" to "a"), plural.plural("{count} file in {place}", "{count} files in {place}", count, "a context", arrayOf("place" to "a")))
+            assertEquals("{count} file in {place}".loc(count, "{count} files in {place}", "place" to "a"), plural.plural("{count} file in {place}", "{count} files in {place}", count, "a context", arrayOf("place" to "a")))
         }
     }
 
@@ -125,8 +125,8 @@ class TextTest {
         val broken = Catalog.of("de", listOf("${id("Save")} = Speichern\n${id("Open")} = { \n"), problem = { _, it -> problems += it })
         assertEquals(1, problems.size, problems.toString())
         Languages.current = broken
-        assertEquals("Speichern", tr("Save"))
-        assertEquals("Open", tr("Open"))
+        assertEquals("Speichern", "Save".loc)
+        assertEquals("Open", "Open".loc)
     }
 
     @Test
@@ -142,8 +142,8 @@ class TextTest {
     fun pseudoKeepsPlaceholdersAndKeyLetters() {
         Languages.current = Pseudo
         assertEquals("[Šåṽé ţĥé ƒîľé {file}····]", Pseudo.text("Save the file {file}", null, emptyArray()))
-        assertEquals("[&Såṽé·]", tr("&Save"))
-        assertEquals("[Šåṽéđ a.env··]", tr("Saved {file}", "file" to "a.env"))
+        assertEquals("[&Såṽé·]", "&Save".loc)
+        assertEquals("[Šåṽéđ a.env··]", "Saved {file}".loc("file" to "a.env"))
     }
 
     @Test

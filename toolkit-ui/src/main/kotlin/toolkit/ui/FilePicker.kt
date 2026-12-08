@@ -89,7 +89,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.io.path.isDirectory
-import toolkit.text.tr
+import toolkit.text.loc
 
 /**
  * The editor's own file picker: a layer of the window it is asked from, drawn in the window's surface over a dimmed
@@ -182,12 +182,12 @@ class FilePicker(
     override suspend fun openFile(title: String, start: Path?, patterns: List<String>, description: String, within: FileScope?): Path? =
         ask(title, start, patterns, description, Mode.OPEN, multiple = false, scope = within?.let(roots)).firstOrNull()
 
-    override suspend fun openFiles(title: String, start: Path?): List<Path> = ask(title, start, emptyList(), tr("All files"), Mode.OPEN, multiple = true)
+    override suspend fun openFiles(title: String, start: Path?): List<Path> = ask(title, start, emptyList(), "All files".loc, Mode.OPEN, multiple = true)
 
     override suspend fun saveFile(title: String, suggested: Path, patterns: List<String>, description: String, within: FileScope?): Path? =
         ask(title, suggested.parent, patterns, description, Mode.SAVE, multiple = false, name = suggested.fileName?.toString().orEmpty(), scope = within?.let(roots)).firstOrNull()
 
-    override suspend fun chooseDirectory(title: String, start: Path?): Path? = ask(title, start, emptyList(), tr("Directories"), Mode.DIRECTORY, multiple = false).firstOrNull()
+    override suspend fun chooseDirectory(title: String, start: Path?): Path? = ask(title, start, emptyList(), "Directories".loc, Mode.DIRECTORY, multiple = false).firstOrNull()
 
     private suspend fun ask(
         title: String, start: Path?, patterns: List<String>, description: String, mode: Mode, multiple: Boolean,
@@ -417,7 +417,7 @@ class FilePicker(
                     Icon(if (now.mode == Mode.SAVE) Icons.Save else Icons.Directory, tint = colors.accent, size = 16.dp)
                     Spacer(Modifier.width(8.dp))
                     Label(now.title, Modifier.weight(1f), style = Theme.type.heading)
-                    IconButton(Icons.Close, tr("Cancel (Esc)"), onClick = cancel)
+                    IconButton(Icons.Close, "Cancel (Esc)".loc, onClick = cancel)
                 }
                 Separator()
                 Toolbar(now) { typed ->
@@ -463,9 +463,9 @@ class FilePicker(
         val pathField = remember { FocusRequester() }
         val search = remember { FocusRequester() }
         Row(Modifier.fillMaxWidth().height(Metrics.toolbarHeight).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            IconButton(Icons.Back, tr("Back ({keys})", "keys" to KEYS.back), enabled = browser.canGoBack) { browser.goBack() }
-            IconButton(Icons.Forward, tr("Forward ({keys})", "keys" to KEYS.forward), enabled = browser.canGoForward) { browser.goForward() }
-            IconButton(Icons.Up, tr("Up a directory ({keys})", "keys" to KEYS.up), enabled = browser.canGoUp) { browser.goUp() }
+            IconButton(Icons.Back, "Back ({keys})".loc("keys" to KEYS.back), enabled = browser.canGoBack) { browser.goBack() }
+            IconButton(Icons.Forward, "Forward ({keys})".loc("keys" to KEYS.forward), enabled = browser.canGoForward) { browser.goForward() }
+            IconButton(Icons.Up, "Up a directory ({keys})".loc("keys" to KEYS.up), enabled = browser.canGoUp) { browser.goUp() }
             Spacer(Modifier.width(4.dp))
             if (editingPath) {
                 TextInput(
@@ -475,7 +475,7 @@ class FilePicker(
                         if (text != browser.dir?.toString().orEmpty()) typed(text)
                     },
                     Modifier.weight(1f).pane(now, Pane.PATH, pathField),
-                    placeholder = tr("A directory or file"),
+                    placeholder = "A directory or file".loc,
                     focusRequester = pathField,
                     leading = { Icon(Icons.Directory, size = 13.dp, tint = Theme.colors.textMuted) },
                     onEscape = { now.focusing = Pane.SEARCH },
@@ -485,17 +485,17 @@ class FilePicker(
                 PathSteps(browser, now.scope, Modifier.weight(1f)) { now.focusing = Pane.PATH }
             }
             Spacer(Modifier.width(4.dp))
-            SearchField(browser.query, browser::search, Modifier.width(200.dp).pane(now, Pane.SEARCH, search), placeholder = tr("Search this directory"), focusRequester = search)
+            SearchField(browser.query, browser::search, Modifier.width(200.dp).pane(now, Pane.SEARCH, search), placeholder = "Search this directory".loc, focusRequester = search)
             Spacer(Modifier.width(2.dp))
             if (now.mode != Mode.OPEN) {
-                IconButton(Icons.AddChild, tr("New directory ({keys})", "keys" to KEYS.newDirectory), enabled = browser.dir != null) {
+                IconButton(Icons.AddChild, "New directory ({keys})".loc("keys" to KEYS.newDirectory), enabled = browser.dir != null) {
                     scope.launch { browser.newDirectory()?.let { now.renaming = it } }
                 }
             }
-            IconButton(if (browser.showHidden) Icons.Eye else Icons.EyeOff, if (browser.showHidden) tr("Hide hidden files ({keys})", "keys" to KEYS.hidden) else tr("Show hidden files ({keys})", "keys" to KEYS.hidden), selected = browser.showHidden) {
+            IconButton(if (browser.showHidden) Icons.Eye else Icons.EyeOff, if (browser.showHidden) "Hide hidden files ({keys})".loc("keys" to KEYS.hidden) else "Show hidden files ({keys})".loc("keys" to KEYS.hidden), selected = browser.showHidden) {
                 browser.showHidden = !browser.showHidden
             }
-            IconButton(Icons.Refresh, tr("Read the directory again (F5)")) { scope.launch { browser.refresh() } }
+            IconButton(Icons.Refresh, "Read the directory again (F5)".loc) { scope.launch { browser.refresh() } }
         }
     }
 
@@ -514,7 +514,7 @@ class FilePicker(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(Modifier.weight(1f, fill = false).horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
-                if (scope == null) Step(Icons.Drive, tr("This computer"), directory == null) { browser.go(null) }
+                if (scope == null) Step(Icons.Drive, "This computer".loc, directory == null) { browser.go(null) }
                 for ((index, step) in steps.withIndex()) {
                     if (scope == null || index > 0) Icon(Icons.ChevronRight, tint = colors.textMuted, size = 12.dp)
                     Step(null, step.second, index == steps.lastIndex) { browser.go(step.first) }
@@ -546,11 +546,11 @@ class FilePicker(
         val usual by produceState(emptyList<SystemPlace>()) { value = withContext(Dispatchers.IO) { runCatching { system.usual() }.getOrDefault(emptyList()) } }
         val volumes by produceState(emptyList<SystemPlace>()) { value = withContext(Dispatchers.IO) { runCatching { system.volumes() }.getOrDefault(emptyList()) } }
         val groups = listOf(
-            tr("Project") to given.map { Triple(it.icon, it.name, it.directory) },
-            tr("Places") to usual.map { Triple(iconOf(it.kind), it.name, it.directory) },
-            tr("Drives") to volumes.filter { it.kind == SystemPlace.Kind.DRIVE }.map { Triple(Icons.Drive, it.name, it.directory) },
-            tr("Removable") to volumes.filter { it.kind == SystemPlace.Kind.REMOVABLE }.map { Triple(Icons.Drive, it.name, it.directory) },
-            tr("Network") to volumes.filter { it.kind == SystemPlace.Kind.NETWORK }.map { Triple(Icons.Link, it.name, it.directory) },
+            "Project".loc to given.map { Triple(it.icon, it.name, it.directory) },
+            "Places".loc to usual.map { Triple(iconOf(it.kind), it.name, it.directory) },
+            "Drives".loc to volumes.filter { it.kind == SystemPlace.Kind.DRIVE }.map { Triple(Icons.Drive, it.name, it.directory) },
+            "Removable".loc to volumes.filter { it.kind == SystemPlace.Kind.REMOVABLE }.map { Triple(Icons.Drive, it.name, it.directory) },
+            "Network".loc to volumes.filter { it.kind == SystemPlace.Kind.NETWORK }.map { Triple(Icons.Link, it.name, it.directory) },
         ).filter { it.second.isNotEmpty() }
         val listed = groups.flatMap { group -> group.second.map { it.third } }
         LaunchedEffect(listed) { now.side = listed }
@@ -684,9 +684,9 @@ class FilePicker(
         }
         Column(modifier) {
             Row(Modifier.fillMaxWidth().height(26.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                SortHeader(browser, FileSort.NAME, tr("Name"), Modifier.weight(1f).padding(start = 22.dp))
-                SortHeader(browser, FileSort.MODIFIED, tr("Modified"), Modifier.width(DATE_WIDTH))
-                SortHeader(browser, FileSort.SIZE, tr("Size"), Modifier.width(SIZE_WIDTH), end = true)
+                SortHeader(browser, FileSort.NAME, "Name".loc, Modifier.weight(1f).padding(start = 22.dp))
+                SortHeader(browser, FileSort.MODIFIED, "Modified".loc, Modifier.width(DATE_WIDTH))
+                SortHeader(browser, FileSort.SIZE, "Size".loc, Modifier.width(SIZE_WIDTH), end = true)
             }
             Separator()
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -721,12 +721,12 @@ class FilePicker(
                 }
                 val empty = when {
                     browser.problem != null -> browser.problem
-                    browser.loading -> if (slow) tr("Reading the directory…") else null
+                    browser.loading -> if (slow) "Reading the directory…".loc else null
                     rows.isNotEmpty() -> null
-                    browser.query.isNotBlank() -> tr("Nothing here is named like “{query}”", "query" to browser.query.trim())
-                    browser.entries.isEmpty() -> tr("This directory is empty")
-                    !browser.allFiles -> tr("No {types} files here", "types" to browser.patterns.joinToString(", "))
-                    else -> tr("Only hidden files are here")
+                    browser.query.isNotBlank() -> "Nothing here is named like “{query}”".loc("query" to browser.query.trim())
+                    browser.entries.isEmpty() -> "This directory is empty".loc
+                    !browser.allFiles -> "No {types} files here".loc("types" to browser.patterns.joinToString(", "))
+                    else -> "Only hidden files are here".loc
                 }
                 if (empty != null) {
                     Label(
@@ -835,9 +835,9 @@ class FilePicker(
         Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (replacing != null) {
                 Icon(Icons.Warning, tint = colors.warning, size = 15.dp)
-                Label(tr("{file} is already there. Replace it?", "file" to replacing.fileName), Modifier.weight(1f).testTag("replace question"))
-                Button(tr("Keep it"), button) { keep(now) }
-                Button(tr("Replace"), button, primary = true) { choose(listOf(replacing)) }
+                Label("{file} is already there. Replace it?".loc("file" to replacing.fileName), Modifier.weight(1f).testTag("replace question"))
+                Button("Keep it".loc, button) { keep(now) }
+                Button("Replace".loc, button, primary = true) { choose(listOf(replacing)) }
                 return@Row
             }
             when (now.mode) {
@@ -846,16 +846,16 @@ class FilePicker(
                     val under = browser.shown.getOrNull(browser.cursor)
                     val said = when {
                         chosen.size == 1 -> chosen.single().fileName.toString()
-                        chosen.size > 1 -> tr("{count} file", "{count} files", chosen.size)
-                        else -> if (browser.multiple) tr("Choose files, Ctrl or Shift for more than one") else tr("Choose a file")
+                        chosen.size > 1 -> "{count} file".loc(chosen.size, "{count} files")
+                        else -> if (browser.multiple) "Choose files, Ctrl or Shift for more than one".loc else "Choose a file".loc
                     }
                     Label(said, Modifier.weight(1f), color = if (chosen.isEmpty()) colors.textMuted else colors.text)
                     Types(now)
-                    Button(tr("Cancel"), button, onClick = cancel)
-                    Button(tr("Open"), button, primary = true, enabled = chosen.isNotEmpty() || under?.dir == true) { confirm(now) }
+                    Button("Cancel".loc, button, onClick = cancel)
+                    Button("Open".loc, button, primary = true, enabled = chosen.isNotEmpty() || under?.dir == true) { confirm(now) }
                 }
                 Mode.SAVE -> {
-                    Label(tr("File name"), style = Theme.type.label, color = colors.textSecondary)
+                    Label("File name".loc, style = Theme.type.label, color = colors.textSecondary)
                     val requester = remember { FocusRequester() }
                     val given = now.given
                     val stem = given.lastIndexOf('.').takeIf { it > 0 } ?: given.length
@@ -863,7 +863,7 @@ class FilePicker(
                     // put back too, and the next key would type over the last.
                     TextInput(
                         given, onCommit = { now.name = it }, Modifier.weight(1f).pane(now, Pane.NAME, requester).testTag("file name"),
-                        focusRequester = requester, placeholder = tr("Name the file"),
+                        focusRequester = requester, placeholder = "Name the file".loc,
                         selection = androidx.compose.ui.text.TextRange(0, stem),
                         onDraft = {
                             // A name typed anew is not the one asked about.
@@ -874,14 +874,14 @@ class FilePicker(
                         },
                     )
                     Types(now)
-                    Button(tr("Cancel"), button, onClick = cancel)
-                    Button(tr("Save"), button, primary = true, enabled = now.name.isNotBlank()) { scope.launch { save(now) } }
+                    Button("Cancel".loc, button, onClick = cancel)
+                    Button("Save".loc, button, primary = true, enabled = now.name.isNotBlank()) { scope.launch { save(now) } }
                 }
                 Mode.DIRECTORY -> {
                     val directory = chosenDirectory(browser)
-                    Label(directory?.let { tr("Choose {directory}", "directory" to (it.fileName ?: it)) } ?: tr("Open a drive to choose a directory in it"), Modifier.weight(1f), color = if (directory == null) colors.textMuted else colors.text)
-                    Button(tr("Cancel"), button, onClick = cancel)
-                    Button(tr("Choose directory"), button, primary = true, enabled = directory != null) { confirm(now) }
+                    Label(directory?.let { "Choose {directory}".loc("directory" to (it.fileName ?: it)) } ?: "Open a drive to choose a directory in it".loc, Modifier.weight(1f), color = if (directory == null) colors.textMuted else colors.text)
+                    Button("Cancel".loc, button, onClick = cancel)
+                    Button("Choose directory".loc, button, primary = true, enabled = directory != null) { confirm(now) }
                 }
             }
         }
@@ -893,7 +893,7 @@ class FilePicker(
         val browser = now.browser
         if (browser.patterns.isEmpty()) return
         val only = "${now.description} (${browser.patterns.joinToString(", ")})"
-        Dropdown(browser.allFiles, listOf(false, true), { if (it) tr("All files") else only }, { browser.allFiles = it }, Modifier.width(240.dp))
+        Dropdown(browser.allFiles, listOf(false, true), { if (it) "All files".loc else only }, { browser.allFiles = it }, Modifier.width(240.dp))
     }
 
     private companion object {

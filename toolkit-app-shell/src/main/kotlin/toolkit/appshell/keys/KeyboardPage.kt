@@ -41,7 +41,7 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import toolkit.text.tr
+import toolkit.text.loc
 import toolkit.ui.Crumb
 import toolkit.ui.Dropdown
 import toolkit.ui.IconButton
@@ -87,18 +87,18 @@ fun KeyboardPage(
     var note by remember { mutableStateOf<String?>(null) }
     Column(modifier.fillMaxWidth()) {
         PreferencesPageHeader(
-            tr("Every command back to the keys it starts with, in every program that shares these keys"), enabled = keymap.changed,
+            "Every command back to the keys it starts with, in every program that shares these keys".loc, enabled = keymap.changed,
             onReset = {
                 keymap.resetAll()
                 capturing = null
-                note = tr("Every command has its own keys again.")
+                note = "Every command has its own keys again.".loc
             },
         ) {
-            SearchField(query, { query = it }, Modifier.weight(1f), placeholder = tr("Find a command, or keys such as Ctrl+D"))
+            SearchField(query, { query = it }, Modifier.weight(1f), placeholder = "Find a command, or keys such as Ctrl+D".loc)
         }
         SchemeRow(keymap, onNote = { note = it })
         Label(
-            note ?: tr("Click a command's keys, then press the ones you want for it; Escape keeps them as they were."),
+            note ?: "Click a command's keys, then press the ones you want for it; Escape keeps them as they were.".loc,
             Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = Theme.type.small,
             color = if (note != null) Theme.colors.accent else Theme.colors.textMuted, maxLines = 2,
         )
@@ -112,21 +112,21 @@ fun KeyboardPage(
         val shown = groups.filter { group -> found.any { it.heading == group } } + foundSections.map { it.first.title }.distinct()
         if (shown.size > 1) {
             Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Label(tr("Go to"), Modifier.padding(start = 4.dp, end = 2.dp), style = Theme.type.small, color = Theme.colors.textMuted)
+                Label("Go to".loc, Modifier.padding(start = 4.dp, end = 2.dp), style = Theme.type.small, color = Theme.colors.textMuted)
                 for (group in shown) {
-                    Crumb(tr(group), current = false) {
+                    Crumb(group.loc, current = false) {
                         headings[group]?.let { y -> scope.launch { scroll.animateScrollTo(y) } }
                     }
                 }
             }
         }
         ScrollColumn(Modifier.weight(1f).fillMaxWidth(), Modifier.padding(horizontal = 12.dp, vertical = 6.dp), state = scroll) {
-            if (found.isEmpty() && foundSections.isEmpty()) Label(tr("No command does “{query}” or runs from those keys.", "query" to query), style = Theme.type.small, color = Theme.colors.textMuted)
+            if (found.isEmpty() && foundSections.isEmpty()) Label("No command does “{query}” or runs from those keys.".loc("query" to query), style = Theme.type.small, color = Theme.colors.textMuted)
             for (group in groups) {
                 val commands = found.filter { it.heading == group }
                 if (commands.isEmpty()) continue
                 Label(
-                    tr(group),
+                    group.loc,
                     Modifier.padding(top = 8.dp, bottom = 2.dp).onGloballyPositioned { place ->
                         // Where it stands in the list's content: on screen, plus how far the list has scrolled.
                         val top = place.positionInParent().y.toInt()
@@ -148,7 +148,7 @@ fun KeyboardPage(
             val all = modules.flatMap { it.keys }
             for ((section, keys) in foundSections) {
                 Label(
-                    tr(section.title),
+                    section.title.loc,
                     Modifier.padding(top = 8.dp, bottom = 2.dp).onGloballyPositioned { place -> headings[section.title] = place.positionInParent().y.toInt() },
                     style = Theme.type.heading,
                 )
@@ -156,7 +156,7 @@ fun KeyboardPage(
                 for ((context, actions) in contexts) {
                     // A context named as its module is needs no heading of its own.
                     if (contexts.size > 1 || context.title != section.title) {
-                        Label(tr(context.title), Modifier.padding(top = 6.dp, bottom = 2.dp), style = Theme.type.label, color = Theme.colors.textMuted)
+                        Label(context.title.loc, Modifier.padding(top = 6.dp, bottom = 2.dp), style = Theme.type.label, color = Theme.colors.textMuted)
                     }
                     for (action in actions) {
                         val entry = actionEntry(action, keymap, all)
@@ -177,7 +177,7 @@ fun KeyboardPage(
 private fun matches(command: KeyCommand, keymap: Keymap<*>, query: String): Boolean {
     val wanted = query.trim()
     if (wanted.isEmpty()) return true
-    return tr(command.title).contains(wanted, ignoreCase = true) || tr(command.explains).contains(wanted, ignoreCase = true) ||
+    return command.title.loc.contains(wanted, ignoreCase = true) || command.explains.loc.contains(wanted, ignoreCase = true) ||
         keymap.chords(command).any { it.toString().contains(wanted, ignoreCase = true) || keymap.text(it).contains(wanted, ignoreCase = true) }
 }
 
@@ -195,27 +195,27 @@ private fun SchemeRow(keymap: Keymap<*>, onNote: (String) -> Unit) {
                 typed, { name ->
                     val renaming = naming == "rename"
                     val problem = if (renaming) keymap.rename(name) else keymap.copy(name)
-                    if (problem == null) { naming = null; onNote(if (renaming) tr("Renamed to {scheme}.", "scheme" to schemeName(keymap.scheme)) else tr("Keys now by {scheme}, a copy to change.", "scheme" to schemeName(keymap.scheme))) } else onNote(problem)
+                    if (problem == null) { naming = null; onNote(if (renaming) "Renamed to {scheme}.".loc("scheme" to schemeName(keymap.scheme)) else "Keys now by {scheme}, a copy to change.".loc("scheme" to schemeName(keymap.scheme))) } else onNote(problem)
                 },
-                Modifier.weight(1f).testTag("scheme name"), placeholder = if (naming == "rename") tr("A new name for {scheme}", "scheme" to schemeName(keymap.scheme)) else tr("A name for the copy"),
+                Modifier.weight(1f).testTag("scheme name"), placeholder = if (naming == "rename") "A new name for {scheme}".loc("scheme" to schemeName(keymap.scheme)) else "A name for the copy".loc,
                 focusRequester = focus, onEscape = { naming = null },
             )
         } else {
-            Label(tr("Keys by"), Modifier.padding(end = 8.dp), style = Theme.type.small, color = Theme.colors.textMuted)
-            Dropdown(keymap.scheme, keymap.schemes, ::schemeName, { keymap.choose(it); onNote(tr("Keys now by {scheme}.", "scheme" to schemeName(it))) }, Modifier.weight(1f).testTag("scheme"))
-            IconButton(Icons.Duplicate, tr("Copy this scheme under a name of its own, to change it there"), Modifier.testTag("scheme copy")) { typed = ""; naming = "copy" }
-            IconButton(Icons.Rename, if (keymap.shipped) tr("The standard scheme keeps its name") else tr("Rename this scheme"), Modifier.testTag("scheme rename"), enabled = !keymap.shipped) { typed = keymap.scheme; naming = "rename" }
-            IconButton(Icons.Trash, if (keymap.shipped) tr("The standard scheme stays") else tr("Remove this scheme"), Modifier.testTag("scheme remove"), enabled = !keymap.shipped) {
+            Label("Keys by".loc, Modifier.padding(end = 8.dp), style = Theme.type.small, color = Theme.colors.textMuted)
+            Dropdown(keymap.scheme, keymap.schemes, ::schemeName, { keymap.choose(it); onNote("Keys now by {scheme}.".loc("scheme" to schemeName(it))) }, Modifier.weight(1f).testTag("scheme"))
+            IconButton(Icons.Duplicate, "Copy this scheme under a name of its own, to change it there".loc, Modifier.testTag("scheme copy")) { typed = ""; naming = "copy" }
+            IconButton(Icons.Rename, if (keymap.shipped) "The standard scheme keeps its name".loc else "Rename this scheme".loc, Modifier.testTag("scheme rename"), enabled = !keymap.shipped) { typed = keymap.scheme; naming = "rename" }
+            IconButton(Icons.Trash, if (keymap.shipped) "The standard scheme stays".loc else "Remove this scheme".loc, Modifier.testTag("scheme remove"), enabled = !keymap.shipped) {
                 gone = keymap.remove()
-                onNote(tr("Scheme removed; the standard keys are in use again."))
+                onNote("Scheme removed; the standard keys are in use again.".loc)
             }
-            gone?.let { removed -> IconButton(Icons.Undo, tr("Put {scheme} back", "scheme" to removed.name), Modifier.testTag("scheme restore")) { keymap.restore(removed); gone = null; onNote(tr("{scheme} is back.", "scheme" to removed.name)) } }
+            gone?.let { removed -> IconButton(Icons.Undo, "Put {scheme} back".loc("scheme" to removed.name), Modifier.testTag("scheme restore")) { keymap.restore(removed); gone = null; onNote("{scheme} is back.".loc("scheme" to removed.name)) } }
         }
     }
 }
 
 /** A scheme's name as the page shows it: the standard one's in the language shown, the person's own as they wrote it. */
-private fun schemeName(scheme: String): String = if (scheme == Keymap.STANDARD) tr(scheme) else scheme
+private fun schemeName(scheme: String): String = if (scheme == Keymap.STANDARD) scheme.loc else scheme
 
 /** What a keys row edits: a command or a tab's or tool's own action, which the page treats alike. */
 class KeyEntry(
@@ -248,20 +248,20 @@ private fun heldOf(chords: List<KeyChord>, keymap: Keymap<*>): Map<String, Strin
 
 /** What a note adds where [chord], just given, is one the system keeps: that it will not reach the program. */
 private fun heldNote(chord: KeyChord, keymap: Keymap<*>): String =
-    keymap.held[chord]?.let { " " + tr("The system keeps {keys} for {use}, so it will not reach the program.", "keys" to keymap.text(chord), "use" to it) } ?: ""
+    keymap.held[chord]?.let { " " + "The system keeps {keys} for {use}, so it will not reach the program.".loc("keys" to keymap.text(chord), "use" to it) } ?: ""
 
 /** The keys page's row for [command], bound by [keymap]. */
 fun commandEntry(command: KeyCommand, keymap: Keymap<*>, mainView: String?) = KeyEntry(
-    command.id, tr(command.title), tr(command.explains), keymap.chords(command).map(keymap::text), keymap.isChanged(command),
-    keymap.defaultsOf(command).joinToString("  ") { keymap.text(it) }.ifEmpty { tr("none") },
-    assign = { chord -> assigned(keymap.text(chord), tr(command.title), keymap.assign(command, chord)?.let { tr(it.title) to keymap.label(it) }) + heldNote(chord, keymap) },
-    clear = { keymap.clear(command); tr("“{command}” has no keys now.", "command" to tr(command.title)) },
-    reset = { keymap.reset(command); reset(tr(command.title), keymap.label(command)) },
+    command.id, command.title.loc, command.explains.loc, keymap.chords(command).map(keymap::text), keymap.isChanged(command),
+    keymap.defaultsOf(command).joinToString("  ") { keymap.text(it) }.ifEmpty { "none".loc },
+    assign = { chord -> assigned(keymap.text(chord), command.title.loc, keymap.assign(command, chord)?.let { it.title.loc to keymap.label(it) }) + heldNote(chord, keymap) },
+    clear = { keymap.clear(command); "“{command}” has no keys now.".loc("command" to command.title.loc) },
+    reset = { keymap.reset(command); reset(command.title.loc, keymap.label(command)) },
     // Where the program's commands can act in more than one scope, which one this one's keys act in.
     where = if (keymap.scopes.size > 1) keymap.scopesOf(command).minBy { it.ordinal } else null,
     setWhere = if (keymap.scopes.size > 1) { scope ->
         keymap.scope(command, setOf(scope))
-        tr("“{command}” keys act {where}.", "command" to tr(command.title), "where" to scope.within(mainView))
+        "“{command}” keys act {where}.".loc("command" to command.title.loc, "where" to scope.within(mainView))
     } else null,
     scopes = keymap.scopes,
     scopeTitle = { it.title(mainView) },
@@ -270,30 +270,30 @@ fun commandEntry(command: KeyCommand, keymap: Keymap<*>, mainView: String?) = Ke
 
 /** The keys page's row for [action], one of [among], its context's keys, bound by [keymap]. */
 fun actionEntry(action: KeyDeclaration, keymap: Keymap<*>, among: List<KeyDeclaration>) = KeyEntry(
-    action.key, tr(action.title), tr(action.explains), keymap.chords(action).map(keymap::text), keymap.isChanged(action),
-    action.defaults.joinToString("  ") { keymap.text(it) }.ifEmpty { tr("none") },
-    assign = { chord -> assigned(keymap.text(chord), tr(action.title), keymap.assign(action, chord, among)?.let { tr(it.title) to keymap.label(it) }) + heldNote(chord, keymap) },
-    clear = { keymap.clear(action); tr("“{command}” has no keys now.", "command" to tr(action.title)) },
-    reset = { keymap.reset(action); reset(tr(action.title), keymap.label(action)) },
+    action.key, action.title.loc, action.explains.loc, keymap.chords(action).map(keymap::text), keymap.isChanged(action),
+    action.defaults.joinToString("  ") { keymap.text(it) }.ifEmpty { "none".loc },
+    assign = { chord -> assigned(keymap.text(chord), action.title.loc, keymap.assign(action, chord, among)?.let { it.title.loc to keymap.label(it) }) + heldNote(chord, keymap) },
+    clear = { keymap.clear(action); "“{command}” has no keys now.".loc("command" to action.title.loc) },
+    reset = { keymap.reset(action); reset(action.title.loc, keymap.label(action)) },
     held = heldOf(keymap.chords(action), keymap),
 )
 
 /** What a note says where [keys] now run [command]: taken from [previous] (its title and the keys it keeps) where another had them. */
 private fun assigned(keys: String, command: String, previous: Pair<String, String?>?): String = when {
-    previous == null -> tr("{keys} now runs “{command}”.", "keys" to keys, "command" to command)
-    previous.second == null -> tr("{keys} now runs “{command}”, not “{previous}”, which has no keys now.", "keys" to keys, "command" to command, "previous" to previous.first)
-    else -> tr("{keys} now runs “{command}”, not “{previous}”, which has only {left}.", "keys" to keys, "command" to command, "previous" to previous.first, "left" to previous.second)
+    previous == null -> "{keys} now runs “{command}”.".loc("keys" to keys, "command" to command)
+    previous.second == null -> "{keys} now runs “{command}”, not “{previous}”, which has no keys now.".loc("keys" to keys, "command" to command, "previous" to previous.first)
+    else -> "{keys} now runs “{command}”, not “{previous}”, which has only {left}.".loc("keys" to keys, "command" to command, "previous" to previous.first, "left" to previous.second)
 }
 
 /** What a note says where [command] has its own keys back, [keys] (none where null). */
 private fun reset(command: String, keys: String?): String =
-    if (keys == null) tr("“{command}” runs from no keys again.", "command" to command) else tr("“{command}” runs from {keys} again.", "command" to command, "keys" to keys)
+    if (keys == null) "“{command}” runs from no keys again.".loc("command" to command) else "“{command}” runs from {keys} again.".loc("command" to command, "keys" to keys)
 
 /** Whether [action] is one [query] looks for, as [matches] does for a command. */
 private fun matches(action: KeyDeclaration, keymap: Keymap<*>, query: String): Boolean {
     val wanted = query.trim()
     if (wanted.isEmpty()) return true
-    return tr(action.title).contains(wanted, ignoreCase = true) || tr(action.explains).contains(wanted, ignoreCase = true) ||
+    return action.title.loc.contains(wanted, ignoreCase = true) || action.explains.loc.contains(wanted, ignoreCase = true) ||
         keymap.chords(action).any { it.toString().contains(wanted, ignoreCase = true) || keymap.text(it).contains(wanted, ignoreCase = true) }
 }
 
@@ -321,8 +321,8 @@ private fun KeyRow(
         }
         Spacer(Modifier.width(8.dp))
         val edge = if (capturing) Theme.colors.accent else Theme.colors.border
-        val heldTip = entry.held.entries.joinToString("") { (keys, use) -> "\n" + tr("{keys} never reaches the program: the system keeps it for {use}.", "keys" to keys, "use" to use) }
-        Tip(if (capturing) tr("Press the keys for it; Escape keeps what it had") else tr("Click, then press the keys for it") + heldTip) {
+        val heldTip = entry.held.entries.joinToString("") { (keys, use) -> "\n" + "{keys} never reaches the program: the system keeps it for {use}.".loc("keys" to keys, "use" to use) }
+        Tip(if (capturing) "Press the keys for it; Escape keeps what it had".loc else "Click, then press the keys for it".loc + heldTip) {
             Box(
                 Modifier.width(KEYS).height(Metrics.fieldHeight).clip(Shape).background(Theme.colors.field).border(1.dp, edge, Shape)
                     .focusRequester(focus)
@@ -341,7 +341,7 @@ private fun KeyRow(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (capturing || chords.isEmpty()) {
-                    Label(if (capturing) tr("Press the keys…") else tr("None"), color = if (capturing) Theme.colors.accent else Theme.colors.textMuted, maxLines = 1)
+                    Label(if (capturing) "Press the keys…".loc else "None".loc, color = if (capturing) Theme.colors.accent else Theme.colors.textMuted, maxLines = 1)
                 } else {
                     // Keys the system keeps are struck through: they are bound, and never arrive.
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -359,19 +359,19 @@ private fun KeyRow(
         }
         entry.setWhere?.let { set ->
             Spacer(Modifier.width(4.dp))
-            Tip(tr("Where its keys act: a scope's keys win over the same keys bound everywhere")) {
+            Tip("Where its keys act: a scope's keys win over the same keys bound everywhere".loc) {
                 Dropdown(entry.where!!, entry.scopes, entry.scopeTitle, { onNote(set(it)) }, Modifier.width(WHERE).testTag("where ${entry.id}"))
             }
         }
         val clearable = pointed && chords.isNotEmpty()
         IconButton(
-            Icons.Close, if (clearable) tr("Leave it without keys; its menu still runs it") else null,
+            Icons.Close, if (clearable) "Leave it without keys; its menu still runs it".loc else null,
             Modifier.alpha(if (clearable) 1f else 0f), size = 20.dp, enabled = clearable, tint = Theme.colors.textMuted,
         ) {
             onNote(entry.clear())
         }
         IconButton(
-            Icons.Reset, if (changed) tr("Back to its own keys, {keys}", "keys" to entry.defaults) else null,
+            Icons.Reset, if (changed) "Back to its own keys, {keys}".loc("keys" to entry.defaults) else null,
             Modifier.alpha(if (changed) 1f else 0f), size = 20.dp, enabled = changed, tint = Theme.colors.textMuted,
         ) {
             onNote(entry.reset())

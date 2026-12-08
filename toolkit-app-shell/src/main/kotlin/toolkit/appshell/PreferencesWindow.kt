@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.rememberDialogState
 import toolkit.text.SourceText
-import toolkit.text.tr
+import toolkit.text.loc
 import toolkit.ui.EditorTheme
 import toolkit.ui.Label
 import toolkit.ui.LabelledIconButton
@@ -62,7 +62,7 @@ fun PreferencesWindow(
         mutableStateOf(first?.let { name -> pages.firstOrNull { it.id.equals(name, ignoreCase = true) || it.title.equals(name, ignoreCase = true) } } ?: pages.first())
     }
     AppDialog(
-        onCloseRequest = onClose, title = tr("Preferences"), state = rememberDialogState(position = toolkit.ui.OffScreen.dialogPosition, size = scaled(DpSize(600.dp, 560.dp))),
+        onCloseRequest = onClose, title = "Preferences".loc, state = rememberDialogState(position = toolkit.ui.OffScreen.dialogPosition, size = scaled(DpSize(600.dp, 560.dp))),
         icon = icon, resizable = true, focusable = focusable,
     ) {
         EditorTheme {
@@ -79,14 +79,14 @@ fun PreferencesContent(pages: List<PreferencesPage>, shown: PreferencesPage, mod
     Column(modifier.background(Theme.colors.panel)) {
         Row(Modifier.fillMaxWidth().background(Theme.colors.header).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             for (page in pages) {
-                LabelledIconButton(page.icon, tr(page.title), tr(page.description), selected = shown === page) { onShow(page) }
+                LabelledIconButton(page.icon, page.title.loc, page.description.loc, selected = shown === page) { onShow(page) }
                 Spacer(Modifier.width(2.dp))
             }
         }
         shown.content(Modifier.weight(1f))
         Separator()
         Label(
-            tr("Saved for you on this computer, not in any project."),
+            "Saved for you on this computer, not in any project.".loc,
             Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = Theme.type.small, color = Theme.colors.textMuted, maxLines = 2,
         )
     }

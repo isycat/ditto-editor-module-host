@@ -33,7 +33,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import toolkit.text.tr
+import toolkit.text.loc
 
 // The tab bar the editor, its apps and their web pages share: a menu, the start tab, a tab for each document, and
 // actions at its end. A desktop window wraps it in its own title bar (WindowTitleBars' WindowTabBar), with its logo, its
@@ -168,7 +168,7 @@ fun BarTab(
                 Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                     when {
                         dirty && !hover.hovered -> Box(Modifier.size(8.dp).clip(CircleShape).background(colors.textSecondary))
-                        onClose != null && (hover.hovered || selected) -> IconButton(Icons.Close, tr("Close {title}", "title" to title), size = 24.dp, onClick = onClose)
+                        onClose != null && (hover.hovered || selected) -> IconButton(Icons.Close, "Close {title}".loc("title" to title), size = 24.dp, onClick = onClose)
                         end != null -> end(hover.hovered)
                     }
                 }
@@ -204,7 +204,7 @@ fun ProblemBar(problem: String, modifier: Modifier, icon: ImageVector = Icons.Wa
         Spacer(Modifier.width(8.dp))
         Label(problem, Modifier.weight(1f, fill = false), maxLines = 2)
         Spacer(Modifier.width(8.dp))
-        IconButton(Icons.Close, tr("Put this away")) { onDismiss() }
+        IconButton(Icons.Close, "Put this away".loc) { onDismiss() }
     }
 }
 
