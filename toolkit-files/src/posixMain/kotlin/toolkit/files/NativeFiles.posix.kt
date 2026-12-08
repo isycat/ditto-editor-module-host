@@ -12,8 +12,6 @@ import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
 import platform.posix.EEXIST
 import platform.posix.ENOENT
-import platform.posix.S_IFDIR
-import platform.posix.S_IFMT
 import platform.posix.closedir
 import platform.posix.errno
 import platform.posix.fclose
@@ -21,7 +19,6 @@ import platform.posix.fopen
 import platform.posix.fread
 import platform.posix.fwrite
 import platform.posix.getenv
-import platform.posix.mkdir
 import platform.posix.opendir
 import platform.posix.readdir
 import platform.posix.remove
@@ -83,7 +80,7 @@ internal actual object NativeFiles {
     actual fun kind(path: String): FileKind? = memScoped {
         val info = alloc<stat>()
         if (stat(path, info.ptr) != 0) return null
-        if (info.st_mode.toInt() and S_IFMT.toInt() == S_IFDIR.toInt()) FileKind.DIRECTORY else FileKind.FILE
+        if (isDirectory(info)) FileKind.DIRECTORY else FileKind.FILE
     }
 
     actual fun entries(directory: String): List<NativeEntry> {
@@ -98,10 +95,10 @@ internal actual object NativeFiles {
                     val info = alloc<stat>()
                     // Gone while listed: left out, as the JVM's store leaves it out.
                     if (stat("$directory/$name", info.ptr) == 0) {
-                        val isDirectory = info.st_mode.toInt() and S_IFMT.toInt() == S_IFDIR.toInt()
+                        val isDirectory = isDirectory(info)
                         out += NativeEntry(
                             name, if (isDirectory) FileKind.DIRECTORY else FileKind.FILE,
-                            if (isDirectory) 0L else info.st_size.toLong(), modifiedMillis(info),
+                            if (isDirectory) 0L else sizeOf(info), modifiedMillis(info),
                         )
                     }
                 }
@@ -115,7 +112,7 @@ internal actual object NativeFiles {
     actual fun makeDirectories(path: String) {
         if (kind(path) == FileKind.DIRECTORY) return
         FilePath.of(path).parent?.let { makeDirectories(it.text) }
-        if (mkdir(path, DIRECTORY_MODE.convert()) != 0 && errno != EEXIST) throw problem(path)
+        if (makeDirectory(path) != 0 && errno != EEXIST) throw problem(path)
     }
 
     actual fun delete(path: String) {
@@ -131,10 +128,16 @@ internal actual object NativeFiles {
     }
 
     private const val CHUNK = 64 * 1024
-
-    /** rwxr-xr-x, less what the person's umask takes. */
-    private const val DIRECTORY_MODE = 0b111_101_101
 }
 
 /** When the file [info] describes last changed, in ms since 1970: each POSIX system names the field its own way. */
 internal expect fun modifiedMillis(info: stat): Long
+
+/** Whether [info] is a directory's: `st_mode`, 16 bits on macOS and 32 on Linux. */
+internal expect fun isDirectory(info: stat): Boolean
+
+/** [info]'s file size in bytes. */
+internal expect fun sizeOf(info: stat): Long
+
+/** `mkdir` of [path], readable by all and writable by its owner (0755): 0 where made. `mode_t` is each system's width. */
+internal expect fun makeDirectory(path: String): Int
