@@ -26,13 +26,14 @@ import com.isycat.editormodule.host.HostSettings
  * closes: 0 where it ran well, 1 where it failed, 2 where [args] were wrong.
  *
  * ```
- * <program> [--off-screen] [--quit-after <seconds>] [file ...]
+ * <program> [--off-screen] [--quit-after <seconds>] [--timed] [file ...]
  * ```
  *
  * It opens the files given, as a file association passes them. What the person chose (their keys, the interface's size,
  * where the window was, the files opened lately) is kept in [home]'s `preferences`, and unsaved work against a crash in
  * its `recovery`. `--off-screen` runs it where no one sees it and it takes no input, as a check does, keeping nothing:
- * on Windows a private desktop, where it starts again. `--quit-after` ends it after that many seconds.
+ * on Windows a private desktop, where it starts again. `--quit-after` ends it after that many seconds. `--timed` says on
+ * its output how long after the process started its window composed its first frame.
  */
 fun runEditor(
     program: EditorProgram,
@@ -68,6 +69,11 @@ fun runEditor(
                         FinderFiles.openWith { state.open(it.filePath) }.forEach { state.open(it.filePath) }
                     }
             }
+            if (run.timed) LaunchedEffect(Unit) {
+                androidx.compose.runtime.withFrameNanos {}
+                val started = ProcessHandle.current().info().startInstant().orElse(null)
+                if (started != null) println("${program.name}: first frame composed ${java.time.Duration.between(started, java.time.Instant.now()).toMillis()} ms after the process started")
+            }
             run.quitAfter?.let { seconds ->
                 LaunchedEffect(Unit) {
                     kotlinx.coroutines.delay((seconds * 1000).toLong())
@@ -95,24 +101,26 @@ fun runEditor(
     exitProcess(status)
 }
 
-/** What [runEditor] was asked to do: the files to open, whether off the screen, and when to end by itself. */
-class EditorRun(val files: List<Path>, val offScreen: Boolean, val quitAfter: Double?) {
+/** What [runEditor] was asked to do: the files to open, whether off the screen, when to end by itself, and whether to time its start. */
+class EditorRun(val files: List<Path>, val offScreen: Boolean, val quitAfter: Double?, val timed: Boolean = false) {
     companion object {
         /** [args] read, or null with what was wrong said on the error stream. */
         fun of(args: Array<String>, said: (String) -> Unit = System.err::println): EditorRun? {
             val files = ArrayList<Path>()
             var offScreen = false
             var quitAfter: Double? = null
+            var timed = false
             var i = 0
             while (i < args.size) {
                 when (val argument = args[i]) {
                     "--off-screen" -> offScreen = true
+                    "--timed" -> timed = true
                     "--quit-after" -> quitAfter = args.getOrNull(++i)?.toDoubleOrNull()?.takeIf { it > 0 } ?: return null.also { said("--quit-after needs seconds") }
                     else -> if (argument.startsWith("--")) return null.also { said("unknown option $argument") } else files.add(Path(argument).toAbsolutePath().normalize())
                 }
                 i++
             }
-            return EditorRun(files, offScreen, quitAfter)
+            return EditorRun(files, offScreen, quitAfter, timed)
         }
     }
 }

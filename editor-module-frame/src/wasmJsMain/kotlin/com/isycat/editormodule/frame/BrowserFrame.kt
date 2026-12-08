@@ -123,26 +123,5 @@ fun BrowserScreen(state: HostDocuments, program: EditorProgram) {
         )
         HostBody(state, program, front, null)
     }
-    if (searching) toolkit.ui.QuickSearchLayer({ hostSearchables(state, program, search) }, state.log.failures, finds = FINDS.loc) { searching = false }
-    state.open.asking?.takeIf { it.over == null }?.let { asked ->
-        val names = asked.documents.map(state.open::title)
-        EditorPopup(
-            onDismissRequest = state.open::cancelAsked, alignment = Alignment.Center, focusable = true,
-            onPreviewKeyEvent = { event ->
-                when {
-                    event.type != KeyEventType.KeyDown -> false
-                    event.key == Key.Enter || event.key == Key.NumPadEnter -> true.also { state.open.saveAsked() }
-                    event.key == Key.Escape -> true.also { state.open.cancelAsked() }
-                    else -> false
-                }
-            },
-        ) {
-            Box(Modifier.size(460.dp, if (names.size == 1) 180.dp else 230.dp)) {
-                SavePromptBody(names, state.open::saveAsked, state.open::discardAsked, state.open::cancelAsked, Modifier.fillMaxSize())
-            }
-        }
-    }
+    InWindowLayers(state, program, searching, search) { searching = false }
 }
-
-/** What quick search finds besides commands ([hostSearchables]). */
-private const val FINDS: toolkit.text.SourceText = "files opened lately"

@@ -46,6 +46,8 @@ fun HostScreen(
     onPreviewKey: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { false },
     /** What stands across the top of the window under its tab bar, as the desktop's offer to open the program's files. */
     banner: @Composable () -> Unit = {},
+    /** Whether a tab pulled off the bar goes to another of the program's windows or one of its own; a program of one window keeps its tabs on its bar. */
+    tearsOff: Boolean = true,
 ) {
     val settings = state.settings
     val keymap = settings.keymap
@@ -57,9 +59,9 @@ fun HostScreen(
     // or a window of their own where they are let go.
     val strip = toolkit.ui.rememberTabStrip(
         documents,
-        family = state,
+        family = state.takeIf { tearsOff },
         onReceive = { key, index -> state.moveInto(key as EditorDocument, torn, index).let { true } },
-        onLetGo = { letGo -> state.tearOff(letGo.key as EditorDocument, letGo.screen) },
+        onLetGo = if (tearsOff) { letGo -> state.tearOff(letGo.key as EditorDocument, letGo.screen) } else null,
     ) { key, order -> state.documents.follow(order.filterIsInstance<EditorDocument>(), key as EditorDocument) }
     HostEffects(state, program, front, torn)
     Column(
