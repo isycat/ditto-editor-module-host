@@ -80,8 +80,8 @@ import com.isycat.editormodule.extension.TextSnapshot
 import toolkit.ui.Label
 import toolkit.ui.model.Edit
 import toolkit.ui.model.UndoStack
-import java.nio.file.Files
-import java.nio.file.Path
+import kotlinx.coroutines.launch
+import toolkit.files.FilePath
 
 class NoteModule : EditorExtension {
     override val id = "notes"
@@ -96,18 +96,21 @@ class NoteModule : EditorExtension {
         override val icon = toolkit.ui.Icons.File
         override val extensions = listOf("note")
 
-        override fun open(context: DocumentContext, file: Path): EditorDocument = Note(file, Files.readString(file), untitled = false)
-        override fun new(context: DocumentContext): EditorDocument = Note(Path.of("Untitled.note").toAbsolutePath(), "", untitled = true)
-        override fun recover(context: DocumentContext, copy: Path, file: Path?): EditorDocument =
-            Note(file ?: copy.resolveSibling("Recovered.note"), Files.readString(copy), untitled = true)
+        // Files are read through the context's store: the computer's on the desktop, the origin's in a browser.
+        override suspend fun open(context: DocumentContext, file: FilePath): EditorDocument =
+            Note(context, file, context.files.read(file).decodeToString(), untitled = false)
+        override fun new(context: DocumentContext): EditorDocument =
+            Note(context, (context.workspace ?: FilePath.of("/")).resolve("Untitled.note"), "", untitled = true)
+        override suspend fun recover(context: DocumentContext, copy: FilePath, file: FilePath?): EditorDocument =
+            Note(context, file ?: copy.sibling("Recovered.note"), context.files.read(copy).decodeToString(), untitled = true)
     }
 
-    class Note(file: Path, text: String, untitled: Boolean) : EditorDocument {
-        override var file: Path by mutableStateOf(file)
+    class Note(private val context: DocumentContext, file: FilePath, text: String, untitled: Boolean) : EditorDocument {
+        override var file: FilePath by mutableStateOf(file)
             private set
         override var untitled by mutableStateOf(untitled)
             private set
-        override val title: String get() = file.fileName.toString()
+        override val title: String get() = file.name
         override val undo = UndoStack()
         var text by mutableStateOf(text)
             private set
@@ -124,9 +127,13 @@ class NoteModule : EditorExtension {
             })
         }
 
+        // Its file is written by the context's store, which waits: on the context's scope.
         override fun save() {
-            Files.writeString(file, text)
-            saved = text
+            val taken = text
+            context.scope.launch {
+                context.files.write(file, taken.encodeToByteArray())
+                saved = taken
+            }
         }
 
         // What Save as writes, taken on the interface's thread and written off it.

@@ -3,22 +3,35 @@
 // documents open and their tabs, undo, the commands, the docks' layout and the crash copies. A program draws it its own
 // way, or takes the standard look, editor-module-frame (IDE-41). `./gradlew editorLayers` keeps the engine out of it.
 plugins {
-    kotlin("jvm")
+    kotlin("multiplatform")
     kotlin("plugin.compose")
-    // A module to run on it in tests: its own and the standard look's.
-    `java-test-fixtures`
 }
 
+// Common code, for programs on the JVM and in a browser (docs/multiplatform.md, landing 5); the desktop's file walk,
+// crash copies and window bounds are the JVM's, the browser's file store its own.
 kotlin {
     jvmToolchain(21)
+    jvm()
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs { browser() }
+
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":editor-module-api"))
+            // Its documents open and save off the interface's thread.
+            api(libs.kotlinx.coroutines.core)
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            // A module to run on it.
+            implementation(project(":editor-module-sample"))
+        }
+        jvmTest.dependencies {
+            // Its window's screen drawn headless, as the person sees it.
+            implementation(libs.compose.ui.test)
+            for (skiko in listOf(libs.skiko.windows, libs.skiko.linux, libs.skiko.macos.x64, libs.skiko.macos.arm64)) runtimeOnly(skiko)
+        }
+    }
 }
 
-dependencies {
-    api(project(":editor-module-api"))
-    // Its documents open and save off the interface's thread.
-    api(libs.kotlinx.coroutines.core)
-    testImplementation(kotlin("test"))
-    // Its window's screen drawn headless, as the person sees it.
-    testImplementation(libs.compose.ui.test)
-    for (skiko in listOf(libs.skiko.windows, libs.skiko.linux, libs.skiko.macos.x64, libs.skiko.macos.arm64)) testRuntimeOnly(skiko)
-}
+ditto.gradle.WasmSkiko.add(project, libs.versions.skiko.get())

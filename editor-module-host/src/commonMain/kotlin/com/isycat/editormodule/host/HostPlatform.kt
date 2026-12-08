@@ -1,0 +1,42 @@
+package com.isycat.editormodule.host
+
+import kotlin.coroutines.CoroutineContext
+import toolkit.files.FilePath
+import toolkit.files.FileStore
+
+/**
+ * What a host needs of the platform it runs on (docs/multiplatform.md, decision 4): its files, where they are read and
+ * written, which of a directory's files a person sees, and the system's file manager. [systemHost] is the platform's own;
+ * a test gives its own.
+ */
+interface HostPlatform {
+    /** The files documents are read from and written to. */
+    val files: FileStore
+
+    /** Where files are read and written: off the interface's thread, one at a time, so none holds the window. */
+    val opening: CoroutineContext
+
+    /**
+     * The files in [directory] and below that the person's file view shows (no dotfiles, nothing git ignores), in path
+     * order; reading stops where [going] turns false.
+     */
+    suspend fun filesOf(directory: FilePath, going: () -> Boolean): List<FilePath>
+
+    /** Shows [file] in the system's file manager, selected in its directory; [failed] says why it could not. */
+    fun reveal(file: FilePath, failed: (String) -> Unit)
+
+    /** Where Save as starts for a document that is no file's: the person's documents directory. */
+    fun documentsDirectory(): FilePath
+
+    /** Why [failure] happened, in the system's few words ("No space left on device"); null where it says none. */
+    fun reason(failure: Throwable): String? = failure.message
+
+    /** Runs [work] to its end before the program quits: at once where the platform can wait for it, else as soon as it can. */
+    fun finish(work: suspend () -> Unit)
+}
+
+/** The platform's own [HostPlatform]: the computer's files and file manager on the desktop, the origin's files in a browser. */
+expect val systemHost: HostPlatform
+
+/** Runs [work] while holding [lock] against other threads, where the platform has them. */
+internal expect inline fun <T> locked(lock: Any, work: () -> T): T

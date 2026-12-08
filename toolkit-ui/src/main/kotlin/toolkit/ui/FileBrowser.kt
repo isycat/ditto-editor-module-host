@@ -303,7 +303,8 @@ class FileBrowser(
         if (trimmed.isEmpty()) return null
         val path = runCatching { (dir?.resolve(trimmed) ?: Path.of(trimmed)).toAbsolutePath().normalize() }.getOrNull()
         if (path == null || path.fileName == null) {
-            problem = "{name} is no file name".loc("name" to trimmed)
+            // Windows' paths refuse a name's forbidden characters before nameProblem sees them: say which they are.
+            problem = nameProblem(trimmed.substringAfterLast('/').substringAfterLast('\\')) ?: "{name} is no file name".loc("name" to trimmed)
             return null
         }
         if (!within(path)) {

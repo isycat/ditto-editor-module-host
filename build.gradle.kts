@@ -4,6 +4,8 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.targets.jvm.KotlinJvmTarget
 
 plugins {
+    // The root's own `check` (in `build`), for the repository's checks below.
+    base
     // ditto-build-logic's classes (HeadlessDisplay) on the root's class path, for the integration tests.
     id("com.isycat.native") apply false
 }
@@ -20,42 +22,9 @@ allprojects {
 
 
 subprojects {
-    // Every module publishes: to repo.isycat.com (or its /private) from the publish workflow (ISYCAT_REPO_MASTER_TOKEN), and to
-    // mavenLocal for a program built beside a checkout of this one.
-    apply(plugin = "maven-publish")
-    extensions.configure<PublishingExtension> {
-        repositories {
-            fun isycat(id: String, address: String) = maven {
-                name = id
-                url = uri(address)
-                credentials(HttpHeaderCredentials::class) {
-                    name = "Authorization"
-                    value = "Bearer " + System.getenv("ISYCAT_REPO_MASTER_TOKEN").orEmpty()
-                }
-                authentication { create<HttpHeaderAuthentication>("header") }
-            }
-            isycat("isycat", ISYCAT_REPOSITORY)
-            isycat("isycatPrivate", "$ISYCAT_REPOSITORY/private")
-        }
-        publications.withType<MavenPublication>().configureEach {
-            pom {
-                url.set("https://github.com/isycat/ditto-editor-module-host")
-                scm {
-                    url.set("https://github.com/isycat/ditto-editor-module-host")
-                    connection.set("scm:git:https://github.com/isycat/ditto-editor-module-host.git")
-                }
-            }
-        }
-    }
-    // A Kotlin/JVM or Java module publishes its jar with its sources; a multiplatform one publishes each target itself.
-    plugins.withId("java") {
-        if (!plugins.hasPlugin("org.jetbrains.kotlin.multiplatform")) {
-            extensions.configure<JavaPluginExtension> { withSourcesJar() }
-            extensions.configure<PublishingExtension> {
-                publications.create<MavenPublication>("maven") { from(components["java"]) }
-            }
-        }
-    }
+    // Every module but the samples publishes: to repo.isycat.com (or its /private) from the publish workflow
+    // (ISYCAT_REPO_MASTER_TOKEN), and to mavenLocal for a program built beside a checkout of this one.
+    if (path !in setOf(":editor-module-sample", ":editor-module-browser-app")) publishes()
 
     // Each module's jar carries the notice of the files others made that it holds (third-party/third-party.txt), which a
     // program taking it passes on (ditto.gradle.ModuleNotices).
@@ -165,6 +134,44 @@ subprojects {
     }
 }
 
+/** Publishes the module: its jar with its sources, or each multiplatform target's. */
+fun Project.publishes() {
+    apply(plugin = "maven-publish")
+    extensions.configure<PublishingExtension> {
+        repositories {
+            fun isycat(id: String, address: String) = maven {
+                name = id
+                url = uri(address)
+                credentials(HttpHeaderCredentials::class) {
+                    name = "Authorization"
+                    value = "Bearer " + System.getenv("ISYCAT_REPO_MASTER_TOKEN").orEmpty()
+                }
+                authentication { create<HttpHeaderAuthentication>("header") }
+            }
+            isycat("isycat", ISYCAT_REPOSITORY)
+            isycat("isycatPrivate", "$ISYCAT_REPOSITORY/private")
+        }
+        publications.withType<MavenPublication>().configureEach {
+            pom {
+                url.set("https://github.com/isycat/ditto-editor-module-host")
+                scm {
+                    url.set("https://github.com/isycat/ditto-editor-module-host")
+                    connection.set("scm:git:https://github.com/isycat/ditto-editor-module-host.git")
+                }
+            }
+        }
+    }
+    // A Kotlin/JVM or Java module publishes its jar with its sources; a multiplatform one publishes each target itself.
+    plugins.withId("java") {
+        if (!plugins.hasPlugin("org.jetbrains.kotlin.multiplatform")) {
+            extensions.configure<JavaPluginExtension> { withSourcesJar() }
+            extensions.configure<PublishingExtension> {
+                publications.create<MavenPublication>("maven") { from(components["java"]) }
+            }
+        }
+    }
+}
+
 fun Project.integrationTestTask(classes: FileCollection, classpath: FileCollection, unit: String) {
     tasks.register<Test>("integrationTest") {
         description = "Runs the integration tests: in windows, or starting programs."
@@ -175,3 +182,51 @@ fun Project.integrationTestTask(classes: FileCollection, classpath: FileCollecti
         opensWindows()
     }
 }
+
+/** Generated and vendored files the repository's checks do not read. */
+val notSources = arrayOf("**/build/**", "**/.gradle/**", "**/.kotlin/**", "**/node_modules/**", "kotlin-js-store/**")
+
+/**
+ * Every source file that calls one system's own APIs has a counterpart for the others, as `platform-code.txt` records,
+ * and the known gaps there only shrink (ditto.gradle.PlatformCodeCheck). Part of `check`.
+ */
+val platformCode by tasks.registering(ditto.gradle.PlatformCodeCheck::class) {
+    description = "Checks that platform code has a counterpart for Windows, Linux and macOS (platform-code.txt)."
+    group = "verification"
+    root.set(layout.projectDirectory)
+    manifest.set(layout.projectDirectory.file("platform-code.txt"))
+    sources.from(
+        fileTree(layout.projectDirectory) {
+            include("**/src/main/**", "**/src/*Main/**", "**/src/native/**", "**/*.gradle.kts")
+            exclude(*notSources)
+        },
+    )
+    report.set(layout.buildDirectory.file("reports/platform-code.txt"))
+    found.set(layout.buildDirectory.file("platform-code/found.txt"))
+}
+
+/**
+ * A program starts something for the person at it through toolkit.shell.Outside alone, and every other program it
+ * starts shows no window, as `outside-programs.txt` records (ditto.gradle.OutsideProgramsCheck). Part of `check`.
+ */
+val outsidePrograms by tasks.registering(ditto.gradle.OutsideProgramsCheck::class) {
+    description = "Checks that programs are started for the person through toolkit.shell.Outside alone (outside-programs.txt)."
+    group = "verification"
+    root.set(layout.projectDirectory)
+    manifest.set(layout.projectDirectory.file("outside-programs.txt"))
+    sources.from(
+        fileTree(layout.projectDirectory) {
+            include("**/src/main/**/*.kt", "**/src/main/**/*.java", "**/src/*Main/**/*.kt", "**/src/*Main/**/*.java")
+            exclude(*notSources, "ditto-build-logic/**")
+        },
+    )
+    tests.from(
+        fileTree(layout.projectDirectory) {
+            include("**/src/test/**/*.kt", "**/src/test/**/*.java", "**/src/*Test/**/*.kt", "**/src/*Test/**/*.java")
+            exclude(*notSources, "ditto-build-logic/**")
+        },
+    )
+    report.set(layout.buildDirectory.file("reports/outside-programs.txt"))
+}
+
+tasks.named("check") { dependsOn(platformCode, outsidePrograms) }

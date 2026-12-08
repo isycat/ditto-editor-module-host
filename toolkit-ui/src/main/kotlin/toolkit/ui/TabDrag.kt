@@ -397,16 +397,3 @@ internal fun LiftedTab(strip: TabStrip, key: Any, face: @Composable () -> Unit) 
         androidx.compose.foundation.layout.Box(Modifier.graphicsLayer { alpha = 0.92f }) { face() }
     }
 }
-
-/**
- * Moves [item] in this list to where [order], the new order of the tabs of its kind, puts it: before the one that
- * follows it there, or after the one before it where it is last. Items of the list [order] does not hold keep their places.
- */
-fun <T> MutableList<T>.follow(order: List<T>, item: T) {
-    val at = order.indexOf(item)
-    if (at < 0 || item !in this) return
-    remove(item)
-    val next = order.getOrNull(at + 1)?.let(::indexOf)?.takeIf { it >= 0 }
-    val previous = order.getOrNull(at - 1)?.let(::indexOf)?.takeIf { it >= 0 }
-    add(next ?: previous?.plus(1) ?: size, item)
-}

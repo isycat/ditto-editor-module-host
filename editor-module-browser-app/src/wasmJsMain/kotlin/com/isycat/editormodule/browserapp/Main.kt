@@ -1,0 +1,32 @@
+package com.isycat.editormodule.browserapp
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.isycat.editormodule.frame.runBrowserEditor
+import com.isycat.editormodule.host.EditorProgram
+import com.isycat.editormodule.sample.NoteModule
+import toolkit.ui.Button
+import toolkit.ui.Label
+import toolkit.ui.Theme
+
+/** Notes, in the page: the notes module on the host's browser frame, its files the origin's own. */
+fun main() {
+    val program = EditorProgram(
+        id = "notes",
+        name = "Notes",
+        start = { state ->
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Label("Notes in the browser", style = Theme.type.heading)
+                Spacer(Modifier.height(12.dp))
+                Button("New note", primary = true) { state.new(NoteModule.NoteType) }
+            }
+        },
+    )
+    runBrowserEditor(program, listOf(NoteModule()))
+}
