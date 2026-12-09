@@ -154,14 +154,13 @@ val TEXT_EDITING_CHORDS: Set<KeyChord> = setOf(
  * own for its keys ([KeyDeclaration.scopes]) with what tells when each is on
  * (com.isycat.editormodule.extension.EditorExtensionHost.keyScope): in a sketch, with something movable picked. [id]
  * names it in the keymap file; [named] is what the keys page calls it and [following] how a sentence says it after
- * "keys act" ("in a sketch"), English that they translate as they show it; [icon] stands for it where its keys' scopes
- * are toggled.
+ * "keys act" ("in a sketch"), English that they translate as they show it. One with an icon where its keys' scopes are
+ * toggled is a toolkit.appshell.keys.ShownKeyScope.
  */
-class KeyScope(
+open class KeyScope(
     val id: String,
     private val named: SourceText,
     private val following: SourceText,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
     init {
         require(id.isNotEmpty() && id.none { it == '/' || it == '=' || it == ',' || it.isWhitespace() }) { "a key scope's id is one word: \"$id\"" }

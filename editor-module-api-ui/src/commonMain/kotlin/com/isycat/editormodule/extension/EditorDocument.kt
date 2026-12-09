@@ -10,6 +10,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
  * view do nothing.
  */
 interface EditorDocument : DocumentModel {
+    /**
+     * A key [event] nothing in the window's interface took while it is in front, pressed or let go, as an editor with
+     * keys of its own beside the keymap's hears them (a menu of its own closed by Escape wherever the keyboard is):
+     * whether it took it. Asked before the editor's commands; none taken where it hears none.
+     */
+    fun keyLeft(event: androidx.compose.ui.input.key.KeyEvent): Boolean = false
+
     /** Its tab's icon; null for the one its host gives its kind of file. */
     val icon: ImageVector? get() = null
 

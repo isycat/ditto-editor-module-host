@@ -6,7 +6,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import toolkit.ui.host.AppWindowScope
 import androidx.compose.runtime.rememberCoroutineScope
+import com.isycat.editormodule.Command
 import com.isycat.editormodule.app.appIcon
+import com.isycat.editormodule.host.HostSettings
 import com.isycat.editormodule.extension.EditorExtension
 import toolkit.files.Product
 import java.nio.file.Path

@@ -82,13 +82,6 @@ interface DocumentModel : AutoCloseable, DocumentSaving {
      */
     val keyActions: List<toolkit.appshell.keys.KeyAction> get() = emptyList()
 
-    /**
-     * A key [event] nothing in the window's interface took while it is in front, pressed or let go, as an editor with
-     * keys of its own beside the keymap's hears them (a menu of its own closed by Escape wherever the keyboard is):
-     * whether it took it. Asked before the editor's commands; none taken where it hears none.
-     */
-    fun keyLeft(event: androidx.compose.ui.input.key.KeyEvent): Boolean = false
-
     /** The views it shows its file in, by name, as a particle effect's "visual" and "code"; none where it has one alone. */
     val views: List<String> get() = emptyList()
 
