@@ -1,16 +1,6 @@
 # Linux windows: Xlib, its keyboard extension and cursors, and GLX, from the Linux desktop's libraries
-# (ditto.gradle.LinuxLibraries), which carry libGL but not GL/glx.h: GLX 1.3's few entry points the window takes are declared below, as GL/glx.h declares them.
+# (ditto.gradle.LinuxLibraries).
 package = androidx.compose.ui.platform.x11
-headers = X11/Xlib.h X11/Xutil.h X11/XKBlib.h X11/keysym.h X11/cursorfont.h X11/Xatom.h GL/glxtokens.h
+headers = X11/Xlib.h X11/Xutil.h X11/XKBlib.h X11/keysym.h X11/cursorfont.h X11/Xatom.h GL/glx.h
 headerFilter = X11/** GL/**
 linkerOpts = -lX11 -l:libGL.so.1
----
-typedef struct __GLXcontextRec *GLXContext;
-typedef XID GLXDrawable;
-XVisualInfo *glXChooseVisual(Display *dpy, int screen, int *attribList);
-GLXContext glXCreateContext(Display *dpy, XVisualInfo *vis, GLXContext shareList, Bool direct);
-Bool glXMakeCurrent(Display *dpy, GLXDrawable drawable, GLXContext ctx);
-void glXSwapBuffers(Display *dpy, GLXDrawable drawable);
-void glXDestroyContext(Display *dpy, GLXContext ctx);
-typedef void (*__GLXextFuncPtr)(void);
-__GLXextFuncPtr glXGetProcAddressARB(const unsigned char *procName);
