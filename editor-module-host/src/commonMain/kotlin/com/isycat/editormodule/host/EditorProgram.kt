@@ -61,6 +61,8 @@ class EditorProgram(
      * whether it did something. Nothing by default.
      */
     val sideButton: (HostDocuments, back: Boolean) -> Boolean = { _, _ -> false },
+    /** Whether New makes a new document at once rather than showing its start, which the start tab still shows ([HostDocuments.newMakesDocument]). */
+    val newMakesDocument: Boolean = false,
     /** What shows with no document open: what starts one, and what opens one. */
     val start: @Composable (HostDocuments) -> Unit,
 ) {

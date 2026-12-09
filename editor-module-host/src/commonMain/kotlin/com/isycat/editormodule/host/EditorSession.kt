@@ -50,7 +50,10 @@ class EditorSession(
 
     /** The host's documents for this session, as [makeDocuments] makes them by default. */
     fun standardDocuments(): HostDocuments =
-        HostDocuments(program.name, extensions, log, dialogs, scope, home.preferences, settings, onQuit, platform, home.recovery)
+        HostDocuments(
+            program.name, extensions, log, dialogs, scope, home.preferences, settings, onQuit, platform, home.recovery,
+            newMakesDocument = program.newMakesDocument,
+        )
 
     /** Opens [files], as a file association or the command line names them. */
     fun open(files: List<FilePath>) = files.forEach(documents::open)
