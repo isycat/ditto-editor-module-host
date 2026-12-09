@@ -1,0 +1,41 @@
+// A module's part in another runtime than its interface (docs/module-bridge.md): a JVM part (a compiler, an analysis)
+// used by a native host, started inside the host's process on first use; in a JVM host, the part made beside the
+// module and called directly. No interface of its own, so every program, native ones included, can take it.
+plugins {
+    kotlin("multiplatform")
+}
+
+kotlin {
+    jvmToolchain(21)
+    jvm()
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs { browser() }
+    macosArm64()
+    linuxX64()
+    mingwX64()
+
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":editor-module-api"))
+            api(libs.kotlinx.coroutines.core)
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.kotlinx.coroutines.test)
+        }
+    }
+}
+
+// The native tests start a JVM inside themselves, with this module's JVM classes and its tests' (the part they call)
+// on its class path: the Java the build runs on, as a terminal's would be found.
+val jvmPart = kotlin.jvm().compilations.getByName("test").runtimeDependencyFiles!! +
+    files(kotlin.jvm().compilations.getByName("test").output.allOutputs, kotlin.jvm().compilations.getByName("main").output.allOutputs)
+tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().configureEach {
+    dependsOn("jvmTestClasses")
+    inputs.files(jvmPart)
+    // One entry a line: a Windows path has a colon of its own.
+    doFirst { environment("DITTO_BRIDGE_TEST_CLASS_PATH", jvmPart.files.joinToString("\n")) }
+    environment("JAVA_HOME", javaLauncher().get().metadata.installationPath.asFile.path)
+}
+
+fun javaLauncher() = project.extensions.getByType<JavaToolchainService>().launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) }

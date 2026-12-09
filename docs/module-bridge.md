@@ -49,3 +49,19 @@ The Kotlin compiler's own start (its classes, its first analysis) dominates eith
 dittoCODE's Kotlin analysis as a service (`KotlinAnalysis`: analyse a file's text, give its problems and colouring)
 used by the native Linux host's code editor, with the same results as in the JVM host for the repository's own files,
 and the time of each call measured beside the JVM host's.
+
+## Built (12-09)
+
+- `editor-module-api`, package `com.isycat.editormodule.services`: `ServiceCodec<S>` (`id`, `version`,
+  `client(ServiceCalls)`, `dispatch(service, method, MessageReader, MessageWriter)`), `ServiceCalls`, `MessageWriter`
+  and `MessageReader` (ints, longs, booleans, bytes, UTF-8 strings, lists), `ServicePart.Jvm(classPath,
+  implementation)`, `ServiceFailure(message, detail)`. A codec is an `object`, found in the JVM by its class name.
+- `editor-module-bridge` (every target): `ModuleBridge(javaHome).service(codec, part)`.
+  - JVM: the implementation made with the module's class loader (or one over the part's jars it lacks), called
+    directly.
+  - Native (Linux, macOS, Windows): `JvmInProcess`, the JVM started on the first call on the bridge's one thread,
+    `BridgeServer.open([B)[B` and `call(II[B)[B` reached through JNI's function table; the Java a terminal would run
+    (`JvmLibrary`, the seam `jvm-in-process`: JAVA_HOME, else the first `java` on the path with a JVM beside it; on
+    macOS also the newest in /Library/Java/JavaVirtualMachines).
+  - Browser: a JVM part refuses, naming the service.
+- Native and JVM parts of other kinds (`ServicePart.Native`, a server for the browser) come with their first module.
