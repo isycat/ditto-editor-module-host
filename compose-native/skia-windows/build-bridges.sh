@@ -6,7 +6,8 @@
 set -euo pipefail
 # Git Bash leaves arguments as they are: flags that begin with / are not paths.
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
-out=$1
+# The directory as Git Bash names it (build.cmd gives it with Windows' backslashes).
+out=$(cygpath -u "$1")
 here=$(cd "$(dirname "$0")" && pwd)
 version=$(sed -n 's/^skiko *= *"\(.*\)"/\1/p' "$here/../../gradle/libs.versions.toml")
 work="$out/sources"
