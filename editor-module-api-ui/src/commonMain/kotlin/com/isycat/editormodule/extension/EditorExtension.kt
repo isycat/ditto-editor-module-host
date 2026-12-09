@@ -1,53 +1,22 @@
 package com.isycat.editormodule.extension
 
-import kotlin.reflect.KClass
-import toolkit.text.SourceText
-
 /**
  * A module that adds a kind of work to an editor: a Gradle module of its own, which knows the editor only through this
  * API and which the editor knows not at all. A host finds every one on its class path as it starts
  * ([java.util.ServiceLoader]: the module lists its class in `META-INF/services/com.isycat.editormodule.extension.EditorExtension`)
  * and has each [install] what it brings, once, before any document opens.
  */
-interface EditorExtension {
-    /** What names it, as `ditto.parts`: unique among modules. */
-    val id: String
-
-    /**
-     * What the person knows it by, as the keys page heads the keys it declares ([EditorExtensionHost.keys]): "Code".
-     * English, translated where it is shown.
-     */
-    val name: SourceText
-
+interface EditorExtension : EditorModule {
     /** Adds what it brings to [host]. */
     fun install(host: EditorExtensionHost)
 }
 
-/** What a module adds to as the host starts. */
-interface EditorExtensionHost {
-    /** A command quick search finds, run by name, as the host's own commands are. */
-    fun command(command: ExtensionCommand)
-
-    /**
-     * Keys of the module's own contexts, its tabs' and tools' ([toolkit.appshell.keys.KeyDeclaration]): the keymap and
-     * the keys page know them from the start, so every one can be found and rebound before anything of the module is
-     * open, and clashes within a context are told there. Its tabs and tools then run them as
-     * [toolkit.appshell.keys.KeyAction]s made from these. Each key once, by its context and id. The keys page lists them
-     * under the module's [EditorExtension.name], each context under its own heading: the same keys may do one thing in
-     * one module's context and another in another's.
-     */
-    fun keys(declared: List<toolkit.appshell.keys.KeyDeclaration>)
-
-    /**
-     * Lines of the keyboard shortcuts window for what the module's tools answer, under [group]: they join the host's
-     * group of that title, ahead of its own lines, or make a group of their own after the host's.
-     */
-    fun shortcuts(group: SourceText, lines: List<ShortcutLine>) {}
-
+/** What a module adds to as the host starts: its declarations ([ModuleDeclarations]), and what it opens and draws. */
+interface EditorExtensionHost : ModuleDeclarations {
     /** A page of the module's own in Preferences, after the host's pages. */
     fun preferences(page: toolkit.appshell.PreferencesPage)
 
-    /** A kind of file the module opens as documents, by its extensions ([FileDocumentType.extensions]). */
+    /** A kind of file the module opens as documents, by its extensions ([FileType.extensions]). */
     fun files(type: FileDocumentType)
 
     /**
@@ -70,33 +39,11 @@ interface EditorExtensionHost {
      * work no module does.
      */
     fun barItem(item: @androidx.compose.runtime.Composable () -> Unit)
-
-    /**
-     * Provides a service of [type] to every other module's documents, one made by [make] for each directory the host has
-     * open ([DocumentContext.service]): modules reach each other through such services alone, never by depending on
-     * each other. One module provides each type.
-     */
-    fun <T : Any> service(type: KClass<T>, make: (DocumentContext) -> T)
 }
 
-/** A kind of file a module opens as a document ([EditorExtensionHost.files]). */
-interface FileDocumentType {
-    /** Unique among types: "ditto.part". Names its recent files and its crash copies. */
-    val id: String
-
-    /** What its files are called in dialogs: "dittoCAD parts". */
-    val name: SourceText
-
+/** A kind of file a module opens as documents ([EditorExtensionHost.files]): its [FileType], its icon, and how it opens. */
+interface FileDocumentType : FileType {
     val icon: androidx.compose.ui.graphics.vector.ImageVector
-
-    /**
-     * The extensions it opens and saves, without dots, the first the one a new document is saved as. Empty: any file no
-     * other type takes, as a text editor's.
-     */
-    val extensions: List<String>
-
-    /** Extensions it opens by bringing the file in, never saving it so. */
-    val imports: List<String> get() = emptyList()
 
     /**
      * The document of [file], or null where it is not this type's after all (not text), read off the interface's thread

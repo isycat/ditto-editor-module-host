@@ -29,6 +29,7 @@ import toolkit.ui.model.UndoStack
 class NoteModule : EditorExtension {
     override val id = "test.notes"
     override val name = "Notes"
+    override val apiVersion = com.isycat.editormodule.extension.EditorModuleApi.VERSION
 
     override fun install(host: EditorExtensionHost) = host.files(NoteType)
 

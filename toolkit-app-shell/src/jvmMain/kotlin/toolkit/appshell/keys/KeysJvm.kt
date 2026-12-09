@@ -4,10 +4,6 @@ import java.awt.event.KeyEvent
 import toolkit.ui.host.SystemChord
 import toolkit.ui.host.SystemKeys
 
-internal actual fun keyName(key: Int): String = KeyEvent.getKeyText(key)
-
-internal actual val systemIsMac: Boolean = System.getProperty("os.name", "").contains("Mac", ignoreCase = true)
-
 /** The chord [event] presses, Cmd counting as Ctrl, or null while only modifiers are down. */
 fun KeyChord.Companion.of(event: KeyEvent): KeyChord? = of(event.keyCode, event.isControlDown || event.isMetaDown, event.isShiftDown, event.isAltDown)
 

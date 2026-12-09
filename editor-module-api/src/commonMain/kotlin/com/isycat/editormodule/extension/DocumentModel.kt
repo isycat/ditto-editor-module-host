@@ -1,19 +1,16 @@
 package com.isycat.editormodule.extension
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import toolkit.files.FilePath
 import toolkit.files.FileStore
 import toolkit.text.loc
 import toolkit.ui.model.UndoStack
 
 /**
- * A document an extension opens: its tab's title, whether it has unsaved changes, its own named undo, and what it
- * shows. The editor's save prompt asks about it as the editor or its tab closes, and saves it with Ctrl+S. While one is
- * in front, the editor's shortcuts that act on its own main view do nothing.
+ * A document as data, as a module declares it (docs/module-api-split.md): its file, its tab's title, whether it has
+ * unsaved changes, its own named undo, and how it saves. The editor's save prompt asks about it as the editor or its tab
+ * closes, and saves it with Ctrl+S. What it shows is its [EditorDocument]'s, in the interface's API.
  */
-interface EditorDocument : AutoCloseable, DocumentSaving {
+interface DocumentModel : AutoCloseable, DocumentSaving {
     /**
      * The file it is the document of, absolute: for one never saved ([untitled]), where Save would put it, which Save
      * as starts at; null for one that is no file's.
@@ -35,16 +32,6 @@ interface EditorDocument : AutoCloseable, DocumentSaving {
 
     /** Its tab's tip, where it lies; null for where its [file] lies. */
     val tip: String? get() = null
-
-    /** Its tab's icon; null for the one its host gives its kind of file. */
-    val icon: ImageVector? get() = null
-
-    /**
-     * The taskbar group a window of the editor showing it alone joins, apart from the editor's own: its Windows app id
-     * ([toolkit.shell.AppUserModel]), as a plant's or code's; null for the editor's.
-     * An app made of the editor's parts keeps all its windows in its own.
-     */
-    val taskbarGroup: String? get() = null
 
     /** Whether it has changes its file does not hold. */
     override val dirty: Boolean
@@ -89,17 +76,6 @@ interface EditorDocument : AutoCloseable, DocumentSaving {
      */
     fun autoSave() = save()
 
-    /** What it shows in the middle of the window, its toolbar with it. */
-    @Composable
-    fun Content(modifier: Modifier)
-
-    /**
-     * Its own commands, made as the menu opens: what makes something of the whole document or brings something into
-     * it (an export). They stand behind the hamburger under its name and quick search finds them
-     * (docs/ux-standards.md W7), never as buttons in its panes.
-     */
-    fun commands(): List<toolkit.ui.MenuItem> = emptyList()
-
     /**
      * Runs [command], one of the editor's editing commands (Delete, Duplicate, Cut, Copy, Paste), on what is chosen in it,
      * as its keys do while it is in front; false for one it does not take, which then does nothing.
@@ -118,9 +94,6 @@ interface EditorDocument : AutoCloseable, DocumentSaving {
     /** Shows its view [name], one of [views], as a click on its switch would; false where it has none so named. */
     fun showView(name: String): Boolean = false
 
-    /** Gives the keyboard to what it shows, as the panel that had it hides; nothing where it takes none. */
-    fun takeKeyboard() {}
-
     /**
      * Lets go of what it holds, its changes unsaved, as its tab closes: one with work unsaved closes only once the save
      * prompt's Save or Don't Save has answered for it (docs/ux-standards.md W9), and the editor lets its unsaved
@@ -130,7 +103,7 @@ interface EditorDocument : AutoCloseable, DocumentSaving {
 }
 
 /**
- * A document's content as it stood when [EditorDocument.snapshot] took it: written to a file off the interface's
+ * A document's content as it stood when [DocumentModel.snapshot] took it: written to a file off the interface's
  * thread, then, where Save or Save as wrote it, told so on that thread. The module decides what saving writes; the
  * host decides where (its file dialog) and when (its crash copies).
  */
@@ -143,7 +116,7 @@ interface DocumentSnapshot {
 
     /**
      * Told on the interface's thread once Save or Save as wrote it to [file]: the document is [file]'s from now on,
-     * no longer [EditorDocument.untitled], what was taken saved, and an edit made while it was written still unsaved.
+     * no longer [DocumentModel.untitled], what was taken saved, and an edit made while it was written still unsaved.
      * Never told of a crash copy.
      */
     fun savedAs(file: FilePath)
@@ -153,7 +126,7 @@ interface DocumentSnapshot {
  * A document of text, as code: what the editor's own tools read of it, as a preview beside a shader draws what is
  * typed.
  */
-interface TextDocument : EditorDocument {
+interface TextModel : DocumentModel {
     /** Code saves by itself (U7). */
     override val savesByItself: Boolean get() = true
 
@@ -187,8 +160,6 @@ interface TextDocument : EditorDocument {
     /** Opens completion at the caret, as Ctrl+Space does; false where it offers none. */
     fun complete(): Boolean = false
 
-    /** A window of the editor showing code alone groups on the taskbar as the code editor, apart from the editor and the IDE. */
-    override val taskbarGroup: String? get() = codeEditorTaskbarGroup()
 }
 
 /** A document's [text] as it stood, written whole as UTF-8, never half-written; [saved] told once Save or Save as wrote it. */
@@ -197,6 +168,3 @@ class TextSnapshot(private val text: String, private val saved: (FilePath) -> Un
 
     override fun savedAs(file: FilePath) = saved(file)
 }
-
-/** The taskbar group a window showing code alone joins, where the system groups windows; null where it groups none. */
-internal expect fun codeEditorTaskbarGroup(): String?

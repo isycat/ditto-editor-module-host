@@ -1,0 +1,51 @@
+package com.isycat.editormodule.extension
+
+import toolkit.files.FilePath
+
+/** What a document has to work with ([ModuleContext]), and the host's other documents. */
+interface DocumentContext : ModuleContext {
+    /** Opens [file] as the document the host opens it as, in front: the one shown, or null where none opened it here. */
+    fun open(file: FilePath): EditorDocument? = null
+
+    /** Shows [document] in a tab of its own, in front. */
+    fun show(document: EditorDocument)
+
+    /** Closes [document] as its tab does, its unsaved changes dropped, as when its file is deleted. */
+    fun close(document: EditorDocument)
+
+    /**
+     * Opens [file] in the preview tab, as a click on it in a file tree does: a tab the next file previewed takes over,
+     * unless its document was edited or kept ([keep]) meanwhile. A file open already comes forward as it is. Where the
+     * host keeps no preview tab, as [open].
+     */
+    fun preview(file: FilePath) {
+        open(file)
+    }
+
+    /** Makes [file]'s preview tab one of its own, as a double click on the file does; nothing where it is no preview. */
+    fun keep(file: FilePath) {}
+
+    /**
+     * Puts [with] where [document] is among the tabs, in front where it was, and closes [document], its unsaved changes
+     * dropped: a renamed file's tab keeps its place. Where the host keeps no order, [document] closes and [with] shows.
+     */
+    fun replace(document: EditorDocument, with: EditorDocument) {
+        close(document)
+        show(with)
+    }
+
+    /** The document in front of the middle, read as state; null while a panel is. */
+    val documentInFront: EditorDocument? get() = null
+
+    /**
+     * Whether the key [event] runs [command] in the person's keymap, for a panel or document that runs it on its own
+     * (a panel's Copy and Paste); never while a field is being typed in.
+     */
+    fun runs(command: com.isycat.editormodule.Command, event: androidx.compose.ui.input.key.KeyEvent): Boolean = false
+
+    /**
+     * Whether the key [event] presses [action]'s keys in the person's keymap, for a view that runs its document's keys
+     * itself while it has the keyboard (a graph's canvas); never while a field is being typed in.
+     */
+    fun runs(action: toolkit.appshell.keys.KeyDeclaration, event: androidx.compose.ui.input.key.KeyEvent): Boolean = false
+}

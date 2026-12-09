@@ -1337,11 +1337,6 @@ class MenuItem(
     }
 }
 
-/** Where a command a person chose that failed is said: the application's console. */
-fun interface CommandFailures {
-    fun failed(message: String, failure: Exception)
-}
-
 /** The application's [CommandFailures], which menus report to; none, as in tests, and a failing command throws. */
 val LocalCommandFailures = androidx.compose.runtime.staticCompositionLocalOf<CommandFailures?> { null }
 

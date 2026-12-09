@@ -16,7 +16,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            api(project(":editor-module-api"))
+            api(project(":editor-module-api-ui"))
         }
     }
 }

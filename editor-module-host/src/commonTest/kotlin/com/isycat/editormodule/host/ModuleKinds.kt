@@ -39,6 +39,7 @@ class LineModule(
     private val keys: (Line) -> List<toolkit.appshell.keys.KeyAction> = { emptyList() },
 ) : EditorExtension {
     override val name = "Lines"
+    override val apiVersion = com.isycat.editormodule.extension.EditorModuleApi.VERSION
 
     override fun install(host: EditorExtensionHost) = host.files(object : FileDocumentType {
         override val id: String = "${this@LineModule.id}.line"
