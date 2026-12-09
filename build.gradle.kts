@@ -191,15 +191,18 @@ fun Project.publishes() {
     // `check` fails where the API changed and the record did not (`./gradlew updateKotlinAbi` rewrites it). A change that
     // breaks programs built on the last release is then a deliberate one, released as a new minor version with its
     // consumers rebuilt on it together.
+    // Modules with no Kotlin (toolkit-crash-native) have no API to record.
+    val checksAbi = { tasks.matching { it.name == "check" }.configureEach { dependsOn("checkKotlinAbi") } }
     @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
     plugins.withId("org.jetbrains.kotlin.jvm") {
         (the<KotlinJvmProjectExtension>() as ExtensionAware).extensions.configure<org.jetbrains.kotlin.gradle.dsl.abi.AbiValidationExtension>("abiValidation") { enabled.set(true) }
+        checksAbi()
     }
     @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
     plugins.withId("org.jetbrains.kotlin.multiplatform") {
         (the<KotlinMultiplatformExtension>() as ExtensionAware).extensions.configure<org.jetbrains.kotlin.gradle.dsl.abi.AbiValidationMultiplatformExtension>("abiValidation") { enabled.set(true) }
+        checksAbi()
     }
-    tasks.matching { it.name == "check" }.configureEach { dependsOn("checkKotlinAbi") }
     // A Kotlin/JVM or Java module publishes its jar with its sources; a multiplatform one publishes each target itself.
     plugins.withId("java") {
         if (!plugins.hasPlugin("org.jetbrains.kotlin.multiplatform")) {
