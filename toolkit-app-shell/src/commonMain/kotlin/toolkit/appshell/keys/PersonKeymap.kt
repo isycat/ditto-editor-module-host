@@ -13,8 +13,8 @@ object PersonKeymap {
      * asked off the interface's thread ([Keymap.learnHeld]), and Windows' window menu stays shut on Alt+Space while
      * Alt+Space runs one of the commands, as quick search's.
      */
-    fun <C : KeyCommand> of(commands: List<C>, scopes: List<KeyScope>, store: Preferences?): Keymap<C> {
-        val keymap = Keymap(commands, { store?.read(KEY) }, { store?.write(KEY, it) }, scopes = scopes)
+    fun <C : KeyCommand> of(commands: List<C>, scopes: List<KeyScope>, store: Preferences?, presets: List<KeyPreset> = emptyList()): Keymap<C> {
+        val keymap = Keymap(commands, { store?.read(KEY) }, { store?.write(KEY, it) }, scopes = scopes, presets = presets)
         if (store != null) learnSystemKeys(keymap)
         return keymap
     }

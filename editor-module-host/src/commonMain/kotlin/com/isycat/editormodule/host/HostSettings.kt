@@ -2,6 +2,7 @@ package com.isycat.editormodule.host
 
 import toolkit.appshell.InterfaceSettings
 import toolkit.appshell.keys.KeyCommand
+import toolkit.appshell.keys.KeyPreset
 import toolkit.appshell.keys.KeyScope
 import toolkit.appshell.keys.Keymap
 import toolkit.appshell.keys.PersonKeymap
@@ -10,10 +11,10 @@ import toolkit.files.Preferences
 /**
  * What every program on the host keeps of the person's choices in [store], shared by the programs that share its directory:
  * how large it draws its interface and its window buttons' spacing, and which keys run its [commands], which act in
- * [scopes]; [KeyScope.VIEW] among them only where the program has a main view, which its keys page calls [mainView]. Without a
+ * [scopes], with the shipped schemes [presets] beside the standard one; [KeyScope.VIEW] among them only where the program has a main view, which its keys page calls [mainView]. Without a
  * store, as in tests, the defaults hold for the session.
  */
-class HostSettings<C : KeyCommand>(store: Preferences?, commands: List<C>, scopes: List<KeyScope>, val mainView: String? = null) {
+class HostSettings<C : KeyCommand>(store: Preferences?, commands: List<C>, scopes: List<KeyScope>, val mainView: String? = null, presets: List<KeyPreset> = emptyList()) {
     init {
         require((KeyScope.VIEW in scopes) == (mainView != null)) { "keys act in a main view only where the program names one" }
     }
@@ -22,7 +23,7 @@ class HostSettings<C : KeyCommand>(store: Preferences?, commands: List<C>, scope
     val interfaceSettings = InterfaceSettings(store)
 
     /** Which keys run which commands: the defaults, but for those the person chose. */
-    val keymap: Keymap<C> = PersonKeymap.of(commands, scopes, store)
+    val keymap: Keymap<C> = PersonKeymap.of(commands, scopes, store, presets)
 
     /** How large the program draws its interface, as a share of the size the system sets: 1 draws it as set. */
     var interfaceSize: Double

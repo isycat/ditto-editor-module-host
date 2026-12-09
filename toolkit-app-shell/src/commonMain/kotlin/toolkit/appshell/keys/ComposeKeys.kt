@@ -2,6 +2,8 @@ package toolkit.appshell.keys
 
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
@@ -11,9 +13,27 @@ import androidx.compose.ui.input.key.key
 /** The [KeyCodes] code of the key [key] names: on the JVM Java's own, which Compose's key carries; elsewhere by [KEY_CODES]. */
 expect val Key.code: Int
 
-/** The chord the key [event] presses, by the same key codes the window's shortcuts read, or null for a modifier alone. */
+/**
+ * The chord the key [event] presses, by the same key codes the window's shortcuts read, or null for a modifier alone;
+ * on macOS Cmd as Ctrl and Control apart ([KeyChord.pressed]).
+ */
 fun chordOf(event: KeyEvent): KeyChord? =
-    KeyChord.of(event.key.code, event.isCtrlPressed || event.isMetaPressed, event.isShiftPressed, event.isAltPressed)
+    KeyChord.pressed(event.key.code, event.isCtrlPressed, event.isMetaPressed, event.isShiftPressed, event.isAltPressed)
+
+/**
+ * The double tap of a modifier key ([KeyChord.doubleTap]) that [event], a key going down or up at [at] milliseconds,
+ * ends, as [taps] follows them; null for none.
+ */
+fun tapOf(taps: DoubleTaps, event: KeyEvent, at: Long): KeyChord? {
+    val down = when (event.type) {
+        KeyEventType.KeyDown -> true
+        KeyEventType.KeyUp -> false
+        else -> return null
+    }
+    val code = event.key.code
+    val held = listOf(KeyCodes.SHIFT to event.isShiftPressed, KeyCodes.CONTROL to event.isCtrlPressed, KeyCodes.ALT to event.isAltPressed, KeyCodes.META to event.isMetaPressed)
+    return taps.key(code, down, held.any { (key, down) -> down && key != code }, at)
+}
 
 /** Compose's keys by their [KeyCodes] codes, for a platform whose key events carry no Java code (a browser's). */
 internal val KEY_CODES: Map<Key, Int> = mapOf(
@@ -23,6 +43,10 @@ internal val KEY_CODES: Map<Key, Int> = mapOf(
     Key.ShiftLeft to KeyCodes.SHIFT,
     Key.CtrlLeft to KeyCodes.CONTROL,
     Key.AltLeft to KeyCodes.ALT,
+    Key.ShiftRight to KeyCodes.SHIFT,
+    Key.CtrlRight to KeyCodes.CONTROL,
+    Key.AltRight to KeyCodes.ALT,
+    Key.MetaRight to KeyCodes.META,
     Key.Escape to KeyCodes.ESCAPE,
     Key.Spacebar to KeyCodes.SPACE,
     Key.PageUp to KeyCodes.PAGE_UP,

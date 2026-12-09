@@ -1,6 +1,9 @@
 package com.isycat.editormodule.frame
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -127,6 +130,8 @@ fun EditorWindow(
             state, program, controls, search, searching, torn, onPreviewKey,
             keys = keys.takeIf { composeKeys }, banner = banner, tearsOff = windows.tearsOff,
         )
+        // A two-key chord's first key, pressed: what the next key is for, as VS Code says it in its status bar.
+        keys.pending?.let { first -> PendingChordNote(state.settings.keymap.text(first)) }
         if (searching && state.active === torn) {
             toolkit.ui.QuickSearchLayer({ hostSearchables(state, program, search) }, state.log.failures, scale = searchScale, finds = FINDS.loc, onDismiss = onSearched)
         }
@@ -163,3 +168,19 @@ fun EditorWindow(
 
 /** What quick search finds besides commands ([hostSearchables]). */
 private const val FINDS: SourceText = "files opened lately"
+
+/** Says that [first], a two-key chord's first key, was pressed and the next key finishes it, low in the window. */
+@Composable
+private fun PendingChordNote(first: String) {
+    androidx.compose.foundation.layout.Box(
+        androidx.compose.ui.Modifier.fillMaxSize().padding(bottom = 28.dp),
+        contentAlignment = androidx.compose.ui.Alignment.BottomCenter,
+    ) {
+        toolkit.ui.Label(
+            "{keys} pressed: waiting for the second key".loc("keys" to first),
+            androidx.compose.ui.Modifier.testTag("pending chord").clip(toolkit.ui.Shape).background(toolkit.ui.Theme.colors.panelRaised)
+                .border(1.dp, toolkit.ui.Theme.colors.border, toolkit.ui.Shape).padding(horizontal = 10.dp, vertical = 5.dp),
+            style = toolkit.ui.Theme.type.small, color = toolkit.ui.Theme.colors.textSecondary, maxLines = 1,
+        )
+    }
+}

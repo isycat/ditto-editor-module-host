@@ -5,10 +5,17 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import toolkit.appshell.keys.DoubleTaps
 import toolkit.appshell.keys.KeyChord
+import toolkit.appshell.keys.KeyRecording
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import toolkit.appshell.keys.tapOf
 import toolkit.appshell.keys.TEXT_EDITING_CHORDS
 import toolkit.appshell.keys.chordOf
 import toolkit.ui.TextFocus
+import kotlin.time.TimeSource
 
 /**
  * One window's keys, in the same order on every target. [first], before what has the keyboard sees the key: only the
@@ -19,22 +26,81 @@ import toolkit.ui.TextFocus
  * the program's; a field in another window has no say.
  */
 class InputRouter(private val state: HostDocuments, val text: TextFocus, private val onSearch: () -> Unit) {
-    /** [pressed], before what has the keyboard in the window sees it. Whether it was taken. */
+    /** The first key of a two-key chord ([KeyChord.then]), pressed, waiting for the key after it. */
+    var pending: KeyChord? by mutableStateOf(null)
+        private set
+
+    /**
+     * [pressed], before what has the keyboard in the window sees it. Whether it was taken. A two-key chord's keys are
+     * all taken here, as VS Code takes them: the first waits for the second ([pending]), and the second runs what the
+     * two run, or nothing where they run nothing, never reaching what has the keyboard on its own.
+     */
     fun first(pressed: KeyChord): Boolean {
         TextFocus.keysIn(text)
+        if (standsAside()) return false
+        val keymap = state.settings.keymap
+        val waiting = pending
+        if (waiting != null) {
+            pending = null
+            val chord = waiting.copy(then = pressed)
+            keymap.action(chord, frontActions())?.let { action ->
+                action.run()
+                return true
+            }
+            keymap.command(chord)?.let { perform(state, it, onSearch) }
+            return true
+        }
         if (typed(pressed)) return false
-        val command = state.settings.keymap.command(pressed) ?: return false
+        if (!text.typing && keymap.startsChord(pressed, frontActions())) {
+            pending = pressed
+            return true
+        }
+        val command = keymap.command(pressed) ?: return false
         return command in HOST_COMMANDS && perform(state, command, onSearch)
     }
 
+    private val taps = DoubleTaps()
+
+    /**
+     * Any key, modifiers too, going [down] or up at [at] milliseconds, with [othersHeld] modifiers other than itself held:
+     * where it ends a modifier key's double tap ([KeyChord.doubleTap]), as IntelliJ's Double Shift, what the tap runs,
+     * runs. Whether it was taken.
+     */
+    fun tapped(key: Int, down: Boolean, othersHeld: Boolean, at: Long): Boolean = run(taps.key(key, down, othersHeld, at))
+
+    /** As [tapped], for a key event through Compose. */
+    fun tapped(event: androidx.compose.ui.input.key.KeyEvent, at: Long): Boolean = run(tapOf(taps, event, at))
+
+    private fun run(tap: KeyChord?): Boolean {
+        if (tap == null || standsAside()) return false
+        val keymap = state.settings.keymap
+        keymap.action(tap, frontActions())?.let { action ->
+            pending = null
+            action.run()
+            return true
+        }
+        val command = keymap.command(tap) ?: return false
+        pending = null
+        return perform(state, command, onSearch)
+    }
+
+    /** Whether a keys page records the keys pressed ([KeyRecording]): they are its, none the program's. */
+    private fun standsAside(): Boolean {
+        if (!KeyRecording.active) return false
+        pending = null
+        return true
+    }
+
+    private fun frontActions() = state.front?.keyActions.orEmpty().filter { it.enabled() }
+
     /** [pressed], which nothing that has the keyboard in the window took. Whether it was taken. */
     fun last(pressed: KeyChord): Boolean {
-        if (typed(pressed)) return false
+        if (standsAside() || typed(pressed)) return false
         val keymap = state.settings.keymap
         // A field being typed in, or about to be (quick search's, a name being given), has the keyboard, not the
         // document behind it. One action that cannot act now leaves its key to the program's commands.
         if (!text.typing) {
-            keymap.action(pressed, state.front?.keyActions.orEmpty().filter { it.enabled() })?.let { action ->
+            keymap.action(pressed, frontActions())?.let { action ->
                 action.run()
                 return true
             }
@@ -54,5 +120,11 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
  * [InputRouter.first] before what has the keyboard, and, where nothing took it, to [InputRouter.last].
  */
 fun Modifier.routesKeys(router: InputRouter): Modifier =
-    onPreviewKeyEvent { event -> event.type == KeyEventType.KeyDown && chordOf(event)?.let(router::first) == true }
+    onPreviewKeyEvent { event ->
+        // Compose's key events carry no time on every target: the time they arrive stands in.
+        router.tapped(event, STARTED.elapsedNow().inWholeMilliseconds) ||
+            event.type == KeyEventType.KeyDown && chordOf(event)?.let(router::first) == true
+    }
         .onKeyEvent { event -> event.type == KeyEventType.KeyDown && chordOf(event)?.let(router::last) == true }
+
+private val STARTED = TimeSource.Monotonic.markNow()

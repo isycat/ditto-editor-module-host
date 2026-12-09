@@ -19,6 +19,11 @@ import toolkit.appshell.keys.of
  * every step at once ([InputRouter.only]), so none is lost. Whether it was taken.
  */
 fun hostKey(router: InputRouter, key: KeyEvent, interfaceHasKeys: Boolean): Boolean {
+    if (key.id == KeyEvent.KEY_PRESSED || key.id == KeyEvent.KEY_RELEASED) {
+        val code = key.keyCode
+        val held = listOf(KeyEvent.VK_SHIFT to key.isShiftDown, KeyEvent.VK_CONTROL to key.isControlDown, KeyEvent.VK_ALT to key.isAltDown, KeyEvent.VK_META to key.isMetaDown)
+        if (router.tapped(code, key.id == KeyEvent.KEY_PRESSED, held.any { (modifier, down) -> down && modifier != code }, key.`when`)) return true
+    }
     if (key.id != KeyEvent.KEY_PRESSED) return false
     val pressed = toolkit.appshell.keys.KeyChord.of(key) ?: return false
     return if (interfaceHasKeys) router.first(pressed) else router.only(pressed)

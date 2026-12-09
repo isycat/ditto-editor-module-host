@@ -28,8 +28,21 @@ class Keymap<C : KeyCommand>(
     val mac: Boolean = systemIsMac,
     /** Where the program's commands' keys can act, most particular first; the keys page offers a choice where there is more than one. */
     val scopes: List<KeyScope> = listOf(KeyScope.EVERYWHERE),
+    /** Shipped schemes beside the standard one, as other programs bind the keys ([KeyPreset]), for this system. */
+    val presets: List<KeyPreset> = emptyList(),
 ) {
     private val byId: Map<String, C> = commands.associateBy { it.id }
+    private val presetsByName: Map<String, KeyPreset> = presets.associateBy { it.name }
+
+    /**
+     * Whether the person has no keymap file yet: the program's first start for them, when the program asks which keys
+     * they want ([startWith]).
+     */
+    val firstStart: Boolean = read() == null
+
+    /** Whether the program asks which keys the person wants ([startWith]): on its [firstStart], where it has [presets], until a scheme is chosen. */
+    var asking: Boolean by mutableStateOf(firstStart && presets.isNotEmpty())
+        private set
 
     /** The scheme the keys are bound by now: [STANDARD], the shipped one, which is never changed, or one of the person's own. */
     var scheme: String by mutableStateOf(STANDARD)
@@ -56,15 +69,39 @@ class Keymap<C : KeyCommand>(
      */
     private var synced = Bound(emptyMap(), emptyMap())
 
+    /**
+     * Sections of the file named as one of the [presets]: another program's, which has no such preset and let the
+     * person make a scheme of that name. Kept as read and written back, never shown here.
+     */
+    private var aside: Map<String, Bound> = emptyMap()
+
+    /**
+     * The scheme the file has in use where this program knows none of that name: a preset of another program's. Kept in
+     * the file until the person chooses a scheme here; the standard keys hold here meanwhile.
+     */
+    private var elsewhere: String? = null
+
     init {
-        val (first, parsed) = schemesOf(read())
+        take(read())
+    }
+
+    /** Takes the schemes [text], the file as it stands, holds. */
+    private fun take(text: String?) {
+        val (first, parsed) = schemesOf(text)
         scheme = first ?: STANDARD
         others = parsed.filterKeys { it != first }
-        parsed[first]?.let { bound -> chosen = bound.chords; scoped = bound.scopes }
+        aside = sectionsOf(text).filterKeys { it in presetsByName }.mapValues { (_, body) -> parse(body) }
+        elsewhere = text?.let(::inUseIn)?.takeIf { it != first && it != STANDARD }
+        chosen = parsed[first]?.chords ?: presetsByName[first]?.chords ?: emptyMap()
+        scoped = parsed[first]?.scopes ?: emptyMap()
         synced = Bound(chosen, scoped)
     }
 
-    /** The scheme [text] says is in use, if any, and every scheme it holds. */
+    /** The name the `scheme = ` line of [text] gives. */
+    private fun inUseIn(text: String): String? =
+        text.lines().firstOrNull { it.trimStart().startsWith("scheme") && '=' in it && '/' !in it.substringBefore('=') }?.substringAfter('=')?.trim()?.takeIf { it.isNotEmpty() }
+
+    /** The scheme [text] says is in use, if any, and every scheme of the person's it holds. */
     private fun schemesOf(text: String?): Pair<String?, Map<String, Bound>> {
         val sections = sectionsOf(text)
         val legacy = sections[""].orEmpty()
@@ -72,23 +109,28 @@ class Keymap<C : KeyCommand>(
         if (parse(legacy).chords.isNotEmpty()) all[MY_KEYS] = legacy
         for ((name, body) in sections) if (name.isNotEmpty()) all[name] = body
         val parsed = all.mapValues { (_, body) -> parse(body) }
-        val wanted = text?.lines()?.firstOrNull { it.trimStart().startsWith("scheme") && '=' in it && '/' !in it.substringBefore('=') }?.substringAfter('=')?.trim()
-        val first = wanted?.takeIf { it in parsed } ?: MY_KEYS.takeIf { legacy.isNotBlank() && it in parsed && sections.size == 1 }
-        return first to parsed
+        val wanted = text?.let(::inUseIn)
+        val first = wanted?.takeIf { it in parsed || it in presetsByName } ?: MY_KEYS.takeIf { legacy.isNotBlank() && it in parsed && sections.size == 1 }
+        return first to parsed.filterKeys { it !in presetsByName }
     }
 
-    /** Every scheme: [STANDARD] first, then the person's, in the order made. */
+    /** Every scheme: [STANDARD] first, then the [presets], then the person's, in the order made. */
     val schemes: List<String>
-        get() = listOf(STANDARD) + (if (scheme == STANDARD) emptyList() else listOf(scheme)) + others.keys
+        get() = listOf(STANDARD) + presetsByName.keys + (if (shipped) emptyList() else listOf(scheme)) + others.keys
 
-    /** Whether the scheme in use is the shipped one, which a change leaves as it is and makes in a copy of its own. */
-    val shipped: Boolean get() = scheme == STANDARD
+    /**
+     * Whether the scheme in use is a shipped one, the standard or a preset, which a change leaves as it is and makes in
+     * a copy of its own.
+     */
+    val shipped: Boolean get() = isShipped(scheme)
+
+    private fun isShipped(name: String) = name == STANDARD || name in presetsByName
 
     /** What is wrong with [name] as a scheme's name, in plain words, or null where it will do. */
     fun nameProblem(name: String): String? = when {
         name.isBlank() -> "A scheme needs a name".loc
         name.any { it == '[' || it == ']' || it == '\n' } -> "A scheme's name has no brackets or line breaks".loc
-        name.trim() in schemes -> "There is a scheme called {name} already".loc("name" to name.trim())
+        name.trim() in schemes || name.trim() in presetsByName -> "There is a scheme called {name} already".loc("name" to name.trim())
         else -> null
     }
 
@@ -96,20 +138,37 @@ class Keymap<C : KeyCommand>(
     fun choose(name: String) {
         if (name == scheme || name !in schemes) return
         val stash = others.toMutableMap()
-        if (scheme != STANDARD) stash[scheme] = Bound(chosen, scoped)
+        if (!shipped) stash[scheme] = Bound(chosen, scoped)
         val next = stash.remove(name)
+        elsewhere = null
         scheme = name
         others = stash
-        chosen = next?.chords ?: emptyMap()
+        chosen = next?.chords ?: presetsByName[name]?.chords ?: emptyMap()
         scoped = next?.scopes ?: emptyMap()
         save()
+    }
+
+    /**
+     * Binds the keys by the scheme named [name] as the person's first choice ([firstStart]), and keeps the choice, the
+     * standard one too, so the question is not asked again.
+     */
+    fun startWith(name: String) {
+        // Another program asked as well and the person answered there: that answer stands.
+        val now = read()
+        if (now != null) {
+            take(now)
+            asking = false
+            return
+        }
+        if (name == scheme || name !in schemes) save() else choose(name)
     }
 
     /** A new scheme named [name] with the keys of the one in use, which it takes over; says why not where it cannot. */
     fun copy(name: String): String? {
         nameProblem(name)?.let { return it }
+        elsewhere = null
         val stash = others.toMutableMap()
-        if (scheme != STANDARD) stash[scheme] = Bound(chosen, scoped)
+        if (!shipped) stash[scheme] = Bound(chosen, scoped)
         others = stash
         scheme = name.trim()
         save()
@@ -118,7 +177,7 @@ class Keymap<C : KeyCommand>(
 
     /** Renames the scheme in use, one of the person's own, to [to]; says why not where it cannot. */
     fun rename(to: String): String? {
-        if (scheme == STANDARD) return "The standard scheme keeps its name".loc
+        if (shipped) return "A shipped scheme keeps its name".loc
         nameProblem(to)?.let { return it }
         scheme = to.trim()
         save()
@@ -127,7 +186,8 @@ class Keymap<C : KeyCommand>(
 
     /** Removes the scheme in use, one of the person's own; the standard one is bound again. Returns it as it was, for [restore]. */
     fun remove(): RemovedScheme? {
-        if (scheme == STANDARD) return null
+        if (shipped) return null
+        elsewhere = null
         val gone = RemovedScheme(scheme, chosen, scoped)
         scheme = STANDARD
         chosen = emptyMap()
@@ -156,10 +216,10 @@ class Keymap<C : KeyCommand>(
 
     /** Makes the scheme in use one of the person's own: changing the standard one is done in a copy of it. */
     private fun own() {
-        if (scheme != STANDARD) return
+        if (!shipped) return
         // Another program made one of the person's schemes the one in use meanwhile: the change goes into that one.
         val (inUse, onDisk) = schemesOf(read())
-        if (inUse != null) {
+        if (inUse != null && inUse in onDisk && !isShipped(inUse)) {
             scheme = inUse
             others = onDisk - inUse
         } else {
@@ -169,11 +229,13 @@ class Keymap<C : KeyCommand>(
 
     /** Writes every scheme as this program holds them: after a scheme is chosen, made, renamed or removed. */
     private fun save() {
+        asking = false
         write(buildString {
             append("# The keyboard shortcuts that differ from the standard scheme's, by scheme\n")
-            if (scheme != STANDARD) append("scheme = ").append(scheme).append('\n')
-            if (scheme != STANDARD) append('[').append(scheme).append("]\n").append(format(chosen, scoped))
-            for ((name, kept) in others) append('[').append(name).append("]\n").append(format(kept.chords, kept.scopes))
+            val inUse = elsewhere ?: scheme
+            if (inUse != STANDARD) append("scheme = ").append(inUse).append('\n')
+            if (!shipped) append('[').append(scheme).append("]\n").append(format(chosen, scoped))
+            for ((name, kept) in others + aside) append('[').append(name).append("]\n").append(format(kept.chords, kept.scopes))
         })
         synced = Bound(chosen, scoped)
     }
@@ -185,12 +247,13 @@ class Keymap<C : KeyCommand>(
      */
     private fun saveKeys() {
         val (inUse, onDisk) = schemesOf(read())
-        if (inUse == scheme) {
-            val there = onDisk.getValue(scheme)
+        val there = onDisk[scheme]
+        if (inUse == scheme && there != null) {
             chosen = merged(there.chords, synced.chords, chosen)
             scoped = merged(there.scopes, synced.scopes, scoped)
             others = onDisk - scheme
         }
+        aside = sectionsOf(read()).filterKeys { it in presetsByName }.mapValues { (_, body) -> parse(body) }
         save()
     }
 
@@ -262,9 +325,10 @@ class Keymap<C : KeyCommand>(
      * of [action]'s context, had it; returns that one. The program's commands and other contexts keep it.
      */
     fun assign(action: KeyDeclaration, chord: KeyChord, context: List<KeyDeclaration>): KeyDeclaration? {
-        val previous = context.firstOrNull { it.key != action.key && it.context == action.context && chord in chords(it) }
+        val taken = context.filter { other -> other.key != action.key && other.context == action.context && chords(other).any { clash(it, chord) } }
         val next = chosen.toMutableMap()
-        if (previous != null) next[previous.key] = chords(previous) - chord
+        for (other in taken) next[other.key] = chords(other).filterNot { clash(it, chord) }
+        val previous = taken.firstOrNull()
         next[action.key] = listOf(chord)
         keepActions(next, context + action)
         return previous
@@ -313,6 +377,21 @@ class Keymap<C : KeyCommand>(
         held = system(ASKED_KEYS.flatMap { key -> (0 until 8).map { mix -> KeyChord(key, mix and 1 != 0, mix and 2 != 0, mix and 4 != 0) } })
     }
 
+    /**
+     * Whether [pressed], one key, is the first of a two-key chord ([KeyChord.then]) that runs one of the program's
+     * commands or one of [active]: the key after it then decides what runs.
+     */
+    fun startsChord(pressed: KeyChord, active: List<KeyAction> = emptyList()): Boolean =
+        commands.any { command -> chords(command).any { it.then != null && it.first == pressed } } ||
+            active.any { action -> chords(action).any { it.then != null && it.first == pressed } }
+
+    /**
+     * Whether [a] and [b] cannot both run something: the same chord, or one key alone and a two-key chord it starts,
+     * which takes that key first ([startsChord]).
+     */
+    private fun clash(a: KeyChord, b: KeyChord): Boolean =
+        a == b || (!a.doubleTap && !b.doubleTap && (a.then == null) != (b.then == null) && a.first == b.first)
+
     /** Whether [chord] runs one of the program's commands. */
     fun runs(chord: KeyChord): Boolean = commands.any { chord in chords(it) }
 
@@ -353,9 +432,10 @@ class Keymap<C : KeyCommand>(
 
     /** Gives [command] the chord [chord], in place of those it had, taking it from the command that had it; returns that one. */
     fun assign(command: KeyCommand, chord: KeyChord): C? {
-        val previous = commands.firstOrNull { it.id != command.id && chord in chords(it) && scopesOf(it).any(scopesOf(command)::contains) }
+        val taken = commands.filter { other -> other.id != command.id && chords(other).any { clash(it, chord) } && scopesOf(other).any(scopesOf(command)::contains) }
         val next = chosen.toMutableMap()
-        if (previous != null) next[previous.id] = chords(previous) - chord
+        for (other in taken) next[other.id] = chords(other).filterNot { clash(it, chord) }
+        val previous = taken.firstOrNull()
         next[command.id] = listOf(chord)
         keep(next)
         return previous
@@ -378,7 +458,7 @@ class Keymap<C : KeyCommand>(
 
     /** Every command, and every context's action, back to its defaults, in every program that shares the keymap. */
     fun resetAll() {
-        if (scheme == STANDARD) return
+        if (shipped) return
         scoped = emptyMap()
         keep(emptyMap())
     }
@@ -386,7 +466,7 @@ class Keymap<C : KeyCommand>(
     /** Keeps [next] as the scheme's chords, those of the program's commands equal to their defaults left out. */
     private fun keep(next: Map<String, List<KeyChord>>) {
         fun isDefault(key: String, chords: List<KeyChord>) = byId[key]?.let { chords == defaultsOf(it) } ?: false
-        if (scheme == STANDARD && next.all { (key, chords) -> isDefault(key, chords) }) return
+        if (shipped && next.filterNot { (key, chords) -> isDefault(key, chords) } == chosen.filterNot { (key, chords) -> isDefault(key, chords) }) return
         own()
         chosen = next.filterNot { (key, chords) -> isDefault(key, chords) }
         saveKeys()

@@ -21,13 +21,17 @@ class InputRouterTest {
     private val delete = KeyChord(KeyCodes.DELETE)
     private var deleted = 0
     private val erase = KeyDeclaration("test.erase", "Erase", "Erases the line", KeyContext("test.lines", "Lines"), listOf(delete))
+    private val ctrlK = KeyChord(KeyCodes.K, control = true)
+    private val ctrlC = KeyChord(KeyCodes.C, control = true)
+    private var commented = 0
+    private val comment = KeyDeclaration("test.comment", "Comment", "Comments the line out", KeyContext("test.lines", "Lines"), listOf(ctrlK.copy(then = ctrlC)))
 
     private suspend fun documents(): HostDocuments {
         val host = MemoryHost()
         val file = FilePath.of("/notes/today.line")
         host.files.files[file] = "first".encodeToByteArray()
         val module = LineModule("test.keys", read = { context, at -> context.files.read(at).decodeToString() }, write = { _, _, _ -> }) {
-            listOf(KeyAction(erase) { deleted++ })
+            listOf(KeyAction(erase) { deleted++ }, KeyAction(comment) { commented++ })
         }
         val documents = HostDocuments("Lines", HostExtensions.of(listOf(module)), Log(), NoDialogs, CoroutineScope(Dispatchers.Unconfined), platform = host)
         documents.open(file)
@@ -61,5 +65,32 @@ class InputRouterTest {
         val shortcuts = documents.settings.keymap.chords(com.isycat.editormodule.Command.SHORTCUTS).first()
         assertTrue(keys.first(shortcuts), "the program's own command acts whatever has the keyboard")
         assertTrue(documents.shortcutsOpen)
+    }
+
+    @Test
+    fun aTwoKeyChordsKeysAreTakenFirstAndTheSecondRunsWhatTheTwoRun() = runTest {
+        val documents = documents()
+        val keys = InputRouter(documents, TextFocus()) {}
+        assertTrue(keys.first(ctrlK), "Ctrl+K waits for the key after it, before what has the keyboard sees it")
+        assertEquals(ctrlK, keys.pending)
+        assertTrue(keys.first(ctrlC), "Ctrl+C after it is the chord's, not a copy")
+        assertEquals(1, commented)
+        assertEquals(null, keys.pending)
+        assertFalse(keys.first(ctrlC), "Ctrl+C alone goes on to what has the keyboard")
+        assertTrue(keys.first(ctrlK))
+        assertTrue(keys.first(delete), "a key after Ctrl+K that makes no chord is taken, running nothing, as in VS Code")
+        assertEquals(0, deleted)
+        assertEquals(1, commented)
+    }
+
+    @Test
+    fun aDoubleTappedShiftRunsWhatItIsBoundTo() = runTest {
+        val documents = documents()
+        var searched = 0
+        val keys = InputRouter(documents, TextFocus()) { searched++ }
+        documents.settings.keymap.assign(com.isycat.editormodule.Command.QUICK_SEARCH, KeyChord.doubleTap(KeyCodes.SHIFT))
+        val steps = listOf(true to 0L, false to 80L, true to 200L, false to 280L)
+        assertEquals(listOf(false, false, false, true), steps.map { (down, at) -> keys.tapped(KeyCodes.SHIFT, down, false, at) })
+        assertEquals(1, searched)
     }
 }

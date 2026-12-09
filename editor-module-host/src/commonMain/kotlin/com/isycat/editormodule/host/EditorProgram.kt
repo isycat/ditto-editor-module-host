@@ -35,6 +35,11 @@ class EditorProgram(
      * shows across the top of its main window, as its own problems do; its log alone holds them otherwise.
      */
     val showsWarnings: Boolean = false,
+    /**
+     * Shipped key schemes beside the standard one, for the system it runs on, as other programs bind the keys: the
+     * person is asked which to start with on the program's first start for them ([toolkit.appshell.keys.Keymap.firstStart]).
+     */
+    val keyPresets: List<toolkit.appshell.keys.KeyPreset> = emptyList(),
     /** Its own pages of Preferences, before the keyboard's and its modules': none by default. */
     val pages: (HostDocuments) -> List<toolkit.appshell.PreferencesPage> = { emptyList() },
     /** What shows with no document open: what starts one, and what opens one. */

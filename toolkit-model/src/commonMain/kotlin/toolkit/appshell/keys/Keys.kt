@@ -3,31 +3,91 @@ package toolkit.appshell.keys
 import toolkit.text.SourceText
 import toolkit.text.loc
 
-/** A key and the modifiers held with it, written as menus and the preferences write it: "Ctrl+Shift+S". */
-data class KeyChord(val key: Int, val control: Boolean = false, val shift: Boolean = false, val alt: Boolean = false) {
+/**
+ * A key and the modifiers held with it, written as menus and the preferences write it: "Ctrl+Shift+S". [control] is
+ * Ctrl, and Cmd on macOS, as programs bind it there; [macControl] is macOS's own Control key, which IntelliJ IDEA and
+ * VS Code bind apart from Cmd (^Space). [then] is a second key pressed after this one, as VS Code's Ctrl+K Ctrl+C: the
+ * two together run what they are bound to, either alone nothing of theirs.
+ */
+data class KeyChord(
+    val key: Int,
+    val control: Boolean = false,
+    val shift: Boolean = false,
+    val alt: Boolean = false,
+    val macControl: Boolean = false,
+    val then: KeyChord? = null,
+) {
+    init {
+        require(then?.then == null) { "a chord is at most two keys" }
+    }
+
     override fun toString(): String = text(mac = false)
 
-    /** How the chord reads on a system: macOS names its Command and Option keys, which the same chord stands for. */
+    /**
+     * Whether it is a modifier key tapped twice, nothing else pressed, as IntelliJ's Double Shift ([doubleTap]): the key
+     * is the one tapped, [KeyCodes.CONTROL] the Ctrl key on every system, macOS's Control too, [KeyCodes.META] macOS's Cmd.
+     */
+    val doubleTap: Boolean get() = key in TAPPED_KEYS && then == KeyChord(key) && !control && !shift && !alt && !macControl
+
+    /** Its first key alone, as pressed before [then]. */
+    val first: KeyChord get() = if (then == null) this else copy(then = null)
+
+    /**
+     * How the chord reads on a system: macOS names its Command and Option keys, which the same chord stands for, and
+     * its Control key Ctrl; elsewhere macOS's Control writes as MacCtrl, as the shared keymap file keeps it.
+     */
     fun text(mac: Boolean): String = buildString {
+        if (doubleTap) return "Double " + tapName(key, mac)
+        if (macControl) append(if (mac) "Ctrl+" else "MacCtrl+")
         if (control) append(if (mac) "Cmd+" else "Ctrl+")
         if (shift) append("Shift+")
         if (alt) append(if (mac) "Option+" else "Alt+")
         append(KEY_NAMES[key] ?: keyName(key))
+        if (then != null) append(' ').append(then.text(mac))
     }
 
     companion object {
         /** The chord of [key] with these modifiers, or null when [key] is itself a modifier. */
-        fun of(key: Int, control: Boolean, shift: Boolean, alt: Boolean): KeyChord? =
-            if (key in MODIFIER_KEYS || key == KeyCodes.UNDEFINED) null else KeyChord(key, control, shift, alt)
+        fun of(key: Int, control: Boolean, shift: Boolean, alt: Boolean, macControl: Boolean = false): KeyChord? =
+            if (key in MODIFIER_KEYS || key == KeyCodes.UNDEFINED) null else KeyChord(key, control, shift, alt, macControl)
+
+        /**
+         * The chord a key event presses on this system, from the modifiers it says are down: on macOS Cmd is [control]
+         * and Control is [macControl]; elsewhere Ctrl, or the system key, is [control].
+         */
+        fun pressed(key: Int, ctrlDown: Boolean, metaDown: Boolean, shift: Boolean, alt: Boolean): KeyChord? =
+            if (systemIsMac) of(key, metaDown, shift, alt, macControl = ctrlDown) else of(key, ctrlDown || metaDown, shift, alt)
+
+        /** [key], one of Shift, Ctrl, Alt and Meta (macOS's Cmd), tapped twice ([doubleTap]). */
+        fun doubleTap(key: Int): KeyChord {
+            require(key in TAPPED_KEYS) { "only Shift, Ctrl, Alt and Meta are tapped twice: $key" }
+            return KeyChord(key, then = KeyChord(key))
+        }
 
         /** The chord [text] writes as [toString] writes it, or null for none. */
         fun parse(text: String): KeyChord? {
+            val trimmed = text.trim()
+            if (trimmed.startsWith("Double ")) return TAPPED_KEYS.firstOrNull { tapName(it, mac = false) == trimmed.removePrefix("Double ").trim() }?.let(::doubleTap)
+            stroke(trimmed)?.let { return it }
+            // Two keys, one after the other: split at the space between them (a key's own name may hold one, "Page Up").
+            for ((at, c) in trimmed.withIndex()) {
+                if (c != ' ') continue
+                val first = stroke(trimmed.substring(0, at)) ?: continue
+                val second = stroke(trimmed.substring(at + 1)) ?: continue
+                return first.copy(then = second)
+            }
+            return null
+        }
+
+        private fun stroke(text: String): KeyChord? {
             var rest = text.trim()
             var control = false
             var shift = false
             var alt = false
+            var macControl = false
             while (true) {
                 when {
+                    rest.length > 8 && rest.startsWith("MacCtrl+") -> macControl = true
                     rest.length > 5 && rest.startsWith("Ctrl+") -> control = true
                     rest.length > 6 && rest.startsWith("Shift+") -> shift = true
                     rest.length > 4 && rest.startsWith("Alt+") -> alt = true
@@ -35,7 +95,16 @@ data class KeyChord(val key: Int, val control: Boolean = false, val shift: Boole
                 }
                 rest = rest.substringAfter('+')
             }
-            return KEYS_BY_NAME[rest]?.let { KeyChord(it, control, shift, alt) }
+            return KEYS_BY_NAME[rest]?.let { KeyChord(it, control, shift, alt, macControl) }
+        }
+
+        private val TAPPED_KEYS = setOf(KeyCodes.SHIFT, KeyCodes.CONTROL, KeyCodes.ALT, KeyCodes.META)
+
+        private fun tapName(key: Int, mac: Boolean): String = when (key) {
+            KeyCodes.SHIFT -> "Shift"
+            KeyCodes.CONTROL -> "Ctrl"
+            KeyCodes.ALT -> if (mac) "Option" else "Alt"
+            else -> if (mac) "Cmd" else "Meta"
         }
 
         private val MODIFIER_KEYS = setOf(KeyCodes.CONTROL, KeyCodes.SHIFT, KeyCodes.ALT, KeyCodes.META, KeyCodes.ALT_GRAPH, KeyCodes.WINDOWS)
