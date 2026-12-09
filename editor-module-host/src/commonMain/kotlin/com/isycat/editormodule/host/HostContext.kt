@@ -60,8 +60,9 @@ class HostContext internal constructor(
 
     override fun keys(action: KeyDeclaration): String? = keymap.label(action)
 
-    override fun runs(command: Command, event: androidx.compose.ui.input.key.KeyEvent): Boolean =
-        chordOf(event)?.let { chord -> typed(chord) && keymap.runs(command, chord, IN_A_DOCUMENT) } == true
+    override fun runs(command: Command, pressed: KeyChord): Boolean = typed(pressed) && keymap.runs(command, pressed, IN_A_DOCUMENT)
+
+    override fun runs(command: Command, event: androidx.compose.ui.input.key.KeyEvent): Boolean = chordOf(event)?.let { runs(command, it) } == true
 
     override fun runs(action: KeyDeclaration, pressed: KeyChord): Boolean = pressed in chords(action)
 

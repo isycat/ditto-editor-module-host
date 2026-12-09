@@ -26,8 +26,8 @@ kotlin {
             api(project(":toolkit-text"))
             // The preferences every program shares: the keymap file, the interface settings and saving without being asked.
             api(project(":toolkit-files"))
-            api(libs.compose.runtime)
-            // KeyDeclaration's icon.
+            // Keys, their chords and the keymap.
+            api(project(":toolkit-model"))
             api("org.jetbrains.compose.ui:ui:${libs.versions.compose.get()}")
         }
         commonTest.dependencies {

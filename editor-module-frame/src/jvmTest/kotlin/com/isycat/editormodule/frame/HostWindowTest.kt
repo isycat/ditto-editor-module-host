@@ -110,6 +110,7 @@ class HostWindowTest {
         val module = object : com.isycat.editormodule.extension.EditorExtension {
             override val id = "test.counter"
             override val name = "Counter"
+            override val apiVersion = com.isycat.editormodule.extension.EditorModuleApi.VERSION
             override fun install(host: com.isycat.editormodule.extension.EditorExtensionHost) {
                 host.command(com.isycat.editormodule.extension.ExtensionCommand("Count the notes", "Counts them") { counted++ })
                 host.shortcuts("Files", listOf(com.isycat.editormodule.extension.ShortcutLine.Gesture("Drop a file", "Open it")))

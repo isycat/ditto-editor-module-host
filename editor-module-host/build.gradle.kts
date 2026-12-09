@@ -21,7 +21,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            api(project(":editor-module-api"))
+            api(project(":editor-module-api-ui"))
             // Its documents open and save off the interface's thread.
             api(libs.kotlinx.coroutines.core)
         }

@@ -14,9 +14,11 @@ import java.time.Instant
  * ([handOver]), so the person sees one card from the start; its bar is timed from when the person started the app
  * ([launched]), as the splash's is, from what the card keeps for it ([keep]).
  *
- * The launcher names itself, its splash and the file it reads in the variables it passes the app. A program the app
- * starts in turn inherits them, so they are checked against the launcher that set them: only the app's own JVM, which
- * the launcher started through the app's jpackage launcher, takes them as its own. On Windows (single.c) and Linux
+ * The launcher names itself, its splash, the file it reads and its claim in the variables it passes the app. A program
+ * the app starts in turn inherits them, so the app takes them as its own by claiming them as it starts: it connects to
+ * the claim, a pipe (Windows) or socket (Linux) the launcher made for this run, which takes one connection only. Over it
+ * the app says when its card has taken the splash's place ([handOver]); where it ends with nothing said, the launcher
+ * puts the splash away itself. On Windows (single.c) and Linux
  * (single_posix.c, its splash an X11 window); nothing loads JNA elsewhere. On macOS the splash is Java's own
  * ([java.awt.SplashScreen]), which the app's bundle has Java show as it starts (moonshine.tools.MacSplash, its front
  * front_mac.c): no launcher of the toolkit's stands before it, so there is no start time to time the bar from.
@@ -32,16 +34,34 @@ object LauncherSplash {
         if (!mac) null else runCatching { java.awt.SplashScreen.getSplashScreen()?.takeIf { it.isVisible } }.getOrNull()
     }
 
-    /** The launcher's id and start (a FILETIME), where it is this process's own: null else. */
-    private val launcher: Pair<Long, Long>? = if (!windows && !linux) null else System.getenv("TOOLKIT_LAUNCHED")?.split(' ')?.let { parts ->
-        val id = parts.getOrNull(0)?.toLongOrNull() ?: return@let null
-        val start = parts.getOrNull(1)?.toLongOrNull() ?: return@let null
-        // On Windows the launcher starts the app's own launcher, which starts the JVM in a process of its own: the
-        // launcher is the JVM's parent's parent. On Linux the app's own launcher runs Java in its own process: the
-        // launcher is the JVM's parent. A program the app starts in turn is further from it, and is not taken for the app.
-        val parent = ProcessHandle.current().parent()
-        val ours = (if (windows) parent.flatMap { it.parent() } else parent).map { it.pid() == id }.orElse(false)
-        if (ours) id to start else null
+    /** The claim this process made of its launcher's run: what it says the splash's end over. Null where it made none. */
+    private val claim: java.nio.channels.WritableByteChannel?
+
+    /** The launcher's id and start (a FILETIME), where this process claimed its run as its own: null else. */
+    private val launcher: Pair<Long, Long>?
+
+    init {
+        val parts = if (!windows && !linux) null else System.getenv("TOOLKIT_LAUNCHED")?.split(' ', limit = 3)
+        val id = parts?.getOrNull(0)?.toLongOrNull()
+        val start = parts?.getOrNull(1)?.toLongOrNull()
+        val named = parts?.getOrNull(2)?.takeIf { it.isNotEmpty() }
+        // The first to connect is the launcher's app: a program started later finds the claim taken, or gone.
+        claim = if (id == null || start == null || named == null) null else runCatching { connect(named) }.getOrNull()
+        launcher = if (claim != null) id!! to start!! else null
+    }
+
+    /** Connects to the claim [named]: a pipe of the launcher's on Windows, its socket on Linux. */
+    private fun connect(named: String): java.nio.channels.WritableByteChannel =
+        if (windows) java.io.FileOutputStream(named).channel
+        else java.nio.channels.SocketChannel.open(java.net.UnixDomainSocketAddress.of(named))
+
+    /** Says over the claim that the card, its native window [window] (0 for none), has the splash's place; once. */
+    private fun say(window: Long) {
+        val channel = claim ?: return
+        runCatching {
+            channel.write(java.nio.ByteBuffer.wrap("close $window\n".toByteArray()))
+            channel.close()
+        }
     }
 
     /** The system's calls for the splash: Windows' or X11's, loaded on first use. */
@@ -82,10 +102,10 @@ object LauncherSplash {
      */
     fun handOver(window: Long) {
         if (mac) return close()
-        val (splash, _) = splash ?: return
         if (closed) return
         closed = true
-        runCatching { calls?.handOver(window, splash) }
+        // The launcher puts its splash away, under [window].
+        say(window)
     }
 
     /**
@@ -118,10 +138,9 @@ object LauncherSplash {
             runCatching { javaSplash?.takeIf { it.isVisible }?.close() }
             return
         }
-        val (splash, _) = splash ?: return
         if (closed) return
         closed = true
-        runCatching { calls?.close(splash) }
+        say(0)
     }
 
     /**
@@ -152,19 +171,11 @@ object LauncherSplash {
         /** Stacks [window], a card's native window just shown, under the splash where it can draw there. */
         fun afterShowing(window: Long, splash: Long) {}
 
-        /** Puts the splash away under [window], the card's native window, now on the screen. */
-        fun handOver(window: Long, splash: Long)
-
-        fun close(splash: Long)
     }
 
     /** The calls into Windows, made only on Windows: this object and JNA load on first use. */
     private object WindowsCalls : Calls {
         private const val SPLASH_CLASS = "toolkit.splash"
-        private const val SWP_NOSIZE = 0x0001
-        private const val SWP_NOMOVE = 0x0002
-        private const val SWP_NOACTIVATE = 0x0010
-        private const val WM_CLOSE = 0x0010
 
         private fun hwnd(handle: Long) = WinDef.HWND(com.sun.jna.Pointer(handle))
 
@@ -185,19 +196,11 @@ object LauncherSplash {
             return java.awt.Rectangle(at.left, at.top, at.right - at.left, at.bottom - at.top)
         }
 
-        override fun handOver(window: Long, splash: Long) {
-            User32.INSTANCE.SetWindowPos(hwnd(splash), hwnd(window), 0, 0, 0, 0, SWP_NOMOVE or SWP_NOSIZE or SWP_NOACTIVATE)
-            close(splash)
-        }
-
-        override fun close(splash: Long) {
-            User32.INSTANCE.PostMessage(hwnd(splash), WM_CLOSE, null, null)
-        }
     }
 
     /**
      * The calls into X11, made only on Linux, through a connection of their own: the splash is an override-redirect
-     * window of the launcher's, which says whose it is (_NET_WM_PID) and goes when sent TOOLKIT_SPLASH_CLOSE. Looked
+     * window of the launcher's, which says whose it is (_NET_WM_PID), and which the launcher puts away when the app says so over its claim. Looked
      * for among the root window's children first, so a splash already gone is never asked about, which X would answer
      * with an error.
      */
@@ -314,8 +317,6 @@ object LauncherSplash {
             x11.XSync(display, false)
         }
 
-        override fun handOver(window: Long, splash: Long) = close(splash)
-
         /** Xlib's calls JNA's X11 leaves out. */
         private interface Xlib : com.sun.jna.Library {
             fun XRestackWindows(display: com.sun.jna.platform.unix.X11.Display, windows: com.sun.jna.Pointer, count: Int): Int
@@ -325,22 +326,6 @@ object LauncherSplash {
             companion object {
                 val INSTANCE: Xlib = com.sun.jna.Native.load("X11", Xlib::class.java)
             }
-        }
-
-        override fun close(splash: Long) {
-            if (!exists(splash)) return
-            val event = com.sun.jna.platform.unix.X11.XEvent()
-            event.type = com.sun.jna.platform.unix.X11.ClientMessage
-            event.setType(com.sun.jna.platform.unix.X11.XClientMessageEvent::class.java)
-            event.xclient.type = com.sun.jna.platform.unix.X11.ClientMessage
-            event.xclient.display = display
-            event.xclient.window = window(splash)
-            event.xclient.message_type = x11.XInternAtom(display, "TOOLKIT_SPLASH_CLOSE", false)
-            event.xclient.format = 32
-            event.xclient.data.setType(Array<com.sun.jna.NativeLong>::class.java)
-            // Sent with no event mask: to the launcher, which made the window.
-            x11.XSendEvent(display, window(splash), 0, com.sun.jna.NativeLong(0), event)
-            x11.XFlush(display)
         }
 
         companion object {

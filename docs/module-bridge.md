@@ -1,0 +1,51 @@
+# Modules with a part in another runtime (ModuleBridge)
+
+Fable's review (D, form 2): a module's interface is common code and runs in the host; its heavy part (a JVM-only
+compiler, a native-only solver) stays in its own runtime behind a service the declarations API names. The host's
+`ModuleBridge` starts that runtime and carries the calls. First case: a native host using dittoCODE's Kotlin analysis,
+which needs the JVM.
+
+## Measured first
+
+A Kotlin/Native program on Linux that starts a JVM inside itself (the JNI invocation interface: `libjvm` by `dlopen`,
+`JNI_CreateJavaVM`), loads a class and calls a static method with a string each way. JDK 21, cloud container, three
+runs:
+
+| Step | Time |
+|---|---|
+| `dlopen(libjvm)` | 2.6-3.4 ms |
+| `JNI_CreateJavaVM` | 30-36 ms |
+| class and method found | 2.1-2.4 ms |
+| first call (loads what it uses) | 16-19 ms |
+| each later call, a string in and out | 3.5-4.2 us |
+| memory (RSS) | 3 MB before, 49 MB after |
+
+So a JVM part costs about 50 ms and 46 MB once, when the first module that needs it starts, and microseconds a call
+after. The bridge starts it on first use, never at the host's start, so a native host with no JVM module pays nothing.
+The Kotlin compiler's own start (its classes, its first analysis) dominates either way, as it does in the JVM host.
+
+## Design
+
+- **Declared.** A module declares a service as an interface in common code (`editor-module-api`, no Compose), with
+  `suspend` calls whose arguments and results are data. It names where the service's implementation lives:
+  `ServicePart.Jvm(classPath, implementation)`, `ServicePart.Native(library, entry)`, or `ServicePart.Server(url)`
+  for the browser. A browser build of a module whose part is JVM or native, with no server, fails at build time.
+- **Carried.** One call shape crosses: `call(service, method, bytes) -> bytes`, a message the service's codec writes
+  and reads, written once in common code beside the interface (client stub and dispatcher). Kotlin/Native has no
+  dynamic proxies, so the codec is plain code, not reflection.
+- **Adapters, one per pair of runtimes, in `editor-module-host`:**
+  - native host, JVM part: the JVM started inside the process on first use (as measured), the module's jars on its
+    class path, a `BridgeServer` (jvmMain) that finds the service's implementation and dispatches; calls on a JVM
+    thread of the bridge's, never the interface's;
+  - JVM host, native part: the library loaded with the FFM API (Java 22+) or JNI;
+  - JVM host, JVM part, and native host, native part: the call made directly, no bytes.
+- **Checked.** The API version as each module installs (`EditorModuleApi`), and the service's own version in its
+  messages, so a part built against another version says so instead of misreading a call.
+- **Lifetime.** The JVM lives until the host quits. A part that fails (an exception) returns the failure as a message
+  the client throws as `ServiceFailure`, with the part's stack trace in its detail.
+
+## Proof
+
+dittoCODE's Kotlin analysis as a service (`KotlinAnalysis`: analyse a file's text, give its problems and colouring)
+used by the native Linux host's code editor, with the same results as in the JVM host for the repository's own files,
+and the time of each call measured beside the JVM host's.

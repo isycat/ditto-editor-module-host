@@ -146,7 +146,6 @@ open class KeyDeclaration(
     val explains: SourceText,
     val context: KeyContext,
     val defaults: List<KeyChord>,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     val formerly: String? = null,
 ) {
     init {
@@ -170,15 +169,14 @@ class KeyAction(
     explains: SourceText,
     context: KeyContext,
     defaults: List<KeyChord>,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     val enabled: () -> Boolean = { true },
     val fromWindow: Boolean = true,
     formerly: String? = null,
     val run: () -> Unit,
-) : KeyDeclaration(id, title, explains, context, defaults, icon, formerly) {
+) : KeyDeclaration(id, title, explains, context, defaults, formerly) {
     /** The key [declared], as its module declared it, run by [run] where [enabled] says it can. */
     constructor(declared: KeyDeclaration, enabled: () -> Boolean = { true }, fromWindow: Boolean = true, run: () -> Unit) :
-        this(declared.id, declared.title, declared.explains, declared.context, declared.defaults, declared.icon, enabled, fromWindow, declared.formerly, run)
+        this(declared.id, declared.title, declared.explains, declared.context, declared.defaults, enabled, fromWindow, declared.formerly, run)
 }
 
 /**

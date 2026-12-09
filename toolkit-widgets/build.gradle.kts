@@ -21,6 +21,8 @@ kotlin {
             api("org.jetbrains.compose.foundation:foundation:${libs.versions.compose.get()}")
             // Every text the widgets show is translatable, and every program on them shares one current language (loc).
             api(project(":toolkit-text"))
+            // Undo, which the widgets' edits are steps of.
+            api(project(":toolkit-model"))
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

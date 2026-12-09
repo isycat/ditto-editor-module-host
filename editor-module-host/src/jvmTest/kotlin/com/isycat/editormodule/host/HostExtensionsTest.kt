@@ -24,9 +24,10 @@ import toolkit.appshell.keys.action
 class HostExtensionsTest {
     private class Notes(val directory: String)
 
-    private fun module(id: String, name: String = id, install: (EditorExtensionHost) -> Unit) = object : EditorExtension {
+    private fun module(id: String, name: String = id, api: String = com.isycat.editormodule.extension.EditorModuleApi.VERSION, install: (EditorExtensionHost) -> Unit) = object : EditorExtension {
         override val id = id
         override val name = name
+        override val apiVersion = api
         override fun install(host: EditorExtensionHost) = install(host)
     }
 
@@ -36,6 +37,21 @@ class HostExtensionsTest {
         override fun show(document: EditorDocument) {}
         override fun close(document: EditorDocument) {}
         override fun <T : Any> shared(type: KClass<T>, make: () -> T): T = make()
+    }
+
+    @Test
+    fun aModuleBuiltForAnotherApiIsLeftOutAndTheLogSaysWhich() {
+        val log = Log()
+        val host = HostExtensions.of(
+            listOf(
+                module("test.new", api = "0.99") { it.command(ExtensionCommand("Never", "") {}) },
+                module("test.now") { it.command(ExtensionCommand("Now", "") {}) },
+            ),
+            log,
+        )
+        assertEquals(listOf("Now"), host.commands.map { it.title })
+        val said = log.entries.single().message
+        kotlin.test.assertTrue("test.new" in said && "0.99" in said && com.isycat.editormodule.extension.EditorModuleApi.VERSION in said, said)
     }
 
     @Test
