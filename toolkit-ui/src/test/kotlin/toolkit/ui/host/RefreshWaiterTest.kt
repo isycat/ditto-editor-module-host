@@ -1,0 +1,58 @@
+package toolkit.ui.host
+
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * The interface's refreshes, waited for on a thread of their own ([RefreshWaiter]): a tick asked for always comes,
+ * however long that thread is kept from running, as on a machine at full load. A tick refused or lost there leaves the
+ * frame scheduler waiting for it for ever: the window draws nothing more (the freeze of 12-09, with a menu open).
+ */
+class RefreshWaiterTest {
+    @Test
+    fun aTickAskedForWhileTheThreadIsKeptFromRunningAfterRestsStillComes() {
+        // The thread held up as it tells the first rest, as a thread the system does not run for a while.
+        val held = CountDownLatch(1)
+        val holding = CountDownLatch(1)
+        val rests = AtomicInteger()
+        val ticked = CountDownLatch(1)
+        val clock = RefreshWaiter(
+            "refresh waiter test",
+            waitForRefresh = {},
+            rested = { if (rests.incrementAndGet() == 1) { holding.countDown(); held.await() } },
+            deliver = { it.run() },
+        )
+        clock.rest()
+        assertTrue(holding.await(HUNG_SECONDS, TimeUnit.SECONDS))
+        // Frames run at once after a rest, never through the clock, and each that wants no other asks for a rest.
+        repeat(3) { clock.rest() }
+        // The next frame wants another: its tick is taken, whatever is waiting.
+        clock.tickOnce { ticked.countDown() }
+        held.countDown()
+        assertTrue(ticked.await(HUNG_SECONDS, TimeUnit.SECONDS), "the tick came")
+        // The rests asked for before the tick were dropped by it: none was told after the first.
+        assertEquals(1, rests.get())
+    }
+
+    @Test
+    fun ticksComeOneAfterAnotherWithRestsBetween() {
+        val ticks = AtomicInteger()
+        val rested = AtomicInteger()
+        val clock = RefreshWaiter("refresh waiter test", waitForRefresh = {}, rested = { rested.incrementAndGet() }, deliver = { it.run() })
+        repeat(1000) {
+            val ticked = CountDownLatch(1)
+            clock.tickOnce { ticks.incrementAndGet(); ticked.countDown() }
+            assertTrue(ticked.await(HUNG_SECONDS, TimeUnit.SECONDS))
+            clock.rest()
+        }
+        assertEquals(1000, ticks.get())
+    }
+
+    private companion object {
+        const val HUNG_SECONDS = 10L
+    }
+}

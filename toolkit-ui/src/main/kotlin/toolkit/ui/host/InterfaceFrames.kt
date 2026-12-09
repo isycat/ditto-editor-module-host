@@ -4,11 +4,11 @@ package toolkit.ui.host
 
 import androidx.compose.ui.platform.FrameRecomposer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.swing.Swing
 import org.lwjgl.system.JNI
 import org.lwjgl.system.Library
 import org.lwjgl.system.Platform
-import java.awt.EventQueue
 
 /**
  * An application's interface frames: one composition clock for every [SceneWindow], run on AWT's event thread as
@@ -78,7 +78,26 @@ internal object InterfaceFrames {
     }
 
     /** The interface's thread, as the frame scheduler and its clocks run on it. */
-    private val ui = kotlinx.coroutines.CoroutineScope(Dispatchers.Swing + kotlinx.coroutines.SupervisorJob())
+    private val ui = kotlinx.coroutines.CoroutineScope(
+        Dispatchers.Swing + kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.CoroutineExceptionHandler { _, failure ->
+            // A failure in what schedules the frames may leave no frame to come: kept in a report, then handled as before.
+            val thread = Thread.currentThread()
+            toolkit.crash.Crashes.exception(thread, failure, ends = false)
+            thread.uncaughtExceptionHandler?.uncaughtException(thread, failure)
+        },
+    )
+
+    /**
+     * What reports an interface that stops answering, as it happens: a frame asked for that never runs, or one that never
+     * ends; at most [STALL_REPORTS] a run, as a machine at full load may hold it up more than once.
+     */
+    private val watch = FrameWatch("interface watch") { reason ->
+        if (stallReports.incrementAndGet() <= STALL_REPORTS) toolkit.crash.Crashes.report("the interface stopped answering: $reason", "stall")
+    }
+
+    private val stallReports = java.util.concurrent.atomic.AtomicInteger()
+
+    private const val STALL_REPORTS = 3
 
     /**
      * When frames run (toolkit-frames, docs/frames.md): at most once a refresh, whatever a frame drew, and only while
@@ -105,7 +124,10 @@ internal object InterfaceFrames {
     }
 
     /** Asks for a frame, from any thread. */
-    fun request() = scheduler.request()
+    fun request() {
+        watch.asked()
+        scheduler.request()
+    }
 
     /**
      * What hears the application running ([runApplication]) fail where it cannot go on: its composition failing, or a
@@ -121,6 +143,16 @@ internal object InterfaceFrames {
     }
 
     private fun frame(nanos: Long): toolkit.frames.FrameEnd {
+        watch.frameStarts()
+        var end: toolkit.frames.FrameEnd? = null
+        try {
+            return runFrame(nanos).also { end = it }
+        } finally {
+            watch.frameEnds(end?.again == true)
+        }
+    }
+
+    private fun runFrame(nanos: Long): toolkit.frames.FrameEnd {
         UiThreadPriority.keep()
         var presented = false
         rendering = true
@@ -169,44 +201,27 @@ internal object InterfaceFrames {
      * The screen's refreshes as the system tells them (DwmFlush, X11's Present, macOS's display link), waited for on a
      * thread of their own so AWT's thread never waits for the screen; where none comes, a refresh's time.
      */
-    private object SystemRefreshes : toolkit.frames.RefreshClock {
-        /** A tick to give at the next refresh, or [REST]. At most one of each is ever waiting. */
-        private val asks = java.util.concurrent.ArrayBlockingQueue<Any>(2)
+    private object SystemRefreshes : toolkit.frames.RefreshClock by RefreshWaiter(
+        "interface refreshes",
+        waitForRefresh = ::waitForRefresh,
+        rested = { refreshes?.rest() },
+        // Through the interface's scope, whose failures are reported.
+        deliver = { tick -> ui.launch { tick.run() } },
+    )
 
-        private val REST = Any()
+    /** The time of the last refresh waited for; on the refreshes' thread. */
+    private var lastRefresh = 0L
 
-        private val waiter = Thread(::waitForTicks, "interface refreshes").apply {
-            isDaemon = true
-            start()
+    /** Waits for the screen's next refresh, or a refresh's time after the last where the system tells none. */
+    private fun waitForRefresh() {
+        if (!waitForComposition()) {
+            val wait = lastRefresh + intervalNanos - System.nanoTime()
+            if (wait > 0) Thread.sleep(wait / 1_000_000, (wait % 1_000_000).toInt())
         }
-
-        override fun tickOnce(onTick: () -> Unit) {
-            check(asks.offer(onTick)) { "a tick asked for twice" }
-        }
-
-        override fun rest() {
-            asks.offer(REST)
-        }
-
-        private fun waitForTicks() {
-            var last = 0L
-            while (true) {
-                val ask = asks.take()
-                if (ask === REST) {
-                    // No frame is wanted: no refresh is watched for until one is.
-                    refreshes?.rest()
-                    continue
-                }
-                if (!waitForComposition()) {
-                    val wait = last + intervalNanos - System.nanoTime()
-                    if (wait > 0) Thread.sleep(wait / 1_000_000, (wait % 1_000_000).toInt())
-                }
-                last = System.nanoTime()
-                @Suppress("UNCHECKED_CAST")
-                EventQueue.invokeLater(ask as () -> Unit)
-            }
-        }
+        lastRefresh = System.nanoTime()
     }
+
+    private val intervalNanos: Long get() = toolkit.frames.RefreshClock.SIXTY_HERTZ
 
     /** Waits for the compositor's next composition, on the refreshes' thread; false where none came to wait for. */
     private fun waitForComposition(): Boolean {
@@ -235,4 +250,68 @@ internal interface ScreenRefreshes : AutoCloseable {
 
     /** The interface rests, asking for no frame: nothing need be watched until [next] is called again. */
     fun rest() {}
+}
+
+/**
+ * A [toolkit.frames.RefreshClock] whose refreshes are waited for on a thread of its own, [name]d: a tick asked for is
+ * handed to [deliver] (the interface thread) after [waitForRefresh] returns; a rest asked for while no tick is wanted
+ * calls [rested] there. What is wanted is held as state, not as a queue of asks: however long the thread is kept from
+ * running (a machine at full load), a tick asked for is never refused nor lost, and rests asked for meanwhile make one,
+ * or none where a tick was asked for after them.
+ */
+internal class RefreshWaiter(
+    name: String,
+    private val waitForRefresh: () -> Unit,
+    private val rested: () -> Unit,
+    private val deliver: (Runnable) -> Unit,
+) : toolkit.frames.RefreshClock {
+    private val lock = Object()
+
+    /** The tick to give at the next refresh; none while none is asked for. Under [lock]. */
+    private var tick: (() -> Unit)? = null
+
+    /** Whether a rest is asked for and not yet told to [rested]. Under [lock]. */
+    private var resting = false
+
+    init {
+        Thread(::waitForTicks, name).apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    override fun tickOnce(onTick: () -> Unit) = synchronized(lock) {
+        check(tick == null) { "a tick asked for twice" }
+        tick = onTick
+        // A frame is wanted again: the rest asked for before it no longer holds.
+        resting = false
+        lock.notifyAll()
+    }
+
+    override fun rest() = synchronized(lock) {
+        if (tick != null) return
+        resting = true
+        lock.notifyAll()
+    }
+
+    private fun waitForTicks() {
+        while (true) {
+            var next: (() -> Unit)? = null
+            synchronized(lock) {
+                while (tick == null && !resting) lock.wait()
+                next = tick
+                if (next == null) resting = false
+            }
+            val ask = next
+            if (ask == null) {
+                // No frame is wanted: no refresh is watched for until one is.
+                rested()
+                continue
+            }
+            waitForRefresh()
+            // Taken only once its refresh came, so it is asked for once until it has been given.
+            synchronized(lock) { tick = null }
+            deliver(Runnable(ask))
+        }
+    }
 }

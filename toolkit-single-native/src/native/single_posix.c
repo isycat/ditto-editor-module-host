@@ -311,12 +311,11 @@ static void *digestThread(void *argument) {
 
 /**
  * [length] bytes of [self] from [at] written to [out]: by the kernel where it can copy between the two files (no
- * copy through this program, a shared extent where the file system makes one), else read and written through
- * [buffer]. 0 where [self] ends early, -1 where [out] cannot be written.
+ * copy through this program, a shared extent where the file system makes one) and [*kernel] says it still may, else
+ * read and written through [buffer]. 0 where [self] ends early, -1 where [out] cannot be written.
  */
-static int copyOut(int self, uint64_t at, int out, uint64_t length, unsigned char *buffer) {
-    static int kernel = 1;
-    while (length > 0 && kernel) {
+static int copyOut(int self, uint64_t at, int out, uint64_t length, unsigned char *buffer, int *kernel) {
+    while (length > 0 && *kernel) {
         off_t from = (off_t)at;
         ssize_t copied = copy_file_range(self, &from, out, NULL, length < CHUNK ? (size_t)length : CHUNK, 0);
         if (copied > 0) {
@@ -327,7 +326,7 @@ static int copyOut(int self, uint64_t at, int out, uint64_t length, unsigned cha
         if (copied == 0) return 0;
         // Copies between these two files the kernel does not make (another system's file system, an older kernel):
         // through the buffer from here on.
-        if (errno == EXDEV || errno == ENOSYS || errno == EINVAL || errno == EOPNOTSUPP || errno == EBADF) kernel = 0;
+        if (errno == EXDEV || errno == ENOSYS || errno == EINVAL || errno == EOPNOTSUPP || errno == EBADF) *kernel = 0;
         else return -1;
     }
     while (length > 0) {
@@ -344,71 +343,134 @@ static int copyOut(int self, uint64_t at, int out, uint64_t length, unsigned cha
     return 1;
 }
 
+/** A file of the payload to write: where it goes, where its bytes are in this program's file, how many, its permissions and time. */
+typedef struct {
+    char *path;
+    uint64_t at, length;
+    mode_t mode;
+    int64_t nanos;
+} Entry;
+
+/** The files of the payload, written by threads side by side, each taking the next file not yet taken. */
+typedef struct {
+    int self;
+    Entry *entries;
+    long count;
+    long next;
+    // The first failure: 1, the file ends early; 2, a file could not be written (with its [error]).
+    int failed;
+    int error;
+} Writers;
+
+static int byLength(const void *a, const void *b) {
+    uint64_t x = ((const Entry *)a)->length, y = ((const Entry *)b)->length;
+    return x < y ? 1 : x > y ? -1 : 0;
+}
+
+static void failing(Writers *w, int why, int error) {
+    int none = 0;
+    if (__atomic_compare_exchange_n(&w->failed, &none, why, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) w->error = error;
+}
+
+static void *writeThread(void *argument) {
+    Writers *w = (Writers *)argument;
+    unsigned char *buffer = (unsigned char *)malloc(CHUNK);
+    int kernel = 1;
+    if (buffer == NULL) failing(w, 2, ENOMEM);
+    for (long i; __atomic_load_n(&w->failed, __ATOMIC_SEQ_CST) == 0 && (i = __atomic_fetch_add(&w->next, 1, __ATOMIC_SEQ_CST)) < w->count;) {
+        Entry *e = &w->entries[i];
+        int out = open(e->path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+        if (out < 0) {
+            failing(w, 2, errno);
+            break;
+        }
+        int copied = copyOut(w->self, e->at, out, e->length, buffer, &kernel);
+        if (copied == 0) failing(w, 1, 0);
+        else if (copied < 0) failing(w, 2, errno);
+        else {
+            // Its own permissions, a program's to run among them, but never another's to write it.
+            fchmod(out, e->mode & 0755);
+            // The file's own modified time, which the class archive made against it checks.
+            struct timespec times[2] = {{0, UTIME_OMIT}, {(time_t)(e->nanos / 1000000000LL), (long)(e->nanos % 1000000000LL)}};
+            if (futimens(out, times) != 0) failing(w, 2, errno);
+        }
+        close(out);
+    }
+    free(buffer);
+    return NULL;
+}
+
 /**
  * Unpacks the payload of [self] at [offset] of [size] into the new directory [into], and checks its bytes against [key],
  * the first 16 bytes of their SHA-256 digest: a file that was cut short or changed on its way is refused, and nothing
- * of it is left behind. The digest is worked out on a thread of its own as the files are written, over the same bytes.
+ * of it is left behind. The files are written side by side, largest first, by a thread for each processor up to 8, as
+ * each file waits on the disk on its own. The digest is worked out on a thread of its own as the files are written,
+ * over the same bytes.
  */
 static void unpack(int self, uint64_t offset, uint64_t size, const char *key, const char *into) {
     if (mkdir(into, 0755) != 0) fail("The launcher could not make the directory it unpacks this app into.");
     Digest digest = {self, offset, size, 0, {0}};
     pthread_t hashing;
     int threaded = pthread_create(&hashing, NULL, digestThread, &digest) == 0;
-    unsigned char *buffer = (unsigned char *)allocate(CHUNK);
     char *name = (char *)allocate(65536);
     char *path = (char *)allocate(PATH_MAX);
+    long room = 1024, count = 0;
+    Entry *entries = (Entry *)allocate(room * sizeof(Entry));
     uint64_t at = offset, end = offset + size;
     unsigned char head[22];
     if (!readAt(self, at, head, 2) || !readAt(self, at + 2, name, u16(head))) damaged(into, "This app's file is damaged: it ends early.");
     at += 2 + u16(head);
+    // The files and their directories, in the payload's order: the directories made here, before any file is written.
     while (at < end) {
         if (end - at < 22 || !readAt(self, at, head, 2)) damaged(into, "This app's file is damaged: it ends early.");
         uint16_t n = u16(head);
         if (n > end - at - 22 || !readAt(self, at + 2, name, n) || !readAt(self, at + 2 + n, head + 2, 20)) damaged(into, "This app's file is damaged: it ends early.");
-        mode_t mode = (mode_t)(u32(head + 2) & 07777);
-        int64_t nanos = (int64_t)u64(head + 6);
         uint64_t length = u64(head + 14);
         at += 2 + n + 20;
         if (length > end - at) damaged(into, "This app's file is damaged: a file in it runs past its end.");
         if (!under(into, name, n, path)) damaged(into, "This app's file is damaged: it names a file outside its directory.");
         parents(path);
-        int out = open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
-        if (out < 0) {
-            int why = errno;
-            removeTree(into);
-            errno = why;
-            fail("The launcher could not write a file of this app where it unpacks it.");
+        if (count == room) {
+            room *= 2;
+            entries = (Entry *)realloc(entries, (size_t)room * sizeof(Entry));
+            if (entries == NULL) damaged(into, "The launcher ran out of memory unpacking this app.");
         }
-        int copied = copyOut(self, at, out, length, buffer);
-        if (copied == 0) {
-            close(out);
-            damaged(into, "This app's file is damaged: it ends early.");
-        }
-        if (copied < 0) {
-            close(out);
-            removeTree(into);
-            fail("The launcher could not write a file of this app where it unpacks it: is the disk full?");
-        }
+        Entry *e = &entries[count++];
+        e->path = strdup(path);
+        if (e->path == NULL) damaged(into, "The launcher ran out of memory unpacking this app.");
+        e->at = at;
+        e->length = length;
+        e->mode = (mode_t)(u32(head + 2) & 07777);
+        e->nanos = (int64_t)u64(head + 6);
         at += length;
-        // Its own permissions, a program's to run among them, but never another's to write it.
-        fchmod(out, mode & 0755);
-        // The file's own modified time, which the class archive made against it checks.
-        struct timespec times[2] = {{0, UTIME_OMIT}, {(time_t)(nanos / 1000000000LL), (long)(nanos % 1000000000LL)}};
-        if (futimens(out, times) != 0) {
-            close(out);
-            removeTree(into);
-            fail("The launcher could not write a file of this app where it unpacks it.");
-        }
-        close(out);
     }
+    // Largest first, so no thread is left writing a large file alone at the end.
+    qsort(entries, (size_t)count, sizeof(Entry), byLength);
+    Writers writers = {self, entries, count, 0, 0, 0};
+    long processors = sysconf(_SC_NPROCESSORS_ONLN);
+    int threads = processors < 1 ? 1 : processors > 8 ? 8 : (int)processors;
+    pthread_t started[8];
+    int running = 0;
+    for (int i = 0; i < threads; i++) {
+        if (pthread_create(&started[running], NULL, writeThread, &writers) == 0) running++;
+    }
+    if (running == 0) writeThread(&writers);
+    for (int i = 0; i < running; i++) pthread_join(started[i], NULL);
     if (threaded) pthread_join(hashing, NULL);
     else digestThread(&digest);
+    if (writers.failed == 1) damaged(into, "This app's file is damaged: it ends early.");
+    if (writers.failed != 0) {
+        removeTree(into);
+        errno = writers.error;
+        fail("The launcher could not write a file of this app where it unpacks it: is the disk full?");
+    }
     if (!digest.read) damaged(into, "This app's file is damaged: it ends early.");
     static const char hex[] = "0123456789abcdef";
     for (int i = 0; i < 16; i++) {
         if (key[2 * i] != hex[digest.digest[i] >> 4] || key[2 * i + 1] != hex[digest.digest[i] & 15]) damaged(into, "This app's file is damaged: its contents are not those it was made with.");
     }
-    free(buffer);
+    for (long i = 0; i < count; i++) free(entries[i].path);
+    free(entries);
     free(name);
     free(path);
 }

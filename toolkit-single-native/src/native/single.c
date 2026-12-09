@@ -221,78 +221,147 @@ static DWORD WINAPI digestThread(LPVOID argument) {
     return 0;
 }
 
-/**
- * Unpacks the payload of [self] at [offset] of [size] into the new directory [into], and checks its bytes against [key],
- * the first 16 bytes of their SHA-256 digest: a file that was cut short or changed on its way is refused, and nothing
- * of it is left behind. The digest is worked out on a thread of its own as the files are written, over the same bytes.
- */
-static void unpack(HANDLE self, uint64_t offset, uint64_t size, const wchar_t *key, const wchar_t *into) {
-    if (!CreateDirectoryW(into, NULL)) fail(L"The launcher could not make the directory it unpacks this app into.");
-    Digest digest = {self, offset, size, 0, {0}};
-    HANDLE hashing = CreateThread(NULL, 0, digestThread, &digest, 0, NULL);
+/** A file of the payload to write: where it goes, where its bytes are in this program's file, how many, and its time. */
+typedef struct {
+    wchar_t *path;
+    uint64_t at, length;
+    FILETIME modified;
+} Entry;
+
+/** The files of the payload, written by [Writers] threads side by side, each taking the next file not yet taken. */
+typedef struct {
+    HANDLE self;
+    Entry *entries;
+    LONG count;
+    volatile LONG next;
+    // The first failure: 1, the file ends early; 2, a file could not be written (with Windows' [code]).
+    volatile LONG failed;
+    DWORD code;
+} Writers;
+
+static int byLength(const void *a, const void *b) {
+    uint64_t x = ((const Entry *)a)->length, y = ((const Entry *)b)->length;
+    return x < y ? 1 : x > y ? -1 : 0;
+}
+
+static void failing(Writers *w, LONG why, DWORD code) {
+    if (InterlockedCompareExchange(&w->failed, why, 0) == 0) w->code = code;
+}
+
+static DWORD WINAPI writeThread(LPVOID argument) {
+    Writers *w = (Writers *)argument;
+    // Its own handle on the very file the digest reads (not opened again by name, which another file may have taken):
+    // reads on one synchronous handle wait on each other.
+    HANDLE self = ReOpenFile(w->self, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, FILE_FLAG_SEQUENTIAL_SCAN);
     unsigned char *buffer = (unsigned char *)VirtualAlloc(NULL, CHUNK, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    if (self == INVALID_HANDLE_VALUE || buffer == NULL) failing(w, 2, GetLastError());
+    for (LONG i; w->failed == 0 && (i = InterlockedIncrement(&w->next) - 1) < w->count;) {
+        Entry *e = &w->entries[i];
+        HANDLE out = CreateFileW(e->path, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+        if (out == INVALID_HANDLE_VALUE) {
+            failing(w, 2, GetLastError());
+            break;
+        }
+        for (uint64_t at = e->at, left = e->length; left > 0 && w->failed == 0;) {
+            DWORD part = left < CHUNK ? (DWORD)left : CHUNK;
+            DWORD written = 0;
+            if (!readAt(self, at, buffer, part)) failing(w, 1, 0);
+            else if (!WriteFile(out, buffer, part, &written, NULL) || written != part) failing(w, 2, GetLastError());
+            at += part;
+            left -= part;
+        }
+        // The file's own modified time, which the class archive made against it checks.
+        if (w->failed == 0 && !SetFileTime(out, NULL, NULL, &e->modified)) failing(w, 2, GetLastError());
+        CloseHandle(out);
+    }
+    if (buffer != NULL) VirtualFree(buffer, 0, MEM_RELEASE);
+    if (self != INVALID_HANDLE_VALUE) CloseHandle(self);
+    return 0;
+}
+
+/**
+ * Unpacks the payload of [file], this program's file, at [offset] of [size] into the new directory [into], and
+ * checks its bytes against [key], the first 16 bytes of their SHA-256 digest: a file that was cut short or changed on its
+ * way is refused, and nothing of it is left behind. The files are written side by side, largest first, by a thread for
+ * each processor up to 8: each file written waits on the disk and on what Windows does as a file closes (its antivirus
+ * scan), which one writer pays file after file (a copy of the payload with 8 writers took 2.8 times less than with one).
+ * The digest is worked out on a thread of its own as the files are written, over the same bytes.
+ */
+static void unpack(HANDLE file, uint64_t offset, uint64_t size, const wchar_t *key, const wchar_t *into) {
+    if (!CreateDirectoryW(into, NULL)) fail(L"The launcher could not make the directory it unpacks this app into.");
+    Digest digest = {file, offset, size, 0, {0}};
+    HANDLE hashing = CreateThread(NULL, 0, digestThread, &digest, 0, NULL);
     char *name = (char *)allocate(65536);
     wchar_t *path = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
-    if (buffer == NULL) fail(L"The launcher ran out of memory unpacking this app.");
+    LONG room = 1024, count = 0;
+    Entry *entries = (Entry *)allocate(room * sizeof(Entry));
     uint64_t at = offset, end = offset + size;
     unsigned char head[18];
-    if (!readAt(self, at, head, 2) || !readAt(self, at + 2, name, u16(head))) damaged(into, L"This app's file is damaged: it ends early.");
+    if (!readAt(file, at, head, 2) || !readAt(file, at + 2, name, u16(head))) damaged(into, L"This app's file is damaged: it ends early.");
     at += 2 + u16(head);
+    // The files and their directories, in the payload's order: the directories made here, before any file is written.
     while (at < end) {
-        if (end - at < 18 || !readAt(self, at, head, 2)) damaged(into, L"This app's file is damaged: it ends early.");
+        if (end - at < 18 || !readAt(file, at, head, 2)) damaged(into, L"This app's file is damaged: it ends early.");
         uint16_t n = u16(head);
-        if (n > end - at - 18 || !readAt(self, at + 2, name, n) || !readAt(self, at + 2 + n, head + 2, 16)) damaged(into, L"This app's file is damaged: it ends early.");
+        if (n > end - at - 18 || !readAt(file, at + 2, name, n) || !readAt(file, at + 2 + n, head + 2, 16)) damaged(into, L"This app's file is damaged: it ends early.");
         // Nanoseconds since 1970 as Windows' 100 ns ticks since 1601: whole, as the JVM's class cache checks a jar by
         // the very ticks it was made against (HotSpot's os::stat on Windows), and a millisecond less never matches.
         uint64_t ticks = (uint64_t)((int64_t)u64(head + 2) / 100 + 116444736000000000LL);
-        FILETIME modified = {(DWORD)ticks, (DWORD)(ticks >> 32)};
         uint64_t length = u64(head + 10);
         at += 2 + n + 16;
         if (length > end - at) damaged(into, L"This app's file is damaged: a file in it runs past its end.");
         if (!under(into, name, n, path)) damaged(into, L"This app's file is damaged: it names a file outside its directory.");
         parents(path);
-        HANDLE out = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
-        if (out == INVALID_HANDLE_VALUE) {
-            DWORD why = GetLastError();
-            removeTree(into);
-            SetLastError(why);
-            fail(L"The launcher could not write a file of this app where it unpacks it.");
+        if (count == room) {
+            room *= 2;
+            entries = (Entry *)HeapReAlloc(GetProcessHeap(), 0, entries, room * sizeof(Entry));
+            if (entries == NULL) damaged(into, L"The launcher ran out of memory unpacking this app.");
         }
-        while (length > 0) {
-            DWORD part = length < CHUNK ? (DWORD)length : CHUNK;
-            DWORD written = 0;
-            if (!readAt(self, at, buffer, part)) {
-                CloseHandle(out);
-                damaged(into, L"This app's file is damaged: it ends early.");
-            }
-            if (!WriteFile(out, buffer, part, &written, NULL) || written != part) {
-                CloseHandle(out);
-                removeTree(into);
-                fail(L"The launcher could not write a file of this app where it unpacks it: is the disk full?");
-            }
-            at += part;
-            length -= part;
-        }
-        // The file's own modified time, which the class archive made against it checks.
-        if (!SetFileTime(out, NULL, NULL, &modified)) {
-            CloseHandle(out);
-            removeTree(into);
-            fail(L"The launcher could not write a file of this app where it unpacks it.");
-        }
-        CloseHandle(out);
+        size_t chars = wcslen(path) + 1;
+        Entry *e = &entries[count++];
+        e->path = (wchar_t *)HeapAlloc(GetProcessHeap(), 0, chars * sizeof(wchar_t));
+        if (e->path == NULL) damaged(into, L"The launcher ran out of memory unpacking this app.");
+        memcpy(e->path, path, chars * sizeof(wchar_t));
+        e->at = at;
+        e->length = length;
+        e->modified.dwLowDateTime = (DWORD)ticks;
+        e->modified.dwHighDateTime = (DWORD)(ticks >> 32);
+        at += length;
     }
+    // Largest first, so no thread is left writing a large file alone at the end.
+    qsort(entries, (size_t)count, sizeof(Entry), byLength);
+    Writers writers = {file, entries, count, 0, 0, 0};
+    SYSTEM_INFO system;
+    GetSystemInfo(&system);
+    DWORD threads = system.dwNumberOfProcessors < 1 ? 1 : system.dwNumberOfProcessors > 8 ? 8 : system.dwNumberOfProcessors;
+    HANDLE started[8];
+    DWORD running = 0;
+    for (DWORD i = 0; i < threads; i++) {
+        HANDLE t = CreateThread(NULL, 0, writeThread, &writers, 0, NULL);
+        if (t != NULL) started[running++] = t;
+    }
+    if (running == 0) writeThread(&writers);
+    else WaitForMultipleObjects(running, started, TRUE, INFINITE);
+    for (DWORD i = 0; i < running; i++) CloseHandle(started[i]);
     if (hashing != NULL) {
         WaitForSingleObject(hashing, INFINITE);
         CloseHandle(hashing);
     } else {
         digestThread(&digest);
     }
+    if (writers.failed == 1) damaged(into, L"This app's file is damaged: it ends early.");
+    if (writers.failed != 0) {
+        removeTree(into);
+        SetLastError(writers.code);
+        fail(L"The launcher could not write a file of this app where it unpacks it: is the disk full?");
+    }
     if (!digest.done) damaged(into, L"The launcher could not check this app's file: Windows' SHA-256 is not available, or the file ends early.");
     static const wchar_t hex[] = L"0123456789abcdef";
     for (int i = 0; i < 16; i++) {
         if (key[2 * i] != hex[digest.digest[i] >> 4] || key[2 * i + 1] != hex[digest.digest[i] & 15]) damaged(into, L"This app's file is damaged: its contents are not those it was made with.");
     }
-    VirtualFree(buffer, 0, MEM_RELEASE);
+    for (LONG i = 0; i < count; i++) HeapFree(GetProcessHeap(), 0, entries[i].path);
+    HeapFree(GetProcessHeap(), 0, entries);
     HeapFree(GetProcessHeap(), 0, name);
     HeapFree(GetProcessHeap(), 0, path);
 }
