@@ -310,7 +310,10 @@ class Keymap<C : KeyCommand>(
                 // A command acts everywhere unless kept otherwise; a context's key in the first scope it declares, so
                 // its choice of everywhere is kept.
                 val id = key.removePrefix("scope.")
-                if (id !in byId || where != setOf(KeyScope.EVERYWHERE)) scopes[id] = where
+                // A command acts only in the program's scopes: one it does not have (a typo, another program's) is passed over.
+                val kept = if (id in byId) where.filterTo(LinkedHashSet()) { it in this.scopes } else where
+                if (kept.isEmpty()) continue
+                if (id !in byId || kept != setOf(KeyScope.EVERYWHERE)) scopes[id] = kept
                 continue
             }
             // Chords are written apart by ", ": a key's own name may be a comma (Ctrl+,).
@@ -497,8 +500,18 @@ class Keymap<C : KeyCommand>(
         .filter { command -> pressed in chords(command) && scopesOf(command).any(on::contains) }
         .minByOrNull { command -> scopesOf(command).filter(on::contains).minOf { rank(it) } }
 
-    /** How particular [scope] is among the program's [scopes], the most first; one it does not list, after them. */
-    private fun rank(scope: KeyScope): Int = scopes.indexOf(scope).takeIf { it >= 0 } ?: (scopes.size + KeyScope.entries.indexOf(scope))
+    /** How particular [scope] is among the program's [scopes], the most first; a host scope it does not list among them as the host orders its own. */
+    private fun rank(scope: KeyScope): Int = ranked.indexOf(scope).takeIf { it >= 0 } ?: Int.MAX_VALUE
+
+    private val ranked: List<KeyScope> = KeyScope.entries.fold(scopes) { list, host ->
+        if (host in list) {
+            list
+        } else {
+            val after = KeyScope.entries.indexOf(host)
+            val at = list.indexOfFirst { KeyScope.entries.indexOf(it) > after }.takeIf { it >= 0 } ?: list.size
+            list.take(at) + host + list.drop(at)
+        }
+    }
 
     /** Where [command]'s keys act: as the scheme says, else everywhere. */
     fun scopesOf(command: KeyCommand): Set<KeyScope> = scoped[command.id] ?: setOf(KeyScope.EVERYWHERE)

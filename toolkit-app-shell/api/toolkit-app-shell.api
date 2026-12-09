@@ -116,6 +116,7 @@ public final class toolkit/appshell/OpenDocumentsKt {
 
 public final class toolkit/appshell/PreferencesContentKt {
 	public static final fun PreferencesContent (Ljava/util/List;Ltoolkit/appshell/PreferencesPage;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public static final fun preferencesPageNamed (Ljava/util/List;Ljava/lang/String;)Ltoolkit/appshell/PreferencesPage;
 }
 
 public final class toolkit/appshell/PreferencesPage {
@@ -245,8 +246,9 @@ public final class toolkit/appshell/jobs/Tracked {
 
 public final class toolkit/appshell/keys/KeyEntry {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ltoolkit/appshell/keys/KeyScope;Lkotlin/jvm/functions/Function1;Ljava/util/List;Lkotlin/jvm/functions/Function1;Ljava/util/Map;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ltoolkit/appshell/keys/KeyScope;Lkotlin/jvm/functions/Function1;Ljava/util/List;Lkotlin/jvm/functions/Function1;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ltoolkit/appshell/keys/KeyScope;Lkotlin/jvm/functions/Function1;Ljava/util/List;Lkotlin/jvm/functions/Function1;Ljava/util/Map;Lkotlin/jvm/functions/Function1;Ljava/util/List;Ljava/util/Set;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ltoolkit/appshell/keys/KeyScope;Lkotlin/jvm/functions/Function1;Ljava/util/List;Lkotlin/jvm/functions/Function1;Ljava/util/Map;Lkotlin/jvm/functions/Function1;Ljava/util/List;Ljava/util/Set;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getActing ()Ljava/util/Set;
 	public final fun getAssign ()Lkotlin/jvm/functions/Function1;
 	public final fun getChanged ()Z
 	public final fun getChords ()Ljava/util/List;
@@ -255,12 +257,14 @@ public final class toolkit/appshell/keys/KeyEntry {
 	public final fun getExplains ()Ljava/lang/String;
 	public final fun getHeld ()Ljava/util/Map;
 	public final fun getId ()Ljava/lang/String;
+	public final fun getOffered ()Ljava/util/List;
 	public final fun getReset ()Lkotlin/jvm/functions/Function0;
 	public final fun getScopeTitle ()Lkotlin/jvm/functions/Function1;
 	public final fun getScopes ()Ljava/util/List;
 	public final fun getSetWhere ()Lkotlin/jvm/functions/Function1;
 	public final fun getText ()Lkotlin/jvm/functions/Function1;
 	public final fun getTitle ()Ljava/lang/String;
+	public final fun getToggle ()Lkotlin/jvm/functions/Function1;
 	public final fun getWhere ()Ltoolkit/appshell/keys/KeyScope;
 }
 
@@ -270,7 +274,8 @@ public final class toolkit/appshell/keys/KeySchemeBarKt {
 
 public final class toolkit/appshell/keys/KeyboardPageKt {
 	public static final fun KeyboardPage (Ltoolkit/appshell/keys/Keymap;Landroidx/compose/ui/Modifier;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
-	public static final fun actionEntry (Ltoolkit/appshell/keys/KeyDeclaration;Ltoolkit/appshell/keys/Keymap;Ljava/util/List;)Ltoolkit/appshell/keys/KeyEntry;
+	public static final fun actionEntry (Ltoolkit/appshell/keys/KeyDeclaration;Ltoolkit/appshell/keys/Keymap;Ljava/util/List;Ljava/lang/String;)Ltoolkit/appshell/keys/KeyEntry;
+	public static synthetic fun actionEntry$default (Ltoolkit/appshell/keys/KeyDeclaration;Ltoolkit/appshell/keys/Keymap;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ltoolkit/appshell/keys/KeyEntry;
 	public static final fun commandEntry (Ltoolkit/appshell/keys/KeyCommand;Ltoolkit/appshell/keys/Keymap;Ljava/lang/String;)Ltoolkit/appshell/keys/KeyEntry;
 }
 
@@ -301,6 +306,12 @@ public final class toolkit/appshell/keys/PersonKeymap {
 	public static final field KEY Ljava/lang/String;
 	public final fun of (Ljava/util/List;Ljava/util/List;Ltoolkit/files/Preferences;Ljava/util/List;Ljava/util/Map;)Ltoolkit/appshell/keys/Keymap;
 	public static synthetic fun of$default (Ltoolkit/appshell/keys/PersonKeymap;Ljava/util/List;Ljava/util/List;Ltoolkit/files/Preferences;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ltoolkit/appshell/keys/Keymap;
+}
+
+public final class toolkit/appshell/keys/ShownKeyScope : toolkit/appshell/keys/KeyScope {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;)V
+	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
 }
 
 public final class toolkit/ui/AutoSave {

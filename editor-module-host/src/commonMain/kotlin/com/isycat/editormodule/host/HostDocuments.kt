@@ -160,16 +160,29 @@ open class HostDocuments(
     /** Whether the program's menu, behind the hamburger at the start of its tab bar, is open. */
     var menuOpen by mutableStateOf(false)
 
-    /** Whether Preferences is open (the standard look's hostPreferencesPages). */
-    var preferencesOpen by mutableStateOf(false)
+    private var preferencesShown by mutableStateOf(false)
+
+    /** Whether Preferences is open (the standard look's hostPreferencesPages); closed, it opens next at its first page. */
+    var preferencesOpen: Boolean
+        get() = preferencesShown
+        set(open) {
+            if (!open) preferencesFirst = null
+            preferencesShown = open
+        }
 
     /** The page Preferences opens at, by its id or title, as [openPreferences] asked; the first where null. */
     var preferencesFirst: String? by mutableStateOf(null)
+        private set
+
+    /** How many times [openPreferences] was asked: each turns Preferences to its page again, the same page as well. */
+    var preferencesAsked by mutableStateOf(0)
+        private set
 
     /** Opens Preferences at the page [page] names, by its id or title; at the first where null. */
     fun openPreferences(page: String? = null) {
         preferencesFirst = page
-        preferencesOpen = true
+        preferencesAsked++
+        preferencesShown = true
     }
 
     /** Whether the keyboard shortcuts window is open (the standard look's ShortcutsWindow). */

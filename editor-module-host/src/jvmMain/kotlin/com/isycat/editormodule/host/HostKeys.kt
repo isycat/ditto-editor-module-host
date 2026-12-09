@@ -16,7 +16,8 @@ import toolkit.appshell.keys.of
  * [key] as AWT sends it to the window, from wherever the system sends it, to [router]: where the interface has the
  * keyboard ([interfaceHasKeys]) before the interface sees it ([InputRouter.first]), the rest coming back through the
  * window's hook ([hostKeys]); where it does not, as when a view of a document's own or nothing in the window has it,
- * every step at once ([InputRouter.only]), so none is lost. Whether it was taken.
+ * the document in front's own hearing ([InputRouter.left]), pressed or let go, then every step at once
+ * ([InputRouter.only]), so none is lost. Whether it was taken.
  */
 fun hostKey(router: InputRouter, key: KeyEvent, interfaceHasKeys: Boolean): Boolean {
     if (key.id == KeyEvent.KEY_PRESSED || key.id == KeyEvent.KEY_RELEASED) {
@@ -24,17 +25,19 @@ fun hostKey(router: InputRouter, key: KeyEvent, interfaceHasKeys: Boolean): Bool
         val held = listOf(KeyEvent.VK_SHIFT to key.isShiftDown, KeyEvent.VK_CONTROL to key.isControlDown, KeyEvent.VK_ALT to key.isAltDown, KeyEvent.VK_META to key.isMetaDown)
         if (router.tapped(code, key.id == KeyEvent.KEY_PRESSED, held.filter { it.second }.mapTo(HashSet()) { it.first }, key.`when`)) return true
     }
+    val heard = key.id == KeyEvent.KEY_PRESSED || key.id == KeyEvent.KEY_RELEASED
+    if (!interfaceHasKeys && heard && router.left(androidx.compose.ui.input.key.KeyEvent(key))) return true
     if (key.id != KeyEvent.KEY_PRESSED) return false
     val pressed = toolkit.appshell.keys.KeyChord.of(key) ?: return false
     return if (interfaceHasKeys) router.first(pressed) else router.only(pressed)
 }
 
 /**
- * The window's key hook: each key pressed that what has the keyboard in the interface did not take, the document in
- * front's own first ([InputRouter.left]), then [InputRouter.last].
+ * The window's key hook: each key pressed or let go that what has the keyboard in the interface did not take, the
+ * document in front's own first ([InputRouter.left]), then, pressed, [InputRouter.last].
  */
 fun hostKeys(router: InputRouter): (androidx.compose.ui.input.key.KeyEvent) -> Boolean = handler@{ event ->
-    if (event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && router.left(event)) return@handler true
+    if (router.left(event)) return@handler true
     // The system's key event the window's own wraps: what the window hands its hook is
     // Compose's wrapping of it, never the system's event itself.
     val key = event.awtEventOrNull ?: return@handler false

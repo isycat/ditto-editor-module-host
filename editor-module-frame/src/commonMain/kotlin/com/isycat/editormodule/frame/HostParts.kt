@@ -215,7 +215,7 @@ fun UndoButtons(
 }
 
 /**
- * The steps undo or redo would take, the next first, as they stand as it opens, behind a narrow button marked [tag]
+ * The steps undo or redo would take, the next first, as they stand now, behind a narrow button marked [tag]
  * ([enabled] where there are any): choosing the [n]th takes that many ([take] given how many), each row marked `[tag]:[n - 1]`.
  */
 @Composable

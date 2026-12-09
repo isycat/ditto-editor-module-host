@@ -1950,8 +1950,10 @@ private val LETTER_KEYS: Map<Key, Char> = listOf(
  */
 fun menuLetters(labels: List<String>): List<Int?> {
     val choices = labels.map { label ->
-        val starts = label.indices.filter { at -> label[at].isLetter() && (at == 0 || !label[at - 1].isLetterOrDigit()) }
-        (starts + label.indices.filter { label[it].isLetter() }).distinctBy { label[it].uppercaseChar() }
+        // Only letters a key types: a translated row's é or Cyrillic letter is no key on the keyboard's letter keys.
+        val pressable = { at: Int -> label[at].uppercaseChar() in LETTER_KEYS.values }
+        val starts = label.indices.filter { at -> pressable(at) && (at == 0 || !label[at - 1].isLetterOrDigit()) }
+        (starts + label.indices.filter(pressable)).distinctBy { label[it].uppercaseChar() }
     }
     val holder = mutableMapOf<Char, Int>()
     val at = arrayOfNulls<Int>(labels.size)

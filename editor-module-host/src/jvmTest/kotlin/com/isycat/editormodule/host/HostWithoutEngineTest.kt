@@ -77,6 +77,26 @@ class HostWithoutEngineTest {
     }
 
     @Test
+    fun preferencesAskedForAPageTurnToItEachTimeAndOpenAtTheFirstOnceClosed() {
+        documents.openPreferences("keyboard")
+        val asked = documents.preferencesAsked
+        documents.openPreferences("keyboard")
+        assertEquals(asked + 1, documents.preferencesAsked, "asked again for the same page, turned to it again")
+        documents.preferencesOpen = false
+        assertNull(documents.preferencesFirst, "opened again as before, at its first page")
+    }
+
+    @Test
+    fun newMakesADocumentWhereTheProgramSaysSoElseShowsTheStart() {
+        fun newIn(makes: Boolean) = HostDocuments(
+            "Notes", HostExtensions.of(listOf(NoteModule())), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined),
+            onQuit = {}, platform = DesktopHost(Dispatchers.Unconfined), newMakesDocument = makes,
+        ).apply { newDocument() }
+        assertTrue(newIn(makes = true).front is NoteModule.Note, "a new note in front")
+        assertEquals(null, newIn(makes = false).front, "the start, by default")
+    }
+
+    @Test
     fun aNewDocumentAsksWhereAndTakesItsTypesExtension() {
         assertTrue(documents.new(NoteModule.NoteType))
         val note = documents.front as NoteModule.Note

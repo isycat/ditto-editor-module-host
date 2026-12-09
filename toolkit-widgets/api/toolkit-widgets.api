@@ -146,7 +146,7 @@ public final class toolkit/ui/ComposableSingletons$WidgetsKt {
 	public fun <init> ()V
 	public final fun getLambda$-1403482561$toolkit_widgets ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$-1934577979$toolkit_widgets ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$1776997342$toolkit_widgets ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-930922542$toolkit_widgets ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class toolkit/ui/ComposableSingletons$WindowTabBarKt {
@@ -894,7 +894,7 @@ public final class toolkit/ui/TabBarKt {
 	public static final fun StartTabFace (Ltoolkit/ui/StartTab;Landroidx/compose/runtime/Composer;I)V
 	public static final fun TabBar (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/ui/Modifier;Ltoolkit/ui/StartTab;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun TabFace (Landroidx/compose/foundation/layout/RowScope;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-	public static final fun UndoRedoButtons (Ltoolkit/ui/model/UndoStack;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public static final fun UndoRedoButtons (Ltoolkit/ui/model/DocumentHistory;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 	public static final fun getTAB_BAR_HEIGHT ()F
 }
 
@@ -1125,7 +1125,7 @@ public final class toolkit/ui/WidgetsKt {
 	public static final fun MenuButton (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 	public static final fun NumberField-90zykgU (DLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;DLkotlin/ranges/ClosedFloatingPointRange;ZLandroidx/compose/ui/graphics/Color;Ljava/lang/String;Ljava/lang/Float;ILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
 	public static final fun PanelHeader (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun PopupMenu-pPwqrmY (Ljava/util/List;Lkotlin/jvm/functions/Function0;JFLkotlin/jvm/functions/Function0;ZZLandroidx/compose/ui/unit/IntOffset;Ljava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun PopupMenu-QJ9WLpE (Ljava/util/List;Lkotlin/jvm/functions/Function0;JFLkotlin/jvm/functions/Function0;ZZLandroidx/compose/ui/unit/IntOffset;Ljava/lang/String;ZZLjava/lang/String;Landroidx/compose/runtime/Composer;III)V
 	public static final fun ScrollColumn (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/ScrollState;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun SearchField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/ui/focus/FocusRequester;Lkotlin/jvm/functions/Function0;ZZLandroidx/compose/runtime/Composer;II)V
 	public static final fun SeedField (ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/ranges/IntRange;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
@@ -1146,6 +1146,7 @@ public final class toolkit/ui/WidgetsKt {
 	public static final fun getNUMBER_MOST ()F
 	public static final fun getROW_END ()F
 	public static final fun getShape ()Landroidx/compose/foundation/shape/RoundedCornerShape;
+	public static final fun menuLetters (Ljava/util/List;)Ljava/util/List;
 	public static final fun moved (DD)Z
 	public static final fun parseNumber (Ljava/lang/String;)Ljava/lang/Double;
 	public static final fun popupShadow-3ABfNKs (Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;

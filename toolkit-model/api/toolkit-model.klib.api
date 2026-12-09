@@ -6,29 +6,6 @@
 // - Show declarations: true
 
 // Library unique name: <com.isycat:toolkit-model>
-final enum class toolkit.appshell.keys/KeyScope : kotlin/Enum<toolkit.appshell.keys/KeyScope> { // toolkit.appshell.keys/KeyScope|null[0]
-    enum entry DOCUMENT // toolkit.appshell.keys/KeyScope.DOCUMENT|null[0]
-    enum entry EVERYWHERE // toolkit.appshell.keys/KeyScope.EVERYWHERE|null[0]
-    enum entry TOOL // toolkit.appshell.keys/KeyScope.TOOL|null[0]
-    enum entry VIEW // toolkit.appshell.keys/KeyScope.VIEW|null[0]
-
-    final val entries // toolkit.appshell.keys/KeyScope.entries|#static{}entries[0]
-        final fun <get-entries>(): kotlin.enums/EnumEntries<toolkit.appshell.keys/KeyScope> // toolkit.appshell.keys/KeyScope.entries.<get-entries>|<get-entries>#static(){}[0]
-
-    final fun title(kotlin/String?): kotlin/String // toolkit.appshell.keys/KeyScope.title|title(kotlin.String?){}[0]
-    final fun valueOf(kotlin/String): toolkit.appshell.keys/KeyScope // toolkit.appshell.keys/KeyScope.valueOf|valueOf#static(kotlin.String){}[0]
-    final fun values(): kotlin/Array<toolkit.appshell.keys/KeyScope> // toolkit.appshell.keys/KeyScope.values|values#static(){}[0]
-    final fun within(kotlin/String?): kotlin/String // toolkit.appshell.keys/KeyScope.within|within(kotlin.String?){}[0]
-
-    final object Companion { // toolkit.appshell.keys/KeyScope.Companion|null[0]
-        final val ALL // toolkit.appshell.keys/KeyScope.Companion.ALL|{}ALL[0]
-            final fun <get-ALL>(): kotlin.collections/Set<toolkit.appshell.keys/KeyScope> // toolkit.appshell.keys/KeyScope.Companion.ALL.<get-ALL>|<get-ALL>(){}[0]
-
-        final fun read(kotlin/String): kotlin.collections/Set<toolkit.appshell.keys/KeyScope>? // toolkit.appshell.keys/KeyScope.Companion.read|read(kotlin.String){}[0]
-        final fun written(kotlin.collections/Set<toolkit.appshell.keys/KeyScope>): kotlin/String // toolkit.appshell.keys/KeyScope.Companion.written|written(kotlin.collections.Set<toolkit.appshell.keys.KeyScope>){}[0]
-    }
-}
-
 abstract fun interface toolkit.ui/CommandFailures { // toolkit.ui/CommandFailures|null[0]
     abstract fun failed(kotlin/String, kotlin/Exception) // toolkit.ui/CommandFailures.failed|failed(kotlin.String;kotlin.Exception){}[0]
 }
@@ -48,7 +25,32 @@ abstract interface toolkit.appshell.keys/KeyCommand { // toolkit.appshell.keys/K
         open fun <get-macDefaults>(): kotlin.collections/List<toolkit.appshell.keys/KeyChord>? // toolkit.appshell.keys/KeyCommand.macDefaults.<get-macDefaults>|<get-macDefaults>(){}[0]
 }
 
-abstract interface toolkit.ui.model/Edit { // toolkit.ui.model/Edit|null[0]
+abstract interface toolkit.ui.model/DocumentHistory { // toolkit.ui.model/DocumentHistory|null[0]
+    abstract val canRedo // toolkit.ui.model/DocumentHistory.canRedo|{}canRedo[0]
+        abstract fun <get-canRedo>(): kotlin/Boolean // toolkit.ui.model/DocumentHistory.canRedo.<get-canRedo>|<get-canRedo>(){}[0]
+    abstract val canUndo // toolkit.ui.model/DocumentHistory.canUndo|{}canUndo[0]
+        abstract fun <get-canUndo>(): kotlin/Boolean // toolkit.ui.model/DocumentHistory.canUndo.<get-canUndo>|<get-canUndo>(){}[0]
+    abstract val future // toolkit.ui.model/DocumentHistory.future|{}future[0]
+        abstract fun <get-future>(): kotlin.collections/List<toolkit.ui.model/HistoryStep> // toolkit.ui.model/DocumentHistory.future.<get-future>|<get-future>(){}[0]
+    abstract val history // toolkit.ui.model/DocumentHistory.history|{}history[0]
+        abstract fun <get-history>(): kotlin.collections/List<toolkit.ui.model/HistoryStep> // toolkit.ui.model/DocumentHistory.history.<get-history>|<get-history>(){}[0]
+    abstract val redoLabel // toolkit.ui.model/DocumentHistory.redoLabel|{}redoLabel[0]
+        abstract fun <get-redoLabel>(): kotlin/String // toolkit.ui.model/DocumentHistory.redoLabel.<get-redoLabel>|<get-redoLabel>(){}[0]
+    abstract val savedAt // toolkit.ui.model/DocumentHistory.savedAt|{}savedAt[0]
+        abstract fun <get-savedAt>(): kotlin/Int // toolkit.ui.model/DocumentHistory.savedAt.<get-savedAt>|<get-savedAt>(){}[0]
+    abstract val undoLabel // toolkit.ui.model/DocumentHistory.undoLabel|{}undoLabel[0]
+        abstract fun <get-undoLabel>(): kotlin/String // toolkit.ui.model/DocumentHistory.undoLabel.<get-undoLabel>|<get-undoLabel>(){}[0]
+    open val nextRedo // toolkit.ui.model/DocumentHistory.nextRedo|{}nextRedo[0]
+        open fun <get-nextRedo>(): toolkit.ui.model/HistoryStep? // toolkit.ui.model/DocumentHistory.nextRedo.<get-nextRedo>|<get-nextRedo>(){}[0]
+    open val nextUndo // toolkit.ui.model/DocumentHistory.nextUndo|{}nextUndo[0]
+        open fun <get-nextUndo>(): toolkit.ui.model/HistoryStep? // toolkit.ui.model/DocumentHistory.nextUndo.<get-nextUndo>|<get-nextUndo>(){}[0]
+
+    abstract fun jumpTo(kotlin/Int) // toolkit.ui.model/DocumentHistory.jumpTo|jumpTo(kotlin.Int){}[0]
+    abstract fun redo(): toolkit.ui.model/HistoryStep? // toolkit.ui.model/DocumentHistory.redo|redo(){}[0]
+    abstract fun undo(): toolkit.ui.model/HistoryStep? // toolkit.ui.model/DocumentHistory.undo|undo(){}[0]
+}
+
+abstract interface toolkit.ui.model/Edit : toolkit.ui.model/HistoryStep { // toolkit.ui.model/Edit|null[0]
     abstract val name // toolkit.ui.model/Edit.name|{}name[0]
         abstract fun <get-name>(): kotlin/String // toolkit.ui.model/Edit.name.<get-name>|<get-name>(){}[0]
     open val changesDocument // toolkit.ui.model/Edit.changesDocument|{}changesDocument[0]
@@ -58,6 +60,11 @@ abstract interface toolkit.ui.model/Edit { // toolkit.ui.model/Edit|null[0]
     abstract fun revert() // toolkit.ui.model/Edit.revert|revert(){}[0]
     open fun absorb(toolkit.ui.model/Edit): kotlin/Boolean // toolkit.ui.model/Edit.absorb|absorb(toolkit.ui.model.Edit){}[0]
     open fun continues(toolkit.ui.model/Edit): kotlin/Boolean // toolkit.ui.model/Edit.continues|continues(toolkit.ui.model.Edit){}[0]
+}
+
+abstract interface toolkit.ui.model/HistoryStep { // toolkit.ui.model/HistoryStep|null[0]
+    abstract val name // toolkit.ui.model/HistoryStep.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // toolkit.ui.model/HistoryStep.name.<get-name>|<get-name>(){}[0]
 }
 
 final class <#A: toolkit.appshell.keys/KeyCommand> toolkit.appshell.keys/Keymap { // toolkit.appshell.keys/Keymap|null[0]
@@ -89,6 +96,7 @@ final class <#A: toolkit.appshell.keys/KeyCommand> toolkit.appshell.keys/Keymap 
         final fun <get-scheme>(): kotlin/String // toolkit.appshell.keys/Keymap.scheme.<get-scheme>|<get-scheme>(){}[0]
 
     final fun action(toolkit.appshell.keys/KeyChord, kotlin.collections/List<toolkit.appshell.keys/KeyAction>): toolkit.appshell.keys/KeyAction? // toolkit.appshell.keys/Keymap.action|action(toolkit.appshell.keys.KeyChord;kotlin.collections.List<toolkit.appshell.keys.KeyAction>){}[0]
+    final fun action(toolkit.appshell.keys/KeyChord, kotlin.collections/List<toolkit.appshell.keys/KeyAction>, kotlin.collections/List<toolkit.appshell.keys/KeyScope>): toolkit.appshell.keys/KeyAction? // toolkit.appshell.keys/Keymap.action|action(toolkit.appshell.keys.KeyChord;kotlin.collections.List<toolkit.appshell.keys.KeyAction>;kotlin.collections.List<toolkit.appshell.keys.KeyScope>){}[0]
     final fun assign(toolkit.appshell.keys/KeyCommand, toolkit.appshell.keys/KeyChord): #A? // toolkit.appshell.keys/Keymap.assign|assign(toolkit.appshell.keys.KeyCommand;toolkit.appshell.keys.KeyChord){}[0]
     final fun assign(toolkit.appshell.keys/KeyDeclaration, toolkit.appshell.keys/KeyChord, kotlin.collections/List<toolkit.appshell.keys/KeyDeclaration>): toolkit.appshell.keys/KeyDeclaration? // toolkit.appshell.keys/Keymap.assign|assign(toolkit.appshell.keys.KeyDeclaration;toolkit.appshell.keys.KeyChord;kotlin.collections.List<toolkit.appshell.keys.KeyDeclaration>){}[0]
     final fun choose(kotlin/String) // toolkit.appshell.keys/Keymap.choose|choose(kotlin.String){}[0]
@@ -117,7 +125,9 @@ final class <#A: toolkit.appshell.keys/KeyCommand> toolkit.appshell.keys/Keymap 
     final fun runs(toolkit.appshell.keys/KeyChord): kotlin/Boolean // toolkit.appshell.keys/Keymap.runs|runs(toolkit.appshell.keys.KeyChord){}[0]
     final fun runs(toolkit.appshell.keys/KeyCommand, toolkit.appshell.keys/KeyChord, kotlin.collections/Set<toolkit.appshell.keys/KeyScope>): kotlin/Boolean // toolkit.appshell.keys/Keymap.runs|runs(toolkit.appshell.keys.KeyCommand;toolkit.appshell.keys.KeyChord;kotlin.collections.Set<toolkit.appshell.keys.KeyScope>){}[0]
     final fun scope(toolkit.appshell.keys/KeyCommand, kotlin.collections/Set<toolkit.appshell.keys/KeyScope>) // toolkit.appshell.keys/Keymap.scope|scope(toolkit.appshell.keys.KeyCommand;kotlin.collections.Set<toolkit.appshell.keys.KeyScope>){}[0]
+    final fun scope(toolkit.appshell.keys/KeyDeclaration, kotlin.collections/Set<toolkit.appshell.keys/KeyScope>, kotlin.collections/List<toolkit.appshell.keys/KeyDeclaration>) // toolkit.appshell.keys/Keymap.scope|scope(toolkit.appshell.keys.KeyDeclaration;kotlin.collections.Set<toolkit.appshell.keys.KeyScope>;kotlin.collections.List<toolkit.appshell.keys.KeyDeclaration>){}[0]
     final fun scopesOf(toolkit.appshell.keys/KeyCommand): kotlin.collections/Set<toolkit.appshell.keys/KeyScope> // toolkit.appshell.keys/Keymap.scopesOf|scopesOf(toolkit.appshell.keys.KeyCommand){}[0]
+    final fun scopesOf(toolkit.appshell.keys/KeyDeclaration): kotlin.collections/Set<toolkit.appshell.keys/KeyScope> // toolkit.appshell.keys/Keymap.scopesOf|scopesOf(toolkit.appshell.keys.KeyDeclaration){}[0]
     final fun startWith(kotlin/String) // toolkit.appshell.keys/Keymap.startWith|startWith(kotlin.String){}[0]
     final fun startsChord(toolkit.appshell.keys/KeyChord, kotlin.collections/List<toolkit.appshell.keys/KeyAction> = ...): kotlin/Boolean // toolkit.appshell.keys/Keymap.startsChord|startsChord(toolkit.appshell.keys.KeyChord;kotlin.collections.List<toolkit.appshell.keys.KeyAction>){}[0]
     final fun text(toolkit.appshell.keys/KeyChord): kotlin/String // toolkit.appshell.keys/Keymap.text|text(toolkit.appshell.keys.KeyChord){}[0]
@@ -144,7 +154,7 @@ final class toolkit.appshell.keys/DoubleTaps { // toolkit.appshell.keys/DoubleTa
 }
 
 final class toolkit.appshell.keys/KeyAction : toolkit.appshell.keys/KeyDeclaration { // toolkit.appshell.keys/KeyAction|null[0]
-    constructor <init>(kotlin/String, kotlin/String, kotlin/String, toolkit.appshell.keys/KeyContext, kotlin.collections/List<toolkit.appshell.keys/KeyChord>, kotlin/Function0<kotlin/Boolean> = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Function0<kotlin/Unit>) // toolkit.appshell.keys/KeyAction.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;toolkit.appshell.keys.KeyContext;kotlin.collections.List<toolkit.appshell.keys.KeyChord>;kotlin.Function0<kotlin.Boolean>;kotlin.Boolean;kotlin.String?;kotlin.Function0<kotlin.Unit>){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, toolkit.appshell.keys/KeyContext, kotlin.collections/List<toolkit.appshell.keys/KeyChord>, kotlin/Function0<kotlin/Boolean> = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin.collections/List<toolkit.appshell.keys/KeyScope> = ..., kotlin/Function0<kotlin/Unit>) // toolkit.appshell.keys/KeyAction.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;toolkit.appshell.keys.KeyContext;kotlin.collections.List<toolkit.appshell.keys.KeyChord>;kotlin.Function0<kotlin.Boolean>;kotlin.Boolean;kotlin.String?;kotlin.collections.List<toolkit.appshell.keys.KeyScope>;kotlin.Function0<kotlin.Unit>){}[0]
     constructor <init>(toolkit.appshell.keys/KeyDeclaration, kotlin/Function0<kotlin/Boolean> = ..., kotlin/Boolean = ..., kotlin/Function0<kotlin/Unit>) // toolkit.appshell.keys/KeyAction.<init>|<init>(toolkit.appshell.keys.KeyDeclaration;kotlin.Function0<kotlin.Boolean>;kotlin.Boolean;kotlin.Function0<kotlin.Unit>){}[0]
 
     final val enabled // toolkit.appshell.keys/KeyAction.enabled|{}enabled[0]
@@ -322,7 +332,7 @@ final class toolkit.ui.model/SharedStep { // toolkit.ui.model/SharedStep|null[0]
     }
 }
 
-final class toolkit.ui.model/UndoStack { // toolkit.ui.model/UndoStack|null[0]
+final class toolkit.ui.model/UndoStack : toolkit.ui.model/DocumentHistory { // toolkit.ui.model/UndoStack|null[0]
     constructor <init>(kotlin/Int = ...) // toolkit.ui.model/UndoStack.<init>|<init>(kotlin.Int){}[0]
 
     final val canRedo // toolkit.ui.model/UndoStack.canRedo|{}canRedo[0]
@@ -366,7 +376,7 @@ final class toolkit.ui.model/UndoStack { // toolkit.ui.model/UndoStack|null[0]
 }
 
 open class toolkit.appshell.keys/KeyDeclaration { // toolkit.appshell.keys/KeyDeclaration|null[0]
-    constructor <init>(kotlin/String, kotlin/String, kotlin/String, toolkit.appshell.keys/KeyContext, kotlin.collections/List<toolkit.appshell.keys/KeyChord>, kotlin/String? = ...) // toolkit.appshell.keys/KeyDeclaration.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;toolkit.appshell.keys.KeyContext;kotlin.collections.List<toolkit.appshell.keys.KeyChord>;kotlin.String?){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, toolkit.appshell.keys/KeyContext, kotlin.collections/List<toolkit.appshell.keys/KeyChord>, kotlin/String? = ..., kotlin.collections/List<toolkit.appshell.keys/KeyScope> = ...) // toolkit.appshell.keys/KeyDeclaration.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;toolkit.appshell.keys.KeyContext;kotlin.collections.List<toolkit.appshell.keys.KeyChord>;kotlin.String?;kotlin.collections.List<toolkit.appshell.keys.KeyScope>){}[0]
 
     final val context // toolkit.appshell.keys/KeyDeclaration.context|{}context[0]
         final fun <get-context>(): toolkit.appshell.keys/KeyContext // toolkit.appshell.keys/KeyDeclaration.context.<get-context>|<get-context>(){}[0]
@@ -380,8 +390,41 @@ open class toolkit.appshell.keys/KeyDeclaration { // toolkit.appshell.keys/KeyDe
         final fun <get-id>(): kotlin/String // toolkit.appshell.keys/KeyDeclaration.id.<get-id>|<get-id>(){}[0]
     final val key // toolkit.appshell.keys/KeyDeclaration.key|{}key[0]
         final fun <get-key>(): kotlin/String // toolkit.appshell.keys/KeyDeclaration.key.<get-key>|<get-key>(){}[0]
+    final val scopes // toolkit.appshell.keys/KeyDeclaration.scopes|{}scopes[0]
+        final fun <get-scopes>(): kotlin.collections/List<toolkit.appshell.keys/KeyScope> // toolkit.appshell.keys/KeyDeclaration.scopes.<get-scopes>|<get-scopes>(){}[0]
     final val title // toolkit.appshell.keys/KeyDeclaration.title|{}title[0]
         final fun <get-title>(): kotlin/String // toolkit.appshell.keys/KeyDeclaration.title.<get-title>|<get-title>(){}[0]
+}
+
+open class toolkit.appshell.keys/KeyScope { // toolkit.appshell.keys/KeyScope|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String) // toolkit.appshell.keys/KeyScope.<init>|<init>(kotlin.String;kotlin.String;kotlin.String){}[0]
+
+    final val id // toolkit.appshell.keys/KeyScope.id|{}id[0]
+        final fun <get-id>(): kotlin/String // toolkit.appshell.keys/KeyScope.id.<get-id>|<get-id>(){}[0]
+
+    final fun title(kotlin/String?): kotlin/String // toolkit.appshell.keys/KeyScope.title|title(kotlin.String?){}[0]
+    final fun within(kotlin/String?): kotlin/String // toolkit.appshell.keys/KeyScope.within|within(kotlin.String?){}[0]
+    open fun equals(kotlin/Any?): kotlin/Boolean // toolkit.appshell.keys/KeyScope.equals|equals(kotlin.Any?){}[0]
+    open fun hashCode(): kotlin/Int // toolkit.appshell.keys/KeyScope.hashCode|hashCode(){}[0]
+    open fun toString(): kotlin/String // toolkit.appshell.keys/KeyScope.toString|toString(){}[0]
+
+    final object Companion { // toolkit.appshell.keys/KeyScope.Companion|null[0]
+        final val ALL // toolkit.appshell.keys/KeyScope.Companion.ALL|{}ALL[0]
+            final fun <get-ALL>(): kotlin.collections/Set<toolkit.appshell.keys/KeyScope> // toolkit.appshell.keys/KeyScope.Companion.ALL.<get-ALL>|<get-ALL>(){}[0]
+        final val DOCUMENT // toolkit.appshell.keys/KeyScope.Companion.DOCUMENT|{}DOCUMENT[0]
+            final fun <get-DOCUMENT>(): toolkit.appshell.keys/KeyScope // toolkit.appshell.keys/KeyScope.Companion.DOCUMENT.<get-DOCUMENT>|<get-DOCUMENT>(){}[0]
+        final val EVERYWHERE // toolkit.appshell.keys/KeyScope.Companion.EVERYWHERE|{}EVERYWHERE[0]
+            final fun <get-EVERYWHERE>(): toolkit.appshell.keys/KeyScope // toolkit.appshell.keys/KeyScope.Companion.EVERYWHERE.<get-EVERYWHERE>|<get-EVERYWHERE>(){}[0]
+        final val TOOL // toolkit.appshell.keys/KeyScope.Companion.TOOL|{}TOOL[0]
+            final fun <get-TOOL>(): toolkit.appshell.keys/KeyScope // toolkit.appshell.keys/KeyScope.Companion.TOOL.<get-TOOL>|<get-TOOL>(){}[0]
+        final val VIEW // toolkit.appshell.keys/KeyScope.Companion.VIEW|{}VIEW[0]
+            final fun <get-VIEW>(): toolkit.appshell.keys/KeyScope // toolkit.appshell.keys/KeyScope.Companion.VIEW.<get-VIEW>|<get-VIEW>(){}[0]
+        final val entries // toolkit.appshell.keys/KeyScope.Companion.entries|{}entries[0]
+            final fun <get-entries>(): kotlin.collections/List<toolkit.appshell.keys/KeyScope> // toolkit.appshell.keys/KeyScope.Companion.entries.<get-entries>|<get-entries>(){}[0]
+
+        final fun read(kotlin/String): kotlin.collections/Set<toolkit.appshell.keys/KeyScope>? // toolkit.appshell.keys/KeyScope.Companion.read|read(kotlin.String){}[0]
+        final fun written(kotlin.collections/Set<toolkit.appshell.keys/KeyScope>, kotlin.collections/List<toolkit.appshell.keys/KeyScope> = ...): kotlin/String // toolkit.appshell.keys/KeyScope.Companion.written|written(kotlin.collections.Set<toolkit.appshell.keys.KeyScope>;kotlin.collections.List<toolkit.appshell.keys.KeyScope>){}[0]
+    }
 }
 
 final object toolkit.appshell.keys/EditingCommands { // toolkit.appshell.keys/EditingCommands|null[0]
@@ -638,6 +681,7 @@ final val toolkit.appshell.keys/toolkit_appshell_keys_KeyContext$stableprop // t
 final val toolkit.appshell.keys/toolkit_appshell_keys_KeyDeclaration$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_KeyDeclaration$stableprop|#static{}toolkit_appshell_keys_KeyDeclaration$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_KeyPreset$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_KeyPreset$stableprop|#static{}toolkit_appshell_keys_KeyPreset$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_KeyRecording$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_KeyRecording$stableprop|#static{}toolkit_appshell_keys_KeyRecording$stableprop[0]
+final val toolkit.appshell.keys/toolkit_appshell_keys_KeyScope$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_KeyScope$stableprop|#static{}toolkit_appshell_keys_KeyScope$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_KeySection$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_KeySection$stableprop|#static{}toolkit_appshell_keys_KeySection$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_Keymap$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_Keymap$stableprop|#static{}toolkit_appshell_keys_Keymap$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_Keymap_RemovedScheme$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_Keymap_RemovedScheme$stableprop|#static{}toolkit_appshell_keys_Keymap_RemovedScheme$stableprop[0]
@@ -659,6 +703,7 @@ final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyContext$stableprop_gett
 final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyDeclaration$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_KeyDeclaration$stableprop_getter|toolkit_appshell_keys_KeyDeclaration$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyPreset$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_KeyPreset$stableprop_getter|toolkit_appshell_keys_KeyPreset$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyRecording$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_KeyRecording$stableprop_getter|toolkit_appshell_keys_KeyRecording$stableprop_getter(){}[0]
+final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyScope$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_KeyScope$stableprop_getter|toolkit_appshell_keys_KeyScope$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_KeySection$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_KeySection$stableprop_getter|toolkit_appshell_keys_KeySection$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_Keymap$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_Keymap$stableprop_getter|toolkit_appshell_keys_Keymap$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_Keymap_RemovedScheme$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_Keymap_RemovedScheme$stableprop_getter|toolkit_appshell_keys_Keymap_RemovedScheme$stableprop_getter(){}[0]

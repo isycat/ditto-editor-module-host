@@ -9,7 +9,7 @@ object EditorModuleApi {
      * Major and minor, "0.8": a host installs a module whose major is its own and whose minor is at most its own, and
      * leaves out any other, saying which and why.
      */
-    const val VERSION: String = "0.8"
+    const val VERSION: String = "0.9"
 
     /** Whether a module compiled against [module] runs in a host of [host]: the same major, a minor at most the host's. */
     fun runs(module: String, host: String = VERSION): Boolean {

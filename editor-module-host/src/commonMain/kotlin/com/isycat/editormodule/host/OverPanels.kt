@@ -76,18 +76,21 @@ class OverPanels(
     /** Kept in [store]; with none, as in tests, for the session. */
     constructor(panels: List<OverPanel>, store: Preferences?) : this(panels, { store?.read(it) }, { key, value -> store?.write(key, value) })
 
-    private val places = mutableStateMapOf<String, OverPlace>()
+    // Read from the store once: what is drawn every frame never reads it.
+    private val places = mutableStateMapOf<String, OverPlace>().apply {
+        for (panel in panels) read(key(panel))?.let(OverPlace::read)?.let { put(panel.id, it) }
+    }
 
     /** The panel [id] names, or null for none. */
     fun panel(id: String): OverPanel? = panels.firstOrNull { it.id == id }
 
     /** The panels in the order they stand in, top to bottom, where they dock together; kept as it changes. */
     var order: List<OverPanel> by mutableStateOf(
-        read(ORDER)?.split(',')?.mapNotNull(::panel)?.let { it + (panels - it.toSet()) } ?: panels,
+        read(ORDER)?.split(',')?.mapNotNull(::panel)?.distinct()?.let { it + (panels - it.toSet()) } ?: panels,
     )
         private set
 
-    operator fun get(panel: OverPanel): OverPlace = places[panel.id] ?: read(key(panel))?.let(OverPlace::read) ?: panel.place
+    operator fun get(panel: OverPanel): OverPlace = places[panel.id] ?: panel.place
 
     operator fun set(panel: OverPanel, place: OverPlace) {
         places[panel.id] = place

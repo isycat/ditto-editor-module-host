@@ -28,12 +28,16 @@ abstract interface com.isycat.editormodule.extension/DocumentContext : com.isyca
 
     abstract fun close(com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.extension/DocumentContext.close|close(com.isycat.editormodule.extension.EditorDocument){}[0]
     abstract fun show(com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.extension/DocumentContext.show|show(com.isycat.editormodule.extension.EditorDocument){}[0]
+    open fun closePreferences() // com.isycat.editormodule.extension/DocumentContext.closePreferences|closePreferences(){}[0]
     open fun keep(toolkit.files/FilePath) // com.isycat.editormodule.extension/DocumentContext.keep|keep(toolkit.files.FilePath){}[0]
     open fun open(toolkit.files/FilePath): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.extension/DocumentContext.open|open(toolkit.files.FilePath){}[0]
+    open fun openPreferences(kotlin/String? = ...) // com.isycat.editormodule.extension/DocumentContext.openPreferences|openPreferences(kotlin.String?){}[0]
     open fun preview(toolkit.files/FilePath) // com.isycat.editormodule.extension/DocumentContext.preview|preview(toolkit.files.FilePath){}[0]
+    open fun quickSearch() // com.isycat.editormodule.extension/DocumentContext.quickSearch|quickSearch(){}[0]
     open fun replace(com.isycat.editormodule.extension/EditorDocument, com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.extension/DocumentContext.replace|replace(com.isycat.editormodule.extension.EditorDocument;com.isycat.editormodule.extension.EditorDocument){}[0]
     open fun runs(com.isycat.editormodule/Command, androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.extension/DocumentContext.runs|runs(com.isycat.editormodule.Command;androidx.compose.ui.input.key.KeyEvent){}[0]
     open fun runs(toolkit.appshell.keys/KeyDeclaration, androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.extension/DocumentContext.runs|runs(toolkit.appshell.keys.KeyDeclaration;androidx.compose.ui.input.key.KeyEvent){}[0]
+    open fun showStart() // com.isycat.editormodule.extension/DocumentContext.showStart|showStart(){}[0]
 }
 
 abstract interface com.isycat.editormodule.extension/EditorDocument : com.isycat.editormodule.extension/DocumentModel { // com.isycat.editormodule.extension/EditorDocument|null[0]
@@ -44,6 +48,7 @@ abstract interface com.isycat.editormodule.extension/EditorDocument : com.isycat
 
     abstract fun Content(androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.extension/EditorDocument.Content|Content(androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     open fun commands(): kotlin.collections/List<toolkit.ui/MenuItem> // com.isycat.editormodule.extension/EditorDocument.commands|commands(){}[0]
+    open fun keyLeft(androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.extension/EditorDocument.keyLeft|keyLeft(androidx.compose.ui.input.key.KeyEvent){}[0]
     open fun takeKeyboard() // com.isycat.editormodule.extension/EditorDocument.takeKeyboard|takeKeyboard(){}[0]
 }
 
