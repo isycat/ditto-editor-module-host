@@ -130,6 +130,8 @@ class OpeningCard private constructor(
         }
         // Once its window is made, if it is being made: it never stands over the window that follows it.
         made.get().close()
+        // The launcher's splash goes with it at the latest, where the card never drew to take its place.
+        LauncherSplash.close()
         val file = timings ?: return
         // What the next start's splash times its bar by, as the next card will: the first step's share and its time.
         took.sum().takeIf { it > 0 }?.let { total -> LauncherSplash.keep(took[0].toDouble() / total, took[0] / 1_000_000) }

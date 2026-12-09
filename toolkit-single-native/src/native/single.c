@@ -366,6 +366,65 @@ static void removeOthers(const wchar_t *base, const wchar_t *name, const wchar_t
 
 // ---- The splash ----
 
+// The app's claim (toolkit.shell.LauncherSplash): a pipe of one instance, named for this run alone, which the app's JVM
+// connects to as it starts. The first to connect is the app: what it starts in turn inherits the pipe's name, but finds
+// it taken. Over it the app says when its card is on the screen ("close <the card's window>\n"), and the splash goes,
+// under the card; where the pipe ends with nothing said (the app ended, or handed over to a run of its own), the
+// splash goes too. Nothing else puts the splash away while the app runs.
+
+/** Reads the app's one line from [pipe], once it connects, and puts the splash away under the window it names. */
+static DWORD WINAPI claimThread(LPVOID argument) {
+    HANDLE pipe = (HANDLE)argument;
+    HWND card = NULL;
+    if (ConnectNamedPipe(pipe, NULL) || GetLastError() == ERROR_PIPE_CONNECTED) {
+        char line[64];
+        int n = 0;
+        for (;;) {
+            char c;
+            DWORD got = 0;
+            if (!ReadFile(pipe, &c, 1, &got, NULL) || got == 0) break;
+            if (c == '\n') {
+                line[n] = 0;
+                if (strncmp(line, "close ", 6) == 0) card = (HWND)(uintptr_t)_strtoui64(line + 6, NULL, 10);
+                break;
+            }
+            if (n < (int)sizeof(line) - 1) line[n++] = c;
+        }
+    }
+    if (splashReady != NULL) WaitForSingleObject(splashReady, INFINITE);
+    HWND shown = splashWindow;
+    if (shown != NULL) {
+        if (card != NULL && IsWindow(card)) SetWindowPos(shown, card, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        PostMessageW(shown, WM_CLOSE, 0, 0);
+    }
+    CloseHandle(pipe);
+    return 0;
+}
+
+/**
+ * Makes the app's claim, named into [name] (room for 96 characters), and waits for it on a thread of its own; 0 where it
+ * cannot be made, and the app then has no splash to take.
+ */
+static int startClaim(wchar_t *name) {
+    unsigned char random[8];
+    if (BCryptGenRandom(NULL, random, sizeof(random), BCRYPT_USE_SYSTEM_PREFERRED_RNG) != 0) return 0;
+    unsigned long long tag = 0;
+    for (int i = 0; i < 8; i++) tag = (tag << 8) | random[i];
+    _snwprintf(name, 96, L"\\\\.\\pipe\\toolkit-splash-%lu-%016llx", GetCurrentProcessId(), tag);
+    name[95] = 0;
+    // One instance, made first by this run, read only, for this machine's programs: none other can take its place.
+    HANDLE pipe = CreateNamedPipeW(name, PIPE_ACCESS_INBOUND | FILE_FLAG_FIRST_PIPE_INSTANCE,
+        PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, 1, 0, 64, 0, NULL);
+    if (pipe == INVALID_HANDLE_VALUE) return 0;
+    HANDLE thread = CreateThread(NULL, 0, claimThread, pipe, 0, NULL);
+    if (thread == NULL) {
+        CloseHandle(pipe);
+        return 0;
+    }
+    CloseHandle(thread);
+    return 1;
+}
+
 #define SPLASH_HEADER 24
 #define SPLASH_IMAGE 44
 #define SPLASH_CLASS L"toolkit.splash"
@@ -1108,11 +1167,20 @@ static int start(void) {
     // the splash's window and when it showed, which the card takes the place of; and where the card keeps what the
     // splash's bar needs. A variable an app started this way passes on to what it starts names this program, which
     // the app's card checks, so another app never takes it for its own.
-    wchar_t value[128];
-    _snwprintf(value, 128, L"%lu %llu", GetCurrentProcessId(), launched);
-    value[127] = 0;
-    SetEnvironmentVariableW(L"TOOLKIT_LAUNCHED", value);
+    // With the name of the claim the app makes as it starts, which says the launch and its splash are its own; with
+    // none, the app takes neither, and the splash goes at once.
+    wchar_t claim[96];
+    int claimed = startClaim(claim);
+    wchar_t value[256];
+    if (claimed) _snwprintf(value, 256, L"%lu %llu %ls", GetCurrentProcessId(), launched, claim);
+    else _snwprintf(value, 256, L"%lu %llu", GetCurrentProcessId(), launched);
+    value[255] = 0;
+    SetEnvironmentVariableW(L"TOOLKIT_LAUNCHED", claimed ? value : NULL);
     if (splashing) WaitForSingleObject(splash.ready, INFINITE);
+    if (splashing && !claimed && splash.window != NULL) {
+        SendMessageW(splash.window, WM_CLOSE, 0, 0);
+        splash.window = NULL;
+    }
     if (splashing && splash.window != NULL) {
         _snwprintf(value, 128, L"%llu %llu", (unsigned long long)(uintptr_t)splash.window, splash.shown);
         value[127] = 0;

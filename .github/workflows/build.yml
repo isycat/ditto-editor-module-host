@@ -20,7 +20,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                os: [ ubuntu-latest, windows-latest, macos-latest ]
+                os: [ ubuntu-24.04, windows-latest, macos-latest ]
         runs-on: ${{ matrix.os }}
         permissions:
             contents: read
@@ -42,6 +42,12 @@ jobs:
             - name: Build and test
               shell: bash
               run: ./gradlew build ${{ runner.os == 'Linux' && 'integrationTest' || '' }}
+
+            # The single-file launcher's splash with real windows: shown, handed over, and closed at the first frame.
+            - name: Launcher splash on Windows
+              if: runner.os == 'Windows'
+              shell: bash
+              run: ./gradlew :toolkit-ui:integrationTest --tests toolkit.ui.LauncherSplashTest
 
             # Each test class's count of tests run and skipped on this system: a test that runs on one system alone
             # (MacSpellTest on macOS) skips elsewhere, and only this says it ran where it should.

@@ -46,6 +46,9 @@ dependencies {
     "integrationTestRuntimeOnly"(libs.skiko.linux)
     // The notice drawn off the screen, its work on the interface's thread (CrashNoticeTest).
     "integrationTestImplementation"(libs.kotlinx.coroutines.swing)
+    // A single-file app written with its splash and started, its splash's windows checked (LauncherSplashTest).
+    "integrationTestImplementation"(project(":toolkit-package"))
+    "integrationTestImplementation"(libs.jna.platform)
 }
 
 tasks.withType<Test>().configureEach {
