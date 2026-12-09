@@ -33,6 +33,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/file.h>
+#include <sys/random.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -757,6 +760,65 @@ static void closeSplash(void) {
     x.closeDisplay(display);
 }
 
+// The app's claim (toolkit.shell.LauncherSplash), as on Windows (single.c): a socket named for this run alone, in
+// the user's runtime directory, which the app's JVM connects to as it starts. The first to connect is the app: what it
+// starts in turn inherits the socket's name, but finds it gone. Over it the app says when its card is on the screen
+// ("close <the card's window>\n"), and the splash goes; where the connection ends with nothing said (the app ended, or
+// handed over to a run of its own), the splash goes too. Nothing else puts the splash away while the app runs.
+
+/** The claim's socket file while no app has connected; removed once one has, or as this program ends. */
+static char claimPath[sizeof(((struct sockaddr_un *)0)->sun_path)];
+
+/** Takes the app's one connection on [argument] (its listening socket), reads its line, and puts the splash away. */
+static void *claimThread(void *argument) {
+    int listening = (int)(intptr_t)argument;
+    int app = accept4(listening, NULL, NULL, SOCK_CLOEXEC);
+    close(listening);
+    unlink(claimPath);
+    if (app >= 0) {
+        char c;
+        // Its one line, or its end: either way the splash goes.
+        while (read(app, &c, 1) == 1 && c != '\n') {}
+        close(app);
+    }
+    closeSplash();
+    return NULL;
+}
+
+/**
+ * Makes the app's claim, its socket's path into [claimPath], in [runtime] (the user's runtime directory, else the app's
+ * temporary directory), and waits for it on a thread of its own; 0 where it cannot be made, and the app then has no
+ * splash to take.
+ */
+static int startClaim(const char *runtime) {
+    unsigned long long tag = 0;
+    if (runtime == NULL || getrandom(&tag, sizeof(tag), 0) != (ssize_t)sizeof(tag)) return 0;
+    int n = snprintf(claimPath, sizeof(claimPath), "%s/toolkit-splash-%ld-%016llx", runtime, (long)getpid(), tag);
+    if (n <= 0 || n >= (int)sizeof(claimPath)) {
+        claimPath[0] = 0;
+        return 0;
+    }
+    int listening = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (listening < 0) return 0;
+    struct sockaddr_un address;
+    memset(&address, 0, sizeof(address));
+    address.sun_family = AF_UNIX;
+    memcpy(address.sun_path, claimPath, (size_t)n + 1);
+    // Only this user's programs may connect (the file's mode, as made under this mask).
+    mode_t was = umask(0077);
+    int bound = bind(listening, (struct sockaddr *)&address, sizeof(address)) == 0;
+    umask(was);
+    pthread_t thread;
+    if (!bound || listen(listening, 1) != 0 || pthread_create(&thread, NULL, claimThread, (void *)(intptr_t)listening) != 0) {
+        close(listening);
+        if (bound) unlink(claimPath);
+        claimPath[0] = 0;
+        return 0;
+    }
+    pthread_detach(thread);
+    return 1;
+}
+
 /** Whether [option] (UTF-8, [n] bytes) is one of [argv]'s arguments. */
 static int given(int argc, char **argv, const char *option, int n) {
     if (n <= 0) return 0;
@@ -954,20 +1016,6 @@ int main(int argc, char **argv) {
     utf8FileNames();
     // The app learns the program people start it by; when the person started it and the splash it takes the place of.
     setenv("TOOLKIT_SINGLE_FILE", self, 1);
-    char value[128];
-    snprintf(value, sizeof(value), "%ld %llu", (long)getpid(), (unsigned long long)launched);
-    setenv("TOOLKIT_LAUNCHED", value, 1);
-    if (splashing) {
-        pthread_mutex_lock(&splash.lock);
-        while (!splash.ready) pthread_cond_wait(&splash.changed, &splash.lock);
-        pthread_mutex_unlock(&splash.lock);
-    }
-    if (splashing && splash.window != 0) {
-        snprintf(value, sizeof(value), "%lu %llu", splash.window, (unsigned long long)splash.shown);
-        setenv("TOOLKIT_SPLASH", value, 1);
-    } else {
-        unsetenv("TOOLKIT_SPLASH");
-    }
     if (splashSize > 0) setenv("TOOLKIT_SPLASH_TIMES", times, 1);
     else unsetenv("TOOLKIT_SPLASH_TIMES");
 
@@ -999,6 +1047,30 @@ int main(int argc, char **argv) {
         }
         if (here == 0) break;
     }
+    // With the name of the claim the app makes as it starts, which says the launch and its splash are its own; with
+    // none, the app takes neither, and the splash goes at once.
+    const char *runtime = getenv("XDG_RUNTIME_DIR");
+    int claimed = startClaim(runtime != NULL && runtime[0] == '/' ? runtime : NULL);
+    if (!claimed) claimed = startClaim(temporary);
+    char value[256];
+    snprintf(value, sizeof(value), "%ld %llu %s", (long)getpid(), (unsigned long long)launched, claimPath);
+    if (claimed) setenv("TOOLKIT_LAUNCHED", value, 1);
+    else unsetenv("TOOLKIT_LAUNCHED");
+    if (splashing) {
+        pthread_mutex_lock(&splash.lock);
+        while (!splash.ready) pthread_cond_wait(&splash.changed, &splash.lock);
+        pthread_mutex_unlock(&splash.lock);
+    }
+    if (splashing && !claimed) {
+        closeSplash();
+        splash.window = 0;
+    }
+    if (splashing && splash.window != 0) {
+        snprintf(value, sizeof(value), "%lu %llu", splash.window, (unsigned long long)splash.shown);
+        setenv("TOOLKIT_SPLASH", value, 1);
+    } else {
+        unsetenv("TOOLKIT_SPLASH");
+    }
 
     struct sigaction handler;
     memset(&handler, 0, sizeof(handler));
@@ -1028,6 +1100,8 @@ int main(int argc, char **argv) {
         if (errno != EINTR) fail("The launcher lost the app it started.");
     }
     closeSplash();
+    // A claim no app took: its socket file goes with this program.
+    if (claimPath[0] != 0) unlink(claimPath);
     int code = WIFEXITED(status) ? WEXITSTATUS(status) : WIFSIGNALED(status) ? 128 + WTERMSIG(status) : 70;
     if (code != 0) {
         FILE *record = fopen(recordPath, "w");
