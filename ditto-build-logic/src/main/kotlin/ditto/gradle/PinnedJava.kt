@@ -39,7 +39,7 @@ object PinnedJava {
         val release = releases[platform] ?: error("no pinned Java $VERSION for $platform")
         val root = File(gradleUserHome, "caches/ditto/java")
         val installed = File(root, "$VERSION+$BUILD/$platform")
-        val home = if (release.home.isEmpty()) installed else File(installed, release.home)
+        val home = location(gradleUserHome)
         val java = File(home, if (platform.startsWith("windows")) "bin/java.exe" else "bin/java")
         if (java.isFile) return home
         root.mkdirs()
@@ -52,6 +52,17 @@ object PinnedJava {
         }
         check(java.isFile) { "Java $VERSION installed without ${java.name}" }
         return home
+    }
+
+    /**
+     * Where [home] installs the JDK's home directory under [gradleUserHome], without installing it: for a task's
+     * configuration, whose run installs it first ([home] in a task it depends on).
+     */
+    fun location(gradleUserHome: File): File {
+        val platform = ZigToolchain.platform()
+        val release = releases[platform] ?: error("no pinned Java $VERSION for $platform")
+        val installed = File(gradleUserHome, "caches/ditto/java/$VERSION+$BUILD/$platform")
+        return if (release.home.isEmpty()) installed else File(installed, release.home)
     }
 
     /** The command [name] of the JDK, as `jpackage`, installing the JDK under [gradleUserHome] if needed. */

@@ -239,7 +239,7 @@ object Crashes {
                 val mapped = FileChannel.open(dir.resolve(CrashGathering.CONTEXT), StandardOpenOption.CREATE, StandardOpenOption.READ, StandardOpenOption.WRITE).use { channel ->
                     MappedFile.map(channel, CrashContext.SIZE.toLong())
                 }
-                context.moveTo(mapped.buffer)
+                context.moveTo(mapped.buffer())
                 val native = NativeCrashHandler.loaded && NativeCrashHandler.install(dir.toString(), app, context.memory)
                 return Session(root, dir, app, native, lock, mapped)
             }
