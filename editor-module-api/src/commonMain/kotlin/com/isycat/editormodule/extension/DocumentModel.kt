@@ -50,6 +50,13 @@ interface DocumentModel : AutoCloseable, DocumentSaving {
     override suspend fun saveAndWait(): SaveOutcome = SaveOutcome.NotSaved("{file} is saved by the program that shows it".loc("file" to title))
 
     /**
+     * Saves it as saving by itself does (docs/ux-standards.md U7, toolkit.ui.AutoSave), where it writes its own file and
+     * [savesByItself]: as [saveAndWait], but a document that formats as Save writes leaves the text as typed, so code being
+     * typed is never reformatted under the caret.
+     */
+    suspend fun saveByItself(): SaveOutcome = saveAndWait()
+
+    /**
      * Don't Save ([DocumentSaving]): lets go of its unsaved work as its tab closes; nothing by default, for a document
      * whose work goes with it as it [close]s. One whose work is held elsewhere lets that go here.
      */
@@ -154,4 +161,24 @@ class TextSnapshot(private val text: String, private val saved: (FilePath) -> Un
     override suspend fun write(files: FileStore, file: FilePath) = files.write(file, text.encodeToByteArray())
 
     override fun savedAs(file: FilePath) = saved(file)
+}
+
+/**
+ * Saves [this] to its own file, as Save does where no program shows its file dialog: its [DocumentModel.snapshot]
+ * written through [files] where it has one, else its own [DocumentModel.saveAndWait]. A document never saved, or
+ * no file's, has nowhere to go and is not saved.
+ */
+suspend fun DocumentModel.saveToItsFile(files: FileStore): SaveOutcome {
+    val snapshot = snapshot() ?: return saveAndWait()
+    val file = file
+    if (file == null || untitled) return SaveOutcome.NotSaved("{file} has no file to save to yet".loc("file" to title))
+    return try {
+        snapshot.write(files, file)
+        snapshot.savedAs(file)
+        SaveOutcome.Saved
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        SaveOutcome.NotSaved(failure.message ?: failure::class.simpleName ?: "its save failed".loc)
+    }
 }

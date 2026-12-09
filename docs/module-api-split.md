@@ -45,8 +45,11 @@ minor is at most the host's; otherwise it logs, naming the module, its version a
 ## One way to save
 
 `snapshot()` for content the host writes (Save, Save as, the crash copies); `saveAndWait()` for a document that
-writes itself. `save()` and `autoSave()` go: a document that saved itself in `save()` does it in `saveAndWait()`,
-and saving by itself (`savesByItself`) runs `saveAndWait()`.
+writes itself. `save()` and `autoSave()` go: a document that saved itself in `save()` does it in `saveAndWait()`.
+Saving by itself (`savesByItself`) runs `saveByItself()`, by default `saveAndWait()`: code that formats as Save
+writes leaves typed text as it is there. A program that saves a document to its own file outside the host's
+documents (a tab's save prompt, `TabClosing`) calls `saveToItsFile(files)`, which writes the snapshot or asks the
+document.
 
 ## What else moves
 

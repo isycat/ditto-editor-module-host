@@ -42,6 +42,35 @@ class TabClosingTest {
         }
     }
 
+    /** A document whose content the program writes ([com.isycat.editormodule.extension.DocumentModel.snapshot]), into [written]. */
+    private class Written(val written: MutableMap<String, String>) : com.isycat.editormodule.extension.DocumentModel {
+        override val file = toolkit.files.FilePath.of("/notes/Plan.note")
+        override val title = "Plan.note"
+        override var dirty = true
+        override val undo: toolkit.ui.model.UndoStack? = null
+
+        override fun snapshot() = object : com.isycat.editormodule.extension.DocumentSnapshot {
+            override suspend fun write(files: toolkit.files.FileStore, file: toolkit.files.FilePath) {
+                written[file.toString()] = "plan"
+            }
+
+            override fun savedAs(file: toolkit.files.FilePath) {
+                dirty = false
+            }
+        }
+    }
+
+    @Test
+    fun saveWritesTheSnapshotOfADocumentTheProgramWrites() {
+        val written = HashMap<String, String>()
+        val tab = Written(written)
+        closing.request(tab)
+        closing.save()
+        assertEquals(mapOf("/notes/Plan.note" to "plan"), written)
+        assertEquals(listOf<DocumentSaving>(tab), closed, "saved, it closes")
+        assertTrue(log.entries.isEmpty(), log.entries.joinToString { it.message })
+    }
+
     @Test
     fun aTabWithNothingUnsavedClosesAtOnce() {
         val tab = Slow("Clean").apply { dirty = false }
