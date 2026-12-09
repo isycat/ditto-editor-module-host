@@ -1,4 +1,8 @@
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import org.gradle.api.artifacts.CacheableRule
+import org.gradle.api.artifacts.ComponentMetadataContext
+import org.gradle.api.artifacts.ComponentMetadataRule
+import org.gradle.api.attributes.Attribute
 
 // Compose's sources at the release the host builds against, fetched once into the build: only the parts built here.
 val composeVersion = libs.versions.compose.get()
@@ -15,7 +19,7 @@ val composeSources by tasks.registering(Exec::class) {
     doFirst { target.deleteRecursively() }
     commandLine(
         "bash", "-c",
-        "git clone -q --depth 1 --branch $release --filter=blob:none --sparse " +
+        "git -c advice.detachedHead=false clone -q --depth 1 --branch $release --filter=blob:none --sparse " +
             "https://github.com/JetBrains/compose-multiplatform-core.git '$target' && " +
             "git -C '$target' sparse-checkout set compose/ui compose/foundation compose/animation",
     )
@@ -136,8 +140,10 @@ subprojects {
     configurations.configureEach {
         resolutionStrategy.dependencySubstitution {
             for (other in modules.keys) substitute(module(jetbrainsModule(other))).using(project(":$other"))
+            substitute(module("com.isycat.compose:skiko-mingwx64")).using(project(":skiko"))
         }
     }
+    dependencies.components.withModule("org.jetbrains.skiko:skiko", SkikoForWindows::class.java)
     apply(plugin = "org.jetbrains.kotlin.multiplatform")
     apply(plugin = "org.jetbrains.kotlin.plugin.compose")
     apply(plugin = "maven-publish")
@@ -164,12 +170,13 @@ subprojects {
         into(layout.buildDirectory.dir("shared-from-macos"))
     }
     configure<KotlinMultiplatformExtension> {
-        linuxX64 {
-            // A module's bindings to Linux's own libraries (src/nativeInterop/cinterop/<name>.def).
-            val defs = project.file("src/nativeInterop/cinterop").listFiles { f -> f.extension == "def" }.orEmpty()
+        // Each native desktop by the name of its own directories: linux, mingw.
+        for ((target, system) in listOf(linuxX64() to "linux", mingwX64() to "mingw")) target.apply {
+            // A module's bindings to the system's own libraries (src/nativeInterop/cinterop/<system>/<name>.def).
+            val defs = project.file("src/nativeInterop/cinterop/$system").listFiles { f -> f.extension == "def" }.orEmpty()
             compilations.getByName("main").cinterops { for (def in defs) create(def.nameWithoutExtension) { definitionFile.set(def) } }
-            // A module's additions to its library's manifest (src/linuxMain/klib.manifest): linker options its programs take.
-            val manifest = project.file("src/linuxMain/klib.manifest")
+            // A module's additions to its library's manifest (src/<system>Main/klib.manifest): linker options its programs take.
+            val manifest = project.file("src/${system}Main/klib.manifest")
             if (manifest.exists()) {
                 compilations.getByName("main").compileTaskProvider.configure {
                     inputs.file(manifest)
@@ -189,6 +196,7 @@ subprojects {
                                 group("native") {
                                     group("desktopNative") {
                                         group("linux") { withLinuxX64() }
+                                        group("mingw") { withMingwX64() }
                                     }
                                 }
                             }
@@ -199,7 +207,7 @@ subprojects {
         }
         sourceSets.configureEach {
             val set = name
-            if (set.endsWith("Main") && set !in setOf("desktopNativeMain", "linuxMain", "linuxX64Main")) kotlin.srcDir(upstream.map { it.dir("$set/kotlin") })
+            if (set.endsWith("Main") && set !in setOf("desktopNativeMain", "linuxMain", "linuxX64Main", "mingwMain", "mingwX64Main")) kotlin.srcDir(upstream.map { it.dir("$set/kotlin") })
             if (set == "desktopNativeMain" && module.sharedFromMacos.isNotEmpty()) kotlin.srcDir(sharedFromMacos)
             // Compose's set for every JetBrains target is what the native desktops see past what Android does.
             if (set == "nonAndroidMain") kotlin.srcDir(upstream.map { it.dir("jbMain/kotlin") })
@@ -220,4 +228,30 @@ subprojects {
         }
     }
     tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach { dependsOn(composeSources) }
+    // Each system's library is what this build makes: a program takes Compose's own common metadata from Compose's
+    // publication and only the system's library from here (ditto.gradle.ComposeNativeVariants), so the shared source
+    // sets are compiled into each system's library and never on their own.
+    tasks.matching { it.name.startsWith("compile") && it.name.endsWith("KotlinMetadata") }.configureEach { enabled = false }
+}
+
+/**
+ * Skiko for Windows native, which JetBrains does not publish: skiko's own coordinates get a mingwX64 variant whose one
+ * dependency is this build's (:skiko, published as com.isycat.compose:skiko-mingwx64), as the host's programs see it
+ * (ditto.gradle.ComposeNativeVariants).
+ */
+@CacheableRule
+abstract class SkikoForWindows : ComponentMetadataRule {
+    override fun execute(context: ComponentMetadataContext) {
+        val version = context.details.id.version
+        context.details.addVariant("mingwX64ApiElements-published") {
+            attributes {
+                attribute(Attribute.of("org.gradle.category", String::class.java), "library")
+                attribute(Attribute.of("org.gradle.jvm.environment", String::class.java), "non-jvm")
+                attribute(Attribute.of("org.gradle.usage", String::class.java), "kotlin-api")
+                attribute(Attribute.of("org.jetbrains.kotlin.platform.type", String::class.java), "native")
+                attribute(Attribute.of("org.jetbrains.kotlin.native.target", String::class.java), "mingw_x64")
+            }
+            withDependencies { add("com.isycat.compose:skiko-mingwx64:$version") }
+        }
+    }
 }

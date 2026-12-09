@@ -69,7 +69,7 @@ jobs:
                     echo "::error::The ISYCAT_REPO_MASTER_TOKEN secret is not set for this repository"
                     exit 1
                   fi
-                  ./gradlew -p compose-native publishAllPublicationsToIsycatRepository
+                  ./gradlew -p compose-native publishLinuxX64PublicationToIsycatRepository publishMingwX64PublicationToIsycatRepository
 
     publish:
         if: github.event_name != 'workflow_dispatch' || inputs.what != 'compose-native'
