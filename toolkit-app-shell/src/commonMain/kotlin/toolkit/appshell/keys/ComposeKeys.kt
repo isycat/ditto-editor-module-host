@@ -32,7 +32,7 @@ fun tapOf(taps: DoubleTaps, event: KeyEvent, at: Long): KeyChord? {
     }
     val code = event.key.code
     val held = listOf(KeyCodes.SHIFT to event.isShiftPressed, KeyCodes.CONTROL to event.isCtrlPressed, KeyCodes.ALT to event.isAltPressed, KeyCodes.META to event.isMetaPressed)
-    return taps.key(code, down, held.any { (key, down) -> down && key != code }, at)
+    return taps.key(code, down, held.filter { it.second }.mapTo(HashSet()) { it.first }, at)
 }
 
 /** Compose's keys by their [KeyCodes] codes, for a platform whose key events carry no Java code (a browser's). */

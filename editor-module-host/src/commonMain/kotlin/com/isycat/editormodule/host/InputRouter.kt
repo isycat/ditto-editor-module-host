@@ -62,11 +62,11 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
     private val taps = DoubleTaps()
 
     /**
-     * Any key, modifiers too, going [down] or up at [at] milliseconds, with [othersHeld] modifiers other than itself held:
+     * Any key, modifiers too, going [down] or up at [at] milliseconds, with the modifier keys [held] ([DoubleTaps.key]):
      * where it ends a modifier key's double tap ([KeyChord.doubleTap]), as IntelliJ's Double Shift, what the tap runs,
      * runs. Whether it was taken.
      */
-    fun tapped(key: Int, down: Boolean, othersHeld: Boolean, at: Long): Boolean = run(taps.key(key, down, othersHeld, at))
+    fun tapped(key: Int, down: Boolean, held: Set<Int>, at: Long): Boolean = run(taps.key(key, down, held, at))
 
     /** As [tapped], for a key event through Compose. */
     fun tapped(event: androidx.compose.ui.input.key.KeyEvent, at: Long): Boolean = run(tapOf(taps, event, at))

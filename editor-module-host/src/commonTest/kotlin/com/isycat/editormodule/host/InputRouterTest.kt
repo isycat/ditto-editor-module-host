@@ -90,7 +90,7 @@ class InputRouterTest {
         val keys = InputRouter(documents, TextFocus()) { searched++ }
         documents.settings.keymap.assign(com.isycat.editormodule.Command.QUICK_SEARCH, KeyChord.doubleTap(KeyCodes.SHIFT))
         val steps = listOf(true to 0L, false to 80L, true to 200L, false to 280L)
-        assertEquals(listOf(false, false, false, true), steps.map { (down, at) -> keys.tapped(KeyCodes.SHIFT, down, false, at) })
+        assertEquals(listOf(false, false, false, true), steps.map { (down, at) -> keys.tapped(KeyCodes.SHIFT, down, if (down) setOf(KeyCodes.SHIFT) else emptySet(), at) })
         assertEquals(1, searched)
     }
 }

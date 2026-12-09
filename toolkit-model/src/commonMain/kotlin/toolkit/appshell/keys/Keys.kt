@@ -24,10 +24,15 @@ data class KeyChord(
     override fun toString(): String = text(mac = false)
 
     /**
-     * Whether it is a modifier key tapped twice, nothing else pressed, as IntelliJ's Double Shift ([doubleTap]): the key
-     * is the one tapped, [KeyCodes.CONTROL] the Ctrl key on every system, macOS's Control too, [KeyCodes.META] macOS's Cmd.
+     * Whether it is a modifier key tapped twice, nothing else pressed, as IntelliJ's Double Shift ([doubleTap]), or
+     * tapped twice and held while [then]'s key is pressed, as IntelliJ's Double Ctrl+Up adds a caret: the key is the one
+     * tapped, [KeyCodes.CONTROL] the Ctrl key on every system, macOS's Control too, [KeyCodes.META] macOS's Cmd.
      */
-    val doubleTap: Boolean get() = key in TAPPED_KEYS && then == KeyChord(key) && !control && !shift && !alt && !macControl
+    val doubleTap: Boolean get() {
+        val second = then ?: return false
+        return key in TAPPED_KEYS && !control && !shift && !alt && !macControl &&
+            (second == KeyChord(key) || (second.key !in MODIFIER_KEYS && second == KeyChord(second.key)))
+    }
 
     /** Its first key alone, as pressed before [then]. */
     val first: KeyChord get() = if (then == null) this else copy(then = null)
@@ -37,7 +42,7 @@ data class KeyChord(
      * its Control key Ctrl; elsewhere macOS's Control writes as MacCtrl, as the shared keymap file keeps it.
      */
     fun text(mac: Boolean): String = buildString {
-        if (doubleTap) return "Double " + tapName(key, mac)
+        if (doubleTap) return "Double " + tapName(key, mac) + then!!.key.takeIf { it != key }?.let { "+" + (KEY_NAMES[it] ?: keyName(it)) }.orEmpty()
         if (macControl) append(if (mac) "Ctrl+" else "MacCtrl+")
         if (control) append(if (mac) "Cmd+" else "Ctrl+")
         if (shift) append("Shift+")
@@ -58,16 +63,25 @@ data class KeyChord(
         fun pressed(key: Int, ctrlDown: Boolean, metaDown: Boolean, shift: Boolean, alt: Boolean): KeyChord? =
             if (systemIsMac) of(key, metaDown, shift, alt, macControl = ctrlDown) else of(key, ctrlDown || metaDown, shift, alt)
 
-        /** [key], one of Shift, Ctrl, Alt and Meta (macOS's Cmd), tapped twice ([doubleTap]). */
-        fun doubleTap(key: Int): KeyChord {
+        /**
+         * [key], one of Shift, Ctrl, Alt and Meta (macOS's Cmd), tapped twice ([doubleTap]); with [held], tapped twice
+         * and held while [held] is pressed.
+         */
+        fun doubleTap(key: Int, held: Int? = null): KeyChord {
             require(key in TAPPED_KEYS) { "only Shift, Ctrl, Alt and Meta are tapped twice: $key" }
-            return KeyChord(key, then = KeyChord(key))
+            require(held == null || held !in MODIFIER_KEYS) { "a key pressed after a double tap is no modifier: $held" }
+            return KeyChord(key, then = KeyChord(held ?: key))
         }
 
         /** The chord [text] writes as [toString] writes it, or null for none. */
         fun parse(text: String): KeyChord? {
             val trimmed = text.trim()
-            if (trimmed.startsWith("Double ")) return TAPPED_KEYS.firstOrNull { tapName(it, mac = false) == trimmed.removePrefix("Double ").trim() }?.let(::doubleTap)
+            if (trimmed.startsWith("Double ")) {
+                val rest = trimmed.removePrefix("Double ").trim()
+                val tapped = TAPPED_KEYS.firstOrNull { rest == tapName(it, mac = false) || rest.startsWith(tapName(it, mac = false) + "+") } ?: return null
+                val held = rest.removePrefix(tapName(tapped, mac = false)).removePrefix("+").takeIf { it.isNotEmpty() }?.let { KEYS_BY_NAME[it] ?: return null }
+                return if (held != null && held in MODIFIER_KEYS) null else doubleTap(tapped, held)
+            }
             stroke(trimmed)?.let { return it }
             // Two keys, one after the other: split at the space between them (a key's own name may hold one, "Page Up").
             for ((at, c) in trimmed.withIndex()) {
