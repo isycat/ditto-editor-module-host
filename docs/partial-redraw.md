@@ -54,18 +54,22 @@ not say; not an offscreen copy.
 
 ## Compose files carried
 
-The damage pass needs three Compose files changed. Nothing else in Compose changes, and skiko's C++ `RenderNode`
-is unchanged.
+One Compose file changes, and one is added, both in `ui-graphics`; `ui` is untouched.
 
-- `ui-graphics` `skikoMain/.../layer/SkiaGraphicsLayer.skiko.kt`: each layer keeps its last drawn bounds and matrix,
-  and a flag for a record or a property change since then.
-- `ui` `skikoMain/.../node/GraphicsLayerOwnerLayer.skiko.kt`: `invalidate()` and property updates mark the layer.
-- `ui` `skikoMain/.../scene/BaseComposeScene.skiko.kt` (and `RootNodeOwner.skiko.kt`): a call that returns the
-  frame's damage before `draw(canvas)`.
+- `ui-graphics` `skikoMain/.../layer/SkiaGraphicsLayer.skiko.kt`: each layer keeps the device rectangle it was last
+  drawn at (its bounds through the canvas' matrix in `draw`) and whether it was re-recorded or a drawing property
+  (transform, alpha, clip, size) changed since; `draw` adds the old and new rectangles of a changed layer to the frame's
+  damage, and a released layer its last one.
+- A new file beside it holds the frame's damage, which the host reads and clears once a frame.
 
-On the JVM and in the browser, these are built from Compose's sources at the release in use, as compose-native
-already builds Compose for Linux and Windows. Only these modules (`ui-graphics`, `ui`) are ours; the rest of Compose
-stays JetBrains'.
+Every drawing is in some layer: the root node gives the root its own graphics layer
+(`RootNodeOwner.skiko.kt`, `owner.root.draw(canvas, graphicsLayer = null)`: "the root node will provide the root
+graphics layer"), and every `invalidate()` of an owner layer (`GraphicsLayerOwnerLayer.skiko.kt`) reaches the window
+through a re-record of its `GraphicsLayer`. So the layers alone see every change; the picture-identity check (below)
+is what proves it.
+
+On the JVM and in the browser, `ui-graphics` is built from Compose's sources at the release in use, as compose-native
+already builds it for Linux and Windows, and substituted for JetBrains' artifact; the rest of Compose stays JetBrains'.
 
 ## Upstream
 
