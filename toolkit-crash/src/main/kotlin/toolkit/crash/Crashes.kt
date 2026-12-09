@@ -3,7 +3,6 @@ package toolkit.crash
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.lang.management.ManagementFactory
-import java.nio.MappedByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.channels.FileLock
 import java.nio.file.Files
@@ -173,7 +172,7 @@ object Crashes {
      * a later launch that it ended), what the run was, and the breadcrumbs mapped into memory.
      */
     internal class Session private constructor(
-        val root: Path, val dir: Path, val app: String, val native: Boolean, private val lock: FileLock, private val mapped: MappedByteBuffer,
+        val root: Path, val dir: Path, val app: String, val native: Boolean, private val lock: FileLock, private val mapped: MappedFile,
     ) {
         private var closed = false
 
@@ -187,7 +186,7 @@ object Crashes {
             val memory = java.nio.ByteBuffer.allocateDirect(CrashContext.SIZE)
             context.moveTo(memory)
             if (native) NativeCrashHandler.retarget(context.memory)
-            unmap(mapped)
+            mapped.close()
             lock.release()
             lock.channel().close()
             dir.toFile().deleteRecursively()
@@ -196,13 +195,14 @@ object Crashes {
         }
 
         companion object {
-            /**
-             * Unmaps [buffer] now rather than when it is collected: on Windows a file mapped into memory cannot be removed.
-             * Only once nothing reads it: [CrashContext.moveTo] has moved every writer off it.
-             */
-            private fun unmap(buffer: MappedByteBuffer) {
-                val unsafe = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null)
-                unsafe.javaClass.getMethod("invokeCleaner", java.nio.ByteBuffer::class.java).invoke(unsafe, buffer)
+            /** The JVM's ErrorFile option and its arguments, added to the run's session file while it is still there. */
+            private fun addOptions(dir: Path) {
+                val errorFile = runCatching {
+                    ManagementFactory.getPlatformMXBean(com.sun.management.HotSpotDiagnosticMXBean::class.java).getVMOption("ErrorFile").value
+                }.getOrNull().orEmpty()
+                val arguments = ManagementFactory.getRuntimeMXBean().inputArguments.joinToString(" ")
+                // Appended only, never made: a run that has already ended keeps no file.
+                Files.writeString(dir.resolve(CrashGathering.SESSION), "errorFile=$errorFile\narguments=$arguments\n", StandardOpenOption.APPEND)
             }
 
             fun start(root: Path, app: String): Session {
@@ -222,25 +222,24 @@ object Crashes {
             }
 
             private fun started(root: Path, dir: Path, app: String, pid: Long, lock: FileLock): Session {
-                val runtime = ManagementFactory.getRuntimeMXBean()
-                val errorFile = runCatching {
-                    ManagementFactory.getPlatformMXBean(com.sun.management.HotSpotDiagnosticMXBean::class.java).getVMOption("ErrorFile").value
-                }.getOrNull().orEmpty()
+                val info = ProcessHandle.current().info()
                 Files.writeString(dir.resolve(CrashGathering.SESSION), buildString {
                     append("app=").append(app).append('\n')
                     append("pid=").append(pid).append('\n')
-                    append("started=").append(Instant.ofEpochMilli(runtime.startTime)).append('\n')
+                    // The process's start, which a later launch compares with the process of that id (CrashGathering.stillRunning).
+                    append("started=").append(info.startInstant().orElseGet(Instant::now)).append('\n')
                     append("java=").append(System.getProperty("java.vm.name")).append(' ').append(System.getProperty("java.runtime.version")).append('\n')
                     append("os=").append(System.getProperty("os.name")).append(' ').append(System.getProperty("os.version")).append(' ').append(System.getProperty("os.arch")).append('\n')
-                    append("exe=").append(ProcessHandle.current().info().command().orElse("")).append('\n')
+                    append("exe=").append(info.command().orElse("")).append('\n')
                     append("directory=").append(Path.of("").toAbsolutePath()).append('\n')
-                    append("errorFile=").append(errorFile).append('\n')
-                    append("arguments=").append(runtime.inputArguments.joinToString(" ")).append('\n')
                 })
+                // The JVM's options, read through its management beans (some 12 ms as a program starts), added off the
+                // start's thread: until they are, a report finds a crash's hs_err file where the JVM writes it by default.
+                Thread.ofPlatform().daemon().name("crash reports session").start { runCatching { addOptions(dir) } }
                 val mapped = FileChannel.open(dir.resolve(CrashGathering.CONTEXT), StandardOpenOption.CREATE, StandardOpenOption.READ, StandardOpenOption.WRITE).use { channel ->
-                    channel.map(FileChannel.MapMode.READ_WRITE, 0, CrashContext.SIZE.toLong())
+                    MappedFile.map(channel, CrashContext.SIZE.toLong())
                 }
-                context.moveTo(mapped)
+                context.moveTo(mapped.buffer)
                 val native = NativeCrashHandler.loaded && NativeCrashHandler.install(dir.toString(), app, context.memory)
                 return Session(root, dir, app, native, lock, mapped)
             }
