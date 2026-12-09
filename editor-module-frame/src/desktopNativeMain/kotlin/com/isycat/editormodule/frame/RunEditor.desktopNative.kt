@@ -22,10 +22,6 @@ import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.InputRouter
 import com.isycat.editormodule.host.hostTitle
 import com.isycat.editormodule.host.systemHost
-import kotlinx.cinterop.allocArray
-import kotlinx.cinterop.convert
-import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.toKString
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.runBlocking
 import toolkit.files.FilePath
@@ -124,11 +120,7 @@ internal class NativeRun(val files: List<FilePath>, val quitAfter: Double?, val 
         private fun absolute(argument: String): FilePath {
             val path = FilePath.of(argument)
             if (path.isAbsolute) return path
-            val here = memScoped {
-                val buffer = allocArray<kotlinx.cinterop.ByteVar>(platform.posix.PATH_MAX)
-                platform.posix.getcwd(buffer, platform.posix.PATH_MAX.convert())?.toKString()
-            } ?: return path
-            return FilePath.of(here).resolve(path)
+            return (NativeDesktop.workingDirectory() ?: return path).resolve(path)
         }
     }
 }
@@ -141,6 +133,9 @@ internal expect object NativeDesktop {
 
     /** How long ago the process started, by the system's own record of it, in milliseconds. */
     fun millisSinceStart(): Long
+
+    /** The process's working directory, which relative paths it is given are in; null where the system does not say. */
+    fun workingDirectory(): FilePath?
 
     /** The system's own file dialogs. */
     val dialogs: HostDialogs

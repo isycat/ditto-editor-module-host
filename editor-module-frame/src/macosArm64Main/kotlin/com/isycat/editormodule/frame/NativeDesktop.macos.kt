@@ -32,11 +32,20 @@ import platform.posix.getpid
 import platform.posix.gettimeofday
 import platform.posix.size_tVar
 import platform.posix.timeval
+import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.toKString
+import platform.posix.PATH_MAX
+import platform.posix.getcwd
 import toolkit.files.FilePath
 
 /** macOS: Compose's own window on AppKit, AppKit's panels, and the kernel's record of the process. */
 internal actual object NativeDesktop {
     actual fun executableDirectory(): FilePath? = NSBundle.mainBundle.executablePath?.let(FilePath::of)?.parent
+
+    actual fun workingDirectory(): FilePath? = memScoped {
+        val buffer = allocArray<ByteVar>(PATH_MAX)
+        getcwd(buffer, PATH_MAX.convert())?.toKString()?.let(FilePath::of)
+    }
 
     actual fun millisSinceStart(): Long = memScoped {
         val info = alloc<kinfo_proc>()

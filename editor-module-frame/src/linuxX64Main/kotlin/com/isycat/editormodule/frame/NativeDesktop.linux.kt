@@ -14,6 +14,8 @@ import kotlinx.cinterop.toKString
 import platform.posix.readlink
 import platform.posix.sysconf
 import platform.posix._SC_CLK_TCK
+import platform.posix.PATH_MAX
+import platform.posix.getcwd
 import toolkit.files.FilePath
 
 /** Linux: an X11 window drawn with OpenGL (compose-native's Window), the portal's dialogs, and /proc's record of the process. */
@@ -28,6 +30,11 @@ internal actual object NativeDesktop {
 
     // /proc/self/stat's 22nd field is when the process started, in clock ticks since the system booted; /proc/uptime
     // says how long ago that was.
+    actual fun workingDirectory(): FilePath? = memScoped {
+        val buffer = allocArray<ByteVar>(PATH_MAX)
+        getcwd(buffer, PATH_MAX.convert())?.toKString()?.let(FilePath::of)
+    }
+
     actual fun millisSinceStart(): Long {
         val stat = procText("/proc/self/stat") ?: return -1
         val started = stat.substringAfterLast(')').trim().split(' ').getOrNull(19)?.toLongOrNull() ?: return -1
