@@ -3,26 +3,54 @@ import org.gradle.api.artifacts.CacheableRule
 import org.gradle.api.artifacts.ComponentMetadataContext
 import org.gradle.api.artifacts.ComponentMetadataRule
 import org.gradle.api.attributes.Attribute
+import javax.inject.Inject
 
 // Compose's sources at the release the host builds against, fetched once into the build: only the parts built here.
 val composeVersion = libs.versions.compose.get()
 /** This build's revision of Compose's release: raised with every change to what it publishes. */
 val revision = 1
-val release = "v$composeVersion"
+val composeRelease = "v$composeVersion"
 val sources = layout.buildDirectory.dir("compose-sources")
 
-val composeSources by tasks.registering(Exec::class) {
-    description = "Fetches Compose's sources at $release."
-    inputs.property("release", release)
-    outputs.dir(sources)
-    val target = sources.get().asFile
-    doFirst { target.deleteRecursively() }
-    commandLine(
-        "bash", "-c",
-        "git -c advice.detachedHead=false clone -q --depth 1 --branch $release --filter=blob:none --sparse " +
-            "https://github.com/JetBrains/compose-multiplatform-core.git '$target' && " +
-            "git -C '$target' sparse-checkout set compose/ui compose/foundation compose/animation",
-    )
+/**
+ * A release's sources fetched from git, only [paths] of them, as `git clone --sparse` then `sparse-checkout set`: git
+ * run itself, not through a shell, as Windows has none of its own.
+ */
+abstract class GitSources @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
+    @get:Input abstract val repository: Property<String>
+    @get:Input abstract val release: Property<String>
+    @get:Input abstract val paths: ListProperty<String>
+    @get:OutputDirectory abstract val target: DirectoryProperty
+
+    @TaskAction
+    fun fetch() {
+        val directory = target.get().asFile
+        directory.deleteRecursively()
+        exec.exec {
+            commandLine(
+                "git", "-c", "advice.detachedHead=false", "clone", "-q", "--depth", "1", "--branch", release.get(),
+                "--filter=blob:none", "--sparse", repository.get(), directory.path,
+            )
+        }
+        exec.exec { commandLine(listOf("git", "-C", directory.path, "sparse-checkout", "set") + paths.get()) }
+    }
+}
+
+val composeSources by tasks.registering(GitSources::class) {
+    description = "Fetches Compose's sources at $composeRelease."
+    repository = "https://github.com/JetBrains/compose-multiplatform-core.git"
+    release = composeRelease
+    paths = listOf("compose/ui", "compose/foundation", "compose/animation")
+    target = sources
+}
+
+// skiko's Kotlin at the release the host takes (skiko/: its Windows library).
+tasks.register<GitSources>("skikoSources") {
+    description = "Fetches skiko's Kotlin sources."
+    repository = "https://github.com/JetBrains/skiko.git"
+    release = "v${libs.versions.skiko.get()}"
+    paths = listOf("skiko/src/commonMain/kotlin", "skiko/src/nativeJsMain/kotlin", "skiko/src/nativeMain/kotlin")
+    target = layout.buildDirectory.dir("skiko-sources")
 }
 
 /**

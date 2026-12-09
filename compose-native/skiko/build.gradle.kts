@@ -5,7 +5,6 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 apply(plugin = "org.jetbrains.kotlin.multiplatform")
 apply(plugin = "maven-publish")
 
-val release = "v${libs.versions.skiko.get()}"
 group = "com.isycat.compose"
 // skiko's version, then this build's revision of it (ditto.gradle.ComposeNativeVariants.REVISION).
 version = "${libs.versions.skiko.get()}-1"
@@ -15,20 +14,9 @@ version = "${libs.versions.skiko.get()}-1"
  * holding skiko-windows-x64.lib, its import library, which the Windows library carries for the programs it links into.
  */
 val skiaWindows: String? = providers.gradleProperty("ditto.skia.windows").orNull
-val sources = layout.buildDirectory.dir("skiko-sources")
-
-val skikoSources by tasks.registering(Exec::class) {
-    description = "Fetches skiko's sources at $release."
-    inputs.property("release", release)
-    outputs.dir(sources)
-    val target = sources.get().asFile
-    doFirst { target.deleteRecursively() }
-    commandLine(
-        "bash", "-c",
-        "git -c advice.detachedHead=false clone -q --depth 1 --branch $release --filter=blob:none --sparse https://github.com/JetBrains/skiko.git '$target' && " +
-            "git -C '$target' sparse-checkout set skiko/src/commonMain/kotlin skiko/src/nativeJsMain/kotlin skiko/src/nativeMain/kotlin",
-    )
-}
+// Fetched by the root build (its skikoSources task).
+val skikoSources = rootProject.tasks.named<DefaultTask>("skikoSources")
+val sources = rootProject.layout.buildDirectory.dir("skiko-sources")
 
 /** skiko's source set [set], made by [skikoSources]: whatever reads it (compiling, the sources jar) runs after it. */
 fun upstream(set: String) = files(sources.map { it.dir("skiko/src/$set/kotlin") }).builtBy(skikoSources)
