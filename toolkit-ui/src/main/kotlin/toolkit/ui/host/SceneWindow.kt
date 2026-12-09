@@ -104,6 +104,13 @@ class SceneWindow(
 
     /** Frames this window presented, for tests and timings. */
     var frames = 0L
+
+    /** Scratch (IDE-77 step 1): the rectangle each frame draws in, in device pixels; null draws all. */
+    var measureDamage: (() -> androidx.compose.ui.geometry.Rect?)? = null
+
+    /** Scratch: draws into a surface kept between frames, then copies it to the window's. */
+    var measureRetained = false
+    private var retained: org.jetbrains.skia.Surface? = null
         private set
 
     /** Whether this is the program's first window shown, whose first frame a timed start prints the steps of ([toolkit.ui.StartSteps]). */
@@ -328,8 +335,24 @@ class SceneWindow(
             )
         }
         val canvas = made.surface!!.canvas
-        canvas.clear(0)
-        laid.draw(canvas.asComposeCanvas())
+        val damage = measureDamage?.invoke()
+        if (damage == null) {
+            canvas.clear(0)
+            laid.draw(canvas.asComposeCanvas())
+        } else {
+            // Scratch (IDE-77 step 1): drawn only inside the damage, on the window's surface or a kept one.
+            var whole = false
+            val target = if (measureRetained) {
+                retained?.takeIf { it.width == made.width && it.height == made.height } ?: checkNotNull(made.surface!!.makeSurface(made.width, made.height)).also { retained?.close(); retained = it; whole = true }
+            } else made.surface!!
+            val on = target.canvas
+            on.save()
+            if (!whole) on.clipRect(org.jetbrains.skia.Rect.makeLTRB(damage.left, damage.top, damage.right, damage.bottom))
+            on.clear(0)
+            laid.draw(on.asComposeCanvas())
+            on.restore()
+            if (measureRetained) target.makeImageSnapshot().use { canvas.drawImage(it, 0f, 0f) }
+        }
         if (timedFrame) toolkit.ui.StartSteps.mark("first frame drawn")
         capturing?.let { asked ->
             capturing = null
