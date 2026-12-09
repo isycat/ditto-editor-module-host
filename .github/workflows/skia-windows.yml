@@ -1,0 +1,49 @@
+name: Skia for Windows native
+
+# Skiko publishes no mingwX64 build: its bridges and Skia are built here into one DLL with MSVC's ABI, which
+# Kotlin/Native's mingwX64 programs link through its import library (compose-native/skia-windows).
+
+on:
+    workflow_dispatch:
+    push:
+        branches: [ windows-native ]
+        paths:
+            - "compose-native/skia-windows/**"
+            - ".github/workflows/skia-windows.yml"
+
+env:
+    SKIKO_TAG: v0.150.2
+    SKIA_TAG: m150-a3f509bf52
+
+jobs:
+    bridges:
+        runs-on: windows-latest
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Skiko's sources and Skia's prebuilt libraries
+              shell: bash
+              run: |
+                  git clone -q --depth 1 --branch "$SKIKO_TAG" --filter=blob:none --sparse https://github.com/JetBrains/skiko ../skiko
+                  git -C ../skiko sparse-checkout set skiko/src
+                  curl -sSfL -o ../skia.zip "https://github.com/JetBrains/skia/releases/download/$SKIA_TAG/Skia-$SKIA_TAG-windows-Release-x64.zip"
+                  mkdir ../skia && unzip -q ../skia.zip -d ../skia
+
+            - name: The bridges and Skia as one DLL
+              shell: cmd
+              run: |
+                  for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS=%%i
+                  call "%VS%\VC\Auxiliary\Build\vcvars64.bat"
+                  set "PATH=C:\Program Files\LLVM\bin;%PATH%"
+                  "C:\Program Files\Git\bin\bash.exe" compose-native/skia-windows/build-bridges.sh ../skiko/skiko ../skia build/skia-windows
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: skiko-windows-x64
+                  path: |
+                      build/skia-windows/skiko-windows-x64.dll
+                      build/skia-windows/skiko-windows-x64.lib
+                      build/skia-windows/skiko-windows-x64.def
+                      build/skia-windows/icudtl.dat
