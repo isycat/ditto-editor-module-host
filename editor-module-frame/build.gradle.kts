@@ -22,7 +22,14 @@ kotlin {
         // The desktop's file dialogs, through xdg-desktop-portal over GLib's D-Bus client (src/nativeInterop/cinterop).
         compilations.getByName("main").cinterops { create("gio") { definitionFile.set(file("src/nativeInterop/cinterop/gio.def")) } }
     }
-    mingwX64()
+    mingwX64 {
+        // Its additions to the library's manifest (src/mingwX64Main/klib.manifest): the Windows libraries programs link.
+        val manifest = file("src/mingwX64Main/klib.manifest")
+        compilations.getByName("main").compileTaskProvider.configure {
+            inputs.file(manifest)
+            compilerOptions.freeCompilerArgs.addAll("-manifest", manifest.path)
+        }
+    }
     // The desktop's programs, the JVM's and the native ones: their tests draw the window to compare its pictures.
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
