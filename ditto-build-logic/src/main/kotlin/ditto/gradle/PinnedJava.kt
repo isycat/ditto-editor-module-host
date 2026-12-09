@@ -10,7 +10,7 @@ import java.nio.file.StandardOpenOption
  * is. Bumping the release removes the old one on first use of the new.
  */
 object PinnedJava {
-    const val VERSION = "25.0.1"
+    const val VERSION = "25.0.5"
     const val BUILD = "8"
 
     /** One platform's archive of the release: its file name after the vendor's prefix, its SHA-256, and the JDK's home directory in it. */
@@ -18,11 +18,11 @@ object PinnedJava {
 
     /** The JDK's archive for each platform, as [platform] names one. */
     val releases = mapOf(
-        "windows-x86_64" to Release("x64_windows_hotspot_${VERSION}_$BUILD.zip", "46897db80b6df8fad1f6cccce9e8514210bfd0181085dcd346f5c710a70a0d58"),
-        "linux-x86_64" to Release("x64_linux_hotspot_${VERSION}_$BUILD.tar.gz", "8daf77d1aacffe38c9889689bc224a13557de77559d9a5bb91991e6a298baa0d"),
-        "linux-aarch64" to Release("aarch64_linux_hotspot_${VERSION}_$BUILD.tar.gz", "5c83b7d2121ed482fd06831a1eba1633dbab818aba6addddf48e075b97e6e9b8"),
-        "macos-aarch64" to Release("aarch64_mac_hotspot_${VERSION}_$BUILD.tar.gz", "964ffce1ff9f24e8d29df4e4201b5b96499026dc8387cf35bb39fe969ffea2bb", "Contents/Home"),
-        "macos-x86_64" to Release("x64_mac_hotspot_${VERSION}_$BUILD.tar.gz", "720829aa4e4bddf3e95171cc059a52f7b9c56f443313dfef05114701bf60da06", "Contents/Home"),
+        "windows-x86_64" to Release("x64_windows_hotspot_${VERSION}_$BUILD.zip", "636bdc13dc649ddc7d5921c5c7d23cca6e44fd19d662b45cc9c02135a6c96c42"),
+        "linux-x86_64" to Release("x64_linux_hotspot_${VERSION}_$BUILD.tar.gz", "68982529869257d0ee6b824ec5aa270ff8b118bb438670da0b97ebdab178d7fb"),
+        "linux-aarch64" to Release("aarch64_linux_hotspot_${VERSION}_$BUILD.tar.gz", "bb5b2ded252f21c6090cf780b0a408ad0d83bbb557e702955643557f13231880"),
+        "macos-aarch64" to Release("aarch64_mac_hotspot_${VERSION}_$BUILD.tar.gz", "36dc14d797aaff6d89aab302cd053fdba6207dfdcf772052fa7b023a94b0e857", "Contents/Home"),
+        "macos-x86_64" to Release("x64_mac_hotspot_${VERSION}_$BUILD.tar.gz", "32cd4d2151c91aa00d0fc911edfd05245ed40fa6b1aa894d5f35c928cd67a59d", "Contents/Home"),
     )
 
     fun downloadUrl(platform: String): String? = releases[platform]?.let {
