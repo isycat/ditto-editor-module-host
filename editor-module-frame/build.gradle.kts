@@ -99,3 +99,8 @@ tasks.register("nativePicture") {
         logger.lifecycle("The native window draws as the JVM's: ${jvm.size / 4} pixels the same")
     }
 }
+
+// compose-native publishes each native desktop's library alone: Compose's common metadata stays JetBrains', which has no
+// Linux or Windows window. So the code shared by Linux and Windows on compose-native's window (composeNativeMain)
+// compiles into each system's library, as compose-native's own shared code does, never as metadata of its own.
+tasks.matching { it.name == "compileComposeNativeMainKotlinMetadata" }.configureEach { enabled = false }
