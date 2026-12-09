@@ -10,6 +10,9 @@ interface DocumentContext : ModuleContext {
     /** Shows [document] in a tab of its own, in front. */
     fun show(document: EditorDocument)
 
+    /** Shows the program's start in front, the documents left open behind it, as the tab bar's + does. */
+    fun showStart() {}
+
     /** Closes [document] as its tab does, its unsaved changes dropped, as when its file is deleted. */
     fun close(document: EditorDocument)
 

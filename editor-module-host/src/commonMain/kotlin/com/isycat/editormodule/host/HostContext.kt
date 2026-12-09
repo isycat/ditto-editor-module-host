@@ -46,6 +46,8 @@ class HostContext internal constructor(
 
     override fun show(document: EditorDocument) = documents.show(document)
 
+    override fun showStart() = documents.showStart()
+
     override fun close(document: EditorDocument) = documents.open.drop(document)
 
     override fun preview(file: FilePath) = documents.preview(file)
