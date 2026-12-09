@@ -21,7 +21,7 @@ class MacSpellTest {
         assertNotNull(checker, "NSSpellChecker is there")
         assertEquals("NSSpellChecker", checker.name)
         assertFalse(checker.misspelled("cat"), "cat is spelled rightly")
-        assertTrue(checker.misspelled("teh"), "teh is not")
+        assertTrue(checker.misspelled("teh"), "teh is not (the checker's language: ${checker.language()})")
         assertTrue(checker.suggestions("teh").any { it.equals("the", ignoreCase = true) }, "suggestions: ${checker.suggestions("teh")}")
         assertEquals("NSSpellChecker", SpellChecking.systemChecker()?.name, "the system's checker is found as the editor finds it")
         // Asked from another thread, it goes to AppKit's thread itself.
