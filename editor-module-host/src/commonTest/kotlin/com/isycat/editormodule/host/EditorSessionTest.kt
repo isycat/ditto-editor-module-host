@@ -50,4 +50,22 @@ class EditorSessionTest {
         assertTrue(recovery.closed)
         assertEquals(1, quit)
     }
+    @Test
+    fun theModulesKeyPresetsAndTheProgramsAreOneSchemeOfEachName() {
+        val f4 = toolkit.appshell.keys.KeyChord(toolkit.appshell.keys.KeyCodes.F4)
+        val f5 = toolkit.appshell.keys.KeyChord(toolkit.appshell.keys.KeyCodes.F5)
+        val module = object : com.isycat.editormodule.extension.EditorExtension {
+            override val id = "test.presets"
+            override val name = "Presets"
+            override val apiVersion = com.isycat.editormodule.extension.EditorModuleApi.VERSION
+            override fun install(host: com.isycat.editormodule.extension.EditorExtensionHost) =
+                host.keyPresets(listOf(toolkit.appshell.keys.KeyPreset("Other", mapOf("code/find" to listOf(f4), "save" to listOf(f4)))))
+        }
+        val program = EditorProgram("lines", "Lines", keyPresets = listOf(toolkit.appshell.keys.KeyPreset("Other", mapOf("save" to listOf(f5))))) {}
+        val session = EditorSession(program, listOf(module), CoroutineScope(Dispatchers.Unconfined), NoDialogs, SessionHome(null, null, null), onQuit = {}, platform = MemoryHost())
+        val keymap = session.settings.keymap
+        assertEquals(listOf(toolkit.appshell.keys.Keymap.STANDARD, "Other"), keymap.schemes)
+        keymap.choose("Other")
+        assertEquals(listOf(f5), keymap.chords(com.isycat.editormodule.Command.SAVE), "the program's own holds where both bind a key")
+    }
 }

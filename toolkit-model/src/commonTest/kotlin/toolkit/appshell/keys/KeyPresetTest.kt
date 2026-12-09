@@ -91,4 +91,23 @@ class KeyPresetTest {
         assertEquals(listOf(ctrlComma), keymap({ file }).chords(find), "$file")
         assertEquals(listOf(ctrlComma.copy(shift = true)), keymap({ file }).chords(comment), "$file")
     }
+    @Test
+    fun aProgramsOwnStandardKeysBindAndEachProgramKeepsItsOwnForWhatThePersonLeft() {
+        val f4 = KeyChord(KeyCodes.F4)
+        var file: String? = null
+        val ours = Keymap(listOf(find, comment), { file }, { file = it }, mac = false, standard = mapOf("find" to listOf(f4)))
+        assertEquals(listOf(f4), ours.chords(find), "the program's standard scheme binds its own keys")
+        assertEquals(listOf(f4), ours.defaultsOf(find))
+        assertFalse(ours.isChanged(find))
+        val ctrlG = KeyChord(KeyCodes.G, control = true)
+        ours.assign(comment, ctrlG)
+        assertFalse("find" in file!!, "keys left as the program's standard has them are not written: $file")
+        ours.reset(comment)
+        ours.assign(find, ctrlG)
+        ours.reset(find)
+        assertEquals(listOf(f4), ours.chords(find), "a reset gives the program's own keys back")
+        // Another program sharing the file, without those standard keys, keeps the declared ones.
+        val theirs = Keymap(listOf(find, comment), { file }, mac = false)
+        assertEquals(find.defaults, theirs.chords(find))
+    }
 }
