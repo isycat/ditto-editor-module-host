@@ -46,9 +46,18 @@ The Kotlin compiler's own start (its classes, its first analysis) dominates eith
 
 ## Proof
 
-dittoCODE's Kotlin analysis as a service (`KotlinAnalysis`: analyse a file's text, give its problems and colouring)
-used by the native Linux host's code editor, with the same results as in the JVM host for the repository's own files,
-and the time of each call measured beside the JVM host's.
+dittoCODE's Kotlin checks as a service (`KotlinChecks`, in its module `ditto-ide-services`: files checked as one
+module, each file's problems), implemented in the JVM over its Kotlin analysis (`JvmKotlinChecks`). One test,
+`KotlinChecksTest` in common code, runs in the JVM (the part called directly) and as a native Linux program (a JVM
+started inside it with ditto-ide's classes), and both give the same problems: a file with a type mismatch and an
+unresolved name, and one of the repository's own files with none (dittoCODE 217a9e44, host 0.8.0).
+
+Cloud container, one run each, the repository's file checked twice in a row: JVM 4.5 s then 0.36 s; native 0.92 s
+then 0.26 s. The native run's first check is not comparable with the JVM's: the tests ran in another order, so the
+compiler had already started for the other test. Calls after the first cost the check itself; the bridge's few
+microseconds a call do not show.
+
+The native host's code editor using it is the next step: today the native frame has no code editor.
 
 ## Built (12-09)
 
