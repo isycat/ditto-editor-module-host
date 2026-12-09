@@ -36,7 +36,8 @@ jobs:
               run: |
                   for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS=%%i
                   call "%VS%\VC\Auxiliary\Build\vcvars64.bat"
-                  set "PATH=C:\Program Files\LLVM\bin;%PATH%"
+                  set "PATH=%VS%\VC\Tools\Llvm\x64\bin;%PATH%"
+                  clang-cl --version
                   "C:\Program Files\Git\bin\bash.exe" compose-native/skia-windows/build-bridges.sh ../skiko/skiko ../skia build/skia-windows
 
             - uses: actions/upload-artifact@v4
