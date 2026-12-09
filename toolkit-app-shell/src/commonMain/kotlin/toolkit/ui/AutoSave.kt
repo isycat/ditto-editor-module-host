@@ -23,10 +23,10 @@ object AutoSave {
     const val DEFAULT_IDLE_SECONDS = 15
 
     /** Whether files save as above. Set, it holds for this run alone, as a test sets it; [choose] keeps the choice. */
-    var enabled: Boolean by mutableStateOf(preferences?.read(ON_KEY)?.trim() != "false")
+    var enabled: Boolean by toolkit.text.processStateOf(preferences?.read(ON_KEY)?.trim() != "false")
 
     /** How long files are left alone before they are saved. */
-    var idleSeconds: Int by mutableStateOf(preferences?.read(IDLE_KEY)?.trim()?.toIntOrNull()?.takeIf { it in IDLE_CHOICES } ?: DEFAULT_IDLE_SECONDS)
+    var idleSeconds: Int by toolkit.text.processStateOf(preferences?.read(IDLE_KEY)?.trim()?.toIntOrNull()?.takeIf { it in IDLE_CHOICES } ?: DEFAULT_IDLE_SECONDS)
 
     /**
      * How the idle wait passes, given its length in milliseconds: real time, which a test replaces with a gate it opens

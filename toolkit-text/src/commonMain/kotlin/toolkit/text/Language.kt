@@ -170,14 +170,14 @@ object Pseudo : Language("qps-ploc", "Pseudo") {
  * in one process shares. [current] is snapshot state, so what reads it in composition redraws when it changes.
  */
 object Languages {
-    private var catalogs: Map<String, Catalog> by mutableStateOf(emptyMap())
+    private var catalogs: Map<String, Catalog> by toolkit.text.processStateOf(emptyMap())
 
     /** Each language's Fluent files as added: a person's own first, then those shipped, each in the order added. */
     private val own = HashMap<String, List<String>>()
     private val shipped = HashMap<String, List<String>>()
 
     /** The language shown now. */
-    var current: Language by mutableStateOf<Language>(English)
+    var current: Language by toolkit.text.processStateOf<Language>(English)
 
     /** English, each catalog's language by name, and the pseudolocale last. */
     val available: List<Language> get() = listOf(English) + catalogs.values.sortedBy { it.name } + Pseudo
