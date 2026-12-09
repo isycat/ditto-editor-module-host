@@ -125,6 +125,66 @@ static void shaBlock(Sha256 *sha, const unsigned char *p) {
     sha->state[4] += e, sha->state[5] += f, sha->state[6] += g, sha->state[7] += h;
 }
 
+#if defined(__x86_64__)
+#include <cpuid.h>
+#include <immintrin.h>
+
+/** Whether the processor has the SHA extensions (and the SSSE3 and SSE4.1 they are used with). */
+static int shaExtensions(void) {
+    unsigned a, b, c, d;
+    if (!__get_cpuid(1, &a, &b, &c, &d) || !(c & (1u << 9)) || !(c & (1u << 19))) return 0;
+    return __get_cpuid_count(7, 0, &a, &b, &c, &d) && (b & (1u << 29));
+}
+
+/**
+ * [blocks] blocks of 64 bytes at [p] hashed into [state] with the SHA extensions: the same digest, several times
+ * faster than the portable rounds, so a large app unpacks at the speed its disk writes.
+ */
+__attribute__((target("sha,sse4.1,ssse3")))
+static void shaBlocksExtended(uint32_t state[8], const unsigned char *p, size_t blocks) {
+    const __m128i swap = _mm_set_epi64x(0x0c0d0e0f08090a0bULL, 0x0405060700010203ULL);
+    // The state as the instructions take it: ABEF and CDGH.
+    __m128i dcba = _mm_shuffle_epi32(_mm_loadu_si128((const __m128i *)&state[0]), 0xB1);
+    __m128i hgfe = _mm_shuffle_epi32(_mm_loadu_si128((const __m128i *)&state[4]), 0x1B);
+    __m128i abef = _mm_alignr_epi8(dcba, hgfe, 8);
+    __m128i cdgh = _mm_blend_epi16(hgfe, dcba, 0xF0);
+    for (; blocks > 0; blocks--, p += 64) {
+        __m128i lastAbef = abef, lastCdgh = cdgh;
+        __m128i w[4];
+        for (int i = 0; i < 4; i++) w[i] = _mm_shuffle_epi8(_mm_loadu_si128((const __m128i *)(p + 16 * i)), swap);
+        for (int i = 0; i < 16; i++) {
+            __m128i k = _mm_add_epi32(w[i & 3], _mm_loadu_si128((const __m128i *)&ROUNDS[4 * i]));
+            cdgh = _mm_sha256rnds2_epu32(cdgh, abef, k);
+            abef = _mm_sha256rnds2_epu32(abef, cdgh, _mm_shuffle_epi32(k, 0x0E));
+            // The words of the rounds four groups on, from these and the three after.
+            if (i < 12) {
+                __m128i next = _mm_add_epi32(_mm_sha256msg1_epu32(w[i & 3], w[(i + 1) & 3]), _mm_alignr_epi8(w[(i + 3) & 3], w[(i + 2) & 3], 4));
+                w[i & 3] = _mm_sha256msg2_epu32(next, w[(i + 3) & 3]);
+            }
+        }
+        abef = _mm_add_epi32(abef, lastAbef);
+        cdgh = _mm_add_epi32(cdgh, lastCdgh);
+    }
+    __m128i feba = _mm_shuffle_epi32(abef, 0x1B);
+    __m128i dchg = _mm_shuffle_epi32(cdgh, 0xB1);
+    _mm_storeu_si128((__m128i *)&state[0], _mm_blend_epi16(feba, dchg, 0xF0));
+    _mm_storeu_si128((__m128i *)&state[4], _mm_alignr_epi8(dchg, feba, 8));
+}
+#endif
+
+/** [blocks] blocks of 64 bytes at [p] hashed into [sha]: with the processor's SHA instructions where it has them. */
+static void shaBlocks(Sha256 *sha, const unsigned char *p, size_t blocks) {
+#if defined(__x86_64__)
+    static int extended = -1;
+    if (extended < 0) extended = shaExtensions();
+    if (extended) {
+        shaBlocksExtended(sha->state, p, blocks);
+        return;
+    }
+#endif
+    for (; blocks > 0; blocks--, p += 64) shaBlock(sha, p);
+}
+
 static void shaStart(Sha256 *sha) {
     static const uint32_t first[8] = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
     memcpy(sha->state, first, sizeof(first));
@@ -140,10 +200,11 @@ static void shaAdd(Sha256 *sha, const void *data, size_t n) {
         memcpy(sha->block + sha->used, p, take);
         sha->used += take, p += take, n -= take;
         if (sha->used < 64) return;
-        shaBlock(sha, sha->block);
+        shaBlocks(sha, sha->block, 1);
         sha->used = 0;
     }
-    for (; n >= 64; p += 64, n -= 64) shaBlock(sha, p);
+    shaBlocks(sha, p, n / 64);
+    p += n / 64 * 64, n %= 64;
     memcpy(sha->block, p, n);
     sha->used = n;
 }
@@ -220,30 +281,90 @@ static void damaged(const char *partial, const char *why) {
     fail(why);
 }
 
+/** The digest of [size] bytes of a file from [offset], worked out on a thread of its own while the files are written. */
+typedef struct {
+    int file;
+    uint64_t offset, size;
+    int read;
+    unsigned char digest[32];
+} Digest;
+
+static void *digestThread(void *argument) {
+    Digest *d = (Digest *)argument;
+    Sha256 sha;
+    shaStart(&sha);
+    unsigned char *buffer = (unsigned char *)allocate(CHUNK);
+    d->read = 1;
+    for (uint64_t at = d->offset, end = d->offset + d->size; at < end;) {
+        size_t part = end - at < CHUNK ? (size_t)(end - at) : CHUNK;
+        if (!readAt(d->file, at, buffer, part)) {
+            d->read = 0;
+            break;
+        }
+        shaAdd(&sha, buffer, part);
+        at += part;
+    }
+    shaEnd(&sha, d->digest);
+    free(buffer);
+    return NULL;
+}
+
 /**
- * Unpacks the payload of [self] at [offset] of [size] into the new directory [into], and checks the bytes it read against
- * [key]: a file that was cut short or changed on its way is refused, and nothing of it is left behind.
+ * [length] bytes of [self] from [at] written to [out]: by the kernel where it can copy between the two files (no
+ * copy through this program, a shared extent where the file system makes one), else read and written through
+ * [buffer]. 0 where [self] ends early, -1 where [out] cannot be written.
+ */
+static int copyOut(int self, uint64_t at, int out, uint64_t length, unsigned char *buffer) {
+    static int kernel = 1;
+    while (length > 0 && kernel) {
+        off_t from = (off_t)at;
+        ssize_t copied = copy_file_range(self, &from, out, NULL, length < CHUNK ? (size_t)length : CHUNK, 0);
+        if (copied > 0) {
+            at += (uint64_t)copied, length -= (uint64_t)copied;
+            continue;
+        }
+        if (copied < 0 && errno == EINTR) continue;
+        if (copied == 0) return 0;
+        // Copies between these two files the kernel does not make (another system's file system, an older kernel):
+        // through the buffer from here on.
+        if (errno == EXDEV || errno == ENOSYS || errno == EINVAL || errno == EOPNOTSUPP || errno == EBADF) kernel = 0;
+        else return -1;
+    }
+    while (length > 0) {
+        size_t part = length < CHUNK ? (size_t)length : CHUNK;
+        if (!readAt(self, at, buffer, part)) return 0;
+        for (size_t written = 0; written < part;) {
+            ssize_t wrote = write(out, buffer + written, part - written);
+            if (wrote < 0 && errno == EINTR) continue;
+            if (wrote <= 0) return -1;
+            written += (size_t)wrote;
+        }
+        at += part, length -= part;
+    }
+    return 1;
+}
+
+/**
+ * Unpacks the payload of [self] at [offset] of [size] into the new directory [into], and checks its bytes against [key],
+ * the first 16 bytes of their SHA-256 digest: a file that was cut short or changed on its way is refused, and nothing
+ * of it is left behind. The digest is worked out on a thread of its own as the files are written, over the same bytes.
  */
 static void unpack(int self, uint64_t offset, uint64_t size, const char *key, const char *into) {
     if (mkdir(into, 0755) != 0) fail("The launcher could not make the directory it unpacks this app into.");
-    Sha256 sha;
-    shaStart(&sha);
+    Digest digest = {self, offset, size, 0, {0}};
+    pthread_t hashing;
+    int threaded = pthread_create(&hashing, NULL, digestThread, &digest) == 0;
     unsigned char *buffer = (unsigned char *)allocate(CHUNK);
     char *name = (char *)allocate(65536);
     char *path = (char *)allocate(PATH_MAX);
     uint64_t at = offset, end = offset + size;
     unsigned char head[22];
     if (!readAt(self, at, head, 2) || !readAt(self, at + 2, name, u16(head))) damaged(into, "This app's file is damaged: it ends early.");
-    shaAdd(&sha, head, 2);
-    shaAdd(&sha, name, u16(head));
     at += 2 + u16(head);
     while (at < end) {
         if (end - at < 22 || !readAt(self, at, head, 2)) damaged(into, "This app's file is damaged: it ends early.");
         uint16_t n = u16(head);
         if (n > end - at - 22 || !readAt(self, at + 2, name, n) || !readAt(self, at + 2 + n, head + 2, 20)) damaged(into, "This app's file is damaged: it ends early.");
-        shaAdd(&sha, head, 2);
-        shaAdd(&sha, name, n);
-        shaAdd(&sha, head + 2, 20);
         mode_t mode = (mode_t)(u32(head + 2) & 07777);
         int64_t nanos = (int64_t)u64(head + 6);
         uint64_t length = u64(head + 14);
@@ -258,26 +379,17 @@ static void unpack(int self, uint64_t offset, uint64_t size, const char *key, co
             errno = why;
             fail("The launcher could not write a file of this app where it unpacks it.");
         }
-        while (length > 0) {
-            size_t part = length < CHUNK ? (size_t)length : CHUNK;
-            if (!readAt(self, at, buffer, part)) {
-                close(out);
-                damaged(into, "This app's file is damaged: it ends early.");
-            }
-            shaAdd(&sha, buffer, part);
-            for (size_t written = 0; written < part;) {
-                ssize_t wrote = write(out, buffer + written, part - written);
-                if (wrote < 0 && errno == EINTR) continue;
-                if (wrote <= 0) {
-                    close(out);
-                    removeTree(into);
-                    fail("The launcher could not write a file of this app where it unpacks it: is the disk full?");
-                }
-                written += (size_t)wrote;
-            }
-            at += part;
-            length -= part;
+        int copied = copyOut(self, at, out, length, buffer);
+        if (copied == 0) {
+            close(out);
+            damaged(into, "This app's file is damaged: it ends early.");
         }
+        if (copied < 0) {
+            close(out);
+            removeTree(into);
+            fail("The launcher could not write a file of this app where it unpacks it: is the disk full?");
+        }
+        at += length;
         // Its own permissions, a program's to run among them, but never another's to write it.
         fchmod(out, mode & 0755);
         // The file's own modified time, which the class archive made against it checks.
@@ -289,11 +401,12 @@ static void unpack(int self, uint64_t offset, uint64_t size, const char *key, co
         }
         close(out);
     }
-    unsigned char digest[32];
-    shaEnd(&sha, digest);
+    if (threaded) pthread_join(hashing, NULL);
+    else digestThread(&digest);
+    if (!digest.read) damaged(into, "This app's file is damaged: it ends early.");
     static const char hex[] = "0123456789abcdef";
     for (int i = 0; i < 16; i++) {
-        if (key[2 * i] != hex[digest[i] >> 4] || key[2 * i + 1] != hex[digest[i] & 15]) damaged(into, "This app's file is damaged: its contents are not those it was made with.");
+        if (key[2 * i] != hex[digest.digest[i] >> 4] || key[2 * i + 1] != hex[digest.digest[i] & 15]) damaged(into, "This app's file is damaged: its contents are not those it was made with.");
     }
     free(buffer);
     free(name);
