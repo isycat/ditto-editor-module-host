@@ -1,0 +1,42 @@
+package com.isycat.editormodule.bridge
+
+import com.isycat.editormodule.services.MessageReader
+import com.isycat.editormodule.services.MessageWriter
+import com.isycat.editormodule.services.ServiceCalls
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** A service's calls as messages, on every target: a client and its dispatch meet through bytes alone. */
+class CodecTest {
+    private val counting = object : Counting {
+        override suspend fun words(text: String) = text.split(' ').filter { it.isNotEmpty() }
+
+        override suspend fun fail(message: String): Int = error(message)
+    }
+
+    private val calls = ServiceCalls { method, request ->
+        MessageWriter().also { CountingCodec.dispatch(counting, method, MessageReader(request), it) }.toBytes()
+    }
+
+    @Test
+    fun aCallGoesThroughItsMessages() = runTest {
+        assertEquals(listOf("one", "two", "drei", "四"), CountingCodec.client(calls).words(" one two  drei 四"))
+    }
+
+    @Test
+    fun messagesKeepEveryKindOfValue() {
+        val bytes = MessageWriter().apply {
+            int(-7); long(Long.MAX_VALUE); boolean(true); string("é\u0000x"); bytes(byteArrayOf(1, 2, 3)); list(listOf(1, 2)) { int(it) }
+        }.toBytes()
+        val read = MessageReader(bytes)
+        assertEquals(-7, read.int())
+        assertEquals(Long.MAX_VALUE, read.long())
+        assertEquals(true, read.boolean())
+        assertEquals("é\u0000x", read.string())
+        assertEquals(listOf<Byte>(1, 2, 3), read.bytes().toList())
+        assertEquals(listOf(1, 2), read.list { int() })
+        assertTrue(read.atEnd)
+    }
+}

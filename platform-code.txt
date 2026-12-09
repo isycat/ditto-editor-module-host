@@ -112,3 +112,6 @@ untested native-processes windows macos
 # desktops; on Linux and Windows the interface runs on the JVM, whose Locale reads the system's (InterfaceRows.kt, plain Java).
 seam system-language = toolkit-app-shell/src/appleMain/kotlin/toolkit/appshell/LanguageApple.kt toolkit-app-shell/src/jvmMain/kotlin/toolkit/appshell/InterfaceRows.kt
 covers system-language linux windows
+
+# A module's JVM part in a native host (docs/module-bridge.md): the Java a terminal would run and its JVM library loaded.
+seam jvm-in-process = editor-module-bridge/src/linuxMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.linux.kt editor-module-bridge/src/appleMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.apple.kt editor-module-bridge/src/mingwMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.mingw.kt
