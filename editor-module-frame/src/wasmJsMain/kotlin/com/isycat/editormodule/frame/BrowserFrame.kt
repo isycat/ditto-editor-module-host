@@ -52,20 +52,21 @@ import toolkit.ui.Theme
 /**
  * Runs [program] with [modules] installed in the page, filling it: the standard look's tab bar, menu, quick search and
  * docks, drawn by Compose in a canvas; its files the origin's own ([com.isycat.editormodule.host.BrowserHost]) and its
- * choices the page's storage ([Preferences.shared]).
+ * choices the page's storage ([Preferences.shared]). A program that reads the keymap before the page shows, as one whose
+ * own keys run through it does, makes [settings] itself and passes them in.
  */
 @OptIn(ExperimentalComposeUiApi::class)
-fun runBrowserEditor(program: EditorProgram, modules: List<EditorExtension>) {
-    ComposeViewport(checkNotNull(document.body) { "the page has no body to draw in" }) { BrowserEditor(program, modules) }
+fun runBrowserEditor(program: EditorProgram, modules: List<EditorExtension>, settings: HostSettings<Command>? = null) {
+    ComposeViewport(checkNotNull(document.body) { "the page has no body to draw in" }) { BrowserEditor(program, modules, settings) }
 }
 
 /** [program] with [modules] installed, as [runBrowserEditor] shows it: for a page that composes it among its own content. */
 @Composable
-fun BrowserEditor(program: EditorProgram, modules: List<EditorExtension>) {
+fun BrowserEditor(program: EditorProgram, modules: List<EditorExtension>, settings: HostSettings<Command>? = null) {
     val scope = rememberCoroutineScope()
     val dialogs = remember { BrowserDialogs() }
     // A page has no quit of its own: it goes as the person closes it, asked first while anything is unsaved.
-    val state = remember { EditorSession(program, modules, scope, dialogs, sessionHome(FilePath.of("/"), program.id, scope), onQuit = {}).documents }
+    val state = remember { EditorSession(program, modules, scope, dialogs, sessionHome(FilePath.of("/"), program.id, scope), onQuit = {}, shared = settings).documents }
     // While anything is unsaved, the page asks before it closes or goes elsewhere, as the desktop's window asks as it closes.
     val leaving = remember { LeavingPage() }
     val unsaved = state.documents.any { state.unsaved(it) }
