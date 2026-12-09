@@ -190,17 +190,46 @@ static void damaged(const wchar_t *partial, const wchar_t *why) {
     fail(why);
 }
 
+/** The SHA-256 digest of [size] bytes of a file from [offset], worked out on a thread of its own while the files are written. */
+typedef struct {
+    HANDLE file;
+    uint64_t offset, size;
+    int done;
+    unsigned char digest[32];
+} Digest;
+
+static DWORD WINAPI digestThread(LPVOID argument) {
+    Digest *d = (Digest *)argument;
+    BCRYPT_ALG_HANDLE sha = NULL;
+    BCRYPT_HASH_HANDLE hash = NULL;
+    if (BCryptOpenAlgorithmProvider(&sha, BCRYPT_SHA256_ALGORITHM, NULL, 0) != 0) return 0;
+    if (BCryptCreateHash(sha, &hash, NULL, 0, NULL, 0, 0) != 0) {
+        BCryptCloseAlgorithmProvider(sha, 0);
+        return 0;
+    }
+    unsigned char *buffer = (unsigned char *)VirtualAlloc(NULL, CHUNK, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    int read = buffer != NULL;
+    for (uint64_t at = d->offset, end = d->offset + d->size; read && at < end;) {
+        DWORD part = end - at < CHUNK ? (DWORD)(end - at) : CHUNK;
+        read = readAt(d->file, at, buffer, part) && BCryptHashData(hash, buffer, part, 0) == 0;
+        at += part;
+    }
+    d->done = read && BCryptFinishHash(hash, d->digest, sizeof(d->digest), 0) == 0;
+    BCryptDestroyHash(hash);
+    BCryptCloseAlgorithmProvider(sha, 0);
+    if (buffer != NULL) VirtualFree(buffer, 0, MEM_RELEASE);
+    return 0;
+}
+
 /**
- * Unpacks the payload of [self] at [offset] of [size] into the new directory [into], and checks the bytes it read against
- * [key]: a file that was cut short or changed on its way is refused, and nothing of it is left behind.
+ * Unpacks the payload of [self] at [offset] of [size] into the new directory [into], and checks its bytes against [key],
+ * the first 16 bytes of their SHA-256 digest: a file that was cut short or changed on its way is refused, and nothing
+ * of it is left behind. The digest is worked out on a thread of its own as the files are written, over the same bytes.
  */
 static void unpack(HANDLE self, uint64_t offset, uint64_t size, const wchar_t *key, const wchar_t *into) {
     if (!CreateDirectoryW(into, NULL)) fail(L"The launcher could not make the directory it unpacks this app into.");
-    BCRYPT_ALG_HANDLE sha = NULL;
-    BCRYPT_HASH_HANDLE hash = NULL;
-    if (BCryptOpenAlgorithmProvider(&sha, BCRYPT_SHA256_ALGORITHM, NULL, 0) != 0 || BCryptCreateHash(sha, &hash, NULL, 0, NULL, 0, 0) != 0) {
-        damaged(into, L"The launcher could not check this app's file: Windows' SHA-256 is not available.");
-    }
+    Digest digest = {self, offset, size, 0, {0}};
+    HANDLE hashing = CreateThread(NULL, 0, digestThread, &digest, 0, NULL);
     unsigned char *buffer = (unsigned char *)VirtualAlloc(NULL, CHUNK, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
     char *name = (char *)allocate(65536);
     wchar_t *path = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
@@ -208,16 +237,11 @@ static void unpack(HANDLE self, uint64_t offset, uint64_t size, const wchar_t *k
     uint64_t at = offset, end = offset + size;
     unsigned char head[18];
     if (!readAt(self, at, head, 2) || !readAt(self, at + 2, name, u16(head))) damaged(into, L"This app's file is damaged: it ends early.");
-    BCryptHashData(hash, head, 2, 0);
-    BCryptHashData(hash, (PUCHAR)name, u16(head), 0);
     at += 2 + u16(head);
     while (at < end) {
         if (end - at < 18 || !readAt(self, at, head, 2)) damaged(into, L"This app's file is damaged: it ends early.");
         uint16_t n = u16(head);
         if (n > end - at - 18 || !readAt(self, at + 2, name, n) || !readAt(self, at + 2 + n, head + 2, 16)) damaged(into, L"This app's file is damaged: it ends early.");
-        BCryptHashData(hash, head, 2, 0);
-        BCryptHashData(hash, (PUCHAR)name, n, 0);
-        BCryptHashData(hash, head + 2, 16, 0);
         // Nanoseconds since 1970 as Windows' 100 ns ticks since 1601: whole, as the JVM's class cache checks a jar by
         // the very ticks it was made against (HotSpot's os::stat on Windows), and a millisecond less never matches.
         uint64_t ticks = (uint64_t)((int64_t)u64(head + 2) / 100 + 116444736000000000LL);
@@ -241,7 +265,6 @@ static void unpack(HANDLE self, uint64_t offset, uint64_t size, const wchar_t *k
                 CloseHandle(out);
                 damaged(into, L"This app's file is damaged: it ends early.");
             }
-            BCryptHashData(hash, buffer, part, 0);
             if (!WriteFile(out, buffer, part, &written, NULL) || written != part) {
                 CloseHandle(out);
                 removeTree(into);
@@ -258,13 +281,16 @@ static void unpack(HANDLE self, uint64_t offset, uint64_t size, const wchar_t *k
         }
         CloseHandle(out);
     }
-    unsigned char digest[32];
-    BCryptFinishHash(hash, digest, sizeof(digest), 0);
-    BCryptDestroyHash(hash);
-    BCryptCloseAlgorithmProvider(sha, 0);
+    if (hashing != NULL) {
+        WaitForSingleObject(hashing, INFINITE);
+        CloseHandle(hashing);
+    } else {
+        digestThread(&digest);
+    }
+    if (!digest.done) damaged(into, L"The launcher could not check this app's file: Windows' SHA-256 is not available, or the file ends early.");
     static const wchar_t hex[] = L"0123456789abcdef";
     for (int i = 0; i < 16; i++) {
-        if (key[2 * i] != hex[digest[i] >> 4] || key[2 * i + 1] != hex[digest[i] & 15]) damaged(into, L"This app's file is damaged: its contents are not those it was made with.");
+        if (key[2 * i] != hex[digest.digest[i] >> 4] || key[2 * i + 1] != hex[digest.digest[i] & 15]) damaged(into, L"This app's file is damaged: its contents are not those it was made with.");
     }
     VirtualFree(buffer, 0, MEM_RELEASE);
     HeapFree(GetProcessHeap(), 0, name);

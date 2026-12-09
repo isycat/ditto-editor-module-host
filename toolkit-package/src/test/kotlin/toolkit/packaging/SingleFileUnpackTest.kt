@@ -15,13 +15,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * A Linux single-file app unpacks beside itself as it was written, each file's bytes, permissions and modified time, and
- * runs; one whose carried bytes changed on the way is refused and leaves nothing behind. Run where the build makes the
- * Linux launcher, on Linux.
+ * A single-file app unpacks beside itself as it was written, each file's bytes, permissions and modified time, and runs
+ * (Linux, whose app here is a script); one whose carried bytes changed on the way is refused and leaves nothing behind
+ * (Linux and Windows). Run on the system whose launcher the build makes.
  */
 class SingleFileUnpackTest {
     private val scratch: Path = Files.createTempDirectory("toolkit-single-unpack")
     private val linux = PackageSystem.host() == PackageSystem.LINUX
+    private val windows = PackageSystem.host() == PackageSystem.WINDOWS
 
     @AfterTest
     fun cleanUp() {
@@ -51,7 +52,7 @@ class SingleFileUnpackTest {
 
     @Test
     fun anAppWhoseBytesChangedIsRefusedAndLeavesNothing() {
-        if (!linux) return
+        if (!linux && !windows) return
         val program = single(app())
         // A byte in the middle of the large file's data, where only the digest can tell.
         val bytes = Files.readAllBytes(program)
@@ -67,14 +68,17 @@ class SingleFileUnpackTest {
         assertEquals(emptyList(), left)
     }
 
+    /** The app's launcher in its directory: never run on Windows, whose refused app never starts. */
+    private val launcher = if (windows) "probe.exe" else "bin/probe"
+
     /** An app directory: its launcher a script, a large file of random bytes over several of the launcher's chunks, small ones nested. */
     private fun app(): Path {
         val directory = scratch.resolve("app")
         Files.createDirectories(directory.resolve("bin"))
         Files.createDirectories(directory.resolve("lib/deep"))
-        val script = directory.resolve("bin/probe")
+        val script = directory.resolve(launcher)
         Files.writeString(script, "#!/bin/sh\necho ran\n")
-        Files.setPosixFilePermissions(script, PosixFilePermissions.fromString("rwxr-xr-x"))
+        if (linux) Files.setPosixFilePermissions(script, PosixFilePermissions.fromString("rwxr-xr-x"))
         Files.write(directory.resolve("lib/large.bin"), Random(7).nextBytes(5_000_003))
         Files.writeString(directory.resolve("lib/deep/small.txt"), "small")
         Files.write(directory.resolve("lib/empty"), ByteArray(0))
@@ -83,9 +87,9 @@ class SingleFileUnpackTest {
     }
 
     private fun single(directory: Path): Path {
-        val out = scratch.resolve("out/probe")
+        val out = scratch.resolve(if (windows) "out/probe.exe" else "out/probe")
         Files.createDirectories(out.parent)
-        SingleFile.write(directory, "bin/probe", out, "probe")
+        SingleFile.write(directory, launcher, out, "probe")
         return out
     }
 }
