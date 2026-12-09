@@ -33,6 +33,25 @@ window.
 
 The frame decides all of this in common code. Each platform's surface only keeps its pixels and presents.
 
+## Measured first (12-09, step 1)
+
+Before any Compose change, the saving with the damage known exactly (scratch branch `damage-measure`,
+`DamageMeasureScratchTest`): a code editor's window at 1600x1000 (a file list, 60 lines of code, a caret, a status
+bar), cloud container, Mesa's software OpenGL, process CPU over each scenario, two runs (second run shown; the first
+within 0.7 points):
+
+| Scenario | Whole window | Clipped to the damage, on the window's surface | Clipped, kept surface copied each frame |
+|---|---|---|---|
+| Caret blink (2 Hz) | 4.7% of a core, 23.5 ms a frame | 1.0%, 5.0 ms | 3.5%, 17.5 ms |
+| Typing (10 keys/s, one line) | 22.3%, 22.5 ms | 7.3%, 7.3 ms | 18.4%, 18.5 ms |
+| Scrolling (60 fps, the editor) | 81.8%, 15.0 ms | 81.9%, 14.8 ms | 124.3%, 22.5 ms |
+
+So: clipping saves 3 to 4.5 times where the damage is small, nothing where it is the editor (scrolling, as expected),
+and a kept surface copied to the window every frame (a snapshot and a draw) costs nearly what it saves. Step 2 therefore
+keeps the window's own back buffer where the system says what it holds (`GLX_EXT_buffer_age`, `EGL_EXT_buffer_age`,
+which Mesa has), drawing the union of the damage since that buffer was drawn, and draws the whole window where it does
+not say; not an offscreen copy.
+
 ## Compose files carried
 
 The damage pass needs three Compose files changed. Nothing else in Compose changes, and skiko's C++ `RenderNode`
