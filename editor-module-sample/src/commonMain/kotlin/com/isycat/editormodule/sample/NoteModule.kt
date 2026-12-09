@@ -12,10 +12,7 @@ import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.extension.EditorExtension
 import com.isycat.editormodule.extension.EditorExtensionHost
 import com.isycat.editormodule.extension.FileDocumentType
-import com.isycat.editormodule.extension.SaveOutcome
 import com.isycat.editormodule.extension.TextSnapshot
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import toolkit.files.FilePath
 import toolkit.ui.Label
 import toolkit.ui.model.Edit
@@ -78,23 +75,6 @@ class NoteModule : EditorExtension {
                     text = before
                 }
             })
-        }
-
-        override fun save() {
-            context.scope.launch { saveAndWait() }
-        }
-
-        override suspend fun saveAndWait(): SaveOutcome {
-            val taken = text
-            return try {
-                context.files.write(file, taken.encodeToByteArray())
-                saved = taken
-                SaveOutcome.Saved
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                SaveOutcome.NotSaved(failure.message ?: "its file could not be written")
-            }
         }
 
         override fun snapshot(): DocumentSnapshot {

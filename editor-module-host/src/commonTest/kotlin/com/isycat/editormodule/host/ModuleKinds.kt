@@ -57,8 +57,6 @@ class LineModule(
         override val dirty: Boolean get() = text != saved
         override val keyActions: List<toolkit.appshell.keys.KeyAction> get() = keys(this)
 
-        override fun save() = error("saved through saveAndWait")
-
         override suspend fun saveAndWait(): com.isycat.editormodule.extension.SaveOutcome {
             write(context, file, text)
             saved = text

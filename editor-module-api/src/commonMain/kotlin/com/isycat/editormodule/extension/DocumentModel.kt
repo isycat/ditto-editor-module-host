@@ -23,7 +23,7 @@ interface DocumentModel : AutoCloseable, DocumentSaving {
     /**
      * Its content as it stands, taken now, on the interface's thread, to write to any file: what the host's Save and
      * Save as write, and the copies it keeps against a crash (docs/ux-standards.md U7). Null for a document that cannot
-     * be written elsewhere than its own file, which its [save] writes.
+     * be written elsewhere than its own file, which its [saveAndWait] writes.
      */
     fun snapshot(): DocumentSnapshot? = null
 
@@ -42,19 +42,12 @@ interface DocumentModel : AutoCloseable, DocumentSaving {
      */
     val undo: UndoStack?
 
-    /** Writes its changes to its file. */
-    fun save()
-
     /**
-     * [save] as closing its tab asks for it ([DocumentSaving]): by default [save], ended at once, saved where nothing of it
-     * is left unsaved. A document whose save takes time, or that says better why it did not save, says so itself.
+     * Saves it where it writes its own file ([snapshot] null), as Save and closing its tab ask ([DocumentSaving]), and
+     * returns once it has, saved or not. A document whose content the host writes ([snapshot]) is saved by the host and
+     * never asked: by default it says so.
      */
-    override suspend fun saveAndWait(): SaveOutcome = try {
-        save()
-        if (dirty) SaveOutcome.NotSaved("{file} still has changes its file does not hold".loc("file" to title)) else SaveOutcome.Saved
-    } catch (failure: Exception) {
-        SaveOutcome.NotSaved(failure.message ?: failure::class.simpleName ?: "its save failed".loc)
-    }
+    override suspend fun saveAndWait(): SaveOutcome = SaveOutcome.NotSaved("{file} is saved by the program that shows it".loc("file" to title))
 
     /**
      * Don't Save ([DocumentSaving]): lets go of its unsaved work as its tab closes; nothing by default, for a document
@@ -69,12 +62,6 @@ interface DocumentModel : AutoCloseable, DocumentSaving {
      * [TextDocument], so only a document of code that is none says so.
      */
     val savesByItself: Boolean get() = false
-
-    /**
-     * [save] as saving by itself does it (toolkit.ui.AutoSave): the same write, but a document that formats as it
-     * saves does not format. Called only where it is [dirty] and [savesByItself].
-     */
-    fun autoSave() = save()
 
     /**
      * Runs [command], one of the editor's editing commands (Delete, Duplicate, Cut, Copy, Paste), on what is chosen in it,
