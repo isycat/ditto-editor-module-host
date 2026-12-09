@@ -1,0 +1,159 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64, wasmJs]
+// Alias: native => [linuxX64, macosArm64, mingwX64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.isycat:editor-module-frame>
+abstract interface com.isycat.editormodule.frame/FrameWindows { // com.isycat.editormodule.frame/FrameWindows|null[0]
+    abstract val tearsOff // com.isycat.editormodule.frame/FrameWindows.tearsOff|{}tearsOff[0]
+        abstract fun <get-tearsOff>(): kotlin/Boolean // com.isycat.editormodule.frame/FrameWindows.tearsOff.<get-tearsOff>|<get-tearsOff>(){}[0]
+
+    abstract fun Dialog(kotlin/String, androidx.compose.ui.unit/DpSize, androidx.compose.ui.graphics/Color, kotlin/Boolean, kotlin/Function0<kotlin/Unit>, kotlin/Function1<androidx.compose.ui.input.key/KeyEvent, kotlin/Boolean>, kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.frame/FrameWindows.Dialog|Dialog(kotlin.String;androidx.compose.ui.unit.DpSize;androidx.compose.ui.graphics.Color;kotlin.Boolean;kotlin.Function0<kotlin.Unit>;kotlin.Function1<androidx.compose.ui.input.key.KeyEvent,kotlin.Boolean>;kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+sealed interface com.isycat.editormodule.frame/ShortcutRow { // com.isycat.editormodule.frame/ShortcutRow|null[0]
+    final class Declared : com.isycat.editormodule.frame/ShortcutRow { // com.isycat.editormodule.frame/ShortcutRow.Declared|null[0]
+        constructor <init>(toolkit.appshell.keys/KeyDeclaration) // com.isycat.editormodule.frame/ShortcutRow.Declared.<init>|<init>(toolkit.appshell.keys.KeyDeclaration){}[0]
+
+        final val key // com.isycat.editormodule.frame/ShortcutRow.Declared.key|{}key[0]
+            final fun <get-key>(): toolkit.appshell.keys/KeyDeclaration // com.isycat.editormodule.frame/ShortcutRow.Declared.key.<get-key>|<get-key>(){}[0]
+    }
+
+    final class Gesture : com.isycat.editormodule.frame/ShortcutRow { // com.isycat.editormodule.frame/ShortcutRow.Gesture|null[0]
+        constructor <init>(kotlin/String, kotlin/String) // com.isycat.editormodule.frame/ShortcutRow.Gesture.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+        final val does // com.isycat.editormodule.frame/ShortcutRow.Gesture.does|{}does[0]
+            final fun <get-does>(): kotlin/String // com.isycat.editormodule.frame/ShortcutRow.Gesture.does.<get-does>|<get-does>(){}[0]
+        final val keys // com.isycat.editormodule.frame/ShortcutRow.Gesture.keys|{}keys[0]
+            final fun <get-keys>(): kotlin/String // com.isycat.editormodule.frame/ShortcutRow.Gesture.keys.<get-keys>|<get-keys>(){}[0]
+    }
+
+    final class Of : com.isycat.editormodule.frame/ShortcutRow { // com.isycat.editormodule.frame/ShortcutRow.Of|null[0]
+        constructor <init>(com.isycat.editormodule/Command) // com.isycat.editormodule.frame/ShortcutRow.Of.<init>|<init>(com.isycat.editormodule.Command){}[0]
+
+        final val command // com.isycat.editormodule.frame/ShortcutRow.Of.command|{}command[0]
+            final fun <get-command>(): com.isycat.editormodule/Command // com.isycat.editormodule.frame/ShortcutRow.Of.command.<get-command>|<get-command>(){}[0]
+    }
+
+    final object Companion { // com.isycat.editormodule.frame/ShortcutRow.Companion|null[0]
+        final fun of(com.isycat.editormodule.extension/ShortcutLine): com.isycat.editormodule.frame/ShortcutRow // com.isycat.editormodule.frame/ShortcutRow.Companion.of|of(com.isycat.editormodule.extension.ShortcutLine){}[0]
+    }
+
+    final object Given : com.isycat.editormodule.frame/ShortcutRow { // com.isycat.editormodule.frame/ShortcutRow.Given|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.editormodule.frame/ShortcutRow.Given.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.editormodule.frame/ShortcutRow.Given.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.editormodule.frame/ShortcutRow.Given.toString|toString(){}[0]
+    }
+}
+
+final class com.isycat.editormodule.frame/ShortcutGroup { // com.isycat.editormodule.frame/ShortcutGroup|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<com.isycat.editormodule.frame/ShortcutRow>) // com.isycat.editormodule.frame/ShortcutGroup.<init>|<init>(kotlin.String;kotlin.collections.List<com.isycat.editormodule.frame.ShortcutRow>){}[0]
+
+    final val rows // com.isycat.editormodule.frame/ShortcutGroup.rows|{}rows[0]
+        final fun <get-rows>(): kotlin.collections/List<com.isycat.editormodule.frame/ShortcutRow> // com.isycat.editormodule.frame/ShortcutGroup.rows.<get-rows>|<get-rows>(){}[0]
+    final val title // com.isycat.editormodule.frame/ShortcutGroup.title|{}title[0]
+        final fun <get-title>(): kotlin/String // com.isycat.editormodule.frame/ShortcutGroup.title.<get-title>|<get-title>(){}[0]
+}
+
+final object com.isycat.editormodule.frame/LayerWindows : com.isycat.editormodule.frame/FrameWindows { // com.isycat.editormodule.frame/LayerWindows|null[0]
+    final val tearsOff // com.isycat.editormodule.frame/LayerWindows.tearsOff|{}tearsOff[0]
+        final fun <get-tearsOff>(): kotlin/Boolean // com.isycat.editormodule.frame/LayerWindows.tearsOff.<get-tearsOff>|<get-tearsOff>(){}[0]
+
+    final fun Dialog(kotlin/String, androidx.compose.ui.unit/DpSize, androidx.compose.ui.graphics/Color, kotlin/Boolean, kotlin/Function0<kotlin/Unit>, kotlin/Function1<androidx.compose.ui.input.key/KeyEvent, kotlin/Boolean>, kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.frame/LayerWindows.Dialog|Dialog(kotlin.String;androidx.compose.ui.unit.DpSize;androidx.compose.ui.graphics.Color;kotlin.Boolean;kotlin.Function0<kotlin.Unit>;kotlin.Function1<androidx.compose.ui.input.key.KeyEvent,kotlin.Boolean>;kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+final val com.isycat.editormodule.frame/HOST_SHORTCUTS // com.isycat.editormodule.frame/HOST_SHORTCUTS|{}HOST_SHORTCUTS[0]
+    final fun <get-HOST_SHORTCUTS>(): kotlin.collections/List<com.isycat.editormodule.frame/ShortcutGroup> // com.isycat.editormodule.frame/HOST_SHORTCUTS.<get-HOST_SHORTCUTS>|<get-HOST_SHORTCUTS>(){}[0]
+final val com.isycat.editormodule.frame/LocalOpensWindows // com.isycat.editormodule.frame/LocalOpensWindows|{}LocalOpensWindows[0]
+    final fun <get-LocalOpensWindows>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Boolean> // com.isycat.editormodule.frame/LocalOpensWindows.<get-LocalOpensWindows>|<get-LocalOpensWindows>(){}[0]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_LayerWindows$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_LayerWindows$stableprop|#static{}com_isycat_editormodule_frame_LayerWindows$stableprop[0]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutGroup$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutGroup$stableprop|#static{}com_isycat_editormodule_frame_ShortcutGroup$stableprop[0]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutRow_Declared$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutRow_Declared$stableprop|#static{}com_isycat_editormodule_frame_ShortcutRow_Declared$stableprop[0]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutRow_Gesture$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutRow_Gesture$stableprop|#static{}com_isycat_editormodule_frame_ShortcutRow_Gesture$stableprop[0]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutRow_Given$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutRow_Given$stableprop|#static{}com_isycat_editormodule_frame_ShortcutRow_Given$stableprop[0]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutRow_Of$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutRow_Of$stableprop|#static{}com_isycat_editormodule_frame_ShortcutRow_Of$stableprop[0]
+
+final fun (androidx.compose.foundation.layout/ColumnScope).com.isycat.editormodule.frame/HostBody(com.isycat.editormodule.host/HostDocuments, com.isycat.editormodule.host/EditorProgram, com.isycat.editormodule.extension/EditorDocument?, toolkit.ui/TabWindow<com.isycat.editormodule.extension/EditorDocument>?, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.frame/HostBody|HostBody@androidx.compose.foundation.layout.ColumnScope(com.isycat.editormodule.host.HostDocuments;com.isycat.editormodule.host.EditorProgram;com.isycat.editormodule.extension.EditorDocument?;toolkit.ui.TabWindow<com.isycat.editormodule.extension.EditorDocument>?;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun (androidx.compose.foundation.layout/RowScope).com.isycat.editormodule.frame/HostBarActions(com.isycat.editormodule.host/HostDocuments, com.isycat.editormodule.extension/EditorDocument?, kotlin/Boolean, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.frame/HostBarActions|HostBarActions@androidx.compose.foundation.layout.RowScope(com.isycat.editormodule.host.HostDocuments;com.isycat.editormodule.extension.EditorDocument?;kotlin.Boolean;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun <#A: com.isycat.editormodule.host/DockPanel> (androidx.compose.foundation.layout/ColumnScope).com.isycat.editormodule.frame/DockedPanels(com.isycat.editormodule.host/Docks<#A>, com.isycat.editormodule.host/DockGeometry<#A>, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, kotlin/Boolean, kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.isycat.editormodule.frame/DockedPanels|DockedPanels@androidx.compose.foundation.layout.ColumnScope(com.isycat.editormodule.host.Docks<0:0>;com.isycat.editormodule.host.DockGeometry<0:0>;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;kotlin.Boolean;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){0§<com.isycat.editormodule.host.DockPanel>}[0]
+final fun <#A: com.isycat.editormodule.host/DockPanel> com.isycat.editormodule.frame/DockDropHighlight(com.isycat.editormodule.host/Docks<#A>, com.isycat.editormodule.host/DockGeometry<#A>, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.frame/DockDropHighlight|DockDropHighlight(com.isycat.editormodule.host.Docks<0:0>;com.isycat.editormodule.host.DockGeometry<0:0>;androidx.compose.runtime.Composer?;kotlin.Int){0§<com.isycat.editormodule.host.DockPanel>}[0]
+final fun com.isycat.editormodule.frame/ConsolePanel(com.isycat.editormodule/Log, androidx.compose.ui/Modifier?, kotlin/Function1<com.isycat.editormodule/Log.Entry, com.isycat.editormodule/CodeLocation?>?, kotlin/Function1<com.isycat.editormodule/CodeLocation, kotlin/Unit>?, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.isycat.editormodule.frame/ConsolePanel|ConsolePanel(com.isycat.editormodule.Log;androidx.compose.ui.Modifier?;kotlin.Function1<com.isycat.editormodule.Log.Entry,com.isycat.editormodule.CodeLocation?>?;kotlin.Function1<com.isycat.editormodule.CodeLocation,kotlin.Unit>?;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun com.isycat.editormodule.frame/DocumentTab(kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin/Boolean, kotlin/String?, kotlin/Boolean, kotlin/Function0<kotlin/Unit>?, toolkit.ui/TabStrip?, kotlin/Any?, kotlin/Function0<kotlin.collections/List<toolkit.ui/MenuItem>>?, kotlin/Boolean, kotlin/Function3<kotlin/Boolean, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int, kotlin/Int) // com.isycat.editormodule.frame/DocumentTab|DocumentTab(kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.Boolean;kotlin.String?;kotlin.Boolean;kotlin.Function0<kotlin.Unit>?;toolkit.ui.TabStrip?;kotlin.Any?;kotlin.Function0<kotlin.collections.List<toolkit.ui.MenuItem>>?;kotlin.Boolean;kotlin.Function3<kotlin.Boolean,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+final fun com.isycat.editormodule.frame/EditorWindow(com.isycat.editormodule.host/HostDocuments, com.isycat.editormodule.host/EditorProgram, com.isycat.editormodule.frame/FrameWindows, com.isycat.editormodule.host/InputRouter, kotlin/Boolean, kotlin/Function0<kotlin/Unit>, kotlin/Boolean, kotlin/Function0<kotlin/Unit>, toolkit.ui/TabWindow<com.isycat.editormodule.extension/EditorDocument>?, toolkit.ui/WindowControls?, kotlin/Double, kotlin/Function1<androidx.compose.ui.input.key/KeyEvent, kotlin/Boolean>?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int, kotlin/Int) // com.isycat.editormodule.frame/EditorWindow|EditorWindow(com.isycat.editormodule.host.HostDocuments;com.isycat.editormodule.host.EditorProgram;com.isycat.editormodule.frame.FrameWindows;com.isycat.editormodule.host.InputRouter;kotlin.Boolean;kotlin.Function0<kotlin.Unit>;kotlin.Boolean;kotlin.Function0<kotlin.Unit>;toolkit.ui.TabWindow<com.isycat.editormodule.extension.EditorDocument>?;toolkit.ui.WindowControls?;kotlin.Double;kotlin.Function1<androidx.compose.ui.input.key.KeyEvent,kotlin.Boolean>?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+final fun com.isycat.editormodule.frame/HistoryPanel(toolkit.ui.model/UndoStack, kotlin/String, kotlin/Function1<kotlin/Int, kotlin/Unit>, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.isycat.editormodule.frame/HistoryPanel|HistoryPanel(toolkit.ui.model.UndoStack;kotlin.String;kotlin.Function1<kotlin.Int,kotlin.Unit>;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun com.isycat.editormodule.frame/HostEffects(com.isycat.editormodule.host/HostDocuments, com.isycat.editormodule.host/EditorProgram, com.isycat.editormodule.extension/EditorDocument?, toolkit.ui/TabWindow<com.isycat.editormodule.extension/EditorDocument>?, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.frame/HostEffects|HostEffects(com.isycat.editormodule.host.HostDocuments;com.isycat.editormodule.host.EditorProgram;com.isycat.editormodule.extension.EditorDocument?;toolkit.ui.TabWindow<com.isycat.editormodule.extension.EditorDocument>?;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun com.isycat.editormodule.frame/HostScreen(com.isycat.editormodule.host/HostDocuments, com.isycat.editormodule.host/EditorProgram, toolkit.ui/WindowControls?, kotlin/Function0<kotlin/Unit>, kotlin/Boolean, toolkit.ui/TabWindow<com.isycat.editormodule.extension/EditorDocument>?, kotlin/Function1<androidx.compose.ui.input.key/KeyEvent, kotlin/Boolean>?, com.isycat.editormodule.host/InputRouter?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, kotlin/Boolean, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.isycat.editormodule.frame/HostScreen|HostScreen(com.isycat.editormodule.host.HostDocuments;com.isycat.editormodule.host.EditorProgram;toolkit.ui.WindowControls?;kotlin.Function0<kotlin.Unit>;kotlin.Boolean;toolkit.ui.TabWindow<com.isycat.editormodule.extension.EditorDocument>?;kotlin.Function1<androidx.compose.ui.input.key.KeyEvent,kotlin.Boolean>?;com.isycat.editormodule.host.InputRouter?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Boolean;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun com.isycat.editormodule.frame/ShortcutsContent(toolkit.appshell.keys/Keymap<com.isycat.editormodule/Command>, kotlin.collections/List<com.isycat.editormodule.frame/ShortcutGroup>, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.isycat.editormodule.frame/ShortcutsContent|ShortcutsContent(toolkit.appshell.keys.Keymap<com.isycat.editormodule.Command>;kotlin.collections.List<com.isycat.editormodule.frame.ShortcutGroup>;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun com.isycat.editormodule.frame/TabWithMenu(kotlin/Any, kotlin/Function0<kotlin.collections/List<toolkit.ui/MenuItem>>?, kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.frame/TabWithMenu|TabWithMenu(kotlin.Any;kotlin.Function0<kotlin.collections.List<toolkit.ui.MenuItem>>?;kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun com.isycat.editormodule.frame/UndoButtons(toolkit.ui.model/UndoStack?, toolkit.appshell.keys/Keymap<com.isycat.editormodule/Command>, kotlin/Function1<com.isycat.editormodule/Command, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.frame/UndoButtons|UndoButtons(toolkit.ui.model.UndoStack?;toolkit.appshell.keys.Keymap<com.isycat.editormodule.Command>;kotlin.Function1<com.isycat.editormodule.Command,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_LayerWindows$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_LayerWindows$stableprop_getter|com_isycat_editormodule_frame_LayerWindows$stableprop_getter(){}[0]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutGroup$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutGroup$stableprop_getter|com_isycat_editormodule_frame_ShortcutGroup$stableprop_getter(){}[0]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutRow_Declared$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutRow_Declared$stableprop_getter|com_isycat_editormodule_frame_ShortcutRow_Declared$stableprop_getter(){}[0]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutRow_Gesture$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutRow_Gesture$stableprop_getter|com_isycat_editormodule_frame_ShortcutRow_Gesture$stableprop_getter(){}[0]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutRow_Given$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutRow_Given$stableprop_getter|com_isycat_editormodule_frame_ShortcutRow_Given$stableprop_getter(){}[0]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutRow_Of$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShortcutRow_Of$stableprop_getter|com_isycat_editormodule_frame_ShortcutRow_Of$stableprop_getter(){}[0]
+final fun com.isycat.editormodule.frame/hostPreferencesPages(com.isycat.editormodule.host/HostDocuments, com.isycat.editormodule.host/EditorProgram): kotlin.collections/List<toolkit.appshell/PreferencesPage> // com.isycat.editormodule.frame/hostPreferencesPages|hostPreferencesPages(com.isycat.editormodule.host.HostDocuments;com.isycat.editormodule.host.EditorProgram){}[0]
+final fun com.isycat.editormodule.frame/shortcutGroups(kotlin.collections/List<com.isycat.editormodule.frame/ShortcutGroup>, kotlin.collections/Map<kotlin/String, kotlin.collections/List<com.isycat.editormodule.extension/ShortcutLine>>): kotlin.collections/List<com.isycat.editormodule.frame/ShortcutGroup> // com.isycat.editormodule.frame/shortcutGroups|shortcutGroups(kotlin.collections.List<com.isycat.editormodule.frame.ShortcutGroup>;kotlin.collections.Map<kotlin.String,kotlin.collections.List<com.isycat.editormodule.extension.ShortcutLine>>){}[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/runEditor(com.isycat.editormodule.host/EditorProgram, kotlin/Array<kotlin/String>, kotlin.collections/List<com.isycat.editormodule.extension/EditorExtension>, toolkit.files/FilePath = ...): kotlin/Nothing // com.isycat.editormodule.frame/runEditor|runEditor(com.isycat.editormodule.host.EditorProgram;kotlin.Array<kotlin.String>;kotlin.collections.List<com.isycat.editormodule.extension.EditorExtension>;toolkit.files.FilePath){}[0]
+
+// Targets: [macosArm64]
+final object com.isycat.editormodule.frame/MacDialogs : com.isycat.editormodule.host/HostDialogs { // com.isycat.editormodule.frame/MacDialogs|null[0]
+    final suspend fun chooseDirectory(kotlin/String, toolkit.files/FilePath?): toolkit.files/FilePath? // com.isycat.editormodule.frame/MacDialogs.chooseDirectory|chooseDirectory(kotlin.String;toolkit.files.FilePath?){}[0]
+    final suspend fun openFile(kotlin/String, toolkit.files/FilePath?, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/MacDialogs.openFile|openFile(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
+    final suspend fun saveFile(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/MacDialogs.saveFile|saveFile(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
+}
+
+// Targets: [macosArm64]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_MacDialogs$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_MacDialogs$stableprop|#static{}com_isycat_editormodule_frame_MacDialogs$stableprop[0]
+
+// Targets: [macosArm64]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_MacDialogs$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_MacDialogs$stableprop_getter|com_isycat_editormodule_frame_MacDialogs$stableprop_getter(){}[0]
+
+// Targets: [mingwX64]
+final object com.isycat.editormodule.frame/Win32Dialogs : com.isycat.editormodule.host/HostDialogs { // com.isycat.editormodule.frame/Win32Dialogs|null[0]
+    final var owner // com.isycat.editormodule.frame/Win32Dialogs.owner|{}owner[0]
+        final fun <get-owner>(): kotlinx.cinterop/CPointer<platform.windows/HWND__>? // com.isycat.editormodule.frame/Win32Dialogs.owner.<get-owner>|<get-owner>(){}[0]
+        final fun <set-owner>(kotlinx.cinterop/CPointer<platform.windows/HWND__>?) // com.isycat.editormodule.frame/Win32Dialogs.owner.<set-owner>|<set-owner>(kotlinx.cinterop.CPointer<platform.windows.HWND__>?){}[0]
+
+    final suspend fun chooseDirectory(kotlin/String, toolkit.files/FilePath?): toolkit.files/FilePath? // com.isycat.editormodule.frame/Win32Dialogs.chooseDirectory|chooseDirectory(kotlin.String;toolkit.files.FilePath?){}[0]
+    final suspend fun openFile(kotlin/String, toolkit.files/FilePath?, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/Win32Dialogs.openFile|openFile(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
+    final suspend fun saveFile(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/Win32Dialogs.saveFile|saveFile(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
+}
+
+// Targets: [mingwX64]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_Win32Dialogs$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_Win32Dialogs$stableprop|#static{}com_isycat_editormodule_frame_Win32Dialogs$stableprop[0]
+
+// Targets: [mingwX64]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_Win32Dialogs$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_Win32Dialogs$stableprop_getter|com_isycat_editormodule_frame_Win32Dialogs$stableprop_getter(){}[0]
+
+// Targets: [wasmJs]
+final class com.isycat.editormodule.frame/BrowserDialogs : com.isycat.editormodule.host/HostDialogs { // com.isycat.editormodule.frame/BrowserDialogs|null[0]
+    constructor <init>(com.isycat.editormodule.host/HostPlatform = ...) // com.isycat.editormodule.frame/BrowserDialogs.<init>|<init>(com.isycat.editormodule.host.HostPlatform){}[0]
+
+    final suspend fun chooseDirectory(kotlin/String, toolkit.files/FilePath?): toolkit.files/FilePath? // com.isycat.editormodule.frame/BrowserDialogs.chooseDirectory|chooseDirectory(kotlin.String;toolkit.files.FilePath?){}[0]
+    final suspend fun openFile(kotlin/String, toolkit.files/FilePath?, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/BrowserDialogs.openFile|openFile(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
+    final suspend fun saveFile(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/BrowserDialogs.saveFile|saveFile(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
+}
+
+// Targets: [wasmJs]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_BrowserDialogs$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_BrowserDialogs$stableprop|#static{}com_isycat_editormodule_frame_BrowserDialogs$stableprop[0]
+
+// Targets: [wasmJs]
+final fun com.isycat.editormodule.frame/BrowserDialogLayer(com.isycat.editormodule.frame/BrowserDialogs, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.frame/BrowserDialogLayer|BrowserDialogLayer(com.isycat.editormodule.frame.BrowserDialogs;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+
+// Targets: [wasmJs]
+final fun com.isycat.editormodule.frame/BrowserEditor(com.isycat.editormodule.host/EditorProgram, kotlin.collections/List<com.isycat.editormodule.extension/EditorExtension>, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.frame/BrowserEditor|BrowserEditor(com.isycat.editormodule.host.EditorProgram;kotlin.collections.List<com.isycat.editormodule.extension.EditorExtension>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+
+// Targets: [wasmJs]
+final fun com.isycat.editormodule.frame/BrowserScreen(com.isycat.editormodule.host/HostDocuments, com.isycat.editormodule.host/EditorProgram, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.frame/BrowserScreen|BrowserScreen(com.isycat.editormodule.host.HostDocuments;com.isycat.editormodule.host.EditorProgram;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+
+// Targets: [wasmJs]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_BrowserDialogs$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_BrowserDialogs$stableprop_getter|com_isycat_editormodule_frame_BrowserDialogs$stableprop_getter(){}[0]
+
+// Targets: [wasmJs]
+final fun com.isycat.editormodule.frame/runBrowserEditor(com.isycat.editormodule.host/EditorProgram, kotlin.collections/List<com.isycat.editormodule.extension/EditorExtension>) // com.isycat.editormodule.frame/runBrowserEditor|runBrowserEditor(com.isycat.editormodule.host.EditorProgram;kotlin.collections.List<com.isycat.editormodule.extension.EditorExtension>){}[0]

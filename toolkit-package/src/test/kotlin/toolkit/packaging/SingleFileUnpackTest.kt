@@ -68,7 +68,7 @@ class SingleFileUnpackTest {
         assertEquals(emptyList(), left)
     }
 
-    /** The app's launcher in its directory: never run on Windows, whose refused app never starts. */
+    /** The app's launcher in its directory: on Windows a program, never run, as the refused app never starts. */
     private val launcher = if (windows) "probe.exe" else "bin/probe"
 
     /** An app directory: its launcher a script, a large file of random bytes over several of the launcher's chunks, small ones nested. */
@@ -77,8 +77,13 @@ class SingleFileUnpackTest {
         Files.createDirectories(directory.resolve("bin"))
         Files.createDirectories(directory.resolve("lib/deep"))
         val script = directory.resolve(launcher)
-        Files.writeString(script, "#!/bin/sh\necho ran\n")
-        if (linux) Files.setPosixFilePermissions(script, PosixFilePermissions.fromString("rwxr-xr-x"))
+        if (windows) {
+            // A program, whose resources the single file takes on: this Java's.
+            Files.copy(Path.of(System.getProperty("java.home"), "bin", "java.exe"), script)
+        } else {
+            Files.writeString(script, "#!/bin/sh\necho ran\n")
+            Files.setPosixFilePermissions(script, PosixFilePermissions.fromString("rwxr-xr-x"))
+        }
         Files.write(directory.resolve("lib/large.bin"), Random(7).nextBytes(5_000_003))
         Files.writeString(directory.resolve("lib/deep/small.txt"), "small")
         Files.write(directory.resolve("lib/empty"), ByteArray(0))

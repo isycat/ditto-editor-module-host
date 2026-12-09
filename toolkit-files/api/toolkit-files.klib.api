@@ -1,0 +1,167 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64, wasmJs]
+// Alias: native => [linuxX64, macosArm64, mingwX64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.isycat:toolkit-files>
+final enum class toolkit.files/FileKind : kotlin/Enum<toolkit.files/FileKind> { // toolkit.files/FileKind|null[0]
+    enum entry DIRECTORY // toolkit.files/FileKind.DIRECTORY|null[0]
+    enum entry FILE // toolkit.files/FileKind.FILE|null[0]
+
+    final val entries // toolkit.files/FileKind.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<toolkit.files/FileKind> // toolkit.files/FileKind.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): toolkit.files/FileKind // toolkit.files/FileKind.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<toolkit.files/FileKind> // toolkit.files/FileKind.values|values#static(){}[0]
+}
+
+abstract interface toolkit.files/Appending { // toolkit.files/Appending|null[0]
+    abstract fun append(kotlin/String) // toolkit.files/Appending.append|append(kotlin.String){}[0]
+    abstract fun close() // toolkit.files/Appending.close|close(){}[0]
+}
+
+abstract interface toolkit.files/FileStore { // toolkit.files/FileStore|null[0]
+    abstract fun appending(toolkit.files/FilePath): toolkit.files/Appending // toolkit.files/FileStore.appending|appending(toolkit.files.FilePath){}[0]
+    abstract suspend fun delete(toolkit.files/FilePath) // toolkit.files/FileStore.delete|delete(toolkit.files.FilePath){}[0]
+    abstract suspend fun entries(toolkit.files/FilePath): kotlin.collections/List<toolkit.files/FileEntry> // toolkit.files/FileStore.entries|entries(toolkit.files.FilePath){}[0]
+    abstract suspend fun kind(toolkit.files/FilePath): toolkit.files/FileKind? // toolkit.files/FileStore.kind|kind(toolkit.files.FilePath){}[0]
+    abstract suspend fun makeDirectories(toolkit.files/FilePath) // toolkit.files/FileStore.makeDirectories|makeDirectories(toolkit.files.FilePath){}[0]
+    abstract suspend fun move(toolkit.files/FilePath, toolkit.files/FilePath) // toolkit.files/FileStore.move|move(toolkit.files.FilePath;toolkit.files.FilePath){}[0]
+    abstract suspend fun read(toolkit.files/FilePath): kotlin/ByteArray // toolkit.files/FileStore.read|read(toolkit.files.FilePath){}[0]
+    abstract suspend fun size(toolkit.files/FilePath): kotlin/Long? // toolkit.files/FileStore.size|size(toolkit.files.FilePath){}[0]
+    abstract suspend fun write(toolkit.files/FilePath, kotlin/ByteArray) // toolkit.files/FileStore.write|write(toolkit.files.FilePath;kotlin.ByteArray){}[0]
+}
+
+final class toolkit.files/FileEntry { // toolkit.files/FileEntry|null[0]
+    constructor <init>(toolkit.files/FilePath, toolkit.files/FileKind, kotlin/Long, kotlin/Long) // toolkit.files/FileEntry.<init>|<init>(toolkit.files.FilePath;toolkit.files.FileKind;kotlin.Long;kotlin.Long){}[0]
+
+    final val kind // toolkit.files/FileEntry.kind|{}kind[0]
+        final fun <get-kind>(): toolkit.files/FileKind // toolkit.files/FileEntry.kind.<get-kind>|<get-kind>(){}[0]
+    final val modified // toolkit.files/FileEntry.modified|{}modified[0]
+        final fun <get-modified>(): kotlin/Long // toolkit.files/FileEntry.modified.<get-modified>|<get-modified>(){}[0]
+    final val path // toolkit.files/FileEntry.path|{}path[0]
+        final fun <get-path>(): toolkit.files/FilePath // toolkit.files/FileEntry.path.<get-path>|<get-path>(){}[0]
+    final val size // toolkit.files/FileEntry.size|{}size[0]
+        final fun <get-size>(): kotlin/Long // toolkit.files/FileEntry.size.<get-size>|<get-size>(){}[0]
+
+    final fun component1(): toolkit.files/FilePath // toolkit.files/FileEntry.component1|component1(){}[0]
+    final fun component2(): toolkit.files/FileKind // toolkit.files/FileEntry.component2|component2(){}[0]
+    final fun component3(): kotlin/Long // toolkit.files/FileEntry.component3|component3(){}[0]
+    final fun component4(): kotlin/Long // toolkit.files/FileEntry.component4|component4(){}[0]
+    final fun copy(toolkit.files/FilePath = ..., toolkit.files/FileKind = ..., kotlin/Long = ..., kotlin/Long = ...): toolkit.files/FileEntry // toolkit.files/FileEntry.copy|copy(toolkit.files.FilePath;toolkit.files.FileKind;kotlin.Long;kotlin.Long){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // toolkit.files/FileEntry.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // toolkit.files/FileEntry.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // toolkit.files/FileEntry.toString|toString(){}[0]
+}
+
+final class toolkit.files/FilePath : kotlin/Comparable<toolkit.files/FilePath> { // toolkit.files/FilePath|null[0]
+    final val extension // toolkit.files/FilePath.extension|{}extension[0]
+        final fun <get-extension>(): kotlin/String // toolkit.files/FilePath.extension.<get-extension>|<get-extension>(){}[0]
+    final val isAbsolute // toolkit.files/FilePath.isAbsolute|{}isAbsolute[0]
+        final fun <get-isAbsolute>(): kotlin/Boolean // toolkit.files/FilePath.isAbsolute.<get-isAbsolute>|<get-isAbsolute>(){}[0]
+    final val name // toolkit.files/FilePath.name|{}name[0]
+        final fun <get-name>(): kotlin/String // toolkit.files/FilePath.name.<get-name>|<get-name>(){}[0]
+    final val nameWithoutExtension // toolkit.files/FilePath.nameWithoutExtension|{}nameWithoutExtension[0]
+        final fun <get-nameWithoutExtension>(): kotlin/String // toolkit.files/FilePath.nameWithoutExtension.<get-nameWithoutExtension>|<get-nameWithoutExtension>(){}[0]
+    final val names // toolkit.files/FilePath.names|{}names[0]
+        final fun <get-names>(): kotlin.collections/List<kotlin/String> // toolkit.files/FilePath.names.<get-names>|<get-names>(){}[0]
+    final val parent // toolkit.files/FilePath.parent|{}parent[0]
+        final fun <get-parent>(): toolkit.files/FilePath? // toolkit.files/FilePath.parent.<get-parent>|<get-parent>(){}[0]
+    final val root // toolkit.files/FilePath.root|{}root[0]
+        final fun <get-root>(): kotlin/String // toolkit.files/FilePath.root.<get-root>|<get-root>(){}[0]
+    final val text // toolkit.files/FilePath.text|{}text[0]
+        final fun <get-text>(): kotlin/String // toolkit.files/FilePath.text.<get-text>|<get-text>(){}[0]
+
+    final fun compareTo(toolkit.files/FilePath): kotlin/Int // toolkit.files/FilePath.compareTo|compareTo(toolkit.files.FilePath){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // toolkit.files/FilePath.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // toolkit.files/FilePath.hashCode|hashCode(){}[0]
+    final fun relativeTo(toolkit.files/FilePath): kotlin/String // toolkit.files/FilePath.relativeTo|relativeTo(toolkit.files.FilePath){}[0]
+    final fun resolve(kotlin/String): toolkit.files/FilePath // toolkit.files/FilePath.resolve|resolve(kotlin.String){}[0]
+    final fun resolve(toolkit.files/FilePath): toolkit.files/FilePath // toolkit.files/FilePath.resolve|resolve(toolkit.files.FilePath){}[0]
+    final fun sibling(kotlin/String): toolkit.files/FilePath // toolkit.files/FilePath.sibling|sibling(kotlin.String){}[0]
+    final fun startsWith(toolkit.files/FilePath): kotlin/Boolean // toolkit.files/FilePath.startsWith|startsWith(toolkit.files.FilePath){}[0]
+    final fun toString(): kotlin/String // toolkit.files/FilePath.toString|toString(){}[0]
+
+    final object Companion { // toolkit.files/FilePath.Companion|null[0]
+        final fun of(kotlin/String): toolkit.files/FilePath // toolkit.files/FilePath.Companion.of|of(kotlin.String){}[0]
+    }
+}
+
+final class toolkit.files/FileProblem : kotlin/Exception { // toolkit.files/FileProblem|null[0]
+    constructor <init>(kotlin/String, kotlin/Throwable? = ...) // toolkit.files/FileProblem.<init>|<init>(kotlin.String;kotlin.Throwable?){}[0]
+}
+
+open class toolkit.files/Preferences { // toolkit.files/Preferences|null[0]
+    final fun read(kotlin/String): kotlin/String? // toolkit.files/Preferences.read|read(kotlin.String){}[0]
+    final fun write(kotlin/String, kotlin/String) // toolkit.files/Preferences.write|write(kotlin.String;kotlin.String){}[0]
+
+    final object Companion { // toolkit.files/Preferences.Companion|null[0]
+        final fun shared(): toolkit.files/Preferences // toolkit.files/Preferences.Companion.shared|shared(){}[0]
+
+        // Targets: [native]
+        final fun home(): toolkit.files/FilePath // toolkit.files/Preferences.Companion.home|home(){}[0]
+    }
+
+    // Targets: [native]
+    constructor <init>(toolkit.files/FilePath) // toolkit.files/Preferences.<init>|<init>(toolkit.files.FilePath){}[0]
+
+    // Targets: [native]
+    final val directory // toolkit.files/Preferences.directory|{}directory[0]
+        final fun <get-directory>(): toolkit.files/FilePath // toolkit.files/Preferences.directory.<get-directory>|<get-directory>(){}[0]
+
+    // Targets: [wasmJs]
+    constructor <init>(kotlin/String) // toolkit.files/Preferences.<init>|<init>(kotlin.String){}[0]
+
+    // Targets: [wasmJs]
+    final val prefix // toolkit.files/Preferences.prefix|{}prefix[0]
+        final fun <get-prefix>(): kotlin/String // toolkit.files/Preferences.prefix.<get-prefix>|<get-prefix>(){}[0]
+}
+
+final val toolkit.files/shown // toolkit.files/shown|@toolkit.files.FilePath{}shown[0]
+    final fun (toolkit.files/FilePath).<get-shown>(): kotlin/String // toolkit.files/shown.<get-shown>|<get-shown>@toolkit.files.FilePath(){}[0]
+final val toolkit.files/shownSeparator // toolkit.files/shownSeparator|{}shownSeparator[0]
+    final fun <get-shownSeparator>(): kotlin/String // toolkit.files/shownSeparator.<get-shownSeparator>|<get-shownSeparator>(){}[0]
+final val toolkit.files/systemFiles // toolkit.files/systemFiles|{}systemFiles[0]
+    final fun <get-systemFiles>(): toolkit.files/FileStore // toolkit.files/systemFiles.<get-systemFiles>|<get-systemFiles>(){}[0]
+
+// Targets: [native]
+final class toolkit.files/NativeFileStore : toolkit.files/FileStore { // toolkit.files/NativeFileStore|null[0]
+    constructor <init>(kotlin.coroutines/CoroutineContext = ...) // toolkit.files/NativeFileStore.<init>|<init>(kotlin.coroutines.CoroutineContext){}[0]
+
+    final fun appending(toolkit.files/FilePath): toolkit.files/Appending // toolkit.files/NativeFileStore.appending|appending(toolkit.files.FilePath){}[0]
+    final suspend fun delete(toolkit.files/FilePath) // toolkit.files/NativeFileStore.delete|delete(toolkit.files.FilePath){}[0]
+    final suspend fun entries(toolkit.files/FilePath): kotlin.collections/List<toolkit.files/FileEntry> // toolkit.files/NativeFileStore.entries|entries(toolkit.files.FilePath){}[0]
+    final suspend fun kind(toolkit.files/FilePath): toolkit.files/FileKind? // toolkit.files/NativeFileStore.kind|kind(toolkit.files.FilePath){}[0]
+    final suspend fun makeDirectories(toolkit.files/FilePath) // toolkit.files/NativeFileStore.makeDirectories|makeDirectories(toolkit.files.FilePath){}[0]
+    final suspend fun move(toolkit.files/FilePath, toolkit.files/FilePath) // toolkit.files/NativeFileStore.move|move(toolkit.files.FilePath;toolkit.files.FilePath){}[0]
+    final suspend fun read(toolkit.files/FilePath): kotlin/ByteArray // toolkit.files/NativeFileStore.read|read(toolkit.files.FilePath){}[0]
+    final suspend fun size(toolkit.files/FilePath): kotlin/Long? // toolkit.files/NativeFileStore.size|size(toolkit.files.FilePath){}[0]
+    final suspend fun write(toolkit.files/FilePath, kotlin/ByteArray) // toolkit.files/NativeFileStore.write|write(toolkit.files.FilePath;kotlin.ByteArray){}[0]
+}
+
+// Targets: [native]
+final object toolkit.files/Product { // toolkit.files/Product|null[0]
+    final val company // toolkit.files/Product.company|{}company[0]
+        final fun <get-company>(): kotlin/String // toolkit.files/Product.company.<get-company>|<get-company>(){}[0]
+    final val id // toolkit.files/Product.id|{}id[0]
+        final fun <get-id>(): kotlin/String // toolkit.files/Product.id.<get-id>|<get-id>(){}[0]
+
+    final fun home(): toolkit.files/FilePath // toolkit.files/Product.home|home(){}[0]
+    final fun start(kotlin/String, kotlin/String) // toolkit.files/Product.start|start(kotlin.String;kotlin.String){}[0]
+}
+
+// Targets: [wasmJs]
+final object toolkit.files/BrowserFileStore : toolkit.files/FileStore { // toolkit.files/BrowserFileStore|null[0]
+    final fun appending(toolkit.files/FilePath): toolkit.files/Appending // toolkit.files/BrowserFileStore.appending|appending(toolkit.files.FilePath){}[0]
+    final suspend fun delete(toolkit.files/FilePath) // toolkit.files/BrowserFileStore.delete|delete(toolkit.files.FilePath){}[0]
+    final suspend fun entries(toolkit.files/FilePath): kotlin.collections/List<toolkit.files/FileEntry> // toolkit.files/BrowserFileStore.entries|entries(toolkit.files.FilePath){}[0]
+    final suspend fun kind(toolkit.files/FilePath): toolkit.files/FileKind? // toolkit.files/BrowserFileStore.kind|kind(toolkit.files.FilePath){}[0]
+    final suspend fun makeDirectories(toolkit.files/FilePath) // toolkit.files/BrowserFileStore.makeDirectories|makeDirectories(toolkit.files.FilePath){}[0]
+    final suspend fun move(toolkit.files/FilePath, toolkit.files/FilePath) // toolkit.files/BrowserFileStore.move|move(toolkit.files.FilePath;toolkit.files.FilePath){}[0]
+    final suspend fun read(toolkit.files/FilePath): kotlin/ByteArray // toolkit.files/BrowserFileStore.read|read(toolkit.files.FilePath){}[0]
+    final suspend fun size(toolkit.files/FilePath): kotlin/Long? // toolkit.files/BrowserFileStore.size|size(toolkit.files.FilePath){}[0]
+    final suspend fun write(toolkit.files/FilePath, kotlin/ByteArray) // toolkit.files/BrowserFileStore.write|write(toolkit.files.FilePath;kotlin.ByteArray){}[0]
+}

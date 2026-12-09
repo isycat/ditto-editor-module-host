@@ -1,0 +1,329 @@
+public abstract interface class toolkit/appshell/DocumentKind {
+	public abstract fun closed (Ljava/lang/Object;)V
+	public fun discard (Ljava/lang/Object;)V
+	public abstract fun save (Ljava/lang/Object;Lkotlin/jvm/functions/Function0;)V
+	public abstract fun title (Ljava/lang/Object;)Ljava/lang/String;
+	public abstract fun unsaved (Ljava/lang/Object;)Z
+}
+
+public final class toolkit/appshell/DocumentKind$DefaultImpls {
+	public static fun discard (Ltoolkit/appshell/DocumentKind;Ljava/lang/Object;)V
+}
+
+public final class toolkit/appshell/FileTypesBarKt {
+	public static final fun FileTypesBar (Ltoolkit/appshell/FileTypesOffer;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public abstract interface class toolkit/appshell/FileTypesChoice {
+	public abstract fun getOfferFileTypes ()Z
+	public abstract fun setOfferFileTypes (Z)V
+}
+
+public final class toolkit/appshell/FileTypesOffer {
+	public static final field $stable I
+	public static final field MOST_NAMED I
+	public fun <init> (Ltoolkit/appshell/FileTypesChoice;Ltoolkit/shell/Associations;Ljava/nio/file/Path;Ltoolkit/shell/FileOpener;)V
+	public final fun accept (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun decline ()V
+	public final fun getAnswer ()Ljava/lang/String;
+	public final fun getAsking ()Z
+	public final fun getDontAskAgain ()Z
+	public final fun getFailure ()Ljava/lang/String;
+	public final fun getQuestion ()Ljava/lang/String;
+	public final fun getWorking ()Z
+	public final fun look (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun setDontAskAgain (Z)V
+}
+
+public final class toolkit/appshell/FileTypesOfferKt {
+	public static final fun extensions (Ltoolkit/shell/FileOpener;I)Ljava/lang/String;
+	public static synthetic fun extensions$default (Ltoolkit/shell/FileOpener;IILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class toolkit/appshell/InterfaceRowsKt {
+	public static final fun InterfaceRows (Ltoolkit/appshell/InterfaceSettings;Landroidx/compose/runtime/Composer;I)V
+	public static final fun LanguageDropdown (Ltoolkit/appshell/InterfaceSettings;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class toolkit/appshell/InterfaceSettings {
+	public static final field $stable I
+	public static final field Companion Ltoolkit/appshell/InterfaceSettings$Companion;
+	public static final field DEFAULT_INTERFACE_SIZE D
+	public static final field DEFAULT_SEARCH_BAR Z
+	public static final field DEFAULT_WIDE_WINDOW_BUTTONS Z
+	public fun <init> (Ltoolkit/files/Preferences;)V
+	public final fun chooseInterfaceSize (D)V
+	public final fun chooseLanguage (Ljava/lang/String;)V
+	public final fun chooseSearchBar (Z)V
+	public final fun chooseWideWindowButtons (Z)V
+	public final fun getChanged ()Z
+	public final fun getInterfaceSize ()D
+	public final fun getLanguage ()Ljava/lang/String;
+	public final fun getSearchBar ()Z
+	public final fun getShownLanguage ()Ltoolkit/text/Language;
+	public final fun getWideWindowButtons ()Z
+	public final fun reset ()V
+	public final fun stepInterfaceSize (I)V
+}
+
+public final class toolkit/appshell/InterfaceSettings$Companion {
+	public final fun getINTERFACE_SIZES ()Ljava/util/List;
+	public final fun getSystemLanguage ()Ltoolkit/text/Language;
+}
+
+public final class toolkit/appshell/OpenDocuments {
+	public static final field $stable I
+	public fun <init> (Ltoolkit/appshell/DocumentKind;Z)V
+	public synthetic fun <init> (Ltoolkit/appshell/DocumentKind;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun along (I)Ljava/lang/Object;
+	public final fun cancelAsked ()V
+	public final fun close (Ljava/lang/Object;)V
+	public final fun closeWindow (Ltoolkit/ui/TabWindow;)V
+	public final fun cycle (I)Z
+	public final fun discardAsked ()V
+	public final fun documentsIn (Ltoolkit/ui/TabWindow;)Ljava/util/List;
+	public final fun drop (Ljava/lang/Object;)V
+	public final fun frontOf (Ltoolkit/ui/TabWindow;)Ljava/lang/Object;
+	public final fun getActive ()Ltoolkit/ui/TabWindow;
+	public final fun getAsking ()Ltoolkit/appshell/OpenDocuments$Asking;
+	public final fun getDocuments ()Landroidx/compose/runtime/snapshots/SnapshotStateList;
+	public final fun getFront ()Ljava/lang/Object;
+	public final fun getUnsaved ()Ljava/util/List;
+	public final fun getWindows ()Ltoolkit/ui/TabWindows;
+	public final fun moveInto (Ljava/lang/Object;Ltoolkit/ui/TabWindow;I)V
+	public final fun saveAsked ()V
+	public final fun setActive (Ltoolkit/ui/TabWindow;)V
+	public final fun setFront (Ljava/lang/Object;)V
+	public final fun show (Ljava/lang/Object;)V
+	public final fun tearOff-ix4fEsA (Ljava/lang/Object;Landroidx/compose/ui/unit/IntOffset;)V
+	public final fun title (Ljava/lang/Object;)Ljava/lang/String;
+	public final fun unsaved (Ljava/lang/Object;)Z
+	public final fun whenSaved (Lkotlin/jvm/functions/Function0;)V
+}
+
+public final class toolkit/appshell/OpenDocuments$Asking {
+	public static final field $stable I
+	public fun <init> (Ljava/util/List;Ltoolkit/ui/TabWindow;Lkotlin/jvm/functions/Function0;)V
+	public final fun getDocuments ()Ljava/util/List;
+	public final fun getOver ()Ltoolkit/ui/TabWindow;
+	public final fun getThen ()Lkotlin/jvm/functions/Function0;
+}
+
+public final class toolkit/appshell/OpenDocumentsKt {
+	public static final fun windowTitle (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun windowTitle$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class toolkit/appshell/PreferencesContentKt {
+	public static final fun PreferencesContent (Ljava/util/List;Ltoolkit/appshell/PreferencesPage;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class toolkit/appshell/PreferencesPage {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;)V
+	public synthetic fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getContent ()Lkotlin/jvm/functions/Function3;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+}
+
+public final class toolkit/appshell/PreferencesWindowKt {
+	public static final fun PreferencesWindow (Ljava/util/List;Ljava/lang/String;Landroidx/compose/ui/graphics/painter/Painter;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class toolkit/appshell/SavePromptBodyKt {
+	public static final fun SavePromptBody (Ljava/util/List;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class toolkit/appshell/SavePromptKt {
+	public static final fun SavePrompt (Ljava/util/List;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public static final fun SavePrompt (Ltoolkit/appshell/OpenDocuments;Ltoolkit/ui/TabWindow;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class toolkit/appshell/jobs/Job {
+	public static final field $stable I
+	public final fun awaitEnd (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun cancel ()V
+	public final fun elapsed (J)J
+	public static synthetic fun elapsed$default (Ltoolkit/appshell/jobs/Job;JILjava/lang/Object;)J
+	public final fun getCancelling ()Z
+	public final fun getEndedAt ()Ljava/lang/Long;
+	public final fun getLog ()Landroidx/compose/runtime/snapshots/SnapshotStateList;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getProgress ()Ljava/lang/Float;
+	public final fun getResult ()Ltoolkit/appshell/jobs/JobResult;
+	public final fun getShown ()Z
+	public final fun getSource ()Ltoolkit/appshell/jobs/JobSource;
+	public final fun getStartedAt ()J
+	public final fun getState ()Ltoolkit/appshell/jobs/JobState;
+	public final fun getStep ()Ljava/lang/String;
+	public final fun getTarget ()Ljava/lang/String;
+}
+
+public final class toolkit/appshell/jobs/JobContext {
+	public static final field $stable I
+	public static final field LOCK Ljava/lang/String;
+	public static final field PREFIX Ljava/lang/String;
+	public final fun getLeaves ()Ljava/lang/String;
+	public final fun isCancelled ()Z
+	public final fun onUndo (Lkotlin/jvm/functions/Function0;)V
+	public final fun progress (Ljava/lang/Float;Ljava/lang/String;)V
+	public static synthetic fun progress$default (Ltoolkit/appshell/jobs/JobContext;Ljava/lang/Float;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun setLeaves (Ljava/lang/String;)V
+	public final fun stage (Ljava/nio/file/Path;)Ljava/nio/file/Path;
+	public final fun stageInto (Ljava/nio/file/Path;)Ljava/nio/file/Path;
+}
+
+public final class toolkit/appshell/jobs/JobResult {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getLog ()Ljava/util/List;
+	public final fun getOutput ()Ljava/nio/file/Path;
+	public final fun getSummary ()Ljava/lang/String;
+}
+
+public final class toolkit/appshell/jobs/JobSource : java/lang/Enum {
+	public static final field AGENT Ltoolkit/appshell/jobs/JobSource;
+	public static final field COMMAND_LINE Ltoolkit/appshell/jobs/JobSource;
+	public static final field PERSON Ltoolkit/appshell/jobs/JobSource;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getTitle ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltoolkit/appshell/jobs/JobSource;
+	public static fun values ()[Ltoolkit/appshell/jobs/JobSource;
+}
+
+public final class toolkit/appshell/jobs/JobState : java/lang/Enum {
+	public static final field CANCELLED Ltoolkit/appshell/jobs/JobState;
+	public static final field DONE Ltoolkit/appshell/jobs/JobState;
+	public static final field FAILED Ltoolkit/appshell/jobs/JobState;
+	public static final field RUNNING Ltoolkit/appshell/jobs/JobState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltoolkit/appshell/jobs/JobState;
+	public static fun values ()[Ltoolkit/appshell/jobs/JobState;
+}
+
+public final class toolkit/appshell/jobs/Jobs {
+	public static final field $stable I
+	public static final field Companion Ltoolkit/appshell/jobs/Jobs$Companion;
+	public fun <init> ()V
+	public fun <init> (JLkotlinx/coroutines/CoroutineDispatcher;)V
+	public synthetic fun <init> (JLkotlinx/coroutines/CoroutineDispatcher;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun dismiss (Ltoolkit/appshell/jobs/Job;)V
+	public final fun dismissEnded ()V
+	public final fun getAll ()Ljava/util/List;
+	public final fun getRunning ()Ljava/util/List;
+	public final fun start (Ljava/lang/String;Ljava/lang/String;Lkotlinx/coroutines/CoroutineScope;Ltoolkit/appshell/jobs/JobSource;Lkotlin/jvm/functions/Function2;)Ltoolkit/appshell/jobs/Job;
+	public static synthetic fun start$default (Ltoolkit/appshell/jobs/Jobs;Ljava/lang/String;Ljava/lang/String;Lkotlinx/coroutines/CoroutineScope;Ltoolkit/appshell/jobs/JobSource;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ltoolkit/appshell/jobs/Job;
+	public final fun stop (Lkotlinx/coroutines/CoroutineScope;J)V
+	public static synthetic fun stop$default (Ltoolkit/appshell/jobs/Jobs;Lkotlinx/coroutines/CoroutineScope;JILjava/lang/Object;)V
+	public final fun track (Ljava/lang/String;Ljava/lang/String;Lkotlinx/coroutines/CoroutineScope;Ltoolkit/appshell/jobs/JobSource;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Ltoolkit/appshell/jobs/Tracked;
+	public static synthetic fun track$default (Ltoolkit/appshell/jobs/Jobs;Ljava/lang/String;Ljava/lang/String;Lkotlinx/coroutines/CoroutineScope;Ltoolkit/appshell/jobs/JobSource;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ltoolkit/appshell/jobs/Tracked;
+}
+
+public final class toolkit/appshell/jobs/Jobs$Companion {
+	public final fun getProgram ()Ltoolkit/appshell/jobs/Jobs;
+}
+
+public final class toolkit/appshell/jobs/JobsViewKt {
+	public static final field JOBS_LIST_TAG Ljava/lang/String;
+	public static final field JOBS_SIGN_TAG Ljava/lang/String;
+	public static final fun JobsList (Ltoolkit/appshell/jobs/Jobs;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun JobsSign (Ltoolkit/appshell/jobs/Jobs;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun duration (J)Ljava/lang/String;
+}
+
+public final class toolkit/appshell/jobs/Tracked {
+	public static final field $stable I
+	public final fun done (Ltoolkit/appshell/jobs/JobResult;)V
+	public final fun failed (Ljava/lang/String;)V
+	public final fun getCancelled ()Z
+	public final fun getStopping ()Z
+}
+
+public final class toolkit/appshell/keys/ComposeKeysKt {
+	public static final fun chordOf-ZmokQxo (Ljava/lang/Object;)Ltoolkit/appshell/keys/KeyChord;
+	public static final fun tapOf-5frJDVM (Ltoolkit/appshell/keys/DoubleTaps;Ljava/lang/Object;J)Ltoolkit/appshell/keys/KeyChord;
+}
+
+public final class toolkit/appshell/keys/ComposeKeys_jvmKt {
+	public static final fun getCode-YVgTNJs (J)I
+}
+
+public final class toolkit/appshell/keys/KeyEntry {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ltoolkit/appshell/keys/KeyScope;Lkotlin/jvm/functions/Function1;Ljava/util/List;Lkotlin/jvm/functions/Function1;Ljava/util/Map;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ltoolkit/appshell/keys/KeyScope;Lkotlin/jvm/functions/Function1;Ljava/util/List;Lkotlin/jvm/functions/Function1;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAssign ()Lkotlin/jvm/functions/Function1;
+	public final fun getChanged ()Z
+	public final fun getChords ()Ljava/util/List;
+	public final fun getClear ()Lkotlin/jvm/functions/Function0;
+	public final fun getDefaults ()Ljava/lang/String;
+	public final fun getExplains ()Ljava/lang/String;
+	public final fun getHeld ()Ljava/util/Map;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getReset ()Lkotlin/jvm/functions/Function0;
+	public final fun getScopeTitle ()Lkotlin/jvm/functions/Function1;
+	public final fun getScopes ()Ljava/util/List;
+	public final fun getSetWhere ()Lkotlin/jvm/functions/Function1;
+	public final fun getText ()Lkotlin/jvm/functions/Function1;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getWhere ()Ltoolkit/appshell/keys/KeyScope;
+}
+
+public final class toolkit/appshell/keys/KeySchemeBarKt {
+	public static final fun KeySchemeBar (Ltoolkit/appshell/keys/Keymap;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class toolkit/appshell/keys/KeyboardPageKt {
+	public static final fun KeyboardPage (Ltoolkit/appshell/keys/Keymap;Landroidx/compose/ui/Modifier;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun actionEntry (Ltoolkit/appshell/keys/KeyDeclaration;Ltoolkit/appshell/keys/Keymap;Ljava/util/List;)Ltoolkit/appshell/keys/KeyEntry;
+	public static final fun commandEntry (Ltoolkit/appshell/keys/KeyCommand;Ltoolkit/appshell/keys/Keymap;Ljava/lang/String;)Ltoolkit/appshell/keys/KeyEntry;
+}
+
+public final class toolkit/appshell/keys/KeysJvmKt {
+	public static final fun action (Ltoolkit/appshell/keys/Keymap;Ljava/awt/event/KeyEvent;Ljava/util/List;)Ltoolkit/appshell/keys/KeyAction;
+	public static final fun command (Ltoolkit/appshell/keys/Keymap;Ljava/awt/event/KeyEvent;Ljava/util/Set;)Ltoolkit/appshell/keys/KeyCommand;
+	public static synthetic fun command$default (Ltoolkit/appshell/keys/Keymap;Ljava/awt/event/KeyEvent;Ljava/util/Set;ILjava/lang/Object;)Ltoolkit/appshell/keys/KeyCommand;
+	public static final fun learnHeld (Ltoolkit/appshell/keys/Keymap;Ltoolkit/ui/host/SystemKeys;)V
+	public static final fun matches (Ltoolkit/appshell/keys/KeyChord;Ljava/awt/event/KeyEvent;)Z
+	public static final fun of (Ltoolkit/appshell/keys/KeyChord$Companion;Ljava/awt/event/KeyEvent;)Ltoolkit/appshell/keys/KeyChord;
+}
+
+public final class toolkit/appshell/keys/LocalSearchablesKt {
+	public static final fun localSearchables (Ljava/util/List;Ltoolkit/appshell/keys/Keymap;)Ljava/util/List;
+}
+
+public final class toolkit/appshell/keys/MarkupKeyBindings {
+	public static final field $stable I
+	public static final field INSTANCE Ltoolkit/appshell/keys/MarkupKeyBindings;
+	public final fun getCONTEXT ()Ltoolkit/appshell/keys/KeyContext;
+	public final fun getDECLARED ()Ljava/util/Map;
+	public final fun of (Ltoolkit/appshell/keys/Keymap;)Ltoolkit/ui/MarkupKeys;
+}
+
+public final class toolkit/appshell/keys/PersonKeymap {
+	public static final field $stable I
+	public static final field INSTANCE Ltoolkit/appshell/keys/PersonKeymap;
+	public static final field KEY Ljava/lang/String;
+	public final fun of (Ljava/util/List;Ljava/util/List;Ltoolkit/files/Preferences;Ljava/util/List;Ljava/util/Map;)Ltoolkit/appshell/keys/Keymap;
+	public static synthetic fun of$default (Ltoolkit/appshell/keys/PersonKeymap;Ljava/util/List;Ljava/util/List;Ltoolkit/files/Preferences;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ltoolkit/appshell/keys/Keymap;
+}
+
+public final class toolkit/ui/AutoSave {
+	public static final field $stable I
+	public static final field DEFAULT_IDLE_SECONDS I
+	public static final field INSTANCE Ltoolkit/ui/AutoSave;
+	public final fun choose (Z)V
+	public final fun chooseIdle (I)V
+	public final fun getEnabled ()Z
+	public final fun getIDLE_CHOICES ()Ljava/util/List;
+	public final fun getIdleSeconds ()I
+	public final fun getWait ()Lkotlin/jvm/functions/Function2;
+	public final fun setEnabled (Z)V
+	public final fun setIdleSeconds (I)V
+	public final fun setWait (Lkotlin/jvm/functions/Function2;)V
+}
+

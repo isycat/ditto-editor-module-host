@@ -1,0 +1,55 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.isycat:toolkit-frames>
+abstract interface toolkit.frames/RefreshClock { // toolkit.frames/RefreshClock|null[0]
+    open val intervalNanos // toolkit.frames/RefreshClock.intervalNanos|{}intervalNanos[0]
+        open fun <get-intervalNanos>(): kotlin/Long // toolkit.frames/RefreshClock.intervalNanos.<get-intervalNanos>|<get-intervalNanos>(){}[0]
+
+    abstract fun tickOnce(kotlin/Function0<kotlin/Unit>) // toolkit.frames/RefreshClock.tickOnce|tickOnce(kotlin.Function0<kotlin.Unit>){}[0]
+    open fun rest() // toolkit.frames/RefreshClock.rest|rest(){}[0]
+
+    final object Companion { // toolkit.frames/RefreshClock.Companion|null[0]
+        final const val SIXTY_HERTZ // toolkit.frames/RefreshClock.Companion.SIXTY_HERTZ|{}SIXTY_HERTZ[0]
+            final fun <get-SIXTY_HERTZ>(): kotlin/Long // toolkit.frames/RefreshClock.Companion.SIXTY_HERTZ.<get-SIXTY_HERTZ>|<get-SIXTY_HERTZ>(){}[0]
+    }
+}
+
+final class toolkit.frames/FrameEnd { // toolkit.frames/FrameEnd|null[0]
+    constructor <init>(kotlin/Boolean, kotlin/Boolean) // toolkit.frames/FrameEnd.<init>|<init>(kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val again // toolkit.frames/FrameEnd.again|{}again[0]
+        final fun <get-again>(): kotlin/Boolean // toolkit.frames/FrameEnd.again.<get-again>|<get-again>(){}[0]
+    final val drew // toolkit.frames/FrameEnd.drew|{}drew[0]
+        final fun <get-drew>(): kotlin/Boolean // toolkit.frames/FrameEnd.drew.<get-drew>|<get-drew>(){}[0]
+}
+
+final class toolkit.frames/FrameScheduler { // toolkit.frames/FrameScheduler|null[0]
+    constructor <init>(kotlinx.coroutines/CoroutineScope, toolkit.frames/RefreshClock, kotlin/Function0<kotlin/Long>, kotlin/Function1<kotlin/Long, toolkit.frames/FrameEnd>) // toolkit.frames/FrameScheduler.<init>|<init>(kotlinx.coroutines.CoroutineScope;toolkit.frames.RefreshClock;kotlin.Function0<kotlin.Long>;kotlin.Function1<kotlin.Long,toolkit.frames.FrameEnd>){}[0]
+
+    final var drawn // toolkit.frames/FrameScheduler.drawn|{}drawn[0]
+        final fun <get-drawn>(): kotlin/Long // toolkit.frames/FrameScheduler.drawn.<get-drawn>|<get-drawn>(){}[0]
+    final var emptyInARow // toolkit.frames/FrameScheduler.emptyInARow|{}emptyInARow[0]
+        final fun <get-emptyInARow>(): kotlin/Int // toolkit.frames/FrameScheduler.emptyInARow.<get-emptyInARow>|<get-emptyInARow>(){}[0]
+    final var frames // toolkit.frames/FrameScheduler.frames|{}frames[0]
+        final fun <get-frames>(): kotlin/Long // toolkit.frames/FrameScheduler.frames.<get-frames>|<get-frames>(){}[0]
+    final var onStuck // toolkit.frames/FrameScheduler.onStuck|{}onStuck[0]
+        final fun <get-onStuck>(): kotlin/Function1<kotlin/Boolean, kotlin/Unit>? // toolkit.frames/FrameScheduler.onStuck.<get-onStuck>|<get-onStuck>(){}[0]
+        final fun <set-onStuck>(kotlin/Function1<kotlin/Boolean, kotlin/Unit>?) // toolkit.frames/FrameScheduler.onStuck.<set-onStuck>|<set-onStuck>(kotlin.Function1<kotlin.Boolean,kotlin.Unit>?){}[0]
+
+    final fun request() // toolkit.frames/FrameScheduler.request|request(){}[0]
+    final fun requestHere() // toolkit.frames/FrameScheduler.requestHere|requestHere(){}[0]
+}
+
+final class toolkit.frames/TimedRefreshes : toolkit.frames/RefreshClock { // toolkit.frames/TimedRefreshes|null[0]
+    constructor <init>(kotlinx.coroutines/CoroutineScope, kotlin/Function0<kotlin/Long>, kotlin/Long = ...) // toolkit.frames/TimedRefreshes.<init>|<init>(kotlinx.coroutines.CoroutineScope;kotlin.Function0<kotlin.Long>;kotlin.Long){}[0]
+
+    final val intervalNanos // toolkit.frames/TimedRefreshes.intervalNanos|{}intervalNanos[0]
+        final fun <get-intervalNanos>(): kotlin/Long // toolkit.frames/TimedRefreshes.intervalNanos.<get-intervalNanos>|<get-intervalNanos>(){}[0]
+
+    final fun tickOnce(kotlin/Function0<kotlin/Unit>) // toolkit.frames/TimedRefreshes.tickOnce|tickOnce(kotlin.Function0<kotlin.Unit>){}[0]
+}

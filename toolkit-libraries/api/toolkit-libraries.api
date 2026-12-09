@@ -1,0 +1,9 @@
+public final class toolkit/libraries/NativeLibraries {
+	public static final field BUILD_DIRECTORY Ljava/lang/String;
+	public static final field DIRECTORY Ljava/lang/String;
+	public static final field INSTANCE Ltoolkit/libraries/NativeLibraries;
+	public final fun file (Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ljava/nio/file/Path;
+	public static synthetic fun file$default (Ltoolkit/libraries/NativeLibraries;Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/nio/file/Path;
+	public final fun platform ()Ljava/lang/String;
+}
+

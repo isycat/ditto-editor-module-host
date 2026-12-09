@@ -1,0 +1,126 @@
+public final class toolkit/lwjgl/LwjglSetup {
+	public static final field INSTANCE Ltoolkit/lwjgl/LwjglSetup;
+	public final fun ensure ()V
+}
+
+public final class toolkit/lwjgl/NativeCallback : java/lang/AutoCloseable {
+	public fun <init> (Ltoolkit/lwjgl/NativeFunction$Type;[Ltoolkit/lwjgl/NativeFunction$Type;Lkotlin/jvm/functions/Function1;)V
+	public fun close ()V
+	public final fun getAddress ()J
+}
+
+public final class toolkit/lwjgl/NativeClosure : java/lang/AutoCloseable {
+	public static final field Companion Ltoolkit/lwjgl/NativeClosure$Companion;
+	public fun <init> (Ltoolkit/lwjgl/NativeFunction$Type;[Ltoolkit/lwjgl/NativeFunction$Type;Ltoolkit/lwjgl/NativeClosure$Body;)V
+	public fun close ()V
+	public final fun getAddress ()J
+}
+
+public abstract interface class toolkit/lwjgl/NativeClosure$Body {
+	public abstract fun call (J)J
+}
+
+public final class toolkit/lwjgl/NativeClosure$Companion {
+	public final fun argument (JI)J
+}
+
+public final class toolkit/lwjgl/NativeFunction {
+	public fun <init> (JLtoolkit/lwjgl/NativeFunction$Type;[Ltoolkit/lwjgl/NativeFunction$Type;)V
+	public final fun call ([J)J
+	public final fun callInto ([JJ)V
+	public final fun callWith ([J)J
+}
+
+public final class toolkit/lwjgl/NativeFunction$Type : java/lang/Enum {
+	public static final field BYTE Ltoolkit/lwjgl/NativeFunction$Type;
+	public static final field DOUBLE Ltoolkit/lwjgl/NativeFunction$Type;
+	public static final field FOUR_DOUBLES Ltoolkit/lwjgl/NativeFunction$Type;
+	public static final field INT Ltoolkit/lwjgl/NativeFunction$Type;
+	public static final field LONG Ltoolkit/lwjgl/NativeFunction$Type;
+	public static final field POINTER Ltoolkit/lwjgl/NativeFunction$Type;
+	public static final field SHORT Ltoolkit/lwjgl/NativeFunction$Type;
+	public static final field TWO_DOUBLES Ltoolkit/lwjgl/NativeFunction$Type;
+	public static final field UINT Ltoolkit/lwjgl/NativeFunction$Type;
+	public static final field ULONG Ltoolkit/lwjgl/NativeFunction$Type;
+	public static final field VOID Ltoolkit/lwjgl/NativeFunction$Type;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltoolkit/lwjgl/NativeFunction$Type;
+	public static fun values ()[Ltoolkit/lwjgl/NativeFunction$Type;
+}
+
+public final class toolkit/lwjgl/ObjcBlock {
+	public static final field INSTANCE Ltoolkit/lwjgl/ObjcBlock;
+	public final fun free (J)V
+	public final fun global (JLjava/lang/String;)J
+}
+
+public abstract interface class toolkit/lwjgl/SharedPictures {
+	public abstract fun getFinished ()J
+	public abstract fun release (Ltoolkit/lwjgl/SharedPictures$Picture;)V
+	public abstract fun resize (II)V
+	public abstract fun takeNewer ()Ltoolkit/lwjgl/SharedPictures$Picture;
+}
+
+public final class toolkit/lwjgl/SharedPictures$Device {
+	public fun <init> ([B[B)V
+	public final fun getDriver ()[B
+	public final fun getUuid ()[B
+}
+
+public final class toolkit/lwjgl/SharedPictures$Handles {
+	public fun <init> (JJJ)V
+	public final fun getDone ()J
+	public final fun getMemory ()J
+	public final fun getReady ()J
+}
+
+public abstract interface class toolkit/lwjgl/SharedPictures$Picture {
+	public abstract fun getHeight ()I
+	public abstract fun getMemorySize ()J
+	public abstract fun getRetired ()Z
+	public fun getSequence ()J
+	public abstract fun getWidth ()I
+	public abstract fun takeHandles ()Ltoolkit/lwjgl/SharedPictures$Handles;
+}
+
+public final class toolkit/lwjgl/SharedPictures$Picture$DefaultImpls {
+	public static fun getSequence (Ltoolkit/lwjgl/SharedPictures$Picture;)J
+}
+
+public final class toolkit/lwjgl/SharedPictures$Transport : java/lang/Enum {
+	public static final field Companion Ltoolkit/lwjgl/SharedPictures$Transport$Companion;
+	public static final field FILE_DESCRIPTOR Ltoolkit/lwjgl/SharedPictures$Transport;
+	public static final field METAL Ltoolkit/lwjgl/SharedPictures$Transport;
+	public static final field WIN32_HANDLE Ltoolkit/lwjgl/SharedPictures$Transport;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltoolkit/lwjgl/SharedPictures$Transport;
+	public static fun values ()[Ltoolkit/lwjgl/SharedPictures$Transport;
+}
+
+public final class toolkit/lwjgl/SharedPictures$Transport$Companion {
+	public final fun getNative ()Ltoolkit/lwjgl/SharedPictures$Transport;
+}
+
+public final class toolkit/lwjgl/ThreadCpu {
+	public static final field INSTANCE Ltoolkit/lwjgl/ThreadCpu;
+	public final fun getCyclesPerNano ()D
+	public final fun machineLoad ()D
+	public final fun nanos ()J
+}
+
+public final class toolkit/lwjgl/Xlib {
+	public static final field COPY_FROM_PARENT I
+	public static final field GENERIC_EVENT I
+	public static final field INPUT_OUTPUT I
+	public static final field INSTANCE Ltoolkit/lwjgl/Xlib;
+	public final fun closeDisplay (J)V
+	public final fun createColormap (JJJI)J
+	public final fun createWindow (JJIIIIIIIJJJ)J
+	public final fun defaultScreen (J)I
+	public final fun destroyWindow (JJ)V
+	public final fun freeColormap (JJ)V
+	public final fun getLibrary ()Lorg/lwjgl/system/SharedLibrary;
+	public final fun openDisplay ()J
+	public final fun rootWindow (JI)J
+}
+

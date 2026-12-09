@@ -1,0 +1,192 @@
+public abstract interface class com/isycat/editormodule/DragAndDrop {
+	public abstract fun getDragged ()Lcom/isycat/editormodule/Dragged;
+	public abstract fun getDropTargetUnderDrag ()Lcom/isycat/editormodule/EditorDropTarget;
+	public abstract fun getDropTargets ()Ljava/util/List;
+}
+
+public abstract interface class com/isycat/editormodule/Dragged {
+	public abstract fun getName ()Ljava/lang/String;
+}
+
+public abstract interface class com/isycat/editormodule/EditorDropTarget {
+	public abstract fun accepts (Lcom/isycat/editormodule/Dragged;)Z
+	public abstract fun contains (Ljava/awt/Point;)Z
+	public fun describe (Lcom/isycat/editormodule/Dragged;)Ljava/lang/String;
+	public abstract fun drop (Lcom/isycat/editormodule/Dragged;Ljava/awt/Point;)V
+}
+
+public final class com/isycat/editormodule/EditorDropTarget$DefaultImpls {
+	public static fun describe (Lcom/isycat/editormodule/EditorDropTarget;Lcom/isycat/editormodule/Dragged;)Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/app/AppIcons {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/isycat/editormodule/app/AppIcons;
+	public final fun render-mxwnekA (Landroidx/compose/ui/graphics/vector/ImageVector;IJ)Ljava/awt/image/BufferedImage;
+}
+
+public final class com/isycat/editormodule/app/AppIconsKt {
+	public static final fun appIcon-RPmYEkk (Landroidx/compose/ui/graphics/vector/ImageVector;JLandroidx/compose/runtime/Composer;I)Landroidx/compose/ui/graphics/painter/Painter;
+}
+
+public abstract interface class com/isycat/editormodule/extension/DocumentContext : com/isycat/editormodule/extension/ModuleContext {
+	public abstract fun close (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public fun getDocumentInFront ()Lcom/isycat/editormodule/extension/EditorDocument;
+	public fun keep (Ltoolkit/files/FilePath;)V
+	public fun open (Ltoolkit/files/FilePath;)Lcom/isycat/editormodule/extension/EditorDocument;
+	public fun preview (Ltoolkit/files/FilePath;)V
+	public fun replace (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public fun runs-34rOyRA (Lcom/isycat/editormodule/Command;Ljava/lang/Object;)Z
+	public fun runs-34rOyRA (Ltoolkit/appshell/keys/KeyDeclaration;Ljava/lang/Object;)Z
+	public abstract fun show (Lcom/isycat/editormodule/extension/EditorDocument;)V
+}
+
+public final class com/isycat/editormodule/extension/DocumentContext$DefaultImpls {
+	public static fun getDocumentInFront (Lcom/isycat/editormodule/extension/DocumentContext;)Lcom/isycat/editormodule/extension/EditorDocument;
+	public static fun getFiles (Lcom/isycat/editormodule/extension/DocumentContext;)Ltoolkit/files/FileStore;
+	public static fun getPreferences (Lcom/isycat/editormodule/extension/DocumentContext;)Ltoolkit/files/Preferences;
+	public static fun getWorkspace (Lcom/isycat/editormodule/extension/DocumentContext;)Ltoolkit/files/FilePath;
+	public static fun keep (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/files/FilePath;)V
+	public static fun keys (Lcom/isycat/editormodule/extension/DocumentContext;Lcom/isycat/editormodule/Command;)Ljava/lang/String;
+	public static fun keys (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/appshell/keys/KeyDeclaration;)Ljava/lang/String;
+	public static fun open (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/files/FilePath;)Lcom/isycat/editormodule/extension/EditorDocument;
+	public static fun preview (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/files/FilePath;)V
+	public static fun replace (Lcom/isycat/editormodule/extension/DocumentContext;Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public static fun runs (Lcom/isycat/editormodule/extension/DocumentContext;Lcom/isycat/editormodule/Command;Ltoolkit/appshell/keys/KeyChord;)Z
+	public static fun runs (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/appshell/keys/KeyDeclaration;Ltoolkit/appshell/keys/KeyChord;)Z
+	public static fun runs-34rOyRA (Lcom/isycat/editormodule/extension/DocumentContext;Lcom/isycat/editormodule/Command;Ljava/lang/Object;)Z
+	public static fun runs-34rOyRA (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/appshell/keys/KeyDeclaration;Ljava/lang/Object;)Z
+	public static fun service (Lcom/isycat/editormodule/extension/DocumentContext;Lkotlin/reflect/KClass;)Ljava/lang/Object;
+}
+
+public abstract interface class com/isycat/editormodule/extension/EditorDocument : com/isycat/editormodule/extension/DocumentModel {
+	public abstract fun Content (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+	public fun commands ()Ljava/util/List;
+	public fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public fun getTaskbarGroup ()Ljava/lang/String;
+	public fun takeKeyboard ()V
+}
+
+public final class com/isycat/editormodule/extension/EditorDocument$DefaultImpls {
+	public static fun close (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public static fun commands (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
+	public static fun discard (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public static fun getIcon (Lcom/isycat/editormodule/extension/EditorDocument;)Landroidx/compose/ui/graphics/vector/ImageVector;
+	public static fun getKeyActions (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
+	public static fun getSavesByItself (Lcom/isycat/editormodule/extension/EditorDocument;)Z
+	public static fun getTaskbarGroup (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/lang/String;
+	public static fun getTip (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/lang/String;
+	public static fun getUntitled (Lcom/isycat/editormodule/extension/EditorDocument;)Z
+	public static fun getViews (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
+	public static fun perform (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/Command;)Z
+	public static fun saveAndWait (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun saveByItself (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun showView (Lcom/isycat/editormodule/extension/EditorDocument;Ljava/lang/String;)Z
+	public static fun snapshot (Lcom/isycat/editormodule/extension/EditorDocument;)Lcom/isycat/editormodule/extension/DocumentSnapshot;
+	public static fun takeKeyboard (Lcom/isycat/editormodule/extension/EditorDocument;)V
+}
+
+public abstract interface class com/isycat/editormodule/extension/EditorExtension : com/isycat/editormodule/extension/EditorModule {
+	public abstract fun install (Lcom/isycat/editormodule/extension/EditorExtensionHost;)V
+}
+
+public abstract interface class com/isycat/editormodule/extension/EditorExtensionHost : com/isycat/editormodule/extension/ModuleDeclarations {
+	public abstract fun barItem (Lkotlin/jvm/functions/Function2;)V
+	public abstract fun files (Lcom/isycat/editormodule/extension/FileDocumentType;)V
+	public abstract fun layer (Lkotlin/jvm/functions/Function3;)V
+	public abstract fun panel (Lcom/isycat/editormodule/extension/EditorPanel;)V
+	public abstract fun preferences (Ltoolkit/appshell/PreferencesPage;)V
+}
+
+public final class com/isycat/editormodule/extension/EditorExtensionHost$DefaultImpls {
+	public static fun keyPresets (Lcom/isycat/editormodule/extension/EditorExtensionHost;Ljava/util/List;)V
+	public static fun shortcuts (Lcom/isycat/editormodule/extension/EditorExtensionHost;Ljava/lang/String;Ljava/util/List;)V
+}
+
+public abstract interface class com/isycat/editormodule/extension/EditorPanel {
+	public abstract fun Content (Lcom/isycat/editormodule/extension/PanelPlace;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+	public fun commands (Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
+	public abstract fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public abstract fun getId ()Ljava/lang/String;
+	public fun getSide ()Lcom/isycat/editormodule/extension/PanelSide;
+	public abstract fun getTitle ()Ljava/lang/String;
+	public fun keyActions (Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
+	public fun showsBeside (Lcom/isycat/editormodule/extension/EditorDocument;)Z
+}
+
+public final class com/isycat/editormodule/extension/EditorPanel$DefaultImpls {
+	public static fun commands (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
+	public static fun getSide (Lcom/isycat/editormodule/extension/EditorPanel;)Lcom/isycat/editormodule/extension/PanelSide;
+	public static fun keyActions (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
+	public static fun showsBeside (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/EditorDocument;)Z
+}
+
+public abstract interface class com/isycat/editormodule/extension/FileDocumentType : com/isycat/editormodule/extension/FileType {
+	public abstract fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public fun new (Lcom/isycat/editormodule/extension/DocumentContext;)Lcom/isycat/editormodule/extension/EditorDocument;
+	public abstract fun open (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun recover (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/editormodule/extension/FileDocumentType$DefaultImpls {
+	public static fun getImports (Lcom/isycat/editormodule/extension/FileDocumentType;)Ljava/util/List;
+	public static fun new (Lcom/isycat/editormodule/extension/FileDocumentType;Lcom/isycat/editormodule/extension/DocumentContext;)Lcom/isycat/editormodule/extension/EditorDocument;
+	public static fun recover (Lcom/isycat/editormodule/extension/FileDocumentType;Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/editormodule/extension/KeyPressesKt {
+	public static final fun keysIn (Lcom/isycat/editormodule/Command;Lcom/isycat/editormodule/extension/DocumentContext;)Ljava/lang/String;
+	public static final fun keysIn (Ltoolkit/appshell/keys/KeyDeclaration;Lcom/isycat/editormodule/extension/DocumentContext;)Ljava/lang/String;
+	public static final fun pressedBy-5frJDVM (Lcom/isycat/editormodule/Command;Ljava/lang/Object;Lcom/isycat/editormodule/extension/DocumentContext;)Z
+	public static final fun pressedBy-5frJDVM (Ltoolkit/appshell/keys/KeyDeclaration;Ljava/lang/Object;Lcom/isycat/editormodule/extension/DocumentContext;)Z
+}
+
+public abstract interface class com/isycat/editormodule/extension/PanelPlace {
+	public abstract fun getDocuments ()Lcom/isycat/editormodule/extension/DocumentContext;
+	public fun getFront ()Lcom/isycat/editormodule/extension/EditorDocument;
+}
+
+public final class com/isycat/editormodule/extension/PanelPlace$DefaultImpls {
+	public static fun getFront (Lcom/isycat/editormodule/extension/PanelPlace;)Lcom/isycat/editormodule/extension/EditorDocument;
+}
+
+public abstract interface class com/isycat/editormodule/extension/TextDocument : com/isycat/editormodule/extension/EditorDocument, com/isycat/editormodule/extension/TextModel {
+	public fun getTaskbarGroup ()Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/extension/TextDocument$DefaultImpls {
+	public static fun close (Lcom/isycat/editormodule/extension/TextDocument;)V
+	public static fun commands (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/util/List;
+	public static fun complete (Lcom/isycat/editormodule/extension/TextDocument;)Z
+	public static fun discard (Lcom/isycat/editormodule/extension/TextDocument;)V
+	public static fun getCaret (Lcom/isycat/editormodule/extension/TextDocument;)I
+	public static fun getIcon (Lcom/isycat/editormodule/extension/TextDocument;)Landroidx/compose/ui/graphics/vector/ImageVector;
+	public static fun getKeyActions (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/util/List;
+	public static fun getSavesByItself (Lcom/isycat/editormodule/extension/TextDocument;)Z
+	public static fun getTaskbarGroup (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/lang/String;
+	public static fun getTip (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/lang/String;
+	public static fun getUntitled (Lcom/isycat/editormodule/extension/TextDocument;)Z
+	public static fun getViews (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/util/List;
+	public static fun perform (Lcom/isycat/editormodule/extension/TextDocument;Lcom/isycat/editormodule/Command;)Z
+	public static fun saveAndWait (Lcom/isycat/editormodule/extension/TextDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun saveByItself (Lcom/isycat/editormodule/extension/TextDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun select (Lcom/isycat/editormodule/extension/TextDocument;II)V
+	public static fun showView (Lcom/isycat/editormodule/extension/TextDocument;Ljava/lang/String;)Z
+	public static fun snapshot (Lcom/isycat/editormodule/extension/TextDocument;)Lcom/isycat/editormodule/extension/DocumentSnapshot;
+	public static fun takeKeyboard (Lcom/isycat/editormodule/extension/TextDocument;)V
+	public static fun type (Lcom/isycat/editormodule/extension/TextDocument;IILjava/lang/String;)Z
+}
+
+public final class com/isycat/editormodule/ui/DragAndDropKt {
+	public static final fun dropTarget (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+	public static final fun getLocalDragAndDrop ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class com/isycat/editormodule/ui/InspectorRowsKt {
+	public static final fun Hint (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)V
+	public static final fun InspectorHeading (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)V
+	public static final fun Notice (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)V
+	public static final fun getCHANNEL_ACCENTS ()Ljava/util/List;
+	public static final fun humanised (Ljava/lang/String;)Ljava/lang/String;
+}
+

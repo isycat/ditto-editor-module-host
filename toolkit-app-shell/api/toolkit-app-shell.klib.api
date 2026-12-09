@@ -1,0 +1,208 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.isycat:toolkit-app-shell>
+abstract interface <#A: kotlin/Any?> toolkit.appshell/DocumentKind { // toolkit.appshell/DocumentKind|null[0]
+    abstract fun closed(#A) // toolkit.appshell/DocumentKind.closed|closed(1:0){}[0]
+    abstract fun save(#A, kotlin/Function0<kotlin/Unit>) // toolkit.appshell/DocumentKind.save|save(1:0;kotlin.Function0<kotlin.Unit>){}[0]
+    abstract fun title(#A): kotlin/String // toolkit.appshell/DocumentKind.title|title(1:0){}[0]
+    abstract fun unsaved(#A): kotlin/Boolean // toolkit.appshell/DocumentKind.unsaved|unsaved(1:0){}[0]
+    open fun discard(#A) // toolkit.appshell/DocumentKind.discard|discard(1:0){}[0]
+}
+
+final class <#A: kotlin/Any> toolkit.appshell/OpenDocuments { // toolkit.appshell/OpenDocuments|null[0]
+    constructor <init>(toolkit.appshell/DocumentKind<#A>, kotlin/Boolean = ...) // toolkit.appshell/OpenDocuments.<init>|<init>(toolkit.appshell.DocumentKind<1:0>;kotlin.Boolean){}[0]
+
+    final val documents // toolkit.appshell/OpenDocuments.documents|{}documents[0]
+        final fun <get-documents>(): androidx.compose.runtime.snapshots/SnapshotStateList<#A> // toolkit.appshell/OpenDocuments.documents.<get-documents>|<get-documents>(){}[0]
+    final val unsaved // toolkit.appshell/OpenDocuments.unsaved|{}unsaved[0]
+        final fun <get-unsaved>(): kotlin.collections/List<#A> // toolkit.appshell/OpenDocuments.unsaved.<get-unsaved>|<get-unsaved>(){}[0]
+    final val windows // toolkit.appshell/OpenDocuments.windows|{}windows[0]
+        final fun <get-windows>(): toolkit.ui/TabWindows<#A> // toolkit.appshell/OpenDocuments.windows.<get-windows>|<get-windows>(){}[0]
+
+    final var active // toolkit.appshell/OpenDocuments.active|{}active[0]
+        final fun <get-active>(): toolkit.ui/TabWindow<#A>? // toolkit.appshell/OpenDocuments.active.<get-active>|<get-active>(){}[0]
+        final fun <set-active>(toolkit.ui/TabWindow<#A>?) // toolkit.appshell/OpenDocuments.active.<set-active>|<set-active>(toolkit.ui.TabWindow<1:0>?){}[0]
+    final var asking // toolkit.appshell/OpenDocuments.asking|{}asking[0]
+        final fun <get-asking>(): toolkit.appshell/OpenDocuments.Asking<#A>? // toolkit.appshell/OpenDocuments.asking.<get-asking>|<get-asking>(){}[0]
+    final var front // toolkit.appshell/OpenDocuments.front|{}front[0]
+        final fun <get-front>(): #A? // toolkit.appshell/OpenDocuments.front.<get-front>|<get-front>(){}[0]
+        final fun <set-front>(#A?) // toolkit.appshell/OpenDocuments.front.<set-front>|<set-front>(1:0?){}[0]
+
+    final fun along(kotlin/Int): #A? // toolkit.appshell/OpenDocuments.along|along(kotlin.Int){}[0]
+    final fun cancelAsked() // toolkit.appshell/OpenDocuments.cancelAsked|cancelAsked(){}[0]
+    final fun close(#A) // toolkit.appshell/OpenDocuments.close|close(1:0){}[0]
+    final fun closeWindow(toolkit.ui/TabWindow<#A>) // toolkit.appshell/OpenDocuments.closeWindow|closeWindow(toolkit.ui.TabWindow<1:0>){}[0]
+    final fun cycle(kotlin/Int): kotlin/Boolean // toolkit.appshell/OpenDocuments.cycle|cycle(kotlin.Int){}[0]
+    final fun discardAsked() // toolkit.appshell/OpenDocuments.discardAsked|discardAsked(){}[0]
+    final fun documentsIn(toolkit.ui/TabWindow<#A>?): kotlin.collections/List<#A> // toolkit.appshell/OpenDocuments.documentsIn|documentsIn(toolkit.ui.TabWindow<1:0>?){}[0]
+    final fun drop(#A) // toolkit.appshell/OpenDocuments.drop|drop(1:0){}[0]
+    final fun frontOf(toolkit.ui/TabWindow<#A>?): #A? // toolkit.appshell/OpenDocuments.frontOf|frontOf(toolkit.ui.TabWindow<1:0>?){}[0]
+    final fun moveInto(#A, toolkit.ui/TabWindow<#A>?, kotlin/Int) // toolkit.appshell/OpenDocuments.moveInto|moveInto(1:0;toolkit.ui.TabWindow<1:0>?;kotlin.Int){}[0]
+    final fun saveAsked() // toolkit.appshell/OpenDocuments.saveAsked|saveAsked(){}[0]
+    final fun show(#A) // toolkit.appshell/OpenDocuments.show|show(1:0){}[0]
+    final fun tearOff(#A, androidx.compose.ui.unit/IntOffset?) // toolkit.appshell/OpenDocuments.tearOff|tearOff(1:0;androidx.compose.ui.unit.IntOffset?){}[0]
+    final fun title(#A): kotlin/String // toolkit.appshell/OpenDocuments.title|title(1:0){}[0]
+    final fun unsaved(#A): kotlin/Boolean // toolkit.appshell/OpenDocuments.unsaved|unsaved(1:0){}[0]
+    final fun whenSaved(kotlin/Function0<kotlin/Unit>) // toolkit.appshell/OpenDocuments.whenSaved|whenSaved(kotlin.Function0<kotlin.Unit>){}[0]
+
+    final class <#A1: kotlin/Any> Asking { // toolkit.appshell/OpenDocuments.Asking|null[0]
+        constructor <init>(kotlin.collections/List<#A1>, toolkit.ui/TabWindow<#A1>?, kotlin/Function0<kotlin/Unit>) // toolkit.appshell/OpenDocuments.Asking.<init>|<init>(kotlin.collections.List<1:0>;toolkit.ui.TabWindow<1:0>?;kotlin.Function0<kotlin.Unit>){}[0]
+
+        final val documents // toolkit.appshell/OpenDocuments.Asking.documents|{}documents[0]
+            final fun <get-documents>(): kotlin.collections/List<#A1> // toolkit.appshell/OpenDocuments.Asking.documents.<get-documents>|<get-documents>(){}[0]
+        final val over // toolkit.appshell/OpenDocuments.Asking.over|{}over[0]
+            final fun <get-over>(): toolkit.ui/TabWindow<#A1>? // toolkit.appshell/OpenDocuments.Asking.over.<get-over>|<get-over>(){}[0]
+        final val then // toolkit.appshell/OpenDocuments.Asking.then|{}then[0]
+            final fun <get-then>(): kotlin/Function0<kotlin/Unit> // toolkit.appshell/OpenDocuments.Asking.then.<get-then>|<get-then>(){}[0]
+    }
+}
+
+final class toolkit.appshell.keys/KeyEntry { // toolkit.appshell.keys/KeyEntry|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin.collections/List<kotlin/String>, kotlin/Boolean, kotlin/String, kotlin/Function1<toolkit.appshell.keys/KeyChord, kotlin/String>, kotlin/Function0<kotlin/String>, kotlin/Function0<kotlin/String>, toolkit.appshell.keys/KeyScope? = ..., kotlin/Function1<toolkit.appshell.keys/KeyScope, kotlin/String>? = ..., kotlin.collections/List<toolkit.appshell.keys/KeyScope> = ..., kotlin/Function1<toolkit.appshell.keys/KeyScope, kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/Function1<toolkit.appshell.keys/KeyChord, kotlin/String> = ...) // toolkit.appshell.keys/KeyEntry.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.Boolean;kotlin.String;kotlin.Function1<toolkit.appshell.keys.KeyChord,kotlin.String>;kotlin.Function0<kotlin.String>;kotlin.Function0<kotlin.String>;toolkit.appshell.keys.KeyScope?;kotlin.Function1<toolkit.appshell.keys.KeyScope,kotlin.String>?;kotlin.collections.List<toolkit.appshell.keys.KeyScope>;kotlin.Function1<toolkit.appshell.keys.KeyScope,kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Function1<toolkit.appshell.keys.KeyChord,kotlin.String>){}[0]
+
+    final val assign // toolkit.appshell.keys/KeyEntry.assign|{}assign[0]
+        final fun <get-assign>(): kotlin/Function1<toolkit.appshell.keys/KeyChord, kotlin/String> // toolkit.appshell.keys/KeyEntry.assign.<get-assign>|<get-assign>(){}[0]
+    final val changed // toolkit.appshell.keys/KeyEntry.changed|{}changed[0]
+        final fun <get-changed>(): kotlin/Boolean // toolkit.appshell.keys/KeyEntry.changed.<get-changed>|<get-changed>(){}[0]
+    final val chords // toolkit.appshell.keys/KeyEntry.chords|{}chords[0]
+        final fun <get-chords>(): kotlin.collections/List<kotlin/String> // toolkit.appshell.keys/KeyEntry.chords.<get-chords>|<get-chords>(){}[0]
+    final val clear // toolkit.appshell.keys/KeyEntry.clear|{}clear[0]
+        final fun <get-clear>(): kotlin/Function0<kotlin/String> // toolkit.appshell.keys/KeyEntry.clear.<get-clear>|<get-clear>(){}[0]
+    final val defaults // toolkit.appshell.keys/KeyEntry.defaults|{}defaults[0]
+        final fun <get-defaults>(): kotlin/String // toolkit.appshell.keys/KeyEntry.defaults.<get-defaults>|<get-defaults>(){}[0]
+    final val explains // toolkit.appshell.keys/KeyEntry.explains|{}explains[0]
+        final fun <get-explains>(): kotlin/String // toolkit.appshell.keys/KeyEntry.explains.<get-explains>|<get-explains>(){}[0]
+    final val held // toolkit.appshell.keys/KeyEntry.held|{}held[0]
+        final fun <get-held>(): kotlin.collections/Map<kotlin/String, kotlin/String> // toolkit.appshell.keys/KeyEntry.held.<get-held>|<get-held>(){}[0]
+    final val id // toolkit.appshell.keys/KeyEntry.id|{}id[0]
+        final fun <get-id>(): kotlin/String // toolkit.appshell.keys/KeyEntry.id.<get-id>|<get-id>(){}[0]
+    final val reset // toolkit.appshell.keys/KeyEntry.reset|{}reset[0]
+        final fun <get-reset>(): kotlin/Function0<kotlin/String> // toolkit.appshell.keys/KeyEntry.reset.<get-reset>|<get-reset>(){}[0]
+    final val scopeTitle // toolkit.appshell.keys/KeyEntry.scopeTitle|{}scopeTitle[0]
+        final fun <get-scopeTitle>(): kotlin/Function1<toolkit.appshell.keys/KeyScope, kotlin/String> // toolkit.appshell.keys/KeyEntry.scopeTitle.<get-scopeTitle>|<get-scopeTitle>(){}[0]
+    final val scopes // toolkit.appshell.keys/KeyEntry.scopes|{}scopes[0]
+        final fun <get-scopes>(): kotlin.collections/List<toolkit.appshell.keys/KeyScope> // toolkit.appshell.keys/KeyEntry.scopes.<get-scopes>|<get-scopes>(){}[0]
+    final val setWhere // toolkit.appshell.keys/KeyEntry.setWhere|{}setWhere[0]
+        final fun <get-setWhere>(): kotlin/Function1<toolkit.appshell.keys/KeyScope, kotlin/String>? // toolkit.appshell.keys/KeyEntry.setWhere.<get-setWhere>|<get-setWhere>(){}[0]
+    final val text // toolkit.appshell.keys/KeyEntry.text|{}text[0]
+        final fun <get-text>(): kotlin/Function1<toolkit.appshell.keys/KeyChord, kotlin/String> // toolkit.appshell.keys/KeyEntry.text.<get-text>|<get-text>(){}[0]
+    final val title // toolkit.appshell.keys/KeyEntry.title|{}title[0]
+        final fun <get-title>(): kotlin/String // toolkit.appshell.keys/KeyEntry.title.<get-title>|<get-title>(){}[0]
+    final val where // toolkit.appshell.keys/KeyEntry.where|{}where[0]
+        final fun <get-where>(): toolkit.appshell.keys/KeyScope? // toolkit.appshell.keys/KeyEntry.where.<get-where>|<get-where>(){}[0]
+}
+
+final class toolkit.appshell/InterfaceSettings { // toolkit.appshell/InterfaceSettings|null[0]
+    constructor <init>(toolkit.files/Preferences?) // toolkit.appshell/InterfaceSettings.<init>|<init>(toolkit.files.Preferences?){}[0]
+
+    final val changed // toolkit.appshell/InterfaceSettings.changed|{}changed[0]
+        final fun <get-changed>(): kotlin/Boolean // toolkit.appshell/InterfaceSettings.changed.<get-changed>|<get-changed>(){}[0]
+    final val shownLanguage // toolkit.appshell/InterfaceSettings.shownLanguage|{}shownLanguage[0]
+        final fun <get-shownLanguage>(): toolkit.text/Language // toolkit.appshell/InterfaceSettings.shownLanguage.<get-shownLanguage>|<get-shownLanguage>(){}[0]
+
+    final var interfaceSize // toolkit.appshell/InterfaceSettings.interfaceSize|{}interfaceSize[0]
+        final fun <get-interfaceSize>(): kotlin/Double // toolkit.appshell/InterfaceSettings.interfaceSize.<get-interfaceSize>|<get-interfaceSize>(){}[0]
+    final var language // toolkit.appshell/InterfaceSettings.language|{}language[0]
+        final fun <get-language>(): kotlin/String? // toolkit.appshell/InterfaceSettings.language.<get-language>|<get-language>(){}[0]
+    final var searchBar // toolkit.appshell/InterfaceSettings.searchBar|{}searchBar[0]
+        final fun <get-searchBar>(): kotlin/Boolean // toolkit.appshell/InterfaceSettings.searchBar.<get-searchBar>|<get-searchBar>(){}[0]
+    final var wideWindowButtons // toolkit.appshell/InterfaceSettings.wideWindowButtons|{}wideWindowButtons[0]
+        final fun <get-wideWindowButtons>(): kotlin/Boolean // toolkit.appshell/InterfaceSettings.wideWindowButtons.<get-wideWindowButtons>|<get-wideWindowButtons>(){}[0]
+
+    final fun chooseInterfaceSize(kotlin/Double) // toolkit.appshell/InterfaceSettings.chooseInterfaceSize|chooseInterfaceSize(kotlin.Double){}[0]
+    final fun chooseLanguage(kotlin/String?) // toolkit.appshell/InterfaceSettings.chooseLanguage|chooseLanguage(kotlin.String?){}[0]
+    final fun chooseSearchBar(kotlin/Boolean) // toolkit.appshell/InterfaceSettings.chooseSearchBar|chooseSearchBar(kotlin.Boolean){}[0]
+    final fun chooseWideWindowButtons(kotlin/Boolean) // toolkit.appshell/InterfaceSettings.chooseWideWindowButtons|chooseWideWindowButtons(kotlin.Boolean){}[0]
+    final fun reset() // toolkit.appshell/InterfaceSettings.reset|reset(){}[0]
+    final fun stepInterfaceSize(kotlin/Int) // toolkit.appshell/InterfaceSettings.stepInterfaceSize|stepInterfaceSize(kotlin.Int){}[0]
+
+    final object Companion { // toolkit.appshell/InterfaceSettings.Companion|null[0]
+        final const val DEFAULT_INTERFACE_SIZE // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_INTERFACE_SIZE|{}DEFAULT_INTERFACE_SIZE[0]
+            final fun <get-DEFAULT_INTERFACE_SIZE>(): kotlin/Double // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_INTERFACE_SIZE.<get-DEFAULT_INTERFACE_SIZE>|<get-DEFAULT_INTERFACE_SIZE>(){}[0]
+        final const val DEFAULT_SEARCH_BAR // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_SEARCH_BAR|{}DEFAULT_SEARCH_BAR[0]
+            final fun <get-DEFAULT_SEARCH_BAR>(): kotlin/Boolean // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_SEARCH_BAR.<get-DEFAULT_SEARCH_BAR>|<get-DEFAULT_SEARCH_BAR>(){}[0]
+        final const val DEFAULT_WIDE_WINDOW_BUTTONS // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_WIDE_WINDOW_BUTTONS|{}DEFAULT_WIDE_WINDOW_BUTTONS[0]
+            final fun <get-DEFAULT_WIDE_WINDOW_BUTTONS>(): kotlin/Boolean // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_WIDE_WINDOW_BUTTONS.<get-DEFAULT_WIDE_WINDOW_BUTTONS>|<get-DEFAULT_WIDE_WINDOW_BUTTONS>(){}[0]
+
+        final val INTERFACE_SIZES // toolkit.appshell/InterfaceSettings.Companion.INTERFACE_SIZES|{}INTERFACE_SIZES[0]
+            final fun <get-INTERFACE_SIZES>(): kotlin.collections/List<kotlin/Double> // toolkit.appshell/InterfaceSettings.Companion.INTERFACE_SIZES.<get-INTERFACE_SIZES>|<get-INTERFACE_SIZES>(){}[0]
+        final val systemLanguage // toolkit.appshell/InterfaceSettings.Companion.systemLanguage|{}systemLanguage[0]
+            final fun <get-systemLanguage>(): toolkit.text/Language // toolkit.appshell/InterfaceSettings.Companion.systemLanguage.<get-systemLanguage>|<get-systemLanguage>(){}[0]
+    }
+}
+
+final class toolkit.appshell/PreferencesPage { // toolkit.appshell/PreferencesPage|null[0]
+    constructor <init>(kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin/String, kotlin/String = ..., kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // toolkit.appshell/PreferencesPage.<init>|<init>(kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.String;kotlin.String;kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
+
+    final val content // toolkit.appshell/PreferencesPage.content|{}content[0]
+        final fun <get-content>(): kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit> // toolkit.appshell/PreferencesPage.content.<get-content>|<get-content>(){}[0]
+    final val description // toolkit.appshell/PreferencesPage.description|{}description[0]
+        final fun <get-description>(): kotlin/String // toolkit.appshell/PreferencesPage.description.<get-description>|<get-description>(){}[0]
+    final val icon // toolkit.appshell/PreferencesPage.icon|{}icon[0]
+        final fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector // toolkit.appshell/PreferencesPage.icon.<get-icon>|<get-icon>(){}[0]
+    final val id // toolkit.appshell/PreferencesPage.id|{}id[0]
+        final fun <get-id>(): kotlin/String // toolkit.appshell/PreferencesPage.id.<get-id>|<get-id>(){}[0]
+    final val title // toolkit.appshell/PreferencesPage.title|{}title[0]
+        final fun <get-title>(): kotlin/String // toolkit.appshell/PreferencesPage.title.<get-title>|<get-title>(){}[0]
+}
+
+final object toolkit.appshell.keys/PersonKeymap { // toolkit.appshell.keys/PersonKeymap|null[0]
+    final const val KEY // toolkit.appshell.keys/PersonKeymap.KEY|{}KEY[0]
+        final fun <get-KEY>(): kotlin/String // toolkit.appshell.keys/PersonKeymap.KEY.<get-KEY>|<get-KEY>(){}[0]
+
+    final fun <#A1: toolkit.appshell.keys/KeyCommand> of(kotlin.collections/List<#A1>, kotlin.collections/List<toolkit.appshell.keys/KeyScope>, toolkit.files/Preferences?, kotlin.collections/List<toolkit.appshell.keys/KeyPreset> = ..., kotlin.collections/Map<kotlin/String, kotlin.collections/List<toolkit.appshell.keys/KeyChord>> = ...): toolkit.appshell.keys/Keymap<#A1> // toolkit.appshell.keys/PersonKeymap.of|of(kotlin.collections.List<0:0>;kotlin.collections.List<toolkit.appshell.keys.KeyScope>;toolkit.files.Preferences?;kotlin.collections.List<toolkit.appshell.keys.KeyPreset>;kotlin.collections.Map<kotlin.String,kotlin.collections.List<toolkit.appshell.keys.KeyChord>>){0§<toolkit.appshell.keys.KeyCommand>}[0]
+}
+
+final object toolkit.ui/AutoSave { // toolkit.ui/AutoSave|null[0]
+    final const val DEFAULT_IDLE_SECONDS // toolkit.ui/AutoSave.DEFAULT_IDLE_SECONDS|{}DEFAULT_IDLE_SECONDS[0]
+        final fun <get-DEFAULT_IDLE_SECONDS>(): kotlin/Int // toolkit.ui/AutoSave.DEFAULT_IDLE_SECONDS.<get-DEFAULT_IDLE_SECONDS>|<get-DEFAULT_IDLE_SECONDS>(){}[0]
+
+    final val IDLE_CHOICES // toolkit.ui/AutoSave.IDLE_CHOICES|{}IDLE_CHOICES[0]
+        final fun <get-IDLE_CHOICES>(): kotlin.collections/List<kotlin/Int> // toolkit.ui/AutoSave.IDLE_CHOICES.<get-IDLE_CHOICES>|<get-IDLE_CHOICES>(){}[0]
+
+    final var enabled // toolkit.ui/AutoSave.enabled|{}enabled[0]
+        final fun <get-enabled>(): kotlin/Boolean // toolkit.ui/AutoSave.enabled.<get-enabled>|<get-enabled>(){}[0]
+        final fun <set-enabled>(kotlin/Boolean) // toolkit.ui/AutoSave.enabled.<set-enabled>|<set-enabled>(kotlin.Boolean){}[0]
+    final var idleSeconds // toolkit.ui/AutoSave.idleSeconds|{}idleSeconds[0]
+        final fun <get-idleSeconds>(): kotlin/Int // toolkit.ui/AutoSave.idleSeconds.<get-idleSeconds>|<get-idleSeconds>(){}[0]
+        final fun <set-idleSeconds>(kotlin/Int) // toolkit.ui/AutoSave.idleSeconds.<set-idleSeconds>|<set-idleSeconds>(kotlin.Int){}[0]
+    final var wait // toolkit.ui/AutoSave.wait|{}wait[0]
+        final fun <get-wait>(): kotlin.coroutines/SuspendFunction1<kotlin/Long, kotlin/Unit> // toolkit.ui/AutoSave.wait.<get-wait>|<get-wait>(){}[0]
+        final fun <set-wait>(kotlin.coroutines/SuspendFunction1<kotlin/Long, kotlin/Unit>) // toolkit.ui/AutoSave.wait.<set-wait>|<set-wait>(kotlin.coroutines.SuspendFunction1<kotlin.Long,kotlin.Unit>){}[0]
+
+    final fun choose(kotlin/Boolean) // toolkit.ui/AutoSave.choose|choose(kotlin.Boolean){}[0]
+    final fun chooseIdle(kotlin/Int) // toolkit.ui/AutoSave.chooseIdle|chooseIdle(kotlin.Int){}[0]
+}
+
+final val toolkit.appshell.keys/code // toolkit.appshell.keys/code|@androidx.compose.ui.input.key.Key{}code[0]
+    final fun (androidx.compose.ui.input.key/Key).<get-code>(): kotlin/Int // toolkit.appshell.keys/code.<get-code>|<get-code>@androidx.compose.ui.input.key.Key(){}[0]
+final val toolkit.appshell.keys/toolkit_appshell_keys_KeyEntry$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_KeyEntry$stableprop|#static{}toolkit_appshell_keys_KeyEntry$stableprop[0]
+final val toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop|#static{}toolkit_appshell_keys_PersonKeymap$stableprop[0]
+final val toolkit.appshell/toolkit_appshell_InterfaceSettings$stableprop // toolkit.appshell/toolkit_appshell_InterfaceSettings$stableprop|#static{}toolkit_appshell_InterfaceSettings$stableprop[0]
+final val toolkit.appshell/toolkit_appshell_OpenDocuments$stableprop // toolkit.appshell/toolkit_appshell_OpenDocuments$stableprop|#static{}toolkit_appshell_OpenDocuments$stableprop[0]
+final val toolkit.appshell/toolkit_appshell_OpenDocuments_Asking$stableprop // toolkit.appshell/toolkit_appshell_OpenDocuments_Asking$stableprop|#static{}toolkit_appshell_OpenDocuments_Asking$stableprop[0]
+final val toolkit.appshell/toolkit_appshell_PreferencesPage$stableprop // toolkit.appshell/toolkit_appshell_PreferencesPage$stableprop|#static{}toolkit_appshell_PreferencesPage$stableprop[0]
+final val toolkit.ui/toolkit_ui_AutoSave$stableprop // toolkit.ui/toolkit_ui_AutoSave$stableprop|#static{}toolkit_ui_AutoSave$stableprop[0]
+
+final fun toolkit.appshell.keys/KeySchemeBar(toolkit.appshell.keys/Keymap<*>, kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.appshell.keys/KeySchemeBar|KeySchemeBar(toolkit.appshell.keys.Keymap<*>;kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun toolkit.appshell.keys/KeyboardPage(toolkit.appshell.keys/Keymap<*>, androidx.compose.ui/Modifier, kotlin.collections/List<toolkit.appshell.keys/KeyAction>?, kotlin.collections/List<toolkit.appshell.keys/KeySection>?, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.appshell.keys/KeyboardPage|KeyboardPage(toolkit.appshell.keys.Keymap<*>;androidx.compose.ui.Modifier;kotlin.collections.List<toolkit.appshell.keys.KeyAction>?;kotlin.collections.List<toolkit.appshell.keys.KeySection>?;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun toolkit.appshell.keys/actionEntry(toolkit.appshell.keys/KeyDeclaration, toolkit.appshell.keys/Keymap<*>, kotlin.collections/List<toolkit.appshell.keys/KeyDeclaration>): toolkit.appshell.keys/KeyEntry // toolkit.appshell.keys/actionEntry|actionEntry(toolkit.appshell.keys.KeyDeclaration;toolkit.appshell.keys.Keymap<*>;kotlin.collections.List<toolkit.appshell.keys.KeyDeclaration>){}[0]
+final fun toolkit.appshell.keys/chordOf(androidx.compose.ui.input.key/KeyEvent): toolkit.appshell.keys/KeyChord? // toolkit.appshell.keys/chordOf|chordOf(androidx.compose.ui.input.key.KeyEvent){}[0]
+final fun toolkit.appshell.keys/commandEntry(toolkit.appshell.keys/KeyCommand, toolkit.appshell.keys/Keymap<*>, kotlin/String?): toolkit.appshell.keys/KeyEntry // toolkit.appshell.keys/commandEntry|commandEntry(toolkit.appshell.keys.KeyCommand;toolkit.appshell.keys.Keymap<*>;kotlin.String?){}[0]
+final fun toolkit.appshell.keys/localSearchables(kotlin.collections/List<toolkit.appshell.keys/KeyAction>, toolkit.appshell.keys/Keymap<*>): kotlin.collections/List<toolkit.ui/SearchResult> // toolkit.appshell.keys/localSearchables|localSearchables(kotlin.collections.List<toolkit.appshell.keys.KeyAction>;toolkit.appshell.keys.Keymap<*>){}[0]
+final fun toolkit.appshell.keys/tapOf(toolkit.appshell.keys/DoubleTaps, androidx.compose.ui.input.key/KeyEvent, kotlin/Long): toolkit.appshell.keys/KeyChord? // toolkit.appshell.keys/tapOf|tapOf(toolkit.appshell.keys.DoubleTaps;androidx.compose.ui.input.key.KeyEvent;kotlin.Long){}[0]
+final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyEntry$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_KeyEntry$stableprop_getter|toolkit_appshell_keys_KeyEntry$stableprop_getter(){}[0]
+final fun toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop_getter|toolkit_appshell_keys_PersonKeymap$stableprop_getter(){}[0]
+final fun toolkit.appshell/PreferencesContent(kotlin.collections/List<toolkit.appshell/PreferencesPage>, toolkit.appshell/PreferencesPage, androidx.compose.ui/Modifier, kotlin/Function1<toolkit.appshell/PreferencesPage, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.appshell/PreferencesContent|PreferencesContent(kotlin.collections.List<toolkit.appshell.PreferencesPage>;toolkit.appshell.PreferencesPage;androidx.compose.ui.Modifier;kotlin.Function1<toolkit.appshell.PreferencesPage,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun toolkit.appshell/SavePromptBody(kotlin.collections/List<kotlin/String>, kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.appshell/SavePromptBody|SavePromptBody(kotlin.collections.List<kotlin.String>;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun toolkit.appshell/toolkit_appshell_InterfaceSettings$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_InterfaceSettings$stableprop_getter|toolkit_appshell_InterfaceSettings$stableprop_getter(){}[0]
+final fun toolkit.appshell/toolkit_appshell_OpenDocuments$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_OpenDocuments$stableprop_getter|toolkit_appshell_OpenDocuments$stableprop_getter(){}[0]
+final fun toolkit.appshell/toolkit_appshell_OpenDocuments_Asking$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_OpenDocuments_Asking$stableprop_getter|toolkit_appshell_OpenDocuments_Asking$stableprop_getter(){}[0]
+final fun toolkit.appshell/toolkit_appshell_PreferencesPage$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_PreferencesPage$stableprop_getter|toolkit_appshell_PreferencesPage$stableprop_getter(){}[0]
+final fun toolkit.appshell/windowTitle(kotlin/String, kotlin/String? = ...): kotlin/String // toolkit.appshell/windowTitle|windowTitle(kotlin.String;kotlin.String?){}[0]
+final fun toolkit.ui/toolkit_ui_AutoSave$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_AutoSave$stableprop_getter|toolkit_ui_AutoSave$stableprop_getter(){}[0]

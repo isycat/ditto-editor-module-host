@@ -1,0 +1,164 @@
+public final class com/isycat/editormodule/frame/ComposableSingletons$EditorWindowKt {
+	public static final field INSTANCE Lcom/isycat/editormodule/frame/ComposableSingletons$EditorWindowKt;
+	public fun <init> ()V
+	public final fun getLambda$115802734$editor_module_frame ()Lkotlin/jvm/functions/Function2;
+}
+
+public final class com/isycat/editormodule/frame/ComposableSingletons$HostScreenKt {
+	public static final field INSTANCE Lcom/isycat/editormodule/frame/ComposableSingletons$HostScreenKt;
+	public fun <init> ()V
+	public final fun getLambda$1100370905$editor_module_frame ()Lkotlin/jvm/functions/Function2;
+}
+
+public final class com/isycat/editormodule/frame/ComposableSingletons$HostWindowsKt {
+	public static final field INSTANCE Lcom/isycat/editormodule/frame/ComposableSingletons$HostWindowsKt;
+	public fun <init> ()V
+	public final fun getLambda$-848447738$editor_module_frame ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1356203532$editor_module_frame ()Lkotlin/jvm/functions/Function3;
+}
+
+public final class com/isycat/editormodule/frame/ConsolePanelKt {
+	public static final fun ConsolePanel (Lcom/isycat/editormodule/Log;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/isycat/editormodule/frame/DetachedPanelKt {
+	public static final fun DetachedPanel (Lcom/isycat/editormodule/host/DockPanel;Lcom/isycat/editormodule/host/Docks;Ljava/lang/String;Landroidx/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class com/isycat/editormodule/frame/DockPanesKt {
+	public static final fun DockDropHighlight (Lcom/isycat/editormodule/host/Docks;Lcom/isycat/editormodule/host/DockGeometry;Landroidx/compose/runtime/Composer;I)V
+	public static final fun DockedPanels (Landroidx/compose/foundation/layout/ColumnScope;Lcom/isycat/editormodule/host/Docks;Lcom/isycat/editormodule/host/DockGeometry;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun getLocalOpensWindows ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class com/isycat/editormodule/frame/EditorRun {
+	public static final field $stable I
+	public static final field Companion Lcom/isycat/editormodule/frame/EditorRun$Companion;
+	public fun <init> (Ljava/util/List;ZLjava/lang/Double;Z)V
+	public synthetic fun <init> (Ljava/util/List;ZLjava/lang/Double;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getFiles ()Ljava/util/List;
+	public final fun getOffScreen ()Z
+	public final fun getQuitAfter ()Ljava/lang/Double;
+	public final fun getTimed ()Z
+}
+
+public final class com/isycat/editormodule/frame/EditorRun$Companion {
+	public final fun of ([Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/isycat/editormodule/frame/EditorRun;
+	public static synthetic fun of$default (Lcom/isycat/editormodule/frame/EditorRun$Companion;[Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/isycat/editormodule/frame/EditorRun;
+}
+
+public final class com/isycat/editormodule/frame/EditorWindowKt {
+	public static final fun EditorWindow (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lcom/isycat/editormodule/frame/FrameWindows;Lcom/isycat/editormodule/host/InputRouter;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Ltoolkit/ui/TabWindow;Ltoolkit/ui/WindowControls;DLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class com/isycat/editormodule/frame/FinderFiles {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/isycat/editormodule/frame/FinderFiles;
+	public final fun install ()V
+	public final fun openWith (Lkotlin/jvm/functions/Function1;)Ljava/util/List;
+}
+
+public abstract interface class com/isycat/editormodule/frame/FrameWindows {
+	public abstract fun Dialog-HtpoLs0 (Ljava/lang/String;JJZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun getTearsOff ()Z
+}
+
+public final class com/isycat/editormodule/frame/HistoryPanelKt {
+	public static final fun HistoryPanel (Ltoolkit/ui/model/UndoStack;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/isycat/editormodule/frame/HostHelpKt {
+	public static final fun ShortcutsContent (Ltoolkit/appshell/keys/Keymap;Ljava/util/List;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun getHOST_SHORTCUTS ()Ljava/util/List;
+	public static final fun hostPreferencesPages (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;)Ljava/util/List;
+	public static final fun shortcutGroups (Ljava/util/List;Ljava/util/Map;)Ljava/util/List;
+}
+
+public final class com/isycat/editormodule/frame/HostPartsKt {
+	public static final fun HostBarActions (Landroidx/compose/foundation/layout/RowScope;Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/extension/EditorDocument;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public static final fun HostBody (Landroidx/compose/foundation/layout/ColumnScope;Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lcom/isycat/editormodule/extension/EditorDocument;Ltoolkit/ui/TabWindow;Landroidx/compose/runtime/Composer;I)V
+	public static final fun HostEffects (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lcom/isycat/editormodule/extension/EditorDocument;Ltoolkit/ui/TabWindow;Landroidx/compose/runtime/Composer;I)V
+	public static final fun TabWithMenu (Ljava/lang/Object;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public static final fun UndoButtons (Ltoolkit/ui/model/UndoStack;Ltoolkit/appshell/keys/Keymap;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class com/isycat/editormodule/frame/HostScreenKt {
+	public static final fun DocumentTab (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZLjava/lang/String;ZLkotlin/jvm/functions/Function0;Ltoolkit/ui/TabStrip;Ljava/lang/Object;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
+	public static final fun HostScreen (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Ltoolkit/ui/WindowControls;Lkotlin/jvm/functions/Function0;ZLtoolkit/ui/TabWindow;Lkotlin/jvm/functions/Function1;Lcom/isycat/editormodule/host/InputRouter;Lkotlin/jvm/functions/Function2;ZLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/isycat/editormodule/frame/HostScreen_jvmKt {
+	public static final fun HostScreen (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Ljava/awt/Window;Landroidx/compose/ui/window/WindowState;Lkotlin/jvm/functions/Function0;ZLtoolkit/ui/TabWindow;Ltoolkit/appshell/FileTypesOffer;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/isycat/editormodule/frame/HostWindowsKt {
+	public static final fun HostWindows (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Landroidx/compose/ui/window/WindowState;Landroidx/compose/ui/graphics/painter/Painter;Ltoolkit/appshell/FileTypesOffer;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun rememberHostWindowState (Ltoolkit/files/Preferences;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/window/WindowState;
+}
+
+public final class com/isycat/editormodule/frame/LayerWindows : com/isycat/editormodule/frame/FrameWindows {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/isycat/editormodule/frame/LayerWindows;
+	public fun Dialog-HtpoLs0 (Ljava/lang/String;JJZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public fun getTearsOff ()Z
+}
+
+public final class com/isycat/editormodule/frame/RunEditorKt {
+	public static final fun runEditor (Lcom/isycat/editormodule/host/EditorProgram;[Ljava/lang/String;Ljava/util/List;Ljava/nio/file/Path;)Ljava/lang/Void;
+	public static synthetic fun runEditor$default (Lcom/isycat/editormodule/host/EditorProgram;[Ljava/lang/String;Ljava/util/List;Ljava/nio/file/Path;ILjava/lang/Object;)Ljava/lang/Void;
+}
+
+public final class com/isycat/editormodule/frame/ShortcutGroup {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun getRows ()Ljava/util/List;
+	public final fun getTitle ()Ljava/lang/String;
+}
+
+public abstract interface class com/isycat/editormodule/frame/ShortcutRow {
+	public static final field Companion Lcom/isycat/editormodule/frame/ShortcutRow$Companion;
+}
+
+public final class com/isycat/editormodule/frame/ShortcutRow$Companion {
+	public final fun of (Lcom/isycat/editormodule/extension/ShortcutLine;)Lcom/isycat/editormodule/frame/ShortcutRow;
+}
+
+public final class com/isycat/editormodule/frame/ShortcutRow$Declared : com/isycat/editormodule/frame/ShortcutRow {
+	public static final field $stable I
+	public fun <init> (Ltoolkit/appshell/keys/KeyDeclaration;)V
+	public final fun getKey ()Ltoolkit/appshell/keys/KeyDeclaration;
+}
+
+public final class com/isycat/editormodule/frame/ShortcutRow$Gesture : com/isycat/editormodule/frame/ShortcutRow {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getDoes ()Ljava/lang/String;
+	public final fun getKeys ()Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/frame/ShortcutRow$Given : com/isycat/editormodule/frame/ShortcutRow {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/isycat/editormodule/frame/ShortcutRow$Given;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/frame/ShortcutRow$Of : com/isycat/editormodule/frame/ShortcutRow {
+	public static final field $stable I
+	public fun <init> (Lcom/isycat/editormodule/Command;)V
+	public final fun getCommand ()Lcom/isycat/editormodule/Command;
+}
+
+public final class com/isycat/editormodule/frame/ShortcutsWindowKt {
+	public static final fun ShortcutsWindow (Ltoolkit/appshell/keys/Keymap;Ljava/util/List;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/isycat/editormodule/frame/SystemDialogs : com/isycat/editormodule/host/HostDialogs {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/isycat/editormodule/frame/SystemDialogs;
+	public fun chooseDirectory (Ljava/lang/String;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun openFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun saveFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
