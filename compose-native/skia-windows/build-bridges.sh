@@ -19,7 +19,8 @@ skia_tag=$(git -C "$work/skiko" show HEAD:skiko/gradle.properties | sed -n 's/^d
 echo "skiko $version, Skia $skia_tag"
 curl -sSfL -o "$work/skia.zip" "https://github.com/JetBrains/skia/releases/download/$skia_tag/Skia-$skia_tag-windows-Release-x64.zip"
 mkdir -p "$work/skia"
-unzip -q "$work/skia.zip" -d "$work/skia"
+# Windows' own tar (bsdtar) reads zip archives; Git Bash's has no unzip on every runner image.
+"$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$work/skia.zip")" -C "$(cygpath -w "$work/skia")"
 skiko="$work/skiko/skiko"
 skia="$work/skia"
 mkdir -p "$out/obj"
