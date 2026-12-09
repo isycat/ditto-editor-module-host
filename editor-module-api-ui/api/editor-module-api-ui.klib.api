@@ -1,0 +1,93 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.isycat:editor-module-api-ui>
+abstract interface <#A: in com.isycat.editormodule.extension/PanelPlace> com.isycat.editormodule.extension/EditorPanel { // com.isycat.editormodule.extension/EditorPanel|null[0]
+    abstract val icon // com.isycat.editormodule.extension/EditorPanel.icon|{}icon[0]
+        abstract fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector // com.isycat.editormodule.extension/EditorPanel.icon.<get-icon>|<get-icon>(){}[0]
+    abstract val id // com.isycat.editormodule.extension/EditorPanel.id|{}id[0]
+        abstract fun <get-id>(): kotlin/String // com.isycat.editormodule.extension/EditorPanel.id.<get-id>|<get-id>(){}[0]
+    abstract val title // com.isycat.editormodule.extension/EditorPanel.title|{}title[0]
+        abstract fun <get-title>(): kotlin/String // com.isycat.editormodule.extension/EditorPanel.title.<get-title>|<get-title>(){}[0]
+    open val side // com.isycat.editormodule.extension/EditorPanel.side|{}side[0]
+        open fun <get-side>(): com.isycat.editormodule.extension/PanelSide // com.isycat.editormodule.extension/EditorPanel.side.<get-side>|<get-side>(){}[0]
+
+    abstract fun Content(#A, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.extension/EditorPanel.Content|Content(1:0;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    open fun commands(#A): kotlin.collections/List<toolkit.ui/MenuItem> // com.isycat.editormodule.extension/EditorPanel.commands|commands(1:0){}[0]
+    open fun keyActions(#A): kotlin.collections/List<toolkit.appshell.keys/KeyAction> // com.isycat.editormodule.extension/EditorPanel.keyActions|keyActions(1:0){}[0]
+    open fun showsBeside(com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.showsBeside|showsBeside(com.isycat.editormodule.extension.EditorDocument){}[0]
+}
+
+abstract interface com.isycat.editormodule.extension/DocumentContext : com.isycat.editormodule.extension/ModuleContext { // com.isycat.editormodule.extension/DocumentContext|null[0]
+    open val documentInFront // com.isycat.editormodule.extension/DocumentContext.documentInFront|{}documentInFront[0]
+        open fun <get-documentInFront>(): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.extension/DocumentContext.documentInFront.<get-documentInFront>|<get-documentInFront>(){}[0]
+
+    abstract fun close(com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.extension/DocumentContext.close|close(com.isycat.editormodule.extension.EditorDocument){}[0]
+    abstract fun show(com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.extension/DocumentContext.show|show(com.isycat.editormodule.extension.EditorDocument){}[0]
+    open fun keep(toolkit.files/FilePath) // com.isycat.editormodule.extension/DocumentContext.keep|keep(toolkit.files.FilePath){}[0]
+    open fun open(toolkit.files/FilePath): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.extension/DocumentContext.open|open(toolkit.files.FilePath){}[0]
+    open fun preview(toolkit.files/FilePath) // com.isycat.editormodule.extension/DocumentContext.preview|preview(toolkit.files.FilePath){}[0]
+    open fun replace(com.isycat.editormodule.extension/EditorDocument, com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.extension/DocumentContext.replace|replace(com.isycat.editormodule.extension.EditorDocument;com.isycat.editormodule.extension.EditorDocument){}[0]
+    open fun runs(com.isycat.editormodule/Command, androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.extension/DocumentContext.runs|runs(com.isycat.editormodule.Command;androidx.compose.ui.input.key.KeyEvent){}[0]
+    open fun runs(toolkit.appshell.keys/KeyDeclaration, androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.extension/DocumentContext.runs|runs(toolkit.appshell.keys.KeyDeclaration;androidx.compose.ui.input.key.KeyEvent){}[0]
+}
+
+abstract interface com.isycat.editormodule.extension/EditorDocument : com.isycat.editormodule.extension/DocumentModel { // com.isycat.editormodule.extension/EditorDocument|null[0]
+    open val icon // com.isycat.editormodule.extension/EditorDocument.icon|{}icon[0]
+        open fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector? // com.isycat.editormodule.extension/EditorDocument.icon.<get-icon>|<get-icon>(){}[0]
+    open val taskbarGroup // com.isycat.editormodule.extension/EditorDocument.taskbarGroup|{}taskbarGroup[0]
+        open fun <get-taskbarGroup>(): kotlin/String? // com.isycat.editormodule.extension/EditorDocument.taskbarGroup.<get-taskbarGroup>|<get-taskbarGroup>(){}[0]
+
+    abstract fun Content(androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.extension/EditorDocument.Content|Content(androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    open fun commands(): kotlin.collections/List<toolkit.ui/MenuItem> // com.isycat.editormodule.extension/EditorDocument.commands|commands(){}[0]
+    open fun takeKeyboard() // com.isycat.editormodule.extension/EditorDocument.takeKeyboard|takeKeyboard(){}[0]
+}
+
+abstract interface com.isycat.editormodule.extension/EditorExtension : com.isycat.editormodule.extension/EditorModule { // com.isycat.editormodule.extension/EditorExtension|null[0]
+    abstract fun install(com.isycat.editormodule.extension/EditorExtensionHost) // com.isycat.editormodule.extension/EditorExtension.install|install(com.isycat.editormodule.extension.EditorExtensionHost){}[0]
+}
+
+abstract interface com.isycat.editormodule.extension/EditorExtensionHost : com.isycat.editormodule.extension/ModuleDeclarations { // com.isycat.editormodule.extension/EditorExtensionHost|null[0]
+    abstract fun barItem(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // com.isycat.editormodule.extension/EditorExtensionHost.barItem|barItem(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
+    abstract fun files(com.isycat.editormodule.extension/FileDocumentType) // com.isycat.editormodule.extension/EditorExtensionHost.files|files(com.isycat.editormodule.extension.FileDocumentType){}[0]
+    abstract fun layer(kotlin/Function3<com.isycat.editormodule.extension/PanelPlace, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // com.isycat.editormodule.extension/EditorExtensionHost.layer|layer(kotlin.Function3<com.isycat.editormodule.extension.PanelPlace,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
+    abstract fun panel(com.isycat.editormodule.extension/EditorPanel<com.isycat.editormodule.extension/PanelPlace>) // com.isycat.editormodule.extension/EditorExtensionHost.panel|panel(com.isycat.editormodule.extension.EditorPanel<com.isycat.editormodule.extension.PanelPlace>){}[0]
+    abstract fun preferences(toolkit.appshell/PreferencesPage) // com.isycat.editormodule.extension/EditorExtensionHost.preferences|preferences(toolkit.appshell.PreferencesPage){}[0]
+}
+
+abstract interface com.isycat.editormodule.extension/FileDocumentType : com.isycat.editormodule.extension/FileType { // com.isycat.editormodule.extension/FileDocumentType|null[0]
+    abstract val icon // com.isycat.editormodule.extension/FileDocumentType.icon|{}icon[0]
+        abstract fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector // com.isycat.editormodule.extension/FileDocumentType.icon.<get-icon>|<get-icon>(){}[0]
+
+    abstract suspend fun open(com.isycat.editormodule.extension/DocumentContext, toolkit.files/FilePath): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.extension/FileDocumentType.open|open(com.isycat.editormodule.extension.DocumentContext;toolkit.files.FilePath){}[0]
+    open fun new(com.isycat.editormodule.extension/DocumentContext): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.extension/FileDocumentType.new|new(com.isycat.editormodule.extension.DocumentContext){}[0]
+    open suspend fun recover(com.isycat.editormodule.extension/DocumentContext, toolkit.files/FilePath, toolkit.files/FilePath?): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.extension/FileDocumentType.recover|recover(com.isycat.editormodule.extension.DocumentContext;toolkit.files.FilePath;toolkit.files.FilePath?){}[0]
+}
+
+abstract interface com.isycat.editormodule.extension/PanelPlace { // com.isycat.editormodule.extension/PanelPlace|null[0]
+    abstract val documents // com.isycat.editormodule.extension/PanelPlace.documents|{}documents[0]
+        abstract fun <get-documents>(): com.isycat.editormodule.extension/DocumentContext // com.isycat.editormodule.extension/PanelPlace.documents.<get-documents>|<get-documents>(){}[0]
+    open val front // com.isycat.editormodule.extension/PanelPlace.front|{}front[0]
+        open fun <get-front>(): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.extension/PanelPlace.front.<get-front>|<get-front>(){}[0]
+}
+
+abstract interface com.isycat.editormodule.extension/TextDocument : com.isycat.editormodule.extension/EditorDocument, com.isycat.editormodule.extension/TextModel { // com.isycat.editormodule.extension/TextDocument|null[0]
+    open val taskbarGroup // com.isycat.editormodule.extension/TextDocument.taskbarGroup|{}taskbarGroup[0]
+        open fun <get-taskbarGroup>(): kotlin/String? // com.isycat.editormodule.extension/TextDocument.taskbarGroup.<get-taskbarGroup>|<get-taskbarGroup>(){}[0]
+}
+
+final val com.isycat.editormodule.ui/CHANNEL_ACCENTS // com.isycat.editormodule.ui/CHANNEL_ACCENTS|{}CHANNEL_ACCENTS[0]
+    final fun <get-CHANNEL_ACCENTS>(): kotlin.collections/List<androidx.compose.ui.graphics/Color> // com.isycat.editormodule.ui/CHANNEL_ACCENTS.<get-CHANNEL_ACCENTS>|<get-CHANNEL_ACCENTS>(){}[0]
+
+final fun (com.isycat.editormodule/Command).com.isycat.editormodule.extension/keysIn(com.isycat.editormodule.extension/DocumentContext?): kotlin/String? // com.isycat.editormodule.extension/keysIn|keysIn@com.isycat.editormodule.Command(com.isycat.editormodule.extension.DocumentContext?){}[0]
+final fun (com.isycat.editormodule/Command).com.isycat.editormodule.extension/pressedBy(androidx.compose.ui.input.key/KeyEvent, com.isycat.editormodule.extension/DocumentContext?): kotlin/Boolean // com.isycat.editormodule.extension/pressedBy|pressedBy@com.isycat.editormodule.Command(androidx.compose.ui.input.key.KeyEvent;com.isycat.editormodule.extension.DocumentContext?){}[0]
+final fun (toolkit.appshell.keys/KeyDeclaration).com.isycat.editormodule.extension/keysIn(com.isycat.editormodule.extension/DocumentContext?): kotlin/String? // com.isycat.editormodule.extension/keysIn|keysIn@toolkit.appshell.keys.KeyDeclaration(com.isycat.editormodule.extension.DocumentContext?){}[0]
+final fun (toolkit.appshell.keys/KeyDeclaration).com.isycat.editormodule.extension/pressedBy(androidx.compose.ui.input.key/KeyEvent, com.isycat.editormodule.extension/DocumentContext?): kotlin/Boolean // com.isycat.editormodule.extension/pressedBy|pressedBy@toolkit.appshell.keys.KeyDeclaration(androidx.compose.ui.input.key.KeyEvent;com.isycat.editormodule.extension.DocumentContext?){}[0]
+final fun com.isycat.editormodule.ui/Hint(kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.ui/Hint|Hint(kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun com.isycat.editormodule.ui/InspectorHeading(kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.ui/InspectorHeading|InspectorHeading(kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun com.isycat.editormodule.ui/Notice(kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.ui/Notice|Notice(kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun com.isycat.editormodule.ui/humanised(kotlin/String): kotlin/String // com.isycat.editormodule.ui/humanised|humanised(kotlin.String){}[0]

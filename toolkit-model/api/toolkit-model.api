@@ -1,0 +1,459 @@
+public final class toolkit/appshell/keys/DoubleTaps {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun key (IZLjava/util/Set;J)Ltoolkit/appshell/keys/KeyChord;
+}
+
+public final class toolkit/appshell/keys/EditingCommands {
+	public static final field $stable I
+	public static final field HEADING Ljava/lang/String;
+	public static final field INSTANCE Ltoolkit/appshell/keys/EditingCommands;
+	public final fun getCOPY ()Ltoolkit/appshell/keys/KeyCommand;
+	public final fun getCUT ()Ltoolkit/appshell/keys/KeyCommand;
+	public final fun getDELETE ()Ltoolkit/appshell/keys/KeyCommand;
+	public final fun getPASTE ()Ltoolkit/appshell/keys/KeyCommand;
+	public final fun getRENAME ()Ltoolkit/appshell/keys/KeyCommand;
+}
+
+public final class toolkit/appshell/keys/KeyAction : toolkit/appshell/keys/KeyDeclaration {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/appshell/keys/KeyContext;Ljava/util/List;Lkotlin/jvm/functions/Function0;ZLjava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/appshell/keys/KeyContext;Ljava/util/List;Lkotlin/jvm/functions/Function0;ZLjava/lang/String;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ltoolkit/appshell/keys/KeyDeclaration;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ltoolkit/appshell/keys/KeyDeclaration;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getEnabled ()Lkotlin/jvm/functions/Function0;
+	public final fun getFromWindow ()Z
+	public final fun getRun ()Lkotlin/jvm/functions/Function0;
+}
+
+public final class toolkit/appshell/keys/KeyChord {
+	public static final field $stable I
+	public static final field Companion Ltoolkit/appshell/keys/KeyChord$Companion;
+	public fun <init> (IZZZZLtoolkit/appshell/keys/KeyChord;)V
+	public synthetic fun <init> (IZZZZLtoolkit/appshell/keys/KeyChord;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Ltoolkit/appshell/keys/KeyChord;
+	public final fun copy (IZZZZLtoolkit/appshell/keys/KeyChord;)Ltoolkit/appshell/keys/KeyChord;
+	public static synthetic fun copy$default (Ltoolkit/appshell/keys/KeyChord;IZZZZLtoolkit/appshell/keys/KeyChord;ILjava/lang/Object;)Ltoolkit/appshell/keys/KeyChord;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlt ()Z
+	public final fun getControl ()Z
+	public final fun getDoubleTap ()Z
+	public final fun getFirst ()Ltoolkit/appshell/keys/KeyChord;
+	public final fun getKey ()I
+	public final fun getMacControl ()Z
+	public final fun getShift ()Z
+	public final fun getThen ()Ltoolkit/appshell/keys/KeyChord;
+	public fun hashCode ()I
+	public final fun text (Z)Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class toolkit/appshell/keys/KeyChord$Companion {
+	public final fun doubleTap (ILjava/lang/Integer;)Ltoolkit/appshell/keys/KeyChord;
+	public static synthetic fun doubleTap$default (Ltoolkit/appshell/keys/KeyChord$Companion;ILjava/lang/Integer;ILjava/lang/Object;)Ltoolkit/appshell/keys/KeyChord;
+	public final fun of (IZZZZ)Ltoolkit/appshell/keys/KeyChord;
+	public static synthetic fun of$default (Ltoolkit/appshell/keys/KeyChord$Companion;IZZZZILjava/lang/Object;)Ltoolkit/appshell/keys/KeyChord;
+	public final fun parse (Ljava/lang/String;)Ltoolkit/appshell/keys/KeyChord;
+	public final fun pressed (IZZZZ)Ltoolkit/appshell/keys/KeyChord;
+}
+
+public final class toolkit/appshell/keys/KeyCodes {
+	public static final field $stable I
+	public static final field A I
+	public static final field ADD I
+	public static final field ALT I
+	public static final field ALT_GRAPH I
+	public static final field B I
+	public static final field BACK_QUOTE I
+	public static final field BACK_SLASH I
+	public static final field BACK_SPACE I
+	public static final field C I
+	public static final field CLOSE_BRACKET I
+	public static final field COMMA I
+	public static final field CONTROL I
+	public static final field D I
+	public static final field DECIMAL I
+	public static final field DELETE I
+	public static final field DIGIT_0 I
+	public static final field DIGIT_1 I
+	public static final field DIGIT_2 I
+	public static final field DIGIT_3 I
+	public static final field DIGIT_4 I
+	public static final field DIGIT_5 I
+	public static final field DIGIT_6 I
+	public static final field DIGIT_7 I
+	public static final field DIGIT_8 I
+	public static final field DIGIT_9 I
+	public static final field DIVIDE I
+	public static final field DOWN I
+	public static final field E I
+	public static final field END I
+	public static final field ENTER I
+	public static final field EQUALS I
+	public static final field ESCAPE I
+	public static final field F I
+	public static final field F1 I
+	public static final field F10 I
+	public static final field F11 I
+	public static final field F12 I
+	public static final field F2 I
+	public static final field F3 I
+	public static final field F4 I
+	public static final field F5 I
+	public static final field F6 I
+	public static final field F7 I
+	public static final field F8 I
+	public static final field F9 I
+	public static final field G I
+	public static final field H I
+	public static final field HOME I
+	public static final field I I
+	public static final field INSERT I
+	public static final field INSTANCE Ltoolkit/appshell/keys/KeyCodes;
+	public static final field J I
+	public static final field K I
+	public static final field L I
+	public static final field LEFT I
+	public static final field M I
+	public static final field META I
+	public static final field MINUS I
+	public static final field MULTIPLY I
+	public static final field N I
+	public static final field NUMPAD_0 I
+	public static final field NUMPAD_1 I
+	public static final field NUMPAD_2 I
+	public static final field NUMPAD_3 I
+	public static final field NUMPAD_4 I
+	public static final field NUMPAD_5 I
+	public static final field NUMPAD_6 I
+	public static final field NUMPAD_7 I
+	public static final field NUMPAD_8 I
+	public static final field NUMPAD_9 I
+	public static final field O I
+	public static final field OPEN_BRACKET I
+	public static final field P I
+	public static final field PAGE_DOWN I
+	public static final field PAGE_UP I
+	public static final field PERIOD I
+	public static final field PLUS I
+	public static final field PRINTSCREEN I
+	public static final field Q I
+	public static final field QUOTE I
+	public static final field R I
+	public static final field RIGHT I
+	public static final field S I
+	public static final field SEMICOLON I
+	public static final field SHIFT I
+	public static final field SLASH I
+	public static final field SPACE I
+	public static final field SUBTRACT I
+	public static final field T I
+	public static final field TAB I
+	public static final field U I
+	public static final field UNDEFINED I
+	public static final field UP I
+	public static final field V I
+	public static final field W I
+	public static final field WINDOWS I
+	public static final field X I
+	public static final field Y I
+	public static final field Z I
+}
+
+public abstract interface class toolkit/appshell/keys/KeyCommand {
+	public abstract fun getDefaults ()Ljava/util/List;
+	public abstract fun getExplains ()Ljava/lang/String;
+	public abstract fun getHeading ()Ljava/lang/String;
+	public abstract fun getId ()Ljava/lang/String;
+	public fun getMacDefaults ()Ljava/util/List;
+	public abstract fun getTitle ()Ljava/lang/String;
+}
+
+public final class toolkit/appshell/keys/KeyCommand$DefaultImpls {
+	public static fun getMacDefaults (Ltoolkit/appshell/keys/KeyCommand;)Ljava/util/List;
+}
+
+public final class toolkit/appshell/keys/KeyContext {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public class toolkit/appshell/keys/KeyDeclaration {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/appshell/keys/KeyContext;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/appshell/keys/KeyContext;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getContext ()Ltoolkit/appshell/keys/KeyContext;
+	public final fun getDefaults ()Ljava/util/List;
+	public final fun getExplains ()Ljava/lang/String;
+	public final fun getFormerly ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+}
+
+public final class toolkit/appshell/keys/KeyPreset {
+	public static final field $stable I
+	public static final field Companion Ltoolkit/appshell/keys/KeyPreset$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;)V
+	public final fun getChords ()Ljava/util/Map;
+	public final fun getName ()Ljava/lang/String;
+}
+
+public final class toolkit/appshell/keys/KeyPreset$Companion {
+	public final fun merged (Ljava/util/List;)Ljava/util/List;
+}
+
+public final class toolkit/appshell/keys/KeyRecording {
+	public static final field $stable I
+	public static final field INSTANCE Ltoolkit/appshell/keys/KeyRecording;
+	public final fun getActive ()Z
+	public final fun setActive (Z)V
+}
+
+public final class toolkit/appshell/keys/KeyScope : java/lang/Enum {
+	public static final field Companion Ltoolkit/appshell/keys/KeyScope$Companion;
+	public static final field DOCUMENT Ltoolkit/appshell/keys/KeyScope;
+	public static final field EVERYWHERE Ltoolkit/appshell/keys/KeyScope;
+	public static final field TOOL Ltoolkit/appshell/keys/KeyScope;
+	public static final field VIEW Ltoolkit/appshell/keys/KeyScope;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun title (Ljava/lang/String;)Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltoolkit/appshell/keys/KeyScope;
+	public static fun values ()[Ltoolkit/appshell/keys/KeyScope;
+	public final fun within (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class toolkit/appshell/keys/KeyScope$Companion {
+	public final fun getALL ()Ljava/util/Set;
+	public final fun read (Ljava/lang/String;)Ljava/util/Set;
+	public final fun written (Ljava/util/Set;)Ljava/lang/String;
+}
+
+public final class toolkit/appshell/keys/KeySection {
+	public static final field $stable I
+	public static final field Companion Ltoolkit/appshell/keys/KeySection$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun getKeys ()Ljava/util/List;
+	public final fun getTitle ()Ljava/lang/String;
+}
+
+public final class toolkit/appshell/keys/KeySection$Companion {
+	public final fun byContext (Ljava/util/Collection;)Ljava/util/List;
+}
+
+public final class toolkit/appshell/keys/Keymap {
+	public static final field $stable I
+	public static final field Companion Ltoolkit/appshell/keys/Keymap$Companion;
+	public static final field MY_KEYS Ljava/lang/String;
+	public static final field STANDARD Ljava/lang/String;
+	public fun <init> (Ljava/util/List;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ZLjava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/List;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ZLjava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun action (Ltoolkit/appshell/keys/KeyChord;Ljava/util/List;)Ltoolkit/appshell/keys/KeyAction;
+	public final fun assign (Ltoolkit/appshell/keys/KeyCommand;Ltoolkit/appshell/keys/KeyChord;)Ltoolkit/appshell/keys/KeyCommand;
+	public final fun assign (Ltoolkit/appshell/keys/KeyDeclaration;Ltoolkit/appshell/keys/KeyChord;Ljava/util/List;)Ltoolkit/appshell/keys/KeyDeclaration;
+	public final fun choose (Ljava/lang/String;)V
+	public final fun chords (Ltoolkit/appshell/keys/KeyCommand;)Ljava/util/List;
+	public final fun chords (Ltoolkit/appshell/keys/KeyDeclaration;)Ljava/util/List;
+	public final fun clear (Ltoolkit/appshell/keys/KeyCommand;)V
+	public final fun clear (Ltoolkit/appshell/keys/KeyDeclaration;)V
+	public final fun command (Ltoolkit/appshell/keys/KeyChord;Ljava/util/Set;)Ltoolkit/appshell/keys/KeyCommand;
+	public static synthetic fun command$default (Ltoolkit/appshell/keys/Keymap;Ltoolkit/appshell/keys/KeyChord;Ljava/util/Set;ILjava/lang/Object;)Ltoolkit/appshell/keys/KeyCommand;
+	public final fun copy (Ljava/lang/String;)Ljava/lang/String;
+	public final fun defaultsOf (Ltoolkit/appshell/keys/KeyCommand;)Ljava/util/List;
+	public final fun defaultsOf (Ltoolkit/appshell/keys/KeyDeclaration;)Ljava/util/List;
+	public final fun getAsking ()Z
+	public final fun getChanged ()Z
+	public final fun getCommands ()Ljava/util/List;
+	public final fun getFirstStart ()Z
+	public final fun getHeld ()Ljava/util/Map;
+	public final fun getMac ()Z
+	public final fun getPresets ()Ljava/util/List;
+	public final fun getScheme ()Ljava/lang/String;
+	public final fun getSchemes ()Ljava/util/List;
+	public final fun getScopes ()Ljava/util/List;
+	public final fun getShipped ()Z
+	public final fun isChanged (Ltoolkit/appshell/keys/KeyCommand;)Z
+	public final fun isChanged (Ltoolkit/appshell/keys/KeyDeclaration;)Z
+	public final fun label (Ltoolkit/appshell/keys/KeyCommand;)Ljava/lang/String;
+	public final fun label (Ltoolkit/appshell/keys/KeyDeclaration;)Ljava/lang/String;
+	public final fun learnHeld (Lkotlin/jvm/functions/Function1;)V
+	public final fun nameProblem (Ljava/lang/String;)Ljava/lang/String;
+	public final fun owner (Ltoolkit/appshell/keys/KeyChord;Ljava/util/Set;)Ltoolkit/appshell/keys/KeyCommand;
+	public static synthetic fun owner$default (Ltoolkit/appshell/keys/Keymap;Ltoolkit/appshell/keys/KeyChord;Ljava/util/Set;ILjava/lang/Object;)Ltoolkit/appshell/keys/KeyCommand;
+	public final fun remove ()Ltoolkit/appshell/keys/Keymap$RemovedScheme;
+	public final fun rename (Ljava/lang/String;)Ljava/lang/String;
+	public final fun reset (Ltoolkit/appshell/keys/KeyCommand;)V
+	public final fun reset (Ltoolkit/appshell/keys/KeyDeclaration;)V
+	public final fun resetAll ()V
+	public final fun restore (Ltoolkit/appshell/keys/Keymap$RemovedScheme;)V
+	public final fun runs (Ltoolkit/appshell/keys/KeyChord;)Z
+	public final fun runs (Ltoolkit/appshell/keys/KeyCommand;Ltoolkit/appshell/keys/KeyChord;Ljava/util/Set;)Z
+	public final fun scope (Ltoolkit/appshell/keys/KeyCommand;Ljava/util/Set;)V
+	public final fun scopesOf (Ltoolkit/appshell/keys/KeyCommand;)Ljava/util/Set;
+	public final fun setHeld (Ljava/util/Map;)V
+	public final fun startWith (Ljava/lang/String;)V
+	public final fun startsChord (Ltoolkit/appshell/keys/KeyChord;Ljava/util/List;)Z
+	public static synthetic fun startsChord$default (Ltoolkit/appshell/keys/Keymap;Ltoolkit/appshell/keys/KeyChord;Ljava/util/List;ILjava/lang/Object;)Z
+	public final fun text (Ltoolkit/appshell/keys/KeyChord;)Ljava/lang/String;
+}
+
+public final class toolkit/appshell/keys/Keymap$Companion {
+	public final fun sectionsOf (Ljava/lang/String;)Ljava/util/Map;
+}
+
+public final class toolkit/appshell/keys/Keymap$RemovedScheme {
+	public static final field $stable I
+	public final fun getName ()Ljava/lang/String;
+}
+
+public final class toolkit/appshell/keys/KeysKt {
+	public static final fun getTEXT_EDITING_CHORDS ()Ljava/util/Set;
+}
+
+public final class toolkit/appshell/keys/ProgramCommand : toolkit/appshell/keys/KeyCommand {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getDefaults ()Ljava/util/List;
+	public fun getExplains ()Ljava/lang/String;
+	public fun getHeading ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun getMacDefaults ()Ljava/util/List;
+	public fun getTitle ()Ljava/lang/String;
+}
+
+public final class toolkit/appshell/keys/WindowCommands {
+	public static final field $stable I
+	public static final field HEADING Ljava/lang/String;
+	public static final field INSTANCE Ltoolkit/appshell/keys/WindowCommands;
+	public final fun getCLOSE_TAB ()Ltoolkit/appshell/keys/KeyCommand;
+	public final fun getINTERFACE_AS_SET ()Ltoolkit/appshell/keys/KeyCommand;
+	public final fun getLARGER_INTERFACE ()Ltoolkit/appshell/keys/KeyCommand;
+	public final fun getNEXT_TAB ()Ltoolkit/appshell/keys/KeyCommand;
+	public final fun getPREFERENCES ()Ltoolkit/appshell/keys/KeyCommand;
+	public final fun getPREVIOUS_TAB ()Ltoolkit/appshell/keys/KeyCommand;
+	public final fun getQUICK_SEARCH ()Ltoolkit/appshell/keys/KeyCommand;
+	public final fun getSMALLER_INTERFACE ()Ltoolkit/appshell/keys/KeyCommand;
+}
+
+public abstract interface class toolkit/ui/CommandFailures {
+	public abstract fun failed (Ljava/lang/String;Ljava/lang/Exception;)V
+}
+
+public final class toolkit/ui/model/CompositeEdit : toolkit/ui/model/Edit {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public fun absorb (Ltoolkit/ui/model/Edit;)Z
+	public fun apply ()V
+	public fun continues (Ltoolkit/ui/model/Edit;)Z
+	public fun getChangesDocument ()Z
+	public final fun getEdits ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+	public fun revert ()V
+}
+
+public abstract interface class toolkit/ui/model/Edit {
+	public fun absorb (Ltoolkit/ui/model/Edit;)Z
+	public abstract fun apply ()V
+	public fun continues (Ltoolkit/ui/model/Edit;)Z
+	public fun getChangesDocument ()Z
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun revert ()V
+}
+
+public final class toolkit/ui/model/Edit$DefaultImpls {
+	public static fun absorb (Ltoolkit/ui/model/Edit;Ltoolkit/ui/model/Edit;)Z
+	public static fun continues (Ltoolkit/ui/model/Edit;Ltoolkit/ui/model/Edit;)Z
+	public static fun getChangesDocument (Ltoolkit/ui/model/Edit;)Z
+}
+
+public final class toolkit/ui/model/NamedEdit : toolkit/ui/model/Edit {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ltoolkit/ui/model/Edit;)V
+	public fun absorb (Ltoolkit/ui/model/Edit;)Z
+	public fun apply ()V
+	public fun continues (Ltoolkit/ui/model/Edit;)Z
+	public fun getChangesDocument ()Z
+	public final fun getEdit ()Ltoolkit/ui/model/Edit;
+	public fun getName ()Ljava/lang/String;
+	public fun revert ()V
+}
+
+public final class toolkit/ui/model/SharedStep {
+	public static final field $stable I
+	public static final field Companion Ltoolkit/ui/model/SharedStep$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDocuments ()Ljava/util/List;
+	public final fun getName ()Ljava/lang/String;
+}
+
+public final class toolkit/ui/model/SharedStep$Companion {
+	public final fun tie (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;)Ltoolkit/ui/model/SharedStep;
+	public static synthetic fun tie$default (Ltoolkit/ui/model/SharedStep$Companion;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ltoolkit/ui/model/SharedStep;
+}
+
+public final class toolkit/ui/model/SharedStep$History {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ltoolkit/ui/model/UndoStack;Ltoolkit/ui/model/Edit;)V
+	public synthetic fun <init> (Ljava/lang/String;Ltoolkit/ui/model/UndoStack;Ltoolkit/ui/model/Edit;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDocument ()Ljava/lang/String;
+	public final fun getEdit ()Ltoolkit/ui/model/Edit;
+	public final fun getStack ()Ltoolkit/ui/model/UndoStack;
+}
+
+public final class toolkit/ui/model/SharedStep$Part : toolkit/ui/model/Edit {
+	public static final field $stable I
+	public fun absorb (Ltoolkit/ui/model/Edit;)Z
+	public fun apply ()V
+	public fun continues (Ltoolkit/ui/model/Edit;)Z
+	public fun getChangesDocument ()Z
+	public final fun getDocument ()Ljava/lang/String;
+	public final fun getEdit ()Ltoolkit/ui/model/Edit;
+	public fun getName ()Ljava/lang/String;
+	public final fun getStack ()Ltoolkit/ui/model/UndoStack;
+	public final fun getStep ()Ltoolkit/ui/model/SharedStep;
+	public fun revert ()V
+}
+
+public final class toolkit/ui/model/UndoStack {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (I)V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun beginGesture ()V
+	public final fun cancelGesture ()V
+	public final fun clear ()V
+	public final fun endGesture ()V
+	public final fun fold (ILjava/lang/String;)Z
+	public final fun getCanRedo ()Z
+	public final fun getCanUndo ()Z
+	public final fun getFuture ()Ljava/util/List;
+	public final fun getHistory ()Ljava/util/List;
+	public final fun getNextRedo ()Ltoolkit/ui/model/Edit;
+	public final fun getNextUndo ()Ltoolkit/ui/model/Edit;
+	public final fun getOnChange ()Lkotlin/jvm/functions/Function0;
+	public final fun getRedoLabel ()Ljava/lang/String;
+	public final fun getSavedAt ()I
+	public final fun getUndoLabel ()Ljava/lang/String;
+	public final fun group (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public final fun isDirty ()Z
+	public final fun jumpTo (I)V
+	public final fun markSaved ()V
+	public final fun markUnsaved ()V
+	public final fun perform (Ltoolkit/ui/model/Edit;)V
+	public final fun record (Ltoolkit/ui/model/Edit;)V
+	public final fun redo ()Ltoolkit/ui/model/Edit;
+	public final fun setOnChange (Lkotlin/jvm/functions/Function0;)V
+	public final fun undo ()Ltoolkit/ui/model/Edit;
+}
+

@@ -1,0 +1,33 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.isycat:toolkit-shell>
+final object toolkit.shell/Outside { // toolkit.shell/Outside|null[0]
+    final val allowed // toolkit.shell/Outside.allowed|{}allowed[0]
+        final fun <get-allowed>(): kotlin/Boolean // toolkit.shell/Outside.allowed.<get-allowed>|<get-allowed>(){}[0]
+    final val refused // toolkit.shell/Outside.refused|{}refused[0]
+        final fun <get-refused>(): kotlin.collections/List<kotlin/String> // toolkit.shell/Outside.refused.<get-refused>|<get-refused>(){}[0]
+
+    final var forPerson // toolkit.shell/Outside.forPerson|{}forPerson[0]
+        final fun <get-forPerson>(): kotlin/Boolean // toolkit.shell/Outside.forPerson.<get-forPerson>|<get-forPerson>(){}[0]
+        final fun <set-forPerson>(kotlin/Boolean) // toolkit.shell/Outside.forPerson.<set-forPerson>|<set-forPerson>(kotlin.Boolean){}[0]
+    final var offScreen // toolkit.shell/Outside.offScreen|{}offScreen[0]
+        final fun <get-offScreen>(): kotlin/Boolean // toolkit.shell/Outside.offScreen.<get-offScreen>|<get-offScreen>(){}[0]
+        final fun <set-offScreen>(kotlin/Boolean) // toolkit.shell/Outside.offScreen.<set-offScreen>|<set-offScreen>(kotlin.Boolean){}[0]
+
+    final fun forget() // toolkit.shell/Outside.forget|forget(){}[0]
+    final fun reveal(toolkit.files/FilePath, kotlin/Function1<kotlin/String, kotlin/Unit> = ...): kotlin/Boolean // toolkit.shell/Outside.reveal|reveal(toolkit.files.FilePath;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+}
+
+final object toolkit.shell/Processes { // toolkit.shell/Processes|null[0]
+    final val own // toolkit.shell/Processes.own|{}own[0]
+        final fun <get-own>(): kotlin/Long // toolkit.shell/Processes.own.<get-own>|<get-own>(){}[0]
+
+    final fun started(kotlin/Long): kotlin/String? // toolkit.shell/Processes.started|started(kotlin.Long){}[0]
+}
+
+final fun toolkit.shell/documentsDirectory(): toolkit.files/FilePath // toolkit.shell/documentsDirectory|documentsDirectory(){}[0]

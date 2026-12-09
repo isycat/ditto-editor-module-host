@@ -1,0 +1,159 @@
+public abstract interface class toolkit/files/Appending {
+	public abstract fun append (Ljava/lang/String;)V
+	public abstract fun close ()V
+}
+
+public final class toolkit/files/AtomicFiles {
+	public static final field INSTANCE Ltoolkit/files/AtomicFiles;
+	public static final field SAVING Ljava/lang/String;
+	public final fun replace (Ljava/nio/file/Path;Ljava/nio/file/Path;)V
+	public final fun write (Ljava/nio/file/Path;[BLjava/nio/file/Path;)V
+	public static synthetic fun write$default (Ltoolkit/files/AtomicFiles;Ljava/nio/file/Path;[BLjava/nio/file/Path;ILjava/lang/Object;)V
+}
+
+public final class toolkit/files/FileEntry {
+	public fun <init> (Ltoolkit/files/FilePath;Ltoolkit/files/FileKind;JJ)V
+	public final fun component1 ()Ltoolkit/files/FilePath;
+	public final fun component2 ()Ltoolkit/files/FileKind;
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun copy (Ltoolkit/files/FilePath;Ltoolkit/files/FileKind;JJ)Ltoolkit/files/FileEntry;
+	public static synthetic fun copy$default (Ltoolkit/files/FileEntry;Ltoolkit/files/FilePath;Ltoolkit/files/FileKind;JJILjava/lang/Object;)Ltoolkit/files/FileEntry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Ltoolkit/files/FileKind;
+	public final fun getModified ()J
+	public final fun getPath ()Ltoolkit/files/FilePath;
+	public final fun getSize ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class toolkit/files/FileKind : java/lang/Enum {
+	public static final field DIRECTORY Ltoolkit/files/FileKind;
+	public static final field FILE Ltoolkit/files/FileKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltoolkit/files/FileKind;
+	public static fun values ()[Ltoolkit/files/FileKind;
+}
+
+public final class toolkit/files/FilePath : java/lang/Comparable {
+	public static final field Companion Ltoolkit/files/FilePath$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public fun compareTo (Ltoolkit/files/FilePath;)I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExtension ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNameWithoutExtension ()Ljava/lang/String;
+	public final fun getNames ()Ljava/util/List;
+	public final fun getParent ()Ltoolkit/files/FilePath;
+	public final fun getRoot ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isAbsolute ()Z
+	public final fun relativeTo (Ltoolkit/files/FilePath;)Ljava/lang/String;
+	public final fun resolve (Ljava/lang/String;)Ltoolkit/files/FilePath;
+	public final fun resolve (Ltoolkit/files/FilePath;)Ltoolkit/files/FilePath;
+	public final fun sibling (Ljava/lang/String;)Ltoolkit/files/FilePath;
+	public final fun startsWith (Ltoolkit/files/FilePath;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class toolkit/files/FilePath$Companion {
+	public final fun of (Ljava/lang/String;)Ltoolkit/files/FilePath;
+}
+
+public final class toolkit/files/FileProblem : java/lang/Exception {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public abstract interface class toolkit/files/FileStore {
+	public abstract fun appending (Ltoolkit/files/FilePath;)Ltoolkit/files/Appending;
+	public abstract fun delete (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun entries (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun kind (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun makeDirectories (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun move (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun read (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun size (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun write (Ltoolkit/files/FilePath;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class toolkit/files/FileStores_jvmKt {
+	public static final fun getShown (Ltoolkit/files/FilePath;)Ljava/lang/String;
+	public static final fun getShownSeparator ()Ljava/lang/String;
+	public static final fun getSystemFiles ()Ltoolkit/files/FileStore;
+}
+
+public final class toolkit/files/GitIgnore {
+	public static final field Companion Ltoolkit/files/GitIgnore$Companion;
+	public synthetic fun <init> (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getTop ()Ljava/nio/file/Path;
+	public final fun ignored (Ljava/nio/file/Path;Z)Z
+	public static synthetic fun ignored$default (Ltoolkit/files/GitIgnore;Ljava/nio/file/Path;ZILjava/lang/Object;)Z
+	public final fun within (Ljava/nio/file/Path;)Ltoolkit/files/GitIgnore$Within;
+}
+
+public final class toolkit/files/GitIgnore$Companion {
+	public final fun of (Ljava/nio/file/Path;Ljava/nio/file/Path;Lkotlin/jvm/functions/Function1;)Ltoolkit/files/GitIgnore;
+	public static synthetic fun of$default (Ltoolkit/files/GitIgnore$Companion;Ljava/nio/file/Path;Ljava/nio/file/Path;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ltoolkit/files/GitIgnore;
+}
+
+public final class toolkit/files/GitIgnore$Within {
+	public final fun ignored (Ljava/lang/String;Z)Z
+}
+
+public final class toolkit/files/Install {
+	public static final field INSTANCE Ltoolkit/files/Install;
+	public final fun apps ()Ljava/nio/file/Path;
+	public final fun cache (Ljava/lang/String;)Ljava/nio/file/Path;
+	public final fun getProperty ()Ljava/lang/String;
+	public final fun propertyOf (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public class toolkit/files/Preferences {
+	public static final field Companion Ltoolkit/files/Preferences$Companion;
+	public fun <init> (Ljava/nio/file/Path;)V
+	public final fun getDirectory ()Ljava/nio/file/Path;
+	public final fun read (Ljava/lang/String;)Ljava/lang/String;
+	public final fun write (Ljava/lang/String;Ljava/lang/String;)V
+}
+
+public final class toolkit/files/Preferences$Companion {
+	public final fun home ()Ljava/nio/file/Path;
+	public final fun shared ()Ltoolkit/files/Preferences;
+}
+
+public final class toolkit/files/Product {
+	public static final field COMPANY_PROPERTY Ljava/lang/String;
+	public static final field INSTANCE Ltoolkit/files/Product;
+	public static final field PROPERTY Ljava/lang/String;
+	public final fun getCompany ()Ljava/lang/String;
+	public final fun getHomeProperty ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun home ()Ljava/nio/file/Path;
+	public final fun property (Ljava/lang/String;)Ljava/lang/String;
+	public final fun start (Ljava/lang/String;Ljava/lang/String;)V
+}
+
+public final class toolkit/files/SystemFileStore : toolkit/files/FileStore {
+	public fun <init> ()V
+	public fun <init> (Lkotlin/coroutines/CoroutineContext;)V
+	public synthetic fun <init> (Lkotlin/coroutines/CoroutineContext;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun appending (Ltoolkit/files/FilePath;)Ltoolkit/files/Appending;
+	public fun delete (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun entries (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun kind (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun makeDirectories (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun move (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun read (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun size (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun write (Ltoolkit/files/FilePath;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class toolkit/files/SystemFileStoreKt {
+	public static final fun getFilePath (Ljava/nio/file/Path;)Ltoolkit/files/FilePath;
+	public static final fun getPath (Ltoolkit/files/FilePath;)Ljava/nio/file/Path;
+}
+

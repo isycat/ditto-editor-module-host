@@ -1,0 +1,49 @@
+public final class toolkit/packaging/Cli {
+	public static final field INSTANCE Ltoolkit/packaging/Cli;
+	public static final fun main ([Ljava/lang/String;)V
+}
+
+public final class toolkit/packaging/LinuxFront {
+	public static final field INSTANCE Ltoolkit/packaging/LinuxFront;
+	public static final field RESOURCE Ljava/lang/String;
+	public final fun install (Ljava/nio/file/Path;Ljava/util/List;)V
+}
+
+public final class toolkit/packaging/MacSplash {
+	public static final field INSTANCE Ltoolkit/packaging/MacSplash;
+	public static final field PICTURE Ljava/lang/String;
+	public static final field PICTURE_2X Ljava/lang/String;
+	public static final field QUIET Ljava/lang/String;
+	public final fun front (Ljava/lang/String;)Ljava/lang/String;
+	public final fun write (Ljava/nio/file/Path;Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Lkotlin/jvm/functions/Function1;[B)Ljava/lang/String;
+	public static synthetic fun write$default (Ltoolkit/packaging/MacSplash;Ljava/nio/file/Path;Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Lkotlin/jvm/functions/Function1;[BILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class toolkit/packaging/PackageSystem : java/lang/Enum {
+	public static final field Companion Ltoolkit/packaging/PackageSystem$Companion;
+	public static final field LINUX Ltoolkit/packaging/PackageSystem;
+	public static final field MAC Ltoolkit/packaging/PackageSystem;
+	public static final field MAC_INTEL Ltoolkit/packaging/PackageSystem;
+	public static final field WINDOWS Ltoolkit/packaging/PackageSystem;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltoolkit/packaging/PackageSystem;
+	public static fun values ()[Ltoolkit/packaging/PackageSystem;
+}
+
+public final class toolkit/packaging/PackageSystem$Companion {
+	public final fun host ()Ltoolkit/packaging/PackageSystem;
+	public final fun of (Ljava/lang/String;)Ltoolkit/packaging/PackageSystem;
+}
+
+public final class toolkit/packaging/SingleFile {
+	public static final field INSTANCE Ltoolkit/packaging/SingleFile;
+	public final fun key (Ljava/nio/file/Path;)Ljava/lang/String;
+	public final fun withAppOptions (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun write (Ljava/nio/file/Path;Ljava/lang/String;Ljava/nio/file/Path;Ljava/lang/String;Ljava/nio/file/Path;Ltoolkit/packaging/PackageSystem;)V
+	public static synthetic fun write$default (Ltoolkit/packaging/SingleFile;Ljava/nio/file/Path;Ljava/lang/String;Ljava/nio/file/Path;Ljava/lang/String;Ljava/nio/file/Path;Ltoolkit/packaging/PackageSystem;ILjava/lang/Object;)V
+	public final fun writeCompanion (Ljava/nio/file/Path;Ljava/lang/String;Ljava/nio/file/Path;Ltoolkit/packaging/PackageSystem;)Ljava/nio/file/Path;
+	public static synthetic fun writeCompanion$default (Ltoolkit/packaging/SingleFile;Ljava/nio/file/Path;Ljava/lang/String;Ljava/nio/file/Path;Ltoolkit/packaging/PackageSystem;ILjava/lang/Object;)Ljava/nio/file/Path;
+}
+

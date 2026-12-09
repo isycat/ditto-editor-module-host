@@ -263,5 +263,12 @@ build downloads itself. Java 21.
 - by hand (Actions, Publish, Run workflow) with a version, optionally the commit to publish from, and public or
   private (https://repo.isycat.com/private, which needs the token to read).
 
+Each published module's public API, as programs compile against it, is recorded in its `api/` directory (Kotlin's ABI
+validation: the JVM's classes in `<module>.api`, every native and wasm target's in `<module>.klib.api`). `./gradlew check`
+(in `build`, so in CI) fails where the API changed and the record did not. A change that removes or alters what a
+program built on the last release calls is then deliberate: `./gradlew updateKotlinAbi` rewrites the records, the next
+release raises the minor version (0.x: 0.8.0 to 0.9.0), and programs built on both this and a library built on the old
+release (dittoCODE's `ditto-ide` in moonshine) take the new versions together.
+
 It authenticates with the repository secret `ISYCAT_REPO_MASTER_TOKEN`. `.github/workflows/build.yml` builds and tests
 every push to `main` and every pull request.

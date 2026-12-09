@@ -1,0 +1,43 @@
+public final class toolkit/frames/FrameEnd {
+	public fun <init> (ZZ)V
+	public final fun getAgain ()Z
+	public final fun getDrew ()Z
+}
+
+public final class toolkit/frames/FrameScheduler {
+	public static final field STUCK_NANOS J
+	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Ltoolkit/frames/RefreshClock;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+	public final fun getDrawn ()J
+	public final fun getEmptyInARow ()I
+	public final fun getFrames ()J
+	public final fun getOnStuck ()Lkotlin/jvm/functions/Function1;
+	public final fun request ()V
+	public final fun requestHere ()V
+	public final fun setOnStuck (Lkotlin/jvm/functions/Function1;)V
+}
+
+public abstract interface class toolkit/frames/RefreshClock {
+	public static final field Companion Ltoolkit/frames/RefreshClock$Companion;
+	public static final field SIXTY_HERTZ J
+	public fun getIntervalNanos ()J
+	public fun rest ()V
+	public abstract fun tickOnce (Lkotlin/jvm/functions/Function0;)V
+}
+
+public final class toolkit/frames/RefreshClock$Companion {
+	public static final field SIXTY_HERTZ J
+}
+
+public final class toolkit/frames/RefreshClock$DefaultImpls {
+	public static fun getIntervalNanos (Ltoolkit/frames/RefreshClock;)J
+	public static fun rest (Ltoolkit/frames/RefreshClock;)V
+}
+
+public final class toolkit/frames/TimedRefreshes : toolkit/frames/RefreshClock {
+	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function0;J)V
+	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function0;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getIntervalNanos ()J
+	public fun rest ()V
+	public fun tickOnce (Lkotlin/jvm/functions/Function0;)V
+}
+

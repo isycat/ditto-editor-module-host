@@ -1,0 +1,77 @@
+public final class toolkit/crash/CrashCliKt {
+	public static final fun describe (Ltoolkit/crash/CrashReport;)Ljava/lang/String;
+	public static final fun main ([Ljava/lang/String;)V
+}
+
+public final class toolkit/crash/CrashContext {
+	public static final field Companion Ltoolkit/crash/CrashContext$Companion;
+	public static final field SIZE I
+	public final fun snapshot ()Ljava/util/List;
+	public final fun trail (Ljava/lang/String;I)Ltoolkit/crash/CrashContext$Trail;
+	public final fun value (Ljava/lang/String;)Ltoolkit/crash/CrashContext$Value;
+}
+
+public final class toolkit/crash/CrashContext$Companion {
+	public final fun describe (Ljava/util/List;)Ljava/lang/String;
+	public final fun read (Ljava/nio/ByteBuffer;)Ljava/util/List;
+}
+
+public final class toolkit/crash/CrashContext$Trail {
+	public final fun add (Ljava/lang/CharSequence;)V
+}
+
+public final class toolkit/crash/CrashContext$Value {
+	public final fun set (Ljava/lang/CharSequence;)V
+}
+
+public final class toolkit/crash/CrashKind : java/lang/Enum {
+	public static final field Abort Ltoolkit/crash/CrashKind;
+	public static final field NullCall Ltoolkit/crash/CrashKind;
+	public static final field NullCallOnNativeThread Ltoolkit/crash/CrashKind;
+	public static final field NullWriteOnNativeThread Ltoolkit/crash/CrashKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltoolkit/crash/CrashKind;
+	public static fun values ()[Ltoolkit/crash/CrashKind;
+}
+
+public final class toolkit/crash/CrashReport {
+	public static final field Companion Ltoolkit/crash/CrashReport$Companion;
+	public static final field HS_ERR Ljava/lang/String;
+	public static final field JAVA_THREADS Ljava/lang/String;
+	public static final field MINIDUMP Ljava/lang/String;
+	public static final field REPORT Ljava/lang/String;
+	public fun <init> (Ljava/nio/file/Path;)V
+	public final fun getApp ()Ljava/lang/String;
+	public final fun getDir ()Ljava/nio/file/Path;
+	public final fun getFile ()Ljava/nio/file/Path;
+	public final fun getFiles ()Ljava/util/List;
+	public final fun getSeen ()Z
+	public final fun getSummary ()Ljava/lang/String;
+	public final fun getTime ()Ljava/time/LocalDateTime;
+	public final fun markSeen ()V
+	public final fun text ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class toolkit/crash/CrashReport$Companion {
+	public final fun list (Ljava/nio/file/Path;)Ljava/util/List;
+}
+
+public final class toolkit/crash/Crashes {
+	public static final field INSTANCE Ltoolkit/crash/Crashes;
+	public final fun crashOnPurpose (Ltoolkit/crash/CrashKind;)V
+	public final fun defaultDirectory (Ljava/lang/String;)Ljava/nio/file/Path;
+	public final fun ended ()V
+	public final fun exception (Ljava/lang/Thread;Ljava/lang/Throwable;ZLjava/lang/String;Ljava/nio/file/Path;)Ljava/nio/file/Path;
+	public static synthetic fun exception$default (Ltoolkit/crash/Crashes;Ljava/lang/Thread;Ljava/lang/Throwable;ZLjava/lang/String;Ljava/nio/file/Path;ILjava/lang/Object;)Ljava/nio/file/Path;
+	public final fun gathered ()Ljava/util/List;
+	public final fun getContext ()Ltoolkit/crash/CrashContext;
+	public final fun getDir ()Ljava/nio/file/Path;
+	public final fun getNative ()Z
+	public final fun install (Ljava/lang/String;Ljava/nio/file/Path;)Z
+	public static synthetic fun install$default (Ltoolkit/crash/Crashes;Ljava/lang/String;Ljava/nio/file/Path;ILjava/lang/Object;)Z
+	public final fun report (Ljava/lang/String;Ljava/lang/String;)Ljava/nio/file/Path;
+	public static synthetic fun report$default (Ltoolkit/crash/Crashes;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/nio/file/Path;
+	public final fun unseen ()Ljava/util/List;
+}
+

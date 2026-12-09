@@ -1,0 +1,10 @@
+public final class com/isycat/editormodule/desktopapp/ComposableSingletons$NotesKt {
+	public static final field INSTANCE Lcom/isycat/editormodule/desktopapp/ComposableSingletons$NotesKt;
+	public fun <init> ()V
+	public final fun getLambda$-1287124957$editor_module_desktop_app ()Lkotlin/jvm/functions/Function3;
+}
+
+public final class com/isycat/editormodule/desktopapp/MainKt {
+	public static final fun main ([Ljava/lang/String;)V
+}
+

@@ -1,0 +1,265 @@
+public final class toolkit/shell/AppIcons {
+	public static final field FILL D
+	public static final field INSTANCE Ltoolkit/shell/AppIcons;
+	public final fun getICNS_TYPES ()Ljava/util/List;
+	public final fun icns (Lkotlin/jvm/functions/Function1;)[B
+	public final fun ico (Ljava/util/List;)[B
+	public final fun scaled (Ljava/awt/image/BufferedImage;I)Ljava/awt/image/BufferedImage;
+}
+
+public final class toolkit/shell/AppUserModel {
+	public static final field INSTANCE Ltoolkit/shell/AppUserModel;
+	public static final field PROPERTY Ljava/lang/String;
+	public final fun claim ()V
+	public final fun claim (Ljava/lang/String;)V
+	public final fun claimed ()Ljava/lang/String;
+	public final fun forGame (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun forLauncher (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun forLauncher$default (Ltoolkit/shell/AppUserModel;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun group (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public abstract interface class toolkit/shell/Associations {
+	public static final field Companion Ltoolkit/shell/Associations$Companion;
+	public abstract fun associate (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;)Ljava/util/List;
+	public abstract fun associated (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;)Z
+}
+
+public final class toolkit/shell/Associations$Companion {
+	public final fun linuxData ()Ljava/nio/file/Path;
+	public final fun of (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Ltoolkit/shell/Associations;
+	public static synthetic fun of$default (Ltoolkit/shell/Associations$Companion;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ltoolkit/shell/Associations;
+}
+
+public final class toolkit/shell/CommandResult {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun getExit ()I
+	public final fun getOutput ()Ljava/lang/String;
+}
+
+public abstract interface class toolkit/shell/CommandRunner {
+	public abstract fun run (Ljava/util/List;)Ltoolkit/shell/CommandResult;
+}
+
+public final class toolkit/shell/Commands : toolkit/shell/CommandRunner {
+	public static final field INSTANCE Ltoolkit/shell/Commands;
+	public fun run (Ljava/util/List;)Ltoolkit/shell/CommandResult;
+}
+
+public final class toolkit/shell/FileAssociations {
+	public static final field INSTANCE Ltoolkit/shell/FileAssociations;
+	public final fun ensure (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;)Ljava/util/List;
+	public static synthetic fun ensure$default (Ltoolkit/shell/FileAssociations;Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/List;
+}
+
+public abstract interface class toolkit/shell/FileOpener {
+	public fun getCategories ()Ljava/util/List;
+	public abstract fun getFileTypes ()Ljava/util/List;
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getName ()Ljava/lang/String;
+	public fun getTakesDefault ()Z
+}
+
+public final class toolkit/shell/FileOpener$DefaultImpls {
+	public static fun getCategories (Ltoolkit/shell/FileOpener;)Ljava/util/List;
+	public static fun getTakesDefault (Ltoolkit/shell/FileOpener;)Z
+}
+
+public final class toolkit/shell/FileType {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDeclares ()Z
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getExtension ()Ljava/lang/String;
+	public final fun getIdentifier ()Ljava/lang/String;
+	public final fun getMimeType ()Ljava/lang/String;
+}
+
+public final class toolkit/shell/Launcher {
+	public static final field INSTANCE Ltoolkit/shell/Launcher;
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getSingleFile ()Ljava/lang/String;
+	public final fun singleFileOf (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class toolkit/shell/LauncherSplash {
+	public static final field INSTANCE Ltoolkit/shell/LauncherSplash;
+	public final fun afterShowing (J)V
+	public final fun beforeShowing (J)V
+	public final fun bounds ()Ljava/awt/Rectangle;
+	public final fun close ()V
+	public final fun getLaunched ()Ljava/time/Instant;
+	public final fun getShown ()Ljava/time/Instant;
+	public final fun handOver (J)V
+	public final fun keep (DJ)V
+}
+
+public final class toolkit/shell/LinuxAssociations {
+	public static final field Companion Ltoolkit/shell/LinuxAssociations$Companion;
+	public fun <init> (Ljava/nio/file/Path;Ltoolkit/shell/CommandRunner;)V
+	public final fun associated (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;)Z
+	public final fun ensure (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;Z)Ljava/util/List;
+	public static synthetic fun ensure$default (Ltoolkit/shell/LinuxAssociations;Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;ZILjava/lang/Object;)Ljava/util/List;
+}
+
+public final class toolkit/shell/LinuxAssociations$Companion {
+	public final fun desktopEntry (Ltoolkit/shell/FileOpener;)Ljava/lang/String;
+	public final fun desktopFile (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun desktopFile$default (Ltoolkit/shell/LinuxAssociations$Companion;Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun iconName (Ltoolkit/shell/FileOpener;)Ljava/lang/String;
+	public final fun iconOf (Ljava/nio/file/Path;)Ljava/nio/file/Path;
+	public final fun mimeInfo (Ltoolkit/shell/FileOpener;)Ljava/lang/String;
+}
+
+public final class toolkit/shell/LinuxPlaces : toolkit/shell/SystemPlaces {
+	public fun <init> ()V
+	public fun <init> (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;)V
+	public synthetic fun <init> (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun usual ()Ljava/util/List;
+	public fun volumes ()Ljava/util/List;
+}
+
+public final class toolkit/shell/MacAssociations {
+	public static final field Companion Ltoolkit/shell/MacAssociations$Companion;
+	public static final field LSREGISTER Ljava/lang/String;
+	public static final field STAMP Ljava/lang/String;
+	public fun <init> (Ljava/nio/file/Path;Ltoolkit/shell/CommandRunner;)V
+	public final fun ensure (Ljava/nio/file/Path;)Ljava/util/List;
+}
+
+public final class toolkit/shell/MacAssociations$Companion {
+}
+
+public final class toolkit/shell/MacPlaces : toolkit/shell/SystemPlaces {
+	public static final field INSTANCE Ltoolkit/shell/MacPlaces;
+	public fun usual ()Ljava/util/List;
+	public fun volumes ()Ljava/util/List;
+}
+
+public final class toolkit/shell/Outside {
+	public static final field INSTANCE Ltoolkit/shell/Outside;
+	public final fun browse (Ljava/net/URI;)Z
+	public final fun forget ()V
+	public final fun getAllowed ()Z
+	public final fun getForPerson ()Z
+	public final fun getRefused ()Ljava/util/List;
+	public final fun open (Ljava/nio/file/Path;)Z
+	public final fun reveal (Ljava/nio/file/Path;Lkotlin/jvm/functions/Function1;)Z
+	public static synthetic fun reveal$default (Ltoolkit/shell/Outside;Ljava/nio/file/Path;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Z
+	public final fun setForPerson (Z)V
+	public final fun start (Ljava/util/List;Ljava/nio/file/Path;)Z
+	public static synthetic fun start$default (Ltoolkit/shell/Outside;Ljava/util/List;Ljava/nio/file/Path;ILjava/lang/Object;)Z
+}
+
+public final class toolkit/shell/PersonsEnvironment {
+	public static final field INSTANCE Ltoolkit/shell/PersonsEnvironment;
+	public final fun applyTo (Ljava/lang/ProcessBuilder;)Ljava/lang/ProcessBuilder;
+	public final fun getLAUNCHERS ()Ljava/util/Set;
+	public final fun of (Ljava/util/Map;)Ljava/util/Map;
+	public static synthetic fun of$default (Ltoolkit/shell/PersonsEnvironment;Ljava/util/Map;ILjava/lang/Object;)Ljava/util/Map;
+}
+
+public final class toolkit/shell/ProcessAge {
+	public static final field INSTANCE Ltoolkit/shell/ProcessAge;
+	public final fun millis ()Ljava/lang/Long;
+	public final fun started ()Ljava/time/Instant;
+}
+
+public abstract interface class toolkit/shell/Registry {
+	public abstract fun chosen (Ljava/lang/String;)Ljava/lang/String;
+	public abstract fun read (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun read$default (Ltoolkit/shell/Registry;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public abstract fun write (Ljava/util/List;)V
+}
+
+public final class toolkit/shell/Registry$DefaultImpls {
+	public static synthetic fun read$default (Ltoolkit/shell/Registry;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class toolkit/shell/RegistryValue {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltoolkit/shell/RegistryValue;
+	public static synthetic fun copy$default (Ltoolkit/shell/RegistryValue;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltoolkit/shell/RegistryValue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getData ()Ljava/lang/String;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class toolkit/shell/SystemPlace {
+	public fun <init> (Ljava/lang/String;Ljava/nio/file/Path;Ltoolkit/shell/SystemPlace$Kind;)V
+	public final fun getDirectory ()Ljava/nio/file/Path;
+	public final fun getKind ()Ltoolkit/shell/SystemPlace$Kind;
+	public final fun getName ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class toolkit/shell/SystemPlace$Kind : java/lang/Enum {
+	public static final field DESKTOP Ltoolkit/shell/SystemPlace$Kind;
+	public static final field DOCUMENTS Ltoolkit/shell/SystemPlace$Kind;
+	public static final field DOWNLOADS Ltoolkit/shell/SystemPlace$Kind;
+	public static final field DRIVE Ltoolkit/shell/SystemPlace$Kind;
+	public static final field HOME Ltoolkit/shell/SystemPlace$Kind;
+	public static final field MUSIC Ltoolkit/shell/SystemPlace$Kind;
+	public static final field NETWORK Ltoolkit/shell/SystemPlace$Kind;
+	public static final field PICTURES Ltoolkit/shell/SystemPlace$Kind;
+	public static final field REMOVABLE Ltoolkit/shell/SystemPlace$Kind;
+	public static final field VIDEOS Ltoolkit/shell/SystemPlace$Kind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltoolkit/shell/SystemPlace$Kind;
+	public static fun values ()[Ltoolkit/shell/SystemPlace$Kind;
+}
+
+public abstract interface class toolkit/shell/SystemPlaces {
+	public static final field Companion Ltoolkit/shell/SystemPlaces$Companion;
+	public abstract fun usual ()Ljava/util/List;
+	public abstract fun volumes ()Ljava/util/List;
+}
+
+public final class toolkit/shell/SystemPlaces$Companion {
+	public final fun getCurrent ()Ltoolkit/shell/SystemPlaces;
+}
+
+public final class toolkit/shell/WindowsAssociations {
+	public static final field Companion Ltoolkit/shell/WindowsAssociations$Companion;
+	public fun <init> (Ltoolkit/shell/Registry;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ltoolkit/shell/Registry;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun associated (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;)Z
+	public final fun ensure (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;)Ljava/util/List;
+	public final fun wanted (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;)Ljava/util/List;
+}
+
+public final class toolkit/shell/WindowsAssociations$Companion {
+	public final fun progId (Ltoolkit/shell/FileOpener;Ltoolkit/shell/FileType;)Ljava/lang/String;
+	public final fun shellAssociationsChanged ()V
+}
+
+public final class toolkit/shell/WindowsPlaces : toolkit/shell/SystemPlaces {
+	public static final field INSTANCE Ltoolkit/shell/WindowsPlaces;
+	public fun usual ()Ljava/util/List;
+	public fun volumes ()Ljava/util/List;
+}
+
+public final class toolkit/shell/WindowsRegistry : toolkit/shell/Registry {
+	public static final field CLASSES Ljava/lang/String;
+	public static final field Companion Ltoolkit/shell/WindowsRegistry$Companion;
+	public static final field FILE_EXTS Ljava/lang/String;
+	public fun <init> ()V
+	public fun <init> (Ltoolkit/shell/CommandRunner;Ljava/lang/String;)V
+	public synthetic fun <init> (Ltoolkit/shell/CommandRunner;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun chosen (Ljava/lang/String;)Ljava/lang/String;
+	public fun read (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public fun write (Ljava/util/List;)V
+}
+
+public final class toolkit/shell/WindowsRegistry$Companion {
+	public final fun registryFile (Ljava/util/List;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun registryFile$default (Ltoolkit/shell/WindowsRegistry$Companion;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+}
+

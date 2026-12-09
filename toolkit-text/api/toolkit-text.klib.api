@@ -1,0 +1,86 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.isycat:toolkit-text>
+abstract class toolkit.text/Language { // toolkit.text/Language|null[0]
+    constructor <init>(kotlin/String, kotlin/String) // toolkit.text/Language.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final val code // toolkit.text/Language.code|{}code[0]
+        final fun <get-code>(): kotlin/String // toolkit.text/Language.code.<get-code>|<get-code>(){}[0]
+    final val name // toolkit.text/Language.name|{}name[0]
+        final fun <get-name>(): kotlin/String // toolkit.text/Language.name.<get-name>|<get-name>(){}[0]
+
+    abstract fun plural(kotlin/String, kotlin/String, kotlin/Int, kotlin/String?, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/Any?>>): kotlin/String // toolkit.text/Language.plural|plural(kotlin.String;kotlin.String;kotlin.Int;kotlin.String?;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.Any?>>){}[0]
+    abstract fun text(kotlin/String, kotlin/String?, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/Any?>>): kotlin/String // toolkit.text/Language.text|text(kotlin.String;kotlin.String?;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.Any?>>){}[0]
+    open fun inSentence(kotlin/String): kotlin/String // toolkit.text/Language.inSentence|inSentence(kotlin.String){}[0]
+    open fun toString(): kotlin/String // toolkit.text/Language.toString|toString(){}[0]
+
+    final object Companion { // toolkit.text/Language.Companion|null[0]
+        final fun lowerFirst(kotlin/String): kotlin/String // toolkit.text/Language.Companion.lowerFirst|lowerFirst(kotlin.String){}[0]
+    }
+}
+
+final class toolkit.text/Catalog : toolkit.text/Language { // toolkit.text/Catalog|null[0]
+    final val size // toolkit.text/Catalog.size|{}size[0]
+        final fun <get-size>(): kotlin/Int // toolkit.text/Catalog.size.<get-size>|<get-size>(){}[0]
+
+    final fun inSentence(kotlin/String): kotlin/String // toolkit.text/Catalog.inSentence|inSentence(kotlin.String){}[0]
+    final fun plural(kotlin/String, kotlin/String, kotlin/Int, kotlin/String?, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/Any?>>): kotlin/String // toolkit.text/Catalog.plural|plural(kotlin.String;kotlin.String;kotlin.Int;kotlin.String?;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.Any?>>){}[0]
+    final fun text(kotlin/String, kotlin/String?, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/Any?>>): kotlin/String // toolkit.text/Catalog.text|text(kotlin.String;kotlin.String?;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.Any?>>){}[0]
+
+    final object Companion { // toolkit.text/Catalog.Companion|null[0]
+        final fun of(kotlin/String, kotlin.collections/List<kotlin/String>, kotlin/Function2<kotlin/Int, kotlin/String, kotlin/Unit> = ...): toolkit.text/Catalog // toolkit.text/Catalog.Companion.of|of(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.Function2<kotlin.Int,kotlin.String,kotlin.Unit>){}[0]
+    }
+}
+
+final object toolkit.text/English : toolkit.text/Language { // toolkit.text/English|null[0]
+    final fun plural(kotlin/String, kotlin/String, kotlin/Int, kotlin/String?, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/Any?>>): kotlin/String // toolkit.text/English.plural|plural(kotlin.String;kotlin.String;kotlin.Int;kotlin.String?;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.Any?>>){}[0]
+    final fun text(kotlin/String, kotlin/String?, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/Any?>>): kotlin/String // toolkit.text/English.text|text(kotlin.String;kotlin.String?;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.Any?>>){}[0]
+}
+
+final object toolkit.text/Languages { // toolkit.text/Languages|null[0]
+    final val available // toolkit.text/Languages.available|{}available[0]
+        final fun <get-available>(): kotlin.collections/List<toolkit.text/Language> // toolkit.text/Languages.available.<get-available>|<get-available>(){}[0]
+
+    final var current // toolkit.text/Languages.current|{}current[0]
+        final fun <get-current>(): toolkit.text/Language // toolkit.text/Languages.current.<get-current>|<get-current>(){}[0]
+        final fun <set-current>(toolkit.text/Language) // toolkit.text/Languages.current.<set-current>|<set-current>(toolkit.text.Language){}[0]
+
+    final fun add(kotlin/String, kotlin.collections/List<kotlin/String>, kotlin/Boolean = ...): kotlin.collections/List<kotlin/Pair<kotlin/Int, kotlin/String>> // toolkit.text/Languages.add|add(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.Boolean){}[0]
+    final fun closest(kotlin/String): toolkit.text/Language // toolkit.text/Languages.closest|closest(kotlin.String){}[0]
+    final fun named(kotlin/String): toolkit.text/Language? // toolkit.text/Languages.named|named(kotlin.String){}[0]
+}
+
+final object toolkit.text/Pseudo : toolkit.text/Language { // toolkit.text/Pseudo|null[0]
+    final fun inSentence(kotlin/String): kotlin/String // toolkit.text/Pseudo.inSentence|inSentence(kotlin.String){}[0]
+    final fun plural(kotlin/String, kotlin/String, kotlin/Int, kotlin/String?, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/Any?>>): kotlin/String // toolkit.text/Pseudo.plural|plural(kotlin.String;kotlin.String;kotlin.Int;kotlin.String?;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.Any?>>){}[0]
+    final fun pseudo(kotlin/String): kotlin/String // toolkit.text/Pseudo.pseudo|pseudo(kotlin.String){}[0]
+    final fun text(kotlin/String, kotlin/String?, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/Any?>>): kotlin/String // toolkit.text/Pseudo.text|text(kotlin.String;kotlin.String?;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.Any?>>){}[0]
+}
+
+final val toolkit.text/loc // toolkit.text/loc|@kotlin.String{}loc[0]
+    final fun (kotlin/String).<get-loc>(): kotlin/String // toolkit.text/loc.<get-loc>|<get-loc>@kotlin.String(){}[0]
+final val toolkit.text/toolkit_text_Catalog$stableprop // toolkit.text/toolkit_text_Catalog$stableprop|#static{}toolkit_text_Catalog$stableprop[0]
+final val toolkit.text/toolkit_text_English$stableprop // toolkit.text/toolkit_text_English$stableprop|#static{}toolkit_text_English$stableprop[0]
+final val toolkit.text/toolkit_text_Language$stableprop // toolkit.text/toolkit_text_Language$stableprop|#static{}toolkit_text_Language$stableprop[0]
+final val toolkit.text/toolkit_text_Languages$stableprop // toolkit.text/toolkit_text_Languages$stableprop|#static{}toolkit_text_Languages$stableprop[0]
+final val toolkit.text/toolkit_text_Pseudo$stableprop // toolkit.text/toolkit_text_Pseudo$stableprop|#static{}toolkit_text_Pseudo$stableprop[0]
+
+final fun (kotlin/String).toolkit.text/loc(kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/Any?>>..., kotlin/String? = ...): kotlin/String // toolkit.text/loc|loc@kotlin.String(kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.Any?>>...;kotlin.String?){}[0]
+final fun (kotlin/String).toolkit.text/loc(kotlin/Int, kotlin/String, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/Any?>>..., kotlin/String? = ...): kotlin/String // toolkit.text/loc|loc@kotlin.String(kotlin.Int;kotlin.String;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.Any?>>...;kotlin.String?){}[0]
+final fun <#A: kotlin/Any?> toolkit.text/processStateOf(#A): androidx.compose.runtime/MutableState<#A> // toolkit.text/processStateOf|processStateOf(0:0){0§<kotlin.Any?>}[0]
+final fun toolkit.text/fluentMessage(kotlin/String, kotlin/String?, kotlin/String?): kotlin/String // toolkit.text/fluentMessage|fluentMessage(kotlin.String;kotlin.String?;kotlin.String?){}[0]
+final fun toolkit.text/fluentPattern(kotlin/String): kotlin/String // toolkit.text/fluentPattern|fluentPattern(kotlin.String){}[0]
+final fun toolkit.text/inSentence(kotlin/String): kotlin/String // toolkit.text/inSentence|inSentence(kotlin.String){}[0]
+final fun toolkit.text/listed(kotlin.collections/List<kotlin/String>): kotlin/String // toolkit.text/listed|listed(kotlin.collections.List<kotlin.String>){}[0]
+final fun toolkit.text/messageId(kotlin/String, kotlin/String?): kotlin/String // toolkit.text/messageId|messageId(kotlin.String;kotlin.String?){}[0]
+final fun toolkit.text/placeholders(kotlin/String): kotlin.collections/List<kotlin/String> // toolkit.text/placeholders|placeholders(kotlin.String){}[0]
+final fun toolkit.text/toolkit_text_Catalog$stableprop_getter(): kotlin/Int // toolkit.text/toolkit_text_Catalog$stableprop_getter|toolkit_text_Catalog$stableprop_getter(){}[0]
+final fun toolkit.text/toolkit_text_English$stableprop_getter(): kotlin/Int // toolkit.text/toolkit_text_English$stableprop_getter|toolkit_text_English$stableprop_getter(){}[0]
+final fun toolkit.text/toolkit_text_Language$stableprop_getter(): kotlin/Int // toolkit.text/toolkit_text_Language$stableprop_getter|toolkit_text_Language$stableprop_getter(){}[0]
+final fun toolkit.text/toolkit_text_Languages$stableprop_getter(): kotlin/Int // toolkit.text/toolkit_text_Languages$stableprop_getter|toolkit_text_Languages$stableprop_getter(){}[0]
+final fun toolkit.text/toolkit_text_Pseudo$stableprop_getter(): kotlin/Int // toolkit.text/toolkit_text_Pseudo$stableprop_getter|toolkit_text_Pseudo$stableprop_getter(){}[0]

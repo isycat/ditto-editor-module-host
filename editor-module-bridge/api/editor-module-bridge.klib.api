@@ -1,0 +1,13 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.isycat:editor-module-bridge>
+final class com.isycat.editormodule.bridge/ModuleBridge { // com.isycat.editormodule.bridge/ModuleBridge|null[0]
+    constructor <init>(kotlin/String? = ...) // com.isycat.editormodule.bridge/ModuleBridge.<init>|<init>(kotlin.String?){}[0]
+
+    final fun <#A1: kotlin/Any> service(com.isycat.editormodule.services/ServiceCodec<#A1>, com.isycat.editormodule.services/ServicePart): #A1 // com.isycat.editormodule.bridge/ModuleBridge.service|service(com.isycat.editormodule.services.ServiceCodec<0:0>;com.isycat.editormodule.services.ServicePart){0§<kotlin.Any>}[0]
+}

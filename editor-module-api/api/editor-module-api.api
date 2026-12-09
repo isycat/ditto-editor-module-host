@@ -1,0 +1,510 @@
+public final class com/isycat/editormodule/CodeLocation {
+	public fun <init> (Ltoolkit/files/FilePath;I)V
+	public final fun component1 ()Ltoolkit/files/FilePath;
+	public final fun component2 ()I
+	public final fun copy (Ltoolkit/files/FilePath;I)Lcom/isycat/editormodule/CodeLocation;
+	public static synthetic fun copy$default (Lcom/isycat/editormodule/CodeLocation;Ltoolkit/files/FilePath;IILjava/lang/Object;)Lcom/isycat/editormodule/CodeLocation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFile ()Ltoolkit/files/FilePath;
+	public final fun getLine ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/Command : toolkit/appshell/keys/KeyCommand {
+	public static final field Companion Lcom/isycat/editormodule/Command$Companion;
+	public static final field EDITING Ljava/lang/String;
+	public static final field FILES Ljava/lang/String;
+	public static final field WINDOW Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getDefaults ()Ljava/util/List;
+	public fun getExplains ()Ljava/lang/String;
+	public fun getHeading ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun getMacDefaults ()Ljava/util/List;
+	public fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun worded (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/isycat/editormodule/Command;
+	public static synthetic fun worded$default (Lcom/isycat/editormodule/Command;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/editormodule/Command;
+}
+
+public final class com/isycat/editormodule/Command$Companion {
+	public final fun getCLOSE_TAB ()Lcom/isycat/editormodule/Command;
+	public final fun getCOPY ()Lcom/isycat/editormodule/Command;
+	public final fun getCUT ()Lcom/isycat/editormodule/Command;
+	public final fun getDELETE ()Lcom/isycat/editormodule/Command;
+	public final fun getDUPLICATE ()Lcom/isycat/editormodule/Command;
+	public final fun getFRAME ()Lcom/isycat/editormodule/Command;
+	public final fun getINTERFACE_AS_SET ()Lcom/isycat/editormodule/Command;
+	public final fun getLARGER_INTERFACE ()Lcom/isycat/editormodule/Command;
+	public final fun getLEFT_PANELS ()Lcom/isycat/editormodule/Command;
+	public final fun getNEW ()Lcom/isycat/editormodule/Command;
+	public final fun getNEXT_TAB ()Lcom/isycat/editormodule/Command;
+	public final fun getOPEN ()Lcom/isycat/editormodule/Command;
+	public final fun getPASTE ()Lcom/isycat/editormodule/Command;
+	public final fun getPREFERENCES ()Lcom/isycat/editormodule/Command;
+	public final fun getPREVIOUS_TAB ()Lcom/isycat/editormodule/Command;
+	public final fun getQUICK_SEARCH ()Lcom/isycat/editormodule/Command;
+	public final fun getREDO ()Lcom/isycat/editormodule/Command;
+	public final fun getRENAME ()Lcom/isycat/editormodule/Command;
+	public final fun getSAVE ()Lcom/isycat/editormodule/Command;
+	public final fun getSAVE_AS ()Lcom/isycat/editormodule/Command;
+	public final fun getSELECT_ALL ()Lcom/isycat/editormodule/Command;
+	public final fun getSHORTCUTS ()Lcom/isycat/editormodule/Command;
+	public final fun getSMALLER_INTERFACE ()Lcom/isycat/editormodule/Command;
+	public final fun getSTANDARD ()Ljava/util/List;
+	public final fun getUNDO ()Lcom/isycat/editormodule/Command;
+}
+
+public final class com/isycat/editormodule/ContentHash_jvmKt {
+	public static final fun contentHash ([B)Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/DocumentsDirectoryKt {
+	public static final fun documentsDirectory ()Ljava/nio/file/Path;
+}
+
+public final class com/isycat/editormodule/FrameRecord {
+	public static final field CAPACITY I
+	public static final field Companion Lcom/isycat/editormodule/FrameRecord$Companion;
+	public fun <init> ()V
+	public fun <init> (I)V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun add (JJJDZ)V
+	public final fun copy ()Lcom/isycat/editormodule/FrameRecord;
+	public final fun csv ()Ljava/lang/String;
+	public final fun getCapacity ()I
+	public final fun getRecorded ()J
+}
+
+public final class com/isycat/editormodule/FrameRecord$Companion {
+}
+
+public final class com/isycat/editormodule/FrameRecords {
+	public static final field INSTANCE Lcom/isycat/editormodule/FrameRecords;
+	public static final field KEPT I
+	public static final field SAVE_EVERY_NANOS J
+	public final fun file (Ljava/nio/file/Path;Ljava/lang/String;)Ljava/nio/file/Path;
+	public final fun flush ()V
+	public final fun save (Ljava/nio/file/Path;Ljava/lang/String;Lcom/isycat/editormodule/FrameRecord;Lcom/isycat/editormodule/FrameRecords$Saved;J)V
+	public static synthetic fun save$default (Lcom/isycat/editormodule/FrameRecords;Ljava/nio/file/Path;Ljava/lang/String;Lcom/isycat/editormodule/FrameRecord;Lcom/isycat/editormodule/FrameRecords$Saved;JILjava/lang/Object;)V
+	public final fun saveIfDue (Ljava/nio/file/Path;JLjava/lang/String;Lcom/isycat/editormodule/FrameRecord;Lcom/isycat/editormodule/FrameRecords$Saved;)V
+}
+
+public final class com/isycat/editormodule/FrameRecords$Saved {
+	public fun <init> ()V
+	public final fun getAt ()J
+	public final fun getFrames ()J
+	public final fun setAt (J)V
+	public final fun setFrames (J)V
+}
+
+public final class com/isycat/editormodule/Log {
+	public static final field Companion Lcom/isycat/editormodule/Log$Companion;
+	public fun <init> ()V
+	public fun <init> (ILcom/isycat/editormodule/LogWriter;)V
+	public synthetic fun <init> (ILcom/isycat/editormodule/LogWriter;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun add (Lcom/isycat/editormodule/Log$Level;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun clear ()V
+	public final fun error (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public static synthetic fun error$default (Lcom/isycat/editormodule/Log;Ljava/lang/String;Ljava/lang/Throwable;ILjava/lang/Object;)V
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getFailures ()Ltoolkit/ui/CommandFailures;
+	public final fun info (Ljava/lang/String;)V
+	public final fun warning (Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun warning$default (Lcom/isycat/editormodule/Log;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+}
+
+public final class com/isycat/editormodule/Log$Companion {
+	public final fun collapse (Ljava/util/List;)Ljava/util/List;
+}
+
+public final class com/isycat/editormodule/Log$Entry {
+	public fun <init> (JLcom/isycat/editormodule/Log$Level;Ljava/lang/String;Ljava/lang/String;I)V
+	public synthetic fun <init> (JLcom/isycat/editormodule/Log$Level;Ljava/lang/String;Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCount ()I
+	public final fun getDetail ()Ljava/lang/String;
+	public final fun getLevel ()Lcom/isycat/editormodule/Log$Level;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getTime ()J
+}
+
+public final class com/isycat/editormodule/Log$Level : java/lang/Enum {
+	public static final field ERROR Lcom/isycat/editormodule/Log$Level;
+	public static final field INFO Lcom/isycat/editormodule/Log$Level;
+	public static final field WARNING Lcom/isycat/editormodule/Log$Level;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/isycat/editormodule/Log$Level;
+	public static fun values ()[Lcom/isycat/editormodule/Log$Level;
+}
+
+public final class com/isycat/editormodule/LogFile : com/isycat/editormodule/LogWriter {
+	public fun <init> (Ltoolkit/files/FilePath;Ljava/lang/String;Ljava/lang/String;Ltoolkit/files/FileStore;Lkotlinx/coroutines/CoroutineScope;JI)V
+	public synthetic fun <init> (Ltoolkit/files/FilePath;Ljava/lang/String;Ljava/lang/String;Ltoolkit/files/FileStore;Lkotlinx/coroutines/CoroutineScope;JIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun close ()V
+	public final fun getDirectory ()Ltoolkit/files/FilePath;
+	public final fun getFile ()Ltoolkit/files/FilePath;
+	public final fun write (JLcom/isycat/editormodule/Log$Level;Ljava/lang/String;Ljava/lang/String;)V
+	public fun write (Lcom/isycat/editormodule/Log$Level;Ljava/lang/String;)V
+	public fun write (Lcom/isycat/editormodule/Log$Level;Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun write$default (Lcom/isycat/editormodule/LogFile;JLcom/isycat/editormodule/Log$Level;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+}
+
+public abstract interface class com/isycat/editormodule/LogWriter {
+	public fun write (Lcom/isycat/editormodule/Log$Level;Ljava/lang/String;)V
+	public abstract fun write (Lcom/isycat/editormodule/Log$Level;Ljava/lang/String;Ljava/lang/String;)V
+}
+
+public final class com/isycat/editormodule/LogWriter$DefaultImpls {
+	public static fun write (Lcom/isycat/editormodule/LogWriter;Lcom/isycat/editormodule/Log$Level;Ljava/lang/String;)V
+}
+
+public final class com/isycat/editormodule/ViewStats {
+	public static final field Companion Lcom/isycat/editormodule/ViewStats$Companion;
+	public static final field TOP_PASSES I
+	public static final field WINDOW_NANOS J
+	public fun <init> (Ljava/util/List;J)V
+	public synthetic fun <init> (Ljava/util/List;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBudgets ()[D
+	public final fun getParts ()Ljava/util/List;
+	public final fun getPassNames ()Ljava/util/List;
+	public final fun getPassTimes ()[D
+	public final fun getRecord ()Lcom/isycat/editormodule/FrameRecord;
+	public final fun getRecordSaved ()Lcom/isycat/editormodule/FrameRecords$Saved;
+	public final fun getShown ()Lcom/isycat/editormodule/ViewStats$Readout;
+	public final fun presented (JJJJJ)V
+	public static synthetic fun presented$default (Lcom/isycat/editormodule/ViewStats;JJJJJILjava/lang/Object;)V
+	public final fun tick (JZ)V
+	public static synthetic fun tick$default (Lcom/isycat/editormodule/ViewStats;JZILjava/lang/Object;)V
+}
+
+public final class com/isycat/editormodule/ViewStats$Companion {
+}
+
+public final class com/isycat/editormodule/ViewStats$Over {
+	public fun <init> (Ljava/lang/String;DD)V
+	public final fun getBudget ()D
+	public final fun getMilliseconds ()D
+	public final fun getName ()Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/ViewStats$Part {
+	public fun <init> (Ljava/lang/String;ZZ)V
+	public synthetic fun <init> (Ljava/lang/String;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCounted ()Z
+	public final fun getGpu ()Z
+	public final fun getName ()Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/ViewStats$Pass {
+	public fun <init> (Ljava/lang/String;D)V
+	public final fun getMilliseconds ()D
+	public final fun getName ()Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/ViewStats$Readout {
+	public fun <init> (DDDDDDJJLjava/util/List;ZLjava/util/List;)V
+	public synthetic fun <init> (DDDDDDJJLjava/util/List;ZLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCpuMilliseconds ()D
+	public final fun getDraws ()J
+	public final fun getFrameMilliseconds ()D
+	public final fun getFramesPerSecond ()D
+	public final fun getGpuMilliseconds ()D
+	public final fun getIdle ()Z
+	public final fun getLongestMilliseconds ()D
+	public final fun getOverBudget ()Ljava/util/List;
+	public final fun getPasses ()Ljava/util/List;
+	public final fun getRested ()Z
+	public final fun getShortestMilliseconds ()D
+	public final fun getTriangles ()J
+}
+
+public final class com/isycat/editormodule/ViewStatsKt {
+	public static final field BACKGROUND_FRAMES_PER_SECOND I
+}
+
+public final class com/isycat/editormodule/app/ExampleFiles {
+	public static final field DIRECTORY Ljava/lang/String;
+	public static final field INSTANCE Lcom/isycat/editormodule/app/ExampleFiles;
+	public static final field PATIENCE I
+	public final fun bytes (Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)[B
+	public final fun carried (Ljava/lang/Class;Ljava/lang/String;)[B
+	public final fun fetch (Ljava/lang/String;I)[B
+	public static synthetic fun fetch$default (Lcom/isycat/editormodule/app/ExampleFiles;Ljava/lang/String;IILjava/lang/Object;)[B
+	public final fun getFetched ()Z
+	public final fun setFetched (Z)V
+}
+
+public final class com/isycat/editormodule/app/FileManagerKt {
+	public static final field SHOW_IN_FILE_MANAGER Ljava/lang/String;
+}
+
+public abstract interface class com/isycat/editormodule/extension/DocumentModel : com/isycat/editormodule/extension/DocumentSaving, java/lang/AutoCloseable {
+	public fun close ()V
+	public fun discard ()V
+	public abstract fun getDirty ()Z
+	public abstract fun getFile ()Ltoolkit/files/FilePath;
+	public fun getKeyActions ()Ljava/util/List;
+	public fun getSavesByItself ()Z
+	public fun getTip ()Ljava/lang/String;
+	public abstract fun getTitle ()Ljava/lang/String;
+	public abstract fun getUndo ()Ltoolkit/ui/model/UndoStack;
+	public fun getUntitled ()Z
+	public fun getViews ()Ljava/util/List;
+	public fun perform (Lcom/isycat/editormodule/Command;)Z
+	public fun saveAndWait (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun saveByItself (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun showView (Ljava/lang/String;)Z
+	public fun snapshot ()Lcom/isycat/editormodule/extension/DocumentSnapshot;
+}
+
+public final class com/isycat/editormodule/extension/DocumentModel$DefaultImpls {
+	public static fun close (Lcom/isycat/editormodule/extension/DocumentModel;)V
+	public static fun discard (Lcom/isycat/editormodule/extension/DocumentModel;)V
+	public static fun getKeyActions (Lcom/isycat/editormodule/extension/DocumentModel;)Ljava/util/List;
+	public static fun getSavesByItself (Lcom/isycat/editormodule/extension/DocumentModel;)Z
+	public static fun getTip (Lcom/isycat/editormodule/extension/DocumentModel;)Ljava/lang/String;
+	public static fun getUntitled (Lcom/isycat/editormodule/extension/DocumentModel;)Z
+	public static fun getViews (Lcom/isycat/editormodule/extension/DocumentModel;)Ljava/util/List;
+	public static fun perform (Lcom/isycat/editormodule/extension/DocumentModel;Lcom/isycat/editormodule/Command;)Z
+	public static fun saveAndWait (Lcom/isycat/editormodule/extension/DocumentModel;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun saveByItself (Lcom/isycat/editormodule/extension/DocumentModel;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun showView (Lcom/isycat/editormodule/extension/DocumentModel;Ljava/lang/String;)Z
+	public static fun snapshot (Lcom/isycat/editormodule/extension/DocumentModel;)Lcom/isycat/editormodule/extension/DocumentSnapshot;
+}
+
+public final class com/isycat/editormodule/extension/DocumentModelKt {
+	public static final fun saveToItsFile (Lcom/isycat/editormodule/extension/DocumentModel;Ltoolkit/files/FileStore;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/isycat/editormodule/extension/DocumentSaving {
+	public abstract fun discard ()V
+	public abstract fun getDirty ()Z
+	public abstract fun getTitle ()Ljava/lang/String;
+	public abstract fun saveAndWait (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/isycat/editormodule/extension/DocumentSnapshot {
+	public fun getSaid ()Ljava/lang/String;
+	public abstract fun savedAs (Ltoolkit/files/FilePath;)V
+	public abstract fun write (Ltoolkit/files/FileStore;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/editormodule/extension/DocumentSnapshot$DefaultImpls {
+	public static fun getSaid (Lcom/isycat/editormodule/extension/DocumentSnapshot;)Ljava/lang/String;
+}
+
+public abstract interface class com/isycat/editormodule/extension/EditorModule {
+	public abstract fun getApiVersion ()Ljava/lang/String;
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getName ()Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/extension/EditorModuleApi {
+	public static final field INSTANCE Lcom/isycat/editormodule/extension/EditorModuleApi;
+	public static final field VERSION Ljava/lang/String;
+	public final fun runs (Ljava/lang/String;Ljava/lang/String;)Z
+	public static synthetic fun runs$default (Lcom/isycat/editormodule/extension/EditorModuleApi;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Z
+}
+
+public final class com/isycat/editormodule/extension/ExtensionCommand {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getRun ()Lkotlin/jvm/functions/Function0;
+	public final fun getTitle ()Ljava/lang/String;
+}
+
+public abstract interface class com/isycat/editormodule/extension/FileType {
+	public abstract fun getExtensions ()Ljava/util/List;
+	public abstract fun getId ()Ljava/lang/String;
+	public fun getImports ()Ljava/util/List;
+	public abstract fun getName ()Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/extension/FileType$DefaultImpls {
+	public static fun getImports (Lcom/isycat/editormodule/extension/FileType;)Ljava/util/List;
+}
+
+public abstract interface class com/isycat/editormodule/extension/ModuleContext {
+	public fun getFiles ()Ltoolkit/files/FileStore;
+	public abstract fun getLog ()Lcom/isycat/editormodule/Log;
+	public fun getPreferences ()Ltoolkit/files/Preferences;
+	public abstract fun getScope ()Lkotlinx/coroutines/CoroutineScope;
+	public fun getWorkspace ()Ltoolkit/files/FilePath;
+	public fun keys (Lcom/isycat/editormodule/Command;)Ljava/lang/String;
+	public fun keys (Ltoolkit/appshell/keys/KeyDeclaration;)Ljava/lang/String;
+	public fun runs (Lcom/isycat/editormodule/Command;Ltoolkit/appshell/keys/KeyChord;)Z
+	public fun runs (Ltoolkit/appshell/keys/KeyDeclaration;Ltoolkit/appshell/keys/KeyChord;)Z
+	public fun service (Lkotlin/reflect/KClass;)Ljava/lang/Object;
+	public abstract fun shared (Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+}
+
+public final class com/isycat/editormodule/extension/ModuleContext$DefaultImpls {
+	public static fun getFiles (Lcom/isycat/editormodule/extension/ModuleContext;)Ltoolkit/files/FileStore;
+	public static fun getPreferences (Lcom/isycat/editormodule/extension/ModuleContext;)Ltoolkit/files/Preferences;
+	public static fun getWorkspace (Lcom/isycat/editormodule/extension/ModuleContext;)Ltoolkit/files/FilePath;
+	public static fun keys (Lcom/isycat/editormodule/extension/ModuleContext;Lcom/isycat/editormodule/Command;)Ljava/lang/String;
+	public static fun keys (Lcom/isycat/editormodule/extension/ModuleContext;Ltoolkit/appshell/keys/KeyDeclaration;)Ljava/lang/String;
+	public static fun runs (Lcom/isycat/editormodule/extension/ModuleContext;Lcom/isycat/editormodule/Command;Ltoolkit/appshell/keys/KeyChord;)Z
+	public static fun runs (Lcom/isycat/editormodule/extension/ModuleContext;Ltoolkit/appshell/keys/KeyDeclaration;Ltoolkit/appshell/keys/KeyChord;)Z
+	public static fun service (Lcom/isycat/editormodule/extension/ModuleContext;Lkotlin/reflect/KClass;)Ljava/lang/Object;
+}
+
+public abstract interface class com/isycat/editormodule/extension/ModuleDeclarations {
+	public abstract fun command (Lcom/isycat/editormodule/extension/ExtensionCommand;)V
+	public fun keyPresets (Ljava/util/List;)V
+	public abstract fun keys (Ljava/util/List;)V
+	public abstract fun service (Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)V
+	public fun shortcuts (Ljava/lang/String;Ljava/util/List;)V
+}
+
+public final class com/isycat/editormodule/extension/ModuleDeclarations$DefaultImpls {
+	public static fun keyPresets (Lcom/isycat/editormodule/extension/ModuleDeclarations;Ljava/util/List;)V
+	public static fun shortcuts (Lcom/isycat/editormodule/extension/ModuleDeclarations;Ljava/lang/String;Ljava/util/List;)V
+}
+
+public final class com/isycat/editormodule/extension/PanelSide : java/lang/Enum {
+	public static final field BOTTOM Lcom/isycat/editormodule/extension/PanelSide;
+	public static final field LEFT Lcom/isycat/editormodule/extension/PanelSide;
+	public static final field RIGHT Lcom/isycat/editormodule/extension/PanelSide;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/isycat/editormodule/extension/PanelSide;
+	public static fun values ()[Lcom/isycat/editormodule/extension/PanelSide;
+}
+
+public abstract interface class com/isycat/editormodule/extension/SaveOutcome {
+}
+
+public final class com/isycat/editormodule/extension/SaveOutcome$NotSaved : com/isycat/editormodule/extension/SaveOutcome {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/editormodule/extension/SaveOutcome$NotSaved;
+	public static synthetic fun copy$default (Lcom/isycat/editormodule/extension/SaveOutcome$NotSaved;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/editormodule/extension/SaveOutcome$NotSaved;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getWhy ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/extension/SaveOutcome$Saved : com/isycat/editormodule/extension/SaveOutcome {
+	public static final field INSTANCE Lcom/isycat/editormodule/extension/SaveOutcome$Saved;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/isycat/editormodule/extension/ShortcutLine {
+}
+
+public final class com/isycat/editormodule/extension/ShortcutLine$Gesture : com/isycat/editormodule/extension/ShortcutLine {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getDoes ()Ljava/lang/String;
+	public final fun getKeys ()Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/extension/ShortcutLine$Key : com/isycat/editormodule/extension/ShortcutLine {
+	public fun <init> (Ltoolkit/appshell/keys/KeyDeclaration;)V
+	public final fun getKey ()Ltoolkit/appshell/keys/KeyDeclaration;
+}
+
+public abstract interface class com/isycat/editormodule/extension/TextModel : com/isycat/editormodule/extension/DocumentModel {
+	public fun complete ()Z
+	public fun getCaret ()I
+	public abstract fun getFile ()Ltoolkit/files/FilePath;
+	public abstract fun getHasErrors ()Z
+	public abstract fun getSavedText ()Ljava/lang/String;
+	public fun getSavesByItself ()Z
+	public abstract fun getText ()Ljava/lang/String;
+	public fun select (II)V
+	public static synthetic fun select$default (Lcom/isycat/editormodule/extension/TextModel;IIILjava/lang/Object;)V
+	public fun type (IILjava/lang/String;)Z
+}
+
+public final class com/isycat/editormodule/extension/TextModel$DefaultImpls {
+	public static fun close (Lcom/isycat/editormodule/extension/TextModel;)V
+	public static fun complete (Lcom/isycat/editormodule/extension/TextModel;)Z
+	public static fun discard (Lcom/isycat/editormodule/extension/TextModel;)V
+	public static fun getCaret (Lcom/isycat/editormodule/extension/TextModel;)I
+	public static fun getKeyActions (Lcom/isycat/editormodule/extension/TextModel;)Ljava/util/List;
+	public static fun getSavesByItself (Lcom/isycat/editormodule/extension/TextModel;)Z
+	public static fun getTip (Lcom/isycat/editormodule/extension/TextModel;)Ljava/lang/String;
+	public static fun getUntitled (Lcom/isycat/editormodule/extension/TextModel;)Z
+	public static fun getViews (Lcom/isycat/editormodule/extension/TextModel;)Ljava/util/List;
+	public static fun perform (Lcom/isycat/editormodule/extension/TextModel;Lcom/isycat/editormodule/Command;)Z
+	public static fun saveAndWait (Lcom/isycat/editormodule/extension/TextModel;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun saveByItself (Lcom/isycat/editormodule/extension/TextModel;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun select (Lcom/isycat/editormodule/extension/TextModel;II)V
+	public static synthetic fun select$default (Lcom/isycat/editormodule/extension/TextModel;IIILjava/lang/Object;)V
+	public static fun showView (Lcom/isycat/editormodule/extension/TextModel;Ljava/lang/String;)Z
+	public static fun snapshot (Lcom/isycat/editormodule/extension/TextModel;)Lcom/isycat/editormodule/extension/DocumentSnapshot;
+	public static fun type (Lcom/isycat/editormodule/extension/TextModel;IILjava/lang/String;)Z
+}
+
+public final class com/isycat/editormodule/extension/TextSnapshot : com/isycat/editormodule/extension/DocumentSnapshot {
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public fun getSaid ()Ljava/lang/String;
+	public fun savedAs (Ltoolkit/files/FilePath;)V
+	public fun write (Ltoolkit/files/FileStore;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/editormodule/services/MessageReader {
+	public fun <init> ([B)V
+	public final fun boolean ()Z
+	public final fun bytes ()[B
+	public final fun getAtEnd ()Z
+	public final fun int ()I
+	public final fun list (Lkotlin/jvm/functions/Function1;)Ljava/util/List;
+	public final fun long ()J
+	public final fun string ()Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/services/MessageWriter {
+	public fun <init> ()V
+	public final fun boolean (Z)V
+	public final fun bytes ([B)V
+	public final fun int (I)V
+	public final fun list (Ljava/util/List;Lkotlin/jvm/functions/Function2;)V
+	public final fun long (J)V
+	public final fun string (Ljava/lang/String;)V
+	public final fun toBytes ()[B
+}
+
+public abstract interface class com/isycat/editormodule/services/ServiceCalls {
+	public abstract fun call (I[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/isycat/editormodule/services/ServiceCodec {
+	public abstract fun client (Lcom/isycat/editormodule/services/ServiceCalls;)Ljava/lang/Object;
+	public abstract fun dispatch (Ljava/lang/Object;ILcom/isycat/editormodule/services/MessageReader;Lcom/isycat/editormodule/services/MessageWriter;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getVersion ()I
+}
+
+public final class com/isycat/editormodule/services/ServiceFailure : java/lang/Exception {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getDetail ()Ljava/lang/String;
+}
+
+public abstract interface class com/isycat/editormodule/services/ServicePart {
+}
+
+public final class com/isycat/editormodule/services/ServicePart$Jvm : com/isycat/editormodule/services/ServicePart {
+	public fun <init> (Ljava/util/List;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/lang/String;)Lcom/isycat/editormodule/services/ServicePart$Jvm;
+	public static synthetic fun copy$default (Lcom/isycat/editormodule/services/ServicePart$Jvm;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/editormodule/services/ServicePart$Jvm;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClassPath ()Ljava/util/List;
+	public final fun getImplementation ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/services/ServicesKt {
+	public static final fun call (Lcom/isycat/editormodule/services/ServiceCalls;ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
