@@ -53,7 +53,7 @@ object Product {
      */
     fun home(): FilePath {
         NativeFiles.environment(id.uppercase().replace('-', '_') + "_PREFERENCES_HOME")?.let { return FilePath.of(it) }
-        val user = NativeFiles.environment("HOME") ?: NativeFiles.environment("USERPROFILE") ?: error("no home directory")
+        val user = NativeFiles.userHome() ?: error("no home directory")
         return FilePath.of(user).resolve(".$id")
     }
 }

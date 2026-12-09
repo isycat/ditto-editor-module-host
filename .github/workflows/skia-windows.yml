@@ -1,0 +1,64 @@
+name: Skia for Windows native
+
+# Skiko publishes no mingwX64 build: its bridges and Skia are built here into one DLL with MSVC's ABI, which
+# Kotlin/Native's mingwX64 programs link through its import library (compose-native/skia-windows).
+
+on:
+    workflow_dispatch:
+    push:
+        branches: [ windows-native ]
+
+jobs:
+    bridges:
+        runs-on: windows-latest
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: The bridges and Skia as one DLL
+              shell: cmd
+              run: compose-native\skia-windows\build.cmd build\skia-windows
+
+            - uses: actions/setup-java@v4
+              with:
+                  java-version: '21'
+                  distribution: 'temurin'
+
+            - uses: gradle/actions/setup-gradle@v4
+
+            # Until compose-native is published for Windows, this branch's build of it, from the runner's Maven local.
+            - name: compose-native for Windows, to Maven local
+              shell: bash
+              run: |
+                  perl -0pi -e 's|        exclusiveContent \{\n            forRepository \{ maven\("https://repo.isycat.com"\) \}\n            filter \{ includeGroupAndSubgroups\("com.isycat"\) \}\n        \}|        exclusiveContent {\n            forRepository { mavenLocal() }\n            filter { includeGroup("com.isycat.compose") }\n        }\n        exclusiveContent {\n            forRepository { maven("https://repo.isycat.com") }\n            filter { includeGroup("com.isycat") }\n        }|' settings.gradle.kts
+                  grep -q 'mavenLocal()' settings.gradle.kts
+                  ./gradlew -p compose-native publishMingwX64PublicationToMavenLocal "-Pditto.skia.windows=$PWD/build/skia-windows"
+
+            - name: notes for Windows, and its window's picture against the JVM's
+              shell: bash
+              run: ./gradlew :editor-module-desktop-app:linkReleaseExecutableMingwX64 :editor-module-frame:nativePicture
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: skiko-windows-x64
+                  path: |
+                      editor-module-desktop-app/build/bin/mingwX64/releaseExecutable
+                      build/skia-windows/skiko-windows-x64.dll
+                      build/skia-windows/skiko-windows-x64.lib
+                      build/skia-windows/skiko-windows-x64.def
+                      build/skia-windows/icudtl.dat
+
+            # The runner has no graphics card: Mesa's software OpenGL (llvmpipe) beside the program stands in for one.
+            - name: notes started, at rest
+              shell: bash
+              run: |
+                  bin=editor-module-desktop-app/build/bin/mingwX64/releaseExecutable
+                  tag=$(curl -sSf https://api.github.com/repos/pal1000/mesa-dist-win/releases/latest | grep -o '"tag_name": *"[^"]*"' | cut -d'"' -f4)
+                  curl -sSfL -o ../mesa.7z "https://github.com/pal1000/mesa-dist-win/releases/download/$tag/mesa3d-$tag-release-msvc.7z"
+                  7z x -y -o../mesa ../mesa.7z > /dev/null
+                  # Its OpenGL driver loads the package's other libraries (dxil.dll and the rest): all of them, beside the program.
+                  cp ../mesa/x64/*.dll "$bin/"
+                  ls "$bin"
+                  mkdir -p ../notes-home
+                  for i in 1 2; do USERPROFILE="$PWD/../notes-home" "$bin/notes.exe" --timed --quit-after 8; done

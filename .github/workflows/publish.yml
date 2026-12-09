@@ -4,6 +4,8 @@ name: Publish
 #
 # Automatic: push a tag release-<version> (release-1.2.0, release-1.2.0-rc1, release-1.3.0-SNAPSHOT).
 # Manual: run the workflow with a version, optionally a commit, and public or private.
+# Compose for the native desktops Compose does not publish (compose-native): run it with what = compose-native; the
+# version is compose-native's own (Compose's release and its revision), so the version given is not read.
 
 on:
     push:
@@ -22,6 +24,14 @@ on:
                 description: 'Commit SHA to publish from (optional, defaults to the branch the workflow runs on)'
                 required: false
                 type: string
+            what:
+                description: 'modules: the host, frame and toolkit; compose-native: Compose for Linux (and Windows)'
+                required: false
+                type: choice
+                default: modules
+                options:
+                    - modules
+                    - compose-native
             visibility:
                 description: 'public: repo.isycat.com; private: repo.isycat.com/private (token needed to read)'
                 required: false
@@ -32,7 +42,67 @@ on:
                     - private
 
 jobs:
+    skia-windows:
+        if: github.event_name == 'workflow_dispatch' && inputs.what == 'compose-native'
+        # Skiko publishes no mingwX64 build: its bridges and Skia as one DLL, with MSVC's ABI (compose-native/skia-windows).
+        runs-on: windows-latest
+        permissions:
+            contents: read
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+              with:
+                  ref: ${{ inputs.commit || github.ref_name }}
+
+            - name: The bridges and Skia as one DLL
+              shell: cmd
+              run: compose-native\skia-windows\build.cmd build\skia-windows
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: skia-windows
+                  path: |
+                      build/skia-windows/skiko-windows-x64.dll
+                      build/skia-windows/skiko-windows-x64.lib
+                      build/skia-windows/skiko-windows-x64.def
+                      build/skia-windows/icudtl.dat
+
+    compose-native:
+        needs: skia-windows
+        # Kotlin/Native builds Linux from Linux; Windows (mingwX64) cross-compiles there too, against the DLL's import library.
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+              with:
+                  ref: ${{ inputs.commit || github.ref_name }}
+
+            - uses: actions/download-artifact@v4
+              with:
+                  name: skia-windows
+                  path: build/skia-windows
+
+            - uses: actions/setup-java@v4
+              with:
+                  java-version: '21'
+                  distribution: 'temurin'
+
+            - uses: gradle/actions/setup-gradle@v4
+
+            - name: Publish
+              env:
+                  ISYCAT_REPO_MASTER_TOKEN: ${{ secrets.ISYCAT_REPO_MASTER_TOKEN }}
+              run: |
+                  if [ -z "$ISYCAT_REPO_MASTER_TOKEN" ]; then
+                    echo "::error::The ISYCAT_REPO_MASTER_TOKEN secret is not set for this repository"
+                    exit 1
+                  fi
+                  ./gradlew -p compose-native publishLinuxX64PublicationToIsycatRepository publishMingwX64PublicationToIsycatRepository "-Pditto.skia.windows=$PWD/build/skia-windows"
+
     publish:
+        if: github.event_name != 'workflow_dispatch' || inputs.what != 'compose-native'
         # macOS builds every target in one run: toolkit-text's Kotlin/Native libraries for Windows, Linux and macOS.
         runs-on: macos-latest
         permissions:

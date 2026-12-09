@@ -16,15 +16,34 @@ kotlin {
     jvm()
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs { browser() }
-    // Compose's UI is published for macOS alone among native desktops (docs/editor-module-native.md, step 1).
+    // Native desktops: macOS on Compose's own publication, Linux and Windows on compose-native's (ditto.gradle.ComposeNativeVariants).
     macosArm64()
+    linuxX64 {
+        // The desktop's file dialogs, through xdg-desktop-portal over GLib's D-Bus client (src/nativeInterop/cinterop).
+        compilations.getByName("main").cinterops { create("gio") { definitionFile.set(file("src/nativeInterop/cinterop/gio.def")) } }
+    }
+    mingwX64 {
+        // Its additions to the library's manifest (src/mingwX64Main/klib.manifest): the Windows libraries programs link.
+        val manifest = file("src/mingwX64Main/klib.manifest")
+        compilations.getByName("main").compileTaskProvider.configure {
+            inputs.file(manifest)
+            compilerOptions.freeCompilerArgs.addAll("-manifest", manifest.path)
+        }
+    }
     // The desktop's programs, the JVM's and the native ones: their tests draw the window to compare its pictures.
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
         common {
             group("desktop") {
                 withJvm()
-                withMacosArm64()
+                group("desktopNative") {
+                    withMacosArm64()
+                    // Linux and Windows on compose-native's window, one code for both.
+                    group("composeNative") {
+                        withLinuxX64()
+                        withMingwX64()
+                    }
+                }
             }
         }
     }
@@ -32,6 +51,10 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":editor-module-host"))
+        }
+        // The native programs' own window loops pace their frames by the host's scheduler.
+        getByName("desktopNativeMain").dependencies {
+            implementation(project(":toolkit-frames"))
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
@@ -52,7 +75,7 @@ kotlin {
 ditto.gradle.WasmSkiko.add(project, libs.versions.skiko.get())
 
 // Each desktop target's test draws the window (HostScreenPictureTest) into the build's pictures; nativePicture checks
-// that the native program's are the JVM's pixel for pixel, on macOS, where both run.
+// that the native program's are the JVM's pixel for pixel, on the system the build runs on.
 val pictures = layout.buildDirectory.dir("pictures").get().asFile
 val symbols = rootProject.file("toolkit-widgets/src/commonMain/resources/fonts/toolkit-symbols.ttf")
 tasks.withType<Test>().configureEach { environment("FRAME_PICTURES", pictures) }
@@ -60,9 +83,11 @@ tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
     environment("FRAME_PICTURES", pictures.path)
     environment("TOOLKIT_SYMBOLS", symbols.path)
 }
+
 tasks.register("nativePicture") {
     description = "Checks that the native program draws the window as the JVM's does, pixel for pixel."
-    dependsOn("jvmTest", "macosArm64Test")
+    val os = System.getProperty("os.name")
+    dependsOn("jvmTest", if (os.startsWith("Mac")) "macosArm64Test" else if (os.startsWith("Windows")) "mingwX64Test" else "linuxX64Test")
     // The files themselves, not the script's values, kept with the task for the configuration cache.
     val jvmPicture = pictures.resolve("host-screen-jvm.rgba")
     val nativePicture = pictures.resolve("host-screen-native.rgba")
@@ -74,3 +99,8 @@ tasks.register("nativePicture") {
         logger.lifecycle("The native window draws as the JVM's: ${jvm.size / 4} pixels the same")
     }
 }
+
+// compose-native publishes each native desktop's library alone: Compose's common metadata stays JetBrains', which has no
+// Linux or Windows window. So the code shared by Linux and Windows on compose-native's window (composeNativeMain)
+// compiles into each system's library, as compose-native's own shared code does, never as metadata of its own.
+tasks.matching { it.name == "compileComposeNativeMainKotlinMetadata" }.configureEach { enabled = false }

@@ -1,0 +1,64 @@
+package com.isycat.editormodule.frame
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.util.DesktopNativeMainThread
+import androidx.compose.ui.window.NativeWindow
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.atNextRefresh
+import androidx.compose.ui.window.renderWindows
+import androidx.compose.ui.window.runWindows
+import androidx.compose.ui.window.windowFrames
+import androidx.compose.ui.window.windowsWantFrames
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import toolkit.frames.FrameEnd
+import toolkit.frames.FrameScheduler
+import toolkit.frames.RefreshClock
+import toolkit.frames.TimedRefreshes
+
+/**
+ * The program's window on Compose's native window (Linux's X11, Windows' Win32): each frame at a refresh of the screen,
+ * as the JVM host's are, whatever it drew ([FrameScheduler]), the refreshes as the system tells them.
+ */
+internal class ComposeNativeFrames {
+    private var scheduler: FrameScheduler? = null
+
+    /** As [NativeDesktop.frames]. */
+    val frames: Pair<Long, Long>? get() = scheduler?.let { it.frames to it.drawn }
+
+    /** As [NativeDesktop.window]; [opened] is told of the system's window, which the system's dialogs belong to. */
+    fun window(
+        title: String,
+        size: DpSize,
+        onCloseRequest: () -> Unit,
+        opened: (NativeWindow) -> Unit,
+        content: @Composable (quit: () -> Unit) -> Unit,
+    ) {
+        val ui = CoroutineScope(DesktopNativeMainThread.dispatcher + SupervisorJob())
+        val clock = TimeSource.Monotonic.markNow()
+        val nanoTime = { clock.elapsedNow().inWholeNanoseconds }
+        val scheduler = FrameScheduler(ui, SystemRefreshes(TimedRefreshes(ui, nanoTime)), nanoTime) {
+            FrameEnd(drew = renderWindows(), again = windowsWantFrames)
+        }
+        windowFrames = scheduler::request
+        this.scheduler = scheduler
+        Window(title, size, onCloseRequest = { onCloseRequest() }) {
+            opened(window)
+            content { window.close() }
+        }
+        scheduler.request()
+        runWindows()
+        windowFrames = null
+        ui.cancel()
+    }
+
+    /** The screen's refreshes as the system tells them ([atNextRefresh]); by time ([timed]) where it tells none. */
+    private class SystemRefreshes(private val timed: RefreshClock) : RefreshClock {
+        override fun tickOnce(onTick: () -> Unit) {
+            if (!atNextRefresh(onTick)) timed.tickOnce(onTick)
+        }
+    }
+}
