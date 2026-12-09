@@ -15,7 +15,7 @@ object SpellChecking {
     private const val KEY = "spell-check"
 
     /** Whether words are marked: on unless the person turned it off. Set, it holds for this run alone; [choose] keeps it. */
-    var enabled: Boolean by mutableStateOf(preferences?.read(KEY)?.trim() != "false")
+    var enabled: Boolean by toolkit.text.processStateOf(preferences?.read(KEY)?.trim() != "false")
 
     fun choose(value: Boolean) {
         enabled = value
@@ -23,7 +23,7 @@ object SpellChecking {
     }
 
     /** What checks the words, or null where no checker is installed: [enabled] then changes nothing. */
-    var session: SpellSession? by mutableStateOf(null)
+    var session: SpellSession? by toolkit.text.processStateOf(null)
         private set
 
     /** Installs [checker] as this run's, replacing any before it; null leaves none. */

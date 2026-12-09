@@ -276,7 +276,7 @@ private fun ResultRow(result: SearchResult, query: String, chosen: Boolean, onPo
  * (toolkit.appshell.InterfaceSettings, which every program shares): shown unless turned off. Its keys search either way.
  */
 object SearchBar {
-    var shown: Boolean by mutableStateOf(true)
+    var shown: Boolean by toolkit.text.processStateOf(true)
 }
 
 /**

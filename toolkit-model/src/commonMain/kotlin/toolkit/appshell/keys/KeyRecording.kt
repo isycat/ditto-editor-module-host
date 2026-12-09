@@ -9,5 +9,5 @@ import androidx.compose.runtime.setValue
  * so the program's own keys (a two-key chord's first key, a double tap, Save) stand aside meanwhile.
  */
 object KeyRecording {
-    var active: Boolean by mutableStateOf(false)
+    var active: Boolean by toolkit.text.processStateOf(false)
 }
