@@ -19,9 +19,11 @@ internal class MacChecker private constructor(private val checker: Long) : Spell
         val text = Objc.string(word)
         val length = Objc.integer(text, "length")
         // The checking types asked for are spelling alone (NSTextCheckingTypeSpelling, 1 << 1): any result is a misspelling.
+        // In the checker's language, the person's: with no orthography the checker guesses the language of each string,
+        // and one short word may read as another language's.
         val results = Objc.obj(
             checker, "checkString:range:types:options:inSpellDocumentWithTag:orthography:wordCount:",
-            id(text), long(0), long(length), long(SPELLING), id(0), long(0), id(0), id(0),
+            id(text), long(0), long(length), long(SPELLING), id(0), long(0), id(orthography()), id(0),
         )
         results != 0L && Objc.integer(results, "count") > 0L
     }
@@ -38,6 +40,12 @@ internal class MacChecker private constructor(private val checker: Long) : Spell
 
     override fun addToDictionary(word: String) {
         onMain { Objc.call(checker, "learnWord:", id(Objc.string(word))) }
+    }
+
+    /** The writing of the checker's language (`NSOrthography defaultOrthographyForLanguage:`), on AppKit's thread. */
+    private fun orthography(): Long {
+        val language = Objc.obj(checker, "language")
+        return if (language == 0L) 0L else Objc.obj(Objc.cls("NSOrthography", "Foundation"), "defaultOrthographyForLanguage:", id(language))
     }
 
     /** Runs [work] on AppKit's thread in an autorelease pool, and waits for what it gives. */
