@@ -57,7 +57,8 @@ jobs:
                   tag=$(curl -sSf https://api.github.com/repos/pal1000/mesa-dist-win/releases/latest | grep -o '"tag_name": *"[^"]*"' | cut -d'"' -f4)
                   curl -sSfL -o ../mesa.7z "https://github.com/pal1000/mesa-dist-win/releases/download/$tag/mesa3d-$tag-release-msvc.7z"
                   7z x -y -o../mesa ../mesa.7z > /dev/null
-                  cp ../mesa/x64/opengl32.dll ../mesa/x64/libgallium_wgl.dll "$bin/" 2>/dev/null || cp ../mesa/x64/*.dll "$bin/"
+                  # Its OpenGL driver loads the package's other libraries (dxil.dll and the rest): all of them, beside the program.
+                  cp ../mesa/x64/*.dll "$bin/"
                   ls "$bin"
                   mkdir -p ../notes-home
                   for i in 1 2; do USERPROFILE="$PWD/../notes-home" "$bin/notes.exe" --timed --quit-after 8; done
