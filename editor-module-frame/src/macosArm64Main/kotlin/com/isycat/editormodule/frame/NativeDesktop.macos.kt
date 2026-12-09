@@ -19,6 +19,8 @@ import platform.AppKit.NSApplication
 import platform.AppKit.NSApplicationActivationPolicy
 import platform.AppKit.NSApplicationDelegateProtocol
 import platform.AppKit.NSApplicationTerminateReply
+import platform.AppKit.NSTerminateCancel
+import platform.AppKit.NSTerminateNow
 import platform.Foundation.NSBundle
 import platform.darwin.CTL_KERN
 import platform.darwin.KERN_PROC
@@ -80,8 +82,8 @@ private class LastWindowEnds(private val onQuitAsked: () -> Unit) : NSObject(), 
     override fun applicationShouldTerminateAfterLastWindowClosed(sender: NSApplication): Boolean = true
 
     override fun applicationShouldTerminate(sender: NSApplication): NSApplicationTerminateReply {
-        if (ending) return NSApplicationTerminateReply.NSTerminateNow
+        if (ending) return NSTerminateNow
         onQuitAsked()
-        return NSApplicationTerminateReply.NSTerminateCancel
+        return NSTerminateCancel
     }
 }
