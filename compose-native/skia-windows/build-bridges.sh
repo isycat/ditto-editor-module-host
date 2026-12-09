@@ -4,6 +4,8 @@
 # Run on Windows in a shell that has MSVC's environment (vcvars64), with LLVM's clang-cl, lld-link and llvm-nm.
 # Arguments: skiko's source root (its `skiko` directory), Skia's unpacked prebuilt directory, the output directory.
 set -euo pipefail
+# Git Bash leaves arguments as they are: flags that begin with / are not paths.
+export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 skiko=$1
 skia=$2
 out=$3
