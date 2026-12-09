@@ -35,13 +35,14 @@ echo "$sources" | xargs -P "$(nproc)" -I{} bash -c 'src="{}"; obj="'"$out"'/obj/
 # The DLL exports what skiko's Kotlin binds by name (@ExternalSymbolName, @SymbolName) and the bridges define.
 grep -rhoE '@(ExternalSymbolName|SymbolName)\("[^"]+"\)' "$skiko/src/commonMain/kotlin" "$skiko/src/nativeJsMain/kotlin" \
     "$skiko/src/nativeMain/kotlin" | sed -E 's/.*\("([^"]+)"\)/\1/' | sort -u > "$out/wanted.txt"
-llvm-nm.exe --defined-only --extern-only --format=just-symbols "$out"/obj/*.obj | sort -u > "$out/defined.txt"
+libdir=$(ls -d "$skia"/out/Release-windows-x64)
+# ICU's functions skiko calls by name (uloc_*_skiko) are Skia's ICU library's.
+llvm-nm.exe --defined-only --extern-only --format=just-symbols "$out"/obj/*.obj "$libdir/icu.lib" 2>/dev/null | sort -u > "$out/defined.txt"
 comm -12 "$out/wanted.txt" "$out/defined.txt" > "$out/exported.txt"
 echo "$(wc -l < "$out/wanted.txt") names bound, $(wc -l < "$out/exported.txt") defined by the bridges; bound but not defined:"
 comm -23 "$out/wanted.txt" "$out/defined.txt" | head -50
 { echo "LIBRARY skiko-windows-x64"; echo "EXPORTS"; sed 's/^/    /' "$out/exported.txt"; } > "$out/skiko-windows-x64.def"
 
-libdir=$(ls -d "$skia"/out/Release-windows-x64)
 skialibs=$(ls "$libdir"/*.lib | grep -v -E 'dawn|graphite|d3d12allocator|spirv_cross')
 lld-link.exe /nologo /DLL /OUT:"$out/skiko-windows-x64.dll" /IMPLIB:"$out/skiko-windows-x64.lib" /DEF:"$out/skiko-windows-x64.def" \
     "$out"/obj/*.obj $skialibs opengl32.lib user32.lib gdi32.lib advapi32.lib ole32.lib shell32.lib shlwapi.lib dwmapi.lib \
