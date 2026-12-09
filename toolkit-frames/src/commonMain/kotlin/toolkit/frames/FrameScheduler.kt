@@ -70,7 +70,6 @@ class FrameScheduler(
 
     private fun want(afterFrame: Boolean) {
         if (armed || running) return
-        armed = true
         val now = nanoTime()
         if (!afterFrame && (lastStart == Long.MIN_VALUE || now - lastStart >= refresh.intervalNanos)) {
             // After a rest: at once, as a task of its own so a request never runs a frame inside its caller.
@@ -78,6 +77,8 @@ class FrameScheduler(
         } else {
             refresh.tickOnce(::tick)
         }
+        // Armed once the tick is on its way: a clock that refuses one leaves the next ask free to try again.
+        armed = true
     }
 
     private fun tick() {

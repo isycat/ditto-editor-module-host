@@ -12,7 +12,7 @@ interface RefreshClock {
     /** A refresh's length, in nanoseconds. */
     val intervalNanos: Long get() = SIXTY_HERTZ
 
-    /** Calls [onTick] once, on the interface thread, at the screen's next refresh. */
+    /** Calls [onTick] once, on the interface thread, at the screen's next refresh: later, never inside this call. */
     fun tickOnce(onTick: () -> Unit)
 
     /** No frame is wanted for now: what the clock holds to hear refreshes may go until [tickOnce] is called again. */
