@@ -134,8 +134,9 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
     val settings = state.settings
     val front = state.front
     when (command) {
-        Command.UNDO -> front?.undo?.undo()
-        Command.REDO -> front?.undo?.redo()
+        // A document with a history of its own (no UndoStack) is asked to undo, as for any command of its own.
+        Command.UNDO -> front?.undo?.let { it.undo(); Unit } ?: return front?.perform(command) == true
+        Command.REDO -> front?.undo?.let { it.redo(); Unit } ?: return front?.perform(command) == true
         Command.NEW -> state.newDocument()
         Command.OPEN -> state.chooseFile()
         Command.SAVE -> front?.let(state::save)

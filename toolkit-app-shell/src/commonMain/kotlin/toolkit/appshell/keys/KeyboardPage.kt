@@ -180,7 +180,7 @@ private fun matches(command: KeyCommand, keymap: Keymap<*>, query: String): Bool
         keymap.chords(command).any { it.toString().contains(wanted, ignoreCase = true) || keymap.text(it).contains(wanted, ignoreCase = true) }
 }
 
-/** The scheme in use, chosen among the standard one and the person's own, copied, renamed or removed (put back where it was by mistake). */
+/** The scheme in use, chosen among the standard one, the shipped presets and the person's own, copied, renamed or removed (put back where it was by mistake). */
 @Composable
 private fun SchemeRow(keymap: Keymap<*>, onNote: (String) -> Unit) {
     var naming by remember { mutableStateOf<String?>(null) }
@@ -203,8 +203,8 @@ private fun SchemeRow(keymap: Keymap<*>, onNote: (String) -> Unit) {
             Label("Keys by".loc, Modifier.padding(end = 8.dp), style = Theme.type.small, color = Theme.colors.textMuted)
             Dropdown(keymap.scheme, keymap.schemes, ::schemeName, { keymap.choose(it); onNote("Keys now by {scheme}.".loc("scheme" to schemeName(it))) }, Modifier.weight(1f).testTag("scheme"))
             IconButton(Icons.Duplicate, "Copy this scheme under a name of its own, to change it there".loc, Modifier.testTag("scheme copy")) { typed = ""; naming = "copy" }
-            IconButton(Icons.Rename, if (keymap.shipped) "The standard scheme keeps its name".loc else "Rename this scheme".loc, Modifier.testTag("scheme rename"), enabled = !keymap.shipped) { typed = keymap.scheme; naming = "rename" }
-            IconButton(Icons.Trash, if (keymap.shipped) "The standard scheme stays".loc else "Remove this scheme".loc, Modifier.testTag("scheme remove"), enabled = !keymap.shipped) {
+            IconButton(Icons.Rename, if (keymap.shipped) "{scheme} is shipped and keeps its name".loc("scheme" to schemeName(keymap.scheme)) else "Rename this scheme".loc, Modifier.testTag("scheme rename"), enabled = !keymap.shipped) { typed = keymap.scheme; naming = "rename" }
+            IconButton(Icons.Trash, if (keymap.shipped) "{scheme} is shipped and stays".loc("scheme" to schemeName(keymap.scheme)) else "Remove this scheme".loc, Modifier.testTag("scheme remove"), enabled = !keymap.shipped) {
                 gone = keymap.remove()
                 onNote("Scheme removed; the standard keys are in use again.".loc)
             }
@@ -239,6 +239,8 @@ class KeyEntry(
     val scopeTitle: (KeyScope) -> String = { it.title(null) },
     /** Of [chords], those the system keeps for itself, each with what it does with it: shown so, as they never reach the program. */
     val held: Map<String, String> = emptyMap(),
+    /** How a chord reads on this system ([Keymap.text]). */
+    val text: (KeyChord) -> String = { it.toString() },
 )
 
 /** Of [chords], those [keymap] says the system keeps, as text, each with what the system does with it. */
@@ -265,6 +267,7 @@ fun commandEntry(command: KeyCommand, keymap: Keymap<*>, mainView: String?) = Ke
     scopes = keymap.scopes,
     scopeTitle = { it.title(mainView) },
     held = heldOf(keymap.chords(command), keymap),
+    text = keymap::text,
 )
 
 /** The keys page's row for [action], one of [among], its context's keys, bound by [keymap]. */
@@ -275,6 +278,7 @@ fun actionEntry(action: KeyDeclaration, keymap: Keymap<*>, among: List<KeyDeclar
     clear = { keymap.clear(action); "“{command}” has no keys now.".loc("command" to action.title.loc) },
     reset = { keymap.reset(action); reset(action.title.loc, keymap.label(action)) },
     held = heldOf(keymap.chords(action), keymap),
+    text = keymap::text,
 )
 
 /** What a note says where [keys] now run [command]: taken from [previous] (its title and the keys it keeps) where another had them. */
@@ -312,7 +316,19 @@ private fun KeyRow(
     // changed row: neither crowds every row, and each keeps its place, so nothing moves as the pointer passes.
     val hover = rememberHover()
     val pointed = hover.hovered
-    LaunchedEffect(capturing) { if (capturing) focus.requestFocus() }
+    // The keys pressed so far while capturing: Enter keeps them, a second key makes a two-key chord of them, as VS Code's
+    // keyboard shortcuts editor does; a modifier tapped twice (Double Shift) is kept at once.
+    var recorded by remember { mutableStateOf<KeyChord?>(null) }
+    val taps = remember { DoubleTaps() }
+    val since = remember { kotlin.time.TimeSource.Monotonic.markNow() }
+    LaunchedEffect(capturing) {
+        recorded = null
+        if (capturing) focus.requestFocus()
+    }
+    androidx.compose.runtime.DisposableEffect(capturing) {
+        if (capturing) KeyRecording.active = true
+        onDispose { if (capturing) KeyRecording.active = false }
+    }
     Row(Modifier.fillMaxWidth().height(Metrics.rowHeight + 2.dp).hoverable(hover.source), verticalAlignment = Alignment.CenterVertically) {
         // Its name as the menus call it, and what it does in a tooltip.
         Tip(entry.explains, Modifier.weight(1f)) {
@@ -321,17 +337,27 @@ private fun KeyRow(
         Spacer(Modifier.width(8.dp))
         val edge = if (capturing) Theme.colors.accent else Theme.colors.border
         val heldTip = entry.held.entries.joinToString("") { (keys, use) -> "\n" + "{keys} never reaches the program: the system keeps it for {use}.".loc("keys" to keys, "use" to use) }
-        Tip(if (capturing) "Press the keys for it; Escape keeps what it had".loc else "Click, then press the keys for it".loc + heldTip) {
+        Tip(if (capturing) "Press the keys for it, then Enter; a second key after them makes a two-key chord. Escape keeps what it had".loc else "Click, then press the keys for it".loc + heldTip) {
             Box(
                 Modifier.width(KEYS).height(Metrics.fieldHeight).clip(Shape).background(Theme.colors.field).border(1.dp, edge, Shape)
                     .focusRequester(focus)
                     .onFocusChanged { if (!it.isFocused && capturing) onCapture(null) }
                     .onPreviewKeyEvent { event ->
                         if (!capturing) return@onPreviewKeyEvent false
+                        tapOf(taps, event, since.elapsedNow().inWholeMilliseconds)?.let { tap ->
+                            onPressed(tap)
+                            return@onPreviewKeyEvent true
+                        }
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
                         val chord = chordOf(event) ?: return@onPreviewKeyEvent true
-                        // Escape alone gives up; with modifiers it is a chord like any other.
-                        if (chord == KeyChord(KeyCodes.ESCAPE)) onCapture(null) else onPressed(chord)
+                        val first = recorded
+                        // Escape alone gives up, and Enter alone keeps the keys pressed; with modifiers each is a chord like any other.
+                        when {
+                            chord == KeyChord(KeyCodes.ESCAPE) -> onCapture(null)
+                            chord == KeyChord(KeyCodes.ENTER) && first != null -> onPressed(first)
+                            first == null -> recorded = chord
+                            else -> onPressed(first.copy(then = chord))
+                        }
                         true
                     }
                     // Clickable is focusable too: the focus requester and the key handler above reach it.
@@ -340,7 +366,9 @@ private fun KeyRow(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (capturing || chords.isEmpty()) {
-                    Label(if (capturing) "Press the keys…".loc else "None".loc, color = if (capturing) Theme.colors.accent else Theme.colors.textMuted, maxLines = 1)
+                    val pressed = recorded
+                    val prompt = if (pressed != null) "{keys}, then Enter or a second key".loc("keys" to entry.text(pressed)) else "Press the keys…".loc
+                    Label(if (capturing) prompt else "None".loc, color = if (capturing) Theme.colors.accent else Theme.colors.textMuted, maxLines = 1)
                 } else {
                     // Keys the system keeps are struck through: they are bound, and never arrive.
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

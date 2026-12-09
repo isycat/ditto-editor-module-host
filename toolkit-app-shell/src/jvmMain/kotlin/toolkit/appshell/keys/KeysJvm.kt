@@ -4,10 +4,10 @@ import java.awt.event.KeyEvent
 import toolkit.ui.host.SystemChord
 import toolkit.ui.host.SystemKeys
 
-/** The chord [event] presses, Cmd counting as Ctrl, or null while only modifiers are down. */
-fun KeyChord.Companion.of(event: KeyEvent): KeyChord? = of(event.keyCode, event.isControlDown || event.isMetaDown, event.isShiftDown, event.isAltDown)
+/** The chord [event] presses, or null while only modifiers are down; on macOS Cmd as Ctrl and Control apart ([KeyChord.pressed]). */
+fun KeyChord.Companion.of(event: KeyEvent): KeyChord? = pressed(event.keyCode, event.isControlDown, event.isMetaDown, event.isShiftDown, event.isAltDown)
 
-/** Whether [event] presses it: its key, with exactly its modifiers held, Cmd counting as Ctrl. */
+/** Whether [event] presses it, a chord of one key: its key, with exactly its modifiers held. */
 fun KeyChord.matches(event: KeyEvent): Boolean = KeyChord.of(event) == this
 
 /** The action among [active] that [event] runs, as [Keymap.action] says. */

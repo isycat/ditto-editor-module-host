@@ -22,13 +22,20 @@ object WindowCommands {
         "quick-search", "Quick search…", "Runs a command, or finds what is open, by name",
         listOf(ctrl(KeyCodes.SPACE), KeyChord(KeyCodes.SPACE, alt = true), ctrl(KeyCodes.K)), listOf(ctrl(KeyCodes.K)),
     )
-    val NEXT_TAB: KeyCommand = Shared("next-tab", "Next tab", "Brings the next tab to the front, the first after the last", listOf(ctrl(KeyCodes.TAB), ctrlAlt(KeyCodes.RIGHT)))
+    /** On macOS by the Control key, as the system's own programs switch tabs (Cmd+Tab switches programs). */
+    val NEXT_TAB: KeyCommand = Shared(
+        "next-tab", "Next tab", "Brings the next tab to the front, the first after the last", listOf(ctrl(KeyCodes.TAB), ctrlAlt(KeyCodes.RIGHT)),
+        listOf(KeyChord(KeyCodes.TAB, macControl = true), ctrlAlt(KeyCodes.RIGHT)),
+    )
 
     /** On macOS Cmd+W alone closes a tab, as the system's own programs do. */
     val CLOSE_TAB: KeyCommand = Shared(
         "close-tab", "Close tab", "Closes the tab in front, asking first where it is unsaved", listOf(ctrl(KeyCodes.W), ctrl(KeyCodes.F4)), listOf(ctrl(KeyCodes.W)),
     )
-    val PREVIOUS_TAB: KeyCommand = Shared("previous-tab", "Previous tab", "Brings the tab before to the front, the last before the first", listOf(ctrlShift(KeyCodes.TAB), ctrlAlt(KeyCodes.LEFT)))
+    val PREVIOUS_TAB: KeyCommand = Shared(
+        "previous-tab", "Previous tab", "Brings the tab before to the front, the last before the first", listOf(ctrlShift(KeyCodes.TAB), ctrlAlt(KeyCodes.LEFT)),
+        listOf(KeyChord(KeyCodes.TAB, shift = true, macControl = true), ctrlAlt(KeyCodes.LEFT)),
+    )
     val PREFERENCES: KeyCommand = Shared("preferences", "Preferences…", "Opens what you prefer, across projects", listOf(ctrl(KeyCodes.COMMA)))
     val LARGER_INTERFACE: KeyCommand = Shared("larger-interface", "Larger interface", "Draws the interface larger", listOf(ctrl(KeyCodes.EQUALS), ctrlShift(KeyCodes.EQUALS), ctrl(KeyCodes.ADD)))
     val SMALLER_INTERFACE: KeyCommand = Shared("smaller-interface", "Smaller interface", "Draws the interface smaller", listOf(ctrl(KeyCodes.MINUS), ctrl(KeyCodes.SUBTRACT)))

@@ -100,6 +100,8 @@ fun HostScreen(
             strip = strip,
             onClose = state::quit,
         )
+        // The first start's question which keys the person wants, where the program ships other programs' keys.
+        if (torn == null) toolkit.appshell.keys.KeySchemeBar(keymap, program.name)
         banner()
         HostBody(state, program, front, torn)
     }

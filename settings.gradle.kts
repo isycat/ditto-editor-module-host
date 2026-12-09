@@ -48,6 +48,7 @@ dependencyResolutionManagement {
 // The editor module API, the host's core and its standard look.
 include(":editor-module-api")
 include(":editor-module-api-ui")
+include(":editor-module-bridge")
 include(":editor-module-host")
 include(":editor-module-frame")
 // A module on the API alone, which the tests and the browser host app run; not published.
