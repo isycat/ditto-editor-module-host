@@ -1,14 +1,26 @@
 #!/usr/bin/env bash
 # Builds skiko's native bridges and Skia into one DLL for Windows x64, with MSVC's ABI (Skia's prebuilt libraries
 # are MSVC's): Kotlin/Native's mingwX64 programs call its C functions, which every Windows compiler calls alike.
-# Run on Windows in a shell that has MSVC's environment (vcvars64), with LLVM's clang-cl, lld-link and llvm-nm.
-# Arguments: skiko's source root (its `skiko` directory), Skia's unpacked prebuilt directory, the output directory.
+# Run on Windows by build.cmd, which gives it MSVC's environment and Visual Studio's clang-cl, lld-link and llvm-nm.
+# Argument: the output directory. skiko is the release the host's catalog names; Skia, the build that release takes.
 set -euo pipefail
 # Git Bash leaves arguments as they are: flags that begin with / are not paths.
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
-skiko=$1
-skia=$2
-out=$3
+out=$1
+here=$(cd "$(dirname "$0")" && pwd)
+version=$(sed -n 's/^skiko *= *"\(.*\)"/\1/p' "$here/../../gradle/libs.versions.toml")
+work="$out/sources"
+rm -rf "$work"
+mkdir -p "$work"
+git -c advice.detachedHead=false clone -q --depth 1 --branch "v$version" --filter=blob:none --sparse https://github.com/JetBrains/skiko "$work/skiko"
+git -C "$work/skiko" sparse-checkout set skiko/src
+skia_tag=$(git -C "$work/skiko" show HEAD:skiko/gradle.properties | sed -n 's/^dependencies.skia=//p' | tr -d '\r')
+echo "skiko $version, Skia $skia_tag"
+curl -sSfL -o "$work/skia.zip" "https://github.com/JetBrains/skia/releases/download/$skia_tag/Skia-$skia_tag-windows-Release-x64.zip"
+mkdir -p "$work/skia"
+unzip -q "$work/skia.zip" -d "$work/skia"
+skiko="$work/skiko/skiko"
+skia="$work/skia"
 mkdir -p "$out/obj"
 
 defines=(

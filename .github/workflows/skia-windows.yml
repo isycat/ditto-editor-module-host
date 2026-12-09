@@ -8,10 +8,6 @@ on:
     push:
         branches: [ windows-native ]
 
-env:
-    SKIKO_TAG: v0.150.2
-    SKIA_TAG: m150-a3f509bf52
-
 jobs:
     bridges:
         runs-on: windows-latest
@@ -20,22 +16,9 @@ jobs:
         steps:
             - uses: actions/checkout@v4
 
-            - name: Skiko's sources and Skia's prebuilt libraries
-              shell: bash
-              run: |
-                  git clone -q --depth 1 --branch "$SKIKO_TAG" --filter=blob:none --sparse https://github.com/JetBrains/skiko ../skiko
-                  git -C ../skiko sparse-checkout set skiko/src
-                  curl -sSfL -o ../skia.zip "https://github.com/JetBrains/skia/releases/download/$SKIA_TAG/Skia-$SKIA_TAG-windows-Release-x64.zip"
-                  mkdir ../skia && unzip -q ../skia.zip -d ../skia
-
             - name: The bridges and Skia as one DLL
               shell: cmd
-              run: |
-                  for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS=%%i
-                  call "%VS%\VC\Auxiliary\Build\vcvars64.bat"
-                  set "PATH=%VS%\VC\Tools\Llvm\x64\bin;%PATH%"
-                  clang-cl --version
-                  "C:\Program Files\Git\bin\bash.exe" compose-native/skia-windows/build-bridges.sh ../skiko/skiko ../skia build/skia-windows
+              run: compose-native\skia-windows\build.cmd build\skia-windows
 
             - uses: actions/setup-java@v4
               with:
