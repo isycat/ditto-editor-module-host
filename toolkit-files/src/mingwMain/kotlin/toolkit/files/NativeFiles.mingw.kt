@@ -230,6 +230,10 @@ internal actual object NativeFiles {
 
     actual fun environment(name: String): String? = memScoped { _wgetenv(name.wcstr.ptr)?.toKString() }
 
+    // As the JVM's user.home on Windows: the profile's directory. HOME, where a Unix shell for Windows sets it, is its
+    // own path (`/c/Users/...`), which Windows' calls do not read.
+    actual fun userHome(): String? = environment("USERPROFILE")
+
     private fun problem(path: String): FileProblem {
         val code = GetLastError()
         return if (code == ERROR_FILE_NOT_FOUND.convert<UInt>() || code == ERROR_PATH_NOT_FOUND.convert<UInt>()) FileProblem("There is no $path")

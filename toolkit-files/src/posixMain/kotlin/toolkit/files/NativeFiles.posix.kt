@@ -150,6 +150,8 @@ internal actual object NativeFiles {
 
     actual fun environment(name: String): String? = getenv(name)?.toKString()
 
+    actual fun userHome(): String? = environment("HOME")
+
     private fun problem(path: String): FileProblem {
         val code = errno
         return if (code == ENOENT) FileProblem("There is no $path")

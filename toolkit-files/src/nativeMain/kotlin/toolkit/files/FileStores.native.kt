@@ -83,6 +83,9 @@ internal expect object NativeFiles {
 
     /** The environment variable [name], or null. */
     fun environment(name: String): String?
+
+    /** The person's home directory, as the system names it: HOME on Linux and macOS, USERPROFILE on Windows. */
+    fun userHome(): String?
 }
 
 /** The suffix of a file being written; it exists only until the write lands. */
