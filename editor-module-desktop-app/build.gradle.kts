@@ -9,8 +9,8 @@ plugins {
 kotlin {
     jvmToolchain(21)
     jvm()
-    // Native desktops: macOS on Compose's own publication, Linux on compose-native's (ditto.gradle.ComposeNativeVariants).
-    for (target in listOf(macosArm64(), linuxX64())) target.binaries.executable {
+    // Native desktops: macOS on Compose's own publication, Linux and Windows on compose-native's (ditto.gradle.ComposeNativeVariants).
+    for (target in listOf(macosArm64(), linuxX64(), mingwX64())) target.binaries.executable {
         entryPoint = "com.isycat.editormodule.desktopapp.main"
         baseName = "notes"
     }
@@ -27,8 +27,10 @@ kotlin {
     }
 }
 
-// The native program reads Toolkit Symbols from beside itself.
+// The native program reads Toolkit Symbols from beside itself; on Windows it loads Skia's DLL and ICU's data from there
+// too (compose-native/skia-windows, from the directory the build was given).
 val symbols = rootProject.file("toolkit-widgets/src/commonMain/resources/fonts/toolkit-symbols.ttf")
+val skiaWindows = providers.gradleProperty("ditto.skia.windows").orNull?.let(::file)
 kotlin.targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget>().configureEach {
     binaries.withType<org.jetbrains.kotlin.gradle.plugin.mpp.Executable>().configureEach {
         val executable = this
@@ -36,8 +38,10 @@ kotlin.targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarge
             // The files themselves, not the script's values, kept with the task for the configuration cache.
             val directory = executable.outputDirectory
             val font = symbols
+            val skia = skiaWindows?.takeIf { executable.target.konanTarget.family == org.jetbrains.kotlin.konan.target.Family.MINGW }
             doLast {
                 font.copyTo(directory.resolve("fonts/toolkit-symbols.ttf"), overwrite = true)
+                for (name in listOf("skiko-windows-x64.dll", "icudtl.dat")) skia?.resolve(name)?.copyTo(directory.resolve(name), overwrite = true)
             }
         }
     }

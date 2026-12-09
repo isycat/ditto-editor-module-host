@@ -1,0 +1,54 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
+package com.isycat.editormodule.frame
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.DpSize
+import com.isycat.editormodule.host.HostDialogs
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.allocArray
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.toCPointer
+import kotlinx.cinterop.toKString
+import platform.windows.FILETIME
+import platform.windows.GetCurrentProcess
+import platform.windows.GetModuleFileNameW
+import platform.windows.GetProcessTimes
+import platform.windows.GetSystemTimeAsFileTime
+import platform.windows.WCHARVar
+import toolkit.files.FilePath
+
+/** Windows: a Win32 window drawn with OpenGL (compose-native's Window), the Common Item Dialogs, and the process's own record. */
+internal actual object NativeDesktop {
+    actual fun executableDirectory(): FilePath? = memScoped {
+        // Windows' longest path, past MAX_PATH where long paths are on.
+        val buffer = allocArray<WCHARVar>(32768)
+        val length = GetModuleFileNameW(null, buffer, 32768u)
+        if (length == 0u || length >= 32768u) return null
+        FilePath.of(buffer.toKString()).parent
+    }
+
+    actual fun millisSinceStart(): Long = memScoped {
+        val created = alloc<FILETIME>()
+        val exited = alloc<FILETIME>()
+        val kernel = alloc<FILETIME>()
+        val user = alloc<FILETIME>()
+        if (GetProcessTimes(GetCurrentProcess(), created.ptr, exited.ptr, kernel.ptr, user.ptr) == 0) return -1
+        val now = alloc<FILETIME>()
+        GetSystemTimeAsFileTime(now.ptr)
+        // Both in 100-nanosecond steps since 1601.
+        (ticks(now) - ticks(created)) / 10_000
+    }
+
+    actual val dialogs: HostDialogs get() = Win32Dialogs
+
+    private val windows = ComposeNativeFrames()
+
+    actual val frames: Pair<Long, Long>? get() = windows.frames
+
+    actual fun window(title: String, size: DpSize, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) =
+        windows.window(title, size, onCloseRequest, opened = { Win32Dialogs.owner = it.id.toLong().toCPointer() }, content)
+
+    private fun ticks(time: FILETIME): Long = (time.dwHighDateTime.toLong() shl 32) or time.dwLowDateTime.toLong()
+}

@@ -8,7 +8,7 @@ import org.gradle.api.attributes.Attribute
 import javax.inject.Inject
 
 /**
- * Compose for the native desktops Compose does not publish (Linux; Windows to follow), as variants of Compose's own
+ * Compose for the native desktops Compose does not publish (Linux, Windows), as variants of Compose's own
  * modules: each module compose-native builds (compose-native/build.gradle.kts) gets a linuxX64 variant whose one
  * dependency is that build's publication for the target, com.isycat.compose:<module>-linuxx64 at
  * `<Compose's version>-<REVISION>`. Compose's coordinates stay the
@@ -27,7 +27,7 @@ object ComposeNativeVariants {
     const val REVISION = 1
 
     /** Native targets compose-native publishes, by the name Kotlin gives their target attribute. */
-    val TARGETS = mapOf("linuxX64" to "linux_x64")
+    val TARGETS = mapOf("linuxX64" to "linux_x64", "mingwX64" to "mingw_x64")
 
     /** Adds the variants to [project]'s dependencies, once however many times it is asked (the root build and com.isycat.native). */
     fun apply(project: Project) {
@@ -38,6 +38,8 @@ object ComposeNativeVariants {
         for ((module, group) in MODULES) {
             dependencies.components.withModule("org.jetbrains.compose.$group:$module", Variants::class.java) { params(module) }
         }
+        // Skia's Kotlin (skiko) has no Windows native build of JetBrains': compose-native builds it, as Compose's.
+        dependencies.components.withModule("org.jetbrains.skiko:skiko", SkikoVariants::class.java)
     }
 
     private const val APPLIED = "ditto.composeNativeVariants"
@@ -57,6 +59,26 @@ object ComposeNativeVariants {
                     }
                     withDependencies { add("com.isycat.compose:$module-${target.lowercase()}:$version-$REVISION") }
                 }
+            }
+        }
+
+        private fun string(name: String) = Attribute.of(name, String::class.java)
+    }
+
+    /** skiko's mingwX64 variant: compose-native's build of it, com.isycat.compose:skiko-mingwx64 at `<skiko's version>-<REVISION>`. */
+    @CacheableRule
+    abstract class SkikoVariants : ComponentMetadataRule {
+        override fun execute(context: ComponentMetadataContext) {
+            val version = context.details.id.version
+            context.details.addVariant("mingwX64ApiElements-published") {
+                attributes {
+                    attribute(string("org.gradle.category"), "library")
+                    attribute(string("org.gradle.jvm.environment"), "non-jvm")
+                    attribute(string("org.gradle.usage"), "kotlin-api")
+                    attribute(string("org.jetbrains.kotlin.platform.type"), "native")
+                    attribute(string("org.jetbrains.kotlin.native.target"), "mingw_x64")
+                }
+                withDependencies { add("com.isycat.compose:skiko-mingwx64:$version-$REVISION") }
             }
         }
 

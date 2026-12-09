@@ -16,12 +16,13 @@ kotlin {
     jvm()
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs { browser() }
-    // Native desktops: macOS on Compose's own publication, Linux on compose-native's (ditto.gradle.ComposeNativeVariants).
+    // Native desktops: macOS on Compose's own publication, Linux and Windows on compose-native's (ditto.gradle.ComposeNativeVariants).
     macosArm64()
     linuxX64 {
         // The desktop's file dialogs, through xdg-desktop-portal over GLib's D-Bus client (src/nativeInterop/cinterop).
         compilations.getByName("main").cinterops { create("gio") { definitionFile.set(file("src/nativeInterop/cinterop/gio.def")) } }
     }
+    mingwX64()
     // The desktop's programs, the JVM's and the native ones: their tests draw the window to compare its pictures.
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
@@ -30,7 +31,11 @@ kotlin {
                 withJvm()
                 group("desktopNative") {
                     withMacosArm64()
-                    withLinuxX64()
+                    // Linux and Windows on compose-native's window, one code for both.
+                    group("composeNative") {
+                        withLinuxX64()
+                        withMingwX64()
+                    }
                 }
             }
         }
@@ -71,9 +76,16 @@ tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
     environment("FRAME_PICTURES", pictures.path)
     environment("TOOLKIT_SYMBOLS", symbols.path)
 }
+// Windows' tests load Skia's DLL (compose-native/skia-windows) from the directory the build was given.
+providers.gradleProperty("ditto.skia.windows").orNull?.let { skia ->
+    tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().matching { it.name.startsWith("mingwX64") }.configureEach {
+        environment("PATH", skia + File.pathSeparator + System.getenv("PATH").orEmpty())
+    }
+}
 tasks.register("nativePicture") {
     description = "Checks that the native program draws the window as the JVM's does, pixel for pixel."
-    dependsOn("jvmTest", if (System.getProperty("os.name").startsWith("Mac")) "macosArm64Test" else "linuxX64Test")
+    val os = System.getProperty("os.name")
+    dependsOn("jvmTest", if (os.startsWith("Mac")) "macosArm64Test" else if (os.startsWith("Windows")) "mingwX64Test" else "linuxX64Test")
     // The files themselves, not the script's values, kept with the task for the configuration cache.
     val jvmPicture = pictures.resolve("host-screen-jvm.rgba")
     val nativePicture = pictures.resolve("host-screen-native.rgba")

@@ -14,9 +14,10 @@ kotlin {
     jvm()
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs { browser() }
-    // Native desktops: macOS on Compose's own publication, Linux on compose-native's (ditto.gradle.ComposeNativeVariants).
+    // Native desktops: macOS on Compose's own publication, Linux and Windows on compose-native's (ditto.gradle.ComposeNativeVariants).
     macosArm64()
     linuxX64()
+    mingwX64()
 
     sourceSets {
         commonMain.dependencies {
