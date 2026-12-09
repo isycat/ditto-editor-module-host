@@ -20,6 +20,8 @@ allprojects {
     ditto.gradle.SkiaWindowsRuntime.apply(this)
     // The Linux desktop's libraries, which Kotlin/Native's sysroot lacks, for linuxX64 bindings and programs.
     ditto.gradle.LinuxLibraries.apply(this)
+    // As many Kotlin/Native links at once as the heap holds: more ran it out (ditto.gradle.NativeLinks).
+    ditto.gradle.NativeLinks.apply(this)
     // Skia's Linux library (skiko) carries its native code as archives inside its own, which the Kotlin/Native compiler's
     // cache of it leaves out: a program linked from the cache misses every org_jetbrains_skia_* function.
     plugins.withId("org.jetbrains.kotlin.multiplatform") {
