@@ -1,5 +1,6 @@
 package toolkit.ui
 
+import java.io.File
 import java.io.BufferedReader
 import java.nio.file.Files
 import java.nio.file.Path
@@ -31,7 +32,8 @@ class LauncherSplashTest {
     fun theSplashGoesOnceTheAppsCardHasItsPlaceAndNotBefore() {
         if (!windows && !(os.startsWith("Linux") && !System.getenv("DISPLAY").isNullOrEmpty())) return
         val program = singleProgram()
-        val app = ProcessBuilder(listOf(program.absolutePathString(), "-cp", System.getProperty("java.class.path"), SplashProbe::class.java.name))
+        // On Windows the class path and main class are the app directory's .cfg's, as jpackage writes them.
+        val app = ProcessBuilder(if (windows) listOf(program.absolutePathString()) else listOf(program.absolutePathString(), "-cp", System.getProperty("java.class.path"), SplashProbe::class.java.name))
             .redirectError(ProcessBuilder.Redirect.INHERIT).start()
         try {
             val said = app.inputStream.bufferedReader()
@@ -61,8 +63,8 @@ class LauncherSplashTest {
     private fun BufferedReader.line(): String = readLine() ?: error("the app ended before it said what was expected")
 
     /**
-     * The probe app written as one program with its splash: its directory a Java runtime of its own (Windows, whose
-     * launcher is a program) or a script that runs this test's Java (Linux), started with the probe's class path.
+     * The probe app written as one program with its splash: its directory jpackage's layout with a Java runtime of its own (Windows,
+     * whose launcher is a program) or a script that runs this test's Java (Linux), started with the probe's class path.
      */
     private fun singleProgram(): Path {
         val splash = scratch.resolve("splash")
@@ -70,11 +72,17 @@ class LauncherSplashTest {
         val directory = scratch.resolve("app")
         val java = Path.of(System.getProperty("java.home"))
         val launcher = if (windows) {
+            // jpackage's layout: the launcher, app/<launcher>.cfg and runtime/, a Java runtime of the app's own.
+            val runtime = directory.resolve("runtime")
             val jlink = java.resolve("bin/jlink.exe")
-            val made = ProcessBuilder(jlink.toString(), "--add-modules", "java.base,java.desktop,jdk.unsupported", "--output", directory.toString(), "--no-header-files", "--no-man-pages")
+            val made = ProcessBuilder(jlink.toString(), "--add-modules", "ALL-MODULE-PATH", "--output", runtime.toString(), "--no-header-files", "--no-man-pages")
                 .inheritIO().start()
             check(made.waitFor(5, TimeUnit.MINUTES) && made.exitValue() == 0) { "jlink failed" }
-            "bin/java.exe"
+            Files.copy(runtime.resolve("bin/java.exe"), directory.resolve("probe.exe"))
+            Files.createDirectories(directory.resolve("app"))
+            val classPath = System.getProperty("java.class.path").split(File.pathSeparatorChar).joinToString("") { "app.classpath=${it.replace('\\', '/')}\n" }
+            Files.writeString(directory.resolve("app/probe.cfg"), "[Application]\n${classPath}app.mainclass=${SplashProbe::class.java.name}\n")
+            "probe.exe"
         } else {
             Files.createDirectories(directory.resolve("bin"))
             val script = directory.resolve("bin/probe")
