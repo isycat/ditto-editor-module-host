@@ -68,6 +68,12 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
             val shown = state.docks.paneShown(Pane.LEFT)
             add(MenuItem(if (shown) "Hide the left panels".loc else "Show the left panels".loc, keys.label(Command.LEFT_PANELS)) { state.docks.showPane(Pane.LEFT, !shown) })
         }
+        // The panels over the documents, each ticked while it is open, folded to its title or opened by its row.
+        state.settings.overPanels?.let { over ->
+            over.panels.forEach { panel ->
+                add(MenuItem(panel.title(), icon = panel.icon, checked = !over[panel].collapsed) { over.fold(panel) })
+            }
+        }
         add(MenuItem("Quick search…".loc, keys.label(Command.QUICK_SEARCH), Icons.Search) { onSearch() })
         add(MenuItem("Preferences…".loc, keys.label(Command.PREFERENCES), Icons.Settings) { state.openPreferences() })
         add(MenuItem("Keyboard shortcuts".loc, keys.label(Command.SHORTCUTS), Icons.Keyboard) { state.shortcutsOpen = true })

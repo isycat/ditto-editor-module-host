@@ -23,6 +23,11 @@ class HostSettings<C : KeyCommand>(
     standard: Map<String, List<toolkit.appshell.keys.KeyChord>> = emptyMap(),
     /** The keymap the program already keys its commands by, where it made one before the host's window ([keymap]). */
     madeKeymap: Keymap<C>? = null,
+    /**
+     * The panels the program draws over its documents rather than docking them beside, where it has any: where each is,
+     * kept as the person leaves it, and listed in the host's menu.
+     */
+    val overPanels: OverPanels? = null,
 ) {
     init {
         require((KeyScope.VIEW in scopes) == (mainView != null)) { "keys act in a main view only where the program names one" }
