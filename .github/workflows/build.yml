@@ -38,6 +38,23 @@ jobs:
               if: runner.os == 'Linux'
               run: sudo apt-get update && sudo apt-get install -y xvfb libegl1 libegl-mesa0
 
+            # The native program's window against the JVM's, pixel for pixel (docs/editor-module-native.md); the pictures
+            # also in the log, for a reader that can fetch the run's log but not its artifacts.
+            - name: Native window's picture
+              if: runner.os == 'macOS'
+              shell: bash
+              run: |
+                  status=0
+                  ./gradlew :editor-module-frame:nativePicture || status=$?
+                  for f in editor-module-frame/build/pictures/*.png; do echo "picture-base64 $(basename "$f") $(base64 -i "$f" | tr -d '\n')"; done
+                  exit $status
+
+            # The notes program's start, the JVM's against the native one's.
+            - name: Native program's start
+              if: runner.os == 'macOS'
+              shell: bash
+              run: .github/scripts/start-times.sh
+
             # JVM, wasm and native compiles; the JVM unit tests; on Linux, the tests that open windows too (on Xvfb).
             - name: Build and test
               shell: bash
@@ -55,17 +72,6 @@ jobs:
               if: always()
               shell: bash
               run: for f in */build/test-results/*/TEST-*.xml; do sed -n 's/.*<testsuite name="\([^"]*\)" tests="\([0-9]*\)" skipped="\([0-9]*\)" failures="\([0-9]*\)".*/\1 tests=\2 skipped=\3 failures=\4/p' "$f" | head -1; done
-
-            # The native program's window against the JVM's, pixel for pixel (docs/editor-module-native.md); the pictures
-            # also in the log, for a reader that can fetch the run's log but not its artifacts.
-            - name: Native window's picture
-              if: runner.os == 'macOS'
-              shell: bash
-              run: |
-                  status=0
-                  ./gradlew :editor-module-frame:nativePicture || status=$?
-                  for f in editor-module-frame/build/pictures/*.png; do echo "picture-base64 $(basename "$f") $(base64 -i "$f" | tr -d '\n')"; done
-                  exit $status
 
             # The browser host app in headless Chromium: its pictures are kept with the run.
             - name: Browser host app's pictures

@@ -108,10 +108,31 @@ untested native-file-manager windows linux macos
 # started, /proc on Linux, libproc on macOS, the process's times on Windows.
 seam native-processes = toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Processes.linux.kt toolkit-shell/src/appleMain/kotlin/toolkit/shell/Processes.apple.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/Processes.mingw.kt
 untested native-processes windows macos
-# The interface's language: macOS's NSLocale in a native program, which Compose builds for macOS alone among native
-# desktops; on Linux and Windows the interface runs on the JVM, whose Locale reads the system's (InterfaceRows.kt, plain Java).
-seam system-language = toolkit-app-shell/src/appleMain/kotlin/toolkit/appshell/LanguageApple.kt toolkit-app-shell/src/jvmMain/kotlin/toolkit/appshell/InterfaceRows.kt
-covers system-language linux windows
+# The interface's language: in a native program macOS's NSLocale, Linux's LANGUAGE/LC_* settings and Windows' user
+# languages; on the JVM, Java's Locale, which reads the system's (InterfaceRows.kt, plain Java).
+seam system-language = toolkit-app-shell/src/appleMain/kotlin/toolkit/appshell/LanguageApple.kt toolkit-app-shell/src/linuxMain/kotlin/toolkit/appshell/LanguageLinux.kt toolkit-app-shell/src/mingwMain/kotlin/toolkit/appshell/LanguageWindows.kt toolkit-app-shell/src/jvmMain/kotlin/toolkit/appshell/InterfaceRows.kt
+
+# Compose for native desktops (compose-native/, IDE-64): the Linux (X11, GLX, xcb Present) and Windows (Win32, WGL,
+# DWM) halves this build adds under the common window (ComposeWindow.desktopNative.kt). macOS is Compose's own
+# upstream macOS source, which this build takes as it is (sharedFromMacos) and which the macOS runner draws
+# (nativePicture): no API call of it is in this repository to see.
+seam compose-native-window = compose-native/ui/src/linuxMain/kotlin/androidx/compose/ui/window/ComposeWindow.linux.kt compose-native/ui/src/linuxMain/kotlin/androidx/compose/ui/window/X11Present.kt compose-native/ui/src/mingwMain/kotlin/androidx/compose/ui/window/ComposeWindow.mingw.kt compose-native/ui/src/mingwMain/klib.manifest compose-native/ui-graphics/src/linuxMain/klib.manifest
+covers compose-native-window macos
+seam compose-native-keys = compose-native/ui/src/linuxMain/kotlin/androidx/compose/ui/input/key/X11Keys.linux.kt compose-native/ui/src/mingwMain/kotlin/androidx/compose/ui/input/key/Win32Keys.mingw.kt compose-native/foundation/src/linuxMain/kotlin/androidx/compose/foundation/text/KeyMapping.linux.kt compose-native/foundation/src/mingwMain/kotlin/androidx/compose/foundation/text/KeyMapping.mingw.kt
+covers compose-native-keys macos
+seam compose-native-clipboard = compose-native/ui/src/linuxMain/kotlin/androidx/compose/ui/platform/X11Clipboard.linux.kt compose-native/ui/src/mingwMain/kotlin/androidx/compose/ui/platform/Win32Clipboard.mingw.kt
+covers compose-native-clipboard macos
+seam compose-native-scrolling = compose-native/foundation/src/linuxMain/kotlin/androidx/compose/foundation/gestures/Scrolling.linux.kt compose-native/foundation/src/mingwMain/kotlin/androidx/compose/foundation/gestures/Scrolling.mingw.kt
+covers compose-native-scrolling macos
+seam compose-native-locale = compose-native/ui-text/src/linuxMain/kotlin/androidx/compose/ui/text/intl/SystemLocale.linux.kt compose-native/ui-text/src/mingwMain/kotlin/androidx/compose/ui/text/intl/SystemLocale.mingw.kt
+covers compose-native-locale macos
+# Skia for Windows: skiko's Windows half, which skiko does not publish for mingw; Linux and macOS are skiko's own.
+seam compose-native-skiko = compose-native/skiko/src/mingwX64Main/kotlin/org/jetbrains/skiko/SkiaLayer.mingw.kt compose-native/skiko/src/mingwX64Main/kotlin/org/jetbrains/skiko/Resources.mingw.kt
+covers compose-native-skiko linux macos
+# The frame as a native program (runEditor): its window and loop, file dialogs (Win32's common item dialog, the
+# desktop portal over GDBus on Linux, NSOpenPanel on macOS), its directory and clock. The portal's dialogs have not
+# run yet: no machine at hand had a portal (the cloud has none).
+seam native-desktop = editor-module-frame/src/mingwX64Main/kotlin/com/isycat/editormodule/frame/NativeDesktop.mingw.kt editor-module-frame/src/mingwX64Main/kotlin/com/isycat/editormodule/frame/Win32Dialogs.kt editor-module-frame/src/mingwX64Main/klib.manifest editor-module-frame/src/linuxX64Main/kotlin/com/isycat/editormodule/frame/NativeDesktop.linux.kt editor-module-frame/src/linuxX64Main/kotlin/com/isycat/editormodule/frame/PortalDialogs.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/NativeDesktop.macos.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/MacDialogs.kt
 
 # A module's JVM part in a native host (docs/module-bridge.md): the Java a terminal would run and its JVM library loaded.
 seam jvm-in-process = editor-module-bridge/src/linuxMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.linux.kt editor-module-bridge/src/appleMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.apple.kt editor-module-bridge/src/mingwMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.mingw.kt

@@ -14,6 +14,30 @@ plugins {
 val ISYCAT_REPOSITORY = "https://repo.isycat.com"
 
 allprojects {
+    // Compose for the native desktops Compose does not publish (compose-native).
+    ditto.gradle.ComposeNativeVariants.apply(this)
+    // Skia's Windows DLL beside each Windows program and test (ditto.gradle.SkiaWindowsRuntime).
+    ditto.gradle.SkiaWindowsRuntime.apply(this)
+    // The Linux desktop's libraries, which Kotlin/Native's sysroot lacks, for linuxX64 bindings and programs.
+    ditto.gradle.LinuxLibraries.apply(this)
+    // Skia's Linux library (skiko) carries its native code as archives inside its own, which the Kotlin/Native compiler's
+    // cache of it leaves out: a program linked from the cache misses every org_jetbrains_skia_* function.
+    plugins.withId("org.jetbrains.kotlin.multiplatform") {
+        the<KotlinMultiplatformExtension>().targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget>()
+            .matching { it.konanTarget == org.jetbrains.kotlin.konan.target.KonanTarget.LINUX_X64 }
+            .configureEach {
+                binaries.all {
+                    // Linux programs and tests link on Linux, where they run: linked on Windows, skiko's Linux bridges
+                    // lose Skia's symbols (undefined SkPaint, SkColorSpace members, CI 12-09).
+                    linkTaskProvider.configure { enabled = System.getProperty("os.name") == "Linux" }
+                    @OptIn(org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeCacheApi::class)
+                    disableNativeCache(
+                        org.jetbrains.kotlin.gradle.plugin.mpp.DisableCacheInKotlinVersion.`2_3_20`,
+                        "skiko's linuxX64 klib embeds Skia's static archives, which its compiler cache does not link",
+                    )
+                }
+            }
+    }
     group = "com.isycat"
     version = providers.gradleProperty("version").get()
     // Tests and programs the build starts name files in every character, whatever the locale (ditto.gradle.Utf8Locale).

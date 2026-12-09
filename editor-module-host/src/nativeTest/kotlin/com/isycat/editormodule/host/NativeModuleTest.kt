@@ -4,7 +4,6 @@ package com.isycat.editormodule.host
 
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.allocArray
-import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.toKString
 import kotlinx.coroutines.Dispatchers
@@ -14,7 +13,6 @@ import platform.posix.fgets
 import platform.posix.fopen
 import platform.posix.fputs
 import platform.posix.getenv
-import platform.posix.mkdir
 import platform.posix.remove
 import platform.posix.rmdir
 import kotlin.random.Random
@@ -54,8 +52,10 @@ class NativeOnlyModule : com.isycat.editormodule.extension.EditorExtension by Li
 class NativeModuleTest {
     @Test
     fun aNativeModuleLoadsInANativeHost() = runTest {
-        val directory = "${getenv("TMPDIR")?.toKString()?.trimEnd('/') ?: "/tmp"}/native-module-${Random.nextLong().toULong()}"
-        mkdir(directory, 0b111_101_101u.convert())
+        // The system's directory for temporary files: TMPDIR on Linux and macOS, TEMP on Windows.
+        val temporary = (getenv("TMPDIR") ?: getenv("TEMP"))?.toKString()?.trimEnd('/', '\\') ?: "/tmp"
+        val directory = "$temporary/native-module-${Random.nextLong().toULong()}"
+        toolkit.files.systemFiles.makeDirectories(FilePath.of(directory))
         val file = "$directory/today.line"
         writeLine(file, "first")
         try {

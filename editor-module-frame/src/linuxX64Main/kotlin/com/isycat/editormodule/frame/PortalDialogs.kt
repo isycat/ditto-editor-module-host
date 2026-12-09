@@ -1,0 +1,148 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
+package com.isycat.editormodule.frame
+
+import com.isycat.editormodule.frame.gio.*
+import com.isycat.editormodule.host.HostDialogs
+import kotlinx.cinterop.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
+import toolkit.files.FilePath
+
+/**
+ * The desktop's own file dialogs on Linux, xdg-desktop-portal's FileChooser (GNOME's, KDE's and the others'), asked
+ * over D-Bus with GLib's client, as sandboxed and desktop programs ask them. Each waits on an IO thread for the
+ * person's answer while the program's window keeps drawing; the dialog is modal to [parent].
+ */
+internal object PortalDialogs : HostDialogs {
+    /** The window the dialogs belong to, as the portal names one: `x11:<id in hexadecimal>`; empty for none. */
+    var parent: String = ""
+
+    private var requests = 0
+
+    override suspend fun openFile(title: String, directory: FilePath?, patterns: List<String>, description: String): FilePath? =
+        ask("OpenFile", title) { options ->
+            directory?.let { add(options, "current_folder", g_variant_new_bytestring(it.text)) }
+            filters(patterns, description)?.let { add(options, "filters", it) }
+        }
+
+    override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String): FilePath? =
+        ask("SaveFile", title) { options ->
+            suggested.parent?.let { add(options, "current_folder", g_variant_new_bytestring(it.text)) }
+            add(options, "current_name", g_variant_new_string(suggested.name))
+            filters(patterns, description)?.let { add(options, "filters", it) }
+        }
+
+    override suspend fun chooseDirectory(title: String, directory: FilePath?): FilePath? =
+        ask("OpenFile", title) { options ->
+            add(options, "directory", g_variant_new_boolean(1))
+            directory?.let { add(options, "current_folder", g_variant_new_bytestring(it.text)) }
+        }
+
+    private fun add(options: CPointer<GVariantBuilder>, key: String, value: CPointer<GVariant>?) {
+        g_variant_builder_add(options, "{sv}", key, value)
+    }
+
+    /** The portal's filter list, `a(sa(us))`: one filter of [patterns] as globs (kind 0), none where one is `*`. */
+    private fun filters(patterns: List<String>, description: String): CPointer<GVariant>? {
+        if (patterns.isEmpty() || patterns.any { it == "*" || it == "*.*" }) return null
+        val globs = patterns.joinToString(", ") { "(uint32 0, ${quoted(it)})" }
+        return g_variant_parse(variantType("a(sa(us))"), "[(${quoted(description)}, [$globs])]", null, null, null)
+    }
+
+    private fun quoted(text: String) = "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+    private fun variantType(text: String): CPointer<GVariantType> = g_variant_type_checked_(text)!!
+
+    private suspend fun ask(method: String, title: String, options: (CPointer<GVariantBuilder>) -> Unit): FilePath? =
+        withContext(Dispatchers.IO) { askHere(method, title, options) }
+
+    private fun askHere(method: String, title: String, fill: (CPointer<GVariantBuilder>) -> Unit): FilePath? = memScoped {
+        // The answer comes as a signal, delivered on the main context this thread runs, which only it iterates.
+        val context = g_main_context_new()
+        g_main_context_push_thread_default(context)
+        val error = alloc<CPointerVar<GError>>()
+        val answer = Answer()
+        val answerRef = StableRef.create(answer)
+        var connection: CPointer<GDBusConnection>? = null
+        var subscription = 0u
+        try {
+            connection = g_bus_get_sync(G_BUS_TYPE_SESSION, null, error.ptr) ?: return@memScoped failed("no D-Bus session", error.value)
+            val sender = g_dbus_connection_get_unique_name(connection)!!.toKString().removePrefix(":").replace('.', '_')
+            val token = "ditto${++requests}"
+            // Subscribed before asking, on the path the portal will answer on, so no answer comes before it is heard.
+            subscription = g_dbus_connection_signal_subscribe(
+                connection, "org.freedesktop.portal.Desktop", "org.freedesktop.portal.Request", "Response",
+                "/org/freedesktop/portal/desktop/request/$sender/$token", null, G_DBUS_SIGNAL_FLAGS_NONE,
+                staticCFunction(::heard), answerRef.asCPointer(), null,
+            )
+            val options = alloc<GVariantBuilder>()
+            g_variant_builder_init(options.ptr, variantType("a{sv}"))
+            add(options.ptr, "handle_token", g_variant_new_string(token))
+            add(options.ptr, "modal", g_variant_new_boolean(1))
+            fill(options.ptr)
+            val parameters = g_variant_new("(ss@a{sv})", parent, title, g_variant_builder_end(options.ptr))
+            val reply = g_dbus_connection_call_sync(
+                connection, "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
+                "org.freedesktop.portal.FileChooser", method, parameters, variantType("(o)"), G_DBUS_CALL_FLAGS_NONE,
+                Int.MAX_VALUE, null, error.ptr,
+            ) ?: return@memScoped failed("xdg-desktop-portal's FileChooser did not answer", error.value)
+            g_variant_unref(reply)
+            while (!answer.came) g_main_context_iteration(context, 1)
+            answer.path
+        } finally {
+            if (connection != null) {
+                if (subscription != 0u) g_dbus_connection_signal_unsubscribe(connection, subscription)
+                g_object_unref(connection)
+            }
+            answerRef.dispose()
+            g_main_context_pop_thread_default(context)
+            g_main_context_unref(context)
+        }
+    }
+
+    private fun failed(what: String, error: CPointer<GError>?): FilePath? {
+        val detail = error?.pointed?.message?.toKString()
+        platform.posix.fprintf(platform.posix.stderr, "%s\n", "File dialog: $what${detail?.let { ": $it" }.orEmpty()}")
+        error?.let { g_error_free(it) }
+        return null
+    }
+}
+
+/** The portal's Response: whether it came, and the path chosen, if the person chose one. */
+private class Answer {
+    var came = false
+    var path: FilePath? = null
+}
+
+/** Reads the portal's `Response (u response, a{sv} results)`: 0 is chosen; its `uris` are file URIs. */
+@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+private fun heard(
+    connection: CPointer<GDBusConnection>?, sender: CPointer<ByteVar>?, path: CPointer<ByteVar>?, face: CPointer<ByteVar>?,
+    signal: CPointer<ByteVar>?, parameters: CPointer<GVariant>?, data: COpaquePointer?,
+) {
+    val answer = data!!.asStableRef<Answer>().get()
+    answer.came = true
+    val response = g_variant_get_child_value(parameters, 0u)
+    val chosen = g_variant_get_uint32(response) == 0u
+    g_variant_unref(response)
+    if (!chosen) return
+    val results = g_variant_get_child_value(parameters, 1u)
+    val uris = g_variant_lookup_value(results, "uris", g_variant_type_checked_("as"))
+    g_variant_unref(results)
+    if (uris == null) return
+    memScoped {
+        val list = g_variant_get_strv(uris, null)
+        val first = list?.get(0)
+        if (first != null) {
+            val file = g_filename_from_uri(first.toKString(), null, null)
+            if (file != null) {
+                answer.path = FilePath.of(file.toKString())
+                g_free(file)
+            }
+        }
+        g_free(list)
+    }
+    g_variant_unref(uris)
+}
