@@ -73,7 +73,7 @@ class CrashContext internal constructor(buffer: ByteBuffer) {
         // Every record held while it moves, so a write made meanwhile lands in the new buffer, not lost in the old.
         for (record in 0 until RECORDS) claim(record)
         try {
-            for (i in 0 until minOf(from.capacity(), ordered.capacity())) ordered.put(i, from.get(i))
+            ordered.put(0, from, 0, minOf(from.capacity(), ordered.capacity()))
             if (ordered.getLong(0) != MAGIC) format(ordered)
             ordered.put(CLEAN, 0)
             buffer = ordered
