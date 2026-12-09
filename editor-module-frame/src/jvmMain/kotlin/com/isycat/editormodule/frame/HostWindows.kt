@@ -81,11 +81,11 @@ fun rememberHostWindowState(preferences: Preferences?): WindowState {
  * A program's windows on the host: its main one, placed as [windowState] says, and one for each tab dragged out of it,
  * each closing back into it, all in the program's taskbar group and wearing [icon]. Each holds its tab bar, which takes
  * the caption's place where the system lets it, the document in front ([HostScreen]), quick search, and the save prompt
- * while they are about it. Every key pressed in a window reaches the program ([hostKey]), which acts on the window in use
- * ([HostDocuments.active]); Preferences and the shortcuts window open over the main one. [around] wraps what each
+ * while they are about it. Every key pressed in a window reaches the program ([hostKey]), which acts on the window in
+ * use ([HostDocuments.active]); Preferences and the shortcuts window open over the main one. [around] wraps what each
  * window holds, as a host with more to give its documents provides it; [main] is composed in the main window, before
- * what it holds. [fileTypes], where the program makes one, is the offer to open its files when they are double-clicked,
- * which the main window shows in a bar.
+ * what it holds, which is laid out once the window stands where it opens ([LocalWindowLaidOut]). [fileTypes], where the
+ * program makes one, is the offer to open its files when they are double-clicked, which the main window shows in a bar.
  */
 @Composable
 fun HostWindows(
@@ -113,8 +113,10 @@ fun HostWindows(
             focusable = !OffScreen.running,
             onKeyEvent = hostKeys(mainKeys),
         ) {
-            main()
-            HostFrame(state, program, null, mainKeys, windowState, windows, search, searching, around, fileTypes) { searching = false }
+            // Laid out once the window stands where it opens: never first at its size before it is maximised.
+            val laidOut = rememberAtOpeningPlace(window, windowState)
+            CompositionLocalProvider(LocalWindowLaidOut provides laidOut) { main() }
+            HostFrame(state, program, null, mainKeys, windowState, windows, search, searching, around, fileTypes, laidOut) { searching = false }
         }
         // The modules' panels dragged out of the main window, each in a window of its own.
         for (panel in state.docks.detached.toList()) androidx.compose.runtime.key(panel) {
@@ -140,7 +142,7 @@ fun HostWindows(
                 focusable = !OffScreen.running,
                 onKeyEvent = hostKeys(tornKeys),
             ) {
-                HostFrame(state, program, torn, tornKeys, tornState, windows, search, searching, around, null) { searching = false }
+                HostFrame(state, program, torn, tornKeys, tornState, windows, search, searching, around, null, laidOut = true) { searching = false }
             }
         }
     }
@@ -159,6 +161,7 @@ private fun AppWindowScope.HostFrame(
     searching: Boolean,
     around: @Composable (content: @Composable () -> Unit) -> Unit,
     fileTypes: toolkit.appshell.FileTypesOffer?,
+    laidOut: Boolean,
     onSearched: () -> Unit,
 ) {
     // Dark behind all it holds from its first paint, whatever Compose made it with.
@@ -206,7 +209,9 @@ private fun AppWindowScope.HostFrame(
             CustomTitleBar.remove(window)
         }
     }
-    CompositionLocalProvider(toolkit.ui.LocalCommandFailures provides state.log.failures, toolkit.ui.LocalTextFocus provides keys.text) {
+    // Its keys, title bar and background from the start; what it holds once it is [laidOut].
+    if (laidOut) {
+        CompositionLocalProvider(toolkit.ui.LocalCommandFailures provides state.log.failures, toolkit.ui.LocalTextFocus provides keys.text) {
         around {
             EditorTheme {
                 TitleBar(Theme.colors.header)
@@ -223,9 +228,9 @@ private fun AppWindowScope.HostFrame(
                 )
             }
         }
+        }
     }
 }
-
 
 /** The system's own file dialogs, as a program on the host asks where to open and save. */
 object SystemDialogs : HostDialogs {
