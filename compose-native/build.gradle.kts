@@ -28,8 +28,9 @@ abstract class GitSources @Inject constructor(private val exec: ExecOperations) 
         directory.deleteRecursively()
         exec.exec {
             commandLine(
-                "git", "-c", "advice.detachedHead=false", "clone", "-q", "--depth", "1", "--branch", release.get(),
-                "--filter=blob:none", "--sparse", repository.get(), directory.path,
+                // Compose's deepest paths pass Windows' old limit of 260 characters.
+                "git", "-c", "advice.detachedHead=false", "clone", "--config", "core.longpaths=true", "-q", "--depth", "1",
+                "--branch", release.get(), "--filter=blob:none", "--sparse", repository.get(), directory.path,
             )
         }
         exec.exec { commandLine(listOf("git", "-C", directory.path, "sparse-checkout", "set") + paths.get()) }
@@ -40,7 +41,8 @@ val composeSources by tasks.registering(GitSources::class) {
     description = "Fetches Compose's sources at $composeRelease."
     repository = "https://github.com/JetBrains/compose-multiplatform-core.git"
     release = composeRelease
-    paths = listOf("compose/ui", "compose/foundation", "compose/animation")
+    // The sources of the modules built here, alone.
+    paths = provider { modules.values.map { "${it.upstream}/src" } }
     target = sources
 }
 
