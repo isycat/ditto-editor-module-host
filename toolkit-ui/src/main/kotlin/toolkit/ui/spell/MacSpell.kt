@@ -40,8 +40,11 @@ internal class MacChecker private constructor(private val checker: Long) : Spell
         onMain { Objc.call(checker, "learnWord:", id(Objc.string(word))) }
     }
 
+    /** The checker's language, as its code (`en`, `en_GB`). */
+    fun language(): String = onMain { Objc.obj(checker, "language").takeIf { it != 0L }?.let { Objc.obj(it, "UTF8String") }?.takeIf { it != 0L }?.let(MemoryUtil::memUTF8).orEmpty() }
+
     /** Runs [work] on AppKit's thread in an autorelease pool, and waits for what it gives. */
-    private fun <T> onMain(work: () -> T): T {
+    internal fun <T> onMain(work: () -> T): T {
         val done = CompletableFuture<T>()
         Objc.onMain { done.complete(runCatching(work).getOrElse { done.completeExceptionally(it); return@onMain }) }
         return done.get(10, java.util.concurrent.TimeUnit.SECONDS)
@@ -50,10 +53,31 @@ internal class MacChecker private constructor(private val checker: Long) : Spell
     companion object {
         private const val SPELLING = 1L shl 1
 
-        /** The system's checker, loading AppKit first, or null where it is not there. */
+        /** A word no language has, which an answering checker finds misspelled. */
+        private const val NO_WORD = "qzxwvkjq"
+
+        /** How long the spelling server is given to start answering. */
+        private const val ANSWERS_WITHIN_MS = 15_000L
+
+        /**
+         * The system's checker, loading AppKit first, once it answers; null where it is not there or never answers.
+         * Its server (AppleSpell) starts on the first request, and a request it is not ready for times out and comes
+         * back with no misspellings ("NSSpellServer dataFromCheckingString timed out"): until the server answers,
+         * every word would pass.
+         */
         fun open(): MacChecker? {
             val shared = Objc.cls("NSSpellChecker", "AppKit").let { Objc.obj(it, "sharedSpellChecker") }
-            return if (shared == 0L) null else MacChecker(shared)
+            if (shared == 0L) return null
+            val checker = MacChecker(shared)
+            // One word at a time is checked in the person's language: guessed from one word, the language may be any
+            // that has it ("teh" passed on a CI Mac whose language is English). A program's own setting, not the person's.
+            checker.onMain { Objc.call(shared, "setAutomaticallyIdentifiesLanguages:", long(0)) }
+            val until = System.nanoTime() + ANSWERS_WITHIN_MS * 1_000_000
+            while (!checker.misspelled(NO_WORD)) {
+                if (System.nanoTime() > until) return null
+                Thread.sleep(100)
+            }
+            return checker
         }
     }
 }
