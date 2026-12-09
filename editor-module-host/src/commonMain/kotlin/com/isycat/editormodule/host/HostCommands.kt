@@ -68,6 +68,14 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
             val shown = state.docks.paneShown(Pane.LEFT)
             add(MenuItem(if (shown) "Hide the left panels".loc else "Show the left panels".loc, keys.label(Command.LEFT_PANELS)) { state.docks.showPane(Pane.LEFT, !shown) })
         }
+        // Each panel, brought to the front with the keyboard, with its show command's key where the keymap has it.
+        if (state.docks.panels.isNotEmpty()) {
+            val panels = state.docks.panels.map { panel ->
+                val key = keys.label(panel.command).takeIf { panel.command in keys.commands }
+                MenuItem(panel.title.loc, key, panel.icon, enabled = state.docks.visible(panel)) { state.docks.call(panel) }
+            }
+            add(MenuItem(PANELS.loc, children = panels))
+        }
         add(MenuItem("Quick search…".loc, keys.label(Command.QUICK_SEARCH), Icons.Search) { onSearch() })
         add(MenuItem("Preferences…".loc, keys.label(Command.PREFERENCES), Icons.Settings) { state.preferencesOpen = true })
         add(MenuItem("Keyboard shortcuts".loc, keys.label(Command.SHORTCUTS), Icons.Keyboard) { state.shortcutsOpen = true })
@@ -158,12 +166,15 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
             // does as a tool window hides, so the next Alt+1 is heard.
             if (hiding) front?.takeKeyboard()
         }
-        else -> return front?.perform(command) == true
+        else -> return state.docks.panelOf(command)?.let { showPanel(state, it) } ?: (front?.perform(command) == true)
     }
     return true
 }
 
-/** The program's commands that act on it whatever has the keyboard, a text field included, as Save does. */
+/**
+ * The program's commands that act on it whatever has the keyboard, a text field included, as Save does; the panels'
+ * show commands too ([showCommand]).
+ */
 val HOST_COMMANDS = setOf(
     Command.NEW, Command.OPEN, Command.SAVE, Command.SAVE_AS, Command.CLOSE_TAB, Command.QUICK_SEARCH, Command.PREFERENCES, Command.SHORTCUTS,
     Command.LARGER_INTERFACE, Command.SMALLER_INTERFACE, Command.INTERFACE_AS_SET, Command.NEXT_TAB, Command.PREVIOUS_TAB, Command.LEFT_PANELS,

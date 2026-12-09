@@ -20,6 +20,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -137,7 +140,7 @@ fun ColumnScope.HostBody(state: HostDocuments, program: EditorProgram, front: Ed
             val geometry = remember(state) { DockGeometry<HostPanel>() }
             Column(Modifier.fillMaxSize()) {
                 // A dock of one panel shows it alone, no tab strip over it (the IDE's files).
-                DockedPanels(state.docks, geometry, centre = middle, loneTabs = false) { panel -> panel.panel.Content(state.panelPlace, Modifier.fillMaxSize()) }
+                DockedPanels(state.docks, geometry, centre = middle, loneTabs = false) { panel -> PanelKeyboard(state, panel) { panel.panel.Content(state.panelPlace, Modifier.fillMaxSize()) } }
             }
             DockDropHighlight(state.docks, geometry)
         } else {
@@ -146,6 +149,31 @@ fun ColumnScope.HostBody(state: HostDocuments, program: EditorProgram, front: Ed
         // What the modules draw over the main window, whichever of their panels show (EditorExtensionHost.layer).
         if (torn == null) for (layer in state.extensions.layers) layer(state.panelPlace)
     }
+}
+
+/**
+ * A docked panel's [content], which takes the keyboard as its show command asks ([HostDocks.keyboardAsked]): the first
+ * thing in it that can, as IntelliJ IDEA's tool windows do. It tells the docks while the keyboard is in it
+ * ([HostDocks.keyboardIn]), for the command to hide it then.
+ */
+@Composable
+private fun PanelKeyboard(state: HostDocuments, panel: HostPanel, content: @Composable () -> Unit) {
+    val docks = state.docks
+    val requester = remember { androidx.compose.ui.focus.FocusRequester() }
+    val asked = docks.keyboardAsked
+    androidx.compose.runtime.LaunchedEffect(asked) {
+        // Once: the panel shown again later, by the person, keeps the keyboard where it is.
+        if (asked?.panel == panel) {
+            requester.requestFocus()
+            docks.keyboardAsked = null
+        }
+    }
+    Box(
+        Modifier.fillMaxSize()
+            .focusRequester(requester)
+            .onFocusChanged { focus -> if (focus.hasFocus) docks.keyboardIn = panel else if (docks.keyboardIn == panel) docks.keyboardIn = null }
+            .focusGroup(),
+    ) { content() }
 }
 
 /** Work the program's last run left unsaved as it ended, crashed or killed: what it is, and whether to open it or let it go. */

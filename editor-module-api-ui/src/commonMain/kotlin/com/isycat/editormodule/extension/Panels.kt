@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import toolkit.appshell.keys.KeyAction
+import toolkit.appshell.keys.KeyChord
 import toolkit.text.SourceText
 import toolkit.ui.MenuItem
 
@@ -34,6 +35,15 @@ interface EditorPanel<in P : PanelPlace> {
 
     /** Where it docks until it is moved, after the host's own panels there. */
     val side: PanelSide get() = PanelSide.RIGHT
+
+    /**
+     * The keys of its show command until the person changes them: the command brings it to the front with the keyboard,
+     * or hides it while it has the keyboard, as IntelliJ IDEA's Alt+7 its structure. None by default.
+     */
+    val keys: List<KeyChord> get() = emptyList()
+
+    /** Its show command's keys on macOS, where they differ from [keys]; null for the same. */
+    val macKeys: List<KeyChord>? get() = null
 
     /** Whether it shows beside [front], the document in front: a shader's preview beside a shader's code alone. True by default. */
     fun showsBeside(front: EditorDocument): Boolean = true

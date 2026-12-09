@@ -1,0 +1,139 @@
+package com.isycat.editormodule.frame
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.WindowState
+import com.isycat.editormodule.Command
+import com.isycat.editormodule.Log
+import com.isycat.editormodule.extension.EditorExtension
+import com.isycat.editormodule.extension.EditorExtensionHost
+import com.isycat.editormodule.extension.EditorModuleApi
+import com.isycat.editormodule.extension.EditorPanel
+import com.isycat.editormodule.extension.PanelPlace
+import com.isycat.editormodule.extension.PanelSide
+import com.isycat.editormodule.host.DesktopHost
+import com.isycat.editormodule.host.EditorProgram
+import com.isycat.editormodule.host.HostDialogs
+import com.isycat.editormodule.host.HostDocuments
+import com.isycat.editormodule.host.HostExtensions
+import com.isycat.editormodule.host.HostSettings
+import com.isycat.editormodule.host.InputRouter
+import com.isycat.editormodule.host.PANELS
+import com.isycat.editormodule.host.Pane
+import com.isycat.editormodule.host.hostMenu
+import com.isycat.editormodule.host.hostSearchables
+import com.isycat.editormodule.host.perform
+import com.isycat.editormodule.sample.NoteModule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import toolkit.appshell.keys.KeyChord
+import toolkit.appshell.keys.KeyCodes
+import toolkit.files.FilePath
+import toolkit.files.filePath
+import toolkit.ui.EditorTheme
+import toolkit.ui.Icons
+import java.nio.file.Files
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** A panel's show command: in the keymap with the panel's keys, in the View menu, and taking the keyboard to the panel and back. */
+@OptIn(ExperimentalTestApi::class)
+class PanelCommandsTest {
+    private val scratch = Files.createTempDirectory("panel-commands")
+    private val dialogs = object : HostDialogs {
+        override suspend fun openFile(title: String, directory: FilePath?, patterns: List<String>, description: String): FilePath? = null
+        override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String): FilePath? = null
+    }
+    private val alt7 = KeyChord(KeyCodes.DIGIT_7, alt = true)
+
+    private val outline = object : EditorPanel<PanelPlace> {
+        override val id = "OUTLINE"
+        override val title = "Outline"
+        override val icon: ImageVector get() = Icons.File
+        override val side get() = PanelSide.LEFT
+        override val keys get() = listOf(alt7)
+
+        @Composable
+        override fun Content(place: PanelPlace, modifier: Modifier) {
+            BasicTextField("", {}, Modifier.testTag("filter"))
+        }
+    }
+    private val module = object : EditorExtension {
+        override val id = "test.outline"
+        override val name = "Outline"
+        override val apiVersion = EditorModuleApi.VERSION
+        override fun install(host: EditorExtensionHost) = host.panel(outline)
+    }
+    private val extensions = HostExtensions.of(listOf(NoteModule(), module))
+    private val state = HostDocuments(
+        "Notes", extensions, Log(), dialogs, CoroutineScope(Dispatchers.Unconfined),
+        settings = HostSettings(null, Command.STANDARD + extensions.panelCommands, EditorProgram.SCOPES), platform = DesktopHost(Dispatchers.Unconfined),
+    )
+    private val program = EditorProgram("notes", "Notes") { toolkit.ui.Label("Start a note") }
+    private val command = extensions.panelCommands.single()
+
+    @AfterTest
+    fun cleanUp() {
+        scratch.toFile().deleteRecursively()
+    }
+
+    @Test
+    fun theCommandIsInTheKeymapWithThePanelsKeys() {
+        assertEquals("panel-outline", command.id)
+        assertEquals("Outline", command.title)
+        assertEquals(PANELS, command.heading)
+        assertEquals(listOf(alt7), state.settings.keymap.chords(command))
+        assertEquals(command, state.settings.keymap.command(alt7))
+    }
+
+    @Test
+    fun theViewMenuListsEachPanelWithItsKeyAndQuickSearchFindsIt() {
+        val view = hostMenu(state, program) {}.single { it.label == PANELS }
+        val entry = view.children!!.single()
+        assertEquals("Outline", entry.label)
+        assertEquals(state.settings.keymap.label(command), entry.shortcut)
+        assertTrue(hostSearchables(state, program) {}.any { it.title == "Outline" })
+    }
+
+    @Test
+    fun theKeyGivesThePanelTheKeyboardThenHidesIt() = runComposeUiTest {
+        state.open(scratch.resolve("Shopping.note").also { Files.writeString(it, "note: eggs") }.filePath)
+        state.docks.showPane(Pane.LEFT, false)
+        setContent { EditorTheme { Box(Modifier.size(1100.dp, 640.dp)) { HostScreen(state, program, null, WindowState(), {}) } } }
+        waitForIdle()
+        onNodeWithTag("filter").assertDoesNotExist()
+        val router = InputRouter(state, toolkit.ui.TextFocus()) {}
+        assertTrue(router.first(alt7), "the key acts whatever has the keyboard")
+        waitForIdle()
+        assertTrue(state.docks.paneShown(Pane.LEFT))
+        onNodeWithTag("filter").assertIsFocused()
+        assertEquals(state.docks.panels.single(), state.docks.keyboardIn)
+        // Again, with the keyboard in the panel: it hides, the keyboard back with the document.
+        assertTrue(perform(state, command))
+        waitForIdle()
+        assertFalse(state.docks.paneShown(Pane.LEFT))
+        onNodeWithTag("filter").assertDoesNotExist()
+        // Shown and in front, but the keyboard elsewhere: the key gives it the keyboard, never hides it.
+        state.docks.showPane(Pane.LEFT, true)
+        waitForIdle()
+        onNodeWithTag("filter").assertIsNotFocused()
+        assertTrue(perform(state, command))
+        waitForIdle()
+        assertTrue(state.docks.paneShown(Pane.LEFT))
+        onNodeWithTag("filter").assertIsFocused()
+    }
+}

@@ -123,6 +123,12 @@ class HostExtensions : EditorExtensionHost {
     /** The panels the modules add, in the order added. */
     val panels: List<EditorPanel<PanelPlace>> get() = panelList
 
+    /**
+     * The panels' show commands ([showCommand]), in the order added, for a program to list among its commands
+     * ([HostSettings]) so the keymap and the keys page have them.
+     */
+    val panelCommands: List<com.isycat.editormodule.Command> get() = panelList.map(::showCommand)
+
     /** What the modules draw over the main window ([EditorExtensionHost.layer]), in the order added. */
     val layers: List<@androidx.compose.runtime.Composable (PanelPlace) -> Unit> get() = layerList
 

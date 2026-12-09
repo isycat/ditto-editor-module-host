@@ -56,7 +56,7 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
             return true
         }
         val command = keymap.command(pressed) ?: return false
-        return command in HOST_COMMANDS && perform(state, command, onSearch)
+        return (command in HOST_COMMANDS || state.docks.panelOf(command) != null) && perform(state, command, onSearch)
     }
 
     private val taps = DoubleTaps()

@@ -13,6 +13,10 @@ abstract interface <#A: in com.isycat.editormodule.extension/PanelPlace> com.isy
         abstract fun <get-id>(): kotlin/String // com.isycat.editormodule.extension/EditorPanel.id.<get-id>|<get-id>(){}[0]
     abstract val title // com.isycat.editormodule.extension/EditorPanel.title|{}title[0]
         abstract fun <get-title>(): kotlin/String // com.isycat.editormodule.extension/EditorPanel.title.<get-title>|<get-title>(){}[0]
+    open val keys // com.isycat.editormodule.extension/EditorPanel.keys|{}keys[0]
+        open fun <get-keys>(): kotlin.collections/List<toolkit.appshell.keys/KeyChord> // com.isycat.editormodule.extension/EditorPanel.keys.<get-keys>|<get-keys>(){}[0]
+    open val macKeys // com.isycat.editormodule.extension/EditorPanel.macKeys|{}macKeys[0]
+        open fun <get-macKeys>(): kotlin.collections/List<toolkit.appshell.keys/KeyChord>? // com.isycat.editormodule.extension/EditorPanel.macKeys.<get-macKeys>|<get-macKeys>(){}[0]
     open val side // com.isycat.editormodule.extension/EditorPanel.side|{}side[0]
         open fun <get-side>(): com.isycat.editormodule.extension/PanelSide // com.isycat.editormodule.extension/EditorPanel.side.<get-side>|<get-side>(){}[0]
 

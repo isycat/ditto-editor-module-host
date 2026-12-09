@@ -108,6 +108,8 @@ public abstract interface class com/isycat/editormodule/extension/EditorPanel {
 	public fun commands (Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
 	public abstract fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public abstract fun getId ()Ljava/lang/String;
+	public fun getKeys ()Ljava/util/List;
+	public fun getMacKeys ()Ljava/util/List;
 	public fun getSide ()Lcom/isycat/editormodule/extension/PanelSide;
 	public abstract fun getTitle ()Ljava/lang/String;
 	public fun keyActions (Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
@@ -116,6 +118,8 @@ public abstract interface class com/isycat/editormodule/extension/EditorPanel {
 
 public final class com/isycat/editormodule/extension/EditorPanel$DefaultImpls {
 	public static fun commands (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
+	public static fun getKeys (Lcom/isycat/editormodule/extension/EditorPanel;)Ljava/util/List;
+	public static fun getMacKeys (Lcom/isycat/editormodule/extension/EditorPanel;)Ljava/util/List;
 	public static fun getSide (Lcom/isycat/editormodule/extension/EditorPanel;)Lcom/isycat/editormodule/extension/PanelSide;
 	public static fun keyActions (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
 	public static fun showsBeside (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/EditorDocument;)Z

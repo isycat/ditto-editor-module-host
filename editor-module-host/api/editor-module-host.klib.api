@@ -262,7 +262,16 @@ final class com.isycat.editormodule.host/HostDocks : com.isycat.editormodule.hos
     final val panels // com.isycat.editormodule.host/HostDocks.panels|{}panels[0]
         final fun <get-panels>(): kotlin.collections/List<com.isycat.editormodule.host/HostPanel> // com.isycat.editormodule.host/HostDocks.panels.<get-panels>|<get-panels>(){}[0]
 
+    final var keyboardAsked // com.isycat.editormodule.host/HostDocks.keyboardAsked|{}keyboardAsked[0]
+        final fun <get-keyboardAsked>(): com.isycat.editormodule.host/KeyboardAsk? // com.isycat.editormodule.host/HostDocks.keyboardAsked.<get-keyboardAsked>|<get-keyboardAsked>(){}[0]
+        final fun <set-keyboardAsked>(com.isycat.editormodule.host/KeyboardAsk?) // com.isycat.editormodule.host/HostDocks.keyboardAsked.<set-keyboardAsked>|<set-keyboardAsked>(com.isycat.editormodule.host.KeyboardAsk?){}[0]
+    final var keyboardIn // com.isycat.editormodule.host/HostDocks.keyboardIn|{}keyboardIn[0]
+        final fun <get-keyboardIn>(): com.isycat.editormodule.host/HostPanel? // com.isycat.editormodule.host/HostDocks.keyboardIn.<get-keyboardIn>|<get-keyboardIn>(){}[0]
+        final fun <set-keyboardIn>(com.isycat.editormodule.host/HostPanel?) // com.isycat.editormodule.host/HostDocks.keyboardIn.<set-keyboardIn>|<set-keyboardIn>(com.isycat.editormodule.host.HostPanel?){}[0]
+
+    final fun call(com.isycat.editormodule.host/HostPanel) // com.isycat.editormodule.host/HostDocks.call|call(com.isycat.editormodule.host.HostPanel){}[0]
     final fun keep() // com.isycat.editormodule.host/HostDocks.keep|keep(){}[0]
+    final fun panelOf(com.isycat.editormodule/Command): com.isycat.editormodule.host/HostPanel? // com.isycat.editormodule.host/HostDocks.panelOf|panelOf(com.isycat.editormodule.Command){}[0]
     final fun visible(com.isycat.editormodule.host/HostPanel): kotlin/Boolean // com.isycat.editormodule.host/HostDocks.visible|visible(com.isycat.editormodule.host.HostPanel){}[0]
 }
 
@@ -283,6 +292,8 @@ final class com.isycat.editormodule.host/HostExtensions : com.isycat.editormodul
         final fun <get-keys>(): kotlin.collections/List<toolkit.appshell.keys/KeyDeclaration> // com.isycat.editormodule.host/HostExtensions.keys.<get-keys>|<get-keys>(){}[0]
     final val layers // com.isycat.editormodule.host/HostExtensions.layers|{}layers[0]
         final fun <get-layers>(): kotlin.collections/List<kotlin/Function3<com.isycat.editormodule.extension/PanelPlace, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>> // com.isycat.editormodule.host/HostExtensions.layers.<get-layers>|<get-layers>(){}[0]
+    final val panelCommands // com.isycat.editormodule.host/HostExtensions.panelCommands|{}panelCommands[0]
+        final fun <get-panelCommands>(): kotlin.collections/List<com.isycat.editormodule/Command> // com.isycat.editormodule.host/HostExtensions.panelCommands.<get-panelCommands>|<get-panelCommands>(){}[0]
     final val panels // com.isycat.editormodule.host/HostExtensions.panels|{}panels[0]
         final fun <get-panels>(): kotlin.collections/List<com.isycat.editormodule.extension/EditorPanel<com.isycat.editormodule.extension/PanelPlace>> // com.isycat.editormodule.host/HostExtensions.panels.<get-panels>|<get-panels>(){}[0]
     final val preferencesPages // com.isycat.editormodule.host/HostExtensions.preferencesPages|{}preferencesPages[0]
@@ -315,6 +326,8 @@ final class com.isycat.editormodule.host/HostExtensions : com.isycat.editormodul
 final class com.isycat.editormodule.host/HostPanel : com.isycat.editormodule.host/DockPanel { // com.isycat.editormodule.host/HostPanel|null[0]
     constructor <init>(com.isycat.editormodule.extension/EditorPanel<com.isycat.editormodule.extension/PanelPlace>) // com.isycat.editormodule.host/HostPanel.<init>|<init>(com.isycat.editormodule.extension.EditorPanel<com.isycat.editormodule.extension.PanelPlace>){}[0]
 
+    final val command // com.isycat.editormodule.host/HostPanel.command|{}command[0]
+        final fun <get-command>(): com.isycat.editormodule/Command // com.isycat.editormodule.host/HostPanel.command.<get-command>|<get-command>(){}[0]
     final val document // com.isycat.editormodule.host/HostPanel.document|{}document[0]
         final fun <get-document>(): kotlin/Boolean // com.isycat.editormodule.host/HostPanel.document.<get-document>|<get-document>(){}[0]
     final val icon // com.isycat.editormodule.host/HostPanel.icon|{}icon[0]
@@ -375,6 +388,13 @@ final class com.isycat.editormodule.host/InputRouter { // com.isycat.editormodul
     final fun only(toolkit.appshell.keys/KeyChord): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.only|only(toolkit.appshell.keys.KeyChord){}[0]
     final fun tapped(androidx.compose.ui.input.key/KeyEvent, kotlin/Long): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.tapped|tapped(androidx.compose.ui.input.key.KeyEvent;kotlin.Long){}[0]
     final fun tapped(kotlin/Int, kotlin/Boolean, kotlin.collections/Set<kotlin/Int>, kotlin/Long): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.tapped|tapped(kotlin.Int;kotlin.Boolean;kotlin.collections.Set<kotlin.Int>;kotlin.Long){}[0]
+}
+
+final class com.isycat.editormodule.host/KeyboardAsk { // com.isycat.editormodule.host/KeyboardAsk|null[0]
+    constructor <init>(com.isycat.editormodule.host/HostPanel) // com.isycat.editormodule.host/KeyboardAsk.<init>|<init>(com.isycat.editormodule.host.HostPanel){}[0]
+
+    final val panel // com.isycat.editormodule.host/KeyboardAsk.panel|{}panel[0]
+        final fun <get-panel>(): com.isycat.editormodule.host/HostPanel // com.isycat.editormodule.host/KeyboardAsk.panel.<get-panel>|<get-panel>(){}[0]
 }
 
 final class com.isycat.editormodule.host/SessionHome { // com.isycat.editormodule.host/SessionHome|null[0]
@@ -615,6 +635,8 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
 
 final const val com.isycat.editormodule.host/KEEP_UNSAVED_MILLIS // com.isycat.editormodule.host/KEEP_UNSAVED_MILLIS|{}KEEP_UNSAVED_MILLIS[0]
     final fun <get-KEEP_UNSAVED_MILLIS>(): kotlin/Long // com.isycat.editormodule.host/KEEP_UNSAVED_MILLIS.<get-KEEP_UNSAVED_MILLIS>|<get-KEEP_UNSAVED_MILLIS>(){}[0]
+final const val com.isycat.editormodule.host/PANELS // com.isycat.editormodule.host/PANELS|{}PANELS[0]
+    final fun <get-PANELS>(): kotlin/String // com.isycat.editormodule.host/PANELS.<get-PANELS>|<get-PANELS>(){}[0]
 final const val com.isycat.editormodule.host/RECENT // com.isycat.editormodule.host/RECENT|{}RECENT[0]
     final fun <get-RECENT>(): kotlin/String // com.isycat.editormodule.host/RECENT.<get-RECENT>|<get-RECENT>(){}[0]
 final const val com.isycat.editormodule.host/RECENT_DIRECTORIES // com.isycat.editormodule.host/RECENT_DIRECTORIES|{}RECENT_DIRECTORIES[0]
@@ -636,6 +658,7 @@ final val com.isycat.editormodule.host/com_isycat_editormodule_host_HostPanelPla
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_HostRecovery$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_HostRecovery$stableprop|#static{}com_isycat_editormodule_host_HostRecovery$stableprop[0]
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_HostSettings$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_HostSettings$stableprop|#static{}com_isycat_editormodule_host_HostSettings$stableprop[0]
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_InputRouter$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_InputRouter$stableprop|#static{}com_isycat_editormodule_host_InputRouter$stableprop[0]
+final val com.isycat.editormodule.host/com_isycat_editormodule_host_KeyboardAsk$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_KeyboardAsk$stableprop|#static{}com_isycat_editormodule_host_KeyboardAsk$stableprop[0]
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_SessionHome$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_SessionHome$stableprop|#static{}com_isycat_editormodule_host_SessionHome$stableprop[0]
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_TabClosing$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_TabClosing$stableprop|#static{}com_isycat_editormodule_host_TabClosing$stableprop[0]
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_TabDrag$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_TabDrag$stableprop|#static{}com_isycat_editormodule_host_TabDrag$stableprop[0]
@@ -660,6 +683,7 @@ final fun com.isycat.editormodule.host/com_isycat_editormodule_host_HostPanelPla
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_HostRecovery$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_HostRecovery$stableprop_getter|com_isycat_editormodule_host_HostRecovery$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_HostSettings$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_HostSettings$stableprop_getter|com_isycat_editormodule_host_HostSettings$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_InputRouter$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_InputRouter$stableprop_getter|com_isycat_editormodule_host_InputRouter$stableprop_getter(){}[0]
+final fun com.isycat.editormodule.host/com_isycat_editormodule_host_KeyboardAsk$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_KeyboardAsk$stableprop_getter|com_isycat_editormodule_host_KeyboardAsk$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_SessionHome$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_SessionHome$stableprop_getter|com_isycat_editormodule_host_SessionHome$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_TabClosing$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_TabClosing$stableprop_getter|com_isycat_editormodule_host_TabClosing$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_TabDrag$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_TabDrag$stableprop_getter|com_isycat_editormodule_host_TabDrag$stableprop_getter(){}[0]
@@ -671,6 +695,8 @@ final fun com.isycat.editormodule.host/hostTitle(com.isycat.editormodule.host/Ed
 final fun com.isycat.editormodule.host/perform(com.isycat.editormodule.host/HostDocuments, com.isycat.editormodule/Command, kotlin/Function0<kotlin/Unit> = ...): kotlin/Boolean // com.isycat.editormodule.host/perform|perform(com.isycat.editormodule.host.HostDocuments;com.isycat.editormodule.Command;kotlin.Function0<kotlin.Unit>){}[0]
 final fun com.isycat.editormodule.host/recentDirectories(kotlin.collections/List<toolkit.files/FilePath>): kotlin.collections/Map<toolkit.files/FilePath, kotlin/String> // com.isycat.editormodule.host/recentDirectories|recentDirectories(kotlin.collections.List<toolkit.files.FilePath>){}[0]
 final fun com.isycat.editormodule.host/sessionHome(toolkit.files/FilePath, kotlin/String, kotlinx.coroutines/CoroutineScope): com.isycat.editormodule.host/SessionHome // com.isycat.editormodule.host/sessionHome|sessionHome(toolkit.files.FilePath;kotlin.String;kotlinx.coroutines.CoroutineScope){}[0]
+final fun com.isycat.editormodule.host/showCommand(com.isycat.editormodule.extension/EditorPanel<*>): com.isycat.editormodule/Command // com.isycat.editormodule.host/showCommand|showCommand(com.isycat.editormodule.extension.EditorPanel<*>){}[0]
+final fun com.isycat.editormodule.host/showPanel(com.isycat.editormodule.host/HostDocuments, com.isycat.editormodule.host/HostPanel): kotlin/Boolean // com.isycat.editormodule.host/showPanel|showPanel(com.isycat.editormodule.host.HostDocuments;com.isycat.editormodule.host.HostPanel){}[0]
 final fun com.isycat.editormodule.host/withKeys(kotlin/String, com.isycat.editormodule/Command, toolkit.appshell.keys/Keymap<com.isycat.editormodule/Command>): kotlin/String // com.isycat.editormodule.host/withKeys|withKeys(kotlin.String;com.isycat.editormodule.Command;toolkit.appshell.keys.Keymap<com.isycat.editormodule.Command>){}[0]
 
 // Targets: [native]
