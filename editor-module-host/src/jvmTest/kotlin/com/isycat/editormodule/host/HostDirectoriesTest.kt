@@ -52,6 +52,7 @@ class HostDirectoriesTest {
     private class FilesModule : EditorExtension {
         override val id = "files"
         override val name = "Files"
+        override val apiVersion = com.isycat.editormodule.extension.EditorModuleApi.VERSION
 
         override fun install(host: EditorExtensionHost) {
             host.files(NoteModule.NoteType)

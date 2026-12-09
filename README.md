@@ -11,7 +11,9 @@ Two ways to take it:
 | `com.isycat:editor-module-frame` | The host with its standard look: the window, its title bar with the menu and tabs, undo buttons, docked panels, the Preferences and shortcuts windows. | You want a program that looks like dittoCODE with no interface work of your own. |
 | `com.isycat:editor-module-host` | The core alone, with no look: documents, tabs as state, saving, undo, docks' layout, keys and commands. | You draw the title bar, tabs and undo your own way. |
 
-Both bring `editor-module-api` (what a module is written against) and the toolkit they stand on (`toolkit-*`).
+Both bring `editor-module-api-ui` (what a module is written against: what it draws, over `editor-module-api`, what it
+declares) and the toolkit they stand on (`toolkit-*`). A part of a module that runs in another runtime builds on
+`editor-module-api` alone, which builds for every target (docs/module-api-split.md).
 
 ## 1. The dependency
 
@@ -75,17 +77,19 @@ import com.isycat.editormodule.extension.DocumentSnapshot
 import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.extension.EditorExtension
 import com.isycat.editormodule.extension.EditorExtensionHost
+import com.isycat.editormodule.extension.EditorModuleApi
 import com.isycat.editormodule.extension.FileDocumentType
 import com.isycat.editormodule.extension.TextSnapshot
 import toolkit.ui.Label
 import toolkit.ui.model.Edit
 import toolkit.ui.model.UndoStack
-import kotlinx.coroutines.launch
 import toolkit.files.FilePath
 
 class NoteModule : EditorExtension {
     override val id = "notes"
     override val name = "Notes"
+    // The module API it was built against, which the host checks before it installs it.
+    override val apiVersion = EditorModuleApi.VERSION
 
     // What the module adds to the program: here one file type.
     override fun install(host: EditorExtensionHost) = host.files(NoteType)
@@ -127,16 +131,8 @@ class NoteModule : EditorExtension {
             })
         }
 
-        // Its file is written by the context's store, which waits: on the context's scope.
-        override fun save() {
-            val taken = text
-            context.scope.launch {
-                context.files.write(file, taken.encodeToByteArray())
-                saved = taken
-            }
-        }
-
-        // What Save as writes, taken on the interface's thread and written off it.
+        // What Save and Save as write, taken on the interface's thread and written off it by the host. A document
+        // that writes its own file returns null here and saves in saveAndWait() instead.
         override fun snapshot(): DocumentSnapshot {
             val taken = text
             return TextSnapshot(taken) { to ->

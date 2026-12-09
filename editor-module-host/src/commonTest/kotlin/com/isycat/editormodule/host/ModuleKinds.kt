@@ -39,6 +39,7 @@ class LineModule(
     private val keys: (Line) -> List<toolkit.appshell.keys.KeyAction> = { emptyList() },
 ) : EditorExtension {
     override val name = "Lines"
+    override val apiVersion = com.isycat.editormodule.extension.EditorModuleApi.VERSION
 
     override fun install(host: EditorExtensionHost) = host.files(object : FileDocumentType {
         override val id: String = "${this@LineModule.id}.line"
@@ -55,8 +56,6 @@ class LineModule(
         override val undo: UndoStack? = null
         override val dirty: Boolean get() = text != saved
         override val keyActions: List<toolkit.appshell.keys.KeyAction> get() = keys(this)
-
-        override fun save() = error("saved through saveAndWait")
 
         override suspend fun saveAndWait(): com.isycat.editormodule.extension.SaveOutcome {
             write(context, file, text)

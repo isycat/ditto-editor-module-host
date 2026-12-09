@@ -2,56 +2,30 @@
 
 package com.isycat.editormodule
 
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
-import platform.posix.PTHREAD_MUTEX_RECURSIVE
 import platform.posix.fflush
 import platform.posix.fputs
-import platform.posix.gettimeofday
 import platform.posix.localtime_r
-import platform.posix.pthread_mutex_init
-import platform.posix.pthread_mutex_lock
-import platform.posix.pthread_mutex_t
-import platform.posix.pthread_mutex_unlock
-import platform.posix.pthread_mutexattr_init
-import platform.posix.pthread_mutexattr_settype
-import platform.posix.pthread_mutexattr_t
 import platform.posix.stderr
 import platform.posix.time_tVar
-import platform.posix.timeval
 import platform.posix.tm
-import kotlinx.cinterop.nativeHeap
 import kotlinx.cinterop.value
 
 /**
- * The one lock native code of the API holds while it changes what several threads read (the log's entries): a
- * recursive POSIX mutex, so code holding it may take it again. Short work only, as on the JVM.
+ * The one lock native code of the API holds while it changes what several threads read: reentrant, so code holding it may
+ * take it again. Short work only, as on the JVM.
  */
 @PublishedApi
-internal val apiLock: pthread_mutex_t = nativeHeap.alloc<pthread_mutex_t>().also { lock ->
-    memScoped {
-        val attributes = alloc<pthread_mutexattr_t>()
-        pthread_mutexattr_init(attributes.ptr)
-        pthread_mutexattr_settype(attributes.ptr, PTHREAD_MUTEX_RECURSIVE)
-        pthread_mutex_init(lock.ptr, attributes.ptr)
-    }
-}
+internal val apiLock: SynchronizedObject = SynchronizedObject()
 
-internal actual inline fun <T> locked(lock: Any, work: () -> T): T {
-    pthread_mutex_lock(apiLock.ptr)
-    try {
-        return work()
-    } finally {
-        pthread_mutex_unlock(apiLock.ptr)
-    }
-}
+internal actual inline fun <T> locked(lock: Any, work: () -> T): T = synchronized(apiLock, work)
 
-internal actual fun nowMillis(): Long = memScoped {
-    val now = alloc<timeval>()
-    gettimeofday(now.ptr, null)
-    now.tv_sec * 1000L + now.tv_usec / 1000
-}
+@OptIn(kotlin.time.ExperimentalTime::class)
+internal actual fun nowMillis(): Long = kotlin.time.Clock.System.now().toEpochMilliseconds()
 
 internal actual fun localFields(millis: Long): IntArray = memScoped {
     val seconds = alloc<time_tVar>()

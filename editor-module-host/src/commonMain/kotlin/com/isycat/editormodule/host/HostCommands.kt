@@ -112,7 +112,7 @@ fun hostSearchables(state: HostDocuments, program: EditorProgram, onSearch: () -
         }
     }
     // The commands the program's modules add.
-    for (command in state.extensions.commands) add(SearchResult(command.title.loc, program.name, SearchKind.COMMAND, command.icon, run = command.run))
+    for (command in state.extensions.commands) add(SearchResult(command.title.loc, program.name, SearchKind.COMMAND, null, run = command.run))
     // The directory's files, as an IDE's quick search finds them.
     state.workspace?.let { directory ->
         for (file in state.directoryFiles) {

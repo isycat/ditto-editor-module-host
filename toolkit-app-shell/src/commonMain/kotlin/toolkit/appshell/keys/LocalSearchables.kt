@@ -10,7 +10,7 @@ import toolkit.ui.SearchResult
  */
 fun localSearchables(actions: List<KeyAction>, keymap: Keymap<*>): List<SearchResult> = actions.map { action ->
     SearchResult(
-        action.title.loc.removeSuffix("…"), action.context.title.loc, SearchKind.COMMAND, action.icon, keymap.label(action), action.enabled(),
+        action.title.loc.removeSuffix("…"), action.context.title.loc, SearchKind.COMMAND, null, keymap.label(action), action.enabled(),
         local = true, run = action.run,
     )
 }

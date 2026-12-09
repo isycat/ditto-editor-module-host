@@ -1,7 +1,9 @@
 package com.isycat.editormodule.host
 
-import com.isycat.editormodule.extension.DocumentContext
+import com.isycat.editormodule.extension.ModuleContext
+import com.isycat.editormodule.Log
 import com.isycat.editormodule.extension.EditorExtension
+import com.isycat.editormodule.extension.EditorModuleApi
 import com.isycat.editormodule.extension.EditorExtensionHost
 import com.isycat.editormodule.extension.EditorPanel
 import com.isycat.editormodule.extension.ExtensionCommand
@@ -27,7 +29,7 @@ class HostExtensions : EditorExtensionHost {
     private var installing: SourceText? = null
     private val shortcutLines = LinkedHashMap<SourceText, MutableList<ShortcutLine>>()
     private val pages = ArrayList<PreferencesPage>()
-    private val services = LinkedHashMap<KClass<*>, (DocumentContext) -> Any>()
+    private val services = LinkedHashMap<KClass<*>, (ModuleContext) -> Any>()
     private val fileTypes = ArrayList<FileDocumentType>()
     private val panelList = ArrayList<EditorPanel<PanelPlace>>()
     private val layerList = ArrayList<@androidx.compose.runtime.Composable (PanelPlace) -> Unit>()
@@ -86,7 +88,7 @@ class HostExtensions : EditorExtensionHost {
         barItemList += item
     }
 
-    override fun <T : Any> service(type: KClass<T>, make: (DocumentContext) -> T) {
+    override fun <T : Any> service(type: KClass<T>, make: (ModuleContext) -> T) {
         require(type !in services) { "two modules provide ${type.simpleName}" }
         services[type] = make
     }
@@ -132,14 +134,22 @@ class HostExtensions : EditorExtensionHost {
     fun typesFor(file: FilePath): List<FileDocumentType> = typesNaming(file) + typesForAnyFile
 
     /** What makes the service of [type] a module provides, for each directory open; null where none does. */
-    fun serviceMaker(type: KClass<*>): ((DocumentContext) -> Any)? = services[type]
+    fun serviceMaker(type: KClass<*>): ((ModuleContext) -> Any)? = services[type]
 
     companion object {
-        /** [modules] installed, each once, in the order given; two of one id are refused. */
-        fun of(modules: List<EditorExtension>): HostExtensions = HostExtensions().also { host ->
+        /**
+         * [modules] installed, each once, in the order given; two of one id are refused. A module compiled against an API
+         * this host does not run ([EditorModuleApi.runs]) is left out, and [log] says which, with both versions.
+         */
+        fun of(modules: List<EditorExtension>, log: Log? = null): HostExtensions = HostExtensions().also { host ->
             val ids = HashSet<String>()
             for (module in modules) {
                 require(ids.add(module.id)) { "two editor modules are called ${module.id}" }
+                if (!EditorModuleApi.runs(module.apiVersion)) {
+                    val said = "The module ${module.id} was built for the editor module API ${module.apiVersion}; this program runs ${EditorModuleApi.VERSION}, so it is left out"
+                    log?.error(said) ?: error(said)
+                    continue
+                }
                 host.installing(module.name) { module.install(host) }
             }
         }

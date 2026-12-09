@@ -595,7 +595,7 @@ open class HostDocuments(
             if (!document.savesByItself || !document.dirty || document.untitled || !autoSaving.add(document)) continue
             scope.launch {
                 try {
-                    saveTo(document, fileOf(document))
+                    saveTo(document, fileOf(document), byItself = true)
                 } finally {
                     autoSaving.remove(document)
                 }
@@ -651,9 +651,9 @@ open class HostDocuments(
      * Saves [document] to [file]: what it holds now, written off the interface's thread, then marked saved; says in
      * [problem] what failed. Whether it saved.
      */
-    private suspend fun saveTo(document: EditorDocument, file: FilePath): Boolean {
+    private suspend fun saveTo(document: EditorDocument, file: FilePath, byItself: Boolean = false): Boolean {
         // One that writes only its own file saves as it saves itself.
-        val save = document.snapshot() ?: return saveItself(document, file)
+        val save = document.snapshot() ?: return saveItself(document, file, byItself)
         try {
             withContext(opensOn) { save.write(documentContext.files, file) }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -671,13 +671,16 @@ open class HostDocuments(
         return true
     }
 
-    /** Saves [document], which writes its own file alone ([EditorDocument.snapshot] null), as its [EditorDocument.saveAndWait] says. */
-    private suspend fun saveItself(document: EditorDocument, file: FilePath): Boolean {
+    /**
+     * Saves [document], which writes its own file alone ([EditorDocument.snapshot] null), as its [EditorDocument.saveAndWait]
+     * says, or as its [EditorDocument.saveByItself] does where saving went [byItself].
+     */
+    private suspend fun saveItself(document: EditorDocument, file: FilePath, byItself: Boolean): Boolean {
         if (document.untitled || document.file != file) {
             problem = "{file} saves to its own file alone".loc("file" to document.title)
             return false
         }
-        return when (val outcome = document.saveAndWait()) {
+        return when (val outcome = if (byItself) document.saveByItself() else document.saveAndWait()) {
             com.isycat.editormodule.extension.SaveOutcome.Saved -> {
                 forgetKept(document)
                 problem = null

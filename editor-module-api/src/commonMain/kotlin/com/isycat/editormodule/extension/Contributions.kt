@@ -1,10 +1,9 @@
 package com.isycat.editormodule.extension
 
-import androidx.compose.ui.graphics.vector.ImageVector
 import toolkit.text.SourceText
 
 /** A command of an extension's: [title] as quick search finds it, said by [description], run by [run]. */
-class ExtensionCommand(val title: SourceText, val description: SourceText, val icon: ImageVector? = null, val run: () -> Unit)
+class ExtensionCommand(val title: SourceText, val description: SourceText, val run: () -> Unit)
 
 /** A line of the keyboard shortcuts window an extension gives ([EditorExtensionHost.shortcuts]). */
 sealed interface ShortcutLine {

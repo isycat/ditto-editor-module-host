@@ -32,7 +32,7 @@ class EditorSession(
     /** The documents, as the program has them: the host's own unless it makes its own kind (as an IDE opening directories does). */
     makeDocuments: (EditorSession) -> HostDocuments = { session -> session.standardDocuments() },
 ) {
-    val extensions: HostExtensions = HostExtensions.of(modules)
+    val extensions: HostExtensions = HostExtensions.of(modules, log)
     val settings: HostSettings<Command> = HostSettings(home.preferences, Command.STANDARD, program.keyScopes, program.mainView)
     val documents: HostDocuments = makeDocuments(this)
 

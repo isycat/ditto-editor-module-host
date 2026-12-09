@@ -1,0 +1,45 @@
+package com.isycat.editormodule.extension
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+
+/**
+ * A document an extension opens, with what it shows: its [DocumentModel] (file, title, unsaved changes, undo, saving)
+ * and its content in the middle of the window. While one is in front, the editor's shortcuts that act on its own main
+ * view do nothing.
+ */
+interface EditorDocument : DocumentModel {
+    /** Its tab's icon; null for the one its host gives its kind of file. */
+    val icon: ImageVector? get() = null
+
+    /**
+     * The taskbar group a window of the editor showing it alone joins, apart from the editor's own: its Windows app id
+     * ([toolkit.shell.AppUserModel]), as a plant's or code's; null for the editor's.
+     * An app made of the editor's parts keeps all its windows in its own.
+     */
+    val taskbarGroup: String? get() = null
+
+    /** What it shows in the middle of the window, its toolbar with it. */
+    @Composable
+    fun Content(modifier: Modifier)
+
+    /**
+     * Its own commands, made as the menu opens: what makes something of the whole document or brings something into
+     * it (an export). They stand behind the hamburger under its name and quick search finds them
+     * (docs/ux-standards.md W7), never as buttons in its panes.
+     */
+    fun commands(): List<toolkit.ui.MenuItem> = emptyList()
+
+    /** Gives the keyboard to what it shows, as the panel that had it hides; nothing where it takes none. */
+    fun takeKeyboard() {}
+}
+
+/** A document of text, as code, with what it shows ([TextModel]). */
+interface TextDocument : EditorDocument, TextModel {
+    /** A window of the editor showing code alone groups on the taskbar as the code editor, apart from the editor and the IDE. */
+    override val taskbarGroup: String? get() = codeEditorTaskbarGroup()
+}
+
+/** The taskbar group a window showing code alone joins, where the system groups windows; null where it groups none. */
+internal expect fun codeEditorTaskbarGroup(): String?
