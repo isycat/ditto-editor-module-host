@@ -92,6 +92,14 @@ abstract class ThirdPartyNotices : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
     abstract val libraries: ConfigurableFileCollection
 
+    /**
+     * Programs the program ships beside its libraries and starts (dittoCODE's rust-analyzer), each covered by a `lib` line
+     * that names its file, as a library is.
+     */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val programs: ConfigurableFileCollection
+
     /** What the program is built from that ships as no file: Kotlin/Native's standard library, compiled into the program. */
     @get:Input
     abstract val builtIn: SetProperty<String>
@@ -165,6 +173,9 @@ abstract class ThirdPartyNotices : DefaultTask() {
                 }
                 else -> problems += "${library.name} is no project of this build's and no lib line of ${this.registry.get().asFile.name} covers it"
             }
+        }
+        for (program in programs.files.sortedBy { it.name }) {
+            registry.lib(program.name)?.let { use(program.name, it) } ?: run { problems += "${program.name} is shipped as a program and no lib line covers it" }
         }
         for (jar in ownJars) for (native in nativesIn(jar)) registry.lib(native.substringAfterLast('/'))?.let { use("${jar.name}!/$native", it) }
         for (name in builtIn.get().sorted()) registry.lib(name)?.let { use(name, it) } ?: run { problems += "$name is built in and no lib line covers it" }
