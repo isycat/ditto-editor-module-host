@@ -1,6 +1,7 @@
 package com.isycat.editormodule.host
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -118,6 +119,13 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
         return perform(state, command, onSearch)
     }
 
+    /**
+     * [event], which nothing that has the keyboard in the window took, to the document in front's own hearing
+     * ([com.isycat.editormodule.extension.EditorDocument.keyLeft]) before [last]: never while a field is typed in.
+     * Whether it was taken.
+     */
+    fun left(event: KeyEvent): Boolean = !text.typing && state.front?.keyLeft(event) == true
+
     /** [pressed] where nothing in the interface has the keyboard: every step at once. Whether it was taken. */
     fun only(pressed: KeyChord): Boolean = first(pressed) || last(pressed)
 
@@ -134,6 +142,6 @@ fun Modifier.routesKeys(router: InputRouter): Modifier =
         router.tapped(event, STARTED.elapsedNow().inWholeMilliseconds) ||
             event.type == KeyEventType.KeyDown && chordOf(event)?.let(router::first) == true
     }
-        .onKeyEvent { event -> event.type == KeyEventType.KeyDown && chordOf(event)?.let(router::last) == true }
+        .onKeyEvent { event -> router.left(event) || event.type == KeyEventType.KeyDown && chordOf(event)?.let(router::last) == true }
 
 private val STARTED = TimeSource.Monotonic.markNow()

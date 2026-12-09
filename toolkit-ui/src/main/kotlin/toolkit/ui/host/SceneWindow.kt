@@ -102,6 +102,12 @@ class SceneWindow(
     private var containerSize by mutableStateOf(IntSize.Zero)
     private var containerDpSize by mutableStateOf(DpSize.Zero)
 
+    /**
+     * The interface's semantics as it stands, the main content's owner first and each layer over it after: what a check
+     * finds a piece of the interface by, as a screen reader would. On AWT's event thread.
+     */
+    val semanticsOwners: List<androidx.compose.ui.semantics.SemanticsOwner> get() = accessibility.semanticsOwners
+
     /** Frames this window presented, for tests and timings. */
     var frames = 0L
         private set

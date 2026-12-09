@@ -54,6 +54,9 @@ internal class SceneAccessibility(
     /** The scene's semantics owners, the main content's first and each layer above it after. */
     private val owners = ArrayList<SemanticsOwner>()
 
+    /** The scene's semantics owners as they stand, the main content's first. On AWT's event thread. */
+    val semanticsOwners: List<SemanticsOwner> get() = owners.toList()
+
     /** The accessibles made for nodes so far, kept so a screen reader finds the same one for a node each time it asks. */
     private val made = HashMap<SemanticsOwner, HashMap<Int, NodeAccessible>>()
 
