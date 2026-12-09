@@ -89,10 +89,7 @@ fun BrowserEditor(program: EditorProgram, modules: List<EditorExtension>, settin
 @Composable
 fun BrowserScreen(state: HostDocuments, program: EditorProgram) {
     var searching by remember { mutableStateOf(false) }
-    val search = {
-        state.lookForFiles()
-        searching = true
-    }
+    val search = rememberHostSearch(state, program) { searching = true }
     // A page's keys come through Compose alone, in the order the desktop window's take ([InputRouter]).
     val text = checkNotNull(LocalTextFocus.current)
     val keys = remember(state, text) { InputRouter(state, text, search) }

@@ -17,6 +17,10 @@ import toolkit.ui.LabelledIconButton
 import toolkit.ui.Separator
 import toolkit.ui.Theme
 
+/** The page of [pages] that [name] names, by id or title; the first where it names none. */
+fun preferencesPageNamed(pages: List<PreferencesPage>, name: String?): PreferencesPage =
+    name?.let { pages.firstOrNull { page -> page.id.equals(it, ignoreCase = true) || page.title.equals(it, ignoreCase = true) } } ?: pages.first()
+
 /** What the Preferences window shows under its title bar: a tab for each of [pages], [shown] below, where they are kept at the foot. */
 @Composable
 fun PreferencesContent(pages: List<PreferencesPage>, shown: PreferencesPage, modifier: Modifier, onShow: (PreferencesPage) -> Unit) {

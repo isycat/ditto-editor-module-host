@@ -163,6 +163,15 @@ open class HostDocuments(
     /** Whether Preferences is open (the standard look's hostPreferencesPages). */
     var preferencesOpen by mutableStateOf(false)
 
+    /** The page Preferences opens at, by its id or title, as [openPreferences] asked; the first where null. */
+    var preferencesFirst: String? by mutableStateOf(null)
+
+    /** Opens Preferences at the page [page] names, by its id or title; at the first where null. */
+    fun openPreferences(page: String? = null) {
+        preferencesFirst = page
+        preferencesOpen = true
+    }
+
     /** Whether the keyboard shortcuts window is open (the standard look's ShortcutsWindow). */
     var shortcutsOpen by mutableStateOf(false)
 
@@ -369,6 +378,9 @@ open class HostDocuments(
      * and Ctrl+Shift+Tab do: from the start, the first tab or the last. False with no tab to bring.
      */
     fun cycle(step: Int): Boolean = open.cycle(step).also { if (it) problem = null }
+
+    /** Whether quick search was asked for from a document ([com.isycat.editormodule.extension.DocumentContext.quickSearch]), until its window opens it. */
+    var searchAsked: Boolean by androidx.compose.runtime.mutableStateOf(false)
 
     /** Shows the program's start, where a new document begins. */
     fun showStart() {

@@ -47,6 +47,20 @@ class EditorProgram(
     val standardKeys: Map<String, List<toolkit.appshell.keys.KeyChord>> = emptyMap(),
     /** Its own pages of Preferences, before the keyboard's and its modules': none by default. */
     val pages: (HostDocuments) -> List<toolkit.appshell.PreferencesPage> = { emptyList() },
+    /** Whether its menus take letters, each row's underlined, a letter pressed while one is open running its row: none by default. */
+    val menuLetters: Boolean = false,
+    /** Whether its undo and redo each list their steps, to go back or forward several at once: neither by default. */
+    val undoSteps: Boolean = false,
+    /**
+     * Its own quick search, opened in place of the host's by the same keys, the tab bar's search box and the menu, given
+     * what the host's would find ([hostSearchables]) to find too; the host's own where null.
+     */
+    val search: ((found: () -> List<toolkit.ui.SearchResult>) -> Unit)? = null,
+    /**
+     * The mouse's back ([back]) or forward button pressed where nothing under the pointer took it, as on the tab bar;
+     * whether it did something. Nothing by default.
+     */
+    val sideButton: (HostDocuments, back: Boolean) -> Boolean = { _, _ -> false },
     /** What shows with no document open: what starts one, and what opens one. */
     val start: @Composable (HostDocuments) -> Unit,
 ) {

@@ -46,6 +46,18 @@ class HostContext internal constructor(
 
     override fun show(document: EditorDocument) = documents.show(document)
 
+    override fun showStart() = documents.showStart()
+
+    override fun openPreferences(page: String?) = documents.openPreferences(page)
+
+    override fun closePreferences() {
+        documents.preferencesOpen = false
+    }
+
+    override fun quickSearch() {
+        documents.searchAsked = true
+    }
+
     override fun close(document: EditorDocument) = documents.open.drop(document)
 
     override fun preview(file: FilePath) = documents.preview(file)

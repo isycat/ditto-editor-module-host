@@ -1,5 +1,8 @@
 package toolkit.ui
 
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -1376,10 +1379,33 @@ fun PopupMenu(
     opened: String? = null,
     /** Whether it is a submenu, opening beside the entry it is anchored to, [offset]'s y from the entry's top. */
     beside: Boolean = false,
+    /**
+     * Whether its rows take letters ([menuLetters]): each row's underlined, and that letter pressed while the menu has the
+     * keyboard runs the row, or opens its submenu, as a click does.
+     */
+    letters: Boolean = false,
+    /** What marks its rows, the first `[tags]:0`, for what finds them by their place; none where null. */
+    tags: String? = null,
 ) {
     val log = LocalCommandFailures.current
     // Which entry's submenu is open, by its label: the entries are made afresh as the menu draws again.
     var submenu by remember { mutableStateOf(opened) }
+    val rows = items.filter { it.label != null && !it.header }
+    val marks = if (letters) menuLetters(rows.map { it.label!! }) else emptyList()
+    fun choose(item: MenuItem) {
+        if (item.children != null) {
+            submenu = if (submenu == item.label) null else item.label
+        } else {
+            onChosen()
+            runCommand(item.label!!, log, item.action)
+        }
+    }
+    // The row whose letter [event] presses, where the menu takes letters and none of Ctrl, Alt or Cmd is held.
+    fun lettered(event: KeyEvent): MenuItem? {
+        if (!letters || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) return null
+        val letter = LETTER_KEYS[event.key] ?: return null
+        return rows.indices.firstOrNull { i -> marks[i]?.let { rows[i].label!![it].uppercaseChar() } == letter }?.let(rows::get)?.takeIf { it.enabled }
+    }
     EditorPopup(
         onDismissRequest = onDismiss,
         below = below,
@@ -1388,11 +1414,11 @@ fun PopupMenu(
         beside = beside,
         focusable = focusable,
         onPreviewKeyEvent = { event ->
-            if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
-                onDismiss()
-                true
-            } else {
-                false
+            val row = if (event.type == KeyEventType.KeyDown) lettered(event) else null
+            when {
+                event.type == KeyEventType.KeyDown && event.key == Key.Escape -> true.also { onDismiss() }
+                row != null -> true.also { choose(row) }
+                else -> false
             }
         },
     ) {
@@ -1412,9 +1438,12 @@ fun PopupMenu(
                 }
                 val children = item.children
                 val open = children != null && submenu == item.label
+                val place = rows.indexOf(item)
                 MenuRow(
                     item,
                     open = open,
+                    letter = marks.getOrNull(place),
+                    modifier = if (tags != null) Modifier.testTag("$tags:$place") else Modifier,
                     // Resting on an entry opens its submenu, and closes another's.
                     onPoint = { submenu = if (children != null && item.enabled) item.label else null },
                     submenu = {
@@ -1426,14 +1455,7 @@ fun PopupMenu(
                             )
                         }
                     },
-                ) {
-                    if (children != null) {
-                        submenu = if (open) null else item.label
-                    } else {
-                        onChosen()
-                        runCommand(item.label, log, item.action)
-                    }
-                }
+                ) { choose(item) }
             }
         }
     }
@@ -1453,6 +1475,9 @@ private fun MenuHeading(item: MenuItem) {
 private fun MenuRow(
     item: MenuItem,
     open: Boolean = false,
+    /** Where in its label its letter stands, underlined; none where null. */
+    letter: Int? = null,
+    modifier: Modifier = Modifier,
     onPoint: () -> Unit = {},
     /** The entry's submenu, where it is open: a popup anchored to the row, which it opens beside. */
     submenu: @Composable () -> Unit = {},
@@ -1468,7 +1493,7 @@ private fun MenuRow(
     Tip(item.tip, Modifier.fillMaxWidth()) {
     Box(Modifier.fillMaxWidth()) {
     Row(
-        Modifier.fillMaxWidth().height(26.dp)
+        modifier.fillMaxWidth().height(26.dp)
             .background(if ((hovered || open) && item.enabled) colors.selection else Color.Transparent)
             .pointerInput(Unit) {
                 awaitPointerEventScope {
@@ -1488,7 +1513,14 @@ private fun MenuRow(
                 item.icon != null -> Icon(item.icon, size = 14.dp, tint = if (item.enabled) colors.textSecondary else colors.textDisabled)
             }
         }
-        if (item.detail == null) {
+        if (letter != null && item.detail == null) {
+            val label = item.label!!
+            val marked = androidx.compose.ui.text.buildAnnotatedString {
+                append(label)
+                addStyle(androidx.compose.ui.text.SpanStyle(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), letter, letter + 1)
+            }
+            BasicText(marked, Modifier.weight(1f), Theme.type.body.copy(color = if (item.enabled) colors.text else colors.textDisabled), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        } else if (item.detail == null) {
             Label(item.label!!, Modifier.weight(1f), color = if (item.enabled) colors.text else colors.textDisabled)
         } else {
             Label(item.label!!, color = if (item.enabled) colors.text else colors.textDisabled)
@@ -1901,4 +1933,49 @@ fun Crumb(text: String, current: Boolean, onClick: () -> Unit) {
     ) {
         Label(text, style = Theme.type.label, color = if (current) Theme.colors.text else Theme.colors.textSecondary)
     }
+}
+
+/** The keys of the letters a menu's rows take, by the letter each types. */
+private val LETTER_KEYS: Map<Key, Char> = listOf(
+    Key.A, Key.B, Key.C, Key.D, Key.E, Key.F, Key.G, Key.H, Key.I, Key.J, Key.K, Key.L, Key.M,
+    Key.N, Key.O, Key.P, Key.Q, Key.R, Key.S, Key.T, Key.U, Key.V, Key.W, Key.X, Key.Y, Key.Z,
+).zip('A'..'Z').toMap()
+
+/**
+ * Where in each of [labels], rows of one menu in order, the letter that picks it stands: the first letter of the first
+ * word whose first letter no row before it took, else the first letter of it no row before it took. A row whose letters
+ * are all taken takes one from a row before it that can move to another of its own, so every row has a letter wherever
+ * the letters allow. Null only where none can be found. Worked out from the labels as shown, so a translated menu has
+ * its own letters.
+ */
+fun menuLetters(labels: List<String>): List<Int?> {
+    val choices = labels.map { label ->
+        val starts = label.indices.filter { at -> label[at].isLetter() && (at == 0 || !label[at - 1].isLetterOrDigit()) }
+        (starts + label.indices.filter { label[it].isLetter() }).distinctBy { label[it].uppercaseChar() }
+    }
+    val holder = mutableMapOf<Char, Int>()
+    val at = arrayOfNulls<Int>(labels.size)
+    fun letter(row: Int, choice: Int) = labels[row][choice].uppercaseChar()
+
+    // A letter for [row]: a free one in its order of choice, else one whose holder finds another, each row asked once.
+    fun place(row: Int, asked: MutableSet<Int>): Boolean {
+        choices[row].firstOrNull { letter(row, it) !in holder }?.let { choice ->
+            at[row] = choice
+            holder[letter(row, choice)] = row
+            return true
+        }
+        for (choice in choices[row]) {
+            val other = holder.getValue(letter(row, choice))
+            if (!asked.add(other)) continue
+            if (place(other, asked)) {
+                at[row] = choice
+                holder[letter(row, choice)] = row
+                return true
+            }
+        }
+        return false
+    }
+    labels.indices.forEach { row -> if (choices[row].firstOrNull { letter(row, it) !in holder } != null) place(row, mutableSetOf(row)) }
+    labels.indices.filter { at[it] == null }.forEach { row -> place(row, mutableSetOf(row)) }
+    return at.toList()
 }

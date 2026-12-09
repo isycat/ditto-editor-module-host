@@ -1,5 +1,6 @@
 package com.isycat.editormodule.frame
 
+import androidx.compose.ui.input.pointer.pointerInput
 import toolkit.files.FilePath
 import toolkit.files.shown
 import toolkit.text.loc
@@ -69,11 +70,12 @@ fun HostScreen(
     HostEffects(state, program, front, torn)
     Column(
         Modifier.fillMaxSize().background(Theme.colors.window).filesDropped { files -> state.openDropped(files) > 0 }
-            .onPreviewKeyEvent(onPreviewKey).let { if (keys != null) it.routesKeys(keys) else it },
+            .onPreviewKeyEvent(onPreviewKey).sideButtons { back -> program.sideButton(state, back) }
+            .let { if (keys != null) it.routesKeys(keys) else it },
     ) {
         WindowTabBar(
             controls, state.workspace?.name ?: hostTitle(program), settings.wideWindowButtons,
-            menu = { HostMenu(state, hostMenu(state, program, onSearch)) },
+            menu = { HostMenu(state, hostMenu(state, program, onSearch), letters = program.menuLetters) },
             tabs = {
                 for (document in documents) key(document) {
                     DocumentTab(
@@ -88,7 +90,7 @@ fun HostScreen(
                 }
             },
             actions = {
-                HostBarActions(state, front, searching, onSearch)
+                HostBarActions(state, front, searching, onSearch, undoSteps = program.undoSteps)
             },
             icon = program.icon,
             iconTint = program.accent,
@@ -150,3 +152,24 @@ fun DocumentTab(
  * system's window hands them over its own way.
  */
 internal expect fun Modifier.filesDropped(onDrop: (List<FilePath>) -> Boolean): Modifier
+
+/**
+ * The mouse's back and forward buttons pressed anywhere in what this modifies that nothing under the pointer took, as
+ * over the tab bar: told to [pressed], which takes the press where it did something.
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+internal fun Modifier.sideButtons(pressed: (back: Boolean) -> Boolean): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Final)
+            if (event.type != androidx.compose.ui.input.pointer.PointerEventType.Press) continue
+            val back = when (event.button) {
+                androidx.compose.ui.input.pointer.PointerButton.Back -> true
+                androidx.compose.ui.input.pointer.PointerButton.Forward -> false
+                else -> continue
+            }
+            val change = event.changes.firstOrNull() ?: continue
+            if (!change.isConsumed && pressed(back)) change.consume()
+        }
+    }
+}

@@ -10,6 +10,18 @@ interface DocumentContext : ModuleContext {
     /** Shows [document] in a tab of its own, in front. */
     fun show(document: EditorDocument)
 
+    /** Shows the program's start in front, the documents left open behind it, as the tab bar's + does. */
+    fun showStart() {}
+
+    /** Opens quick search, as its keys, the tab bar's search box and the menu do. */
+    fun quickSearch() {}
+
+    /** Opens the program's Preferences at the page [page] names, by its id or title; at the first where null. */
+    fun openPreferences(page: String? = null) {}
+
+    /** Puts the program's Preferences away, as their close button does. */
+    fun closePreferences() {}
+
     /** Closes [document] as its tab does, its unsaved changes dropped, as when its file is deleted. */
     fun close(document: EditorDocument)
 
