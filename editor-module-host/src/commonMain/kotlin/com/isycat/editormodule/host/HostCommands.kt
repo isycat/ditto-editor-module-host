@@ -69,7 +69,7 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
             add(MenuItem(if (shown) "Hide the left panels".loc else "Show the left panels".loc, keys.label(Command.LEFT_PANELS)) { state.docks.showPane(Pane.LEFT, !shown) })
         }
         add(MenuItem("Quick search…".loc, keys.label(Command.QUICK_SEARCH), Icons.Search) { onSearch() })
-        add(MenuItem("Preferences…".loc, keys.label(Command.PREFERENCES), Icons.Settings) { state.preferencesOpen = true })
+        add(MenuItem("Preferences…".loc, keys.label(Command.PREFERENCES), Icons.Settings) { state.openPreferences() })
         add(MenuItem("Keyboard shortcuts".loc, keys.label(Command.SHORTCUTS), Icons.Keyboard) { state.shortcutsOpen = true })
         add(MenuItem.SEPARATOR)
         add(MenuItem("Quit".loc) { state.quit() })
@@ -143,7 +143,7 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
         Command.SAVE_AS -> front?.let { state.saveAs(it) }
         Command.CLOSE_TAB -> front?.let(state::close)
         Command.QUICK_SEARCH -> onSearch()
-        Command.PREFERENCES -> state.preferencesOpen = true
+        Command.PREFERENCES -> state.openPreferences()
         Command.SHORTCUTS -> state.shortcutsOpen = true
         Command.NEXT_TAB -> return state.cycle(1)
         Command.PREVIOUS_TAB -> return state.cycle(-1)

@@ -14,8 +14,15 @@ import toolkit.files.Preferences
  * [scopes], with the shipped schemes [presets] beside the standard one, which binds them by [standard] where the program gives them its own keys (Keymap's `standard`); [KeyScope.VIEW] among them only where the program has a main view, which its keys page calls [mainView]. Without a
  * store, as in tests, the defaults hold for the session.
  */
-class HostSettings<C : KeyCommand>(store: Preferences?, commands: List<C>, scopes: List<KeyScope>, val mainView: String? = null, presets: List<KeyPreset> = emptyList(),
+class HostSettings<C : KeyCommand>(
+    store: Preferences?,
+    commands: List<C>,
+    scopes: List<KeyScope>,
+    val mainView: String? = null,
+    presets: List<KeyPreset> = emptyList(),
     standard: Map<String, List<toolkit.appshell.keys.KeyChord>> = emptyMap(),
+    /** The keymap the program already keys its commands by, where it made one before the host's window ([keymap]). */
+    madeKeymap: Keymap<C>? = null,
 ) {
     init {
         require((KeyScope.VIEW in scopes) == (mainView != null)) { "keys act in a main view only where the program names one" }
@@ -25,7 +32,7 @@ class HostSettings<C : KeyCommand>(store: Preferences?, commands: List<C>, scope
     val interfaceSettings = InterfaceSettings(store)
 
     /** Which keys run which commands: the defaults, but for those the person chose. */
-    val keymap: Keymap<C> = PersonKeymap.of(commands, scopes, store, presets, standard)
+    val keymap: Keymap<C> = madeKeymap ?: PersonKeymap.of(commands, scopes, store, presets, standard)
 
     /** How large the program draws its interface, as a share of the size the system sets: 1 draws it as set. */
     var interfaceSize: Double

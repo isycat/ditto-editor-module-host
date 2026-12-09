@@ -16,6 +16,12 @@ interface DocumentContext : ModuleContext {
     /** Opens quick search, as its keys, the tab bar's search box and the menu do. */
     fun quickSearch() {}
 
+    /** Opens the program's Preferences at the page [page] names, by its id or title; at the first where null. */
+    fun openPreferences(page: String? = null) {}
+
+    /** Puts the program's Preferences away, as their close button does. */
+    fun closePreferences() {}
+
     /** Closes [document] as its tab does, its unsaved changes dropped, as when its file is deleted. */
     fun close(document: EditorDocument)
 

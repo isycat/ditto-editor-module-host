@@ -48,6 +48,12 @@ class HostContext internal constructor(
 
     override fun showStart() = documents.showStart()
 
+    override fun openPreferences(page: String?) = documents.openPreferences(page)
+
+    override fun closePreferences() {
+        documents.preferencesOpen = false
+    }
+
     override fun quickSearch() {
         documents.searchAsked = true
     }

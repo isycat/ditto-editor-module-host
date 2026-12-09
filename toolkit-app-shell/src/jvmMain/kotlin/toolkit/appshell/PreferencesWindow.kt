@@ -46,9 +46,8 @@ fun PreferencesWindow(
     focusable: Boolean = true,
     onClose: () -> Unit,
 ) {
-    var shown by remember {
-        mutableStateOf(first?.let { name -> pages.firstOrNull { it.id.equals(name, ignoreCase = true) || it.title.equals(name, ignoreCase = true) } } ?: pages.first())
-    }
+    // Asked for another page while open, as a link to the keys does, it shows that one.
+    var shown by remember(first) { mutableStateOf(preferencesPageNamed(pages, first)) }
     AppDialog(
         onCloseRequest = onClose, title = "Preferences".loc, state = rememberDialogState(position = toolkit.ui.OffScreen.dialogPosition, size = scaled(DpSize(600.dp, 560.dp))),
         icon = icon, resizable = true, focusable = focusable,
