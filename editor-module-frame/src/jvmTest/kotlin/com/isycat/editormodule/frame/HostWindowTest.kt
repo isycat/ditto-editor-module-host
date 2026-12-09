@@ -138,7 +138,10 @@ class HostWindowTest {
         val keymap = state.settings.keymap
         fun press(command: Command, interfaceHasKeys: Boolean): Boolean {
             val chord = keymap.chords(command).first()
-            val modifiers = (if (chord.control) java.awt.event.InputEvent.CTRL_DOWN_MASK else 0) or
+            // As the system sends it: on macOS the chord's Ctrl is Cmd, and its macOS Control is Ctrl.
+            val mac = System.getProperty("os.name").startsWith("Mac")
+            val control = if (mac) java.awt.event.InputEvent.META_DOWN_MASK else java.awt.event.InputEvent.CTRL_DOWN_MASK
+            val modifiers = (if (chord.control) control else 0) or (if (chord.macControl) java.awt.event.InputEvent.CTRL_DOWN_MASK else 0) or
                 (if (chord.shift) java.awt.event.InputEvent.SHIFT_DOWN_MASK else 0) or (if (chord.alt) java.awt.event.InputEvent.ALT_DOWN_MASK else 0)
             val event = java.awt.event.KeyEvent(object : java.awt.Component() {}, java.awt.event.KeyEvent.KEY_PRESSED, 0L, modifiers, chord.key, java.awt.event.KeyEvent.CHAR_UNDEFINED)
             return hostKey(InputRouter(state, toolkit.ui.TextFocus()) {}, event, interfaceHasKeys)

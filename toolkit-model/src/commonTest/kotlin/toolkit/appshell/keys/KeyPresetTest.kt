@@ -80,4 +80,15 @@ class KeyPresetTest {
         assertEquals(emptyList(), keys.chords(find), "Ctrl+K alone could never run once Ctrl+K Ctrl+C starts with it")
         assertTrue(keys.startsChord(ctrlK))
     }
+
+    @Test
+    fun aCommaKeyReadsBackFromTheFile() {
+        var file: String? = null
+        val keys = keymap({ file }, { file = it })
+        val ctrlComma = KeyChord(KeyCodes.COMMA, control = true)
+        keys.assign(find, ctrlComma)
+        keys.assign(comment, ctrlComma.copy(shift = true))
+        assertEquals(listOf(ctrlComma), keymap({ file }).chords(find), "$file")
+        assertEquals(listOf(ctrlComma.copy(shift = true)), keymap({ file }).chords(comment), "$file")
+    }
 }

@@ -1,7 +1,3 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
-import org.jetbrains.kotlin.gradle.dsl.jvm.JvmTargetValidationMode
-
 // Crash reports: the breadcrumbs a program keeps as it runs, the reports a crash leaves, gathered on the next
 // launch, and the in-process native crash handler (toolkit-crash-native), loaded where its jar is on the class path.
 plugins {
@@ -27,34 +23,27 @@ dependencies {
  * A multi-release jar (JEP 238): Java 22 and later load src/java22's classes from META-INF/versions/22 in place of
  * src/main's of the same names, Java 21 src/main's. There toolkit.crash.MappedFile maps through an arena, which Java 22
  * made final. Compiled with the pinned Java (ditto.gradle.PinnedJava), which programs on the toolkit are packaged with,
- * against Java 22's API alone.
+ * for Java 22.
  */
-val java22 = sourceSets.create("java22")
-
-tasks.named<KotlinJvmCompile>("compileJava22Kotlin") {
-    kotlinJavaToolchain.jdk.use(ditto.gradle.PinnedJava.home(gradle.gradleUserHomeDir), JavaVersion.VERSION_25)
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_22)
-        freeCompilerArgs.add("-Xjdk-release=22")
-    }
-    // src/java22 holds no Java, so no Java target to match.
-    jvmTargetValidationMode.set(JvmTargetValidationMode.IGNORE)
+val compileJava22 by tasks.registering(ditto.gradle.PinnedJavaCompile::class) {
+    description = "Compiles src/java22 for Java 22 with the pinned Java."
+    sources.from(fileTree("src/java22/java"))
+    release.set(22)
+    output.set(layout.buildDirectory.dir("classes/java/java22"))
+    gradleUserHome.set(gradle.gradleUserHomeDir)
 }
 
 tasks.jar {
     manifest { attributes("Multi-Release" to "true") }
-    into("META-INF/versions/22") {
-        from(java22.output)
-        exclude("META-INF/**")
-    }
+    into("META-INF/versions/22") { from(compileJava22) }
 }
 
 // The unit tests again on the pinned Java, against the jar, so its Java 22 classes are the ones tested.
-val testOnPinnedJava by tasks.registering(Test::class) {
+val testOnPinnedJava by tasks.registering(ditto.gradle.PinnedJavaTest::class) {
     description = "Runs the unit tests on the pinned Java, against the multi-release jar."
     group = "verification"
-    testClassesDirs = sourceSets.test.get().output.classesDirs
-    classpath = files(tasks.jar) + tasks.test.get().classpath - sourceSets.main.get().output
-    executable = ditto.gradle.PinnedJava.command(gradle.gradleUserHomeDir, "java").path
+    testClasses.from(sourceSets.test.map { it.output })
+    classpath.from(tasks.jar, configurations.testRuntimeClasspath)
+    gradleUserHome.set(gradle.gradleUserHomeDir)
 }
 tasks.check { dependsOn(testOnPinnedJava) }

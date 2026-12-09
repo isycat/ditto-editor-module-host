@@ -297,7 +297,8 @@ class Keymap<C : KeyCommand>(
                 if (where != setOf(KeyScope.EVERYWHERE)) scopes[key.removePrefix("scope.")] = where
                 continue
             }
-            val written = value.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+            // Chords are written apart by ", ": a key's own name may be a comma (Ctrl+,).
+            val written = value.split(", ").map { it.trim() }.filter { it.isNotEmpty() }
             val read = written.mapNotNull(KeyChord::parse)
             // Nothing after = leaves the command without keys; keys none of which read leave it as it was.
             if (written.isNotEmpty() && read.isEmpty()) continue
