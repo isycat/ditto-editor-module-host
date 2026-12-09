@@ -56,6 +56,16 @@ jobs:
               shell: bash
               run: ./gradlew :editor-module-desktop-app:linkReleaseExecutableMingwX64 :editor-module-frame:nativePicture "-Pditto.skia.windows=$PWD/build/skia-windows"
 
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: skiko-windows-x64
+                  path: |
+                      editor-module-desktop-app/build/bin/mingwX64/releaseExecutable
+                      build/skia-windows/skiko-windows-x64.dll
+                      build/skia-windows/skiko-windows-x64.lib
+                      build/skia-windows/skiko-windows-x64.def
+                      build/skia-windows/icudtl.dat
+
             # The runner has no graphics card: Mesa's software OpenGL (llvmpipe) beside the program stands in for one.
             - name: notes started, at rest
               shell: bash
@@ -71,12 +81,3 @@ jobs:
                   for i in 1 2; do
                       USERPROFILE="$PWD/../notes-home" powershell -NoProfile -Command "\$p = Start-Process -FilePath '$bin/notes.exe' -ArgumentList '--timed','--quit-after','8' -Wait -PassThru -NoNewWindow; 'exit 0x{0:X8}' -f \$p.ExitCode; exit \$p.ExitCode"
                   done
-
-            - uses: actions/upload-artifact@v4
-              with:
-                  name: skiko-windows-x64
-                  path: |
-                      build/skia-windows/skiko-windows-x64.dll
-                      build/skia-windows/skiko-windows-x64.lib
-                      build/skia-windows/skiko-windows-x64.def
-                      build/skia-windows/icudtl.dat
