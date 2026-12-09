@@ -27,7 +27,7 @@ for dir in "" include include/core include/gpu include/effects include/pathops i
 done
 includes+=("-I$skiko/src/nativeJsMain/cpp" "-I$skiko/src/commonMain/cpp/common/include")
 
-sources=$(find "$skiko/src/commonMain/cpp/common" "$skiko/src/nativeJsMain/cpp" -name '*.cc' -o -name '*.cpp' | grep -v '/node/' | sort)
+sources=$(find "$skiko/src/commonMain/cpp/common" "$skiko/src/nativeJsMain/cpp" -name '*.cc' -o -name '*.cpp' | sort)
 echo "$(echo "$sources" | wc -l) sources"
 export CL_ARGS="/nologo /c /O2 /std:c++20 /utf-8 /GR- /MT /EHs-c- ${defines[*]} ${includes[*]}"
 echo "$sources" | xargs -P "$(nproc)" -I{} bash -c 'src="{}"; obj="'"$out"'/obj/$(echo "$src" | md5sum | cut -c1-12)-$(basename "${src%.*}").obj"; clang-cl.exe $CL_ARGS "/Fo$obj" "$src" || { echo "FAILED $src"; exit 255; }'
