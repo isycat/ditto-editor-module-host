@@ -1,7 +1,6 @@
-# Linux: GLib's D-Bus client (GIO), for the desktop's own file dialogs through xdg-desktop-portal; from the
-# Kotlin/Native sysroot ("=" names its directories).
+# Linux: GLib's D-Bus client (GIO), for the desktop's own file dialogs through xdg-desktop-portal; from the Linux
+# desktop's libraries (ditto.gradle.LinuxLibraries), which give its include directories.
 package = com.isycat.editormodule.frame.gio
 headers = gio/gio.h
 headerFilter = gio/** glib/** gobject/** glib.h glib-object.h glibconfig.h
-compilerOpts = -I=/usr/include/glib-2.0 -I=/usr/lib/glib-2.0/include
 linkerOpts = -lgio-2.0 -lgobject-2.0 -lglib-2.0

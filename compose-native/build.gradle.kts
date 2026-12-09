@@ -5,6 +5,11 @@ import org.gradle.api.artifacts.ComponentMetadataRule
 import org.gradle.api.attributes.Attribute
 import javax.inject.Inject
 
+plugins {
+    // ditto-build-logic's classes (LinuxLibraries) on this build's class path.
+    id("com.isycat.native") apply false
+}
+
 // Compose's sources at the release the host builds against, fetched once into the build: only the parts built here.
 val composeVersion = libs.versions.compose.get()
 /** This build's revision of Compose's release: raised with every change to what it publishes. */
@@ -163,6 +168,8 @@ fun jetbrainsModule(name: String): String =
     "org.jetbrains.compose.${modules.getValue(name).upstream.split('/')[1]}:$name"
 
 subprojects {
+    // The Linux desktop's libraries, which Kotlin/Native's sysroot lacks, for linuxX64 bindings and programs.
+    ditto.gradle.LinuxLibraries.apply(this)
     val module = modules[name] ?: return@subprojects
     // Each module's publication names its Compose neighbours by Compose's coordinates, so a build that adds this
     // module's Linux and Windows variants to Compose's own (ComposeNativeVariants) resolves one Compose; here they are

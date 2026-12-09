@@ -4,6 +4,8 @@
 rootProject.name = "compose-native"
 
 pluginManagement {
+    // The build logic the host builds with: the Linux desktop libraries linuxX64 binds and links (ditto.gradle.LinuxLibraries).
+    includeBuild("../ditto-build-logic")
     repositories {
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
         gradlePluginPortal()
