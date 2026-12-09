@@ -6,10 +6,10 @@ import toolkit.text.SourceText
 /** The editor module API's version, which a module was compiled against ([EditorModule.apiVersion]). */
 object EditorModuleApi {
     /**
-     * Major and minor, "0.7": a host installs a module whose major is its own and whose minor is at most its own, and
+     * Major and minor, "0.8": a host installs a module whose major is its own and whose minor is at most its own, and
      * leaves out any other, saying which and why.
      */
-    const val VERSION: String = "0.7"
+    const val VERSION: String = "0.8"
 
     /** Whether a module compiled against [module] runs in a host of [host]: the same major, a minor at most the host's. */
     fun runs(module: String, host: String = VERSION): Boolean {
@@ -59,6 +59,13 @@ interface ModuleDeclarations {
      * one module's context and another in another's.
      */
     fun keys(declared: List<toolkit.appshell.keys.KeyDeclaration>)
+
+    /**
+     * How other programs bind the module's keys and the host's shared commands, for the system the host runs on: schemes
+     * named for those programs ([toolkit.appshell.keys.KeyPreset]), which the host offers beside its standard one and
+     * asks for on its first start. Presets of one name from several modules and the program are one scheme.
+     */
+    fun keyPresets(presets: List<toolkit.appshell.keys.KeyPreset>) {}
 
     /**
      * Lines of the keyboard shortcuts window for what the module's tools answer, under [group]: they join the host's

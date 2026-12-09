@@ -27,6 +27,7 @@ class HostExtensions : EditorExtensionHost {
 
     /** The name of the module installing now, whose section of the keys page the keys it declares go in. */
     private var installing: SourceText? = null
+    private val presetList = ArrayList<toolkit.appshell.keys.KeyPreset>()
     private val shortcutLines = LinkedHashMap<SourceText, MutableList<ShortcutLine>>()
     private val pages = ArrayList<PreferencesPage>()
     private val services = LinkedHashMap<KClass<*>, (ModuleContext) -> Any>()
@@ -61,6 +62,13 @@ class HostExtensions : EditorExtensionHost {
             installing = null
         }
     }
+
+    override fun keyPresets(presets: List<toolkit.appshell.keys.KeyPreset>) {
+        presetList += presets
+    }
+
+    /** The other programs' schemes the modules declared ([keyPresets]), one of each name. */
+    val keyPresets: List<toolkit.appshell.keys.KeyPreset> get() = toolkit.appshell.keys.KeyPreset.merged(presetList)
 
     override fun shortcuts(group: SourceText, lines: List<ShortcutLine>) {
         shortcutLines.getOrPut(group) { ArrayList() } += lines
