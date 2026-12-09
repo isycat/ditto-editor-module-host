@@ -32,9 +32,10 @@ val jvmPart = kotlin.jvm().compilations.getByName("test").runtimeDependencyFiles
     files(kotlin.jvm().compilations.getByName("test").output.allOutputs, kotlin.jvm().compilations.getByName("main").output.allOutputs)
 tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().configureEach {
     dependsOn("jvmTestClasses")
-    inputs.files(jvmPart)
+    val part: FileCollection = jvmPart
+    inputs.files(part)
     // One entry a line: a Windows path has a colon of its own.
-    doFirst { environment("DITTO_BRIDGE_TEST_CLASS_PATH", jvmPart.files.joinToString("\n")) }
+    doFirst { environment("DITTO_BRIDGE_TEST_CLASS_PATH", part.files.joinToString("\n")) }
     environment("JAVA_HOME", javaLauncher().get().metadata.installationPath.asFile.path)
 }
 
