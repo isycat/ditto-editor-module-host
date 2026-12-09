@@ -38,3 +38,6 @@ include(
     ":ui-util", ":ui-geometry", ":ui-unit", ":ui-graphics", ":ui-text", ":ui-backhandler", ":ui",
     ":animation-core", ":foundation-layout", ":animation", ":foundation", ":skiko",
 )
+
+// A module with no files of its own (all Compose's) has no directory in git: Gradle wants one to build in.
+rootProject.children.forEach { it.projectDir.mkdirs() }
