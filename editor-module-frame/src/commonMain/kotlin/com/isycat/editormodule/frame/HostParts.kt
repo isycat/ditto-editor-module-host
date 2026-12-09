@@ -1,5 +1,6 @@
 package com.isycat.editormodule.frame
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
@@ -99,7 +100,14 @@ fun HostEffects(state: HostDocuments, program: EditorProgram, front: EditorDocum
  * document in front.
  */
 @Composable
-fun RowScope.HostBarActions(state: HostDocuments, front: EditorDocument?, searching: Boolean, onSearch: () -> Unit) {
+fun RowScope.HostBarActions(
+    state: HostDocuments,
+    front: EditorDocument?,
+    searching: Boolean,
+    onSearch: () -> Unit,
+    /** Whether undo and redo each list their steps ([com.isycat.editormodule.host.EditorProgram.undoSteps]). */
+    undoSteps: Boolean = false,
+) {
     val keymap = state.settings.keymap
     if (toolkit.ui.SearchBar.shown) {
         Tip("Search commands and files".loc) { toolkit.ui.SearchPill(keymap.label(Command.QUICK_SEARCH), hidden = searching, onClick = onSearch) }
@@ -112,7 +120,7 @@ fun RowScope.HostBarActions(state: HostDocuments, front: EditorDocument?, search
     }
     // The buttons follow the front document's edits, as its tab's mark does.
     front?.dirty
-    UndoButtons(front?.undo, keymap) { command -> perform(state, command) }
+    UndoButtons(front?.undo, keymap, steps = undoSteps) { command -> perform(state, command) }
 }
 
 /**
@@ -174,10 +182,12 @@ internal fun LeftUnsavedBar(state: HostDocuments, modifier: Modifier) {
 
 /** The program's menu behind the hamburger at the start of its tab bar. */
 @Composable
-internal fun HostMenu(state: HostDocuments, items: List<MenuItem>) {
+internal fun HostMenu(state: HostDocuments, items: List<MenuItem>, letters: Boolean = false) {
     Box {
         IconButton(Icons.Menu, "The menu: new, open, save and close".loc, selected = state.menuOpen, size = 30.dp) { state.menuOpen = !state.menuOpen }
-        if (state.menuOpen) PopupMenu(items, onDismiss = { state.menuOpen = false; state.submenuOpen = null }, below = true, opened = state.submenuOpen)
+        if (state.menuOpen) {
+            PopupMenu(items, onDismiss = { state.menuOpen = false; state.submenuOpen = null }, below = true, opened = state.submenuOpen, letters = letters, tags = HOST_MENU_TAG)
+        }
     }
 }
 
@@ -190,11 +200,42 @@ internal fun HostMenu(state: HostDocuments, items: List<MenuItem>) {
  */
 @Composable
 @androidx.compose.runtime.NonSkippableComposable
-fun UndoButtons(undo: toolkit.ui.model.DocumentHistory?, keys: Keymap<Command>, perform: (Command) -> Unit) {
+fun UndoButtons(
+    undo: toolkit.ui.model.DocumentHistory?,
+    keys: Keymap<Command>,
+    /** Whether each lists its steps beside it, to go back or forward several at once. */
+    steps: Boolean = false,
+    perform: (Command) -> Unit,
+) {
     fun named(label: String, command: Command) = withKeys(label, command, keys)
     IconButton(Icons.Undo, named(undo?.undoLabel ?: "Undo".loc, Command.UNDO), enabled = undo?.canUndo == true) { perform(Command.UNDO) }
+    if (steps) StepsList(UNDO_STEPS_TAG, "Undo several".loc, undo?.canUndo == true, { undo?.history.orEmpty().asReversed() }) { taken -> undo?.let { it.jumpTo(it.history.size - taken) } }
     IconButton(Icons.Redo, named(undo?.redoLabel ?: "Redo".loc, Command.REDO), enabled = undo?.canRedo == true) { perform(Command.REDO) }
+    if (steps) StepsList(REDO_STEPS_TAG, "Redo several".loc, undo?.canRedo == true, { undo?.future.orEmpty() }) { taken -> undo?.let { it.jumpTo(it.history.size + taken) } }
 }
+
+/**
+ * The steps undo or redo would take, the next first, as they stand as it opens, behind a narrow button marked [tag]
+ * ([enabled] where there are any): choosing the [n]th takes that many ([take] given how many), each row marked `[tag]:[n - 1]`.
+ */
+@Composable
+private fun StepsList(tag: String, tooltip: String, enabled: Boolean, steps: () -> List<toolkit.ui.model.HistoryStep>, take: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(Icons.ChevronDown, tooltip, Modifier.testTag(tag), selected = open, enabled = enabled, size = 16.dp, iconSize = 12.dp) { open = !open }
+        if (open) {
+            val items = steps().mapIndexed { index, step -> MenuItem(step.name, action = { take(index + 1) }) }
+            PopupMenu(items, onDismiss = { open = false }, below = true, tags = tag)
+        }
+    }
+}
+
+/** What marks the program's menu's rows, the first `host-menu:0`. */
+const val HOST_MENU_TAG = "host-menu"
+
+/** What marks undo's list of steps and its rows (`undo-steps:0` the next step back), and redo's. */
+const val UNDO_STEPS_TAG = "undo-steps"
+const val REDO_STEPS_TAG = "redo-steps"
 
 /**
  * A tab whose right-click opens its [menuItems] where it is pressed: [tab] draws it, given the modifier that does so.
@@ -223,4 +264,35 @@ fun TabWithMenu(key: Any, menuItems: (() -> List<MenuItem>)?, tab: @Composable (
             if (items.isNotEmpty()) PopupMenu(items, onDismiss = { menu = null }, at = at) else menu = null
         }
     }
+}
+
+/**
+ * What opens quick search in [program]'s window, as its keys, search box and menu do and as a document asks
+ * ([com.isycat.editormodule.extension.DocumentContext.quickSearch]): the program's own ([EditorProgram.search]), given
+ * what the host's would find, else the host's, as [opens] shows it.
+ */
+@Composable
+fun rememberHostSearch(state: HostDocuments, program: EditorProgram, opens: () -> Unit): () -> Unit {
+    val shows = androidx.compose.runtime.rememberUpdatedState(opens)
+    val search = androidx.compose.runtime.remember(state, program) { hostSearch(state, program) { shows.value() } }
+    androidx.compose.runtime.LaunchedEffect(state.searchAsked) {
+        if (state.searchAsked) {
+            state.searchAsked = false
+            search()
+        }
+    }
+    return search
+}
+
+private fun hostSearch(state: HostDocuments, program: EditorProgram, opens: () -> Unit): () -> Unit {
+    val own = program.search ?: return {
+        state.lookForFiles()
+        opens()
+    }
+    lateinit var search: () -> Unit
+    search = {
+        state.lookForFiles()
+        own { com.isycat.editormodule.host.hostSearchables(state, program, search) }
+    }
+    return search
 }

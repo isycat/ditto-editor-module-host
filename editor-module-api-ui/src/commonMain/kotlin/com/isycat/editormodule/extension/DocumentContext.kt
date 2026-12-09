@@ -13,6 +13,9 @@ interface DocumentContext : ModuleContext {
     /** Shows the program's start in front, the documents left open behind it, as the tab bar's + does. */
     fun showStart() {}
 
+    /** Opens quick search, as its keys, the tab bar's search box and the menu do. */
+    fun quickSearch() {}
+
     /** Closes [document] as its tab does, its unsaved changes dropped, as when its file is deleted. */
     fun close(document: EditorDocument)
 

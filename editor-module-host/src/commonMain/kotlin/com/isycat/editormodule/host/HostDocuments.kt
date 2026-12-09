@@ -370,6 +370,9 @@ open class HostDocuments(
      */
     fun cycle(step: Int): Boolean = open.cycle(step).also { if (it) problem = null }
 
+    /** Whether quick search was asked for from a document ([com.isycat.editormodule.extension.DocumentContext.quickSearch]), until its window opens it. */
+    var searchAsked: Boolean by androidx.compose.runtime.mutableStateOf(false)
+
     /** Shows the program's start, where a new document begins. */
     fun showStart() {
         front = null

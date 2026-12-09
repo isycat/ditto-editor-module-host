@@ -98,10 +98,7 @@ fun HostWindows(
     main: @Composable AppWindowScope.() -> Unit = {},
 ) {
     var searching by remember { mutableStateOf(false) }
-    val search = {
-        state.lookForFiles()
-        searching = true
-    }
+    val search = rememberHostSearch(state, program) { searching = true }
     val windows = remember(icon) { AwtWindows(icon) }
     // Each window's keys, routed with its own text field's.
     val mainKeys = remember(state) { InputRouter(state, toolkit.ui.TextFocus(), search) }
