@@ -20,10 +20,14 @@ import java.io.File
 
 /**
  * Brings [ZigLibrary] to a module whose code is partly C, built with the pinned [ZigToolchain], and [CargoLibrary] to one
- * partly Rust; and Compose's native desktop variants ([ComposeNativeVariants]) to its dependencies.
+ * partly Rust; and Compose's native desktop variants ([ComposeNativeVariants]) to its dependencies, with Skia's Windows
+ * DLL beside its Windows programs ([SkiaWindowsRuntime]).
  */
 class NativePlugin : Plugin<Project> {
-    override fun apply(project: Project) = ComposeNativeVariants.apply(project)
+    override fun apply(project: Project) {
+        ComposeNativeVariants.apply(project)
+        SkiaWindowsRuntime.apply(project)
+    }
 }
 
 /**

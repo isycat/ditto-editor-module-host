@@ -54,7 +54,7 @@ jobs:
 
             - name: notes for Windows, and its window's picture against the JVM's
               shell: bash
-              run: ./gradlew :editor-module-desktop-app:linkReleaseExecutableMingwX64 :editor-module-frame:nativePicture "-Pditto.skia.windows=$PWD/build/skia-windows"
+              run: ./gradlew :editor-module-desktop-app:linkReleaseExecutableMingwX64 :editor-module-frame:nativePicture
 
             - uses: actions/upload-artifact@v4
               with:

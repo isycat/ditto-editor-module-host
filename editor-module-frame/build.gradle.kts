@@ -83,12 +83,7 @@ tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
     environment("FRAME_PICTURES", pictures.path)
     environment("TOOLKIT_SYMBOLS", symbols.path)
 }
-// Windows' tests load Skia's DLL (compose-native/skia-windows) from the directory the build was given.
-providers.gradleProperty("ditto.skia.windows").orNull?.let { skia ->
-    tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().matching { it.name.startsWith("mingwX64") }.configureEach {
-        environment("PATH", skia + File.pathSeparator + System.getenv("PATH").orEmpty())
-    }
-}
+
 tasks.register("nativePicture") {
     description = "Checks that the native program draws the window as the JVM's does, pixel for pixel."
     val os = System.getProperty("os.name")

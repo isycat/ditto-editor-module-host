@@ -16,6 +16,8 @@ val ISYCAT_REPOSITORY = "https://repo.isycat.com"
 allprojects {
     // Compose for the native desktops Compose does not publish (compose-native).
     ditto.gradle.ComposeNativeVariants.apply(this)
+    // Skia's Windows DLL beside each Windows program and test (ditto.gradle.SkiaWindowsRuntime).
+    ditto.gradle.SkiaWindowsRuntime.apply(this)
     // Skia's Linux library (skiko) carries its native code as archives inside its own, which the Kotlin/Native compiler's
     // cache of it leaves out: a program linked from the cache misses every org_jetbrains_skia_* function.
     plugins.withId("org.jetbrains.kotlin.multiplatform") {

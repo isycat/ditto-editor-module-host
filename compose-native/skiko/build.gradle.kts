@@ -57,7 +57,20 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().con
 // Only the Windows library is this build's to make: the common metadata a program takes is skiko's own.
 tasks.matching { it.name.startsWith("compile") && it.name.endsWith("KotlinMetadata") }.configureEach { enabled = false }
 
+// The DLL and ICU's data the Windows library calls, published beside it as its `runtime` zip, which each Windows program
+// takes beside itself (ditto.gradle.SkiaWindowsRuntime).
+val runtimeZip = tasks.register<Zip>("skiaWindowsRuntime") {
+    description = "Packs Skia's Windows DLL and ICU's data for the programs."
+    val directory = skiaWindows ?: return@register
+    from(file("$directory/skiko-windows-x64.dll"), file("$directory/icudtl.dat"))
+    archiveClassifier.set("runtime")
+    destinationDirectory.set(layout.buildDirectory.dir("skia-windows-runtime"))
+}
+
 configure<PublishingExtension> {
+    if (skiaWindows != null) publications.withType<MavenPublication>().matching { it.name == "mingwX64" }.configureEach {
+        artifact(runtimeZip) { classifier = "runtime" }
+    }
     repositories.maven {
         name = "isycat"
         url = uri("https://repo.isycat.com")
