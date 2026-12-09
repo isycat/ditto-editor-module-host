@@ -40,6 +40,11 @@ class EditorProgram(
      * person is asked which to start with on the program's first start for them ([toolkit.appshell.keys.Keymap.firstStart]).
      */
     val keyPresets: List<toolkit.appshell.keys.KeyPreset> = emptyList(),
+    /**
+     * Its own keys, for the system it runs on, for commands and actions its modules or the host declare, by command id
+     * or action key: its standard scheme binds them so in place of their declared defaults. None by default.
+     */
+    val standardKeys: Map<String, List<toolkit.appshell.keys.KeyChord>> = emptyMap(),
     /** Its own pages of Preferences, before the keyboard's and its modules': none by default. */
     val pages: (HostDocuments) -> List<toolkit.appshell.PreferencesPage> = { emptyList() },
     /** What shows with no document open: what starts one, and what opens one. */

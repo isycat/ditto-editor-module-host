@@ -30,6 +30,13 @@ class Keymap<C : KeyCommand>(
     val scopes: List<KeyScope> = listOf(KeyScope.EVERYWHERE),
     /** Shipped schemes beside the standard one, as other programs bind the keys ([KeyPreset]), for this system. */
     val presets: List<KeyPreset> = emptyList(),
+    /**
+     * The program's own keys for commands and actions declared elsewhere (its modules', the shared ones), by command id or
+     * action key, for this system: its standard scheme binds them so in place of their declared defaults, and they are
+     * what a reset gives back. In the file, only keys that differ from these are written, so each program sharing it
+     * keeps its own standard keys for what the person left as it was.
+     */
+    private val standard: Map<String, List<KeyChord>> = emptyMap(),
 ) {
     private val byId: Map<String, C> = commands.associateBy { it.id }
     private val presetsByName: Map<String, KeyPreset> = presets.associateBy { it.name }
@@ -209,7 +216,10 @@ class Keymap<C : KeyCommand>(
     class RemovedScheme internal constructor(val name: String, internal val chords: Map<String, List<KeyChord>>, internal val scopes: Map<String, Set<KeyScope>>)
 
     /** The chords [command] has from the start on this system. */
-    fun defaultsOf(command: KeyCommand): List<KeyChord> = if (mac) command.macDefaults ?: command.defaults else command.defaults
+    fun defaultsOf(command: KeyCommand): List<KeyChord> = standard[command.id] ?: if (mac) command.macDefaults ?: command.defaults else command.defaults
+
+    /** The chords [action] has from the start in this program. */
+    fun defaultsOf(action: KeyDeclaration): List<KeyChord> = standard[action.key] ?: action.defaults
 
     /** How [chord] reads on this system. */
     fun text(chord: KeyChord): String = chord.text(mac)
@@ -310,7 +320,7 @@ class Keymap<C : KeyCommand>(
     }
 
     /** The chords that run [action] now, the first the one menus and quick search show. */
-    fun chords(action: KeyDeclaration): List<KeyChord> = chosen[action.key] ?: action.formerly?.let { chosen[it] } ?: action.defaults
+    fun chords(action: KeyDeclaration): List<KeyChord> = chosen[action.key] ?: action.formerly?.let { chosen[it] } ?: defaultsOf(action)
 
     /** What menus write beside [action]: its first chord the system leaves to the program ([held]), as for a command. */
     fun label(action: KeyDeclaration): String? = chords(action).let { chords -> chords.firstOrNull { it !in held } ?: chords.firstOrNull() }?.let(::text)
@@ -349,7 +359,7 @@ class Keymap<C : KeyCommand>(
         // Chords kept under a key's former command id move to its own key as it changes.
         val next = changed.toMutableMap()
         for (action in known) next.remove(action.formerly ?: continue)?.let { if (action.key !in next) next[action.key] = it }
-        val defaults = known.associate { it.key to it.defaults }
+        val defaults = known.associate { it.key to defaultsOf(it) }
         chosen = next.filter { (key, chords) -> defaults[key]?.let { chords != it } ?: true }
         saveKeys()
     }

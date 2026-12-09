@@ -273,7 +273,7 @@ fun commandEntry(command: KeyCommand, keymap: Keymap<*>, mainView: String?) = Ke
 /** The keys page's row for [action], one of [among], its context's keys, bound by [keymap]. */
 fun actionEntry(action: KeyDeclaration, keymap: Keymap<*>, among: List<KeyDeclaration>) = KeyEntry(
     action.key, action.title.loc, action.explains.loc, keymap.chords(action).map(keymap::text), keymap.isChanged(action),
-    action.defaults.joinToString("  ") { keymap.text(it) }.ifEmpty { "none".loc },
+    keymap.defaultsOf(action).joinToString("  ") { keymap.text(it) }.ifEmpty { "none".loc },
     assign = { chord -> assigned(keymap.text(chord), action.title.loc, keymap.assign(action, chord, among)?.let { it.title.loc to keymap.label(it) }) + heldNote(chord, keymap) },
     clear = { keymap.clear(action); "“{command}” has no keys now.".loc("command" to action.title.loc) },
     reset = { keymap.reset(action); reset(action.title.loc, keymap.label(action)) },

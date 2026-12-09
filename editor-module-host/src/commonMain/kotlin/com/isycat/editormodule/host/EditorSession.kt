@@ -33,7 +33,7 @@ class EditorSession(
     makeDocuments: (EditorSession) -> HostDocuments = { session -> session.standardDocuments() },
 ) {
     val extensions: HostExtensions = HostExtensions.of(modules, log)
-    val settings: HostSettings<Command> = HostSettings(home.preferences, Command.STANDARD, program.keyScopes, program.mainView, program.keyPresets)
+    val settings: HostSettings<Command> = HostSettings(home.preferences, Command.STANDARD, program.keyScopes, program.mainView, program.keyPresets, program.standardKeys)
     val documents: HostDocuments = makeDocuments(this)
 
     init {
