@@ -43,6 +43,13 @@ jobs:
               shell: bash
               run: ./gradlew build ${{ runner.os == 'Linux' && 'integrationTest' || '' }}
 
+            # Each test class's count of tests run and skipped on this system: a test that runs on one system alone
+            # (MacSpellTest on macOS) skips elsewhere, and only this says it ran where it should.
+            - name: Tests run and skipped
+              if: always()
+              shell: bash
+              run: for f in */build/test-results/*/TEST-*.xml; do sed -n 's/.*<testsuite name="\([^"]*\)" tests="\([0-9]*\)" skipped="\([0-9]*\)" failures="\([0-9]*\)".*/\1 tests=\2 skipped=\3 failures=\4/p' "$f" | head -1; done
+
             # The native program's window against the JVM's, pixel for pixel (docs/editor-module-native.md); the pictures
             # also in the log, for a reader that can fetch the run's log but not its artifacts.
             - name: Native window's picture
