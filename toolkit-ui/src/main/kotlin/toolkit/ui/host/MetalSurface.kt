@@ -17,7 +17,6 @@ import org.lwjgl.system.jawt.JAWTFunctions.JAWT_FreeDrawingSurface
 import org.lwjgl.system.jawt.JAWTFunctions.JAWT_GetAWT
 import org.lwjgl.system.jawt.JAWTFunctions.JAWT_GetDrawingSurface
 import org.lwjgl.system.jawt.JAWTFunctions.JAWT_LOCK_ERROR
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_MACOSX_USE_CALAYER
 import org.lwjgl.system.jawt.JAWTFunctions.JAWT_VERSION_9
 import toolkit.ui.host.Objc.bool
 import toolkit.ui.host.Objc.double
@@ -186,7 +185,8 @@ internal class MetalSurface(private val canvas: Canvas) : InterfaceSurface {
 
     /** Runs [work] with [canvas]'s layer surfaces (JAWT_SurfaceLayers), its drawing surface locked. */
     private fun withSurfaceLayers(work: (Long) -> Unit) = MemoryStack.stackPush().use { stack ->
-        val awt = JAWT.calloc(stack).version(JAWT_VERSION_9 or JAWT_MACOSX_USE_CALAYER)
+        // Version 9 alone: macOS's JAWT gives layer surfaces from 1.7 on and refuses 9 with JAWT_MACOSX_USE_CALAYER (jawt.m).
+        val awt = JAWT.calloc(stack).version(JAWT_VERSION_9)
         check(JAWT_GetAWT(awt)) { "AWT offers no native drawing surfaces" }
         val drawing = checkNotNull(JAWT_GetDrawingSurface(canvas, awt.GetDrawingSurface())) { "the window has no drawing surface" }
         try {

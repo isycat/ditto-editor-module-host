@@ -27,6 +27,9 @@ allprojects {
             .matching { it.konanTarget == org.jetbrains.kotlin.konan.target.KonanTarget.LINUX_X64 }
             .configureEach {
                 binaries.all {
+                    // Linux programs and tests link on Linux, where they run: linked on Windows, skiko's Linux bridges
+                    // lose Skia's symbols (undefined SkPaint, SkColorSpace members, CI 12-09).
+                    linkTaskProvider.configure { enabled = System.getProperty("os.name") == "Linux" }
                     @OptIn(org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeCacheApi::class)
                     disableNativeCache(
                         org.jetbrains.kotlin.gradle.plugin.mpp.DisableCacheInKotlinVersion.`2_3_20`,

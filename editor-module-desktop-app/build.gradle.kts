@@ -50,12 +50,4 @@ tasks.register<JavaExec>("runJvm") {
     classpath(jvm.output.allOutputs, jvm.runtimeDependencyFiles)
     mainClass.set("com.isycat.editormodule.desktopapp.MainKt")
     javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
-    // A program with windows: AWT is not headless, whatever the machine running the build guesses.
-    jvmArgs("-Djava.awt.headless=false")
-}
-
-// The Linux program links on Linux: linked on Windows, skiko's Linux bridges lose Skia's symbols (undefined
-// SkCanvas and SkNWayCanvas members, CI 12-09). Linux's CI job links and runs it.
-if (System.getProperty("os.name").startsWith("Windows")) {
-    tasks.matching { it.name.startsWith("link") && it.name.endsWith("ExecutableLinuxX64") }.configureEach { enabled = false }
 }
