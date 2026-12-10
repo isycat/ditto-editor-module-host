@@ -363,10 +363,6 @@ public final class toolkit/ui/SystemClipboard {
 	public final fun text ()Ljava/lang/String;
 }
 
-public final class toolkit/ui/WheelLinesKt {
-	public static final fun wheelLines (Landroidx/compose/ui/input/pointer/PointerEvent;FF)F
-}
-
 public final class toolkit/ui/WindowFrames {
 	public static final field $stable I
 	public static final field INSTANCE Ltoolkit/ui/WindowFrames;

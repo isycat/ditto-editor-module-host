@@ -87,6 +87,7 @@ public final class toolkit/files/FileStores_jvmKt {
 	public static final fun getShown (Ltoolkit/files/FilePath;)Ljava/lang/String;
 	public static final fun getShownSeparator ()Ljava/lang/String;
 	public static final fun getSystemFiles ()Ltoolkit/files/FileStore;
+	public static final fun programDirectory ()Ltoolkit/files/FilePath;
 }
 
 public final class toolkit/files/FileWalksKt {

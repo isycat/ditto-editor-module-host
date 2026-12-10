@@ -25,6 +25,7 @@ import com.isycat.editormodule.host.systemHost
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.runBlocking
 import toolkit.files.FilePath
+import toolkit.files.programDirectory
 import toolkit.files.Product
 import toolkit.ui.EditorTheme
 import toolkit.ui.LocalInterfaceSize
@@ -52,7 +53,7 @@ fun runEditor(
     home: FilePath = Product.home().resolve(program.id),
 ): Nothing {
     val run = NativeRun.of(args) ?: exitProcess(2)
-    val beside = NativeDesktop.executableDirectory()
+    val beside = programDirectory()
     beside?.resolve("fonts/toolkit-symbols.ttf")?.let { font ->
         runCatching { runBlocking { systemHost.files.read(font) } }.getOrNull()?.let { useSymbolFont(it) }
     }
@@ -128,9 +129,6 @@ internal class NativeRun(val files: List<FilePath>, val quitAfter: Double?, val 
 
 /** What a native desktop program's runner takes from its system: each has its own (RunEditor.<system>.kt). */
 internal expect object NativeDesktop {
-    /** The directory the program's executable is in, where its fonts are; null where the system does not say. */
-    fun executableDirectory(): FilePath?
-
     /** How long ago the process started, by the system's own record of it, in milliseconds. */
     fun millisSinceStart(): Long
 

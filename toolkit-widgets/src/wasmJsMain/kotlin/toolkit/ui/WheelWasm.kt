@@ -34,3 +34,6 @@ actual fun PointerEvent.wheelNotches(): Offset {
 private fun legacyDeltaX(event: WheelEvent): Double = js("(typeof event.wheelDeltaX === 'number') ? event.wheelDeltaX : 0")
 
 private fun legacyDeltaY(event: WheelEvent): Double = js("(typeof event.wheelDeltaY === 'number') ? event.wheelDeltaY : 0")
+
+// A page's wheel events say no lines a notch of their own: three, as browsers count them in line mode.
+actual fun PointerEvent.wheelLines(notches: Float, page: Float): Float = notches * WheelDeltas.LINES_PER_NOTCH.toFloat()

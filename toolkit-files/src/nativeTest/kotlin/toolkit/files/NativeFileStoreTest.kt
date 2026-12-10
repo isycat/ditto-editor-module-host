@@ -7,7 +7,9 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class NativeFileStoreTest {
     private val store = NativeFileStore(Dispatchers.Unconfined)
@@ -16,6 +18,13 @@ class NativeFileStoreTest {
     private fun scratch(): FilePath {
         val temporary = NativeFiles.environment("TMPDIR") ?: NativeFiles.environment("TEMP") ?: "/tmp"
         return FilePath.of(temporary).resolve("toolkit-store-${Random.nextLong().toULong()}")
+    }
+
+    @Test
+    fun programDirectoryHoldsTheRunningExecutable() = runTest {
+        val directory = assertNotNull(programDirectory(), "the system names the test executable's file")
+        assertEquals(FileKind.DIRECTORY, store.kind(directory), "$directory is a directory")
+        assertTrue(store.entries(directory).any { it.kind == FileKind.FILE && it.path.name.startsWith("test") }, "$directory holds the test executable")
     }
 
     @Test
