@@ -4,6 +4,11 @@ name: Build
 
 on:
     workflow_dispatch:
+        inputs:
+            repeat:
+                description: 'Runs one test class over and over instead of building (to see how a flake fails), as module:task:class:count, e.g. toolkit-ui:integrationTest:toolkit.ui.host.X11HiddenTest:30'
+                required: false
+                default: ''
     push:
         branches: [ dev, main ]
         paths-ignore:
@@ -62,7 +67,7 @@ jobs:
             # The native program's window against the JVM's, pixel for pixel (docs/editor-module-native.md); the pictures
             # also in the log, for a reader that can fetch the run's log but not its artifacts.
             - name: Native window's picture
-              if: matrix.part == 'picture'
+              if: matrix.part == 'picture' && inputs.repeat == ''
               shell: bash
               run: |
                   status=0
@@ -72,13 +77,26 @@ jobs:
 
             # The notes program's start, the JVM's against the native one's.
             - name: Native program's start
-              if: matrix.part == 'start'
+              if: matrix.part == 'start' && inputs.repeat == ''
               shell: bash
               run: .github/scripts/start-times.sh
 
             # JVM, wasm and native compiles; the JVM unit tests; on Linux, the tests that open windows too (on Xvfb).
+            - name: One test over and over
+              if: inputs.repeat != '' && matrix.part == 'build'
+              shell: bash
+              run: |
+                  IFS=: read -r module task test count <<< "${{ inputs.repeat }}"
+                  failed=0
+                  for i in $(seq "$count"); do
+                      if ! ./gradlew -q ":$module:$task" --rerun --tests "$test" > run.log 2>&1; then
+                          failed=$((failed+1)); echo "run $i FAILED"; grep -E "FAILED|AssertionError|expected" run.log | head -5
+                      fi
+                  done
+                  echo "failed $failed of $count"
+
             - name: Build and test
-              if: matrix.part != 'picture' && matrix.part != 'start'
+              if: inputs.repeat == '' && matrix.part != 'picture' && matrix.part != 'start'
               shell: bash
               run: ./gradlew build ${{ runner.os == 'Linux' && 'integrationTest' || '' }} -Pditto.system=${{ matrix.system }} ${{ matrix.covered }}
 
