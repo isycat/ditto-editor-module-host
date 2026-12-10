@@ -1,0 +1,4 @@
+zstd 1.5.7 (Meta Platforms, Inc. and affiliates), its decoder alone: lib/zstd.h, lib/zstd_errors.h, the files of
+lib/common and lib/decompress the decoder needs, unchanged, from
+https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz
+(SHA-256 eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3), taken under its BSD licence (LICENSE).

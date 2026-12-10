@@ -43,9 +43,10 @@
 #include <unistd.h>
 
 #include "utf8_posix.h"
+#include "zstd/zstd.h"
 
 #define TRAILER 64
-#define VERSION 6
+#define VERSION 7
 #define COMPANION_TRAILER 16
 #define CHUNK (1 << 20)
 
@@ -346,7 +347,8 @@ static int copyOut(int self, uint64_t at, int out, uint64_t length, unsigned cha
 /** A file of the payload to write: where it goes, where its bytes are in this program's file, how many, its permissions and time. */
 typedef struct {
     char *path;
-    uint64_t at, length;
+    // How many bytes the file has, and how many it is stored in: fewer where it is a zstd frame of them.
+    uint64_t at, length, stored;
     mode_t mode;
     int64_t nanos;
 } Entry;
@@ -372,11 +374,44 @@ static void failing(Writers *w, int why, int error) {
     if (__atomic_compare_exchange_n(&w->failed, &none, why, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) w->error = error;
 }
 
+/**
+ * The zstd frame of [stored] bytes of [self] from [at], decompressed into [out] a chunk at a time through [buffer] and
+ * [made] (each CHUNK): 1 where it made the file's [length] bytes and ended there, 0 where the file is damaged (it ends
+ * early, the frame is not one, or it makes more or fewer bytes), -1 where [out] cannot be written.
+ */
+static int unzstd(int self, uint64_t at, uint64_t stored, int out, uint64_t length, ZSTD_DCtx *zstd, unsigned char *buffer, unsigned char *made) {
+    ZSTD_DCtx_reset(zstd, ZSTD_reset_session_only);
+    uint64_t total = 0;
+    size_t last = 1;
+    while (stored > 0) {
+        size_t part = stored < CHUNK ? (size_t)stored : CHUNK;
+        if (!readAt(self, at, buffer, part)) return 0;
+        at += part, stored -= part;
+        ZSTD_inBuffer in = {buffer, part, 0};
+        ZSTD_outBuffer to;
+        do {
+            to = (ZSTD_outBuffer){made, CHUNK, 0};
+            last = ZSTD_decompressStream(zstd, &to, &in);
+            if (ZSTD_isError(last) || total + to.pos > length) return 0;
+            for (size_t written = 0; written < to.pos;) {
+                ssize_t wrote = write(out, made + written, to.pos - written);
+                if (wrote < 0 && errno == EINTR) continue;
+                if (wrote <= 0) return -1;
+                written += (size_t)wrote;
+            }
+            total += to.pos;
+        } while (in.pos < in.size || to.pos == to.size);
+    }
+    return last == 0 && total == length;
+}
+
 static void *writeThread(void *argument) {
     Writers *w = (Writers *)argument;
-    unsigned char *buffer = (unsigned char *)malloc(CHUNK);
+    unsigned char *buffer = (unsigned char *)malloc(2 * CHUNK);
+    unsigned char *made = buffer == NULL ? NULL : buffer + CHUNK;
+    ZSTD_DCtx *zstd = ZSTD_createDCtx();
     int kernel = 1;
-    if (buffer == NULL) failing(w, 2, ENOMEM);
+    if (buffer == NULL || zstd == NULL) failing(w, 2, ENOMEM);
     for (long i; __atomic_load_n(&w->failed, __ATOMIC_SEQ_CST) == 0 && (i = __atomic_fetch_add(&w->next, 1, __ATOMIC_SEQ_CST)) < w->count;) {
         Entry *e = &w->entries[i];
         int out = open(e->path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
@@ -384,7 +419,8 @@ static void *writeThread(void *argument) {
             failing(w, 2, errno);
             break;
         }
-        int copied = copyOut(w->self, e->at, out, e->length, buffer, &kernel);
+        int copied = e->stored == e->length ? copyOut(w->self, e->at, out, e->length, buffer, &kernel)
+            : unzstd(w->self, e->at, e->stored, out, e->length, zstd, buffer, made);
         if (copied == 0) failing(w, 1, 0);
         else if (copied < 0) failing(w, 2, errno);
         else {
@@ -396,6 +432,7 @@ static void *writeThread(void *argument) {
         }
         close(out);
     }
+    ZSTD_freeDCtx(zstd);
     free(buffer);
     return NULL;
 }
@@ -404,8 +441,9 @@ static void *writeThread(void *argument) {
  * Unpacks the payload of [self] at [offset] of [size] into the new directory [into], and checks its bytes against [key],
  * the first 16 bytes of their SHA-256 digest: a file that was cut short or changed on its way is refused, and nothing
  * of it is left behind. The files are written side by side, largest first, by a thread for each processor up to 8, as
- * each file waits on the disk on its own. The digest is worked out on a thread of its own as the files are written,
- * over the same bytes.
+ * each file waits on the disk on its own; one carried as a zstd frame (where that was smaller as the payload was
+ * written) is decompressed as it is written. The digest is worked out on a thread of its own as the files are written,
+ * over the same bytes as they are carried.
  */
 static void unpack(int self, uint64_t offset, uint64_t size, const char *key, const char *into) {
     if (mkdir(into, 0755) != 0) fail("The launcher could not make the directory it unpacks this app into.");
@@ -417,17 +455,17 @@ static void unpack(int self, uint64_t offset, uint64_t size, const char *key, co
     long room = 1024, count = 0;
     Entry *entries = (Entry *)allocate(room * sizeof(Entry));
     uint64_t at = offset, end = offset + size;
-    unsigned char head[22];
+    unsigned char head[30];
     if (!readAt(self, at, head, 2) || !readAt(self, at + 2, name, u16(head))) damaged(into, "This app's file is damaged: it ends early.");
     at += 2 + u16(head);
     // The files and their directories, in the payload's order: the directories made here, before any file is written.
     while (at < end) {
-        if (end - at < 22 || !readAt(self, at, head, 2)) damaged(into, "This app's file is damaged: it ends early.");
+        if (end - at < 30 || !readAt(self, at, head, 2)) damaged(into, "This app's file is damaged: it ends early.");
         uint16_t n = u16(head);
-        if (n > end - at - 22 || !readAt(self, at + 2, name, n) || !readAt(self, at + 2 + n, head + 2, 20)) damaged(into, "This app's file is damaged: it ends early.");
-        uint64_t length = u64(head + 14);
-        at += 2 + n + 20;
-        if (length > end - at) damaged(into, "This app's file is damaged: a file in it runs past its end.");
+        if (n > end - at - 30 || !readAt(self, at + 2, name, n) || !readAt(self, at + 2 + n, head + 2, 28)) damaged(into, "This app's file is damaged: it ends early.");
+        uint64_t length = u64(head + 14), stored = u64(head + 22);
+        at += 2 + n + 28;
+        if (stored > end - at || (stored == 0) != (length == 0)) damaged(into, "This app's file is damaged: a file in it runs past its end.");
         if (!under(into, name, n, path)) damaged(into, "This app's file is damaged: it names a file outside its directory.");
         parents(path);
         if (count == room) {
@@ -440,9 +478,10 @@ static void unpack(int self, uint64_t offset, uint64_t size, const char *key, co
         if (e->path == NULL) damaged(into, "The launcher ran out of memory unpacking this app.");
         e->at = at;
         e->length = length;
+        e->stored = stored;
         e->mode = (mode_t)(u32(head + 2) & 07777);
         e->nanos = (int64_t)u64(head + 6);
-        at += length;
+        at += stored;
     }
     // Largest first, so no thread is left writing a large file alone at the end.
     qsort(entries, (size_t)count, sizeof(Entry), byLength);
