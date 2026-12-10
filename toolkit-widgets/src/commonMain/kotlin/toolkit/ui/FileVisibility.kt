@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import toolkit.files.GitIgnore
 import toolkit.files.Preferences
-import java.nio.file.Path
+import toolkit.files.FilePath
 import toolkit.text.loc
 
 /**
@@ -38,13 +38,13 @@ class FileVisibility(private val kept: Preferences? = Preferences.shared()) {
 
     /** Whether a file or directory shows, by its name and git's rules ([ignore], none where ignored files show). */
     class Filter internal constructor(private val dotfiles: Boolean, private val ignore: GitIgnore?) {
-        fun shows(path: Path, directory: Boolean): Boolean {
-            if (!dotfiles && path.fileName?.toString()?.startsWith(".") == true) return false
+        suspend fun shows(path: FilePath, directory: Boolean): Boolean {
+            if (!dotfiles && path.name.startsWith(".")) return false
             return ignore == null || !ignore.ignored(path, directory)
         }
 
         /** Whether an entry of [dir] shows, by its [name], as [shows] says, git's rules for the directory read once for all of them. */
-        fun within(dir: Path): (name: String, directory: Boolean) -> Boolean {
+        suspend fun within(dir: FilePath): (name: String, directory: Boolean) -> Boolean {
             val rules = ignore?.within(dir)
             return { name, directory -> (dotfiles || !name.startsWith(".")) && (rules == null || !rules.ignored(name, directory)) }
         }

@@ -97,6 +97,22 @@ final class toolkit.files/FileProblem : kotlin/Exception { // toolkit.files/File
     constructor <init>(kotlin/String, kotlin/Throwable? = ...) // toolkit.files/FileProblem.<init>|<init>(kotlin.String;kotlin.Throwable?){}[0]
 }
 
+final class toolkit.files/GitIgnore { // toolkit.files/GitIgnore|null[0]
+    final val top // toolkit.files/GitIgnore.top|{}top[0]
+        final fun <get-top>(): toolkit.files/FilePath // toolkit.files/GitIgnore.top.<get-top>|<get-top>(){}[0]
+
+    final suspend fun ignored(toolkit.files/FilePath, kotlin/Boolean? = ...): kotlin/Boolean // toolkit.files/GitIgnore.ignored|ignored(toolkit.files.FilePath;kotlin.Boolean?){}[0]
+    final suspend fun within(toolkit.files/FilePath): toolkit.files/GitIgnore.Within // toolkit.files/GitIgnore.within|within(toolkit.files.FilePath){}[0]
+
+    final inner class Within { // toolkit.files/GitIgnore.Within|null[0]
+        final fun ignored(kotlin/String, kotlin/Boolean): kotlin/Boolean // toolkit.files/GitIgnore.Within.ignored|ignored(kotlin.String;kotlin.Boolean){}[0]
+    }
+
+    final object Companion { // toolkit.files/GitIgnore.Companion|null[0]
+        final suspend fun of(toolkit.files/FilePath, toolkit.files/FilePath? = ..., kotlin/Function1<kotlin/String, kotlin/String?> = ..., toolkit.files/FileStore = ...): toolkit.files/GitIgnore? // toolkit.files/GitIgnore.Companion.of|of(toolkit.files.FilePath;toolkit.files.FilePath?;kotlin.Function1<kotlin.String,kotlin.String?>;toolkit.files.FileStore){}[0]
+    }
+}
+
 open class toolkit.files/Preferences { // toolkit.files/Preferences|null[0]
     final fun read(kotlin/String): kotlin/String? // toolkit.files/Preferences.read|read(kotlin.String){}[0]
     final fun write(kotlin/String, kotlin/String) // toolkit.files/Preferences.write|write(kotlin.String;kotlin.String){}[0]
@@ -121,6 +137,18 @@ open class toolkit.files/Preferences { // toolkit.files/Preferences|null[0]
     // Targets: [wasmJs]
     final val prefix // toolkit.files/Preferences.prefix|{}prefix[0]
         final fun <get-prefix>(): kotlin/String // toolkit.files/Preferences.prefix.<get-prefix>|<get-prefix>(){}[0]
+}
+
+final object toolkit.files/Product { // toolkit.files/Product|null[0]
+    final val company // toolkit.files/Product.company|{}company[0]
+        final fun <get-company>(): kotlin/String // toolkit.files/Product.company.<get-company>|<get-company>(){}[0]
+    final val id // toolkit.files/Product.id|{}id[0]
+        final fun <get-id>(): kotlin/String // toolkit.files/Product.id.<get-id>|<get-id>(){}[0]
+
+    final fun start(kotlin/String, kotlin/String) // toolkit.files/Product.start|start(kotlin.String;kotlin.String){}[0]
+
+    // Targets: [native]
+    final fun home(): toolkit.files/FilePath // toolkit.files/Product.home|home(){}[0]
 }
 
 final val toolkit.files/shown // toolkit.files/shown|@toolkit.files.FilePath{}shown[0]
@@ -150,17 +178,6 @@ final class toolkit.files/NativeFileStore : toolkit.files/FileStore { // toolkit
     final suspend fun size(toolkit.files/FilePath): kotlin/Long? // toolkit.files/NativeFileStore.size|size(toolkit.files.FilePath){}[0]
     final suspend fun temporaryDirectory(kotlin/String): toolkit.files/FilePath // toolkit.files/NativeFileStore.temporaryDirectory|temporaryDirectory(kotlin.String){}[0]
     final suspend fun write(toolkit.files/FilePath, kotlin/ByteArray) // toolkit.files/NativeFileStore.write|write(toolkit.files.FilePath;kotlin.ByteArray){}[0]
-}
-
-// Targets: [native]
-final object toolkit.files/Product { // toolkit.files/Product|null[0]
-    final val company // toolkit.files/Product.company|{}company[0]
-        final fun <get-company>(): kotlin/String // toolkit.files/Product.company.<get-company>|<get-company>(){}[0]
-    final val id // toolkit.files/Product.id|{}id[0]
-        final fun <get-id>(): kotlin/String // toolkit.files/Product.id.<get-id>|<get-id>(){}[0]
-
-    final fun home(): toolkit.files/FilePath // toolkit.files/Product.home|home(){}[0]
-    final fun start(kotlin/String, kotlin/String) // toolkit.files/Product.start|start(kotlin.String;kotlin.String){}[0]
 }
 
 // Targets: [wasmJs]

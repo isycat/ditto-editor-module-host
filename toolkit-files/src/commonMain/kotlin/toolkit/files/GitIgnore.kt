@@ -1,9 +1,7 @@
 package toolkit.files
 
-import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.attribute.FileTime
-import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Which files git ignores in the work tree that holds a directory, read as git reads it (gitignore(5)): every `.gitignore`
@@ -13,27 +11,30 @@ import java.util.concurrent.ConcurrentHashMap
  * tracks are not told apart from untracked ones: a file panel shows what the patterns say, as VS Code's does.
  *
  * Each ignore file is read once and again only when it changes, so asking about every row of a large tree costs a few
- * string matches a row.
+ * string matches a row. The files are read through a [FileStore] ([systemFiles] unless one is given), so the asks
+ * suspend; [within] reads what bears on one directory and then answers each of its entries without waiting.
  */
 class GitIgnore private constructor(
     /** The work tree's top: the directory holding `.git`. */
-    val top: Path,
-    private val gitDirectory: Path,
-    private val home: Path?,
+    val top: FilePath,
+    private val gitDirectory: FilePath,
+    private val home: FilePath?,
     private val environment: (String) -> String?,
+    private val files: FileStore,
 ) {
-    private class Rules(val stamp: FileTime?, val patterns: List<Pattern>)
+    private class Rules(val stamp: Long?, val patterns: List<Pattern>)
 
-    private val read = ConcurrentHashMap<Path, Rules>()
+    private val read = HashMap<FilePath, Rules>()
+    private val reading = Mutex()
 
-    /** Whether git ignores [path], a file or, where [directory], a directory, in the work tree; false outside it. */
-    fun ignored(path: Path, directory: Boolean = Files.isDirectory(path)): Boolean {
-        val absolute = path.toAbsolutePath().normalize()
-        if (!absolute.startsWith(top) || absolute == top) return false
-        val parts = top.relativize(absolute).map { it.toString() }
+    /** Whether git ignores [path], a file or, where [directory] is given, a directory (else as the store says), in the work tree; false outside it. */
+    suspend fun ignored(path: FilePath, directory: Boolean? = null): Boolean {
+        val isDirectory = directory ?: (files.kind(path) == FileKind.DIRECTORY)
+        if (!path.startsWith(top) || path == top) return false
+        val parts = path.names.drop(top.names.size)
         // A directory ignored hides what it holds, which no pattern takes back.
         for (depth in 1 until parts.size) if (decides(parts.subList(0, depth), true)) return true
-        return decides(parts, directory)
+        return decides(parts, isDirectory)
     }
 
     /**
@@ -41,22 +42,27 @@ class GitIgnore private constructor(
      * once for them all: [ignored] asks after every `.gitignore` from the entry's directory to the top at every level of its
      * path, a file-system call each, which for a listing of a deep directory was most of the IDE's file tree's time.
      */
-    fun within(dir: Path): Within = Within(dir.toAbsolutePath().normalize())
-
-    /** What git ignores among one directory's entries ([within]). */
-    inner class Within internal constructor(private val dir: Path) {
-        private val outside = !dir.startsWith(top)
-        private val parts: List<String> = if (outside) emptyList() else top.relativize(dir).map { it.toString() }.filter { it.isNotEmpty() }
-
-        /** The directory itself ignored, or one it lies in: then so is all it holds. */
-        private val hidden = !outside && parts.isNotEmpty() && ignored(dir, true)
-
-        /** The patterns of each `.gitignore` from the directory up to the top, nearest first, and then git's own and the person's. */
-        private val levels: List<Pair<Int, List<Pattern>>> = if (outside || hidden) emptyList() else (parts.size downTo 0).map { level ->
+    suspend fun within(dir: FilePath): Within {
+        val outside = !dir.startsWith(top)
+        val parts: List<String> = if (outside) emptyList() else dir.names.drop(top.names.size)
+        // The directory itself ignored, or one it lies in: then so is all it holds.
+        val hidden = !outside && parts.isNotEmpty() && ignored(dir, true)
+        // The patterns of each `.gitignore` from the directory up to the top, nearest first, and then git's own and the person's.
+        val levels = if (outside || hidden) emptyList() else (parts.size downTo 0).map { level ->
             level to rules(parts.subList(0, level).fold(top) { at, part -> at.resolve(part) }.resolve(".gitignore"))
         }
-        private val global: List<List<Pattern>> = if (outside || hidden) emptyList() else listOfNotNull(gitDirectory.resolve("info/exclude"), excludes).map(::rules)
+        val global = if (outside || hidden) emptyList() else listOfNotNull(gitDirectory.resolve("info/exclude"), excludes()).map { rules(it) }
+        return Within(outside, hidden, parts, levels, global)
+    }
 
+    /** What git ignores among one directory's entries ([within]). */
+    inner class Within internal constructor(
+        private val outside: Boolean,
+        private val hidden: Boolean,
+        private val parts: List<String>,
+        private val levels: List<Pair<Int, List<Pattern>>>,
+        private val global: List<List<Pattern>>,
+    ) {
         /** Whether git ignores [name] in the directory, a directory itself where [directory]. */
         fun ignored(name: String, directory: Boolean): Boolean {
             if (outside) return false
@@ -69,13 +75,13 @@ class GitIgnore private constructor(
     }
 
     /** Whether the patterns, nearest first, ignore the path [parts] from the top, a directory where [directory]. */
-    private fun decides(parts: List<String>, directory: Boolean): Boolean {
+    private suspend fun decides(parts: List<String>, directory: Boolean): Boolean {
         // .gitignore files from the directory holding it up to the top: the nearest that matches decides.
         for (level in parts.size - 1 downTo 0) {
             val dir = parts.subList(0, level).fold(top) { at, part -> at.resolve(part) }
             match(rules(dir.resolve(".gitignore")), parts.subList(level, parts.size), directory)?.let { return it }
         }
-        for (file in listOfNotNull(gitDirectory.resolve("info/exclude"), excludes)) {
+        for (file in listOfNotNull(gitDirectory.resolve("info/exclude"), excludes())) {
             match(rules(file), parts, directory)?.let { return it }
         }
         return false
@@ -90,20 +96,31 @@ class GitIgnore private constructor(
         return null
     }
 
-    private fun rules(file: Path): List<Pattern> {
-        val stamp = runCatching { Files.getLastModifiedTime(file) }.getOrNull()
-        val known = read[file]
+    private suspend fun rules(file: FilePath): List<Pattern> {
+        val stamp = runCatching { files.modified(file) }.getOrNull()
+        val known = reading.withLock { read[file] }
         if (known != null && known.stamp == stamp) return known.patterns
-        val patterns = if (stamp == null) emptyList() else runCatching { Files.readAllLines(file) }.getOrDefault(emptyList()).mapNotNull(Pattern::parse)
-        read[file] = Rules(stamp, patterns)
+        val patterns = if (stamp == null) emptyList() else runCatching { lines(file) }.getOrDefault(emptyList()).mapNotNull(Pattern::parse)
+        reading.withLock { read[file] = Rules(stamp, patterns) }
         return patterns
     }
 
+    private suspend fun lines(file: FilePath): List<String> = files.read(file).decodeToString().lines()
+
     /** The person's own excludes file, found once. */
-    private val excludes: Path? by lazy { excludesFile() }
+    private var excludesFound = false
+    private var excludesAt: FilePath? = null
+
+    private suspend fun excludes(): FilePath? {
+        if (!excludesFound) {
+            excludesAt = excludesFile()
+            excludesFound = true
+        }
+        return excludesAt
+    }
 
     /** The person's own excludes file: `core.excludesFile` of the repository's config or theirs, else git's default. */
-    private fun excludesFile(): Path? {
+    private suspend fun excludesFile(): FilePath? {
         val configs = listOfNotNull(
             gitDirectory.resolve("config"),
             home?.resolve(".gitconfig"),
@@ -116,15 +133,15 @@ class GitIgnore private constructor(
         return xdgConfig()?.resolve("git/ignore")
     }
 
-    private fun xdgConfig(): Path? = environment("XDG_CONFIG_HOME")?.takeIf { it.isNotBlank() }?.let { Path.of(it) } ?: home?.resolve(".config")
+    private fun xdgConfig(): FilePath? = environment("XDG_CONFIG_HOME")?.takeIf { it.isNotBlank() }?.let { FilePath.of(it) } ?: home?.resolve(".config")
 
-    private fun expand(value: String): Path? = runCatching {
-        if (value.startsWith("~/") && home != null) home.resolve(value.substring(2)) else Path.of(value)
+    private fun expand(value: String): FilePath? = runCatching {
+        if (value.startsWith("~/") && home != null) home.resolve(value.substring(2)) else FilePath.of(value)
     }.getOrNull()
 
     /** The value of [key] in the `[core]` section of the git config [file], or null. */
-    private fun coreValue(file: Path, key: String): String? {
-        val lines = runCatching { if (Files.isRegularFile(file)) Files.readAllLines(file) else null }.getOrNull() ?: return null
+    private suspend fun coreValue(file: FilePath, key: String): String? {
+        val lines = runCatching { if (files.kind(file) == FileKind.FILE) lines(file) else null }.getOrNull() ?: return null
         var core = false
         var found: String? = null
         for (raw in lines) {
@@ -276,19 +293,23 @@ class GitIgnore private constructor(
          * The rules of the work tree holding [dir], or null where it is in none: the nearest directory up from it holding
          * `.git` (a directory, or a file naming one, as a linked work tree's).
          */
-        fun of(
-            dir: Path,
-            home: Path? = System.getProperty("user.home")?.let { Path.of(it) },
-            environment: (String) -> String? = System::getenv,
+        suspend fun of(
+            dir: FilePath,
+            home: FilePath? = userHomeDirectory()?.let { FilePath.of(it) },
+            environment: (String) -> String? = ::systemEnvironment,
+            files: FileStore = systemFiles,
         ): GitIgnore? {
-            var at: Path? = dir.toAbsolutePath().normalize()
+            var at: FilePath? = dir
             while (at != null) {
                 val git = at.resolve(".git")
-                if (Files.isDirectory(git)) return GitIgnore(at, git, home, environment)
-                if (Files.isRegularFile(git)) {
-                    val named = runCatching { Files.readAllLines(git).firstOrNull { it.startsWith("gitdir:") } }.getOrNull()
-                        ?.substringAfter("gitdir:")?.trim()?.let { at.resolve(it).normalize() }
-                    return GitIgnore(at, named ?: git, home, environment)
+                when (files.kind(git)) {
+                    FileKind.DIRECTORY -> return GitIgnore(at, git, home, environment, files)
+                    FileKind.FILE -> {
+                        val named = runCatching { files.read(git).decodeToString().lines().firstOrNull { it.startsWith("gitdir:") } }.getOrNull()
+                            ?.substringAfter("gitdir:")?.trim()?.let { at.resolve(it) }
+                        return GitIgnore(at, named ?: git, home, environment, files)
+                    }
+                    null -> Unit
                 }
                 at = at.parent
             }
