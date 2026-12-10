@@ -23,9 +23,14 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - { os: ubuntu-24.04, system: linux }
-                    - { os: windows-latest, system: windows }
-                    - { os: macos-latest, system: macos }
+                    - { os: ubuntu-24.04, system: linux, part: build }
+                    - { os: windows-latest, system: windows, part: build }
+                    - { os: macos-latest, system: macos, part: build, covered: '-x :editor-module-frame:macosArm64Test -x :editor-module-desktop-app:linkReleaseExecutableMacosArm64' }
+                    # macOS's runner has 3 cores and Kotlin/Native links take 7 minutes each: the two checks that link
+                    # their own programs run in jobs of their own, at once, as one job took 17 to 55 minutes; the build job leaves out the
+                    # two they cover (the frame's native test, the notes program's release link).
+                    - { os: macos-latest, system: macos, part: picture }
+                    - { os: macos-latest, system: macos, part: start }
         runs-on: ${{ matrix.os }}
         # "10 mins is heavy, 45 minutes is illegal" (Isabella): a run stuck or starved (12-10: a macOS runner of 3 cores
         # took 55 min where another took 17) is stopped and fails, never left to run on.
@@ -49,7 +54,7 @@ jobs:
             # The native program's window against the JVM's, pixel for pixel (docs/editor-module-native.md); the pictures
             # also in the log, for a reader that can fetch the run's log but not its artifacts.
             - name: Native window's picture
-              if: runner.os == 'macOS'
+              if: matrix.part == 'picture'
               shell: bash
               run: |
                   status=0
@@ -59,14 +64,15 @@ jobs:
 
             # The notes program's start, the JVM's against the native one's.
             - name: Native program's start
-              if: runner.os == 'macOS'
+              if: matrix.part == 'start'
               shell: bash
               run: .github/scripts/start-times.sh
 
             # JVM, wasm and native compiles; the JVM unit tests; on Linux, the tests that open windows too (on Xvfb).
             - name: Build and test
+              if: matrix.part == 'build'
               shell: bash
-              run: ./gradlew build ${{ runner.os == 'Linux' && 'integrationTest' || '' }} -Pditto.system=${{ matrix.system }}
+              run: ./gradlew build ${{ runner.os == 'Linux' && 'integrationTest' || '' }} -Pditto.system=${{ matrix.system }} ${{ matrix.covered }}
 
             # The single-file launcher's splash with real windows: shown, handed over, and closed at the first frame.
             - name: Launcher splash on Windows
