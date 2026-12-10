@@ -55,7 +55,13 @@ allprojects {
             // where this system cannot compile one); the others' jobs leave both to it, and to publishing.
             val skipped = ofOther && (system != "linux" || name.contains("Test") || name.startsWith("link"))
             val abi = system != "linux" && (name == "checkKotlinAbi" || name == "internalDumpKotlinAbi")
-            if (skipped || abi) onlyIf("another system's job checks this") { false }
+            // A system's job in two parts (-Pditto.part): `jvm` leaves out this system's native tests and links, `native`
+            // the JVM's tests.
+            val part = providers.gradleProperty("ditto.part").orNull
+            val ofOwn = own.any { name.startsWith(it) || name.endsWith(it.replaceFirstChar(Char::uppercase)) } && (name.contains("Test") || name.startsWith("link"))
+            val ofJvm = name == "test" || ((name.startsWith("jvm") || name.endsWith("Jvm")) && name.contains("Test"))
+            val apart = (part == "jvm" && ofOwn) || (part == "native" && ofJvm)
+            if (skipped || abi || apart) onlyIf("another job checks this") { false }
         }
     }
     group = "com.isycat"

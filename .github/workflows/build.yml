@@ -24,7 +24,9 @@ jobs:
             matrix:
                 include:
                     - { os: ubuntu-24.04, system: linux, part: build }
-                    - { os: windows-latest, system: windows, part: build }
+                    # Windows' JVM tests and its native links and tests run apart, as the macOS ones do (-Pditto.part).
+                    - { os: windows-latest, system: windows, part: jvm, covered: '-Pditto.part=jvm' }
+                    - { os: windows-latest, system: windows, part: native, covered: '-Pditto.part=native' }
                     - { os: macos-latest, system: macos, part: build, covered: '-x :editor-module-frame:macosArm64Test -x :editor-module-desktop-app:linkReleaseExecutableMacosArm64' }
                     # macOS's runner has 3 cores and Kotlin/Native links take 7 minutes each: the two checks that link
                     # their own programs run in jobs of their own, at once, as one job took 17 to 55 minutes; the build job leaves out the
@@ -45,7 +47,12 @@ jobs:
                   java-version: '21'
                   distribution: 'temurin'
 
+            # Gradle's build cache (every task's output: compiles, links, tests) is read by every run and written by the
+            # runs on dev and main, so a link whose inputs did not change is not made again: the action writes it only on
+            # the default branch otherwise, which is not dev.
             - uses: gradle/actions/setup-gradle@v4
+              with:
+                  cache-read-only: ${{ github.ref != 'refs/heads/dev' && github.ref != 'refs/heads/main' }}
 
             - name: Xvfb and EGL, which the integration tests open and draw their windows with (ditto.gradle.HeadlessDisplay, toolkit.ui.host.Egl)
               if: runner.os == 'Linux'
@@ -70,13 +77,13 @@ jobs:
 
             # JVM, wasm and native compiles; the JVM unit tests; on Linux, the tests that open windows too (on Xvfb).
             - name: Build and test
-              if: matrix.part == 'build'
+              if: matrix.part != 'picture' && matrix.part != 'start'
               shell: bash
               run: ./gradlew build ${{ runner.os == 'Linux' && 'integrationTest' || '' }} -Pditto.system=${{ matrix.system }} ${{ matrix.covered }}
 
             # The single-file launcher's splash with real windows: shown, handed over, and closed at the first frame.
             - name: Launcher splash on Windows
-              if: runner.os == 'Windows'
+              if: runner.os == 'Windows' && matrix.part == 'jvm'
               shell: bash
               run: ./gradlew :toolkit-ui:integrationTest --tests toolkit.ui.LauncherSplashTest
 
