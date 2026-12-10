@@ -41,8 +41,8 @@ allprojects {
             }
     }
     // A CI job checks its own system's native target (build.yml names it with -Pditto.system): the JVM, every system's,
-    // and the tests and links of the native target it runs. The other targets' tests and links are built and run by the
-    // jobs and machines that run them; every target's main code still compiles here, as the ABI check reads its klib.
+    // and the native target it runs. The other targets are built and tested by the jobs that run them: the Linux job also
+    // compiles every target's main code, as the ABI check reads each klib.
     // Every target is tested where the property is unset.
     providers.gradleProperty("ditto.system").orNull?.let { system ->
         val own = mapOf("linux" to listOf("linuxX64", "wasmJs"), "windows" to listOf("mingwX64"), "macos" to listOf("macosArm64"))
@@ -51,7 +51,11 @@ allprojects {
         tasks.configureEach {
             // A target's tasks are named for it either way: `mingwX64Test`, `linkDebugTestMingwX64`.
             val ofOther = others.any { name.startsWith(it) || name.endsWith(it.replaceFirstChar(Char::uppercase)) }
-            if (ofOther && (name.contains("Test") || name.startsWith("link"))) onlyIf("another system's job tests this target") { false }
+            // The Linux job also compiles every target's main code and checks the ABI (klib dumps of every target, inferred
+            // where this system cannot compile one); the others' jobs leave both to it, and to publishing.
+            val skipped = ofOther && (system != "linux" || name.contains("Test") || name.startsWith("link"))
+            val abi = system != "linux" && (name == "checkKotlinAbi" || name == "internalDumpKotlinAbi")
+            if (skipped || abi) onlyIf("another system's job checks this") { false }
         }
     }
     group = "com.isycat"
