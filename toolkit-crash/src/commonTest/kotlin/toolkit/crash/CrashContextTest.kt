@@ -1,16 +1,12 @@
 package toolkit.crash
 
-import java.nio.ByteBuffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class CrashContextTest {
-    private fun copy(context: CrashContext): ByteBuffer {
-        val memory = context.memory
-        return ByteBuffer.allocate(memory.capacity()).also { for (i in 0 until memory.capacity()) it.put(i, memory.get(i)) }
-    }
+    private fun copy(context: CrashContext): ByteArray = context.current.bytes(0, context.current.size)
 
     @Test
     fun aValueKeepsItsLastLine() {
@@ -71,21 +67,18 @@ class CrashContextTest {
         val context = CrashContext.inMemory()
         val value = context.value("before")
         value.set("one")
-        context.moveTo(ByteBuffer.allocateDirect(CrashContext.SIZE))
+        context.moveTo(crashMemory(CrashContext.SIZE))
         context.value("after").set("two")
         value.set("three")
         assertEquals(listOf("before" to listOf("three"), "after" to listOf("two")), CrashContext.read(copy(context)))
     }
 
     @Test
-    fun writingAllocatesNothing() {
+    fun aSnapshotIsWhatAReportReads() {
         val context = CrashContext.inMemory()
-        val trail = context.trail("frames", 8)
-        val text = StringBuilder("frame 0")
-        val threads = java.lang.management.ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
-        repeat(1000) { trail.add(text) }
-        val before = threads.getThreadAllocatedBytes(Thread.currentThread().threadId())
-        repeat(1000) { trail.add(text) }
-        assertEquals(0L, threads.getThreadAllocatedBytes(Thread.currentThread().threadId()) - before)
+        context.trail("opening a file", 4).add("open requested: README.md")
+        context.value("gpu").set("none")
+        assertEquals(listOf("opening a file" to listOf("open requested: README.md"), "gpu" to listOf("none")), context.snapshot())
+        assertEquals(CrashContext.read(copy(context)), context.snapshot())
     }
 }

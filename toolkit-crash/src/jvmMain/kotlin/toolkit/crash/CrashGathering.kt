@@ -1,6 +1,5 @@
 package toolkit.crash
 
-import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.Path
@@ -33,7 +32,7 @@ internal object CrashGathering {
         if (!ended(run)) return null
         val session = readSession(run)
         if (stillRunning(session)) return null
-        val breadcrumbs = runCatching { ByteBuffer.wrap(Files.readAllBytes(run.resolve(CONTEXT))) }.getOrNull()
+        val breadcrumbs = runCatching { Files.readAllBytes(run.resolve(CONTEXT)) }.getOrNull()
         val clean = breadcrumbs != null && CrashContext.endedCleanly(breadcrumbs)
         val reported = Files.exists(run.resolve(CrashReport.REPORT))
         val pid = session["pid"]?.toLongOrNull() ?: run.fileName.toString().toLongOrNull() ?: 0L
@@ -64,7 +63,7 @@ internal object CrashGathering {
     }
 
     private fun writeGathered(
-        target: Path, session: Map<String, String>, breadcrumbs: ByteBuffer?, clean: Boolean, reported: Boolean, pid: Long,
+        target: Path, session: Map<String, String>, breadcrumbs: ByteArray?, clean: Boolean, reported: Boolean, pid: Long,
         started: Instant?, hsErrFound: Path?, lastAlive: Instant, now: Instant,
     ) {
         Files.deleteIfExists(target.resolve(LOCK))

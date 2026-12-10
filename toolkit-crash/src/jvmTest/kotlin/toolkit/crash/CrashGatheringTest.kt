@@ -27,8 +27,7 @@ class CrashGatheringTest {
         val context = CrashContext.inMemory()
         breadcrumb?.let { context.value("gpu").set(it) }
         context.endedCleanly = clean
-        val memory = context.memory
-        Files.write(directory.resolve(CrashGathering.CONTEXT), ByteArray(memory.capacity()) { memory.get(it) })
+        Files.write(directory.resolve(CrashGathering.CONTEXT), context.current.bytes(0, context.current.size))
         return directory
     }
 

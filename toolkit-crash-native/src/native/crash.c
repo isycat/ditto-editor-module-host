@@ -1,7 +1,9 @@
 /*
- * The native crash handler: in the process, with no tool or system setting outside it.
+ * The native crash handler: in the process, with no tool or system setting outside it. One code for both kinds of
+ * program on the toolkit: a JVM's, where it is a library loaded through JNI (built with TOOLKIT_CRASH_JNI, which adds the
+ * Java threads' stacks), and a Kotlin/Native program's, which links it in and calls crash.h's functions.
  *
- * A thread of its own, started at install and attached to the JVM, waits for a crash. The thread that crashes hands it
+ * A thread of its own, started at install (and, in a JVM, attached to it), waits for a crash. The thread that crashes hands it
  * the exception and waits; it writes the report (what happened, where, every thread's native stack, the breadcrumbs
  * the program keeps, the loaded and unloaded modules) and, on Windows, a minidump, then asks Java for every Java thread's
  * stack, each within a time limit, so a JVM that cannot answer still leaves the native report behind.
@@ -11,7 +13,8 @@
  * jump to memory that holds no code (a call through a null or freed function pointer); every other exception is
  * reported only once nothing else handled it (Windows' unhandled exception filter), or, on Linux and macOS, once the
  * JVM's own handler has given up and aborts. Everything the JVM handles itself it reports in its hs_err file, which the next
- * launch gathers beside the rest.
+ * launch gathers beside the rest. A native program has no JVM behind the handler: there every crash signal is reported
+ * first, then passed on to the handler that was there before, or to its default, which ends the process.
  */
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
@@ -48,7 +51,10 @@
 #endif
 #include <unistd.h>
 #endif
+#if defined(TOOLKIT_CRASH_JNI)
 #include <jni.h>
+#endif
+#include "crash.h"
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -181,16 +187,33 @@ static void writeContext(Out *out) {
     }
 }
 
+/* Where the reports go and the program's name, as install was given them. */
+static char directory[4096];
+static char appName[256];
+
+/*
+ * Whether a runtime behind the handler handles faults of its own and says so when it cannot (the JVM, which raises
+ * access violations on purpose and aborts on one it did not mean): then only what nothing can recover is reported first.
+ */
+static int runtimeHandlesFaults;
+
+#if defined(TOOLKIT_CRASH_JNI)
 /* ---- The JVM, for the Java threads' stacks. ---- */
 
 static JavaVM *vm;
 static jclass handlerClass;
 static jmethodID javaThreadsMethod;
-static char directory[4096];
-static char appName[256];
+/* The reporter thread's own, attached to the JVM as it starts. */
+static JNIEnv *reporterEnv;
+
+static void attachReporter(void) {
+    JavaVMAttachArgs attach = {JNI_VERSION_1_8, "crash reporter", NULL};
+    if (vm != NULL && (*vm)->AttachCurrentThreadAsDaemon(vm, (void **)&reporterEnv, &attach) != JNI_OK) reporterEnv = NULL;
+}
 
 /* Asks Java to write every Java thread's stack into [target], from the reporting thread, attached as a daemon. */
-static void writeJavaThreads(JNIEnv *env, const char *target) {
+static void writeJavaThreads(const char *target) {
+    JNIEnv *env = reporterEnv;
     if (env == NULL || javaThreadsMethod == NULL) return;
     jstring path = (*env)->NewStringUTF(env, target);
     if (path == NULL) {
@@ -201,6 +224,13 @@ static void writeJavaThreads(JNIEnv *env, const char *target) {
     (*env)->ExceptionClear(env);
     (*env)->DeleteLocalRef(env, path);
 }
+#define JAVA_THREADS_NOTE "java-threads.txt (every Java thread's stack), "
+#else
+/* A native program has no Java threads. */
+static void attachReporter(void) {}
+static void writeJavaThreads(const char *target) { (void)target; }
+#define JAVA_THREADS_NOTE ""
+#endif
 
 static void stamp(char *text, size_t size) {
 #if defined(_WIN32)
@@ -275,6 +305,13 @@ static HANDLE create(const char *path) {
     WCHAR wide[4200];
     if (!MultiByteToWideChar(CP_UTF8, 0, path, -1, wide, 4200)) return INVALID_HANDLE_VALUE;
     return CreateFileW(wide, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+}
+
+/* [path] opened to be written at its end, where it is there already; INVALID_HANDLE_VALUE where it is not. */
+static HANDLE appendTo(const char *path) {
+    WCHAR wide[4200];
+    if (!MultiByteToWideChar(CP_UTF8, 0, path, -1, wide, 4200)) return INVALID_HANDLE_VALUE;
+    return CreateFileW(wide, FILE_APPEND_DATA, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
 }
 
 static int executable(const void *address) {
@@ -612,10 +649,18 @@ static void writeReport(const char *into, const char *what, EXCEPTION_POINTERS *
     CreateDirectoryA(into, NULL);
     static Out out;
     prepareSymbols();
-    openIn(&out, into, "report.txt");
-    writeHeader(&out, what);
+    /* A report the program wrote already for this end (a native program's exception, then abort()) is kept and added to. */
+    snprintf(path, sizeof path, "%s\\report.txt", into);
+    out.used = 0;
+    out.file = pointers != NULL ? appendTo(path) : INVALID_HANDLE_VALUE;
+    if (out.file != INVALID_HANDLE_VALUE) {
+        say(&out, "\nThen the native crash handler saw: %s\n", what);
+    } else {
+        out.file = create(path);
+        writeHeader(&out, what);
+    }
     if (pointers != NULL) writeCrash(&out, pointers);
-    say(&out, "\nBeside this report: java-threads.txt (every Java thread's stack), threads.txt (every other thread's native stack),\n"
+    say(&out, "\nBeside this report: " JAVA_THREADS_NOTE "threads.txt (every other thread's native stack),\n"
               "modules.txt (the modules loaded, and any unloaded) and minidump.dmp (the process, for a debugger).\n");
     writeContext(&out);
     closeOut(&out);
@@ -631,9 +676,7 @@ static void writeReport(const char *into, const char *what, EXCEPTION_POINTERS *
 
 static DWORD WINAPI reporter(LPVOID unused) {
     (void)unused;
-    JNIEnv *env = NULL;
-    JavaVMAttachArgs attach = {JNI_VERSION_1_8, "crash reporter", NULL};
-    if (vm != NULL && (*vm)->AttachCurrentThreadAsDaemon(vm, (void **)&env, &attach) != JNI_OK) env = NULL;
+    attachReporter();
     reporterThread = GetCurrentThreadId();
     for (;;) {
         WaitForSingleObject(crashEvent, INFINITE);
@@ -647,7 +690,7 @@ static DWORD WINAPI reporter(LPVOID unused) {
             SetEvent(nativeDone);
             snprintf(javaFile, sizeof javaFile, "%s\\java-threads.txt", requestDirectory);
         }
-        writeJavaThreads(env, javaFile);
+        writeJavaThreads(javaFile);
         SetEvent(javaDone);
         /*
          * A report asked for is over only now, whether or not its asker still waits: until then no other may start,
@@ -966,6 +1009,9 @@ static const char *signalName(int signal) {
 
 static int create(const char *path) { return open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644); }
 
+/* [path] opened to be written at its end, where it is there already; -1 where it is not. */
+static int appendTo(const char *path) { return open(path, O_WRONLY | O_APPEND | O_CLOEXEC); }
+
 static void writeHeader(Out *out, const char *what) {
     char time[64], exe[1024];
     stamp(time, sizeof time);
@@ -1003,8 +1049,14 @@ static void writeReport(const char *into, const char *what, int crashed) {
     snprintf(path, sizeof path, "%s/report.txt", into);
     static Out out;
     out.used = 0;
-    out.file = create(path);
-    writeHeader(&out, what);
+    /* A report the program wrote already for this end (a native program's exception, then abort()) is kept and added to. */
+    out.file = crashed ? appendTo(path) : -1;
+    if (out.file >= 0) {
+        say(&out, "\nThen the native crash handler saw: %s\n", what);
+    } else {
+        out.file = create(path);
+        writeHeader(&out, what);
+    }
     if (crashed) {
         say(&out, "\nWhat happened: %s at ", signalName(crashSignal));
         describeAddress(&out, crashPc);
@@ -1014,7 +1066,7 @@ static void writeReport(const char *into, const char *what, int crashed) {
             describeAddress(&out, (void *)crashLink);
             put(&out, "\n", 1);
         }
-        if (crashSignal == SIGABRT) say(&out, "  Something called abort(): where the JVM gives up on a crash it saw first, its hs_err file says what that was.\n");
+        if (crashSignal == SIGABRT && runtimeHandlesFaults) say(&out, "  Something called abort(): where the JVM gives up on a crash it saw first, its hs_err file says what that was.\n");
         say(&out, "\nThe thread that crashed, thread %ld:\n", (long)crashThread);
         if (crashJumped || frameCount == 0) {
             /* No unwind information where there is no code, or none read: the caller, then the frame pointers' chain. */
@@ -1033,7 +1085,9 @@ static void writeReport(const char *into, const char *what, int crashed) {
             for (int i = 0; i < frameCount; i++) frameLine(&out, i, frames[i]);
         }
     }
+#if defined(TOOLKIT_CRASH_JNI)
     say(&out, "\nThe Java threads' stacks are in java-threads.txt.\n");
+#endif
     writeContext(&out);
     flush(&out);
     if (out.file >= 0) close(out.file);
@@ -1041,9 +1095,7 @@ static void writeReport(const char *into, const char *what, int crashed) {
 
 static void *reporter(void *unused) {
     (void)unused;
-    JNIEnv *env = NULL;
-    JavaVMAttachArgs attach = {JNI_VERSION_1_8, "crash reporter", NULL};
-    if (vm != NULL && (*vm)->AttachCurrentThreadAsDaemon(vm, (void **)&env, &attach) != JNI_OK) env = NULL;
+    attachReporter();
     reporterThread = threadId();
     for (;;) {
         char signal;
@@ -1058,7 +1110,7 @@ static void *reporter(void *unused) {
         }
         char done = 'n';
         if (write(fromReporter[1], &done, 1) != 1) continue;
-        writeJavaThreads(env, javaFile);
+        writeJavaThreads(javaFile);
         done = 'j';
         if (write(fromReporter[1], &done, 1) != 1) continue;
         /* A report asked for is over only now, whether or not its asker still waits: until then no other may start. */
@@ -1169,7 +1221,8 @@ static void onSignal(int signal, siginfo_t *info, void *context) {
      * can recover it. macOS reports some such faults as SIGBUS.
      */
     int jumped = (signal == SIGSEGV || signal == SIGBUS) && known && pc == info->si_addr;
-    int fatal = signal == SIGABRT || jumped;
+    /* With no runtime behind it that handles faults of its own (a native program), every crash signal is one. */
+    int fatal = signal == SIGABRT || jumped || !runtimeHandlesFaults;
     ThreadId self = fatal ? threadId() : 0;
     int claimed = 0;
     if (fatal && self != reporterThread) {
@@ -1282,7 +1335,33 @@ static void crashOnPurpose(int kind) {
 
 #endif
 
-/* ======================================== JNI ======================================== */
+/* ==================================== The interface ==================================== */
+
+/* Reads the breadcrumbs from [memory], [capacity] bytes in CrashContext's layout, from now on. */
+static void adoptBreadcrumbs(const uint8_t *memory, size_t capacity) {
+    if (memory == NULL || capacity <= CONTEXT_HEADER) return;
+    uint32_t size, count;
+    memcpy(&size, memory + 8, 4);
+    memcpy(&count, memory + 12, 4);
+    if (size <= RECORD_HEADER + RECORD_NAME || (uint64_t)CONTEXT_HEADER + (uint64_t)size * count > capacity) return;
+    contextRecordSize = size;
+    contextRecords = count;
+    contextNow = memory;
+}
+
+static int install(const char *into, const char *app, const uint8_t *breadcrumbs, size_t size, int handlesFaults) {
+    static int installed;
+    if (installed) return 1;
+    snprintf(directory, sizeof directory, "%s", into);
+    snprintf(appName, sizeof appName, "%s", app);
+    runtimeHandlesFaults = handlesFaults;
+    adoptBreadcrumbs(breadcrumbs, size);
+    if (!installPlatform()) return 0;
+    installed = 1;
+    return 1;
+}
+
+#if defined(TOOLKIT_CRASH_JNI)
 
 static void copyUtf(JNIEnv *env, jstring from, char *to, size_t size) {
     const char *text = (*env)->GetStringUTFChars(env, from, NULL);
@@ -1300,40 +1379,32 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *loaded, void *reserved) {
     return JNI_VERSION_1_8;
 }
 
-/* Reads the breadcrumbs from [breadcrumbs], a direct buffer in CrashContext's layout, from now on. */
-static void adoptBreadcrumbs(JNIEnv *env, jobject breadcrumbs) {
+static void adoptBuffer(JNIEnv *env, jobject breadcrumbs) {
     if (breadcrumbs == NULL) return;
     const uint8_t *memory = (const uint8_t *)(*env)->GetDirectBufferAddress(env, breadcrumbs);
     jlong capacity = (*env)->GetDirectBufferCapacity(env, breadcrumbs);
-    if (memory == NULL || capacity <= CONTEXT_HEADER) return;
-    uint32_t size, count;
-    memcpy(&size, memory + 8, 4);
-    memcpy(&count, memory + 12, 4);
-    if (size <= RECORD_HEADER + RECORD_NAME || (jlong)CONTEXT_HEADER + (jlong)size * count > capacity) return;
-    contextRecordSize = size;
-    contextRecords = count;
-    contextNow = memory;
+    if (capacity > 0) adoptBreadcrumbs(memory, (size_t)capacity);
 }
 
 /* Reads the breadcrumbs from [breadcrumbs] from now on: the run ending cleanly moves them out of its file before removing it. */
 JNIEXPORT void JNICALL Java_toolkit_crash_NativeCrashHandler_retarget(JNIEnv *env, jclass type, jobject breadcrumbs) {
     (void)type;
-    adoptBreadcrumbs(env, breadcrumbs);
+    adoptBuffer(env, breadcrumbs);
 }
 
 /* Installs the handler, reporting into [into], with [breadcrumbs] (a direct buffer kept for the process's life). */
 JNIEXPORT jboolean JNICALL Java_toolkit_crash_NativeCrashHandler_install(JNIEnv *env, jclass type, jstring into, jstring app, jobject breadcrumbs) {
-    static int installed;
-    if (installed) return JNI_TRUE;
-    copyUtf(env, into, directory, sizeof directory);
-    copyUtf(env, app, appName, sizeof appName);
-    handlerClass = (jclass)(*env)->NewGlobalRef(env, type);
-    javaThreadsMethod = (*env)->GetStaticMethodID(env, type, "javaThreads", "(Ljava/lang/String;)V");
-    if (javaThreadsMethod == NULL) (*env)->ExceptionClear(env);
-    adoptBreadcrumbs(env, breadcrumbs);
-    if (!installPlatform()) return JNI_FALSE;
-    installed = 1;
-    return JNI_TRUE;
+    char target[4096], name[256];
+    copyUtf(env, into, target, sizeof target);
+    copyUtf(env, app, name, sizeof name);
+    if (handlerClass == NULL) {
+        handlerClass = (jclass)(*env)->NewGlobalRef(env, type);
+        javaThreadsMethod = (*env)->GetStaticMethodID(env, type, "javaThreads", "(Ljava/lang/String;)V");
+        if (javaThreadsMethod == NULL) (*env)->ExceptionClear(env);
+    }
+    const uint8_t *memory = breadcrumbs != NULL ? (const uint8_t *)(*env)->GetDirectBufferAddress(env, breadcrumbs) : NULL;
+    jlong capacity = breadcrumbs != NULL ? (*env)->GetDirectBufferCapacity(env, breadcrumbs) : 0;
+    return install(target, name, memory, capacity > 0 ? (size_t)capacity : 0, 1) ? JNI_TRUE : JNI_FALSE;
 }
 
 /* Writes a report of the process as it is now into [into], for [reason], without ending it: every thread's stack and a minidump. */
@@ -1351,3 +1422,17 @@ JNIEXPORT void JNICALL Java_toolkit_crash_NativeCrashHandler_crashOnPurpose(JNIE
     (void)type;
     crashOnPurpose(kind);
 }
+
+#else
+
+int toolkit_crash_install(const char *into, const char *app, const uint8_t *breadcrumbs, size_t size) {
+    return install(into, app, breadcrumbs, size, 0);
+}
+
+void toolkit_crash_retarget(const uint8_t *breadcrumbs, size_t size) { adoptBreadcrumbs(breadcrumbs, size); }
+
+int toolkit_crash_report(const char *into, const char *reason) { return requestReport(into, reason); }
+
+void toolkit_crash_on_purpose(int kind) { crashOnPurpose(kind); }
+
+#endif

@@ -69,18 +69,3 @@ internal object NativeCrashHandler {
         return true
     }
 }
-
-/** A crash made on purpose, to see that crashes are reported ([Crashes.crashOnPurpose]). */
-enum class CrashKind(internal val code: Int) {
-    /** A call through a null function pointer on this thread: a jump to address 0, as a freed callback makes. */
-    NullCall(1),
-
-    /** A write to address 0 on a thread of native code's own, which the JVM did not start. */
-    NullWriteOnNativeThread(2),
-
-    /** A call through a null function pointer on a thread of native code's own. */
-    NullCallOnNativeThread(3),
-
-    /** abort(), as a failed assertion in native code calls. */
-    Abort(4),
-}

@@ -1,9 +1,12 @@
 package toolkit.crash
 
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicIntegerArray
+import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.AtomicIntArray
+import kotlin.concurrent.atomics.fetchAndIncrement
+import kotlin.concurrent.atomics.incrementAndFetch
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 
 /**
  * Breadcrumbs: what the program is doing, kept where a crash report finds it whatever ends the process. Each is a [Value]
@@ -11,24 +14,25 @@ import java.util.concurrent.atomic.AtomicIntegerArray
  * last validation messages or the last submissions to the GPU). Writing one allocates nothing and never waits on
  * anything but another write to the same record, so the engine keeps them up to date every frame.
  *
- * They live in fixed records in one buffer: once a crash handler is installed, a file mapped into memory in the run's
- * directory ([Crashes.install]), which the system keeps even when the process is killed outright, so the next launch
- * still reads them. The native handler reads the same records (toolkit-crash-native/src/native/crash.c keeps the layout): a 64-byte header
- * (magic, record size, record count, whether the run ended cleanly), then records of an int sequence (0 while
- * unwritten), a short length, two spare bytes, a 56-byte name and the text.
+ * They live in fixed records in one block of memory ([CrashMemory]): once a crash handler is installed, a file mapped into
+ * memory in the run's directory ([Crashes.install]), which the system keeps even when the process is killed outright, so
+ * the next launch still reads them. The native handler reads the same records (toolkit-crash-native/src/native/crash.c
+ * keeps the layout): a 64-byte header (magic, record size, record count, whether the run ended cleanly), then records of
+ * an int sequence (0 while unwritten), a short length, two spare bytes, a 56-byte name and the text, little-endian.
  */
-class CrashContext internal constructor(buffer: ByteBuffer) {
+class CrashContext internal constructor(memory: CrashMemory) {
     @Volatile
-    private var buffer: ByteBuffer = buffer.order(ByteOrder.LITTLE_ENDIAN)
+    private var memory: CrashMemory = memory
     private val names = HashMap<String, IntArray>()
     private var used = 0
-    private val sequence = AtomicInteger()
+    private val sequence = AtomicInt(0)
+    private val lock = SynchronizedObject()
 
     /** Each record's writer, while one writes: two threads writing one record (a value set from both) take turns. */
-    private val writing = AtomicIntegerArray(RECORDS)
+    private val writing = AtomicIntArray(RECORDS)
 
     init {
-        if (this.buffer.getLong(0) != MAGIC) format(this.buffer)
+        if (memory.long(0) != MAGIC) format(memory)
     }
 
     /** One line under [name], replaced each time it is set. */
@@ -44,61 +48,60 @@ class CrashContext internal constructor(buffer: ByteBuffer) {
     }
 
     class Trail internal constructor(private val context: CrashContext, private val records: IntArray?) {
-        private val next = AtomicInteger()
+        private val next = AtomicInt(0)
 
         fun add(text: CharSequence) {
             if (records == null) return
-            context.write(records[Math.floorMod(next.getAndIncrement(), records.size)], text)
+            context.write(records[next.fetchAndIncrement().mod(records.size)], text)
         }
     }
 
     /** What is kept now, each name's lines oldest first, as a report shows them. */
-    @Synchronized
-    fun snapshot(): List<Pair<String, List<String>>> = read(buffer)
+    fun snapshot(): List<Pair<String, List<String>>> = synchronized(lock) { read(memory) }
 
     /** Whether the run ended cleanly, which its shutdown records: a run that ended otherwise is a crash. */
     internal var endedCleanly: Boolean
-        get() = buffer.get(CLEAN) != 0.toByte()
+        get() = memory.byte(CLEAN) != 0.toByte()
         set(value) {
-            buffer.put(CLEAN, if (value) 1 else 0)
+            memory.setByte(CLEAN, if (value) 1 else 0)
         }
 
-    internal val memory: ByteBuffer get() = buffer
+    /** The memory the records are in now, which a native handler is given to read. */
+    internal val current: CrashMemory get() = memory
 
     /** Moves every record into [target], which holds them from now on. */
-    @Synchronized
-    internal fun moveTo(target: ByteBuffer) {
-        val ordered = target.order(ByteOrder.LITTLE_ENDIAN)
-        val from = buffer
-        // Every record held while it moves, so a write made meanwhile lands in the new buffer, not lost in the old.
+    internal fun moveTo(target: CrashMemory): Unit = synchronized(lock) {
+        val from = memory
+        // Every record held while it moves, so a write made meanwhile lands in the new memory, not lost in the old.
         for (record in 0 until RECORDS) claim(record)
         try {
-            ordered.put(0, from, 0, minOf(from.capacity(), ordered.capacity()))
-            if (ordered.getLong(0) != MAGIC) format(ordered)
-            ordered.put(CLEAN, 0)
-            buffer = ordered
+            for (i in 0 until minOf(from.size, target.size)) target.setByte(i, from.byte(i))
+            if (target.long(0) != MAGIC) format(target)
+            target.setByte(CLEAN, 0)
+            memory = target
         } finally {
-            for (record in 0 until RECORDS) writing.set(record, 0)
+            for (record in 0 until RECORDS) writing.storeAt(record, 0)
         }
     }
 
     private fun claim(record: Int) {
-        while (!writing.compareAndSet(record, 0, 1)) Thread.onSpinWait()
+        while (!writing.compareAndSetAt(record, 0, 1)) {
+            // Another write of the same record, a few hundred bytes long: it ends at once.
+        }
     }
 
-    @Synchronized
-    private fun reserve(name: String, count: Int): IntArray? {
+    private fun reserve(name: String, count: Int): IntArray? = synchronized(lock) {
         names[name]?.let { if (it.size == count) return it }
         if (used + count > RECORDS) return null
         val records = IntArray(count) { used + it }
         used += count
         names[name] = records
-        val bytes = name.toByteArray(Charsets.UTF_8)
+        val bytes = name.encodeToByteArray()
         for (record in records) {
             val at = offset(record)
-            for (i in 0 until NAME) buffer.put(at + HEADER_BYTES + i, if (i < bytes.size) bytes[i] else 0)
+            for (i in 0 until NAME) memory.setByte(at + HEADER_BYTES + i, if (i < bytes.size) bytes[i] else 0)
         }
-        return records
+        records
     }
 
     /** Writes [text] as UTF-8 into [record], cut to fit, marking it unwritten while it changes. */
@@ -107,21 +110,21 @@ class CrashContext internal constructor(buffer: ByteBuffer) {
         try {
             writeClaimed(record, text)
         } finally {
-            writing.set(record, 0)
+            writing.storeAt(record, 0)
         }
     }
 
     private fun writeClaimed(record: Int, text: CharSequence) {
-        val memory = buffer
+        val memory = memory
         val at = offset(record)
-        memory.putInt(at, 0)
+        memory.setInt(at, 0)
         var length = 0
         val start = at + HEADER_BYTES + NAME
         var i = 0
         while (i < text.length) {
             var c = text[i].code
-            if (Character.isHighSurrogate(text[i]) && i + 1 < text.length && Character.isLowSurrogate(text[i + 1])) {
-                c = Character.toCodePoint(text[i], text[i + 1])
+            if (text[i].isHighSurrogate() && i + 1 < text.length && text[i + 1].isLowSurrogate()) {
+                c = 0x10000 + ((c - 0xD800) shl 10) + (text[i + 1].code - 0xDC00)
                 i++
             }
             val bytes = when {
@@ -132,28 +135,28 @@ class CrashContext internal constructor(buffer: ByteBuffer) {
             }
             if (length + bytes > TEXT) break
             when (bytes) {
-                1 -> memory.put(start + length, c.toByte())
+                1 -> memory.setByte(start + length, c.toByte())
                 2 -> {
-                    memory.put(start + length, (0xC0 or (c shr 6)).toByte())
-                    memory.put(start + length + 1, (0x80 or (c and 0x3F)).toByte())
+                    memory.setByte(start + length, (0xC0 or (c shr 6)).toByte())
+                    memory.setByte(start + length + 1, (0x80 or (c and 0x3F)).toByte())
                 }
                 3 -> {
-                    memory.put(start + length, (0xE0 or (c shr 12)).toByte())
-                    memory.put(start + length + 1, (0x80 or ((c shr 6) and 0x3F)).toByte())
-                    memory.put(start + length + 2, (0x80 or (c and 0x3F)).toByte())
+                    memory.setByte(start + length, (0xE0 or (c shr 12)).toByte())
+                    memory.setByte(start + length + 1, (0x80 or ((c shr 6) and 0x3F)).toByte())
+                    memory.setByte(start + length + 2, (0x80 or (c and 0x3F)).toByte())
                 }
                 else -> {
-                    memory.put(start + length, (0xF0 or (c shr 18)).toByte())
-                    memory.put(start + length + 1, (0x80 or ((c shr 12) and 0x3F)).toByte())
-                    memory.put(start + length + 2, (0x80 or ((c shr 6) and 0x3F)).toByte())
-                    memory.put(start + length + 3, (0x80 or (c and 0x3F)).toByte())
+                    memory.setByte(start + length, (0xF0 or (c shr 18)).toByte())
+                    memory.setByte(start + length + 1, (0x80 or ((c shr 12) and 0x3F)).toByte())
+                    memory.setByte(start + length + 2, (0x80 or ((c shr 6) and 0x3F)).toByte())
+                    memory.setByte(start + length + 3, (0x80 or (c and 0x3F)).toByte())
                 }
             }
             length += bytes
             i++
         }
-        memory.putShort(at + 4, length.toShort())
-        memory.putInt(at, sequence.incrementAndGet().let { if (it == 0) sequence.incrementAndGet() else it })
+        memory.setShort(at + 4, length.toShort())
+        memory.setInt(at, sequence.incrementAndFetch().let { if (it == 0) sequence.incrementAndFetch() else it })
     }
 
     companion object {
@@ -172,40 +175,41 @@ class CrashContext internal constructor(buffer: ByteBuffer) {
 
         private fun offset(record: Int) = HEADER + record * RECORD
 
-        private fun format(buffer: ByteBuffer) {
-            for (i in 0 until SIZE) buffer.put(i, 0)
-            buffer.putLong(0, MAGIC)
-            buffer.putInt(8, RECORD)
-            buffer.putInt(12, RECORDS)
+        private fun format(memory: CrashMemory) {
+            for (i in 0 until SIZE) memory.setByte(i, 0)
+            memory.setLong(0, MAGIC)
+            memory.setInt(8, RECORD)
+            memory.setInt(12, RECORDS)
         }
 
         /** A context in memory only, until a crash handler maps it to a file. */
-        internal fun inMemory(): CrashContext = CrashContext(ByteBuffer.allocateDirect(SIZE))
+        internal fun inMemory(): CrashContext = CrashContext(crashMemory(SIZE))
 
         /**
          * The breadcrumbs in [bytes] (a context's memory, as a run left it), each name's lines oldest first, names in the
          * order they were first written; empty where [bytes] holds none.
          */
-        fun read(bytes: ByteBuffer): List<Pair<String, List<String>>> {
-            val memory = bytes.duplicate().order(ByteOrder.LITTLE_ENDIAN)
-            if (memory.capacity() < HEADER || memory.getLong(0) != MAGIC) return emptyList()
-            val size = memory.getInt(8)
-            val count = memory.getInt(12)
-            if (size <= HEADER_BYTES + NAME || HEADER.toLong() + size.toLong() * count > memory.capacity()) return emptyList()
+        fun read(bytes: ByteArray): List<Pair<String, List<String>>> = read(ArrayMemory(bytes))
+
+        internal fun read(memory: CrashMemory): List<Pair<String, List<String>>> {
+            if (memory.size < HEADER || memory.long(0) != MAGIC) return emptyList()
+            val size = memory.int(8)
+            val count = memory.int(12)
+            if (size <= HEADER_BYTES + NAME || HEADER.toLong() + size.toLong() * count > memory.size) return emptyList()
             class Line(val name: String, val first: Int, val sequence: Int, val text: String)
             val firstOf = HashMap<String, Int>()
             val lines = ArrayList<Line>()
             for (record in 0 until count) {
                 val at = HEADER + record * size
-                val name = ByteArray(NAME).also { memory.get(at + HEADER_BYTES, it) }.let { raw ->
-                    String(raw, 0, raw.indexOf(0).let { if (it < 0) NAME else it }, Charsets.UTF_8)
+                val name = memory.bytes(at + HEADER_BYTES, NAME).let { raw ->
+                    raw.decodeToString(0, raw.indexOf(0).let { if (it < 0) NAME else it })
                 }
                 if (name.isEmpty()) continue
                 val first = firstOf.getOrPut(name) { record }
-                val sequence = memory.getInt(at)
+                val sequence = memory.int(at)
                 if (sequence == 0) continue
-                val length = (memory.getShort(at + 4).toInt() and 0xFFFF).coerceAtMost(size - HEADER_BYTES - NAME)
-                val text = ByteArray(length).also { memory.get(at + HEADER_BYTES + NAME, it) }.toString(Charsets.UTF_8)
+                val length = (memory.short(at + 4).toInt() and 0xFFFF).coerceAtMost(size - HEADER_BYTES - NAME)
+                val text = memory.bytes(at + HEADER_BYTES + NAME, length).decodeToString()
                 lines += Line(name, first, sequence, text)
             }
             return lines.sortedWith(compareBy<Line> { it.first }.thenBy { it.sequence })
@@ -213,7 +217,7 @@ class CrashContext internal constructor(buffer: ByteBuffer) {
         }
 
         /** Whether the run that left [bytes] ended cleanly. */
-        internal fun endedCleanly(bytes: ByteBuffer): Boolean = bytes.capacity() > CLEAN && bytes.get(CLEAN) != 0.toByte()
+        internal fun endedCleanly(bytes: ByteArray): Boolean = bytes.size > CLEAN && bytes[CLEAN] != 0.toByte()
 
         /** [read] as a report shows it. */
         fun describe(breadcrumbs: List<Pair<String, List<String>>>): String = buildString {

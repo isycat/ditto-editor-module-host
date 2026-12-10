@@ -53,14 +53,17 @@ convert), `NativeDialogs` is `SystemFileDialogs` (in toolkit-dialogs, which tool
   system's code; what talks to the JVM (`JNI_OnLoad`, the `Java_toolkit_crash_*` entry points, the reporter thread
   attached to the JVM, Java threads' stacks) is built only into the JVM's library (`TOOLKIT_CRASH_JNI`). The JVM's jar
   is built as today (Zig, every system's library in the jar), so the JVM's behaviour does not change.
-- Native: `crash.c` is compiled into the klib by cinterop with Kotlin/Native's clang for the target
-  (`toolkit-crash/src/nativeInterop/cinterop/crash.def`, its source given to cinterop), and the program links it. No
-  Zig, no JNI, no library file to find. With no JVM handler behind it, every crash signal on Linux and macOS (`SIGSEGV`,
-  `SIGBUS`, `SIGILL`, `SIGFPE`, `SIGABRT`) is reported first and then passed on as before; on Windows the same unhandled
-  exception filter and vectored handler as the JVM's. The run's directory, its lock and its breadcrumbs' file mapped into
-  memory are the JVM's layout (`running/<pid>/session.lock`, `session.txt`, `context.bin`), so a launch gathers a native
-  run that was killed outright as it does a JVM run's. An exception no code catches ends the program through
-  Kotlin/Native's unhandled exception hook, which reports it first (`Crashes.exception`).
+- Native: `crash.c` is compiled with Kotlin/Native's own clang for each target into a static library
+  (`ditto.gradle.KonanClangLibrary`, `libtoolkit-crash.a`), which `toolkit-crash/src/nativeInterop/cinterop/crash.def`
+  binds through `crash.h` and the program links. No Zig, no JNI, no library file to find. (cinterop's own
+  `-Xcompile-source` needs the legacy indirect call mode, so it is not used.) With no JVM handler behind it, every crash
+  signal on Linux and macOS (`SIGSEGV`, `SIGBUS`, `SIGILL`, `SIGFPE`, `SIGABRT`) is reported first and then passed on as
+  before; on Windows the same unhandled exception filter and vectored handler as the JVM's. The run's directory, its
+  lock and its breadcrumbs' file mapped into memory are the JVM's layout (`running/<pid>/session.lock`, `session.txt`,
+  `context.bin`), so a launch gathers a native run that was killed outright as it does a JVM run's. An exception no
+  code catches goes to Kotlin/Native's unhandled exception hook, which writes its report (`Crashes.exception`); the
+  runtime's abort that follows is added to that same report ("Then the native crash handler saw: ..."), never written
+  over it.
 - Where reports go: `crashes/<app>` in the product's directory (`Product.home()`), or `TOOLKIT_CRASH_DIRECTORY` where set
   (tests); the JVM's as before. Nothing in AppData, nothing in the system's temporary directory.
 
@@ -107,7 +110,7 @@ character, and AWT says false there too). On the JVM it is AWT's `isAltGraphDown
 
 1. `toolkit-libraries` (smallest; its native test loads the system's own C library and calls a function in it).
 2. `toolkit-dialogs` (the frame's native dialogs moved, `openFiles` added; JVM consumers on `FilePath`).
-3. `toolkit-crash` (C interface, native handler through cinterop, native tests: breadcrumbs kept in the mapped file,
+3. `toolkit-crash` (C interface, native handler as a static library bound by cinterop, native tests: breadcrumbs kept in the mapped file,
    a crash on purpose in a child process reported, an ended run gathered).
 4. `Outside.browse` and `open` natively; `isAltGraph` on compose-native's key events.
 5. Published as one host minor version; dittoCODE takes it (OpenTrail natively, the theme import's dialog in common code).

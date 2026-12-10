@@ -30,9 +30,9 @@ import toolkit.files.Product
  *
  * The next launch finds what the last runs left with [unseen], to show where the files are.
  */
-object Crashes {
+actual object Crashes {
     /** What the program is doing, kept for the report of a crash. Written to before [install] too. */
-    val context: CrashContext = CrashContext.inMemory()
+    actual val context: CrashContext = CrashContext.inMemory()
 
     private var session: Session? = null
     private var gathered: List<CrashReport> = emptyList()
@@ -41,15 +41,17 @@ object Crashes {
     val dir: Path? get() = session?.root
 
     /** Whether the native handler is in place, catching crashes in native code. */
-    val native: Boolean get() = session?.native == true
+    actual val native: Boolean get() = session?.native == true
 
     /**
      * Installs crash reporting for the program [app] (as `editor`, `plant` or a game's name), reporting into [root]:
      * the player's cache for [app] unless `toolkit.crash.directory` names one, as tests do. Gathers what earlier runs
      * left there first. Idempotent; returns whether the native handler is in place.
      */
+    actual fun install(app: String): Boolean = install(app, defaultDirectory(app))
+
     @Synchronized
-    fun install(app: String, root: Path = defaultDirectory(app)): Boolean {
+    fun install(app: String, root: Path): Boolean {
         session?.let { return it.native }
         // Crash reporting never keeps a program from starting: where its directory cannot be written or locked (a cache
         // read-only, a share without locks), the program runs without it and says so.
@@ -73,7 +75,7 @@ object Crashes {
      * marked clean as the JVM shuts down, and the next launch removes its directory.
      */
     @Synchronized
-    fun ended() {
+    actual fun ended() {
         val started = session ?: return
         context.endedCleanly = true
         runCatching { started.close() }.onFailure { System.err.println("crash reports: this run's crash directory was not removed: ${it.message}") }
@@ -84,6 +86,10 @@ object Crashes {
 
     /** Reports the last launch gathered: the runs that ended badly since the one before it. */
     fun gathered(): List<CrashReport> = gathered
+
+    actual fun exception(failure: Throwable, ends: Boolean) {
+        exception(Thread.currentThread(), failure, ends)
+    }
 
     /**
      * Reports [failure] on [thread], with [extra] lines (a console's last). One that [ends] the program is its crash
@@ -138,7 +144,7 @@ object Crashes {
     }.getOrNull()
 
     /** Ends the process with a crash of [kind], to see that it is reported. Needs [install]. */
-    fun crashOnPurpose(kind: CrashKind) {
+    actual fun crashOnPurpose(kind: CrashKind) {
         check(native) { "the native crash handler is not installed" }
         NativeCrashHandler.crashOnPurpose(kind.code)
     }
@@ -183,9 +189,8 @@ object Crashes {
         fun close() {
             if (closed) return
             closed = true
-            val memory = java.nio.ByteBuffer.allocateDirect(CrashContext.SIZE)
-            context.moveTo(memory)
-            if (native) NativeCrashHandler.retarget(context.memory)
+            context.moveTo(crashMemory(CrashContext.SIZE))
+            if (native) NativeCrashHandler.retarget(context.buffer)
             mapped.close()
             lock.release()
             lock.channel().close()
@@ -239,8 +244,8 @@ object Crashes {
                 val mapped = FileChannel.open(dir.resolve(CrashGathering.CONTEXT), StandardOpenOption.CREATE, StandardOpenOption.READ, StandardOpenOption.WRITE).use { channel ->
                     MappedFile.map(channel, CrashContext.SIZE.toLong())
                 }
-                context.moveTo(mapped.buffer())
-                val native = NativeCrashHandler.loaded && NativeCrashHandler.install(dir.toString(), app, context.memory)
+                context.moveTo(BufferMemory(mapped.buffer()))
+                val native = NativeCrashHandler.loaded && NativeCrashHandler.install(dir.toString(), app, context.buffer)
                 return Session(root, dir, app, native, lock, mapped)
             }
         }
