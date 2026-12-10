@@ -400,7 +400,7 @@ static int unzstd(int self, uint64_t at, uint64_t stored, int out, uint64_t leng
                 written += (size_t)wrote;
             }
             total += to.pos;
-        } while (in.pos < in.size || to.pos == to.size);
+        } while (in.pos < in.size || (last != 0 && to.pos == to.size));
     }
     return last == 0 && total == length;
 }

@@ -42,6 +42,9 @@ object SingleFile {
      */
     private fun version(@Suppress("UNUSED_PARAMETER") system: PackageSystem) = 7
 
+    /** The largest file held whole to compress: a larger one goes as it is. */
+    private const val LARGEST_HELD = 1L shl 30
+
     /** The zstd level files are compressed at: the launchers decompress every level alike, at the same speed. */
     private const val ZSTD_LEVEL = 9
 
@@ -124,23 +127,30 @@ object SingleFile {
                 val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
                 val pool = java.util.concurrent.Executors.newFixedThreadPool(threads)
                 try {
-                    val ahead = java.util.ArrayDeque<java.util.concurrent.Future<Pair<ByteArray, ByteArray?>>>()
-                    fun read(path: String) = pool.submit<Pair<ByteArray, ByteArray?>> {
+                    // A file too large to hold goes as it is, read as it is written (null here).
+                    val ahead = java.util.ArrayDeque<java.util.concurrent.Future<Pair<ByteArray, ByteArray?>?>>()
+                    fun read(path: String, size: Long) = pool.submit<Pair<ByteArray, ByteArray?>?> {
                         val file = directory.resolve(path)
                         // A launcher's options in the app directory (`app/` on Windows, `lib/app/` on Linux), with the app's own added.
                         val options = path.endsWith(".cfg") && path.substringBeforeLast('/') == (if (linux) "lib/app" else "app")
-                        val bytes = if (options) withAppOptions(Files.readString(file), app, product).toByteArray(Charsets.UTF_8) else Files.readAllBytes(file)
-                        bytes to compressed(bytes)
+                        when {
+                            options -> withAppOptions(Files.readString(file), app, product).toByteArray(Charsets.UTF_8).let { it to compressed(it) }
+                            size > LARGEST_HELD -> null
+                            else -> Files.readAllBytes(file).let { it to compressed(it) }
+                        }
                     }
+                    val sizes = LongArray(files.size)
                     var next = 0
                     var held = 0L
-                    for (path in files) {
+                    for ((index, path) in files.withIndex()) {
                         while (next < files.size && (ahead.isEmpty() || (ahead.size < threads * 2 && held < 512L shl 20))) {
-                            held += Files.size(directory.resolve(files[next]))
-                            ahead.add(read(files[next++]))
+                            sizes[next] = Files.size(directory.resolve(files[next]))
+                            held += sizes[next].coerceAtMost(LARGEST_HELD)
+                            ahead.add(read(files[next], sizes[next]))
+                            next++
                         }
-                        val (bytes, frame) = ahead.removeFirst().get()
-                        held -= bytes.size
+                        val read = ahead.removeFirst().get()
+                        held -= sizes[index].coerceAtMost(LARGEST_HELD)
                         val file = directory.resolve(path)
                         name(path)
                         if (linux) {
@@ -152,6 +162,22 @@ object SingleFile {
                         // Windows the JVM checks a jar by its 100 ns ticks, and in milliseconds no unpacked jar matched (0 classes from the cache).
                         put(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(Files.getLastModifiedTime(file).to(TimeUnit.NANOSECONDS)).array())
                         // Its length, then the length it is carried in: the same where it goes as it is, else its zstd frame's.
+                        if (read == null) {
+                            val length = sizes[index]
+                            put(ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN).putLong(length).putLong(length).array())
+                            val buffer = ByteArray(1 shl 20)
+                            var left = length
+                            Files.newInputStream(file).use { input ->
+                                while (left > 0) {
+                                    val n = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+                                    check(n > 0) { "$file changed while it was written" }
+                                    put(buffer, n)
+                                    left -= n
+                                }
+                            }
+                            continue
+                        }
+                        val (bytes, frame) = read
                         val carried = frame ?: bytes
                         put(ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN).putLong(bytes.size.toLong()).putLong(carried.size.toLong()).array())
                         put(carried)

@@ -300,7 +300,7 @@ static DWORD WINAPI writeThread(LPVOID argument) {
                     if (ZSTD_isError(last) || total + to.pos > e->length) failing(w, 1, 0);
                     else if (to.pos > 0 && (!WriteFile(out, made, (DWORD)to.pos, &written, NULL) || written != to.pos)) failing(w, 2, GetLastError());
                     total += to.pos;
-                } while (w->failed == 0 && (in.pos < in.size || to.pos == to.size));
+                } while (w->failed == 0 && (in.pos < in.size || (last != 0 && to.pos == to.size)));
             }
             if (w->failed == 0 && (last != 0 || total != e->length)) failing(w, 1, 0);
         }
