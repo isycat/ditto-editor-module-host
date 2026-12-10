@@ -93,7 +93,12 @@ object LinuxLibraries {
             }
     }
 
-    /** Downloads, checks and unpacks the set into [home], where it is not complete yet; one build at a time per machine. */
+    /**
+     * Downloads, checks and unpacks the set into [home], where it is not complete yet; one build at a time per machine.
+     * Synchronized, as every module's task runs it, in parallel in one JVM, which may hold one lock on a file only (a second
+     * thread's `lock()` throws OverlappingFileLockException: the CI's Windows job, 12-10).
+     */
+    @Synchronized
     fun install() {
         val done = File(home, ".complete")
         if (done.isFile) return
