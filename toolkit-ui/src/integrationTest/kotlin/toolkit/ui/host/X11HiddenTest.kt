@@ -54,7 +54,8 @@ class X11HiddenTest {
                 assertEquals(320 - insets.left - insets.right to 240 - insets.top - insets.bottom, scene.canvas.width to scene.canvas.height)
                 assertFailsWith<IllegalStateException> { WindowPrint.image(scene.window, 320, 240) }
             }
-            assertEquals(onAwt { scene.laidOut }?.let { it.width to it.height }, picture.width to picture.height, "the capture is the surface whole")
+            val state = onAwt { "window ${scene.window.width}x${scene.window.height}, canvas ${scene.canvas.width}x${scene.canvas.height}, surface ${scene.surfaceSize}, laid out ${scene.laidOut}, frames ${scene.frames}" }
+            assertEquals(onAwt { scene.laidOut }?.let { it.width to it.height }, picture.width to picture.height, "the capture is the surface whole ($state; picture ${picture.width}x${picture.height})")
             for ((x, y) in listOf(1 to 1, picture.width / 2 to picture.height / 2, picture.width - 2 to picture.height - 2)) {
                 assertEquals(0xFFFF0000.toInt(), picture.getRGB(x, y), "the pixel at $x,$y")
             }
