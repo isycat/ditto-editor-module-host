@@ -36,6 +36,21 @@ interface FileStore {
     suspend fun size(file: FilePath): Long?
 
     /**
+     * When the file or directory at [path] last changed, in ms since 1970; null where nothing is there, or where the
+     * store keeps no time for it (a browser's directories).
+     */
+    suspend fun modified(path: FilePath): Long?
+
+    /** [path] as the system finally names it: absolute, every link followed; a [FileProblem] where nothing is there. */
+    suspend fun realPath(path: FilePath): FilePath
+
+    /**
+     * A new, empty directory of the program's own among the system's temporary files, its name starting with [prefix]:
+     * for work files a program then writes and moves into place ([move] replaces in one step).
+     */
+    suspend fun temporaryDirectory(prefix: String): FilePath
+
+    /**
      * [file], made with its directories where it is not there yet, to be written at its end as a program runs (its
      * log). Unlike the other calls, this one and the [Appending]'s never wait: where the system writes without waiting
      * (the desktop's), each [Appending.append] is in the file as it returns, so a crash loses none of it; where every

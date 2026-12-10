@@ -69,6 +69,25 @@ object BrowserFileStore : FileStore {
         return sizeIn(parent, file.name).await<JsNumber>().toDouble().takeIf { it >= 0 }?.toLong()
     }
 
+    override suspend fun modified(path: FilePath): Long? {
+        if (kind(path) != FileKind.FILE) return null
+        return entries(path.parentOrRoot()).firstOrNull { it.path == path }?.modified
+    }
+
+    /** The origin's files have no links: a path is its own real one, where something is there. */
+    override suspend fun realPath(path: FilePath): FilePath {
+        if (kind(path) == null) throw FileProblem("There is no $path")
+        return path
+    }
+
+    /** Under `/tmp` in the origin's files, which the browser keeps as it keeps the rest. */
+    override suspend fun temporaryDirectory(prefix: String): FilePath {
+        while (true) {
+            val made = FilePath.of("/tmp").resolve(prefix + kotlin.random.Random.nextLong().toULong().toString(36))
+            if (kind(made) == null) return made.also { makeDirectories(it) }
+        }
+    }
+
     /**
      * The page cannot wait for a file, so appends gather while one is written and go in the next write, in order; each
      * write is the browser's swap file put in place, so a reader sees whole appends. A failure ends the file.

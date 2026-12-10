@@ -62,6 +62,16 @@ class SystemFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileS
 
     override suspend fun size(file: FilePath): Long? = io(file) { if (Files.isRegularFile(file.path)) Files.size(file.path) else null }
 
+    override suspend fun modified(path: FilePath): Long? = io(path) {
+        if (Files.exists(path.path)) Files.getLastModifiedTime(path.path).toMillis() else null
+    }
+
+    override suspend fun realPath(path: FilePath): FilePath = io(path) { path.path.toRealPath().filePath }
+
+    override suspend fun temporaryDirectory(prefix: String): FilePath = io(FilePath.of(System.getProperty("java.io.tmpdir").orEmpty())) {
+        Files.createTempDirectory(prefix).toRealPath().filePath
+    }
+
     override fun appending(file: FilePath): Appending {
         val writer = try {
             file.parent?.let { Files.createDirectories(it.path) }

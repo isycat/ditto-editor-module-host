@@ -15,8 +15,14 @@ object ClassArchive {
      * holds them, which its launcher then names ([cache]). Unlike Java 21's archive, the pinned Java's cache takes the
      * jars where they are when it is read, so it moves with the image and with every app copied from it. Fails, saying
      * why, unless the JVM then takes it.
+     *
+     * One JVM must make the cache: the one that runs the start. A start off the screen on Windows, run on the person's
+     * desktop, starts again on a private desktop (toolkit.ui.host.PrivateDesktop), and then two JVMs hold the cache's file:
+     * the one that waits and loaded 1.7k classes writes it over the other's 18k, which cannot (12-10, measured: 16 MB
+     * against 163 MB). So on Windows the start runs on a private desktop from its first process, through [desktop] (the
+     * toolkit's desktop program, [desktopProgram]), where it needs no second JVM; and the run fails where one was started.
      */
-    fun train(image: File, launcher: String, scratch: File, display: String? = null, training: (scratch: File) -> List<String>) {
+    fun train(image: File, launcher: String, scratch: File, display: String? = null, desktop: File? = null, training: (scratch: File) -> List<String>) {
         val app = File(image, Packaging.APP_DIRECTORY)
         val options = File(app, "$launcher.cfg")
         val exe = File(image, Packaging.launcher(launcher))
@@ -28,7 +34,8 @@ object ClassArchive {
         cache.apply { setWritable(true) }.delete()
         try {
             options.writeText(withOptions(original, listOf("-XX:AOTCacheOutput=\$APPDIR/${cache.name}", "-Xlog:aot=error,cds=error")))
-            run(listOf(exe.absolutePath) + training(scratch), scratch, display, "training the class cache of $launcher")
+            run((if (WINDOWS) listOfNotNull(desktop?.absolutePath) else emptyList()) + listOf(exe.absolutePath) + training(scratch), scratch, display, "training the class cache of $launcher")
+            if (WINDOWS) restarted(scratch)?.let { error("$launcher's training start started itself again ($it): its class cache would hold the waiting JVM's classes, not the start's; run it through the desktop program") }
             check(cache.isFile && cache.length() > 0) { "$launcher's class cache was not written (${cache.name})" }
         } finally {
             options.writeText(if (cache.isFile) withOptions(original, listOf(named)) else original)
@@ -46,6 +53,26 @@ object ClassArchive {
         }
         scratch.deleteRecursively()
     }
+
+    /** The toolkit's desktop program, which runs a start on a private desktop: written into [into] from the jar among [jars] that holds it; null off Windows. */
+    fun desktopProgram(jars: Iterable<File>, into: File): File? {
+        if (!WINDOWS) return null
+        val entry = "toolkit/single/native/windows-x86_64/toolkit-desktop.exe"
+        for (jar in jars.filter { it.isFile && it.name.endsWith(".jar") }) {
+            java.util.zip.ZipFile(jar).use { zip ->
+                val found = zip.getEntry(entry) ?: return@use
+                into.mkdirs()
+                return File(into, "toolkit-desktop.exe").also { target -> zip.getInputStream(found).use { input -> target.outputStream().use { input.copyTo(it) } } }
+            }
+        }
+        error("no jar of the packaging tool holds $entry")
+    }
+
+    /** What a start that started itself again left in [scratch]: the desktop program it writes out for that (its name ends in `-desktop-<hash>.exe`), else null. */
+    private fun restarted(scratch: File): String? =
+        File(scratch, "temp").walkTopDown().firstOrNull { it.isFile && Regex(".+-desktop-[0-9a-f]+\\.exe").matches(it.name) }?.path
+
+    private val WINDOWS = System.getProperty("os.name").orEmpty().startsWith("Windows")
 
     /** The class cache of [image]'s launcher [launcher] on the pinned Java, beside its jars. */
     fun cache(image: File, launcher: String) = File(File(image, Packaging.APP_DIRECTORY), "$launcher.aot")
@@ -71,6 +98,10 @@ object ClassArchive {
             environment()["XDG_CONFIG_HOME"] = File(scratch, "config").absolutePath
             environment()["XDG_DATA_HOME"] = File(scratch, "data").absolutePath
             environment()["XDG_CACHE_HOME"] = File(scratch, "cache").absolutePath
+            // Where a start writes the programs it starts itself (the system's temporary directory).
+            File(scratch, "temp").mkdirs()
+            environment()["TEMP"] = File(scratch, "temp").absolutePath
+            environment()["TMP"] = File(scratch, "temp").absolutePath
             display?.let { environment()["DISPLAY"] = it }
         }.start()
         // Measured by its work, as the archive's check is, so a machine busy with other tasks of the build ends no

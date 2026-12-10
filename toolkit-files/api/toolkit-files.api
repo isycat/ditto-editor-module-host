@@ -74,9 +74,12 @@ public abstract interface class toolkit/files/FileStore {
 	public abstract fun entries (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun kind (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun makeDirectories (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun modified (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun move (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun read (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun realPath (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun size (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun temporaryDirectory (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun write (Ltoolkit/files/FilePath;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -84,6 +87,12 @@ public final class toolkit/files/FileStores_jvmKt {
 	public static final fun getShown (Ltoolkit/files/FilePath;)Ljava/lang/String;
 	public static final fun getShownSeparator ()Ljava/lang/String;
 	public static final fun getSystemFiles ()Ltoolkit/files/FileStore;
+}
+
+public final class toolkit/files/FileWalksKt {
+	public static final fun copy (Ltoolkit/files/FileStore;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun walk (Ltoolkit/files/FileStore;Ltoolkit/files/FilePath;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun walk$default (Ltoolkit/files/FileStore;Ltoolkit/files/FilePath;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class toolkit/files/GitIgnore {
@@ -146,9 +155,12 @@ public final class toolkit/files/SystemFileStore : toolkit/files/FileStore {
 	public fun entries (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun kind (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun makeDirectories (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun modified (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun move (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun read (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun realPath (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun size (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun temporaryDirectory (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun write (Ltoolkit/files/FilePath;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 

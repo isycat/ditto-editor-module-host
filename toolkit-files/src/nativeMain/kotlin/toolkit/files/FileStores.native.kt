@@ -38,6 +38,14 @@ class NativeFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileS
 
     override suspend fun size(file: FilePath): Long? = withContext(on) { NativeFiles.size(file.text) }
 
+    override suspend fun modified(path: FilePath): Long? = withContext(on) { NativeFiles.modified(path.text) }
+
+    override suspend fun realPath(path: FilePath): FilePath = withContext(on) { FilePath.of(NativeFiles.realPath(path.text)) }
+
+    // Named as the system finally names it: Windows' temporary path may be 8.3 (RUNNER~1), macOS's /var is a link.
+    override suspend fun temporaryDirectory(prefix: String): FilePath =
+        withContext(on) { FilePath.of(NativeFiles.realPath(NativeFiles.temporaryDirectory(prefix))) }
+
     override fun appending(file: FilePath): Appending {
         file.parent?.let { NativeFiles.makeDirectories(it.text) }
         return NativeFiles.appending(file.text)
@@ -77,6 +85,15 @@ internal expect object NativeFiles {
 
     /** The size of the file at [path], in bytes; null where there is no file. */
     fun size(path: String): Long?
+
+    /** When [path] last changed, in ms since 1970; null where nothing is there. */
+    fun modified(path: String): Long?
+
+    /** [path] absolute with every link followed, `/`-separated; [FileProblem] where nothing is there. */
+    fun realPath(path: String): String
+
+    /** A new empty directory among the system's temporary files, named [prefix] and a unique ending; its path. */
+    fun temporaryDirectory(prefix: String): String
 
     /** [path] opened to be written at its end, each append handed to the system before it returns ([FileStore.appending]). */
     fun appending(path: String): Appending

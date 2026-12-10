@@ -120,6 +120,12 @@ internal class MemoryFiles : FileStore {
 
     override suspend fun makeDirectories(directory: FilePath) {}
 
+    override suspend fun modified(path: FilePath): Long? = if (kind(path) != null) 0L else null
+
+    override suspend fun realPath(path: FilePath): FilePath = if (kind(path) != null) path else throw FileProblem("There is no $path")
+
+    override suspend fun temporaryDirectory(prefix: String): FilePath = FilePath.of("/tmp/$prefix${files.size}")
+
     override suspend fun delete(path: FilePath) {
         files.remove(path)
     }
