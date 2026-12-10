@@ -49,6 +49,7 @@ public final class toolkit/appshell/keys/KeyChord {
 	public final fun getShift ()Z
 	public final fun getThen ()Ltoolkit/appshell/keys/KeyChord;
 	public fun hashCode ()I
+	public final fun text ()Ljava/lang/String;
 	public final fun text (Z)Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }

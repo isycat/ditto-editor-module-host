@@ -10,6 +10,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.future.await
 import androidx.compose.runtime.rememberCompositionContext
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -145,7 +147,18 @@ fun AppWindow(
     val frame = remember { JFrame().also { TaskbarEntry.follow(it, taskbarGroup) } }
     val scope = remember { object : AppWindowScope { override val window: JFrame = frame } }
     // F12 files a bug report of what the window shows, read back from its own surface.
-    val reporter = remember { toolkit.ui.BugReporter({ checkNotNull(SceneWindow.of(frame)) { "the window is not drawn yet" }.capturePixels() }) }
+    // Its work runs on the interface's thread (AWT's), which this composition is on, and ends with the window.
+    val reporting = rememberCoroutineScope()
+    val reporter = remember {
+        toolkit.ui.BugReporter(
+            reporting,
+            capture = { checkNotNull(SceneWindow.of(frame)) { "the window is not drawn yet" }.capturePixels().await() },
+            filer = { toolkit.bugs.BugReports().filer },
+            source = { toolkit.bugs.BugReports.source },
+            reveal = { directory -> toolkit.shell.Outside.reveal(java.nio.file.Path.of(directory)) },
+            spelling = toolkit.ui.spell.SystemSpell::find,
+        )
+    }
     val host = hosted(frame, scope, fileDialogs, content, layer = { toolkit.ui.BugReportLayer(reporter) })
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current

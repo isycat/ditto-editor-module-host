@@ -39,7 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import toolkit.text.loc
 import toolkit.ui.spell.SpellChecking
-import toolkit.ui.spell.installSystem
+import toolkit.ui.spell.SpellChecker
 import toolkit.ui.spell.squiggle
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -76,12 +76,14 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
-import toolkit.bugs.BugReport
-import toolkit.bugs.BugReports
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import toolkit.bugs.BugFiler
 import toolkit.bugs.BugSource
 import toolkit.bugs.PixelArea
-import java.awt.EventQueue
-import java.util.concurrent.CompletableFuture
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -90,14 +92,22 @@ import kotlin.math.roundToInt
 /**
  * F12 in a window: a bug report. The window's picture is taken from its own surface as F12 goes down ([capture]),
  * before anything changes on it; a card over the window then asks what went wrong and lets the picture be cropped, and
- * Enter files it ([BugReports]) while Escape puts it away. Encoding the pictures and writing the report happen off the
+ * Enter files it ([filer]) while Escape puts it away. Encoding the pictures and writing the report happen off the
  * interface's thread, so the window never waits on them; a note at the window's foot says it was filed.
  */
 class BugReporter(
-    /** The window's next frame as its own pixels, BGRA and immutable; called on AWT's event thread. */
-    private val capture: () -> CompletableFuture<org.jetbrains.skia.Bitmap>,
-    /** Where reports are filed: this machine's directory unless a test gives its own. */
-    private val reports: () -> BugReports = { BugReports() },
+    /** Where its work runs: the window's interface thread, the pictures encoded and reports written away from it. */
+    private val scope: CoroutineScope,
+    /** The window's next frame as its own pixels, BGRA and immutable. */
+    private val capture: suspend () -> org.jetbrains.skia.Bitmap,
+    /** Where reports are filed: this machine's directory on the desktop (`BugReports().filer`), or a test's. */
+    private val filer: () -> BugFiler,
+    /** Where reports come from now, as the program set it as it started, or null where it files none: F12 is then not taken. */
+    private val source: () -> BugSource?,
+    /** Shows where a filed report is kept, as [BugFiler] named it, in the system's file manager; null where there is none. */
+    internal val reveal: ((String) -> Unit)? = null,
+    /** The system's spell checker, looked for as the card first shows where none was chosen ([SpellChecking.useFirst]). */
+    private val spelling: () -> SpellChecker? = { null },
 ) {
     /** The markup's tool, colour and width, kept from one report of the window to the next. */
     val style = MarkupStyle()
@@ -115,7 +125,7 @@ class BugReporter(
     /** Whether its window has gone: a picture that arrives after is let go of at once. */
     private var closed = false
 
-    /** Its window has gone: the card goes, and nothing opens again. On AWT's event thread. */
+    /** Its window has gone: the card goes, and nothing opens again. On the interface's thread. */
     fun close() {
         closed = true
         draft = null
@@ -123,33 +133,34 @@ class BugReporter(
 
     /** Takes F12 (down, up and typed) where it is the key; a report starts as it goes down. True where it took the key. */
     fun key(event: KeyEvent): Boolean {
-        if (event.key != Key.F12 || BugReports.source == null) return false
+        if (event.key != Key.F12 || source() == null) return false
         if (event.type == KeyEventType.KeyDown) start()
         return true
     }
 
-    /** Takes the window's picture and opens the card, unless one is open or being opened. On AWT's event thread. */
+    /** Takes the window's picture and opens the card, unless one is open or being opened. On the interface's thread. */
     fun start() {
         if (draft != null || capturing || closed) return
         // What was open as F12 went down, and what the program attaches, read now rather than as the report is written.
-        val source = BugReports.source?.let { from ->
+        val source = source()?.let { from ->
             val open = runCatching(from.project).getOrNull()
             val attached = runCatching(from.attachments).getOrDefault(emptyMap())
             BugSource(from.app, from.version, from.name, attachments = { attached }, project = { open })
         } ?: return
         capturing = true
-        val asked = try {
-            capture()
-        } catch (failure: Exception) {
-            CompletableFuture.failedFuture(failure)
-        }
-        asked.whenComplete { picture, failure ->
-            EventQueue.invokeLater {
+        scope.launch {
+            val picture = try {
+                capture()
+            } catch (failure: CancellationException) {
                 capturing = false
-                if (closed) picture?.close()
-                else if (failure != null || picture == null) note = BugNote(null, "The window's picture could not be taken: {why}".loc("why" to ((failure?.cause ?: failure)?.message ?: "nothing was drawn".loc)))
-                else draft = BugDraft(picture, source)
+                throw failure
+            } catch (failure: Exception) {
+                capturing = false
+                if (!closed) note = BugNote(false, "The window's picture could not be taken: {why}".loc("why" to ((failure.cause ?: failure).message ?: "nothing was drawn".loc)))
+                return@launch
             }
+            capturing = false
+            if (closed) picture.close() else draft = BugDraft(picture, source, scope, spelling)
         }
     }
 
@@ -170,52 +181,62 @@ class BugReporter(
         val description = open.description
         val crop = open.crop ?: IntRect(0, 0, open.picture.width, open.picture.height)
         val marks = open.markup.marks
-        // Drawn here, as the card drew them; encoded and written on the report's own thread.
+        // Drawn here, as the card drew them; encoded and written away from the interface's thread.
         val marked = open.drawing?.takeIf { marks.isNotEmpty() }?.flatten(marks)
         // What was pixelated or redacted stays hidden in the original too: it has those marks alone drawn in.
         val hiding = marks.filter { it.kind == MarkKind.PIXELATE || it.kind == MarkKind.REDACT }
         val original = if (marked == null || hiding.isEmpty()) null else open.drawing?.flatten(hiding)
         val noted = marks.map { it.note(open.picture.width, open.picture.height) }
         open.hold()
-        Thread({
-            val store = reports()
-            val result = runCatching {
-                val shown = marked ?: open.picture
-                val full = png(shown)
-                val part = org.jetbrains.skia.Bitmap()
-                try {
-                    check(shown.extractSubset(part, org.jetbrains.skia.IRect.makeLTRB(crop.left, crop.top, crop.right, crop.bottom))) { "the crop is outside the picture" }
-                    store.file(
-                        description, source,
-                        window = PixelArea(0, 0, open.picture.width, open.picture.height),
-                        crop = PixelArea(crop.left, crop.top, crop.width, crop.height),
-                        full = full, screenshot = png(part),
-                        original = marked?.let { png(original ?: open.picture) }, marks = noted,
-                    )
-                } finally {
-                    part.close()
+        scope.launch {
+            // Written to its end even where the window closes or the program quits meanwhile ([filing]).
+            val result = filing {
+                runCatching {
+                    val shown = marked ?: open.picture
+                    val full = png(shown)
+                    val part = org.jetbrains.skia.Bitmap()
+                    try {
+                        check(shown.extractSubset(part, org.jetbrains.skia.IRect.makeLTRB(crop.left, crop.top, crop.right, crop.bottom))) { "the crop is outside the picture" }
+                        filer().file(
+                            description, source,
+                            window = PixelArea(0, 0, open.picture.width, open.picture.height),
+                            crop = PixelArea(crop.left, crop.top, crop.width, crop.height),
+                            full = full, screenshot = png(part),
+                            original = marked?.let { png(original ?: open.picture) }, marks = noted,
+                        )
+                    } finally {
+                        part.close()
+                    }
                 }
             }
-            EventQueue.invokeLater {
-                marked?.close()
-                original?.close()
-                open.release()
-                note = result.fold({ BugNote(it, "Bug report filed".loc, store.directory(it.id)) }, { BugNote(null, "The bug report could not be saved: {why}".loc("why" to it.message)) })
-            }
-        }, "bug report").apply { isDaemon = false }.start()
+            marked?.close()
+            original?.close()
+            open.release()
+            note = result.fold({ BugNote(true, "Bug report filed".loc, it) }, { BugNote(false, "The bug report could not be saved: {why}".loc("why" to it.message)) })
+        }
     }
 
-    private fun png(bitmap: org.jetbrains.skia.Bitmap): ByteArray =
-        org.jetbrains.skia.Image.makeFromBitmap(bitmap).use { image ->
-            checkNotNull(image.encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)) { "the picture could not be encoded" }.bytes
+    private fun png(bitmap: org.jetbrains.skia.Bitmap): ByteArray {
+        val image = org.jetbrains.skia.Image.makeFromBitmap(bitmap)
+        try {
+            return checkNotNull(image.encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)) { "the picture could not be encoded" }.bytes
+        } finally {
+            image.close()
         }
+    }
 }
 
 /**
  * A report being written: the window's [picture], where it came from ([source], with what was open as F12 went down),
  * the part of the picture kept ([crop], all of it where null) and what it says.
  */
-class BugDraft internal constructor(internal val picture: org.jetbrains.skia.Bitmap, internal val source: BugSource) {
+class BugDraft internal constructor(
+    internal val picture: org.jetbrains.skia.Bitmap,
+    internal val source: BugSource,
+    private val scope: CoroutineScope,
+    /** The system's spell checker, looked for as the card first shows ([BugReporter]). */
+    internal val spelling: () -> SpellChecker?,
+) {
     /** The picture as the card draws it, sharing its pixels. */
     val image: ImageBitmap = picture.asComposeImageBitmap()
 
@@ -240,13 +261,13 @@ class BugDraft internal constructor(internal val picture: org.jetbrains.skia.Bit
         if (pixelating) return
         pixelating = true
         hold()
-        Thread({
+        scope.launch {
             try {
-                drawing.makePixelated()
+                withContext(Dispatchers.Default) { drawing.makePixelated() }
             } finally {
-                EventQueue.invokeLater(::release)
+                release()
             }
-        }, "bug report pixelate").apply { isDaemon = true }.start()
+        }
     }
 
     /** Who still uses [picture]: the card while it shows, and the report being written from it. Closed at none. */
@@ -256,7 +277,7 @@ class BugDraft internal constructor(internal val picture: org.jetbrains.skia.Bit
         holders++
     }
 
-    /** Lets go of the picture; the last to let go closes it. On AWT's event thread. */
+    /** Lets go of the picture; the last to let go closes it. On the interface's thread. */
     internal fun release() {
         if (--holders > 0) return
         drawing?.close()
@@ -264,8 +285,8 @@ class BugDraft internal constructor(internal val picture: org.jetbrains.skia.Bit
     }
 }
 
-/** What the note at a window's foot says: [report] where one was filed, in [directory], [text] in a line. */
-class BugNote(val report: BugReport?, val text: String, val directory: java.nio.file.Path? = null)
+/** What the note at a window's foot says: whether a report was [filed], in [directory] as its filer named it, [text] in a line. */
+class BugNote(val filed: Boolean, val text: String, val directory: String? = null)
 
 /**
  * The bug report card over the window [reporter] reports from, while one is being written, and the note that one was
@@ -277,10 +298,10 @@ fun BugReportLayer(reporter: BugReporter) {
     reporter.draft?.let { draft -> BugReportCard(draft, reporter.style, draft.source.name, onFile = { reporter.file(draft) }, onCancel = reporter::cancel) }
     reporter.note?.let { note ->
         LaunchedEffect(note) {
-            kotlinx.coroutines.delay(if (note.report != null) NOTE_MILLIS else NOTE_MILLIS * 2)
+            kotlinx.coroutines.delay(if (note.filed) NOTE_MILLIS else NOTE_MILLIS * 2)
             if (reporter.note === note) reporter.note = null
         }
-        BugNoteBar(note) { reporter.note = null }
+        BugNoteBar(note, reporter.reveal) { reporter.note = null }
     }
 }
 
@@ -390,7 +411,8 @@ private fun DescriptionField(draft: BugDraft) {
             kotlinx.coroutines.delay(SPELL_REST_MILLIS)
             marked = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { session.check(text) } to text
         }
-        LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { SpellChecking.installSystem() } }
+        // Loading the system's checker waits on the system, so away from the interface's thread.
+        LaunchedEffect(Unit) { withContext(Dispatchers.Default) { SpellChecking.useFirst(draft.spelling) } }
         val words = marked.takeIf { it.second == draft.description }?.first.orEmpty()
         val underline = colors.warning
         // The word a right click lands on, with the window point it landed at and its suggestions once they are asked for.
@@ -451,7 +473,7 @@ internal fun spanned(a: Offset, b: Offset): IntRect =
 
 /** The note at the window's foot: the report filed, with its directory a click away, or why it was not. */
 @Composable
-private fun BugNoteBar(note: BugNote, onClose: () -> Unit) {
+private fun BugNoteBar(note: BugNote, reveal: ((String) -> Unit)?, onClose: () -> Unit) {
     widgetPlatform.Popup(AtFoot, onDismissRequest = null, focusable = false, onPreviewKeyEvent = null) {
         val colors = Theme.colors
         Row(
@@ -460,10 +482,10 @@ private fun BugNoteBar(note: BugNote, onClose: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            val filed = note.report
-            Icon(if (filed != null) Icons.Check else Icons.Warning, tint = if (filed != null) colors.success else colors.warning, size = 16.dp)
+            Icon(if (note.filed) Icons.Check else Icons.Warning, tint = if (note.filed) colors.success else colors.warning, size = 16.dp)
             Label(note.text, maxLines = 2)
-            note.directory?.let { directory -> Button("Show".loc, icon = Icons.Directory) { toolkit.shell.Outside.reveal(directory) } }
+            val directory = note.directory
+            if (directory != null && reveal != null) Button("Show".loc, icon = Icons.Directory) { reveal(directory) }
             IconButton(Icons.Close, "Put this away".loc, size = 20.dp, onClick = onClose)
         }
     }
@@ -531,3 +553,10 @@ private fun Mark.note(width: Int, height: Int): toolkit.bugs.BugMark {
     val bottom = kotlin.math.ceil(b.bottom).toInt().coerceIn(top + 1, height)
     return toolkit.bugs.BugMark(kind.id, PixelArea(left, top, right - left, bottom - top), (this as? TextMark)?.text)
 }
+
+/**
+ * Runs [work], writing a report, away from the interface's thread to its end: the window closing does not stop it, and
+ * on the desktop the program does not end before it has (a thread of its own that is no daemon).
+ */
+internal expect suspend fun <T> filing(work: () -> T): T
+

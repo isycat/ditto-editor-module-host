@@ -21,7 +21,9 @@ import toolkit.bugs.BugReports
 import toolkit.bugs.BugSource
 import toolkit.bugs.PixelArea
 import java.nio.file.Files
-import java.util.concurrent.CompletableFuture
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.swing.Swing
 import kotlin.io.path.exists
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -38,7 +40,7 @@ import kotlin.test.assertTrue
 class BugReportLayerTest {
     private val root = Files.createTempDirectory("bug-reports")
     private val store = BugReports(root)
-    private val reporter = BugReporter({ CompletableFuture.completedFuture(picture()) }, { store })
+    private val reporter = BugReporter(CoroutineScope(Dispatchers.Swing), capture = { picture() }, filer = { store.filer }, source = { BugReports.source })
 
     init {
         BugReports.source = BugSource("editor", "abc1234", "the sample editor") { "/projects/witchy" }
@@ -67,7 +69,9 @@ class BugReportLayerTest {
         onNode(hasSetTextAction()).performTextInput("The menu draws behind the view")
         onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
         waitUntil(timeoutMillis = 5_000) { settle(); reporter.note != null }
-        val filed = assertNotNull(reporter.note?.report, reporter.note?.text)
+        val note = assertNotNull(reporter.note)
+        assertTrue(note.filed, note.text)
+        val filed = assertNotNull(store.list().singleOrNull { store.directory(it.id).toString() == note.directory }, note.directory)
         assertNull(reporter.draft)
         assertEquals("The menu draws behind the view", filed.description)
         assertEquals("editor", filed.app)

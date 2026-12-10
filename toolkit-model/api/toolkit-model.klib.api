@@ -184,6 +184,7 @@ final class toolkit.appshell.keys/KeyChord { // toolkit.appshell.keys/KeyChord|n
     final fun copy(kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., toolkit.appshell.keys/KeyChord? = ...): toolkit.appshell.keys/KeyChord // toolkit.appshell.keys/KeyChord.copy|copy(kotlin.Int;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;toolkit.appshell.keys.KeyChord?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // toolkit.appshell.keys/KeyChord.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // toolkit.appshell.keys/KeyChord.hashCode|hashCode(){}[0]
+    final fun text(): kotlin/String // toolkit.appshell.keys/KeyChord.text|text(){}[0]
     final fun text(kotlin/Boolean): kotlin/String // toolkit.appshell.keys/KeyChord.text|text(kotlin.Boolean){}[0]
     final fun toString(): kotlin/String // toolkit.appshell.keys/KeyChord.toString|toString(){}[0]
 

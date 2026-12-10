@@ -1,3 +1,7 @@
+public abstract interface class toolkit/bugs/BugFiler {
+	public abstract fun file (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;)Ljava/lang/String;
+}
+
 public final class toolkit/bugs/BugMark {
 	public fun <init> (Ljava/lang/String;Ltoolkit/bugs/PixelArea;Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Ltoolkit/bugs/PixelArea;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -85,6 +89,7 @@ public final class toolkit/bugs/BugReports {
 	public final fun file (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[BLjava/time/OffsetDateTime;[BLjava/util/List;)Ltoolkit/bugs/BugReport;
 	public static synthetic fun file$default (Ltoolkit/bugs/BugReports;Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[BLjava/time/OffsetDateTime;[BLjava/util/List;ILjava/lang/Object;)Ltoolkit/bugs/BugReport;
 	public final fun find (Ljava/lang/String;)Ltoolkit/bugs/BugReport;
+	public final fun getFiler ()Ltoolkit/bugs/BugFiler;
 	public final fun getRoot ()Ljava/nio/file/Path;
 	public final fun list ()Ljava/util/List;
 	public final fun reindex ()V

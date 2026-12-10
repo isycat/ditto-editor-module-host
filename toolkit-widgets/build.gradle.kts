@@ -23,6 +23,8 @@ kotlin {
             api(project(":toolkit-text"))
             // Undo, which the widgets' edits are steps of.
             api(project(":toolkit-model"))
+            // What a bug report holds and what files one, which the F12 card (BugReportLayer) fills in.
+            api(project(":toolkit-bugs"))
             // The spell checking's locks, which views' checks away from the frame threads share (SpellSession).
             implementation(libs.atomicfu)
         }
@@ -31,6 +33,9 @@ kotlin {
         }
         // Skia's native code, for the tests that set text as the desktop does.
         jvmTest.dependencies {
+            // The bug report's card driven headless, keys and drags as a person gives them, its work on AWT's thread (BugReportLayerTest).
+            implementation(libs.compose.ui.test)
+            implementation(libs.kotlinx.coroutines.swing)
             runtimeOnly(libs.skiko.windows)
             runtimeOnly(libs.skiko.linux)
             runtimeOnly(libs.skiko.macos.x64)
@@ -41,3 +46,10 @@ kotlin {
 
 // Skia's wasm runtime beside the browser tests' bundle, which the widgets' code imports there.
 ditto.gradle.WasmSkiko.add(project, libs.versions.skiko.get())
+
+tasks.withType<Test>().configureEach {
+    // Windows the tests open stand off every screen: a test never shows anything on the screen of whoever uses the machine.
+    systemProperty("toolkit.offScreen", "true")
+    // Where MarkupUiTest keeps the pictures it draws for a person to look at: -Ptoolkit.markup.pictures=<dir>.
+    providers.gradleProperty("toolkit.markup.pictures").orNull?.let { systemProperty("toolkit.markup.pictures", it) }
+}

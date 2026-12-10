@@ -41,6 +41,9 @@ data class KeyChord(
      * How the chord reads on a system: macOS names its Command and Option keys, which the same chord stands for, and
      * its Control key Ctrl; elsewhere macOS's Control writes as MacCtrl, as the shared keymap file keeps it.
      */
+    /** How the chord reads on the system the program runs on ([text]). */
+    fun text(): String = text(systemIsMac)
+
     fun text(mac: Boolean): String = buildString {
         if (doubleTap) return "Double " + tapName(key, mac) + then!!.key.takeIf { it != key }?.let { "+" + (KEY_NAMES[it] ?: keyName(it)) }.orEmpty()
         if (macControl) append(if (mac) "Ctrl+" else "MacCtrl+")

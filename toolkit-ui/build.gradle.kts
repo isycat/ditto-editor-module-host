@@ -17,7 +17,7 @@ dependencies {
     implementation(project(":toolkit-lwjgl"))
     // Atomic saving, for the opening card's timings.
     implementation(project(":toolkit-files"))
-    // The bug reports F12 files from any window (BugReportLayer), and what each says it came from.
+    // The directory bug reports are filed in, which each window's F12 card (toolkit-widgets' BugReportLayer) files into.
     api(project(":toolkit-bugs"))
     // The crashes since a program last ran, which its first window shows (LastCrashNotice).
     api(project(":toolkit-crash"))
@@ -38,8 +38,6 @@ dependencies {
     // EGL, which makes that OpenGL context on Linux ([toolkit.ui.host.Egl]); the system's own libEGL, so no natives.
     implementation(libs.lwjgl.egl)
     testImplementation(kotlin("test"))
-    // The bug report's card driven headless, keys and drags as a person gives them (BugReportLayerTest).
-    testImplementation(libs.compose.ui.test)
     for (skiko in listOf(libs.skiko.windows, libs.skiko.linux, libs.skiko.macos.x64, libs.skiko.macos.arm64)) testRuntimeOnly(skiko)
     // Skia's native library for this machine, which the host's tests draw with; applications bring their own.
     "integrationTestRuntimeOnly"(libs.skiko.windows)
@@ -54,6 +52,4 @@ dependencies {
 tasks.withType<Test>().configureEach {
     // Windows the tests open stand off every screen: a test never shows anything on the screen of whoever uses the machine.
     systemProperty("toolkit.offScreen", "true")
-    // Where MarkupUiTest keeps the pictures it draws for a person to look at: -Ptoolkit.markup.pictures=<dir>.
-    providers.gradleProperty("toolkit.markup.pictures").orNull?.let { systemProperty("toolkit.markup.pictures", it) }
 }

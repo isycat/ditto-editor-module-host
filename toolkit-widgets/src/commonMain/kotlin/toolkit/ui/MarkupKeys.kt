@@ -1,27 +1,28 @@
 package toolkit.ui
 
-import java.awt.event.KeyEvent
+import toolkit.appshell.keys.KeyChord
+import toolkit.appshell.keys.KeyCodes
 import toolkit.text.SourceText
 
 /**
  * What the keyboard does to a bug report's picture while it has the keyboard: choose a tool, delete the mark picked,
  * undo and redo. Each is a command of the keymap, so the keys page lists and rebinds them; [defaults] are the keys it
- * starts with, as AWT key codes. [id] names it in the keymap file; [title] and what it [explains] are English, translated as shown.
+ * starts with, as [KeyCodes]. [id] names it in the keymap file; [title] and what it [explains] are English, translated as shown.
  */
 enum class MarkupCommand(val id: String, val title: SourceText, val explains: SourceText, vararg defaults: MarkupChord) {
-    SELECT("select", "Select marks", "Picks, moves and resizes the marks drawn", MarkupChord(KeyEvent.VK_V)),
-    CROP("crop", "Crop", "Keeps part of the picture", MarkupChord(KeyEvent.VK_C)),
-    PEN("pen", "Pen", "Draws freehand", MarkupChord(KeyEvent.VK_P)),
-    HIGHLIGHTER("highlighter", "Highlighter", "Draws freehand, broad and see-through", MarkupChord(KeyEvent.VK_H)),
-    ARROW("arrow", "Arrow", "Draws an arrow to what it points at; Shift keeps it at 45° steps", MarkupChord(KeyEvent.VK_A)),
-    RECTANGLE("rectangle", "Rectangle", "Draws a rectangle; Shift keeps it square", MarkupChord(KeyEvent.VK_R)),
-    ELLIPSE("ellipse", "Ellipse", "Draws an ellipse round what it marks; Shift keeps it a circle", MarkupChord(KeyEvent.VK_E)),
-    TEXT("text", "Text", "Writes words on the picture", MarkupChord(KeyEvent.VK_T)),
-    PIXELATE("pixelate", "Pixelate", "Hides what is under it in coarse squares", MarkupChord(KeyEvent.VK_B)),
-    REDACT("redact", "Redact", "Covers what is under it in solid colour", MarkupChord(KeyEvent.VK_X)),
-    DELETE("delete", "Delete mark", "Deletes the mark picked", MarkupChord(KeyEvent.VK_DELETE), MarkupChord(KeyEvent.VK_BACK_SPACE)),
-    UNDO("undo", "Undo", "Undoes the last mark or crop", MarkupChord(KeyEvent.VK_Z, control = true)),
-    REDO("redo", "Redo", "Does again what was last undone", MarkupChord(KeyEvent.VK_Y, control = true), MarkupChord(KeyEvent.VK_Z, control = true, shift = true)),
+    SELECT("select", "Select marks", "Picks, moves and resizes the marks drawn", MarkupChord(KeyCodes.V)),
+    CROP("crop", "Crop", "Keeps part of the picture", MarkupChord(KeyCodes.C)),
+    PEN("pen", "Pen", "Draws freehand", MarkupChord(KeyCodes.P)),
+    HIGHLIGHTER("highlighter", "Highlighter", "Draws freehand, broad and see-through", MarkupChord(KeyCodes.H)),
+    ARROW("arrow", "Arrow", "Draws an arrow to what it points at; Shift keeps it at 45° steps", MarkupChord(KeyCodes.A)),
+    RECTANGLE("rectangle", "Rectangle", "Draws a rectangle; Shift keeps it square", MarkupChord(KeyCodes.R)),
+    ELLIPSE("ellipse", "Ellipse", "Draws an ellipse round what it marks; Shift keeps it a circle", MarkupChord(KeyCodes.E)),
+    TEXT("text", "Text", "Writes words on the picture", MarkupChord(KeyCodes.T)),
+    PIXELATE("pixelate", "Pixelate", "Hides what is under it in coarse squares", MarkupChord(KeyCodes.B)),
+    REDACT("redact", "Redact", "Covers what is under it in solid colour", MarkupChord(KeyCodes.X)),
+    DELETE("delete", "Delete mark", "Deletes the mark picked", MarkupChord(KeyCodes.DELETE), MarkupChord(KeyCodes.BACK_SPACE)),
+    UNDO("undo", "Undo", "Undoes the last mark or crop", MarkupChord(KeyCodes.Z, control = true)),
+    REDO("redo", "Redo", "Does again what was last undone", MarkupChord(KeyCodes.Y, control = true), MarkupChord(KeyCodes.Z, control = true, shift = true)),
     ;
 
     val defaults: List<MarkupChord> = defaults.toList()
@@ -38,7 +39,7 @@ data class MarkupChord(val key: Int, val control: Boolean = false, val shift: Bo
  * [toolkit.bugs.BugReports.source], so the person's own keys apply; the defaults where none is installed.
  */
 interface MarkupKeys {
-    /** The command [chord] runs, or null for none; its key is an AWT key code, Cmd counting as Ctrl. */
+    /** The command [chord] runs, or null for none; its key is a [KeyCodes] code, Cmd counting as Ctrl. */
     fun command(chord: MarkupChord): MarkupCommand?
 
     /** How [command]'s first key reads, for its tooltip, or null where it has none. */
@@ -46,23 +47,14 @@ interface MarkupKeys {
 
     /** The commands' default keys. */
     object Defaults : MarkupKeys {
-        private val mac = System.getProperty("os.name", "").contains("Mac", ignoreCase = true)
-
         override fun command(chord: MarkupChord) = MarkupCommand.entries.firstOrNull { chord in it.defaults }
 
-        override fun label(command: MarkupCommand) = command.defaults.firstOrNull()?.let { chord ->
-            buildString {
-                if (chord.control) append(if (mac) "Cmd+" else "Ctrl+")
-                if (chord.shift) append("Shift+")
-                if (chord.alt) append(if (mac) "Option+" else "Alt+")
-                append(KeyEvent.getKeyText(chord.key))
-            }
-        }
+        override fun label(command: MarkupCommand) = command.defaults.firstOrNull()?.let { KeyChord(it.key, it.control, it.shift, it.alt).text() }
     }
 
     companion object {
         /** The keys every bug report's markup in this program runs by. */
-        @Volatile
+        @kotlin.concurrent.Volatile
         var installed: MarkupKeys = Defaults
     }
 }
