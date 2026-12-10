@@ -87,6 +87,8 @@ jobs:
               shell: bash
               run: |
                   IFS=: read -r module task test count <<< "${{ inputs.repeat }}"
+                  # As the full build loads the machine: every core busy beside the test (a flake of a loaded run shows only so).
+                  for c in $(seq "$(nproc)"); do (while :; do :; done) & done
                   failed=0
                   for i in $(seq "$count"); do
                       if ! ./gradlew -q ":$module:$task" --rerun --tests "$test" > run.log 2>&1; then
@@ -94,6 +96,7 @@ jobs:
                       fi
                   done
                   echo "failed $failed of $count"
+                  kill $(jobs -p) 2>/dev/null || true
 
             - name: Build and test
               if: inputs.repeat == '' && matrix.part != 'picture' && matrix.part != 'start'
