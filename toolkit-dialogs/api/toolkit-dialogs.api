@@ -12,10 +12,6 @@ public final class toolkit/ui/FileDialogs$DefaultImpls {
 	public static synthetic fun saveFile$default (Ltoolkit/ui/FileDialogs;Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
-public final class toolkit/ui/FileDialogsKt {
-	public static final fun getLocalFileDialogs ()Landroidx/compose/runtime/ProvidableCompositionLocal;
-}
-
 public final class toolkit/ui/FileScope : java/lang/Enum {
 	public static final field CONTENT Ltoolkit/ui/FileScope;
 	public static final field SOURCE Ltoolkit/ui/FileScope;
@@ -30,5 +26,9 @@ public final class toolkit/ui/SystemFileDialogs : toolkit/ui/FileDialogs {
 	public fun openFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun openFiles (Ljava/lang/String;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun saveFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class toolkit/ui/SystemFileDialogsKt {
+	public static final fun getLocalFileDialogs ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
