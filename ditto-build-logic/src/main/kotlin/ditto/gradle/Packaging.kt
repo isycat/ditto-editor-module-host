@@ -316,6 +316,13 @@ internal fun packagingTool(project: Project): org.gradle.api.artifacts.Configura
 }
 
 /**
+ * The packaging tool's jars, which hold the toolkit's programs (the desktop program a training start runs on, [ClassArchive.desktopProgram]),
+ * declared as inputs of this task.
+ */
+fun Exec.packagingToolJars(): org.gradle.api.file.FileCollection =
+    project.files(packagingTool(project)).also { inputs.files(it).withPropertyName("packagingTool") }
+
+/**
  * Registers [name], which writes the app directory [directory] jpackage made as one program [program] that unpacks it
  * once into apps beside itself (toolkit.packaging.SingleFile): its launcher [launcher] (a path in it) and all it runs on,
  * showing the app's opening card from [splash] (a directory toolkit.ui.OpeningCard.writeSplash wrote) the moment it
