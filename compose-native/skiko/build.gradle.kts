@@ -6,7 +6,8 @@ apply(plugin = "org.jetbrains.kotlin.multiplatform")
 apply(plugin = "maven-publish")
 
 group = "com.isycat.compose"
-// skiko's version, then this build's revision of it (ditto.gradle.ComposeNativeVariants.REVISION).
+// skiko's version, then this build's revision of it (ditto.gradle.ComposeNativeVariants.SKIKO_REVISION), raised with
+// every change to what it publishes.
 version = "${libs.versions.skiko.get()}-1"
 
 /**

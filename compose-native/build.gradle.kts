@@ -167,6 +167,20 @@ fun coordinates(dependency: String): String {
 fun jetbrainsModule(name: String): String =
     "org.jetbrains.compose.${modules.getValue(name).upstream.split('/')[1]}:$name"
 
+// repo.isycat.com keeps each version of a module as first published and refuses it again (400): a publication whose
+// version it already lists is left as it is. So a module unchanged since its last revision (skiko, which has its own) is
+// not sent again, and a run that stopped part way publishes the rest when run again.
+subprojects {
+    tasks.withType<PublishToMavenRepository>().configureEach {
+        onlyIf("its version is not on repo.isycat.com yet") {
+            val listed = runCatching {
+                uri("https://repo.isycat.com/com/isycat/compose/${publication.artifactId}/maven-metadata.xml").toURL().readText()
+            }.getOrDefault("")
+            "<version>${publication.version}</version>" !in listed
+        }
+    }
+}
+
 subprojects {
     // The Linux desktop's libraries, which Kotlin/Native's sysroot lacks, for linuxX64 bindings and programs.
     ditto.gradle.LinuxLibraries.apply(this)
