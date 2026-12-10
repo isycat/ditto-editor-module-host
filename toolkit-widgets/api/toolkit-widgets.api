@@ -1088,6 +1088,7 @@ public final class toolkit/ui/WheelDeltas {
 }
 
 public final class toolkit/ui/WheelJvmKt {
+	public static final fun wheelLines (Landroidx/compose/ui/input/pointer/PointerEvent;FF)F
 	public static final fun wheelNotches (Landroidx/compose/ui/input/pointer/PointerEvent;)J
 }
 

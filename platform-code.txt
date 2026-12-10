@@ -102,11 +102,12 @@ seam spell-check = toolkit-ui/src/main/kotlin/toolkit/ui/spell/WindowsSpell.kt t
 covers spell-check linux
 untested spell-check windows macos
 
-# Kotlin/Native programs (IDE-63). A file's modified time, its replacing save and its real path: POSIX in toolkit-files'
+# Kotlin/Native programs (IDE-63). A file's modified time, its replacing save, its real path and the program's own directory
+# (Program.<system>.kt): POSIX in toolkit-files'
 # posixMain (realpath), the stat field each system names its own way (Modified.<system>.kt), and Windows' wide calls whole
 # (NativeFiles.mingw.kt, GetFinalPathNameByHandleW).
 # Run by nativeTest on each system's CI runner.
-seam native-files = toolkit-files/src/posixMain/kotlin/toolkit/files/NativeFiles.posix.kt toolkit-files/src/linuxMain/kotlin/toolkit/files/Modified.linux.kt toolkit-files/src/appleMain/kotlin/toolkit/files/Modified.apple.kt toolkit-files/src/mingwMain/kotlin/toolkit/files/NativeFiles.mingw.kt
+seam native-files = toolkit-files/src/linuxMain/kotlin/toolkit/files/Program.linux.kt toolkit-files/src/mingwMain/kotlin/toolkit/files/Program.mingw.kt toolkit-files/src/appleMain/kotlin/toolkit/files/Program.apple.kt toolkit-files/src/posixMain/kotlin/toolkit/files/NativeFiles.posix.kt toolkit-files/src/linuxMain/kotlin/toolkit/files/Modified.linux.kt toolkit-files/src/appleMain/kotlin/toolkit/files/Modified.apple.kt toolkit-files/src/mingwMain/kotlin/toolkit/files/NativeFiles.mingw.kt
 # A file shown in the file manager and the person's documents directory, as toolkit.shell.Outside's (FileManager.kt) on the JVM:
 # Finder through NSWorkspace, a Linux desktop's file manager over D-Bus (dbus-send, else xdg-open, started by posix_spawnp),
 # Explorer through ShellExecuteW. Tests never start them (Outside refuses them), so none has run yet.
@@ -144,3 +145,9 @@ seam native-desktop = editor-module-frame/src/mingwX64Main/kotlin/com/isycat/edi
 
 # A module's JVM part in a native host (docs/module-bridge.md): the Java a terminal would run and its JVM library loaded.
 seam jvm-in-process = editor-module-bridge/src/linuxMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.linux.kt editor-module-bridge/src/appleMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.apple.kt editor-module-bridge/src/mingwMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.mingw.kt
+
+# Lines a wheel notch scrolls (wheelLines), as the system's setting has it: AWT's MouseWheelEvent on the JVM, the native
+# window's own reading of it on Linux and Windows (compose-native's DesktopNativeWheel), one line a notch on macOS as AWT has it.
+seam wheel-lines = toolkit-widgets/src/composeNativeMain/kotlin/toolkit/ui/WheelLines.composeNative.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/WheelLines.macos.kt
+covers wheel-lines linux windows
+untested wheel-lines macos

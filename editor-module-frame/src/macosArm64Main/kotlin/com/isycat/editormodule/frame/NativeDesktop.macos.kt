@@ -24,7 +24,6 @@ import platform.AppKit.NSTerminateCancel
 import platform.AppKit.NSTerminateNow
 import platform.AppKit.NSWindow
 import platform.AppKit.NSWindowDelegateProtocol
-import platform.Foundation.NSBundle
 import platform.darwin.CTL_KERN
 import platform.darwin.KERN_PROC
 import platform.darwin.KERN_PROC_PID
@@ -43,8 +42,6 @@ import toolkit.files.FilePath
 
 /** macOS: Compose's own window on AppKit, AppKit's panels, and the kernel's record of the process. */
 internal actual object NativeDesktop {
-    actual fun executableDirectory(): FilePath? = NSBundle.mainBundle.executablePath?.let(FilePath::of)?.parent
-
     actual fun workingDirectory(): FilePath? = memScoped {
         val buffer = allocArray<ByteVar>(PATH_MAX)
         getcwd(buffer, PATH_MAX.convert())?.toKString()?.let(FilePath::of)

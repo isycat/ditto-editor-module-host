@@ -15,6 +15,18 @@ kotlin {
     macosArm64()
     linuxX64()
     mingwX64()
+    // Linux and Windows on compose-native's window, which reads the wheel itself (DesktopNativeWheel).
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("native") {
+                group("composeNative") {
+                    withLinuxX64()
+                    withMingwX64()
+                }
+            }
+        }
+    }
 
     sourceSets {
         commonMain.dependencies {

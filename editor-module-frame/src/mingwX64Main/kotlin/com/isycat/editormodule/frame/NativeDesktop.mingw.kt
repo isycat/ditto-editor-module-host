@@ -13,7 +13,6 @@ import kotlinx.cinterop.toCPointer
 import kotlinx.cinterop.toKString
 import platform.windows.FILETIME
 import platform.windows.GetCurrentProcess
-import platform.windows.GetModuleFileNameW
 import platform.windows.GetProcessTimes
 import platform.windows.GetSystemTimeAsFileTime
 import platform.windows.WCHARVar
@@ -22,14 +21,6 @@ import toolkit.files.FilePath
 
 /** Windows: a Win32 window drawn with OpenGL (compose-native's Window), the Common Item Dialogs, and the process's own record. */
 internal actual object NativeDesktop {
-    actual fun executableDirectory(): FilePath? = memScoped {
-        // Windows' longest path, past MAX_PATH where long paths are on.
-        val buffer = allocArray<WCHARVar>(32768)
-        val length = GetModuleFileNameW(null, buffer, 32768u)
-        if (length == 0u || length >= 32768u) return null
-        FilePath.of(buffer.toKString()).parent
-    }
-
     actual fun workingDirectory(): FilePath? = memScoped {
         // Windows' longest path, past MAX_PATH where long paths are on.
         val buffer = allocArray<WCHARVar>(32768)

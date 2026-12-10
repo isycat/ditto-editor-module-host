@@ -11,6 +11,13 @@ import androidx.compose.ui.input.pointer.PointerEvent
  */
 expect fun PointerEvent.wheelNotches(): Offset
 
+/**
+ * Lines of text [notches] of this wheel event scroll a view that scrolls by its lines (a code editor), as the system
+ * the person set it on has it: its lines a notch (Windows' mouse setting), or a [page] of lines where the system turns
+ * a notch into one. Three lines a notch where the event came from no window (a test's).
+ */
+expect fun PointerEvent.wheelLines(notches: Float, page: Float): Float
+
 /** A browser's wheel deltas as notches ([wheelNotches]), for each axis on its own. */
 object WheelDeltas {
     /** `WheelEvent.DOM_DELTA_PIXEL`, `DOM_DELTA_LINE` and `DOM_DELTA_PAGE`. */

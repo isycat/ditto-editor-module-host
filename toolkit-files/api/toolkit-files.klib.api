@@ -130,6 +130,7 @@ final val toolkit.files/shownSeparator // toolkit.files/shownSeparator|{}shownSe
 final val toolkit.files/systemFiles // toolkit.files/systemFiles|{}systemFiles[0]
     final fun <get-systemFiles>(): toolkit.files/FileStore // toolkit.files/systemFiles.<get-systemFiles>|<get-systemFiles>(){}[0]
 
+final fun toolkit.files/programDirectory(): toolkit.files/FilePath? // toolkit.files/programDirectory|programDirectory(){}[0]
 final suspend fun (toolkit.files/FileStore).toolkit.files/copy(toolkit.files/FilePath, toolkit.files/FilePath) // toolkit.files/copy|copy@toolkit.files.FileStore(toolkit.files.FilePath;toolkit.files.FilePath){}[0]
 final suspend fun (toolkit.files/FileStore).toolkit.files/walk(toolkit.files/FilePath, kotlin/Function1<toolkit.files/FileEntry, kotlin/Boolean> = ...): kotlin.collections/List<toolkit.files/FileEntry> // toolkit.files/walk|walk@toolkit.files.FileStore(toolkit.files.FilePath;kotlin.Function1<toolkit.files.FileEntry,kotlin.Boolean>){}[0]
 

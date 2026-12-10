@@ -9,9 +9,7 @@ import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.set
 import kotlinx.cinterop.toKString
-import platform.posix.readlink
 import platform.posix.sysconf
 import platform.posix._SC_CLK_TCK
 import platform.posix.PATH_MAX
@@ -20,14 +18,6 @@ import toolkit.files.FilePath
 
 /** Linux: an X11 window drawn with OpenGL (compose-native's Window), the portal's dialogs, and /proc's record of the process. */
 internal actual object NativeDesktop {
-    actual fun executableDirectory(): FilePath? = memScoped {
-        val buffer = allocArray<ByteVar>(4096)
-        val length = readlink("/proc/self/exe", buffer, 4095u)
-        if (length <= 0) return null
-        buffer[length.toInt()] = 0
-        FilePath.of(buffer.toKString()).parent
-    }
-
     // /proc/self/stat's 22nd field is when the process started, in clock ticks since the system booted; /proc/uptime
     // says how long ago that was.
     actual fun workingDirectory(): FilePath? = memScoped {
