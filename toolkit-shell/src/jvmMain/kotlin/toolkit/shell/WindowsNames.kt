@@ -3,13 +3,12 @@ package toolkit.shell
 import com.sun.jna.platform.win32.Kernel32
 import com.sun.jna.platform.win32.WinBase
 import com.sun.jna.platform.win32.WinNT
-import java.io.File
 import java.io.IOException
 
 /**
  * [ProcessNames] on Windows: a named pipe, which the system removes as its last handle closes, the process's end
  * included. The pipe is a name alone: inbound, one instance (the first, so a name another process holds fails), remote
- * clients refused, its handle not inherited by programs the process starts. Listed as the pipe directory lists them.
+ * clients refused, its handle not inherited by programs the process starts. Listed by FindFirstFileW over the pipes.
  */
 internal object WindowsNames {
     private const val PIPES = "\\\\.\\pipe\\"
@@ -25,7 +24,23 @@ internal object WindowsNames {
         return Held(handle)
     }
 
-    fun named(prefix: String): List<String> = File(PIPES).list().orEmpty().filter { it.startsWith(prefix) }
+    /** The pipes, as FindFirstFileW lists `\\.\pipe\*` (Java's directory listing reads none there). */
+    fun named(prefix: String): List<String> {
+        val data = WinBase.WIN32_FIND_DATA()
+        val find = Kernel32.INSTANCE.FindFirstFile(PIPES + "*", data.pointer)
+        if (find == null || find == WinBase.INVALID_HANDLE_VALUE) return emptyList()
+        val found = ArrayList<String>()
+        try {
+            do {
+                data.read()
+                val name = data.getFileName()
+                if (name.startsWith(prefix)) found += name
+            } while (Kernel32.INSTANCE.FindNextFile(find, data.pointer))
+        } finally {
+            Kernel32.INSTANCE.FindClose(find)
+        }
+        return found
+    }
 
     private class Held(private val handle: WinNT.HANDLE) : AutoCloseable {
         private var open = true
