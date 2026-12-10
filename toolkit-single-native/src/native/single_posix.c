@@ -295,6 +295,13 @@ static uint64_t now(void);
 /** When unpack()'s steps ended, as now() counts, for the start report (reportStart): 0 for one that did not come. */
 static struct { uint64_t listed, written, hashed; } steps;
 
+/** What the writers spent, summed over them, as now() counts, for the start report: creating, reading, decompressing,
+ * writing (a copy the kernel makes counts as writing) and closing files, and when the largest file was done. */
+static struct { uint64_t create, read, decode, write, close, largest; } spent;
+
+/** One writer's share of [spent]: [READ], [DECODE] and [WRITE] as indexes into it. */
+enum { READ, DECODE, WRITE };
+
 static void *digestThread(void *argument) {
     Digest *d = (Digest *)argument;
     Sha256 sha;
@@ -321,10 +328,12 @@ static void *digestThread(void *argument) {
  * copy through this program, a shared extent where the file system makes one) and [*kernel] says it still may, else
  * read and written through [buffer]. 0 where [self] ends early, -1 where [out] cannot be written.
  */
-static int copyOut(int self, uint64_t at, int out, uint64_t length, unsigned char *buffer, int *kernel) {
+static int copyOut(int self, uint64_t at, int out, uint64_t length, unsigned char *buffer, int *kernel, uint64_t *took) {
     while (length > 0 && *kernel) {
         off_t from = (off_t)at;
+        uint64_t t = now();
         ssize_t copied = copy_file_range(self, &from, out, NULL, length < CHUNK ? (size_t)length : CHUNK, 0);
+        took[WRITE] += now() - t;
         if (copied > 0) {
             at += (uint64_t)copied, length -= (uint64_t)copied;
             continue;
@@ -338,13 +347,17 @@ static int copyOut(int self, uint64_t at, int out, uint64_t length, unsigned cha
     }
     while (length > 0) {
         size_t part = length < CHUNK ? (size_t)length : CHUNK;
+        uint64_t t = now();
         if (!readAt(self, at, buffer, part)) return 0;
+        took[READ] += now() - t;
+        t = now();
         for (size_t written = 0; written < part;) {
             ssize_t wrote = write(out, buffer + written, part - written);
             if (wrote < 0 && errno == EINTR) continue;
             if (wrote <= 0) return -1;
             written += (size_t)wrote;
         }
+        took[WRITE] += now() - t;
         at += part, length -= part;
     }
     return 1;
@@ -385,26 +398,32 @@ static void failing(Writers *w, int why, int error) {
  * [made] (each CHUNK): 1 where it made the file's [length] bytes and ended there, 0 where the file is damaged (it ends
  * early, the frame is not one, or it makes more or fewer bytes), -1 where [out] cannot be written.
  */
-static int unzstd(int self, uint64_t at, uint64_t stored, int out, uint64_t length, ZSTD_DCtx *zstd, unsigned char *buffer, unsigned char *made) {
+static int unzstd(int self, uint64_t at, uint64_t stored, int out, uint64_t length, ZSTD_DCtx *zstd, unsigned char *buffer, unsigned char *made, uint64_t *took) {
     ZSTD_DCtx_reset(zstd, ZSTD_reset_session_only);
     uint64_t total = 0;
     size_t last = 1;
     while (stored > 0) {
         size_t part = stored < CHUNK ? (size_t)stored : CHUNK;
+        uint64_t t = now();
         if (!readAt(self, at, buffer, part)) return 0;
+        took[READ] += now() - t;
         at += part, stored -= part;
         ZSTD_inBuffer in = {buffer, part, 0};
         ZSTD_outBuffer to;
         do {
             to = (ZSTD_outBuffer){made, CHUNK, 0};
+            uint64_t t = now();
             last = ZSTD_decompressStream(zstd, &to, &in);
+            took[DECODE] += now() - t;
             if (ZSTD_isError(last) || total + to.pos > length) return 0;
+            t = now();
             for (size_t written = 0; written < to.pos;) {
                 ssize_t wrote = write(out, made + written, to.pos - written);
                 if (wrote < 0 && errno == EINTR) continue;
                 if (wrote <= 0) return -1;
                 written += (size_t)wrote;
             }
+            took[WRITE] += now() - t;
             total += to.pos;
         } while (in.pos < in.size || (last != 0 && to.pos == to.size));
     }
@@ -417,16 +436,20 @@ static void *writeThread(void *argument) {
     unsigned char *made = buffer == NULL ? NULL : buffer + CHUNK;
     ZSTD_DCtx *zstd = ZSTD_createDCtx();
     int kernel = 1;
+    uint64_t create = 0, shut = 0, took[3] = {0, 0, 0};
     if (buffer == NULL || zstd == NULL) failing(w, 2, ENOMEM);
     for (long i; __atomic_load_n(&w->failed, __ATOMIC_SEQ_CST) == 0 && (i = __atomic_fetch_add(&w->next, 1, __ATOMIC_SEQ_CST)) < w->count;) {
         Entry *e = &w->entries[i];
+        uint64_t t = now();
         int out = open(e->path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+        create += now() - t;
         if (out < 0) {
             failing(w, 2, errno);
             break;
         }
-        int copied = e->stored == e->length ? copyOut(w->self, e->at, out, e->length, buffer, &kernel)
-            : unzstd(w->self, e->at, e->stored, out, e->length, zstd, buffer, made);
+        int copied = e->stored == e->length ? copyOut(w->self, e->at, out, e->length, buffer, &kernel, took)
+            : unzstd(w->self, e->at, e->stored, out, e->length, zstd, buffer, made, took);
+        t = now();
         if (copied == 0) failing(w, 1, 0);
         else if (copied < 0) failing(w, 2, errno);
         else {
@@ -437,7 +460,15 @@ static void *writeThread(void *argument) {
             if (futimens(out, times) != 0) failing(w, 2, errno);
         }
         close(out);
+        uint64_t done = now();
+        shut += done - t;
+        if (i == 0) spent.largest = done;
     }
+    __atomic_add_fetch(&spent.create, create, __ATOMIC_SEQ_CST);
+    __atomic_add_fetch(&spent.read, took[READ], __ATOMIC_SEQ_CST);
+    __atomic_add_fetch(&spent.decode, took[DECODE], __ATOMIC_SEQ_CST);
+    __atomic_add_fetch(&spent.write, took[WRITE], __ATOMIC_SEQ_CST);
+    __atomic_add_fetch(&spent.close, shut, __ATOMIC_SEQ_CST);
     ZSTD_freeDCtx(zstd);
     free(buffer);
     return NULL;
@@ -624,16 +655,21 @@ static double after(uint64_t launched, uint64_t at) { return at == 0 ? -1 : (dou
 /**
  * Where TOOLKIT_START_REPORT names a file (a measurement of starts asks for it), adds a line to it of when this run's
  * steps came, in milliseconds after the person started it (-1 for one that did not): its splash shown, its directory's
- * unpacking begun and done (and within it its files listed, written and checked), and the app started. Nothing otherwise.
+ * unpacking begun and done (and within it its files listed, written and checked, and its largest file done), and the app
+ * started; then what the writers spent creating, reading, decompressing, writing and closing files, summed. Nothing otherwise.
  */
 static void reportStart(uint64_t launched, uint64_t shown, uint64_t unpacking, uint64_t unpacked) {
     const char *file = getenv("TOOLKIT_START_REPORT");
     if (file == NULL || *file == 0) return;
     FILE *out = fopen(file, "ae");
     if (out == NULL) return;
-    fprintf(out, "splash %.1f unpack %.1f %.1f listed %.1f written %.1f hashed %.1f start %.1f\n",
+    fprintf(out,
+        "splash %.1f unpack %.1f %.1f listed %.1f written %.1f hashed %.1f largest %.1f start %.1f"
+        " writers create %.1f read %.1f decode %.1f write %.1f close %.1f\n",
         after(launched, shown), after(launched, unpacking), after(launched, unpacked),
-        after(launched, steps.listed), after(launched, steps.written), after(launched, steps.hashed), after(launched, now()));
+        after(launched, steps.listed), after(launched, steps.written), after(launched, steps.hashed), after(launched, spent.largest),
+        after(launched, now()), spent.create / 10000.0, spent.read / 10000.0, spent.decode / 10000.0, spent.write / 10000.0,
+        spent.close / 10000.0);
     fclose(out);
 }
 

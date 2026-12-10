@@ -205,6 +205,10 @@ static ULONGLONG now(void);
 /** When unpack()'s steps ended, as now() counts, for the start report (reportStart): 0 for one that did not come. */
 static struct { ULONGLONG listed, written, hashed; } steps;
 
+/** What the writers spent, summed over them, as now() counts, for the start report: creating, reading, decompressing,
+ * writing and closing files, and when the largest file was done. */
+static struct { volatile LONG64 create, read, decode, write, close; ULONGLONG largest; } spent;
+
 static DWORD WINAPI digestThread(LPVOID argument) {
     Digest *d = (Digest *)argument;
     BCRYPT_ALG_HANDLE sha = NULL;
@@ -268,9 +272,12 @@ static DWORD WINAPI writeThread(LPVOID argument) {
     unsigned char *made = buffer == NULL ? NULL : buffer + CHUNK;
     ZSTD_DCtx *zstd = ZSTD_createDCtx();
     if (self == INVALID_HANDLE_VALUE || buffer == NULL || zstd == NULL) failing(w, 2, GetLastError());
+    ULONGLONG create = 0, read = 0, decode = 0, write = 0, close = 0, t;
     for (LONG i; w->failed == 0 && (i = InterlockedIncrement(&w->next) - 1) < w->count;) {
         Entry *e = &w->entries[i];
+        t = now();
         HANDLE out = CreateFileW(e->path, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+        create += now() - t;
         if (out == INVALID_HANDLE_VALUE) {
             failing(w, 2, GetLastError());
             break;
@@ -279,8 +286,13 @@ static DWORD WINAPI writeThread(LPVOID argument) {
             for (uint64_t at = e->at, left = e->length; left > 0 && w->failed == 0;) {
                 DWORD part = left < CHUNK ? (DWORD)left : CHUNK;
                 DWORD written = 0;
-                if (!readAt(self, at, buffer, part)) failing(w, 1, 0);
+                t = now();
+                int got = readAt(self, at, buffer, part);
+                read += now() - t;
+                t = now();
+                if (!got) failing(w, 1, 0);
                 else if (!WriteFile(out, buffer, part, &written, NULL) || written != part) failing(w, 2, GetLastError());
+                write += now() - t;
                 at += part;
                 left -= part;
             }
@@ -292,7 +304,10 @@ static DWORD WINAPI writeThread(LPVOID argument) {
             size_t last = 1;
             for (uint64_t at = e->at, left = e->stored; left > 0 && w->failed == 0;) {
                 DWORD part = left < CHUNK ? (DWORD)left : CHUNK;
-                if (!readAt(self, at, buffer, part)) {
+                t = now();
+                int got = readAt(self, at, buffer, part);
+                read += now() - t;
+                if (!got) {
                     failing(w, 1, 0);
                     break;
                 }
@@ -302,19 +317,32 @@ static DWORD WINAPI writeThread(LPVOID argument) {
                 ZSTD_outBuffer to;
                 do {
                     to = (ZSTD_outBuffer){made, CHUNK, 0};
+                    t = now();
                     last = ZSTD_decompressStream(zstd, &to, &in);
+                    decode += now() - t;
                     DWORD written = 0;
+                    t = now();
                     if (ZSTD_isError(last) || total + to.pos > e->length) failing(w, 1, 0);
                     else if (to.pos > 0 && (!WriteFile(out, made, (DWORD)to.pos, &written, NULL) || written != to.pos)) failing(w, 2, GetLastError());
+                    write += now() - t;
                     total += to.pos;
                 } while (w->failed == 0 && (in.pos < in.size || (last != 0 && to.pos == to.size)));
             }
             if (w->failed == 0 && (last != 0 || total != e->length)) failing(w, 1, 0);
         }
         // The file's own modified time, which the class archive made against it checks.
+        t = now();
         if (w->failed == 0 && !SetFileTime(out, NULL, NULL, &e->modified)) failing(w, 2, GetLastError());
         CloseHandle(out);
+        ULONGLONG done = now();
+        close += done - t;
+        if (i == 0) spent.largest = done;
     }
+    InterlockedAdd64(&spent.create, (LONG64)create);
+    InterlockedAdd64(&spent.read, (LONG64)read);
+    InterlockedAdd64(&spent.decode, (LONG64)decode);
+    InterlockedAdd64(&spent.write, (LONG64)write);
+    InterlockedAdd64(&spent.close, (LONG64)close);
     if (zstd != NULL) ZSTD_freeDCtx(zstd);
     if (buffer != NULL) VirtualFree(buffer, 0, MEM_RELEASE);
     if (self != INVALID_HANDLE_VALUE) CloseHandle(self);
@@ -625,7 +653,8 @@ static double after(ULONGLONG launched, ULONGLONG at) { return at == 0 ? -1 : (d
 /**
  * Where TOOLKIT_START_REPORT names a file (a measurement of starts asks for it), adds a line to it of when this run's
  * steps came, in milliseconds after the person started it (-1 for one that did not): its splash shown, its directory's
- * unpacking begun and done (and within it its files listed, written and checked), and the app started. Nothing otherwise.
+ * unpacking begun and done (and within it its files listed, written and checked, and its largest file done), and the app
+ * started; then what the writers spent creating, reading, decompressing, writing and closing files, summed. Nothing otherwise.
  */
 static void reportStart(ULONGLONG launched, ULONGLONG shown, ULONGLONG unpacking, ULONGLONG unpacked) {
     wchar_t file[PATH_MAX_W];
@@ -633,10 +662,14 @@ static void reportStart(ULONGLONG launched, ULONGLONG shown, ULONGLONG unpacking
     if (n == 0 || n >= PATH_MAX_W) return;
     HANDLE out = CreateFileW(file, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (out == INVALID_HANDLE_VALUE) return;
-    char line[256];
-    int length = snprintf(line, sizeof(line), "splash %.1f unpack %.1f %.1f listed %.1f written %.1f hashed %.1f start %.1f\r\n",
+    char line[512];
+    int length = snprintf(line, sizeof(line),
+        "splash %.1f unpack %.1f %.1f listed %.1f written %.1f hashed %.1f largest %.1f start %.1f"
+        " writers create %.1f read %.1f decode %.1f write %.1f close %.1f\r\n",
         after(launched, shown), after(launched, unpacking), after(launched, unpacked),
-        after(launched, steps.listed), after(launched, steps.written), after(launched, steps.hashed), after(launched, now()));
+        after(launched, steps.listed), after(launched, steps.written), after(launched, steps.hashed), after(launched, spent.largest),
+        after(launched, now()), spent.create / 10000.0, spent.read / 10000.0, spent.decode / 10000.0, spent.write / 10000.0,
+        spent.close / 10000.0);
     DWORD written = 0;
     if (length > 0) WriteFile(out, line, (DWORD)length, &written, NULL);
     CloseHandle(out);
