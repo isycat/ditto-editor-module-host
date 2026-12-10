@@ -27,7 +27,8 @@ jobs:
                     # Windows' JVM tests and its native links and tests run apart, as the macOS ones do (-Pditto.part).
                     - { os: windows-latest, system: windows, part: jvm, covered: '-Pditto.part=jvm' }
                     - { os: windows-latest, system: windows, part: native, covered: '-Pditto.part=native' }
-                    - { os: macos-latest, system: macos, part: build, covered: '-x :editor-module-frame:macosArm64Test -x :editor-module-desktop-app:linkReleaseExecutableMacosArm64' }
+                    - { os: macos-latest, system: macos, part: jvm, covered: '-Pditto.part=jvm -x :editor-module-frame:macosArm64Test -x :editor-module-desktop-app:linkReleaseExecutableMacosArm64' }
+                    - { os: macos-latest, system: macos, part: native, covered: '-Pditto.part=native -x :editor-module-frame:macosArm64Test -x :editor-module-desktop-app:linkReleaseExecutableMacosArm64' }
                     # macOS's runner has 3 cores and Kotlin/Native links take 7 minutes each: the two checks that link
                     # their own programs run in jobs of their own, at once, as one job took 17 to 55 minutes; the build job leaves out the
                     # two they cover (the frame's native test, the notes program's release link).
