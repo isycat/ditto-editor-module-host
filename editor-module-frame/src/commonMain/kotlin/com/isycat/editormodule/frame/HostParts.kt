@@ -312,7 +312,7 @@ private class KeptDocument {
 @Composable
 private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: toolkit.ui.TabWindow<EditorDocument>?, start: @Composable () -> Unit) {
     val kept = remember { KeptDocument() }
-    if (torn == null) kept.document = (front?.takeIf { it.keptComposed } ?: kept.document)?.takeIf { it in state.documents }
+    if (torn == null) kept.document = (front?.takeIf { it.keptComposed } ?: kept.document)?.takeIf { it in state.documentsIn(null) }
     val keptShown = front != null && front === kept.document
     androidx.compose.ui.layout.Layout(
         content = {

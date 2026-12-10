@@ -44,6 +44,7 @@ class KeptDocumentTest {
 
     private class Kept : EditorDocument {
         var composed = 0
+        var live = 0
         var shown: Boolean? = null
         override val file: FilePath? = null
         override val title = "Kept"
@@ -54,6 +55,10 @@ class KeptDocumentTest {
         @Composable
         override fun Content(modifier: Modifier) {
             remember { composed++ }
+            androidx.compose.runtime.DisposableEffect(Unit) {
+                live++
+                onDispose { live-- }
+            }
             shown = LocalDocumentShown.current
             toolkit.ui.Label("kept content")
         }
@@ -76,5 +81,25 @@ class KeptDocumentTest {
         onNodeWithText("kept content").assertExists()
         assertEquals(1, kept.composed, "shown again, composed once")
         assertEquals(true, kept.shown)
+    }
+
+    @Test
+    fun aKeptDocumentTornOffIsComposedInItsOwnWindowAlone() = runComposeUiTest {
+        val kept = Kept()
+        setContent {
+            EditorTheme {
+                androidx.compose.foundation.layout.Column {
+                    Box(Modifier.size(1100.dp, 640.dp)) { HostScreen(state, program, null, WindowState(), {}) }
+                    state.windows.windows.firstOrNull()?.let { torn ->
+                        Box(Modifier.size(1100.dp, 640.dp)) { HostScreen(state, program, null, {}, torn = torn) }
+                    }
+                }
+            }
+        }
+        state.show(kept)
+        waitForIdle()
+        state.tearOff(kept, null)
+        waitForIdle()
+        assertEquals(1, kept.live, "composed in the window it was torn off to, and no longer in the main one")
     }
 }
