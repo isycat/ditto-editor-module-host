@@ -3,6 +3,8 @@ package toolkit.ui.spell
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 
 /**
  * A system's spell checker, behind one interface with one implementation per system (the Windows Spell Checking API,
@@ -41,9 +43,11 @@ class SpellSession(private val checker: SpellChecker, val lexicon: SpellLexicon 
     /** The checker's name, as Preferences says it. */
     val checkerName: String get() = checker.name
 
-    private val known = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
-    private val asked = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
-    private val ignored = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    /** Guards [known], [asked] and [ignored], which views' checks away from the frame threads read and write together. */
+    private val lock = SynchronizedObject()
+    private val known = HashMap<String, Boolean>()
+    private val asked = HashMap<String, Boolean>()
+    private val ignored = HashSet<String>()
 
     /**
      * Bumps with each change of what is misspelled (an ignore, an addition, the project's words read), so views read
@@ -69,32 +73,35 @@ class SpellSession(private val checker: SpellChecker, val lexicon: SpellLexicon 
     }
 
     /** Whether [word] is misspelled by what is known of it: ignored and added words are not, a word not yet asked is not. */
-    fun isMisspelledKnown(word: String): Boolean = word.lowercase() !in ignored && known[word] == true
+    fun isMisspelledKnown(word: String): Boolean = synchronized(lock) { word.lowercase() !in ignored && known[word] == true }
 
     /** The words [words] the project's code is made of ([ProjectWords]) are right from now on. */
     fun addProjectWords(words: Collection<String>) {
         lexicon.addProject(words)
-        generation++
-        known.clear()
+        synchronized(lock) {
+            generation++
+            known.clear()
+        }
         changed()
     }
 
     /** Bumps as what is known changes, so an answer worked out before it is not kept after. */
-    @Volatile
+    @kotlin.concurrent.Volatile
     private var generation = 0
 
     private fun isMisspelled(word: String): Boolean {
-        if (word.lowercase() in ignored) return false
-        known[word]?.let { return it }
-        val before = generation
+        val before = synchronized(lock) {
+            if (word.lowercase() in ignored) return false
+            known[word]?.let { return it }
+            generation
+        }
         val answer = wrong(word)
-        if (generation == before) known[word] = answer
+        synchronized(lock) { if (generation == before) known[word] = answer }
         return answer
     }
 
-    @Synchronized
     private fun changed() {
-        generation++
+        synchronized(lock) { generation++ }
         revision++
     }
 
@@ -123,22 +130,30 @@ class SpellSession(private val checker: SpellChecker, val lexicon: SpellLexicon 
     private fun right(part: String): Boolean = part.length >= 3 && (lexicon.knows(part) || !system(part))
 
     /** Whether the system says [word] is misspelled, asked once. */
-    private fun system(word: String): Boolean = asked.getOrPut(word) { checker.misspelled(word) }
+    private fun system(word: String): Boolean {
+        synchronized(lock) { asked[word] }?.let { return it }
+        // Asked outside the lock: the system may take its time, and two asking the same word at once get the same answer.
+        val answer = checker.misspelled(word)
+        synchronized(lock) { asked[word] = answer }
+        return answer
+    }
 
     fun suggestions(word: String, limit: Int = 8): List<String> = checker.suggestions(word, limit)
 
     /** Stops marking [word] for this run. */
     fun ignore(word: String) {
-        ignored += word.lowercase()
+        synchronized(lock) { ignored += word.lowercase() }
         changed()
     }
 
     /** Adds [word] to the system's user dictionary, and stops marking it. */
     fun addToDictionary(word: String) {
         checker.addToDictionary(word)
-        known.keys.removeIf { it.equals(word, ignoreCase = true) }
-        asked.keys.removeIf { it.equals(word, ignoreCase = true) }
-        ignored += word.lowercase()
+        synchronized(lock) {
+            known.keys.removeAll { it.equals(word, ignoreCase = true) }
+            asked.keys.removeAll { it.equals(word, ignoreCase = true) }
+            ignored += word.lowercase()
+        }
         changed()
     }
 
@@ -179,6 +194,9 @@ class SpellSession(private val checker: SpellChecker, val lexicon: SpellLexicon 
             "does", "did", "has", "have", "not",
         )
 
+        /** The vowels a word of prose holds one of at least, in the Latin scripts the checkers read. */
+        const val VOWELS = "aeiouyàáâäãåèéêëìíîïòóôöõùúûüý"
+
         /** Prefixes a known word takes and stays a word, as a technical text writes them closed up. */
         private val PREFIXES = listOf(
             "un", "re", "de", "pre", "non", "sub", "multi", "super", "inter", "over", "under", "semi", "mid", "auto", "micro",
@@ -187,7 +205,7 @@ class SpellSession(private val checker: SpellChecker, val lexicon: SpellLexicon 
         )
 
         /** A word too short, or with no vowel, to be prose: an abbreviation or a unit (`ms`, `px`, `gltf`, `fbx`). */
-        fun abbreviation(word: String): Boolean = word.length < 3 || word.none { it.lowercaseChar() in ProjectWords.VOWELS }
+        fun abbreviation(word: String): Boolean = word.length < 3 || word.none { it.lowercaseChar() in VOWELS }
 
         /**
          * Whether [word] in [text] is a name: capitalised and not starting a sentence. A sentence starts at the text's

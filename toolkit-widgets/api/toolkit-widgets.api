@@ -906,3 +906,99 @@ public final class toolkit/ui/graph/WireLight : java/lang/Enum {
 	public static fun values ()[Ltoolkit/ui/graph/WireLight;
 }
 
+public abstract interface class toolkit/ui/spell/SpellChecker {
+	public abstract fun addToDictionary (Ljava/lang/String;)V
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun misspelled (Ljava/lang/String;)Z
+	public abstract fun suggestions (Ljava/lang/String;I)Ljava/util/List;
+	public static synthetic fun suggestions$default (Ltoolkit/ui/spell/SpellChecker;Ljava/lang/String;IILjava/lang/Object;)Ljava/util/List;
+}
+
+public final class toolkit/ui/spell/SpellChecker$DefaultImpls {
+	public static synthetic fun suggestions$default (Ltoolkit/ui/spell/SpellChecker;Ljava/lang/String;IILjava/lang/Object;)Ljava/util/List;
+}
+
+public final class toolkit/ui/spell/SpellChecking {
+	public static final field $stable I
+	public static final field INSTANCE Ltoolkit/ui/spell/SpellChecking;
+	public final fun addProjectWords (Ljava/util/Collection;)V
+	public final fun choose (Z)V
+	public final fun getActive ()Ltoolkit/ui/spell/SpellSession;
+	public final fun getChosen ()Z
+	public final fun getEnabled ()Z
+	public final fun getSession ()Ltoolkit/ui/spell/SpellSession;
+	public final fun setEnabled (Z)V
+	public final fun use (Ltoolkit/ui/spell/SpellChecker;)V
+	public final fun useFirst (Lkotlin/jvm/functions/Function0;)V
+}
+
+public final class toolkit/ui/spell/SpellLexicon {
+	public static final field $stable I
+	public static final field Companion Ltoolkit/ui/spell/SpellLexicon$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Collection;Ljava/util/Set;Ljava/util/Set;)V
+	public synthetic fun <init> (Ljava/util/Collection;Ljava/util/Set;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun addProject (Ljava/util/Collection;)V
+	public final fun getSize ()I
+	public final fun isTypo (Ljava/lang/String;)Z
+	public final fun knows (Ljava/lang/String;)Z
+	public final fun knowsOwn (Ljava/lang/String;)Z
+}
+
+public final class toolkit/ui/spell/SpellLexicon$Companion {
+	public final fun getTECHNICAL ()Ljava/util/List;
+	public final fun getTYPOS ()Ljava/util/Set;
+	public final fun getVENDORED ()Ljava/util/Set;
+	public final fun normal (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class toolkit/ui/spell/SpellSession {
+	public static final field $stable I
+	public static final field Companion Ltoolkit/ui/spell/SpellSession$Companion;
+	public static final field VOWELS Ljava/lang/String;
+	public fun <init> (Ltoolkit/ui/spell/SpellChecker;Ltoolkit/ui/spell/SpellLexicon;)V
+	public synthetic fun <init> (Ltoolkit/ui/spell/SpellChecker;Ltoolkit/ui/spell/SpellLexicon;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun addProjectWords (Ljava/util/Collection;)V
+	public final fun addToDictionary (Ljava/lang/String;)V
+	public final fun check (Ljava/lang/CharSequence;Ljava/util/List;)Ljava/util/List;
+	public static synthetic fun check$default (Ltoolkit/ui/spell/SpellSession;Ljava/lang/CharSequence;Ljava/util/List;ILjava/lang/Object;)Ljava/util/List;
+	public final fun getCheckerName ()Ljava/lang/String;
+	public final fun getLexicon ()Ltoolkit/ui/spell/SpellLexicon;
+	public final fun getRevision ()I
+	public final fun ignore (Ljava/lang/String;)V
+	public final fun isMisspelledKnown (Ljava/lang/String;)Z
+	public final fun repeats (Ljava/lang/CharSequence;Ltoolkit/ui/spell/SpellWord;)Z
+	public final fun suggestions (Ljava/lang/String;I)Ljava/util/List;
+	public static synthetic fun suggestions$default (Ltoolkit/ui/spell/SpellSession;Ljava/lang/String;IILjava/lang/Object;)Ljava/util/List;
+}
+
+public final class toolkit/ui/spell/SpellSession$Companion {
+	public final fun abbreviation (Ljava/lang/String;)Z
+	public final fun isName (Ljava/lang/CharSequence;Ltoolkit/ui/spell/SpellWord;)Z
+}
+
+public final class toolkit/ui/spell/SpellWord {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lkotlin/ranges/IntRange;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lkotlin/ranges/IntRange;
+	public final fun copy (Ljava/lang/String;Lkotlin/ranges/IntRange;)Ltoolkit/ui/spell/SpellWord;
+	public static synthetic fun copy$default (Ltoolkit/ui/spell/SpellWord;Ljava/lang/String;Lkotlin/ranges/IntRange;ILjava/lang/Object;)Ltoolkit/ui/spell/SpellWord;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRange ()Lkotlin/ranges/IntRange;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class toolkit/ui/spell/SpellWords {
+	public static final field $stable I
+	public static final field INSTANCE Ltoolkit/ui/spell/SpellWords;
+	public final fun find (Ljava/lang/CharSequence;Ljava/util/List;)Ljava/util/List;
+	public static synthetic fun find$default (Ltoolkit/ui/spell/SpellWords;Ljava/lang/CharSequence;Ljava/util/List;ILjava/lang/Object;)Ljava/util/List;
+}
+
+public final class toolkit/ui/spell/SquiggleKt {
+	public static final fun squiggle-3IgeMak (Landroidx/compose/ui/graphics/drawscope/DrawScope;JFFFF)V
+}
+

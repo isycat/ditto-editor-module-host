@@ -23,6 +23,8 @@ kotlin {
             api(project(":toolkit-text"))
             // Undo, which the widgets' edits are steps of.
             api(project(":toolkit-model"))
+            // The spell checking's locks, which views' checks away from the frame threads share (SpellSession).
+            implementation(libs.atomicfu)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

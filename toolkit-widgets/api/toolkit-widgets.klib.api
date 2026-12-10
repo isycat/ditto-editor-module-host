@@ -60,6 +60,15 @@ final enum class toolkit.ui/SearchKind : kotlin/Enum<toolkit.ui/SearchKind> { //
     final fun values(): kotlin/Array<toolkit.ui/SearchKind> // toolkit.ui/SearchKind.values|values#static(){}[0]
 }
 
+abstract interface toolkit.ui.spell/SpellChecker { // toolkit.ui.spell/SpellChecker|null[0]
+    abstract val name // toolkit.ui.spell/SpellChecker.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // toolkit.ui.spell/SpellChecker.name.<get-name>|<get-name>(){}[0]
+
+    abstract fun addToDictionary(kotlin/String) // toolkit.ui.spell/SpellChecker.addToDictionary|addToDictionary(kotlin.String){}[0]
+    abstract fun misspelled(kotlin/String): kotlin/Boolean // toolkit.ui.spell/SpellChecker.misspelled|misspelled(kotlin.String){}[0]
+    abstract fun suggestions(kotlin/String, kotlin/Int = ...): kotlin.collections/List<kotlin/String> // toolkit.ui.spell/SpellChecker.suggestions|suggestions(kotlin.String;kotlin.Int){}[0]
+}
+
 abstract interface toolkit.ui/ShellDocument { // toolkit.ui/ShellDocument|null[0]
     abstract val dirty // toolkit.ui/ShellDocument.dirty|{}dirty[0]
         abstract fun <get-dirty>(): kotlin/Boolean // toolkit.ui/ShellDocument.dirty.<get-dirty>|<get-dirty>(){}[0]
@@ -200,6 +209,73 @@ final class toolkit.ui.graph/GraphCamera { // toolkit.ui.graph/GraphCamera|null[
         final const val MOUSE_SLOP // toolkit.ui.graph/GraphCamera.Companion.MOUSE_SLOP|{}MOUSE_SLOP[0]
             final fun <get-MOUSE_SLOP>(): kotlin/Float // toolkit.ui.graph/GraphCamera.Companion.MOUSE_SLOP.<get-MOUSE_SLOP>|<get-MOUSE_SLOP>(){}[0]
     }
+}
+
+final class toolkit.ui.spell/SpellLexicon { // toolkit.ui.spell/SpellLexicon|null[0]
+    constructor <init>(kotlin.collections/Collection<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ...) // toolkit.ui.spell/SpellLexicon.<init>|<init>(kotlin.collections.Collection<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>){}[0]
+
+    final val size // toolkit.ui.spell/SpellLexicon.size|{}size[0]
+        final fun <get-size>(): kotlin/Int // toolkit.ui.spell/SpellLexicon.size.<get-size>|<get-size>(){}[0]
+
+    final fun addProject(kotlin.collections/Collection<kotlin/String>) // toolkit.ui.spell/SpellLexicon.addProject|addProject(kotlin.collections.Collection<kotlin.String>){}[0]
+    final fun isTypo(kotlin/String): kotlin/Boolean // toolkit.ui.spell/SpellLexicon.isTypo|isTypo(kotlin.String){}[0]
+    final fun knows(kotlin/String): kotlin/Boolean // toolkit.ui.spell/SpellLexicon.knows|knows(kotlin.String){}[0]
+    final fun knowsOwn(kotlin/String): kotlin/Boolean // toolkit.ui.spell/SpellLexicon.knowsOwn|knowsOwn(kotlin.String){}[0]
+
+    final object Companion { // toolkit.ui.spell/SpellLexicon.Companion|null[0]
+        final val TECHNICAL // toolkit.ui.spell/SpellLexicon.Companion.TECHNICAL|{}TECHNICAL[0]
+            final fun <get-TECHNICAL>(): kotlin.collections/List<kotlin/String> // toolkit.ui.spell/SpellLexicon.Companion.TECHNICAL.<get-TECHNICAL>|<get-TECHNICAL>(){}[0]
+        final val TYPOS // toolkit.ui.spell/SpellLexicon.Companion.TYPOS|{}TYPOS[0]
+            final fun <get-TYPOS>(): kotlin.collections/Set<kotlin/String> // toolkit.ui.spell/SpellLexicon.Companion.TYPOS.<get-TYPOS>|<get-TYPOS>(){}[0]
+        final val VENDORED // toolkit.ui.spell/SpellLexicon.Companion.VENDORED|{}VENDORED[0]
+            final fun <get-VENDORED>(): kotlin.collections/Set<kotlin/String> // toolkit.ui.spell/SpellLexicon.Companion.VENDORED.<get-VENDORED>|<get-VENDORED>(){}[0]
+
+        final fun normal(kotlin/String): kotlin/String // toolkit.ui.spell/SpellLexicon.Companion.normal|normal(kotlin.String){}[0]
+    }
+}
+
+final class toolkit.ui.spell/SpellSession { // toolkit.ui.spell/SpellSession|null[0]
+    constructor <init>(toolkit.ui.spell/SpellChecker, toolkit.ui.spell/SpellLexicon = ...) // toolkit.ui.spell/SpellSession.<init>|<init>(toolkit.ui.spell.SpellChecker;toolkit.ui.spell.SpellLexicon){}[0]
+
+    final val checkerName // toolkit.ui.spell/SpellSession.checkerName|{}checkerName[0]
+        final fun <get-checkerName>(): kotlin/String // toolkit.ui.spell/SpellSession.checkerName.<get-checkerName>|<get-checkerName>(){}[0]
+    final val lexicon // toolkit.ui.spell/SpellSession.lexicon|{}lexicon[0]
+        final fun <get-lexicon>(): toolkit.ui.spell/SpellLexicon // toolkit.ui.spell/SpellSession.lexicon.<get-lexicon>|<get-lexicon>(){}[0]
+
+    final var revision // toolkit.ui.spell/SpellSession.revision|{}revision[0]
+        final fun <get-revision>(): kotlin/Int // toolkit.ui.spell/SpellSession.revision.<get-revision>|<get-revision>(){}[0]
+
+    final fun addProjectWords(kotlin.collections/Collection<kotlin/String>) // toolkit.ui.spell/SpellSession.addProjectWords|addProjectWords(kotlin.collections.Collection<kotlin.String>){}[0]
+    final fun addToDictionary(kotlin/String) // toolkit.ui.spell/SpellSession.addToDictionary|addToDictionary(kotlin.String){}[0]
+    final fun check(kotlin/CharSequence, kotlin.collections/List<kotlin.ranges/IntRange> = ...): kotlin.collections/List<toolkit.ui.spell/SpellWord> // toolkit.ui.spell/SpellSession.check|check(kotlin.CharSequence;kotlin.collections.List<kotlin.ranges.IntRange>){}[0]
+    final fun ignore(kotlin/String) // toolkit.ui.spell/SpellSession.ignore|ignore(kotlin.String){}[0]
+    final fun isMisspelledKnown(kotlin/String): kotlin/Boolean // toolkit.ui.spell/SpellSession.isMisspelledKnown|isMisspelledKnown(kotlin.String){}[0]
+    final fun repeats(kotlin/CharSequence, toolkit.ui.spell/SpellWord): kotlin/Boolean // toolkit.ui.spell/SpellSession.repeats|repeats(kotlin.CharSequence;toolkit.ui.spell.SpellWord){}[0]
+    final fun suggestions(kotlin/String, kotlin/Int = ...): kotlin.collections/List<kotlin/String> // toolkit.ui.spell/SpellSession.suggestions|suggestions(kotlin.String;kotlin.Int){}[0]
+
+    final object Companion { // toolkit.ui.spell/SpellSession.Companion|null[0]
+        final const val VOWELS // toolkit.ui.spell/SpellSession.Companion.VOWELS|{}VOWELS[0]
+            final fun <get-VOWELS>(): kotlin/String // toolkit.ui.spell/SpellSession.Companion.VOWELS.<get-VOWELS>|<get-VOWELS>(){}[0]
+
+        final fun abbreviation(kotlin/String): kotlin/Boolean // toolkit.ui.spell/SpellSession.Companion.abbreviation|abbreviation(kotlin.String){}[0]
+        final fun isName(kotlin/CharSequence, toolkit.ui.spell/SpellWord): kotlin/Boolean // toolkit.ui.spell/SpellSession.Companion.isName|isName(kotlin.CharSequence;toolkit.ui.spell.SpellWord){}[0]
+    }
+}
+
+final class toolkit.ui.spell/SpellWord { // toolkit.ui.spell/SpellWord|null[0]
+    constructor <init>(kotlin/String, kotlin.ranges/IntRange) // toolkit.ui.spell/SpellWord.<init>|<init>(kotlin.String;kotlin.ranges.IntRange){}[0]
+
+    final val range // toolkit.ui.spell/SpellWord.range|{}range[0]
+        final fun <get-range>(): kotlin.ranges/IntRange // toolkit.ui.spell/SpellWord.range.<get-range>|<get-range>(){}[0]
+    final val text // toolkit.ui.spell/SpellWord.text|{}text[0]
+        final fun <get-text>(): kotlin/String // toolkit.ui.spell/SpellWord.text.<get-text>|<get-text>(){}[0]
+
+    final fun component1(): kotlin/String // toolkit.ui.spell/SpellWord.component1|component1(){}[0]
+    final fun component2(): kotlin.ranges/IntRange // toolkit.ui.spell/SpellWord.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.ranges/IntRange = ...): toolkit.ui.spell/SpellWord // toolkit.ui.spell/SpellWord.copy|copy(kotlin.String;kotlin.ranges.IntRange){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // toolkit.ui.spell/SpellWord.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // toolkit.ui.spell/SpellWord.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // toolkit.ui.spell/SpellWord.toString|toString(){}[0]
 }
 
 final class toolkit.ui/DrawnLabels { // toolkit.ui/DrawnLabels|null[0]
@@ -574,6 +650,28 @@ final object toolkit.ui.graph/GraphCards { // toolkit.ui.graph/GraphCards|null[0
     final fun <#A1: kotlin/Any?> light(#A1, #A1, kotlin.collections/Collection<#A1>): toolkit.ui.graph/WireLight // toolkit.ui.graph/GraphCards.light|light(0:0;0:0;kotlin.collections.Collection<0:0>){0§<kotlin.Any?>}[0]
     final fun bend(androidx.compose.ui.geometry/Offset, androidx.compose.ui.geometry/Offset): kotlin/Float // toolkit.ui.graph/GraphCards.bend|bend(androidx.compose.ui.geometry.Offset;androidx.compose.ui.geometry.Offset){}[0]
     final fun wirePoint(androidx.compose.ui.geometry/Offset, androidx.compose.ui.geometry/Offset, kotlin/Float): androidx.compose.ui.geometry/Offset // toolkit.ui.graph/GraphCards.wirePoint|wirePoint(androidx.compose.ui.geometry.Offset;androidx.compose.ui.geometry.Offset;kotlin.Float){}[0]
+}
+
+final object toolkit.ui.spell/SpellChecking { // toolkit.ui.spell/SpellChecking|null[0]
+    final val active // toolkit.ui.spell/SpellChecking.active|{}active[0]
+        final fun <get-active>(): toolkit.ui.spell/SpellSession? // toolkit.ui.spell/SpellChecking.active.<get-active>|<get-active>(){}[0]
+
+    final var chosen // toolkit.ui.spell/SpellChecking.chosen|{}chosen[0]
+        final fun <get-chosen>(): kotlin/Boolean // toolkit.ui.spell/SpellChecking.chosen.<get-chosen>|<get-chosen>(){}[0]
+    final var enabled // toolkit.ui.spell/SpellChecking.enabled|{}enabled[0]
+        final fun <get-enabled>(): kotlin/Boolean // toolkit.ui.spell/SpellChecking.enabled.<get-enabled>|<get-enabled>(){}[0]
+        final fun <set-enabled>(kotlin/Boolean) // toolkit.ui.spell/SpellChecking.enabled.<set-enabled>|<set-enabled>(kotlin.Boolean){}[0]
+    final var session // toolkit.ui.spell/SpellChecking.session|{}session[0]
+        final fun <get-session>(): toolkit.ui.spell/SpellSession? // toolkit.ui.spell/SpellChecking.session.<get-session>|<get-session>(){}[0]
+
+    final fun addProjectWords(kotlin.collections/Collection<kotlin/String>) // toolkit.ui.spell/SpellChecking.addProjectWords|addProjectWords(kotlin.collections.Collection<kotlin.String>){}[0]
+    final fun choose(kotlin/Boolean) // toolkit.ui.spell/SpellChecking.choose|choose(kotlin.Boolean){}[0]
+    final fun use(toolkit.ui.spell/SpellChecker?) // toolkit.ui.spell/SpellChecking.use|use(toolkit.ui.spell.SpellChecker?){}[0]
+    final fun useFirst(kotlin/Function0<toolkit.ui.spell/SpellChecker?>) // toolkit.ui.spell/SpellChecking.useFirst|useFirst(kotlin.Function0<toolkit.ui.spell.SpellChecker?>){}[0]
+}
+
+final object toolkit.ui.spell/SpellWords { // toolkit.ui.spell/SpellWords|null[0]
+    final fun find(kotlin/CharSequence, kotlin.collections/List<kotlin.ranges/IntRange> = ...): kotlin.collections/List<toolkit.ui.spell/SpellWord> // toolkit.ui.spell/SpellWords.find|find(kotlin.CharSequence;kotlin.collections.List<kotlin.ranges.IntRange>){}[0]
 }
 
 final object toolkit.ui/Icons { // toolkit.ui/Icons|null[0]
@@ -1027,6 +1125,11 @@ final const val toolkit.ui/QUICK_SEARCH_WIDTH // toolkit.ui/QUICK_SEARCH_WIDTH|{
 
 final val toolkit.ui.graph/toolkit_ui_graph_GraphCamera$stableprop // toolkit.ui.graph/toolkit_ui_graph_GraphCamera$stableprop|#static{}toolkit_ui_graph_GraphCamera$stableprop[0]
 final val toolkit.ui.graph/toolkit_ui_graph_GraphCards$stableprop // toolkit.ui.graph/toolkit_ui_graph_GraphCards$stableprop|#static{}toolkit_ui_graph_GraphCards$stableprop[0]
+final val toolkit.ui.spell/toolkit_ui_spell_SpellChecking$stableprop // toolkit.ui.spell/toolkit_ui_spell_SpellChecking$stableprop|#static{}toolkit_ui_spell_SpellChecking$stableprop[0]
+final val toolkit.ui.spell/toolkit_ui_spell_SpellLexicon$stableprop // toolkit.ui.spell/toolkit_ui_spell_SpellLexicon$stableprop|#static{}toolkit_ui_spell_SpellLexicon$stableprop[0]
+final val toolkit.ui.spell/toolkit_ui_spell_SpellSession$stableprop // toolkit.ui.spell/toolkit_ui_spell_SpellSession$stableprop|#static{}toolkit_ui_spell_SpellSession$stableprop[0]
+final val toolkit.ui.spell/toolkit_ui_spell_SpellWord$stableprop // toolkit.ui.spell/toolkit_ui_spell_SpellWord$stableprop|#static{}toolkit_ui_spell_SpellWord$stableprop[0]
+final val toolkit.ui.spell/toolkit_ui_spell_SpellWords$stableprop // toolkit.ui.spell/toolkit_ui_spell_SpellWords$stableprop|#static{}toolkit_ui_spell_SpellWords$stableprop[0]
 final val toolkit.ui/DOCUMENT_TOOLBAR_HEIGHT // toolkit.ui/DOCUMENT_TOOLBAR_HEIGHT|{}DOCUMENT_TOOLBAR_HEIGHT[0]
     final fun <get-DOCUMENT_TOOLBAR_HEIGHT>(): androidx.compose.ui.unit/Dp // toolkit.ui/DOCUMENT_TOOLBAR_HEIGHT.<get-DOCUMENT_TOOLBAR_HEIGHT>|<get-DOCUMENT_TOOLBAR_HEIGHT>(){}[0]
 final val toolkit.ui/LocalAppIcon // toolkit.ui/LocalAppIcon|{}LocalAppIcon[0]
@@ -1111,6 +1214,7 @@ final fun (androidx.compose.foundation.layout/BoxScope).toolkit.ui/ListScrollbar
 final fun (androidx.compose.foundation.layout/RowScope).toolkit.ui/TabFace(kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin/Boolean, kotlin/Boolean, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.ui/TabFace|TabFace@androidx.compose.foundation.layout.RowScope(kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.Boolean;kotlin.Boolean;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun (androidx.compose.ui.graphics.drawscope/DrawScope).toolkit.ui.graph/graphWire(androidx.compose.ui.geometry/Offset, androidx.compose.ui.geometry/Offset, androidx.compose.ui.graphics/Color, kotlin/Float, kotlin/Float, kotlin/Boolean = ...) // toolkit.ui.graph/graphWire|graphWire@androidx.compose.ui.graphics.drawscope.DrawScope(androidx.compose.ui.geometry.Offset;androidx.compose.ui.geometry.Offset;androidx.compose.ui.graphics.Color;kotlin.Float;kotlin.Float;kotlin.Boolean){}[0]
 final fun (androidx.compose.ui.graphics.drawscope/DrawScope).toolkit.ui.graph/pinSocket(toolkit.ui.graph/PinKind, androidx.compose.ui.geometry/Offset, kotlin/Float, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, kotlin/Float) // toolkit.ui.graph/pinSocket|pinSocket@androidx.compose.ui.graphics.drawscope.DrawScope(toolkit.ui.graph.PinKind;androidx.compose.ui.geometry.Offset;kotlin.Float;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;kotlin.Float){}[0]
+final fun (androidx.compose.ui.graphics.drawscope/DrawScope).toolkit.ui.spell/squiggle(androidx.compose.ui.graphics/Color, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float) // toolkit.ui.spell/squiggle|squiggle@androidx.compose.ui.graphics.drawscope.DrawScope(androidx.compose.ui.graphics.Color;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
 final fun (androidx.compose.ui.input.pointer/PointerEvent).toolkit.ui/wheelNotches(): androidx.compose.ui.geometry/Offset // toolkit.ui/wheelNotches|wheelNotches@androidx.compose.ui.input.pointer.PointerEvent(){}[0]
 final fun (androidx.compose.ui/Modifier).toolkit.ui/ctrlClick(kotlin/Function0<kotlin/Unit>?): androidx.compose.ui/Modifier // toolkit.ui/ctrlClick|ctrlClick@androidx.compose.ui.Modifier(kotlin.Function0<kotlin.Unit>?){}[0]
 final fun (androidx.compose.ui/Modifier).toolkit.ui/popupShadow(androidx.compose.ui.unit/Dp): androidx.compose.ui/Modifier // toolkit.ui/popupShadow|popupShadow@androidx.compose.ui.Modifier(androidx.compose.ui.unit.Dp){}[0]
@@ -1129,6 +1233,12 @@ final fun toolkit.ui.graph/PinKey(kotlin.collections/List<toolkit.ui.graph/PinKi
 final fun toolkit.ui.graph/PinMark(toolkit.ui.graph/PinKind, androidx.compose.ui.unit/Dp, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.ui.graph/PinMark|PinMark(toolkit.ui.graph.PinKind;androidx.compose.ui.unit.Dp;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun toolkit.ui.graph/toolkit_ui_graph_GraphCamera$stableprop_getter(): kotlin/Int // toolkit.ui.graph/toolkit_ui_graph_GraphCamera$stableprop_getter|toolkit_ui_graph_GraphCamera$stableprop_getter(){}[0]
 final fun toolkit.ui.graph/toolkit_ui_graph_GraphCards$stableprop_getter(): kotlin/Int // toolkit.ui.graph/toolkit_ui_graph_GraphCards$stableprop_getter|toolkit_ui_graph_GraphCards$stableprop_getter(){}[0]
+final fun toolkit.ui.spell/toolkit_ui_spell_SpellChecking$stableprop_getter(): kotlin/Int // toolkit.ui.spell/toolkit_ui_spell_SpellChecking$stableprop_getter|toolkit_ui_spell_SpellChecking$stableprop_getter(){}[0]
+final fun toolkit.ui.spell/toolkit_ui_spell_SpellLexicon$stableprop_getter(): kotlin/Int // toolkit.ui.spell/toolkit_ui_spell_SpellLexicon$stableprop_getter|toolkit_ui_spell_SpellLexicon$stableprop_getter(){}[0]
+final fun toolkit.ui.spell/toolkit_ui_spell_SpellSession$stableprop_getter(): kotlin/Int // toolkit.ui.spell/toolkit_ui_spell_SpellSession$stableprop_getter|toolkit_ui_spell_SpellSession$stableprop_getter(){}[0]
+final fun toolkit.ui.spell/toolkit_ui_spell_SpellWord$stableprop_getter(): kotlin/Int // toolkit.ui.spell/toolkit_ui_spell_SpellWord$stableprop_getter|toolkit_ui_spell_SpellWord$stableprop_getter(){}[0]
+final fun toolkit.ui.spell/toolkit_ui_spell_SpellWords$stableprop_getter(): kotlin/Int // toolkit.ui.spell/toolkit_ui_spell_SpellWords$stableprop_getter|toolkit_ui_spell_SpellWords$stableprop_getter(){}[0]
+final fun toolkit.ui.spell/useSpellLists(kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/String>>) // toolkit.ui.spell/useSpellLists|useSpellLists(kotlin.collections.Map<kotlin.String,kotlin.collections.List<kotlin.String>>){}[0]
 final fun toolkit.ui/AddMenu(kotlin/String, androidx.compose.ui/Modifier?, kotlin/Function0<kotlin.collections/List<toolkit.ui/MenuItem>>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.ui/AddMenu|AddMenu(kotlin.String;androidx.compose.ui.Modifier?;kotlin.Function0<kotlin.collections.List<toolkit.ui.MenuItem>>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun toolkit.ui/AtWindowDensity(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.ui/AtWindowDensity|AtWindowDensity(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun toolkit.ui/AutoFocus(androidx.compose.ui.focus/FocusRequester, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.ui/AutoFocus|AutoFocus(androidx.compose.ui.focus.FocusRequester;androidx.compose.runtime.Composer?;kotlin.Int){}[0]

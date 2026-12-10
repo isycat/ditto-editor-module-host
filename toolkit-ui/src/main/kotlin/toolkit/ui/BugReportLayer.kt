@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import toolkit.text.loc
 import toolkit.ui.spell.SpellChecking
+import toolkit.ui.spell.installSystem
 import toolkit.ui.spell.squiggle
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
