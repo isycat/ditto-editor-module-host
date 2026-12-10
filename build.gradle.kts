@@ -46,6 +46,11 @@ allprojects {
     tasks.configureEach { if (this is org.gradle.process.ProcessForkOptions) ditto.gradle.Utf8Locale.apply(this) }
 }
 
+// Kotlin's two yarn installs, the build's own (kotlinWasmNpmInstall) and its tools' (kotlinWasmToolingSetup), share yarn's
+// one-per-machine lock (--mutex network). Yarn 1.22's install that waits on it stops, exit 0, without installing once the
+// holder's server drops the waiting connection, about 90 s in (tested 12-10 on Node 25), and kotlinWasmStoreYarnLock then
+// finds no yarn.lock (HOST-CI-YARN-LOCK, Windows CI). So the two never run at once.
+tasks.matching { it.name == "kotlinWasmToolingSetup" }.configureEach { mustRunAfter("kotlinWasmNpmInstall") }
 
 subprojects {
     // Every module but the samples publishes: to repo.isycat.com (or its /private) from the publish workflow
