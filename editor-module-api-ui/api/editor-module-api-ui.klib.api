@@ -43,6 +43,8 @@ abstract interface com.isycat.editormodule.extension/DocumentContext : com.isyca
 abstract interface com.isycat.editormodule.extension/EditorDocument : com.isycat.editormodule.extension/DocumentModel { // com.isycat.editormodule.extension/EditorDocument|null[0]
     open val icon // com.isycat.editormodule.extension/EditorDocument.icon|{}icon[0]
         open fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector? // com.isycat.editormodule.extension/EditorDocument.icon.<get-icon>|<get-icon>(){}[0]
+    open val keptComposed // com.isycat.editormodule.extension/EditorDocument.keptComposed|{}keptComposed[0]
+        open fun <get-keptComposed>(): kotlin/Boolean // com.isycat.editormodule.extension/EditorDocument.keptComposed.<get-keptComposed>|<get-keptComposed>(){}[0]
     open val taskbarGroup // com.isycat.editormodule.extension/EditorDocument.taskbarGroup|{}taskbarGroup[0]
         open fun <get-taskbarGroup>(): kotlin/String? // com.isycat.editormodule.extension/EditorDocument.taskbarGroup.<get-taskbarGroup>|<get-taskbarGroup>(){}[0]
 
@@ -85,6 +87,8 @@ abstract interface com.isycat.editormodule.extension/TextDocument : com.isycat.e
         open fun <get-taskbarGroup>(): kotlin/String? // com.isycat.editormodule.extension/TextDocument.taskbarGroup.<get-taskbarGroup>|<get-taskbarGroup>(){}[0]
 }
 
+final val com.isycat.editormodule.extension/LocalDocumentShown // com.isycat.editormodule.extension/LocalDocumentShown|{}LocalDocumentShown[0]
+    final fun <get-LocalDocumentShown>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Boolean> // com.isycat.editormodule.extension/LocalDocumentShown.<get-LocalDocumentShown>|<get-LocalDocumentShown>(){}[0]
 final val com.isycat.editormodule.ui/CHANNEL_ACCENTS // com.isycat.editormodule.ui/CHANNEL_ACCENTS|{}CHANNEL_ACCENTS[0]
     final fun <get-CHANNEL_ACCENTS>(): kotlin.collections/List<androidx.compose.ui.graphics/Color> // com.isycat.editormodule.ui/CHANNEL_ACCENTS.<get-CHANNEL_ACCENTS>|<get-CHANNEL_ACCENTS>(){}[0]
 

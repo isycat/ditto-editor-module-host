@@ -63,6 +63,7 @@ public abstract interface class com/isycat/editormodule/extension/EditorDocument
 	public abstract fun Content (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 	public fun commands ()Ljava/util/List;
 	public fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public fun getKeptComposed ()Z
 	public fun getTaskbarGroup ()Ljava/lang/String;
 	public fun takeKeyboard ()V
 }
@@ -72,6 +73,7 @@ public final class com/isycat/editormodule/extension/EditorDocument$DefaultImpls
 	public static fun commands (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
 	public static fun discard (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public static fun getIcon (Lcom/isycat/editormodule/extension/EditorDocument;)Landroidx/compose/ui/graphics/vector/ImageVector;
+	public static fun getKeptComposed (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun getKeyActions (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
 	public static fun getSavesByItself (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun getTaskbarGroup (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/lang/String;
@@ -84,6 +86,10 @@ public final class com/isycat/editormodule/extension/EditorDocument$DefaultImpls
 	public static fun showView (Lcom/isycat/editormodule/extension/EditorDocument;Ljava/lang/String;)Z
 	public static fun snapshot (Lcom/isycat/editormodule/extension/EditorDocument;)Lcom/isycat/editormodule/extension/DocumentSnapshot;
 	public static fun takeKeyboard (Lcom/isycat/editormodule/extension/EditorDocument;)V
+}
+
+public final class com/isycat/editormodule/extension/EditorDocumentKt {
+	public static final fun getLocalDocumentShown ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public abstract interface class com/isycat/editormodule/extension/EditorExtension : com/isycat/editormodule/extension/EditorModule {
@@ -162,6 +168,7 @@ public final class com/isycat/editormodule/extension/TextDocument$DefaultImpls {
 	public static fun discard (Lcom/isycat/editormodule/extension/TextDocument;)V
 	public static fun getCaret (Lcom/isycat/editormodule/extension/TextDocument;)I
 	public static fun getIcon (Lcom/isycat/editormodule/extension/TextDocument;)Landroidx/compose/ui/graphics/vector/ImageVector;
+	public static fun getKeptComposed (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun getKeyActions (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/util/List;
 	public static fun getSavesByItself (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun getTaskbarGroup (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/lang/String;

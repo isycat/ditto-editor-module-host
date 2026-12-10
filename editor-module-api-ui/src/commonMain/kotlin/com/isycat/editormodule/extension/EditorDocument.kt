@@ -40,7 +40,17 @@ interface EditorDocument : DocumentModel {
 
     /** Gives the keyboard to what it shows, as the panel that had it hides; nothing where it takes none. */
     fun takeKeyboard() {}
+
+    /**
+     * Whether its content stays composed while the start or another tab shows, the last such shown in its window, laid
+     * out and drawn only once it shows again: one whose content is costly to compose and lay out anew (a model's
+     * screen). It reads whether it shows from [LocalDocumentShown]. None by default.
+     */
+    val keptComposed: Boolean get() = false
 }
+
+/** Whether the document whose content reads it shows, false while it is kept composed behind another ([EditorDocument.keptComposed]). */
+val LocalDocumentShown = androidx.compose.runtime.compositionLocalOf { true }
 
 /** A document of text, as code, with what it shows ([TextModel]). */
 interface TextDocument : EditorDocument, TextModel {

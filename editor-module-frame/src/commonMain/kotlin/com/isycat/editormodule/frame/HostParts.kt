@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.isSecondaryPressed
@@ -133,7 +134,7 @@ fun ColumnScope.HostBody(state: HostDocuments, program: EditorProgram, front: Ed
         Box(Modifier.fillMaxSize()) {
             // Each document in a composition of its own: what it remembers, a view's own window among it, is its own,
             // never the document shown before it in the same place.
-            if (front != null) key(front) { front.Content(Modifier.fillMaxSize()) } else program.start(state)
+            ShownOrKept(state, front, torn) { program.start(state) }
             state.problem?.let { problem -> ProblemBar(problem, Modifier.align(Alignment.TopCenter)) { state.problem = null } }
             if (torn == null && state.leftUnsaved.isNotEmpty() && state.problem == null) LeftUnsavedBar(state, Modifier.align(Alignment.TopCenter))
         }
@@ -295,4 +296,46 @@ private fun hostSearch(state: HostDocuments, program: EditorProgram, opens: () -
         own { com.isycat.editormodule.host.hostSearchables(state, program, search) }
     }
     return search
+}
+
+/** The document last shown that keeps itself composed ([EditorDocument.keptComposed]), while it is still open. */
+private class KeptDocument {
+    var document: EditorDocument? = null
+}
+
+/**
+ * The document in front, or the program's [start], and the one last shown that keeps itself composed (in the main window,
+ * [torn] null): that one stays composed while another shows, unplaced, so it takes no pointer and draws nothing, and is
+ * laid out and drawn again as it shows, nothing composed anew; kept behind, it tells the semantics nothing. Each document in a composition of its own: what it
+ * remembers, a view's own window among it, is its own, never the document shown before it in the same place.
+ */
+@Composable
+private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: toolkit.ui.TabWindow<EditorDocument>?, start: @Composable () -> Unit) {
+    val kept = remember { KeptDocument() }
+    if (torn == null) kept.document = (front?.takeIf { it.keptComposed } ?: kept.document)?.takeIf { it in state.documents }
+    val keptShown = front != null && front === kept.document
+    androidx.compose.ui.layout.Layout(
+        content = {
+            // Kept behind, nothing of it is told to the semantics: not to a screen reader, not to a test.
+            Box(Modifier.fillMaxSize().then(if (keptShown) Modifier else Modifier.clearAndSetSemantics {})) {
+                kept.document?.let { document ->
+                    key(document) {
+                        androidx.compose.runtime.CompositionLocalProvider(com.isycat.editormodule.extension.LocalDocumentShown provides keptShown) {
+                            document.Content(Modifier.fillMaxSize())
+                        }
+                    }
+                }
+            }
+            Box(Modifier.fillMaxSize()) {
+                when {
+                    front == null -> start()
+                    !keptShown -> key(front) { front.Content(Modifier.fillMaxSize()) }
+                }
+            }
+        },
+        modifier = Modifier.fillMaxSize(),
+    ) { screens, constraints ->
+        val shown = screens[if (keptShown) 0 else 1].measure(constraints)
+        layout(constraints.maxWidth, constraints.maxHeight) { shown.place(0, 0) }
+    }
 }
