@@ -67,3 +67,8 @@ tasks.withType<Test>().configureEach {
     // Where MarkupUiTest keeps the pictures it draws for a person to look at: -Ptoolkit.markup.pictures=<dir>.
     providers.gradleProperty("toolkit.markup.pictures").orNull?.let { systemProperty("toolkit.markup.pictures", it) }
 }
+
+// compose-native publishes each native desktop's library alone: Compose's common metadata stays JetBrains', which has no
+// Linux or Windows window. So the code shared by Linux and Windows on compose-native's window (composeNativeMain)
+// compiles into each system's library, as compose-native's own shared code does, never as metadata of its own.
+tasks.matching { it.name == "compileComposeNativeMainKotlinMetadata" }.configureEach { enabled = false }
