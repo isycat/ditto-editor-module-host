@@ -46,7 +46,7 @@ abstract interface com.isycat.editormodule.extension/DocumentModel : com.isycat.
     abstract val title // com.isycat.editormodule.extension/DocumentModel.title|{}title[0]
         abstract fun <get-title>(): kotlin/String // com.isycat.editormodule.extension/DocumentModel.title.<get-title>|<get-title>(){}[0]
     abstract val undo // com.isycat.editormodule.extension/DocumentModel.undo|{}undo[0]
-        abstract fun <get-undo>(): toolkit.ui.model/UndoStack? // com.isycat.editormodule.extension/DocumentModel.undo.<get-undo>|<get-undo>(){}[0]
+        abstract fun <get-undo>(): toolkit.ui.model/DocumentHistory? // com.isycat.editormodule.extension/DocumentModel.undo.<get-undo>|<get-undo>(){}[0]
     open val keyActions // com.isycat.editormodule.extension/DocumentModel.keyActions|{}keyActions[0]
         open fun <get-keyActions>(): kotlin.collections/List<toolkit.appshell.keys/KeyAction> // com.isycat.editormodule.extension/DocumentModel.keyActions.<get-keyActions>|<get-keyActions>(){}[0]
     open val savesByItself // com.isycat.editormodule.extension/DocumentModel.savesByItself|{}savesByItself[0]
@@ -130,6 +130,7 @@ abstract interface com.isycat.editormodule.extension/ModuleDeclarations { // com
     abstract fun command(com.isycat.editormodule.extension/ExtensionCommand) // com.isycat.editormodule.extension/ModuleDeclarations.command|command(com.isycat.editormodule.extension.ExtensionCommand){}[0]
     abstract fun keys(kotlin.collections/List<toolkit.appshell.keys/KeyDeclaration>) // com.isycat.editormodule.extension/ModuleDeclarations.keys|keys(kotlin.collections.List<toolkit.appshell.keys.KeyDeclaration>){}[0]
     open fun keyPresets(kotlin.collections/List<toolkit.appshell.keys/KeyPreset>) // com.isycat.editormodule.extension/ModuleDeclarations.keyPresets|keyPresets(kotlin.collections.List<toolkit.appshell.keys.KeyPreset>){}[0]
+    open fun keyScope(toolkit.appshell.keys/KeyScope, kotlin/Function0<kotlin/Boolean>) // com.isycat.editormodule.extension/ModuleDeclarations.keyScope|keyScope(toolkit.appshell.keys.KeyScope;kotlin.Function0<kotlin.Boolean>){}[0]
     open fun keysKeptIn(kotlin/Function0<toolkit.appshell.keys/Keymap<*>?>) // com.isycat.editormodule.extension/ModuleDeclarations.keysKeptIn|keysKeptIn(kotlin.Function0<toolkit.appshell.keys.Keymap<*>?>){}[0]
     open fun shortcuts(kotlin/String, kotlin.collections/List<com.isycat.editormodule.extension/ShortcutLine>) // com.isycat.editormodule.extension/ModuleDeclarations.shortcuts|shortcuts(kotlin.String;kotlin.collections.List<com.isycat.editormodule.extension.ShortcutLine>){}[0]
 }

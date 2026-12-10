@@ -251,7 +251,7 @@ public abstract interface class com/isycat/editormodule/extension/DocumentModel 
 	public fun getSavesByItself ()Z
 	public fun getTip ()Ljava/lang/String;
 	public abstract fun getTitle ()Ljava/lang/String;
-	public abstract fun getUndo ()Ltoolkit/ui/model/UndoStack;
+	public abstract fun getUndo ()Ltoolkit/ui/model/DocumentHistory;
 	public fun getUntitled ()Z
 	public fun getViews ()Ljava/util/List;
 	public fun perform (Lcom/isycat/editormodule/Command;)Z
@@ -356,6 +356,7 @@ public final class com/isycat/editormodule/extension/ModuleContext$DefaultImpls 
 public abstract interface class com/isycat/editormodule/extension/ModuleDeclarations {
 	public abstract fun command (Lcom/isycat/editormodule/extension/ExtensionCommand;)V
 	public fun keyPresets (Ljava/util/List;)V
+	public fun keyScope (Ltoolkit/appshell/keys/KeyScope;Lkotlin/jvm/functions/Function0;)V
 	public abstract fun keys (Ljava/util/List;)V
 	public fun keysKeptIn (Lkotlin/jvm/functions/Function0;)V
 	public abstract fun service (Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)V
@@ -364,6 +365,7 @@ public abstract interface class com/isycat/editormodule/extension/ModuleDeclarat
 
 public final class com/isycat/editormodule/extension/ModuleDeclarations$DefaultImpls {
 	public static fun keyPresets (Lcom/isycat/editormodule/extension/ModuleDeclarations;Ljava/util/List;)V
+	public static fun keyScope (Lcom/isycat/editormodule/extension/ModuleDeclarations;Ltoolkit/appshell/keys/KeyScope;Lkotlin/jvm/functions/Function0;)V
 	public static fun keysKeptIn (Lcom/isycat/editormodule/extension/ModuleDeclarations;Lkotlin/jvm/functions/Function0;)V
 	public static fun shortcuts (Lcom/isycat/editormodule/extension/ModuleDeclarations;Ljava/lang/String;Ljava/util/List;)V
 }

@@ -31,17 +31,23 @@ public final class com/isycat/editormodule/app/AppIconsKt {
 
 public abstract interface class com/isycat/editormodule/extension/DocumentContext : com/isycat/editormodule/extension/ModuleContext {
 	public abstract fun close (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public fun closePreferences ()V
 	public fun getDocumentInFront ()Lcom/isycat/editormodule/extension/EditorDocument;
 	public fun keep (Ltoolkit/files/FilePath;)V
 	public fun open (Ltoolkit/files/FilePath;)Lcom/isycat/editormodule/extension/EditorDocument;
+	public fun openPreferences (Ljava/lang/String;)V
+	public static synthetic fun openPreferences$default (Lcom/isycat/editormodule/extension/DocumentContext;Ljava/lang/String;ILjava/lang/Object;)V
 	public fun preview (Ltoolkit/files/FilePath;)V
+	public fun quickSearch ()V
 	public fun replace (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public fun runs-34rOyRA (Lcom/isycat/editormodule/Command;Ljava/lang/Object;)Z
 	public fun runs-34rOyRA (Ltoolkit/appshell/keys/KeyDeclaration;Ljava/lang/Object;)Z
 	public abstract fun show (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public fun showStart ()V
 }
 
 public final class com/isycat/editormodule/extension/DocumentContext$DefaultImpls {
+	public static fun closePreferences (Lcom/isycat/editormodule/extension/DocumentContext;)V
 	public static fun getDocumentInFront (Lcom/isycat/editormodule/extension/DocumentContext;)Lcom/isycat/editormodule/extension/EditorDocument;
 	public static fun getFiles (Lcom/isycat/editormodule/extension/DocumentContext;)Ltoolkit/files/FileStore;
 	public static fun getPreferences (Lcom/isycat/editormodule/extension/DocumentContext;)Ltoolkit/files/Preferences;
@@ -50,13 +56,17 @@ public final class com/isycat/editormodule/extension/DocumentContext$DefaultImpl
 	public static fun keys (Lcom/isycat/editormodule/extension/DocumentContext;Lcom/isycat/editormodule/Command;)Ljava/lang/String;
 	public static fun keys (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/appshell/keys/KeyDeclaration;)Ljava/lang/String;
 	public static fun open (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/files/FilePath;)Lcom/isycat/editormodule/extension/EditorDocument;
+	public static fun openPreferences (Lcom/isycat/editormodule/extension/DocumentContext;Ljava/lang/String;)V
+	public static synthetic fun openPreferences$default (Lcom/isycat/editormodule/extension/DocumentContext;Ljava/lang/String;ILjava/lang/Object;)V
 	public static fun preview (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/files/FilePath;)V
+	public static fun quickSearch (Lcom/isycat/editormodule/extension/DocumentContext;)V
 	public static fun replace (Lcom/isycat/editormodule/extension/DocumentContext;Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public static fun runs (Lcom/isycat/editormodule/extension/DocumentContext;Lcom/isycat/editormodule/Command;Ltoolkit/appshell/keys/KeyChord;)Z
 	public static fun runs (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/appshell/keys/KeyDeclaration;Ltoolkit/appshell/keys/KeyChord;)Z
 	public static fun runs-34rOyRA (Lcom/isycat/editormodule/extension/DocumentContext;Lcom/isycat/editormodule/Command;Ljava/lang/Object;)Z
 	public static fun runs-34rOyRA (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/appshell/keys/KeyDeclaration;Ljava/lang/Object;)Z
 	public static fun service (Lcom/isycat/editormodule/extension/DocumentContext;Lkotlin/reflect/KClass;)Ljava/lang/Object;
+	public static fun showStart (Lcom/isycat/editormodule/extension/DocumentContext;)V
 }
 
 public abstract interface class com/isycat/editormodule/extension/EditorDocument : com/isycat/editormodule/extension/DocumentModel {
@@ -65,6 +75,7 @@ public abstract interface class com/isycat/editormodule/extension/EditorDocument
 	public fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public fun getKeptComposed ()Z
 	public fun getTaskbarGroup ()Ljava/lang/String;
+	public fun keyLeft-ZmokQxo (Ljava/lang/Object;)Z
 	public fun takeKeyboard ()V
 }
 
@@ -80,6 +91,7 @@ public final class com/isycat/editormodule/extension/EditorDocument$DefaultImpls
 	public static fun getTip (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/lang/String;
 	public static fun getUntitled (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun getViews (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
+	public static fun keyLeft-ZmokQxo (Lcom/isycat/editormodule/extension/EditorDocument;Ljava/lang/Object;)Z
 	public static fun perform (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/Command;)Z
 	public static fun saveAndWait (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun saveByItself (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -106,6 +118,7 @@ public abstract interface class com/isycat/editormodule/extension/EditorExtensio
 
 public final class com/isycat/editormodule/extension/EditorExtensionHost$DefaultImpls {
 	public static fun keyPresets (Lcom/isycat/editormodule/extension/EditorExtensionHost;Ljava/util/List;)V
+	public static fun keyScope (Lcom/isycat/editormodule/extension/EditorExtensionHost;Ltoolkit/appshell/keys/KeyScope;Lkotlin/jvm/functions/Function0;)V
 	public static fun keysKeptIn (Lcom/isycat/editormodule/extension/EditorExtensionHost;Lkotlin/jvm/functions/Function0;)V
 	public static fun shortcuts (Lcom/isycat/editormodule/extension/EditorExtensionHost;Ljava/lang/String;Ljava/util/List;)V
 }
@@ -175,6 +188,7 @@ public final class com/isycat/editormodule/extension/TextDocument$DefaultImpls {
 	public static fun getTip (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/lang/String;
 	public static fun getUntitled (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun getViews (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/util/List;
+	public static fun keyLeft-ZmokQxo (Lcom/isycat/editormodule/extension/TextDocument;Ljava/lang/Object;)Z
 	public static fun perform (Lcom/isycat/editormodule/extension/TextDocument;Lcom/isycat/editormodule/Command;)Z
 	public static fun saveAndWait (Lcom/isycat/editormodule/extension/TextDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun saveByItself (Lcom/isycat/editormodule/extension/TextDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
