@@ -48,4 +48,7 @@ class SystemFileStoreTest {
         assertEquals("one\ntwö\nthree\n", store.read(log).decodeToString())
         root.path.toFile().deleteRecursively()
     }
+
+    @Test
+    fun temporaryTimesRealPathsCopiesAndWalks() = runTest { checkTemporaryTimesRealPathsCopiesAndWalks(store) }
 }

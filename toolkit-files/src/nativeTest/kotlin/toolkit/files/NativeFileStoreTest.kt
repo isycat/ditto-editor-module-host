@@ -73,4 +73,7 @@ class NativeFileStoreTest {
         store.delete(root.resolve("logs"))
         store.delete(root)
     }
+
+    @Test
+    fun temporaryTimesRealPathsCopiesAndWalks() = runTest { checkTemporaryTimesRealPathsCopiesAndWalks(store) }
 }

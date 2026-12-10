@@ -5,6 +5,7 @@ package toolkit.files
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.cstr
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.pointed
 import kotlinx.cinterop.ptr
@@ -19,10 +20,13 @@ import platform.posix.fflush
 import platform.posix.fputs
 import platform.posix.fopen
 import platform.posix.fread
+import platform.posix.free
 import platform.posix.fwrite
 import platform.posix.getenv
+import platform.posix.mkdtemp
 import platform.posix.opendir
 import platform.posix.readdir
+import platform.posix.realpath
 import platform.posix.remove
 import platform.posix.rename
 import platform.posix.stat
@@ -128,6 +132,26 @@ internal actual object NativeFiles {
     actual fun size(path: String): Long? = memScoped {
         val info = alloc<stat>()
         if (stat(path, info.ptr) != 0 || isDirectory(info)) null else sizeOf(info)
+    }
+
+    actual fun modified(path: String): Long? = memScoped {
+        val info = alloc<stat>()
+        if (stat(path, info.ptr) != 0) null else modifiedMillis(info)
+    }
+
+    actual fun realPath(path: String): String {
+        val real = realpath(path, null) ?: throw problem(path)
+        try {
+            return real.toKString()
+        } finally {
+            free(real)
+        }
+    }
+
+    actual fun temporaryDirectory(prefix: String): String = memScoped {
+        val base = environment("TMPDIR")?.trimEnd('/')?.takeIf { it.isNotEmpty() } ?: "/tmp"
+        val template = "$base/${prefix}XXXXXX".cstr.ptr
+        (mkdtemp(template) ?: throw problem(base)).toKString()
     }
 
     actual fun appending(path: String): Appending {

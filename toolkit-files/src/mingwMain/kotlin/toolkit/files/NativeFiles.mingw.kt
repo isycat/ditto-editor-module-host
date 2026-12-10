@@ -40,6 +40,9 @@ import platform.windows.GENERIC_READ
 import platform.windows.GENERIC_WRITE
 import platform.windows.GetFileAttributesW
 import platform.windows.GetFileSizeEx
+import platform.windows.GetFinalPathNameByHandleW
+import platform.windows.GetTempPathW
+import platform.windows.WCHARVar
 import platform.windows.GetLastError
 import platform.windows.INVALID_FILE_ATTRIBUTES
 import platform.windows.INVALID_HANDLE_VALUE
@@ -199,6 +202,46 @@ internal actual object NativeFiles {
         else (found.nFileSizeHigh.toLong() shl 32) or found.nFileSizeLow.toLong()
     }
 
+    actual fun modified(path: String): Long? = memScoped {
+        val found = alloc<WIN32_FIND_DATAW>()
+        val search = FindFirstFileW(path, found.ptr)
+        if (search == INVALID_HANDLE_VALUE) return null
+        FindClose(search)
+        val ticks = (found.ftLastWriteTime.dwHighDateTime.toLong() shl 32) or found.ftLastWriteTime.dwLowDateTime.toLong()
+        ticks / 10_000 - EPOCH_MILLIS
+    }
+
+    actual fun realPath(path: String): String = memScoped {
+        // Opened for nothing but its name (directories too, by backup semantics): the name the system ends at.
+        val opened = CreateFileW(path, 0u, SHARE_ALL, null, OPEN_EXISTING.convert(), BACKUP_SEMANTICS, null)
+        if (opened == INVALID_HANDLE_VALUE) throw problem(path)
+        try {
+            val name = allocArray<WCHARVar>(LONG_PATH)
+            val length = GetFinalPathNameByHandleW(opened, name, LONG_PATH.convert(), 0u)
+            if (length == 0u || length >= LONG_PATH.toUInt()) throw problem(path)
+            val full = name.toKString()
+            // \\?\C:\... for a drive, \\?\UNC\server\share\... for a share.
+            val plain = if (full.startsWith("\\\\?\\UNC\\")) "\\\\" + full.removePrefix("\\\\?\\UNC\\") else full.removePrefix("\\\\?\\")
+            plain.replace('\\', '/')
+        } finally {
+            CloseHandle(opened)
+        }
+    }
+
+    actual fun temporaryDirectory(prefix: String): String {
+        val base = memScoped {
+            val buffer = allocArray<WCHARVar>(LONG_PATH)
+            val length = GetTempPathW(LONG_PATH.convert(), buffer)
+            if (length == 0u || length >= LONG_PATH.toUInt()) throw FileProblem("The system names no directory for temporary files: Windows error ${GetLastError()}")
+            buffer.toKString().replace('\\', '/').trimEnd('/')
+        }
+        while (true) {
+            val made = "$base/$prefix${kotlin.random.Random.nextLong().toULong().toString(36)}"
+            if (CreateDirectoryW(made, null) != 0) return made
+            if (GetLastError() != ERROR_ALREADY_EXISTS.convert<UInt>()) throw problem(made)
+        }
+    }
+
     actual fun appending(path: String): Appending {
         // Opened for appending alone: each write lands at the end, as the system has it then.
         val opened = CreateFileW(path, APPEND_DATA, SHARE_ALL, null, OPEN_ALWAYS.convert(), FILE_ATTRIBUTE_NORMAL.convert(), null)
@@ -244,6 +287,10 @@ internal actual object NativeFiles {
     private const val DELETE_ACCESS = 0x00010000u
     /** FILE_APPEND_DATA: writes go to the file's end. */
     private const val APPEND_DATA = 0x0004u
+    /** FILE_FLAG_BACKUP_SEMANTICS: a directory opened as a file is. */
+    private const val BACKUP_SEMANTICS = 0x02000000u
+    /** The longest path Windows names, in UTF-16 units, with its end. */
+    private const val LONG_PATH = 32_768
     private const val FILE_RENAME_INFO_EX = 22
     private const val REPLACE_IF_EXISTS = 0x1
     private const val POSIX_SEMANTICS = 0x2
