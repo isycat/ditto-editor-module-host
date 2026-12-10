@@ -40,6 +40,31 @@ allprojects {
                 }
             }
     }
+    // A CI job checks its own system's native target (build.yml names it with -Pditto.system): the JVM, every system's,
+    // and the native target it runs. The other targets are built and tested by the jobs that run them: the Linux job also
+    // compiles every target's main code, as the ABI check reads each klib.
+    // Every target is tested where the property is unset.
+    providers.gradleProperty("ditto.system").orNull?.let { system ->
+        val own = mapOf("linux" to listOf("linuxX64", "wasmJs"), "windows" to listOf("mingwX64"), "macos" to listOf("macosArm64"))
+            .getOrElse(system) { throw GradleException("ditto.system is linux, windows or macos, not $system") }
+        val others = listOf("linuxX64", "wasmJs", "mingwX64", "macosArm64") - own.toSet()
+        tasks.configureEach {
+            // A target's tasks are named for it either way: `mingwX64Test`, `linkDebugTestMingwX64`.
+            val ofOther = others.any { name.startsWith(it) || name.endsWith(it.replaceFirstChar(Char::uppercase)) }
+            // The Linux job also compiles every target's main code and checks the ABI (klib dumps of every target, inferred
+            // where this system cannot compile one); the others' jobs leave both to it, and to publishing.
+            val skipped = ofOther && (system != "linux" || name.contains("Test") || name.startsWith("link"))
+            val abi = system != "linux" && (name == "checkKotlinAbi" || name == "internalDumpKotlinAbi")
+            // A system's job in two parts (-Pditto.part): `jvm` leaves out this system's native tests and links, `native`
+            // the JVM's test runs.
+            val part = providers.gradleProperty("ditto.part").orNull
+            val ofOwn = own.any { name.startsWith(it) || name.endsWith(it.replaceFirstChar(Char::uppercase)) } && (name.contains("Test") || name.startsWith("link"))
+            // Their classes are built still: a native test starts a JVM from them (the bridge's).
+            val ofJvm = name == "test" || name == "jvmTest"
+            val apart = (part == "jvm" && ofOwn) || (part == "native" && ofJvm)
+            if (skipped || abi || apart) onlyIf("another job checks this") { false }
+        }
+    }
     group = "com.isycat"
     version = providers.gradleProperty("version").get()
     // Tests and programs the build starts name files in every character, whatever the locale (ditto.gradle.Utf8Locale).
