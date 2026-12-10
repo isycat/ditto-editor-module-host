@@ -53,9 +53,19 @@ class SpellSession(private val checker: SpellChecker, val lexicon: SpellLexicon 
     var revision: Int by mutableIntStateOf(0)
         private set
 
-    /** The words of [text] that are misspelled, as ranges of it. Asks the system, so not on a frame thread. */
-    fun check(text: CharSequence, ranges: List<IntRange> = listOf(0 until text.length)): List<SpellWord> =
-        SpellWords.find(text, ranges).filter { (lexicon.isTypo(it.text) || !isName(text, it)) && isMisspelled(it.text) }
+    /**
+     * The words of [text] that are misspelled, as ranges of it, and each word written twice running ([repeats]), as
+     * Windows' own checker marks it ("the the"), on every system. Asks the system, so not on a frame thread.
+     */
+    fun check(text: CharSequence, ranges: List<IntRange> = listOf(0 until text.length)): List<SpellWord> {
+        val words = SpellWords.find(text, ranges)
+        val marked = ArrayList<SpellWord>()
+        for ((i, word) in words.withIndex()) {
+            if ((lexicon.isTypo(word.text) || !isName(text, word)) && isMisspelled(word.text)) marked += word
+            else if (i > 0 && repeats(text, words[i - 1], word)) marked += word
+        }
+        return marked
+    }
 
     /** Whether [word] is misspelled by what is known of it: ignored and added words are not, a word not yet asked is not. */
     fun isMisspelledKnown(word: String): Boolean = word.lowercase() !in ignored && known[word] == true
@@ -131,7 +141,27 @@ class SpellSession(private val checker: SpellChecker, val lexicon: SpellLexicon 
         changed()
     }
 
+    /**
+     * Whether [word], a word [check] marked in [text], is marked as the word before it written again, which deleting
+     * fixes, rather than as misspelled.
+     */
+    fun repeats(text: CharSequence, word: SpellWord): Boolean =
+        SpellWords.find(text, listOf(0 until minOf(text.length, word.range.last + 1))).let { words ->
+            val at = words.indexOfFirst { it.range == word.range }
+            at > 0 && repeats(text, words[at - 1], word)
+        }
+
     companion object {
+        /**
+         * Whether [word] repeats [before], the word ahead of it: the same letters in any case, with only spaces or tabs
+         * between them, as Windows marks a repeated word.
+         */
+        internal fun repeats(text: CharSequence, before: SpellWord, word: SpellWord): Boolean {
+            if (!word.text.equals(before.text, ignoreCase = true) || word.text.none(Char::isLetter)) return false
+            val gap = before.range.last + 1 until word.range.first
+            return !gap.isEmpty() && gap.all { text[it] == ' ' || text[it] == '\t' }
+        }
+
         /** Prefixes a known word takes and stays a word, as a technical text writes them closed up. */
         private val PREFIXES = listOf(
             "un", "re", "de", "pre", "non", "sub", "multi", "super", "inter", "over", "under", "semi", "mid", "auto", "micro",

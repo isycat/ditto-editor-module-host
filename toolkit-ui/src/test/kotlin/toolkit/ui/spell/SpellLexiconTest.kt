@@ -24,6 +24,23 @@ class SpellLexiconTest {
         SpellSession(checker).apply { if (project.isNotEmpty()) addProjectWords(project) }.check(text).map { it.text }
 
     @Test
+    fun aWordWrittenTwiceRunningIsMarkedAsRepeated() {
+        val text = "the mesh uses the the engine, as The the head and its. Its work"
+        val session = SpellSession(checker)
+        val words = session.check(text)
+        assertEquals(listOf("the" to 18..20, "the" to 37..39), words.map { it.text to it.range })
+        assertTrue(words.all { session.repeats(text, it) }, "marked as repeated, not misspelled")
+        assertFalse(session.repeats("the mesh", SpellWord("mesh", 4..7)))
+        // Across punctuation or a line, it is two sentences or two lines' words, as Windows reads them.
+        assertEquals(emptyList(), marked("the work. work\nthe\nthe"))
+    }
+
+    @Test
+    fun theTradesShortWordsAndScriptCodesAreRight() {
+        assertEquals(emptyList(), marked("sized in ems from the icls of Beng"))
+    }
+
+    @Test
     fun technicalWordsAreRightInTheirForms() {
         assertEquals(emptyList(), marked("the retargeters and inertialised swapchains and texels and the prepass and Vulkan"))
         assertEquals(emptyList(), marked("the inertialized retargeting"), "-ize as -ise")

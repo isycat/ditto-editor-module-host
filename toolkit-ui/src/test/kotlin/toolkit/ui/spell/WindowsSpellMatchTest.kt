@@ -92,6 +92,9 @@ class WindowsSpellMatchTest {
         calls.release(factory)
         // The layer only lets words through: every word the editors mark, Windows' own Check marks too.
         assertTrue((oursMarked.keys - osSame).isEmpty(), "the editors mark words Windows does not; see $out\n$report")
+        // A word written twice running, which Windows offers to delete, the editors mark too.
+        val repeated = osMarked[ourTag].orEmpty().keys.filter { it.endsWith(" (delete)") }.map { it.substringBeforeLast(" (") }
+        assertTrue((repeated - oursMarked.keys).isEmpty(), "Windows marks repeated words the editors do not: ${repeated - oursMarked.keys}; see $out")
     }
 
     private fun readDictionary(file: File): List<String> {

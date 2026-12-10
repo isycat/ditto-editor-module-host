@@ -1018,6 +1018,7 @@ public final class toolkit/ui/spell/SpellSession {
 	public final fun getRevision ()I
 	public final fun ignore (Ljava/lang/String;)V
 	public final fun isMisspelledKnown (Ljava/lang/String;)Z
+	public final fun repeats (Ljava/lang/CharSequence;Ltoolkit/ui/spell/SpellWord;)Z
 	public final fun suggestions (Ljava/lang/String;I)Ljava/util/List;
 	public static synthetic fun suggestions$default (Ltoolkit/ui/spell/SpellSession;Ljava/lang/String;IILjava/lang/Object;)Ljava/util/List;
 }

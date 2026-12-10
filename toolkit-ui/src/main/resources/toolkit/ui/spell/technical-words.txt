@@ -61,7 +61,7 @@ refactoring lint prettier autoformat autocomplete autocompletion autosave intell
 tooltips dropdown popover textbox listbox combobox statusbar titlebar
 navbar keymap keybinding keybindings hotkey rebind rebindable unbind draggable resizable
 dockable undock undockable fullscreen vsync gsync freesync framerate fps hz
-dpi hidpi retina px pt em rem overscroll scrollback
+dpi hidpi retina px pt em ems rem overscroll scrollback
 repos monorepo worktree worktrees git github gitlab bitbucket rebase rebased
 diffable mergeable fastforward changelog semver
 dev devs devx devops ci cd qa uat todo todos wip
@@ -71,13 +71,15 @@ headless offscreen onscreen xvfb wayland xwayland x11 xorg egl wgl glx cocoa app
 dll dlls exe exes msi pdb dylib dmg pkg rpm deb flatpak appimage notarise notarisation codesign rcodesign
 sysroot systemd udev hidraw evdev libinput spacenavd rtkit openbox kde xdg
 filepath dirname basename hardlink inode tmpfs
+# Unicode's script codes (ISO 15924), as text shaping names them
+latn grek cyrl armn hebr arab syrc thaa deva beng guru gujr orya taml telu knda mlym sinh laoo tibt mymr geor hang ethi khmr mong hira kana hani bopo nkoo tfng
 
 # Engines, products and formats people name
 unreal ue4 ue5 ue6 godot cryengine lumberyard o3de bevy kool flecs entt
 houdini speedtree plantfactory zbrush photoshop krita gimp figma
 steamworks nintendo playstation xbox nvidia amd qualcomm adreno mali
 datasmith prismatiscape nanite lumen metahuman quixel megascans
-typora intellij jetbrains vscode darcula sublime vim emacs neovim xcode
+typora intellij jetbrains vscode darcula sublime vim emacs neovim xcode icls
 
 # Maths, physics and science
 eigenvector eigenvalue jacobian hessian laplacian gaussian bezier bézier spline nurbs
