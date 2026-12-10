@@ -42,7 +42,9 @@ class NativeFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileS
 
     override suspend fun realPath(path: FilePath): FilePath = withContext(on) { FilePath.of(NativeFiles.realPath(path.text)) }
 
-    override suspend fun temporaryDirectory(prefix: String): FilePath = withContext(on) { FilePath.of(NativeFiles.temporaryDirectory(prefix)) }
+    // Named as the system finally names it: Windows' temporary path may be 8.3 (RUNNER~1), macOS's /var is a link.
+    override suspend fun temporaryDirectory(prefix: String): FilePath =
+        withContext(on) { FilePath.of(NativeFiles.realPath(NativeFiles.temporaryDirectory(prefix))) }
 
     override fun appending(file: FilePath): Appending {
         file.parent?.let { NativeFiles.makeDirectories(it.text) }
