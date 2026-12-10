@@ -3,6 +3,7 @@
 package com.isycat.editormodule.frame
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.window.Window
 import com.isycat.editormodule.host.HostDialogs
@@ -86,7 +87,10 @@ internal actual object NativeDesktop {
         val closing = CloseAsks(onCloseRequest)
         closeAsks = closing
         Window(title, size) {
-            window.delegate = closing
+            DisposableEffect(window) {
+                window.delegate = closing
+                onDispose { window.delegate = null }
+            }
             content(quit)
         }
         application.activateIgnoringOtherApps(true)
