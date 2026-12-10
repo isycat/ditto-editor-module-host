@@ -34,6 +34,11 @@ class ProcessNamesTest {
             child.destroyForcibly()
             assertTrue(child.waitFor(30, TimeUnit.SECONDS), "the child ended")
         }
+        // The system drops it as it closes the dead process's handles, which Windows may finish just after the
+        // process reads as ended: looked for until it is gone, the time it took printed.
+        val ended = System.nanoTime()
+        while (name in ProcessNames.named(prefix) && System.nanoTime() - ended < 10_000_000_000L) Thread.sleep(10)
+        println("ProcessNames: ${name} gone ${(System.nanoTime() - ended) / 1_000_000} ms after its process ended")
         assertFalse(name in ProcessNames.named(prefix), "the system dropped the name with the process")
     }
 }
