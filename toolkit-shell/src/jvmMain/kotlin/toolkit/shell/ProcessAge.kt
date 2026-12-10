@@ -23,7 +23,7 @@ object ProcessAge {
     fun millis(): Long? = millisOf(ProcessHandle.current())
 
     /** Milliseconds since [process] started, counted as for this one, or null where the system does not say. */
-    fun millisOf(process: ProcessHandle): Long? = if (linux) fromProc(process.pid()) else
+    internal fun millisOf(process: ProcessHandle): Long? = if (linux) fromProc(process.pid()) else
         process.info().startInstant().map { Duration.between(it, Instant.now()).toMillis() }.orElse(null)
 
     /** When this process started, by this JVM's clock, or null where the system does not say. */
