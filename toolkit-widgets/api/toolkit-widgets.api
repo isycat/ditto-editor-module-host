@@ -221,6 +221,44 @@ public final class toolkit/ui/EditorType {
 	public final fun getTitle ()Landroidx/compose/ui/text/TextStyle;
 }
 
+public final class toolkit/ui/FileVisibility {
+	public static final field $stable I
+	public static final field Companion Ltoolkit/ui/FileVisibility$Companion;
+	public fun <init> ()V
+	public fun <init> (Ltoolkit/files/Preferences;)V
+	public synthetic fun <init> (Ltoolkit/files/Preferences;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun filter (Ltoolkit/files/GitIgnore;)Ltoolkit/ui/FileVisibility$Filter;
+	public final fun getDotfiles ()Z
+	public final fun getIgnored ()Z
+	public final fun showDotfiles (Z)V
+	public final fun showIgnored (Z)V
+}
+
+public final class toolkit/ui/FileVisibility$Companion {
+	public final fun getShared ()Ltoolkit/ui/FileVisibility;
+}
+
+public final class toolkit/ui/FileVisibility$Filter {
+	public static final field $stable I
+	public static final field Companion Ltoolkit/ui/FileVisibility$Filter$Companion;
+	public final fun shows (Ltoolkit/files/FilePath;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun within (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class toolkit/ui/FileVisibility$Filter$Companion {
+	public final fun getALL ()Ltoolkit/ui/FileVisibility$Filter;
+	public final fun getHIDE_DOTFILES ()Ltoolkit/ui/FileVisibility$Filter;
+}
+
+public final class toolkit/ui/FileVisibilityKt {
+	public static final fun FileVisibilityMenu (Ltoolkit/ui/FileVisibility;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class toolkit/ui/FileVisibility_jvmKt {
+	public static final fun shows (Ltoolkit/ui/FileVisibility$Filter;Ljava/nio/file/Path;Z)Z
+	public static final fun within (Ltoolkit/ui/FileVisibility$Filter;Ljava/nio/file/Path;)Lkotlin/jvm/functions/Function2;
+}
+
 public final class toolkit/ui/GpuWarmUp {
 	public static final field $stable I
 	public fun <init> ()V

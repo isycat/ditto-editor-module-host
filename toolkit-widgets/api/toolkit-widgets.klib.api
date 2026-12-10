@@ -598,6 +598,36 @@ final class toolkit.ui/EditorType { // toolkit.ui/EditorType|null[0]
         final fun <get-title>(): androidx.compose.ui.text/TextStyle // toolkit.ui/EditorType.title.<get-title>|<get-title>(){}[0]
 }
 
+final class toolkit.ui/FileVisibility { // toolkit.ui/FileVisibility|null[0]
+    constructor <init>(toolkit.files/Preferences? = ...) // toolkit.ui/FileVisibility.<init>|<init>(toolkit.files.Preferences?){}[0]
+
+    final var dotfiles // toolkit.ui/FileVisibility.dotfiles|{}dotfiles[0]
+        final fun <get-dotfiles>(): kotlin/Boolean // toolkit.ui/FileVisibility.dotfiles.<get-dotfiles>|<get-dotfiles>(){}[0]
+    final var ignored // toolkit.ui/FileVisibility.ignored|{}ignored[0]
+        final fun <get-ignored>(): kotlin/Boolean // toolkit.ui/FileVisibility.ignored.<get-ignored>|<get-ignored>(){}[0]
+
+    final fun filter(toolkit.files/GitIgnore?): toolkit.ui/FileVisibility.Filter // toolkit.ui/FileVisibility.filter|filter(toolkit.files.GitIgnore?){}[0]
+    final fun showDotfiles(kotlin/Boolean) // toolkit.ui/FileVisibility.showDotfiles|showDotfiles(kotlin.Boolean){}[0]
+    final fun showIgnored(kotlin/Boolean) // toolkit.ui/FileVisibility.showIgnored|showIgnored(kotlin.Boolean){}[0]
+
+    final class Filter { // toolkit.ui/FileVisibility.Filter|null[0]
+        final suspend fun shows(toolkit.files/FilePath, kotlin/Boolean): kotlin/Boolean // toolkit.ui/FileVisibility.Filter.shows|shows(toolkit.files.FilePath;kotlin.Boolean){}[0]
+        final suspend fun within(toolkit.files/FilePath): kotlin/Function2<kotlin/String, kotlin/Boolean, kotlin/Boolean> // toolkit.ui/FileVisibility.Filter.within|within(toolkit.files.FilePath){}[0]
+
+        final object Companion { // toolkit.ui/FileVisibility.Filter.Companion|null[0]
+            final val ALL // toolkit.ui/FileVisibility.Filter.Companion.ALL|{}ALL[0]
+                final fun <get-ALL>(): toolkit.ui/FileVisibility.Filter // toolkit.ui/FileVisibility.Filter.Companion.ALL.<get-ALL>|<get-ALL>(){}[0]
+            final val HIDE_DOTFILES // toolkit.ui/FileVisibility.Filter.Companion.HIDE_DOTFILES|{}HIDE_DOTFILES[0]
+                final fun <get-HIDE_DOTFILES>(): toolkit.ui/FileVisibility.Filter // toolkit.ui/FileVisibility.Filter.Companion.HIDE_DOTFILES.<get-HIDE_DOTFILES>|<get-HIDE_DOTFILES>(){}[0]
+        }
+    }
+
+    final object Companion { // toolkit.ui/FileVisibility.Companion|null[0]
+        final val shared // toolkit.ui/FileVisibility.Companion.shared|{}shared[0]
+            final fun <get-shared>(): toolkit.ui/FileVisibility // toolkit.ui/FileVisibility.Companion.shared.<get-shared>|<get-shared>(){}[0]
+    }
+}
+
 final class toolkit.ui/GpuWarmUp { // toolkit.ui/GpuWarmUp|null[0]
     constructor <init>() // toolkit.ui/GpuWarmUp.<init>|<init>(){}[0]
 
@@ -1618,6 +1648,8 @@ final val toolkit.ui/toolkit_ui_BugReporter$stableprop // toolkit.ui/toolkit_ui_
 final val toolkit.ui/toolkit_ui_DrawnLabels$stableprop // toolkit.ui/toolkit_ui_DrawnLabels$stableprop|#static{}toolkit_ui_DrawnLabels$stableprop[0]
 final val toolkit.ui/toolkit_ui_EditorColors$stableprop // toolkit.ui/toolkit_ui_EditorColors$stableprop|#static{}toolkit_ui_EditorColors$stableprop[0]
 final val toolkit.ui/toolkit_ui_EditorType$stableprop // toolkit.ui/toolkit_ui_EditorType$stableprop|#static{}toolkit_ui_EditorType$stableprop[0]
+final val toolkit.ui/toolkit_ui_FileVisibility$stableprop // toolkit.ui/toolkit_ui_FileVisibility$stableprop|#static{}toolkit_ui_FileVisibility$stableprop[0]
+final val toolkit.ui/toolkit_ui_FileVisibility_Filter$stableprop // toolkit.ui/toolkit_ui_FileVisibility_Filter$stableprop|#static{}toolkit_ui_FileVisibility_Filter$stableprop[0]
 final val toolkit.ui/toolkit_ui_GpuWarmUp$stableprop // toolkit.ui/toolkit_ui_GpuWarmUp$stableprop|#static{}toolkit_ui_GpuWarmUp$stableprop[0]
 final val toolkit.ui/toolkit_ui_GpuWarmUp_Drawing$stableprop // toolkit.ui/toolkit_ui_GpuWarmUp_Drawing$stableprop|#static{}toolkit_ui_GpuWarmUp_Drawing$stableprop[0]
 final val toolkit.ui/toolkit_ui_Hover$stableprop // toolkit.ui/toolkit_ui_Hover$stableprop|#static{}toolkit_ui_Hover$stableprop[0]
@@ -1716,6 +1748,7 @@ final fun toolkit.ui/EditorPopup(kotlin/Function0<kotlin/Unit>?, kotlin/Boolean,
 final fun toolkit.ui/EditorTheme(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.ui/EditorTheme|EditorTheme(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun toolkit.ui/EmptyMessage(kotlin/String, androidx.compose.ui/Modifier?, kotlin/Function3<androidx.compose.foundation.layout/BoxScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.ui/EmptyMessage|EmptyMessage(kotlin.String;androidx.compose.ui.Modifier?;kotlin.Function3<androidx.compose.foundation.layout.BoxScope,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun toolkit.ui/FieldRow(kotlin/String, kotlin/String?, androidx.compose.ui/Modifier?, androidx.compose.ui.graphics/Color?, kotlin/String?, kotlin/Function1<androidx.compose.ui.unit/IntOffset, kotlin/Unit>?, androidx.compose.ui.unit/Dp?, kotlin/Boolean, toolkit.ui/RowReset?, kotlin/Function3<androidx.compose.foundation.layout/RowScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.ui/FieldRow|FieldRow(kotlin.String;kotlin.String?;androidx.compose.ui.Modifier?;androidx.compose.ui.graphics.Color?;kotlin.String?;kotlin.Function1<androidx.compose.ui.unit.IntOffset,kotlin.Unit>?;androidx.compose.ui.unit.Dp?;kotlin.Boolean;toolkit.ui.RowReset?;kotlin.Function3<androidx.compose.foundation.layout.RowScope,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun toolkit.ui/FileVisibilityMenu(toolkit.ui/FileVisibility, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.ui/FileVisibilityMenu|FileVisibilityMenu(toolkit.ui.FileVisibility;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun toolkit.ui/HoverTip(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.ui/Modifier?, kotlin/Long, androidx.compose.ui.unit/DpOffset, kotlin/Boolean, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.ui/HoverTip|HoverTip(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.ui.Modifier?;kotlin.Long;androidx.compose.ui.unit.DpOffset;kotlin.Boolean;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun toolkit.ui/Icon(androidx.compose.ui.graphics.vector/ImageVector, androidx.compose.ui.graphics/Color, androidx.compose.ui.unit/Dp, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.ui/Icon|Icon(androidx.compose.ui.graphics.vector.ImageVector;androidx.compose.ui.graphics.Color;androidx.compose.ui.unit.Dp;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun toolkit.ui/IconButton(androidx.compose.ui.graphics.vector/ImageVector, kotlin/String?, androidx.compose.ui/Modifier?, kotlin/Boolean, kotlin/Boolean, androidx.compose.ui.graphics/Color?, androidx.compose.ui.unit/Dp, androidx.compose.ui.unit/Dp, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.ui/IconButton|IconButton(androidx.compose.ui.graphics.vector.ImageVector;kotlin.String?;androidx.compose.ui.Modifier?;kotlin.Boolean;kotlin.Boolean;androidx.compose.ui.graphics.Color?;androidx.compose.ui.unit.Dp;androidx.compose.ui.unit.Dp;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
@@ -1782,6 +1815,8 @@ final fun toolkit.ui/toolkit_ui_BugReporter$stableprop_getter(): kotlin/Int // t
 final fun toolkit.ui/toolkit_ui_DrawnLabels$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_DrawnLabels$stableprop_getter|toolkit_ui_DrawnLabels$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_EditorColors$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_EditorColors$stableprop_getter|toolkit_ui_EditorColors$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_EditorType$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_EditorType$stableprop_getter|toolkit_ui_EditorType$stableprop_getter(){}[0]
+final fun toolkit.ui/toolkit_ui_FileVisibility$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_FileVisibility$stableprop_getter|toolkit_ui_FileVisibility$stableprop_getter(){}[0]
+final fun toolkit.ui/toolkit_ui_FileVisibility_Filter$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_FileVisibility_Filter$stableprop_getter|toolkit_ui_FileVisibility_Filter$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_GpuWarmUp$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_GpuWarmUp$stableprop_getter|toolkit_ui_GpuWarmUp$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_GpuWarmUp_Drawing$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_GpuWarmUp_Drawing$stableprop_getter|toolkit_ui_GpuWarmUp_Drawing$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_Hover$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_Hover$stableprop_getter|toolkit_ui_Hover$stableprop_getter(){}[0]

@@ -29,9 +29,8 @@ dependencies {
     implementation(project(":toolkit-frames"))
     // The product's desktop program (<product>-desktop), which an app run off the screen on Windows starts again on a private desktop through (PrivateDesktop).
     runtimeOnly(project(":toolkit-single-native"))
-    // The system's own file and directory pickers (nativefiledialog-extended): Windows' with its places down the side.
-    implementation(libs.lwjgl.nfd)
-    for (natives in listOf("natives-windows", "natives-linux", "natives-macos", "natives-macos-arm64")) runtimeOnly("org.lwjgl:lwjgl-nfd:${libs.versions.lwjgl.get()}:$natives")
+    // The system's own file and directory dialogs, and what every window's file dialogs answer to (FileDialogs).
+    api(project(":toolkit-dialogs"))
     // OpenGL, which the one-window host draws the interface through, on a surface it owns ([toolkit.ui.host.SceneWindow]).
     implementation(libs.lwjgl.opengl)
     for (natives in listOf("natives-windows", "natives-linux", "natives-macos", "natives-macos-arm64")) runtimeOnly("org.lwjgl:lwjgl-opengl:${libs.versions.lwjgl.get()}:$natives")

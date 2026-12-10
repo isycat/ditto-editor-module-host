@@ -17,18 +17,8 @@ kotlin {
     wasmJs { browser() }
     // Native desktops: macOS on Compose's own publication, Linux and Windows on compose-native's (ditto.gradle.ComposeNativeVariants).
     macosArm64()
-    linuxX64 {
-        // The desktop's file dialogs, through xdg-desktop-portal over GLib's D-Bus client (src/nativeInterop/cinterop).
-        compilations.getByName("main").cinterops { create("gio") { definitionFile.set(file("src/nativeInterop/cinterop/gio.def")) } }
-    }
-    mingwX64 {
-        // Its additions to the library's manifest (src/mingwX64Main/klib.manifest): the Windows libraries programs link.
-        val manifest = file("src/mingwX64Main/klib.manifest")
-        compilations.getByName("main").compileTaskProvider.configure {
-            inputs.file(manifest)
-            compilerOptions.freeCompilerArgs.addAll("-manifest", manifest.path)
-        }
-    }
+    linuxX64()
+    mingwX64()
     // The desktop's programs, the JVM's and the native ones: their tests draw the window to compare its pictures.
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
@@ -50,6 +40,10 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":editor-module-host"))
+        }
+        // The system's own file dialogs, which a desktop program's documents are opened and saved through.
+        getByName("desktopMain").dependencies {
+            implementation(project(":toolkit-dialogs"))
         }
         // The native programs' own window loops pace their frames by the host's scheduler.
         getByName("desktopNativeMain").dependencies {

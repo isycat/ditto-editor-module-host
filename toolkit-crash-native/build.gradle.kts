@@ -6,7 +6,7 @@ plugins {
 }
 
 /*
- * The native crash handler (C, src/native/crash.c), built for the host platform with the pinned Zig into a jar
+ * The native crash handler (C, src/native/crash.c) as the JVM loads it, through JNI, built for the host platform with the pinned Zig into a jar
  * of its own, which toolkit-crash loads from the class path where it is there. Apart from toolkit-crash so a
  * dedicated server, which ships no native code, still keeps breadcrumbs, reports its exceptions and gathers the JVM's
  * own crash files: only the in-process handler is left out.
@@ -25,10 +25,12 @@ val jniHeaders = javaToolchains.compilerFor { languageVersion.set(JavaLanguageVe
 val nativeLibrary by tasks.registering(ditto.gradle.ZigLibrary::class) {
     description = "Compiles the native crash handler for this platform with the pinned Zig."
     sources.from("src/native/crash.c")
-    includes.from(jniHeaders)
+    // Its own interface, which a native program calls (crash.h), and JNI's headers.
+    includes.from(jniHeaders, "src/native/crash.h")
     library.set("toolkit-crash")
     resourcePath.set("toolkit/crash/native")
-    flags.set(listOf("-Wall", "-Wextra", "-Wno-unused-parameter", "-fno-omit-frame-pointer"))
+    // The JVM's build of it: JNI's entry points and the Java threads' stacks (a native program links crash.c without them).
+    flags.set(listOf("-DTOOLKIT_CRASH_JNI", "-Wall", "-Wextra", "-Wno-unused-parameter", "-fno-omit-frame-pointer"))
     // Its own frames named in the reports it writes.
     debugSymbols.set(true)
     output.set(layout.buildDirectory.dir("native"))

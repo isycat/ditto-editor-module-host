@@ -13,7 +13,7 @@ public final class toolkit/crash/CrashContext {
 
 public final class toolkit/crash/CrashContext$Companion {
 	public final fun describe (Ljava/util/List;)Ljava/lang/String;
-	public final fun read (Ljava/nio/ByteBuffer;)Ljava/util/List;
+	public final fun read ([B)Ljava/util/List;
 }
 
 public final class toolkit/crash/CrashContext$Trail {
@@ -63,13 +63,15 @@ public final class toolkit/crash/Crashes {
 	public final fun defaultDirectory (Ljava/lang/String;)Ljava/nio/file/Path;
 	public final fun ended ()V
 	public final fun exception (Ljava/lang/Thread;Ljava/lang/Throwable;ZLjava/lang/String;Ljava/nio/file/Path;)Ljava/nio/file/Path;
+	public final fun exception (Ljava/lang/Throwable;Z)V
 	public static synthetic fun exception$default (Ltoolkit/crash/Crashes;Ljava/lang/Thread;Ljava/lang/Throwable;ZLjava/lang/String;Ljava/nio/file/Path;ILjava/lang/Object;)Ljava/nio/file/Path;
+	public static synthetic fun exception$default (Ltoolkit/crash/Crashes;Ljava/lang/Throwable;ZILjava/lang/Object;)V
 	public final fun gathered ()Ljava/util/List;
 	public final fun getContext ()Ltoolkit/crash/CrashContext;
 	public final fun getDir ()Ljava/nio/file/Path;
 	public final fun getNative ()Z
+	public final fun install (Ljava/lang/String;)Z
 	public final fun install (Ljava/lang/String;Ljava/nio/file/Path;)Z
-	public static synthetic fun install$default (Ltoolkit/crash/Crashes;Ljava/lang/String;Ljava/nio/file/Path;ILjava/lang/Object;)Z
 	public final fun report (Ljava/lang/String;Ljava/lang/String;)Ljava/nio/file/Path;
 	public static synthetic fun report$default (Ltoolkit/crash/Crashes;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/nio/file/Path;
 	public final fun unseen ()Ljava/util/List;

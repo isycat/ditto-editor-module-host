@@ -63,7 +63,7 @@ internal actual object NativeDesktop {
         (now.tv_sec - started.tv_sec) * 1000L + (now.tv_usec - started.tv_usec) / 1000L
     }
 
-    actual val dialogs: HostDialogs get() = MacDialogs
+    actual val dialogs: HostDialogs get() = SystemDialogs
 
     // Compose's own window loop paces the frames, at the display's refreshes.
     actual val frames: Pair<Long, Long>? get() = null

@@ -2,10 +2,14 @@
 
 package toolkit.libraries
 
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.native.CpuArchitecture
 import kotlin.native.OsFamily
 import kotlin.native.Platform
+import kotlinx.coroutines.runBlocking
+import toolkit.files.FileKind
 import toolkit.files.FilePath
+import toolkit.files.NativeFileStore
 import toolkit.files.programDirectory
 
 actual object NativeLibraries {
@@ -35,4 +39,7 @@ actual object NativeLibraries {
 }
 
 /** Whether [path] is a file: the loader is given only files that are there, so its failure means the file itself. */
-internal expect fun isFile(path: String): Boolean
+internal fun isFile(path: String): Boolean = runBlocking { files.kind(FilePath.of(path)) } == FileKind.FILE
+
+/** The files, read on the calling thread: a load is the caller's own blocking call. */
+private val files = NativeFileStore(EmptyCoroutineContext)

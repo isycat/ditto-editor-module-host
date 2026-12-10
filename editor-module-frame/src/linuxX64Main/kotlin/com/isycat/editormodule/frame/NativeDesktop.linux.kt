@@ -33,14 +33,14 @@ internal actual object NativeDesktop {
         return (uptime * 1000).toLong() - started * 1000 / ticks
     }
 
-    actual val dialogs: HostDialogs get() = PortalDialogs
+    actual val dialogs: HostDialogs get() = SystemDialogs
 
     private val windows = ComposeNativeFrames()
 
     actual val frames: Pair<Long, Long>? get() = windows.frames
 
     actual fun window(title: String, size: DpSize, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) =
-        windows.window(title, size, onCloseRequest, opened = { PortalDialogs.parent = "x11:" + it.id.toString(16) }, content)
+        windows.window(title, size, onCloseRequest, opened = { toolkit.ui.SystemFileDialogs.parent = "x11:" + it.id.toString(16) }, content)
 
     private fun procText(path: String): String? {
         val file = platform.posix.fopen(path, "r") ?: return null

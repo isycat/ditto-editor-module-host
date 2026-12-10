@@ -373,6 +373,8 @@ internal class Win32SystemWindow(
         isMetaPressed = held(VK_LWIN) || held(VK_RWIN),
         isAltPressed = held(VK_MENU),
         isShiftPressed = held(VK_SHIFT),
+        // AltGr: the right Alt with the left Ctrl Windows sends with it, as its own text input reads the pair.
+        isAltGraphPressed = held(VK_RMENU) && held(VK_LCONTROL),
         isCapsLockOn = GetKeyState(VK_CAPITAL).toInt() and 1 != 0,
         isNumLockOn = GetKeyState(VK_NUMLOCK).toInt() and 1 != 0,
     )

@@ -9,8 +9,8 @@ import toolkit.files.FilePath
 import kotlin.concurrent.AtomicReference
 
 /**
- * What a native program hands to the machine for the person at it, as the JVM's Outside: a file shown in their file
- * manager, in front of what they are doing. So it is done only where a person is at the program: its own `main` says so
+ * What a native program hands to the machine for the person at it, as the JVM's Outside: a link opened in their
+ * browser, a file opened as the system opens it, a file shown in their file manager, in front of what they are doing. So it is done only where a person is at the program: its own `main` says so
  * ([forPerson]), and a run off the screen is never one ([offScreen]). Anything else, a test above all, is [refused]: it
  * starts nothing, and what it would have started is kept for a test to read.
  */
@@ -26,7 +26,7 @@ object Outside {
 
     private val kept = AtomicReference<List<String>>(emptyList())
 
-    /** What was asked for and not done, oldest first: `reveal` and a path. */
+    /** What was asked for and not done, oldest first: `browse` and a link, `open` or `reveal` and a path. */
     val refused: List<String> get() = kept.value
 
     /** Forgets what was [refused], as a test does before it looks at what it asked for itself. */
@@ -49,6 +49,30 @@ object Outside {
         return true
     }
 
+    /**
+     * Opens [link] in the person's browser, or their mail for a `mailto:`, off the caller's thread ([openForPerson]).
+     * [failed] says why where the system could not. False where it is refused.
+     */
+    fun browse(link: String, failed: (String) -> Unit = {}): Boolean {
+        if (!allowed) return refuse("browse $link")
+        work.launch {
+            if (!openForPerson(link, isLink = true)) failed("Could not open $link")
+        }
+        return true
+    }
+
+    /**
+     * Opens [file], or shows a directory, as the system does (its program for the file's kind), off the caller's thread
+     * ([openForPerson]). [failed] says why where the system could not. False where it is refused.
+     */
+    fun open(file: FilePath, failed: (String) -> Unit = {}): Boolean {
+        if (!allowed) return refuse("open $file")
+        work.launch {
+            if (!openForPerson(file.text, isLink = false)) failed("Could not open $file")
+        }
+        return true
+    }
+
     private fun refuse(what: String): Boolean {
         while (true) {
             val now = kept.value
@@ -59,6 +83,12 @@ object Outside {
 
 /** Shows [path] in the file manager: true once the system took it. Each system's own way ([Outside.reveal]). */
 internal expect fun showInFileManager(path: String): Boolean
+
+/**
+ * Opens [target], a link where [isLink] else a file's path, as the system opens it for the person: true once the system
+ * took it. Each system's own way ([Outside.browse], [Outside.open]).
+ */
+internal expect fun openForPerson(target: String, isLink: Boolean): Boolean
 
 /** The person's documents directory, else their home directory. */
 expect fun documentsDirectory(): FilePath

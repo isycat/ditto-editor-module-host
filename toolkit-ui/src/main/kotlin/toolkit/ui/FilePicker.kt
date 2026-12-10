@@ -85,6 +85,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.nio.file.Path
+import toolkit.files.FilePath
+import toolkit.files.filePath
+import toolkit.files.path
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -179,15 +182,17 @@ class FilePicker(
         asking?.answer?.complete(emptyList())
     }
 
-    override suspend fun openFile(title: String, start: Path?, patterns: List<String>, description: String, within: FileScope?): Path? =
-        ask(title, start, patterns, description, Mode.OPEN, multiple = false, scope = within?.let(roots)).firstOrNull()
+    override suspend fun openFile(title: String, start: FilePath?, patterns: List<String>, description: String, within: FileScope?): FilePath? =
+        ask(title, start?.path, patterns, description, Mode.OPEN, multiple = false, scope = within?.let(roots)).firstOrNull()?.filePath
 
-    override suspend fun openFiles(title: String, start: Path?): List<Path> = ask(title, start, emptyList(), "All files".loc, Mode.OPEN, multiple = true)
+    override suspend fun openFiles(title: String, start: FilePath?): List<FilePath> =
+        ask(title, start?.path, emptyList(), "All files".loc, Mode.OPEN, multiple = true).map { it.filePath }
 
-    override suspend fun saveFile(title: String, suggested: Path, patterns: List<String>, description: String, within: FileScope?): Path? =
-        ask(title, suggested.parent, patterns, description, Mode.SAVE, multiple = false, name = suggested.fileName?.toString().orEmpty(), scope = within?.let(roots)).firstOrNull()
+    override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath? =
+        ask(title, suggested.parent?.path, patterns, description, Mode.SAVE, multiple = false, name = suggested.name, scope = within?.let(roots)).firstOrNull()?.filePath
 
-    override suspend fun chooseDirectory(title: String, start: Path?): Path? = ask(title, start, emptyList(), "Directories".loc, Mode.DIRECTORY, multiple = false).firstOrNull()
+    override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath? =
+        ask(title, start?.path, emptyList(), "Directories".loc, Mode.DIRECTORY, multiple = false).firstOrNull()?.filePath
 
     private suspend fun ask(
         title: String, start: Path?, patterns: List<String>, description: String, mode: Mode, multiple: Boolean,

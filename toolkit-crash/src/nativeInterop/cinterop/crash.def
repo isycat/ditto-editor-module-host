@@ -1,0 +1,7 @@
+# The native crash handler (toolkit-crash-native/src/native/crash.c) as a Kotlin/Native program calls it: crash.h's
+# functions; the handler itself compiled by Kotlin/Native's clang into libtoolkit-crash.a (KonanClangLibrary, build.gradle.kts).
+package = toolkit.crash.handler
+headers = crash.h
+headerFilter = crash.h
+staticLibraries = libtoolkit-crash.a
+linkerOpts.linux = -ldl -lpthread

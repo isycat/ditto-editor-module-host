@@ -139,12 +139,14 @@ public final class toolkit/shell/MacPlaces : toolkit/shell/SystemPlaces {
 
 public final class toolkit/shell/Outside {
 	public static final field INSTANCE Ltoolkit/shell/Outside;
+	public final fun browse (Ljava/lang/String;)Z
 	public final fun browse (Ljava/net/URI;)Z
 	public final fun forget ()V
 	public final fun getAllowed ()Z
 	public final fun getForPerson ()Z
 	public final fun getRefused ()Ljava/util/List;
 	public final fun open (Ljava/nio/file/Path;)Z
+	public final fun open (Ltoolkit/files/FilePath;)Z
 	public final fun reveal (Ljava/nio/file/Path;Lkotlin/jvm/functions/Function1;)Z
 	public static synthetic fun reveal$default (Ltoolkit/shell/Outside;Ljava/nio/file/Path;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Z
 	public final fun setForPerson (Z)V

@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import toolkit.ui.CustomTitleBar
 import toolkit.ui.EditorTheme
 import toolkit.ui.LocalInterfaceSize
-import toolkit.ui.NativeDialogs
 import toolkit.ui.OffScreen
 import toolkit.ui.SwingPainting
 import toolkit.ui.TabWindow
@@ -230,17 +229,6 @@ private fun AppWindowScope.HostFrame(
         }
         }
     }
-}
-
-/** The system's own file dialogs, as a program on the host asks where to open and save. */
-object SystemDialogs : HostDialogs {
-    override suspend fun openFile(title: String, directory: FilePath?, patterns: List<String>, description: String) =
-        NativeDialogs.openFile(title, directory?.path, patterns, description)?.filePath
-
-    override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String) =
-        NativeDialogs.saveFile(title, suggested.path, patterns, description)?.filePath
-
-    override suspend fun chooseDirectory(title: String, directory: FilePath?) = NativeDialogs.chooseDirectory(title, directory?.path)?.filePath
 }
 
 /** The preference keeping where a program's window was. */

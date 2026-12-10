@@ -35,6 +35,8 @@ kotlin {
             api(project(":toolkit-text"))
             // Undo, which the widgets' edits are steps of.
             api(project(":toolkit-model"))
+            // What the file panels show of a directory is kept as preferences and read from git's ignore files (FileVisibility).
+            api(project(":toolkit-files"))
             // What a bug report holds and what files one, which the F12 card (BugReportLayer) fills in.
             api(project(":toolkit-bugs"))
             // Compose's prefetch run in the frame scheduler's time between frames (IdlePrefetch).

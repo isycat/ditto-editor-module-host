@@ -1,0 +1,59 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.isycat:toolkit-crash>
+final enum class toolkit.crash/CrashKind : kotlin/Enum<toolkit.crash/CrashKind> { // toolkit.crash/CrashKind|null[0]
+    enum entry Abort // toolkit.crash/CrashKind.Abort|null[0]
+    enum entry NullCall // toolkit.crash/CrashKind.NullCall|null[0]
+    enum entry NullCallOnNativeThread // toolkit.crash/CrashKind.NullCallOnNativeThread|null[0]
+    enum entry NullWriteOnNativeThread // toolkit.crash/CrashKind.NullWriteOnNativeThread|null[0]
+
+    final val entries // toolkit.crash/CrashKind.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<toolkit.crash/CrashKind> // toolkit.crash/CrashKind.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): toolkit.crash/CrashKind // toolkit.crash/CrashKind.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<toolkit.crash/CrashKind> // toolkit.crash/CrashKind.values|values#static(){}[0]
+}
+
+final class toolkit.crash/CrashContext { // toolkit.crash/CrashContext|null[0]
+    final fun snapshot(): kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin.collections/List<kotlin/String>>> // toolkit.crash/CrashContext.snapshot|snapshot(){}[0]
+    final fun trail(kotlin/String, kotlin/Int): toolkit.crash/CrashContext.Trail // toolkit.crash/CrashContext.trail|trail(kotlin.String;kotlin.Int){}[0]
+    final fun value(kotlin/String): toolkit.crash/CrashContext.Value // toolkit.crash/CrashContext.value|value(kotlin.String){}[0]
+
+    final class Trail { // toolkit.crash/CrashContext.Trail|null[0]
+        final fun add(kotlin/CharSequence) // toolkit.crash/CrashContext.Trail.add|add(kotlin.CharSequence){}[0]
+    }
+
+    final class Value { // toolkit.crash/CrashContext.Value|null[0]
+        final fun set(kotlin/CharSequence) // toolkit.crash/CrashContext.Value.set|set(kotlin.CharSequence){}[0]
+    }
+
+    final object Companion { // toolkit.crash/CrashContext.Companion|null[0]
+        final const val SIZE // toolkit.crash/CrashContext.Companion.SIZE|{}SIZE[0]
+            final fun <get-SIZE>(): kotlin/Int // toolkit.crash/CrashContext.Companion.SIZE.<get-SIZE>|<get-SIZE>(){}[0]
+
+        final fun describe(kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin.collections/List<kotlin/String>>>): kotlin/String // toolkit.crash/CrashContext.Companion.describe|describe(kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.collections.List<kotlin.String>>>){}[0]
+        final fun read(kotlin/ByteArray): kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin.collections/List<kotlin/String>>> // toolkit.crash/CrashContext.Companion.read|read(kotlin.ByteArray){}[0]
+    }
+}
+
+final object toolkit.crash/Crashes { // toolkit.crash/Crashes|null[0]
+    final val context // toolkit.crash/Crashes.context|{}context[0]
+        final fun <get-context>(): toolkit.crash/CrashContext // toolkit.crash/Crashes.context.<get-context>|<get-context>(){}[0]
+    final val directory // toolkit.crash/Crashes.directory|{}directory[0]
+        final fun <get-directory>(): toolkit.files/FilePath? // toolkit.crash/Crashes.directory.<get-directory>|<get-directory>(){}[0]
+    final val native // toolkit.crash/Crashes.native|{}native[0]
+        final fun <get-native>(): kotlin/Boolean // toolkit.crash/Crashes.native.<get-native>|<get-native>(){}[0]
+
+    final fun crashOnPurpose(toolkit.crash/CrashKind) // toolkit.crash/Crashes.crashOnPurpose|crashOnPurpose(toolkit.crash.CrashKind){}[0]
+    final fun defaultDirectory(kotlin/String): toolkit.files/FilePath // toolkit.crash/Crashes.defaultDirectory|defaultDirectory(kotlin.String){}[0]
+    final fun ended() // toolkit.crash/Crashes.ended|ended(){}[0]
+    final fun exception(kotlin/Throwable, kotlin/Boolean = ...) // toolkit.crash/Crashes.exception|exception(kotlin.Throwable;kotlin.Boolean){}[0]
+    final fun gathered(): kotlin.collections/List<toolkit.files/FilePath> // toolkit.crash/Crashes.gathered|gathered(){}[0]
+    final fun install(kotlin/String): kotlin/Boolean // toolkit.crash/Crashes.install|install(kotlin.String){}[0]
+    final fun install(kotlin/String, toolkit.files/FilePath): kotlin/Boolean // toolkit.crash/Crashes.install|install(kotlin.String;toolkit.files.FilePath){}[0]
+}
