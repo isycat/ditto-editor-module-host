@@ -6,7 +6,7 @@ import org.lwjgl.system.Platform
 import kotlin.test.Test
 import kotlin.test.assertNotEquals
 
-/** Xlib's calls through moonshine's own binding: opened by a plain dlopen, a window made and gone where a display is. */
+/** Xlib's calls through the toolkit's own binding: opened by a plain dlopen, a window made and gone where a display is. */
 class XlibTest {
     @Test
     fun aWindowIsMadeAndGone() {

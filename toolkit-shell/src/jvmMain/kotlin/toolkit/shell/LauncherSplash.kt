@@ -20,7 +20,7 @@ import java.time.Instant
  * the app says when its card has taken the splash's place ([handOver]); where it ends with nothing said, the launcher
  * puts the splash away itself. On Windows (single.c) and Linux
  * (single_posix.c, its splash an X11 window); nothing loads JNA elsewhere. On macOS the splash is Java's own
- * ([java.awt.SplashScreen]), which the app's bundle has Java show as it starts (moonshine.tools.MacSplash, its front
+ * ([java.awt.SplashScreen]), which the app's bundle has Java show as it starts (toolkit.packaging.MacSplash, its front
  * front_mac.c): no launcher of the toolkit's stands before it, so there is no start time to time the bar from.
  */
 object LauncherSplash {

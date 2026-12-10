@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** One keymap file for every moonshine program: each binds its own commands and keeps the others' lines as read. */
+/** One keymap file for every program of a product: each binds its own commands and keeps the others' lines as read. */
 class SharedKeymapTest {
     private class Own(override val id: String, override val defaults: List<KeyChord>) : KeyCommand {
         override val title = id

@@ -10,7 +10,7 @@ program on Linux, Windows and macOS, the picture identical to the JVM host's.
 - **Looks:** the native program's window is pixel-identical to the JVM host's for the same state, size and scale:
   the same picture hash, on each system (Linux, Windows, macOS).
 - **Start:** first frame sooner than the JVM single-file program on the same machine, measured as the IDE's start is
-  (docs/ide-performance.md in moonshine: `--timed`, median of 10 interleaved runs).
+  (`--timed`, median of 10 interleaved runs).
 - **Code:** the host, the frame and the modules are the same Compose code on the JVM and native; no second UI.
 - **Platforms:** Linux, Windows and macOS together, each run on its own CI runner before it lands.
 
@@ -52,11 +52,11 @@ Published to repo.isycat.com under our own group (`com.isycat.compose`), rebuilt
   (the same Skia, compiler and flags, one skiko version for both hosts) behind a C interface the mingw program links,
   not rebuilt with Kotlin/Native's own clang.
 
-### B. moonshine-compose's UI, made engine-free
+### B. An engine's own Compose UI, made engine-free
 
-moonshine's in-game UI (moonshine-compose, 474 files, 55 k lines) is its own implementation of Compose's UI and
-foundation APIs over Compose's runtime, for every target, drawn on moonshine's GPU and held to Jetpack's pictures.
-Made engine-free (its node, layout, text and drawing without moonshine-gpu/scene/render) with a renderer per system.
+A game engine's in-game UI (474 files, 55 k lines) is its own implementation of Compose's UI and foundation APIs over
+Compose's runtime, for every target, drawn on the engine's GPU and held to Jetpack's pictures. Made engine-free (its
+node, layout, text and drawing without the engine's GPU, scene and render modules) with a renderer per system.
 
 - Looks: held to Jetpack's pictures within 2 of 255 and antialiasing (CasesComparisonTest), not identical. Fails the bar.
 - API: it has 108 of the host's 156 UI and foundation declarations; 48 are missing (gestures, popups, key events,

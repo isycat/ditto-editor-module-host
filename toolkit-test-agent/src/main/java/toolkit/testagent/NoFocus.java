@@ -8,7 +8,7 @@ import java.awt.event.HierarchyEvent;
 
 /**
  * Started before a test's own code, so no window a test opens shows on the screen or takes the focus of whoever uses
- * the machine. Where the test runs with moonshine's interface kit and off the screen (toolkit.offScreen), its
+ * the machine. Where the test runs with the toolkit's interface and off the screen (toolkit.offScreen), its
  * windows are cloaked as the kit cloaks an off-screen run's ([toolkit.ui.OffScreen.install]), so Windows still
  * composes what they draw; elsewhere each goes off every screen. Every window is set, as it gets its native window and
  * before it is shown, not to ask for the focus, so the system shows it without activating it. Headless runs open no

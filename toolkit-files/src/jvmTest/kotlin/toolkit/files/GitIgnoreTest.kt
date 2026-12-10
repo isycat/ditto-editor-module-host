@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 
 /** Git's ignore rules as git reads them (gitignore(5)), checked against `git check-ignore` where git is installed. */
 class GitIgnoreTest {
-    private val root = Files.createTempDirectory("moonshine-gitignore")
+    private val root = Files.createTempDirectory("sample-gitignore")
     private val home = Files.createDirectories(root.resolve("home"))
     private val tree = Files.createDirectories(root.resolve("tree"))
 

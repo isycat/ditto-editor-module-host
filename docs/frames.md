@@ -85,7 +85,7 @@ The API stays identical for module authors whichever kind they build; what diffe
      own runtime in the same process, a JVM started through JNI's invocation interface or a native library a JVM
      loads, its calls carried by the bridge. To measure: the embedded JVM's start time and memory in a native host.
    - **A module process**: the other runtime in a process of its own, the API's calls as messages over a pipe, and its
-     views drawn there into GPU surfaces the host shows (the shared surfaces moonshine's engine views use), input sent
+     views drawn there into GPU surfaces the host shows (shared surfaces, as an engine's views use), input sent
      back. Isolates a module's crash; costs a message protocol, the shared surfaces and input forwarding. To measure:
      a view's latency and frame cost across the process.
    Either way the API stays the same for module authors, a module that draws only through common code needs neither,

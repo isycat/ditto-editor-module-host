@@ -186,8 +186,8 @@ class BugReports(val root: Path = defaultRoot()) {
 
         /**
          * Where this machine's reports are kept: the product's `bugReports.directory` property where set
-         * (`moonshine.bugReports.directory`, as tests set it); otherwise `bug-reports` in toolkit.files.Product.home
-         * (`~/.moonshine`), the one place the product keeps a person's own files, on every system.
+         * (`dittocad.bugReports.directory`, as tests set it); otherwise `bug-reports` in toolkit.files.Product.home
+         * (`~/.dittocad`), the one place the product keeps a person's own files, on every system.
          */
         fun defaultRoot(): Path {
             System.getProperty(DIRECTORY_PROPERTY)?.takeIf { it.isNotBlank() }?.let { return Path.of(it) }

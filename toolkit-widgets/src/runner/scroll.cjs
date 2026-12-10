@@ -1,4 +1,4 @@
-// Scrolls a moonshine web app's page as a person does, in headless Chromium, and checks the page answers as the
+// Scrolls a web app's page as a person does, in headless Chromium, and checks the page answers as the
 // desktop app does: a wheel's notch, and a trackpad's glide, move what they are over by a desktop's notch (so turning
 // back as far brings the view back where it was, rather than to the end of its zoom), and the page itself never
 // scrolls, zooms or pulls to refresh under the app, by wheel, Ctrl and wheel, a finger's swipe or a pinch.
@@ -13,7 +13,7 @@
 // prints what it did and exits 1 where a check failed; pictures go to --out.
 //
 // It speaks to the browser over its DevTools socket with Node's own WebSocket: nothing to install but a Chromium, found
-// at MOONSHINE_CHROMIUM, among Playwright's browsers, or at the usual places.
+// at TOOLKIT_CHROMIUM, among Playwright's browsers, or at the usual places.
 const { spawn } = require('child_process');
 const http = require('http');
 const fs = require('fs');
@@ -38,7 +38,7 @@ const CHANGED = 24;
 const RETURNED = 0.02;
 
 function chromium() {
-  const candidates = [process.env.MOONSHINE_CHROMIUM];
+  const candidates = [process.env.TOOLKIT_CHROMIUM];
   const stores = [process.env.PLAYWRIGHT_BROWSERS_PATH, process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'ms-playwright'),
     path.join(os.homedir(), '.cache', 'ms-playwright'), path.join(os.homedir(), 'Library', 'Caches', 'ms-playwright'), '/opt/pw-browsers'];
   for (const store of stores) {
@@ -53,7 +53,7 @@ function chromium() {
   candidates.push('/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     'C:/Program Files/Google/Chrome/Application/chrome.exe');
   const found = candidates.find((c) => c && fs.existsSync(c) && fs.statSync(c).isFile());
-  if (!found) { console.log('FAIL no Chromium found: set MOONSHINE_CHROMIUM to one'); process.exit(1); }
+  if (!found) { console.log('FAIL no Chromium found: set TOOLKIT_CHROMIUM to one'); process.exit(1); }
   return found;
 }
 
@@ -74,7 +74,7 @@ function serve(directory) {
 
 /** A browser, spoken to over its DevTools socket. */
 async function browser() {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'moonshine-scroll-'));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'toolkit-scroll-'));
   const child = spawn(chromium(), ['--headless', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
     '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars', '--mute-audio',
     // WebGL 2 and WebGPU in software where the machine has no graphics card for them, as a build machine has not: a

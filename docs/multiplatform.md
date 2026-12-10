@@ -86,8 +86,8 @@ modules)` (or composes `BrowserEditor`), its questions of where to open and save
 
 ## Landings
 
-Each landing keeps every JVM consumer working (moonshine, dittoCODE) and is published as a host version. The
-API change (landing 4) is one minor version, with moonshine and dittoCODE moved in the same step.
+Each landing keeps every JVM consumer working and is published as a host version. The
+API change (landing 4) is one minor version, with every consumer moved in the same step.
 
 1. `toolkit-app-shell` keys to `commonMain` (`KeyCodes`, `KeyChord`, `Keymap`, `KeyDeclaration`, commands); AWT
    mapping in `jvmMain`. Module becomes multiplatform (jvm + wasmJs).
@@ -96,7 +96,7 @@ API change (landing 4) is one minor version, with moonshine and dittoCODE moved 
 3. Widgets the modules use are in `toolkit-widgets` `commonMain` already (Theme, Label, Icons, menus, popups, the undo
    stack): nothing to move.
 4. `editor-module-api` multiplatform: `FilePath` in its types, seams from decision 4, AWT moved to `jvmMain`.
-   moonshine and dittoCODE take the new API.
+   The consumers take the new API.
 5. `editor-module-host` multiplatform (documents, history, keymap, docking, commands in `commonMain`).
 6. `editor-module-frame` multiplatform: the desktop frame in `jvmMain`, the browser frame in `wasmJsMain`.
 7. A minimal browser host app (in this repo, not published) showing a module; CI runs the wasmJs tests and takes a

@@ -271,4 +271,19 @@ val outsidePrograms by tasks.registering(ditto.gradle.OutsideProgramsCheck::clas
     report.set(layout.buildDirectory.file("reports/outside-programs.txt"))
 }
 
-tasks.named("check") { dependsOn(platformCode, outsidePrograms) }
+/**
+ * The host and its toolkit are for any program, so no file here names one (`product-free.txt`, ditto.gradle.ProductFree).
+ * Part of `check`.
+ */
+val productFree by tasks.registering(ditto.gradle.ProductFree::class) {
+    description = "Checks that no file of this repository names a product (product-free.txt)."
+    group = "verification"
+    names.set(layout.projectDirectory.file("product-free.txt"))
+    root.set(layout.projectDirectory)
+    files.from(fileTree(layout.projectDirectory) {
+        exclude(*notSources, "product-free.txt", ".git/**", "**/target/**", "**/.idea/**")
+    })
+    passed.set(layout.buildDirectory.file("product-free/passed.txt"))
+}
+
+tasks.named("check") { dependsOn(platformCode, outsidePrograms, productFree) }

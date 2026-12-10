@@ -49,11 +49,11 @@ abstract class ZigLibrary : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val includes: ConfigurableFileCollection
 
-    /** The library's base name: `moonshine-audio` makes moonshine-audio.dll or libmoonshine-audio.so. */
+    /** The library's base name: `audio` makes audio.dll or libaudio.so. */
     @get:Input
     abstract val library: Property<String>
 
-    /** Where in the class path it goes, as `moonshine/audio/native`. */
+    /** Where in the class path it goes, as `com/example/audio/native`. */
     @get:Input
     abstract val resourcePath: Property<String>
 
@@ -67,7 +67,7 @@ abstract class ZigLibrary : DefaultTask() {
     @get:Input
     abstract val debugSymbols: Property<Boolean>
 
-    /** The platform it is built for, as moonshine's native directories name it (`windows-x86_64`): the host's unless set. */
+    /** The platform it is built for, as the native directories name it (`windows-x86_64`): the host's unless set. */
     @get:Input
     abstract val platform: Property<String>
 
@@ -101,7 +101,7 @@ abstract class ZigLibrary : DefaultTask() {
             flags.get() + includeDirs.map { "-I${it.absolutePath}" } + sources.files.map { it.absolutePath } + system +
             listOf("-o", File(directory, file).absolutePath)
         val local = temporaryDir.resolve("zig-cache")
-        val global = gradleUserHome.get().asFile.resolve("caches/moonshine/zig-cache/${ZigToolchain.VERSION}")
+        val global = gradleUserHome.get().asFile.resolve("caches/ditto/zig-cache/${ZigToolchain.VERSION}")
         val process = ProcessBuilder(command).redirectErrorStream(true).also {
             it.environment()["ZIG_LOCAL_CACHE_DIR"] = local.absolutePath
             it.environment()["ZIG_GLOBAL_CACHE_DIR"] = global.absolutePath
@@ -116,8 +116,8 @@ abstract class ZigLibrary : DefaultTask() {
 }
 
 /**
- * The platforms games export for (moonshine.tools.PlayerSystem): the editor carries moonshine's native libraries for
- * each, which exports for other systems put in their jars (moonshine.tools.Players).
+ * The platforms a program exports for: a program that exports for other systems carries its native libraries for each
+ * ([PLAYER_NATIVES]), to put in what it exports.
  */
 val PLAYER_PLATFORMS = listOf("windows-x86_64", "linux-x86_64", "macos-aarch64", "macos-x86_64")
 
@@ -162,7 +162,7 @@ private const val WASM_PAGE = 65536
 
 /**
  * The pages a shared-memory web library starts with and may grow to: 16 MiB, and 2 GiB. The page that makes the memory
- * (moonshine-audio.mjs) asks for these, and for 1 GiB where a browser cannot reserve 2.
+ * (the library's `.mjs`) asks for these, and for 1 GiB where a browser cannot reserve 2.
  */
 val SHARED_MEMORY_PAGES = 512..32768
 
@@ -182,7 +182,7 @@ abstract class ZigWebLibrary : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val includes: ConfigurableFileCollection
 
-    /** The module's base name: `moonshine-audio` makes moonshine-audio.wasm. */
+    /** The module's base name: `audio` makes audio.wasm. */
     @get:Input
     abstract val module: Property<String>
 
@@ -234,7 +234,7 @@ abstract class ZigWebLibrary : DefaultTask() {
             // What the C marks for export (default visibility), and the extras named.
             listOf("-Wl,--export-dynamic") + exports.get().map { "-Wl,--export=$it" } + listOf("-o", File(directory, "${module.get()}.wasm").absolutePath)
         val local = temporaryDir.resolve("zig-cache")
-        val global = gradleUserHome.get().asFile.resolve("caches/moonshine/zig-cache/${ZigToolchain.VERSION}")
+        val global = gradleUserHome.get().asFile.resolve("caches/ditto/zig-cache/${ZigToolchain.VERSION}")
         val process = ProcessBuilder(command).redirectErrorStream(true).also {
             it.environment()["ZIG_LOCAL_CACHE_DIR"] = local.absolutePath
             it.environment()["ZIG_GLOBAL_CACHE_DIR"] = global.absolutePath
@@ -248,7 +248,7 @@ abstract class ZigWebLibrary : DefaultTask() {
 /**
  * Compiles C sources into a Windows program with the pinned Zig, into [output]/`<resourcePath>/windows-x86_64/<program>.exe`,
  * so the program rides in the module's jar for the tools to write out. Zig compiles it on every host, so a Windows app
- * is written as one program on any machine (moonshine.tools.SingleFile).
+ * is written as one program on any machine.
  * [gui] makes it a windowed program, which opens no console.
  */
 @CacheableTask
@@ -292,7 +292,7 @@ abstract class ZigWindowsProgram : DefaultTask() {
             flags.get() + subsystem + sources.files.map { it.absolutePath } + libraries.get().map { "-l$it" } +
             listOf("-o", File(directory, file).absolutePath)
         val local = temporaryDir.resolve("zig-cache")
-        val global = gradleUserHome.get().asFile.resolve("caches/moonshine/zig-cache/${ZigToolchain.VERSION}")
+        val global = gradleUserHome.get().asFile.resolve("caches/ditto/zig-cache/${ZigToolchain.VERSION}")
         val process = ProcessBuilder(command).redirectErrorStream(true).also {
             it.environment()["ZIG_LOCAL_CACHE_DIR"] = local.absolutePath
             it.environment()["ZIG_GLOBAL_CACHE_DIR"] = global.absolutePath
@@ -356,7 +356,7 @@ abstract class ZigLinuxProgram : DefaultTask() {
             flags.get() + sources.files.map { it.absolutePath } + libraries.get().map { "-l$it" } +
             listOf("-o", File(directory, program.get()).absolutePath)
         val local = temporaryDir.resolve("zig-cache")
-        val global = gradleUserHome.get().asFile.resolve("caches/moonshine/zig-cache/${ZigToolchain.VERSION}")
+        val global = gradleUserHome.get().asFile.resolve("caches/ditto/zig-cache/${ZigToolchain.VERSION}")
         val process = ProcessBuilder(command).redirectErrorStream(true).also {
             it.environment()["ZIG_LOCAL_CACHE_DIR"] = local.absolutePath
             it.environment()["ZIG_GLOBAL_CACHE_DIR"] = global.absolutePath
@@ -416,7 +416,7 @@ abstract class ZigMacProgram : DefaultTask() {
         val command = listOf(zig.absolutePath, "cc", "-target", target, "-O2", ZigToolchain.STRICT_FLOATS, "-std=c11", "-fno-sanitize=all") +
             flags.get() + sources.files.map { it.absolutePath } + listOf("-o", File(directory, program.get()).absolutePath)
         val local = temporaryDir.resolve("zig-cache")
-        val global = gradleUserHome.get().asFile.resolve("caches/moonshine/zig-cache/${ZigToolchain.VERSION}")
+        val global = gradleUserHome.get().asFile.resolve("caches/ditto/zig-cache/${ZigToolchain.VERSION}")
         val process = ProcessBuilder(command).redirectErrorStream(true).also {
             it.environment()["ZIG_LOCAL_CACHE_DIR"] = local.absolutePath
             it.environment()["ZIG_GLOBAL_CACHE_DIR"] = global.absolutePath
@@ -502,7 +502,7 @@ abstract class ZigTargetLibrary : DefaultTask() {
             flags.get() + includeDirs.map { "-I${it.absolutePath}" } + sources.files.map { it.absolutePath } + linking +
             listOf("-o", File(directory, file).absolutePath)
         val local = work.resolve("zig-cache")
-        val global = gradleUserHome.get().asFile.resolve("caches/moonshine/zig-cache/${ZigToolchain.VERSION}")
+        val global = gradleUserHome.get().asFile.resolve("caches/ditto/zig-cache/${ZigToolchain.VERSION}")
         val libc = android?.let { AndroidNdk.libcFile(gradleUserHome.get().asFile, it, work.resolve("libc.txt")) }
         val process = ProcessBuilder(command).redirectErrorStream(true).also {
             it.environment()["ZIG_LOCAL_CACHE_DIR"] = local.absolutePath
@@ -514,6 +514,6 @@ abstract class ZigTargetLibrary : DefaultTask() {
         // Only the library ships: Windows' import library and debug symbols stay out.
         directory.listFiles()?.filter { it.name != file }?.forEach { it.delete() }
         local.deleteRecursively()
-        if (android != null) AndroidNdk.checkLibrary(File(directory, file))
+        if (android != null) AndroidNdk.checkLibrary(File(directory, file), flags.get().filter { it.startsWith("-l") }.mapTo(HashSet()) { "lib${it.removePrefix("-l")}.so" })
     }
 }

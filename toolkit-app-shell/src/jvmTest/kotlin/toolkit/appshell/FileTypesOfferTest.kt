@@ -21,8 +21,8 @@ import kotlin.test.assertTrue
  * person's own computer is never changed by a test.
  */
 class FileTypesOfferTest {
-    private val scratch: Path = Files.createTempDirectory("moonshine-file-types")
-    private val launcher = Path.of("C:\\moonshine\\moonshine.exe")
+    private val scratch: Path = Files.createTempDirectory("sample-file-types")
+    private val launcher = Path.of("C:\\sample\\sample.exe")
 
     @AfterTest
     fun cleanUp() {
@@ -50,8 +50,8 @@ class FileTypesOfferTest {
 
     private val editorFiles = object : FileOpener {
         override val id = "editor"
-        override val name = "moonshine"
-        override val fileTypes = listOf(FileType("moonshine", "moonshine project", "application/x-moonshine-project", "cat.isy.moonshine.project"))
+        override val name = "sample"
+        override val fileTypes = listOf(FileType("sample", "sample project", "application/x-sample-project", "cat.isy.sample.project"))
     }
 
     @Test
@@ -124,11 +124,11 @@ class FileTypesOfferTest {
     fun anAppsOfferNamesItAndEachOfItsFilesAndTakesThemForIt() = runBlocking {
         val plants = object : FileOpener {
             override val id = "plants"
-            override val name = "moonshine plants"
+            override val name = "sample plants"
             override val fileTypes = listOf(
-                toolkit.shell.FileType("msplant", "moonshine plant", "application/x-moonshine-plant", "cat.isy.moonshine.plant"),
-                toolkit.shell.FileType("plant", "moonshine plant", "application/x-moonshine-plant", "cat.isy.moonshine.plant.project"),
-                toolkit.shell.FileType("plantpart", "moonshine plant part", "application/x-moonshine-plant-part", "cat.isy.moonshine.plantpart"),
+                toolkit.shell.FileType("msplant", "sample plant", "application/x-sample-plant", "cat.isy.sample.plant"),
+                toolkit.shell.FileType("plant", "sample plant", "application/x-sample-plant", "cat.isy.sample.plant.project"),
+                toolkit.shell.FileType("plantpart", "sample plant part", "application/x-sample-plant-part", "cat.isy.sample.plantpart"),
             )
         }
         var asked: FileOpener? = null
@@ -137,21 +137,21 @@ class FileTypesOfferTest {
             override fun associate(app: FileOpener, launcher: Path) = listOf("Set it").also { asked = app }
         }
         val offer = FileTypesOffer(settings(), system, launcher, plants)
-        assertEquals("Make moonshine plants open .msplant, .plant and .plantpart files when you double-click them?", offer.question)
-        assertEquals("Open them with moonshine plants", offer.answer)
+        assertEquals("Make sample plants open .msplant, .plant and .plantpart files when you double-click them?", offer.question)
+        assertEquals("Open them with sample plants", offer.answer)
         offer.look()
         assertTrue(offer.asking)
         offer.accept()
         assertEquals(plants, asked, "the app's own files are taken, for the app")
-        assertEquals("Make moonshine open .moonshine files when you double-click them?", FileTypesOffer(settings(), system, launcher, editorFiles).question)
+        assertEquals("Make sample open .sample files when you double-click them?", FileTypesOffer(settings(), system, launcher, editorFiles).question)
         val code = object : FileOpener {
             override val id = "ide"
-            override val name = "moonshine IDE"
+            override val name = "sample IDE"
             override val fileTypes = listOf("kt", "kts", "slang", "md", "json").map { FileType(it, it, "text/plain", "public.plain-text", declares = false) }
             override val takesDefault = false
         }
         FileTypesOffer(settings(), system, launcher, code).let {
-            assertEquals("List moonshine IDE under Open with for .kt, .kts, .slang and 2 more files?", it.question, "it asks to be offered, not to take the files")
+            assertEquals("List sample IDE under Open with for .kt, .kts, .slang and 2 more files?", it.question, "it asks to be offered, not to take the files")
             assertEquals("List it", it.answer)
         }
         val none = object : FileOpener { override val id = "none"; override val name = "none"; override val fileTypes = emptyList<toolkit.shell.FileType>() }

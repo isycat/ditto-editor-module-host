@@ -8,7 +8,7 @@ import toolkit.files.Product
 
 /**
  * The app's id on Windows' taskbar (its AppUserModelID), "company.app": the product's maker ([toolkit.files.Product.company])
- * and the app's launcher, as `isycat.moonshine`, `isycat.moonshine-plants`, `isycat.moonshine-ide`. Windows puts a window on the button of the pinned icon or shortcut that started it only where
+ * and the app's launcher, as `isycat.dittocad`, `isycat.ditto-ide`. Windows puts a window on the button of the pinned icon or shortcut that started it only where
  * both carry the same id; without one, it tells them apart by program. A single-file app's Java runs in its single
  * file's own process (toolkit-single-native, java.h), so its windows are that file's, as is a pin made by dragging the
  * file to the taskbar, which carries no id: such an app claims none ([id] is null) and Windows matches them by program.
@@ -25,8 +25,8 @@ object AppUserModel {
     const val PROPERTY = "toolkit.appUserModelId"
 
     /**
-     * The id of the product's windows of one kind, [kind], grouped apart from its apps' own: `isycat.moonshine-code-editor`
-     * for the editor's windows showing code alone.
+     * The id of the product's windows of one kind, [kind], grouped apart from its apps' own: `isycat.dittocad-code-editor`
+     * for a program's windows showing code alone.
      */
     fun group(kind: String): String = "${Product.company}.${Product.id}-$kind"
 
@@ -34,8 +34,8 @@ object AppUserModel {
     private val linux = System.getProperty("os.name").orEmpty().startsWith("Linux")
 
     /**
-     * This app's id: the product's company and the name of the launcher it was packaged with (jpackage's `moonshine-plants.exe` gives
-     * `isycat.moonshine-plants`, Linux's `bin/moonshine-plants` the same), which stays the same from version to version and
+     * This app's id: the product's company and the name of the launcher it was packaged with (jpackage's `ditto-ide.exe` gives
+     * `isycat.ditto-ide`, Linux's `bin/ditto-ide` the same), which stays the same from version to version and
      * wherever the app's file is kept; null where no launcher started it (a run from Gradle, which Windows groups as Java's).
      */
     val id: String? get() = if (!windows && !linux || windows && inSingleFile) null else System.getProperty("jpackage.app-path")?.let(::forLauncher)

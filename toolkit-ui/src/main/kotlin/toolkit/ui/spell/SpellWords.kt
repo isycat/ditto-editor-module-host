@@ -35,7 +35,7 @@ object SpellWords {
         val token = text.substring(from, to)
         // Links, addresses and paths are not words.
         if (token.contains("://") || token.contains('@') || token.contains('/') || token.contains('\\') || token.startsWith("www.")) return
-        // Nor are a command line's options and settings (`-Pmoonshine.affected=all`), or a file's name (`evalall.ps1`).
+        // Nor are a command line's options and settings (`-Pditto.native.targets=all`), or a file's name (`evalall.ps1`).
         if (token.contains('=') || FILE_NAME.matches(token.trimEnd('.', ':', '?'))) return
         // A dot, colon or hyphen between letters ends a word; one after a word is punctuation.
         var start = from

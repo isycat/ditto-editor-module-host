@@ -19,7 +19,7 @@ import toolkit.files.filePath
 
 /**
  * A program on the host alone, as dittoCAD's is: a module installed, its document opened, edited, undone, saved and
- * closed, with no class of moonshine's engine on the class path.
+ * closed, with no engine's class on the class path.
  */
 class HostWithoutEngineTest {
     private val scratch: Path = Files.createTempDirectory("host-without-engine")
@@ -46,7 +46,7 @@ class HostWithoutEngineTest {
 
     @Test
     fun noEngineClassIsOnTheClassPath() {
-        for (engine in listOf("moonshine.project.Project", "moonshine.scene.World", "moonshine.editor.engine.ProjectContext", "moonshine.render.QualityTier")) {
+        for (engine in listOf("sample.project.Project", "sample.scene.World", "sample.editor.engine.ProjectContext", "sample.render.QualityTier")) {
             assertFailsWith<ClassNotFoundException>(engine) { Class.forName(engine) }
         }
     }

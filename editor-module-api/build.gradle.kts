@@ -2,7 +2,7 @@
 // with no interface. Ids, file types, commands, keys, documents as data (title, unsaved changes, undo, saving), services
 // and the log. Compose's runtime alone (snapshot state), so it builds for every target, native Linux and Windows
 // included, and a module's part in another runtime builds on it. What a module draws is editor-module-api-ui's.
-// moonshine's engine adds its part on top (moonshine-editor-engine-api); `./gradlew editorLayers` keeps the engine out.
+// A program with an engine adds that engine's part on top, in its own repository.
 plugins {
     kotlin("multiplatform")
 }

@@ -1,7 +1,7 @@
 package toolkit.testagent;
 
 /**
- * Started before a test's own code: crash reports for the test process, where moonshine's crash handler is on the
+ * Started before a test's own code: crash reports for the test process, where the toolkit's crash handler is on the
  * class path ({@link Crashes}), windows that never take the focus ({@link NoFocus}), a time limit that stops a
  * hung test process ({@link Watchdog}), and the memory the build reserved for it ({@link MemoryWatch}).
  */

@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 /**
  * On Windows, a program that takes no file's default (the IDE) listed under Open with through the registry itself,
- * reg.exe and all, with its classes under a scratch key of the test's own (HKCU\Software\moonshine-test-…\Classes),
+ * reg.exe and all, with its classes under a scratch key of the test's own (HKCU\Software\sample-test-…\Classes),
  * never the person's: its OpenWithProgids entries written, the extension's own class and content type left as they
  * were, and the scratch key deleted after. The shell is not told (no SHChangeNotify), as nothing of the person's changed.
  * Elsewhere it does nothing: Linux and macOS have their own tests.
@@ -17,10 +17,10 @@ import kotlin.test.assertTrue
 class WindowsOpenWithTest {
     private val ide = object : FileOpener {
         override val id = "ide"
-        override val name = "moonshine IDE"
+        override val name = "sample IDE"
         override val fileTypes = listOf(
             FileType("kt", "Kotlin source", "text/x-kotlin", "org.kotlinlang.kotlin", declares = false),
-            FileType("slang", "Slang shader", "text/x-slang", "cat.isy.moonshine.slang"),
+            FileType("slang", "Slang shader", "text/x-slang", "cat.isy.sample.slang"),
         )
         override val takesDefault = false
     }
@@ -28,21 +28,21 @@ class WindowsOpenWithTest {
     @Test
     fun theIdeIsListedUnderOpenWithInTheRegistryAndTheDefaultStays() {
         if (!System.getProperty("os.name").startsWith("Windows")) return
-        val scratch = "Software\\moonshine-test-${java.util.UUID.randomUUID()}"
+        val scratch = "Software\\sample-test-${java.util.UUID.randomUUID()}"
         val registry = WindowsRegistry(root = "$scratch\\Classes")
         try {
             // The person's own choice for .kt, as another program made it.
             registry.write(listOf(RegistryValue(".kt", null, "SomeIde.kt"), RegistryValue(".kt", "Content Type", "text/plain")))
             var told = 0
             val windows = WindowsAssociations(registry) { told++ }
-            val launcher = Path.of("C:\\Program Files\\moonshine IDE\\moonshine-ide.exe")
+            val launcher = Path.of("C:\\Program Files\\sample IDE\\sample-ide.exe")
             assertFalse(windows.associated(ide, launcher))
             val said = windows.ensure(ide, launcher)
             assertTrue(said.isNotEmpty())
             assertEquals(1, told)
             assertEquals("", registry.read(".kt\\OpenWithProgids", "toolkit.ide.kt"))
             assertEquals("", registry.read(".slang\\OpenWithProgids", "toolkit.ide.slang"))
-            assertEquals("\"C:\\Program Files\\moonshine IDE\\moonshine-ide.exe\" \"%1\"", registry.read("toolkit.ide.kt\\shell\\open\\command"))
+            assertEquals("\"C:\\Program Files\\sample IDE\\sample-ide.exe\" \"%1\"", registry.read("toolkit.ide.kt\\shell\\open\\command"))
             assertEquals("SomeIde.kt", registry.read(".kt"), "the program a double-click starts stays the person's")
             assertEquals("text/plain", registry.read(".kt", "Content Type"))
             assertNull(registry.read(".slang"), "no extension is given a class")

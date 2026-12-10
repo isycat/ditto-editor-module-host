@@ -10,12 +10,12 @@ import kotlin.test.assertTrue
 class AppUserModelTest {
     @Test
     fun anAppsIdIsTheCompanyAndItsLaunchersName() {
-        assertEquals("isycat.moonshine", AppUserModel.forLauncher("""D:\w\moonshine-engine\build\package\moonshine\moonshine.exe""", "isycat"))
-        assertEquals("isycat.moonshine-plants", AppUserModel.forLauncher("""C:\Users\a\AppData\Local\moonshine\apps\moonshine-plants-52f7\moonshine-plants.exe""", "isycat"))
-        assertEquals("isycat.moonshine-ide", AppUserModel.forLauncher("""C:\Apps\Moonshine-IDE.exe""", "isycat"))
+        assertEquals("isycat.sample", AppUserModel.forLauncher("""D:\w\sample-engine\build\package\sample\sample.exe""", "isycat"))
+        assertEquals("isycat.sample-plants", AppUserModel.forLauncher("""C:\Users\a\AppData\Local\sample\apps\sample-plants-52f7\sample-plants.exe""", "isycat"))
+        assertEquals("isycat.sample-ide", AppUserModel.forLauncher("""C:\Apps\Sample-IDE.exe""", "isycat"))
         // Linux's jpackage launchers, in bin and with no extension.
-        assertEquals("isycat.moonshine-plants", AppUserModel.forLauncher("/home/a/moonshine-linux/moonshine-plants/bin/moonshine-plants", "isycat"))
-        assertEquals("isycat.moonshine", AppUserModel.forLauncher("/opt/moonshine/bin/moonshine", "isycat"))
+        assertEquals("isycat.sample-plants", AppUserModel.forLauncher("/home/a/sample-linux/sample-plants/bin/sample-plants", "isycat"))
+        assertEquals("isycat.sample", AppUserModel.forLauncher("/opt/sample/bin/sample", "isycat"))
     }
 
     /** A single-file app's Java runs in the file's own process, which claims no id: Windows groups it by that program. */
@@ -27,7 +27,7 @@ class AppUserModelTest {
     }
 
     @Test
-    fun aGamesIdIsItsMakersNeverMoonshines() {
+    fun aGamesIdIsItsMakersNeverTheEngines() {
         assertEquals("SnowfallStudio.Snowfall", AppUserModel.forGame("Snowfall Studio", "Snowfall"))
         assertEquals("Snowfall", AppUserModel.forGame("", "Snowfall"), "no company set: the game's name alone")
         assertEquals("Snowfall", AppUserModel.forGame(" !? ", "Snowfall"))
@@ -47,7 +47,7 @@ class AppUserModelTest {
     @Test
     fun windowsGivesTheProcessTheIdItClaims() {
         if (!System.getProperty("os.name").startsWith("Windows")) return
-        AppUserModel.claim("isycat.moonshine-test")
-        assertEquals("isycat.moonshine-test", AppUserModel.current())
+        AppUserModel.claim("isycat.sample-test")
+        assertEquals("isycat.sample-test", AppUserModel.current())
     }
 }

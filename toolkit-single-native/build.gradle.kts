@@ -6,7 +6,7 @@ plugins {
 /*
  * The single-file launcher for Windows (C, src/native/single.c) and Linux (src/native/single_posix.c), built with
  * the pinned Zig into a jar of its own, from which the tools write it out with an app directory carried after it: the app as
- * one program (moonshine.tools.SingleFile). Windows' is built on every host, so a Windows app is written as one program on
+ * one program (toolkit.packaging.SingleFile). Windows' is built on every host, so a Windows app is written as one program on
  * any machine; Linux's on Linux. On macOS the app is its bundle, already one
  * item as Finder shows it, and its front (src/native/front_mac.c, below) shows the card as it starts.
  */
@@ -41,7 +41,7 @@ val launcher by tasks.registering(ditto.gradle.ZigWindowsProgram::class) {
 }
 
 /*
- * The same launcher as a console program, for an app's other launcher that is a command line (the editor's moonshine-cli):
+ * The same launcher as a console program, for an app's other launcher that is a command line (an app's `<name>-cli`):
  * a companion of the app's program, carrying no app of its own (src/native/single.c, "A companion"). Windows gives a
  * windowed program no console and opens one for a console program started from the desktop, so each is its own build.
  */
@@ -97,7 +97,7 @@ val linuxLauncher by tasks.registering(ditto.gradle.ZigLinuxProgram::class) {
 
 /*
  * The launcher of a Linux app directory jpackage made (src/native/front_posix.c): bin/<name> in place of jpackage's, which
- * starts the JVM itself with a character set that writes every file name (moonshine.gradle.Packaging.linuxFront puts it
+ * starts the JVM itself with a character set that writes every file name (ditto.gradle.Packaging's linuxFront puts it
  * in place, through toolkit-package's `linux-front`). In the jar, which the packaging tool runs with; built on every host,
  * the host's own on Linux, else the PC's.
  */
@@ -116,7 +116,7 @@ val linuxFront by tasks.registering(ditto.gradle.ZigLinuxProgram::class) {
 /*
  * The front of a macOS app bundle (src/native/front_mac.c): Contents/MacOS/<name>, before jpackage's launcher, there as
  * <name>-splash and <name>-plain, so the app shows its opening card the moment it starts and shows none in a run that
- * shows nothing (moonshine.tools.MacSplash puts it in place). In the jar for the tools; built on every host, the host's
+ * shows nothing (toolkit.packaging.MacSplash puts it in place). In the jar for the tools; built on every host, the host's
  * own on a Mac, else Apple silicon's, so every host checks that it compiles.
  */
 val macFront by tasks.registering(ditto.gradle.ZigMacProgram::class) {

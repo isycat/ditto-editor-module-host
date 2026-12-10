@@ -1,6 +1,6 @@
 // The single-file launcher for Linux: the counterpart of single.c, Windows' (read that file for the format and
 // the splash). An app directory (a launcher, its jars and its Java runtime) is carried after this program's own bytes, so
-// the app ships as one file (moonshine.tools.SingleFile writes it). The first run unpacks the directory beside this
+// the app ships as one file (toolkit.packaging.SingleFile writes it). The first run unpacks the directory beside this
 // program, into apps/<name>-<key> in its own directory (never the account's data directory), and every
 // run starts the launcher there with this program's arguments, standard streams and working directory, and ends with its
 // exit code. A directory is unpacked beside its final place, checked against its key, and renamed into place whole, so a
@@ -1158,7 +1158,7 @@ int main(int argc, char **argv) {
     }
     key[32] = 0;
 
-    // The launcher's path in the directory, and the app's name from it: bin/moonshine-plants names moonshine-plants.
+    // The launcher's path in the directory, and the app's name from it: bin/ditto-ide names ditto-ide.
     unsigned char head[2];
     char *launcherUtf8 = (char *)allocate(65536);
     if (!readAt(file, offset, head, 2)) fail("This app's file is damaged: it ends early.");

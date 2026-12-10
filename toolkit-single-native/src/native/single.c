@@ -1,5 +1,5 @@
 // The single-file launcher for Windows: an app directory (a launcher, its jars and its Java runtime) carried after
-// this program's own bytes, so the app ships as one .exe (moonshine.tools.SingleFile writes it). The first run unpacks
+// this program's own bytes, so the app ships as one .exe (toolkit.packaging.SingleFile writes it). The first run unpacks
 // the directory beside this program, into apps\<name>-<key> in its own directory (never the account's app data), where
 // <key> names the directory's contents, and every run
 // starts the app from there with this program's arguments, standard handles and working directory, and ends with its exit
@@ -611,7 +611,7 @@ static ULONGLONG now(void) {
 }
 
 /**
- * [n] pixels from [data] of [size] bytes, as moonshine.tools.SingleFile packs a card's picture: runs, each a u32 whose
+ * [n] pixels from [data] of [size] bytes, as toolkit.packaging.SingleFile packs a card's picture: runs, each a u32 whose
  * top bit says it repeats the one pixel after it (its other bits) times, else is followed by that many pixels; 0 where
  * the runs do not make exactly [n] pixels.
  */
@@ -1182,7 +1182,7 @@ static int start(void) {
     }
     key[32] = 0;
 
-    // The launcher's path in the directory, and the app's name from it: moonshine-plants.exe names moonshine-plants.
+    // The launcher's path in the directory, and the app's name from it: ditto-ide.exe names ditto-ide.
     unsigned char head[2];
     char *launcherUtf8 = (char *)allocate(65536);
     if (!readAt(file, offset, head, 2)) fail(L"This app's file is damaged: it ends early.");

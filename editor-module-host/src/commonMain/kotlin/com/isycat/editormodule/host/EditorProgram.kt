@@ -7,7 +7,7 @@ import toolkit.appshell.keys.KeyScope
 import toolkit.ui.MenuItem
 
 /**
- * A program made of editor modules on the host, as dittoCAD is, and each of moonshine's apps: what it is called and
+ * A program made of editor modules on the host, as dittoCAD and dittoCODE are: what it is called and
  * wears, what its keys page calls its main view, its menu's own entries, and what shows with no document open.
  */
 class EditorProgram(

@@ -37,7 +37,7 @@ class OutsideTest {
 
     @Test
     fun filesAndLinksAreNotOpenedAndAreKept() {
-        val directory = Files.createTempDirectory("moonshine-outside")
+        val directory = Files.createTempDirectory("sample-outside")
         try {
             val before = children()
             assertFalse(Outside.open(directory))
@@ -51,7 +51,7 @@ class OutsideTest {
 
     @Test
     fun aFileShownInTheFileManagerIsNotShownAndIsKept() {
-        val directory = Files.createTempDirectory("moonshine-outside")
+        val directory = Files.createTempDirectory("sample-outside")
         val file = Files.createFile(directory.resolve("Lamp post.plant"))
         try {
             val before = children()

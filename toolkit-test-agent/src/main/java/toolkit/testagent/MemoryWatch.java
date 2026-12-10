@@ -46,7 +46,7 @@ final class MemoryWatch {
                 } catch (InterruptedException ending) {
                     // The process is ending.
                 }
-            }, "moonshine memory watch");
+            }, "toolkit memory watch");
             watch.setDaemon(true);
             watch.start();
         }
@@ -70,7 +70,7 @@ final class MemoryWatch {
             Files.createDirectories(directory);
             Files.writeString(directory.resolve("memory-" + ProcessHandle.current().pid() + ".txt"), line);
         } catch (IOException | RuntimeException unwritten) {
-            System.err.println("moonshine: the memory watch could not write its report to " + directory + ": " + unwritten);
+            System.err.println("toolkit: the memory watch could not write its report to " + directory + ": " + unwritten);
         }
     }
 

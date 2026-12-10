@@ -239,7 +239,7 @@ class OpeningCard private constructor(
          * Draws the card for a single-file app's launcher to show the moment the app starts (src/native/single.c in
          * toolkit-single-native, "The splash"), as [show] first shows it with [name], [icon], its first step [status]
          * and [look]: at each of [SPLASH_SCALES], its bar empty, full and half full, into [directory] with `splash.txt`, which
-         * moonshine.tools.SingleFile reads. [quiet] are the app's options with which it shows no card, and
+         * toolkit.packaging.SingleFile reads. [quiet] are the app's options with which it shows no card, and
          * [offScreen] the one that runs it off the screen.
          */
         fun writeSplash(directory: Path, name: String, icon: Image?, status: String, look: Look, quiet: List<String>, offScreen: String) {
@@ -983,7 +983,7 @@ class OpeningCard private constructor(
                 val device = GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration
                 val scale = device.defaultTransform.scaleX
                 val screen = device.bounds
-                // Where Java's splash stands, as the bundle showed it while Java started (moonshine.tools.MacSplash), else
+                // Where Java's splash stands, as the bundle showed it while Java started (toolkit.packaging.MacSplash), else
                 // the middle of the screen.
                 val splash = if (OffScreen.running) null else LauncherSplash.bounds()?.takeIf { it.width == WIDTH && it.height == HEIGHT }
                 val left = if (OffScreen.running) OffScreen.AT else splash?.x ?: (screen.x + (screen.width - WIDTH) / 2)

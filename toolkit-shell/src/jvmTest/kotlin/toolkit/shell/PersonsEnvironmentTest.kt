@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
-/** A program started for the person runs as from a terminal: nothing moonshine's launchers set for the app reaches it. */
+/** A program started for the person runs as from a terminal: nothing the app's launchers set for the app reaches it. */
 class PersonsEnvironmentTest {
     @Test
     fun theLaunchersVariablesAreLeftOut() {

@@ -44,7 +44,7 @@ class MarkupUiTest {
     private val reporter = BugReporter({ CompletableFuture.completedFuture(picture()) }, { store })
 
     init {
-        BugReports.source = BugSource("editor", "abc1234", "the moonshine editor") { "/projects/witchy" }
+        BugReports.source = BugSource("editor", "abc1234", "the sample editor") { "/projects/witchy" }
     }
 
     @AfterTest

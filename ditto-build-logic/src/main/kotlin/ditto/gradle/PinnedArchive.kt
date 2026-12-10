@@ -15,7 +15,7 @@ object PinnedArchive {
      */
     fun install(what: String, url: String, sha256: String, home: File) {
         val name = url.substringAfterLast('/')
-        val archive = File.createTempFile("moonshine-", if (name.endsWith(".zip")) ".zip" else ".tar")
+        val archive = File.createTempFile("ditto-", if (name.endsWith(".zip")) ".zip" else ".tar")
         try {
             URI(url).toURL().openStream().use { input -> Files.copy(input, archive.toPath(), StandardCopyOption.REPLACE_EXISTING) }
             val digest = sha256(archive)

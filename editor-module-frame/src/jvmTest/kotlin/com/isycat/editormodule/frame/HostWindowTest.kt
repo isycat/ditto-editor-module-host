@@ -41,7 +41,7 @@ import com.isycat.editormodule.host.perform
 
 /**
  * A program on the host alone, as dittoCAD's runs: its window's screen drawn headless with a note module's document,
- * its menu's keys and actions, and its command line, with no class of moonshine's engine on the class path
+ * its menu's keys and actions, and its command line, with no engine's class on the class path
  * ([HostWithoutEngineTest] checks that).
  */
 @OptIn(ExperimentalTestApi::class)
