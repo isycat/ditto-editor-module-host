@@ -154,13 +154,29 @@ class SpellSession(private val checker: SpellChecker, val lexicon: SpellLexicon 
     companion object {
         /**
          * Whether [word] repeats [before], the word ahead of it: the same letters in any case, with only spaces or tabs
-         * between them, as Windows marks a repeated word.
+         * between them, as Windows marks a repeated word; only a word that is never doubled in a right sentence
+         * ([NEVER_DOUBLED]). Others are, in technical text most of all: "what it calls calls", "Shift Shift" (a key
+         * pressed twice), "Ctrl Ctrl+Up".
          */
         internal fun repeats(text: CharSequence, before: SpellWord, word: SpellWord): Boolean {
-            if (!word.text.equals(before.text, ignoreCase = true) || word.text.none(Char::isLetter)) return false
+            if (!word.text.equals(before.text, ignoreCase = true) || word.text.lowercase() !in NEVER_DOUBLED) return false
             val gap = before.range.last + 1 until word.range.first
             return !gap.isEmpty() && gap.all { text[it] == ' ' || text[it] == '\t' }
         }
+
+        /**
+         * The words a sentence never has twice running, whose doubling is a slip ("the the"): articles, prepositions,
+         * conjunctions, pronouns and auxiliaries. Not those a right sentence doubles: "that that", "had had", "is is"
+         * ("what it is is"), "do do", "her her".
+         */
+        private val NEVER_DOUBLED = setOf(
+            "a", "an", "the", "this", "these", "those", "my", "your", "its", "our", "their",
+            "of", "to", "in", "on", "at", "by", "for", "with", "from", "into", "onto", "as", "about",
+            "and", "or", "but", "nor", "if", "so", "than",
+            "i", "you", "he", "she", "it", "we", "they", "me", "him", "us", "them",
+            "are", "was", "were", "be", "been", "will", "would", "can", "could", "should", "may", "might", "must",
+            "does", "did", "has", "have", "not",
+        )
 
         /** Prefixes a known word takes and stays a word, as a technical text writes them closed up. */
         private val PREFIXES = listOf(

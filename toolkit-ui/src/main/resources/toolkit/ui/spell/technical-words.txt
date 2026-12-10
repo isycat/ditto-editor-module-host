@@ -43,7 +43,7 @@ midi musescore dorico wwise fmod miniaudio openal portaudio wasapi coreaudio als
 ogg vorbis opus flac mp3 wav aiff sfx playhead
 
 # Programming and tools
-kotlin kotlinc kotlinx ktlint detekt gradle gradlew maven jvm jdk jre graal graalvm jpackage jlink jni jna ffm ffi
+kotlin kotlinc javac kotlinx ktlint detekt gradle gradlew maven jvm jdk jre graal graalvm jpackage jlink jni jna ffm ffi
 libffi lwjgl skia skiko composable composables recomposition recompose jetpack awt javafx
 rust zig clang gcc msvc mingw llvm cmake ninja meson vcpkg conan
 numpy javascript typescript nodejs npm deno wasm webassembly emscripten
