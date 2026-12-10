@@ -37,7 +37,12 @@ enum class FileScope { CONTENT, SOURCE }
  * Dialogs, macOS's open and save panels, and on Linux the desktop's own through xdg-desktop-portal (GNOME's, KDE's).
  * Each is held in front of the program's window until answered, while the window keeps drawing behind it.
  */
-expect object SystemFileDialogs : FileDialogs
+expect object SystemFileDialogs : FileDialogs {
+    override suspend fun openFile(title: String, start: FilePath?, patterns: List<String>, description: String, within: FileScope?): FilePath?
+    override suspend fun openFiles(title: String, start: FilePath?): List<FilePath>
+    override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath?
+    override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath?
+}
 
 /** The file dialogs of the window being composed: the system's, unless the window draws its own. */
 val LocalFileDialogs = staticCompositionLocalOf<FileDialogs> { SystemFileDialogs }

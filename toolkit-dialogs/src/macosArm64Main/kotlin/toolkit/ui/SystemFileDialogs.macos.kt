@@ -15,7 +15,7 @@ import toolkit.files.FilePath
  */
 actual object SystemFileDialogs : FileDialogs {
     /** A file to open; the panel knows no project, so [within] is not kept to. */
-    override suspend fun openFile(title: String, start: FilePath?, patterns: List<String>, description: String, within: FileScope?): FilePath? {
+    actual override suspend fun openFile(title: String, start: FilePath?, patterns: List<String>, description: String, within: FileScope?): FilePath? {
         val panel = NSOpenPanel.openPanel()
         panel.title = title
         panel.message = description
@@ -27,7 +27,7 @@ actual object SystemFileDialogs : FileDialogs {
         return if (panel.runModal() == NSModalResponseOK) panel.URL?.path?.let(FilePath::of) else null
     }
 
-    override suspend fun openFiles(title: String, start: FilePath?): List<FilePath> {
+    actual override suspend fun openFiles(title: String, start: FilePath?): List<FilePath> {
         val panel = NSOpenPanel.openPanel()
         panel.title = title
         panel.canChooseFiles = true
@@ -38,7 +38,7 @@ actual object SystemFileDialogs : FileDialogs {
         return panel.URLs.mapNotNull { (it as? NSURL)?.path?.let(FilePath::of) }
     }
 
-    override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath? {
+    actual override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath? {
         val panel = NSSavePanel.savePanel()
         panel.title = title
         panel.message = description
@@ -48,7 +48,7 @@ actual object SystemFileDialogs : FileDialogs {
         return if (panel.runModal() == NSModalResponseOK) panel.URL?.path?.let(FilePath::of) else null
     }
 
-    override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath? {
+    actual override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath? {
         val panel = NSOpenPanel.openPanel()
         panel.title = title
         panel.canChooseFiles = false

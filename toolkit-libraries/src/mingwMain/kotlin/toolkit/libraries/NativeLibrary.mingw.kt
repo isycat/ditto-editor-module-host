@@ -7,15 +7,12 @@ import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.toKString
-import platform.windows.FILE_ATTRIBUTE_DIRECTORY
 import platform.windows.FORMAT_MESSAGE_FROM_SYSTEM
 import platform.windows.FORMAT_MESSAGE_IGNORE_INSERTS
 import platform.windows.FormatMessageW
 import platform.windows.FreeLibrary
-import platform.windows.GetFileAttributesW
 import platform.windows.GetLastError
 import platform.windows.GetProcAddress
-import platform.windows.INVALID_FILE_ATTRIBUTES
 import platform.windows.LOAD_LIBRARY_SEARCH_DEFAULT_DIRS
 import platform.windows.LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR
 import platform.windows.LoadLibraryExW
@@ -39,9 +36,4 @@ internal actual fun loaderError(): String = memScoped {
     val text = allocArray<WCHARVar>(512)
     val length = FormatMessageW((FORMAT_MESSAGE_FROM_SYSTEM or FORMAT_MESSAGE_IGNORE_INSERTS).toUInt(), null, code, 0u, text, 512u, null)
     (if (length > 0u) text.toKString().trim() else "") + " (error $code)"
-}
-
-internal actual fun isFile(path: String): Boolean {
-    val attributes = GetFileAttributesW(path.replace('/', '\\'))
-    return attributes != INVALID_FILE_ATTRIBUTES && (attributes and FILE_ATTRIBUTE_DIRECTORY.toUInt()) == 0u
 }

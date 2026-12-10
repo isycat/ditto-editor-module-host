@@ -45,7 +45,7 @@ actual object SystemFileDialogs : FileDialogs {
     }
 
     @Suppress("UNUSED_PARAMETER")
-    override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath? = dialog { stack, parent ->
+    actual override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath? = dialog { stack, parent ->
         val out = stack.mallocPointer(1)
         val args = NFDPickFolderArgs.calloc(stack).defaultPath(stack.UTF8Safe(start?.path?.toString())).parentWindow(parent)
         one(NFD_PickFolder_With(out, args), out)
@@ -53,7 +53,7 @@ actual object SystemFileDialogs : FileDialogs {
 
     /** A file to open, filtered to [patterns] such as `*.project`, described as [description]; the dialog knows no project, so [within] is not kept to. */
     @Suppress("UNUSED_PARAMETER")
-    override suspend fun openFile(title: String, start: FilePath?, patterns: List<String>, description: String, within: FileScope?): FilePath? = dialog { stack, parent ->
+    actual override suspend fun openFile(title: String, start: FilePath?, patterns: List<String>, description: String, within: FileScope?): FilePath? = dialog { stack, parent ->
         val out = stack.mallocPointer(1)
         val args = NFDOpenDialogArgs.calloc(stack).filterList(filters(stack, patterns, description)).defaultPath(stack.UTF8Safe(start?.path?.toString())).parentWindow(parent)
         one(NFD_OpenDialog_With(out, args), out)
@@ -61,7 +61,7 @@ actual object SystemFileDialogs : FileDialogs {
 
     /** Any number of files to bring in, starting at [start]; none if the person cancels. */
     @Suppress("UNUSED_PARAMETER")
-    override suspend fun openFiles(title: String, start: FilePath?): List<FilePath> = dialog { stack, parent ->
+    actual override suspend fun openFiles(title: String, start: FilePath?): List<FilePath> = dialog { stack, parent ->
         val out = stack.mallocPointer(1)
         val args = NFDOpenDialogArgs.calloc(stack).defaultPath(stack.UTF8Safe(start?.path?.toString())).parentWindow(parent)
         val result = NFD_OpenDialogMultiple_With(out, args)
@@ -81,7 +81,7 @@ actual object SystemFileDialogs : FileDialogs {
 
     /** Where to save a file, starting at [suggested]. */
     @Suppress("UNUSED_PARAMETER")
-    override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath? = dialog { stack, parent ->
+    actual override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath? = dialog { stack, parent ->
         val out = stack.mallocPointer(1)
         val args = NFDSaveDialogArgs.calloc(stack).filterList(filters(stack, patterns, description))
             .defaultPath(stack.UTF8Safe(suggested.parent?.path?.toString())).defaultName(stack.UTF8Safe(suggested.name))

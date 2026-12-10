@@ -21,26 +21,26 @@ actual object SystemFileDialogs : FileDialogs {
     private var requests = 0
 
     /** A file to open; the portal knows no project, so [within] is not kept to. */
-    override suspend fun openFile(title: String, start: FilePath?, patterns: List<String>, description: String, within: FileScope?): FilePath? =
+    actual override suspend fun openFile(title: String, start: FilePath?, patterns: List<String>, description: String, within: FileScope?): FilePath? =
         ask("OpenFile", title) { options ->
             start?.let { add(options, "current_folder", g_variant_new_bytestring(it.text)) }
             filters(patterns, description)?.let { add(options, "filters", it) }
         }.firstOrNull()
 
-    override suspend fun openFiles(title: String, start: FilePath?): List<FilePath> =
+    actual override suspend fun openFiles(title: String, start: FilePath?): List<FilePath> =
         ask("OpenFile", title) { options ->
             add(options, "multiple", g_variant_new_boolean(1))
             start?.let { add(options, "current_folder", g_variant_new_bytestring(it.text)) }
         }
 
-    override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath? =
+    actual override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath? =
         ask("SaveFile", title) { options ->
             suggested.parent?.let { add(options, "current_folder", g_variant_new_bytestring(it.text)) }
             add(options, "current_name", g_variant_new_string(suggested.name))
             filters(patterns, description)?.let { add(options, "filters", it) }
         }.firstOrNull()
 
-    override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath? =
+    actual override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath? =
         ask("OpenFile", title) { options ->
             add(options, "directory", g_variant_new_boolean(1))
             start?.let { add(options, "current_folder", g_variant_new_bytestring(it.text)) }

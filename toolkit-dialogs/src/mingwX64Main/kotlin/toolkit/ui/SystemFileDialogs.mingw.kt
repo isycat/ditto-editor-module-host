@@ -16,16 +16,16 @@ actual object SystemFileDialogs : FileDialogs {
     var owner: HWND? = null
 
     /** A file to open; the dialog knows no project, so [within] is not kept to. */
-    override suspend fun openFile(title: String, start: FilePath?, patterns: List<String>, description: String, within: FileScope?): FilePath? =
+    actual override suspend fun openFile(title: String, start: FilePath?, patterns: List<String>, description: String, within: FileScope?): FilePath? =
         show(CLSID_FileOpenDialog, IID_IFileOpenDialog, title, start, null, patterns, description, folders = false, many = false).firstOrNull()
 
-    override suspend fun openFiles(title: String, start: FilePath?): List<FilePath> =
+    actual override suspend fun openFiles(title: String, start: FilePath?): List<FilePath> =
         show(CLSID_FileOpenDialog, IID_IFileOpenDialog, title, start, null, emptyList(), "", folders = false, many = true)
 
-    override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath? =
+    actual override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath? =
         show(CLSID_FileSaveDialog, IID_IFileSaveDialog, title, suggested.parent, suggested.name, patterns, description, folders = false, many = false).firstOrNull()
 
-    override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath? =
+    actual override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath? =
         show(CLSID_FileOpenDialog, IID_IFileOpenDialog, title, start, null, emptyList(), "", folders = true, many = false).firstOrNull()
 
     /**
