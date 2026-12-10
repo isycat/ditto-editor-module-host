@@ -357,12 +357,14 @@ public abstract interface class com/isycat/editormodule/extension/ModuleDeclarat
 	public abstract fun command (Lcom/isycat/editormodule/extension/ExtensionCommand;)V
 	public fun keyPresets (Ljava/util/List;)V
 	public abstract fun keys (Ljava/util/List;)V
+	public fun keysKeptIn (Lkotlin/jvm/functions/Function0;)V
 	public abstract fun service (Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)V
 	public fun shortcuts (Ljava/lang/String;Ljava/util/List;)V
 }
 
 public final class com/isycat/editormodule/extension/ModuleDeclarations$DefaultImpls {
 	public static fun keyPresets (Lcom/isycat/editormodule/extension/ModuleDeclarations;Ljava/util/List;)V
+	public static fun keysKeptIn (Lcom/isycat/editormodule/extension/ModuleDeclarations;Lkotlin/jvm/functions/Function0;)V
 	public static fun shortcuts (Lcom/isycat/editormodule/extension/ModuleDeclarations;Ljava/lang/String;Ljava/util/List;)V
 }
 

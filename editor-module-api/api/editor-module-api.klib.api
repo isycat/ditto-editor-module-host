@@ -130,6 +130,7 @@ abstract interface com.isycat.editormodule.extension/ModuleDeclarations { // com
     abstract fun command(com.isycat.editormodule.extension/ExtensionCommand) // com.isycat.editormodule.extension/ModuleDeclarations.command|command(com.isycat.editormodule.extension.ExtensionCommand){}[0]
     abstract fun keys(kotlin.collections/List<toolkit.appshell.keys/KeyDeclaration>) // com.isycat.editormodule.extension/ModuleDeclarations.keys|keys(kotlin.collections.List<toolkit.appshell.keys.KeyDeclaration>){}[0]
     open fun keyPresets(kotlin.collections/List<toolkit.appshell.keys/KeyPreset>) // com.isycat.editormodule.extension/ModuleDeclarations.keyPresets|keyPresets(kotlin.collections.List<toolkit.appshell.keys.KeyPreset>){}[0]
+    open fun keysKeptIn(kotlin/Function0<toolkit.appshell.keys/Keymap<*>?>) // com.isycat.editormodule.extension/ModuleDeclarations.keysKeptIn|keysKeptIn(kotlin.Function0<toolkit.appshell.keys.Keymap<*>?>){}[0]
     open fun shortcuts(kotlin/String, kotlin.collections/List<com.isycat.editormodule.extension/ShortcutLine>) // com.isycat.editormodule.extension/ModuleDeclarations.shortcuts|shortcuts(kotlin.String;kotlin.collections.List<com.isycat.editormodule.extension.ShortcutLine>){}[0]
 }
 

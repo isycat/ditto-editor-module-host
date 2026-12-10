@@ -284,6 +284,7 @@ public final class toolkit/appshell/keys/Keymap {
 	public final fun getShipped ()Z
 	public final fun isChanged (Ltoolkit/appshell/keys/KeyCommand;)Z
 	public final fun isChanged (Ltoolkit/appshell/keys/KeyDeclaration;)Z
+	public final fun keepActionsIn (Ljava/util/Set;Lkotlin/jvm/functions/Function0;)V
 	public final fun label (Ltoolkit/appshell/keys/KeyCommand;)Ljava/lang/String;
 	public final fun label (Ltoolkit/appshell/keys/KeyDeclaration;)Ljava/lang/String;
 	public final fun learnHeld (Lkotlin/jvm/functions/Function1;)V

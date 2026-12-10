@@ -66,4 +66,29 @@ class SharedKeymapTest {
         assertEquals(listOf(KeyChord(KeyEvent.VK_W, control = true)), mac.chords(WindowCommands.CLOSE_TAB))
         assertEquals("Cmd+W", mac.label(WindowCommands.CLOSE_TAB))
     }
+
+    @Test
+    fun actionsKeptInAnotherProgramsKeymapAreReadAndChangedThere() {
+        var own: String? = null
+        var other: String? = "scheme = Mine\n[Mine]\ncode/duplicate-lines = Ctrl+J\nfour-views = Ctrl+Alt+F\n"
+        val theirs = Keymap(emptyList<KeyCommand>(), { other }, { other = it }, mac = false)
+        val program = Keymap(listOf(WindowCommands.PREFERENCES), { own }, { own = it }, mac = false)
+        var keptThere = true
+        program.keepActionsIn(setOf(duplicate.key)) { if (keptThere) theirs else null }
+        assertEquals(listOf(ctrlJ), program.chords(duplicate), "read from the other program's keymap")
+        assertTrue(program.isChanged(duplicate))
+        // A change is made there, with the lines it has of other commands kept.
+        val ctrlK = KeyChord(KeyEvent.VK_K, control = true)
+        program.assign(duplicate, ctrlK, listOf(duplicate))
+        assertTrue("code/duplicate-lines = Ctrl+K" in other!! && "four-views = Ctrl+Alt+F" in other!!, "changed there, the rest kept: $other")
+        assertEquals(null, own, "nothing written to the program's own")
+        assertEquals(listOf(ctrlK), program.chords(duplicate))
+        // Kept here again: the program's own keys, the defaults.
+        keptThere = false
+        assertEquals(duplicate.defaults, program.chords(duplicate))
+        assertEquals(false, program.isChanged(duplicate))
+        program.assign(duplicate, ctrlJ, listOf(duplicate))
+        assertTrue("code/duplicate-lines = Ctrl+J" in own!!, "changed in the program's own: $own")
+        assertTrue("code/duplicate-lines = Ctrl+K" in other!!, "the other's left as it was")
+    }
 }

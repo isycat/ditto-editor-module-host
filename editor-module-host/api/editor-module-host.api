@@ -343,8 +343,10 @@ public final class com/isycat/editormodule/host/HostExtensions : com/isycat/edit
 	public final fun getShortcuts ()Ljava/util/Map;
 	public final fun getTypesForAnyFile ()Ljava/util/List;
 	public final fun installing (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public final fun keepKeys (Ltoolkit/appshell/keys/Keymap;)V
 	public fun keyPresets (Ljava/util/List;)V
 	public fun keys (Ljava/util/List;)V
+	public fun keysKeptIn (Lkotlin/jvm/functions/Function0;)V
 	public fun layer (Lkotlin/jvm/functions/Function3;)V
 	public fun panel (Lcom/isycat/editormodule/extension/EditorPanel;)V
 	public fun preferences (Ltoolkit/appshell/PreferencesPage;)V

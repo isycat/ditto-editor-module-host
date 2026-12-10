@@ -67,6 +67,17 @@ class HostExtensions : EditorExtensionHost {
         presetList += presets
     }
 
+    private val keepers = LinkedHashMap<SourceText, () -> toolkit.appshell.keys.Keymap<*>?>()
+
+    override fun keysKeptIn(keeper: () -> toolkit.appshell.keys.Keymap<*>?) {
+        keepers[checkNotNull(installing) { "keys are kept elsewhere by a module as it installs" }] = keeper
+    }
+
+    /** Has [keymap] keep each module's keys where the module says ([keysKeptIn]). */
+    fun keepKeys(keymap: toolkit.appshell.keys.Keymap<*>) {
+        for ((module, keeper) in keepers) keymap.keepActionsIn(keysByModule[module].orEmpty().mapTo(HashSet()) { it.key }, keeper)
+    }
+
     /** The other programs' schemes the modules declared ([keyPresets]), one of each name. */
     val keyPresets: List<toolkit.appshell.keys.KeyPreset> get() = toolkit.appshell.keys.KeyPreset.merged(presetList)
 
