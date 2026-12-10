@@ -20,14 +20,17 @@ object ProcessAge {
     private const val TICKS = 100.0
 
     /** Milliseconds since this process started, or null where the system does not say. */
-    fun millis(): Long? = if (linux) fromProc() else
-        ProcessHandle.current().info().startInstant().map { Duration.between(it, Instant.now()).toMillis() }.orElse(null)
+    fun millis(): Long? = millisOf(ProcessHandle.current())
+
+    /** Milliseconds since [process] started, counted as for this one, or null where the system does not say. */
+    fun millisOf(process: ProcessHandle): Long? = if (linux) fromProc(process.pid()) else
+        process.info().startInstant().map { Duration.between(it, Instant.now()).toMillis() }.orElse(null)
 
     /** When this process started, by this JVM's clock, or null where the system does not say. */
     fun started(): Instant? = millis()?.let { Instant.now().minusMillis(it) }
 
-    private fun fromProc(): Long? = try {
-        val stat = Files.readString(Path.of("/proc/self/stat"))
+    private fun fromProc(pid: Long): Long? = try {
+        val stat = Files.readString(Path.of("/proc/$pid/stat"))
         // The command's name, in brackets, may hold spaces: the fields are counted from after its closing bracket.
         val fields = stat.substring(stat.lastIndexOf(')') + 2).split(' ')
         val start = fields[19].toLong() / TICKS // field 22 of the line; the first after the name is field 3
