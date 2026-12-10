@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
  * the rest. This test does both over the same prose and
  * writes what differs, with the languages the person has set (Settings ▸ Time & language), the language the editors'
  * checker opened, and the person's user dictionary, to `build/reports/spell/windows-spell.txt` (or the file
- * `MOONSHINE_SPELL_REPORT` names). It never adds a word to the user dictionary.
+ * `TOOLKIT_SPELL_REPORT` names). It never adds a word to the user dictionary.
  */
 class WindowsSpellMatchTest {
     @Test
@@ -84,7 +84,7 @@ class WindowsSpellMatchTest {
             }
         }
 
-        val out = System.getenv("MOONSHINE_SPELL_REPORT")?.let(::File) ?: File("build/reports/spell/windows-spell.txt")
+        val out = System.getenv("TOOLKIT_SPELL_REPORT")?.let(::File) ?: File("build/reports/spell/windows-spell.txt")
         out.parentFile?.mkdirs()
         out.writeText(report.toString())
         println(report)
@@ -92,6 +92,9 @@ class WindowsSpellMatchTest {
         calls.release(factory)
         // The layer only lets words through: every word the editors mark, Windows' own Check marks too.
         assertTrue((oursMarked.keys - osSame).isEmpty(), "the editors mark words Windows does not; see $out\n$report")
+        // A word written twice running, which Windows offers to delete, the editors mark too.
+        val repeated = osMarked[ourTag].orEmpty().keys.filter { it.endsWith(" (delete)") }.map { it.substringBeforeLast(" (") }
+        assertTrue((repeated - oursMarked.keys).isEmpty(), "Windows marks repeated words the editors do not: ${repeated - oursMarked.keys}; see $out")
     }
 
     private fun readDictionary(file: File): List<String> {
@@ -226,12 +229,14 @@ class WindowsSpellMatchTest {
         private const val RRF_RT_REG_MULTI_SZ = 0x20L
         private const val MUI_LANGUAGE_NAME = 0x8L
         private val ACTIONS = listOf("none", "suggest", "replace", "delete")
-        private val PROBES = listOf("colour", "color", "organise", "organize", "realise", "theatre", "center", "centre", "recieve", "teh", "don't", "moonshine", "Kotlin", "isycat")
+        private val PROBES = listOf("colour", "color", "organise", "organize", "realise", "theatre", "center", "centre", "recieve", "teh", "don't", "sample", "Kotlin", "isycat")
         private val PROSE = listOf(
             "The colour of the theatre's centre was organised so that we'd realise its behaviour.",
             "I recieve teh letter and definately beleive it's seperate from the the other one.",
             "Don't re-open the well-known editor; it's a state-of-the-art tool.",
-            "Kotlin, Vulkan and Slang compile shaders; moonshine renders them on Windows, Linux and macOS.",
+            "Kotlin, Vulkan and Slang compile shaders; sample renders them on Windows, Linux and macOS.",
+            // A one-letter word written twice running, which the editors mark as Windows is taken to.
+            "It was a a good day.",
         )
     }
 }

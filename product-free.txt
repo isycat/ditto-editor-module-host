@@ -1,0 +1,3 @@
+# Products the editor module host and its toolkit never name: they are for any program, and hold no product's code
+# or words. ProductFree (./gradlew productFree, part of check) fails on any file naming one.
+moonshine

@@ -21,7 +21,7 @@ class SpellWordsTest {
     fun whatIsNotAWordToSpellIsLeftOut() {
         assertEquals(listOf("see", "or", "mail"), words("see https://example.com/a_path?x=1 or mail me@example.com"))
         assertEquals(listOf("and"), words("C:\\Users\\a\\file.txt and src/main/Thing.kt"))
-        assertEquals(listOf("run", "and", "with"), words("run evalall.ps1 and notes.md. with -Pmoonshine.affected=all."))
+        assertEquals(listOf("run", "and", "with"), words("run evalall.ps1 and notes.md. with -Pditto.native.targets=all."))
         assertEquals(emptyList(), words("HTTP SQL x 42 v2 abc123"))
         assertEquals(listOf("hello", "world", "times"), words("hello, world. 3 times"))
     }

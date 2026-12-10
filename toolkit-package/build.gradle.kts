@@ -12,6 +12,8 @@ kotlin {
 dependencies {
     // The apps directory the program's own files go in (toolkit.files.Install).
     implementation(project(":toolkit-files"))
+    // zstd, which the files the payload carries compressed are compressed with (the launchers carry its decoder).
+    implementation(libs.zstd.jni)
     // The single-file launchers and the Mac's front, which it writes the program from.
     runtimeOnly(project(":toolkit-single-native"))
     testImplementation(kotlin("test"))

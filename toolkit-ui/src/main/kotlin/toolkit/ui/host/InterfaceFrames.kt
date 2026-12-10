@@ -123,6 +123,9 @@ internal object InterfaceFrames {
         windows -= window
     }
 
+    /** Runs [task] in the time between frames ([toolkit.frames.FrameScheduler.idle]); on AWT's event thread. */
+    fun idle(task: toolkit.frames.IdleTask, urgent: Boolean) = scheduler.idle(task, urgent)
+
     /** Asks for a frame, from any thread. */
     fun request() {
         watch.asked()

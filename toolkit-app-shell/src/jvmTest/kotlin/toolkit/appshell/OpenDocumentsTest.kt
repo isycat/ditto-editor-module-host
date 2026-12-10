@@ -8,7 +8,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Every moonshine program's tabs and their save prompt: closing one with work unsaved asks about it alone, quitting asks
+ * Every program's tabs and their save prompt: closing one with work unsaved asks about it alone, quitting asks
  * once about all, Save saves each in turn and stops at one that does not save, and the tab beside one closing comes forward.
  */
 class OpenDocumentsTest {

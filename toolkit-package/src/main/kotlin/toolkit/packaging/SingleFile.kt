@@ -38,9 +38,26 @@ object SingleFile {
 
     /**
      * The format's version: each file carries its modified time to the nanosecond, which the JVM's class cache checks the
-     * jars by, and Linux's (6) its permissions too; Windows' is 5.
+     * jars by, on Linux its permissions too, and its bytes as a zstd frame where that is smaller ([compressed]).
      */
-    private fun version(system: PackageSystem) = if (system == PackageSystem.LINUX) 6 else 5
+    private fun version(@Suppress("UNUSED_PARAMETER") system: PackageSystem) = 7
+
+    /** The largest file held whole to compress: a larger one goes as it is. */
+    private const val LARGEST_HELD = 1L shl 30
+
+    /** The zstd level files are compressed at: the launchers decompress every level alike, at the same speed. */
+    private const val ZSTD_LEVEL = 9
+
+    /**
+     * [bytes] as a zstd frame, where that is at least 3% smaller; else null, and the file is carried as it is: an already
+     * compressed file (a jar, a picture, a sound) gains nothing, and its copy out costs no decompression. The first start
+     * after an install reads and writes less, and Windows has a smaller new program to look at before it runs it.
+     */
+    internal fun compressed(bytes: ByteArray): ByteArray? {
+        if (bytes.isEmpty()) return null
+        val frame = com.github.luben.zstd.Zstd.compress(bytes, ZSTD_LEVEL)
+        return frame.takeIf { it.size < bytes.size - bytes.size / 33 }
+    }
     private const val RT_ICON = 3
     private const val RT_GROUP_ICON = 14
     private const val RT_VERSION = 16
@@ -105,37 +122,68 @@ object SingleFile {
                 name(launcher.replace('\\', '/'))
                 // The app's name, as the single-file launcher takes it: its launcher's file name, on Windows without its extension.
                 val app = launcher.replace('\\', '/').substringAfterLast('/').let { if (linux) it else it.substringBeforeLast('.') }
-                val buffer = ByteArray(1 shl 20)
-                for (path in files) {
-                    val file = directory.resolve(path)
-                    name(path)
-                    if (linux) {
-                        // Its permissions, a program's to run among them.
-                        val mode = Files.getPosixFilePermissions(file).sumOf { 1 shl (8 - it.ordinal) }
-                        put(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(mode).array())
-                    }
-                    // Its modified time, in nanoseconds since 1970 (UTC), whole, so the class cache made against it holds: on
-                    // Windows the JVM checks a jar by its 100 ns ticks, and in milliseconds no unpacked jar matched (0 classes from the cache).
-                    put(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(Files.getLastModifiedTime(file).to(TimeUnit.NANOSECONDS)).array())
-                    // A launcher's options in the app directory (`app/` on Windows, `lib/app/` on Linux), with the app's own added.
-                    val options = path.endsWith(".cfg") && path.substringBeforeLast('/') == (if (linux) "lib/app" else "app")
-                    if (options) {
-                        val bytes = withAppOptions(Files.readString(file), app, product).toByteArray(Charsets.UTF_8)
-                        put(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(bytes.size.toLong()).array())
-                        put(bytes)
-                        continue
-                    }
-                    val length = Files.size(file)
-                    put(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(length).array())
-                    var left = length
-                    Files.newInputStream(file).use { input ->
-                        while (left > 0) {
-                            val read = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
-                            check(read > 0) { "$file changed while it was written" }
-                            put(buffer, read)
-                            left -= read
+                // Each file read and compressed on a thread of its own, a few ahead of the one being written (at most 512 MB
+                // of them held at once), which go in in order: the payload is the same whatever the threads.
+                val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 8)
+                val pool = java.util.concurrent.Executors.newFixedThreadPool(threads)
+                try {
+                    // A file too large to hold goes as it is, read as it is written (null here).
+                    val ahead = java.util.ArrayDeque<java.util.concurrent.Future<Pair<ByteArray, ByteArray?>?>>()
+                    fun read(path: String, size: Long) = pool.submit<Pair<ByteArray, ByteArray?>?> {
+                        val file = directory.resolve(path)
+                        // A launcher's options in the app directory (`app/` on Windows, `lib/app/` on Linux), with the app's own added.
+                        val options = path.endsWith(".cfg") && path.substringBeforeLast('/') == (if (linux) "lib/app" else "app")
+                        when {
+                            options -> withAppOptions(Files.readString(file), app, product).toByteArray(Charsets.UTF_8).let { it to compressed(it) }
+                            size > LARGEST_HELD -> null
+                            else -> Files.readAllBytes(file).let { it to compressed(it) }
                         }
                     }
+                    val sizes = LongArray(files.size)
+                    var next = 0
+                    var held = 0L
+                    for ((index, path) in files.withIndex()) {
+                        while (next < files.size && (ahead.isEmpty() || (ahead.size < threads * 2 && held < 512L shl 20))) {
+                            sizes[next] = Files.size(directory.resolve(files[next]))
+                            held += sizes[next].coerceAtMost(LARGEST_HELD)
+                            ahead.add(read(files[next], sizes[next]))
+                            next++
+                        }
+                        val read = ahead.removeFirst().get()
+                        held -= sizes[index].coerceAtMost(LARGEST_HELD)
+                        val file = directory.resolve(path)
+                        name(path)
+                        if (linux) {
+                            // Its permissions, a program's to run among them.
+                            val mode = Files.getPosixFilePermissions(file).sumOf { 1 shl (8 - it.ordinal) }
+                            put(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(mode).array())
+                        }
+                        // Its modified time, in nanoseconds since 1970 (UTC), whole, so the class cache made against it holds: on
+                        // Windows the JVM checks a jar by its 100 ns ticks, and in milliseconds no unpacked jar matched (0 classes from the cache).
+                        put(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(Files.getLastModifiedTime(file).to(TimeUnit.NANOSECONDS)).array())
+                        // Its length, then the length it is carried in: the same where it goes as it is, else its zstd frame's.
+                        if (read == null) {
+                            val length = sizes[index]
+                            put(ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN).putLong(length).putLong(length).array())
+                            val buffer = ByteArray(1 shl 20)
+                            var left = length
+                            Files.newInputStream(file).use { input ->
+                                while (left > 0) {
+                                    val n = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+                                    check(n > 0) { "$file changed while it was written" }
+                                    put(buffer, n)
+                                    left -= n
+                                }
+                            }
+                            continue
+                        }
+                        val (bytes, frame) = read
+                        val carried = frame ?: bytes
+                        put(ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN).putLong(bytes.size.toLong()).putLong(carried.size.toLong()).array())
+                        put(carried)
+                    }
+                } finally {
+                    pool.shutdownNow()
                 }
                 val key = digest.digest().take(16).joinToString("") { "%02x".format(it) }
                 val trailer = ByteBuffer.allocate(64).order(ByteOrder.LITTLE_ENDIAN)

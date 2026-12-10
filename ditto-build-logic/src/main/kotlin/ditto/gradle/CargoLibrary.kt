@@ -32,7 +32,7 @@ abstract class CargoLibrary : DefaultTask() {
     @get:Internal
     abstract val crate: DirectoryProperty
 
-    /** The crate's library name (`[lib] name`), as `moonshine_ide`. */
+    /** The crate's library name (`[lib] name`), as `ditto_ide`. */
     @get:Input
     abstract val crateLibrary: Property<String>
 
@@ -44,7 +44,7 @@ abstract class CargoLibrary : DefaultTask() {
     @get:Input
     abstract val resourcePath: Property<String>
 
-    /** The platform it is built for, as moonshine's native directories name it: `windows-x86_64`. */
+    /** The platform it is built for, as the native directories name it: `windows-x86_64`. */
     @get:Input
     abstract val platform: Property<String>
 
@@ -95,5 +95,5 @@ abstract class CargoLibrary : DefaultTask() {
     }
 }
 
-/** The Rust targets [CargoLibrary] builds other systems' libraries with, by moonshine's names for the platforms. */
+/** The Rust targets [CargoLibrary] builds other systems' libraries with, by the native directories' names for the platforms. */
 private val RUST_TARGETS = mapOf("windows-x86_64" to "x86_64-pc-windows-gnu")

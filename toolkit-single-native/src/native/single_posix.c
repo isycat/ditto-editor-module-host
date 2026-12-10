@@ -1,6 +1,6 @@
 // The single-file launcher for Linux: the counterpart of single.c, Windows' (read that file for the format and
 // the splash). An app directory (a launcher, its jars and its Java runtime) is carried after this program's own bytes, so
-// the app ships as one file (moonshine.tools.SingleFile writes it). The first run unpacks the directory beside this
+// the app ships as one file (toolkit.packaging.SingleFile writes it). The first run unpacks the directory beside this
 // program, into apps/<name>-<key> in its own directory (never the account's data directory), and every
 // run starts the launcher there with this program's arguments, standard streams and working directory, and ends with its
 // exit code. A directory is unpacked beside its final place, checked against its key, and renamed into place whole, so a
@@ -43,9 +43,10 @@
 #include <unistd.h>
 
 #include "utf8_posix.h"
+#include "zstd/zstd.h"
 
 #define TRAILER 64
-#define VERSION 6
+#define VERSION 7
 #define COMPANION_TRAILER 16
 #define CHUNK (1 << 20)
 
@@ -289,6 +290,18 @@ typedef struct {
     unsigned char digest[32];
 } Digest;
 
+static uint64_t now(void);
+
+/** When unpack()'s steps ended, as now() counts, for the start report (reportStart): 0 for one that did not come. */
+static struct { uint64_t listed, written, hashed; } steps;
+
+/** What the writers spent, summed over them, as now() counts, for the start report: creating, reading, decompressing,
+ * writing (a copy the kernel makes counts as writing) and closing files, and when the largest file was done. */
+static struct { uint64_t create, read, decode, write, close, largest; } spent;
+
+/** One writer's share of [spent]: [READ], [DECODE] and [WRITE] as indexes into it. */
+enum { READ, DECODE, WRITE };
+
 static void *digestThread(void *argument) {
     Digest *d = (Digest *)argument;
     Sha256 sha;
@@ -305,6 +318,7 @@ static void *digestThread(void *argument) {
         at += part;
     }
     shaEnd(&sha, d->digest);
+    steps.hashed = now();
     free(buffer);
     return NULL;
 }
@@ -314,10 +328,12 @@ static void *digestThread(void *argument) {
  * copy through this program, a shared extent where the file system makes one) and [*kernel] says it still may, else
  * read and written through [buffer]. 0 where [self] ends early, -1 where [out] cannot be written.
  */
-static int copyOut(int self, uint64_t at, int out, uint64_t length, unsigned char *buffer, int *kernel) {
+static int copyOut(int self, uint64_t at, int out, uint64_t length, unsigned char *buffer, int *kernel, uint64_t *took) {
     while (length > 0 && *kernel) {
         off_t from = (off_t)at;
+        uint64_t t = now();
         ssize_t copied = copy_file_range(self, &from, out, NULL, length < CHUNK ? (size_t)length : CHUNK, 0);
+        took[WRITE] += now() - t;
         if (copied > 0) {
             at += (uint64_t)copied, length -= (uint64_t)copied;
             continue;
@@ -331,13 +347,17 @@ static int copyOut(int self, uint64_t at, int out, uint64_t length, unsigned cha
     }
     while (length > 0) {
         size_t part = length < CHUNK ? (size_t)length : CHUNK;
+        uint64_t t = now();
         if (!readAt(self, at, buffer, part)) return 0;
+        took[READ] += now() - t;
+        t = now();
         for (size_t written = 0; written < part;) {
             ssize_t wrote = write(out, buffer + written, part - written);
             if (wrote < 0 && errno == EINTR) continue;
             if (wrote <= 0) return -1;
             written += (size_t)wrote;
         }
+        took[WRITE] += now() - t;
         at += part, length -= part;
     }
     return 1;
@@ -346,7 +366,8 @@ static int copyOut(int self, uint64_t at, int out, uint64_t length, unsigned cha
 /** A file of the payload to write: where it goes, where its bytes are in this program's file, how many, its permissions and time. */
 typedef struct {
     char *path;
-    uint64_t at, length;
+    // How many bytes the file has, and how many it is stored in: fewer where it is a zstd frame of them.
+    uint64_t at, length, stored;
     mode_t mode;
     int64_t nanos;
 } Entry;
@@ -372,19 +393,63 @@ static void failing(Writers *w, int why, int error) {
     if (__atomic_compare_exchange_n(&w->failed, &none, why, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) w->error = error;
 }
 
+/**
+ * The zstd frame of [stored] bytes of [self] from [at], decompressed into [out] a chunk at a time through [buffer] and
+ * [made] (each CHUNK): 1 where it made the file's [length] bytes and ended there, 0 where the file is damaged (it ends
+ * early, the frame is not one, or it makes more or fewer bytes), -1 where [out] cannot be written.
+ */
+static int unzstd(int self, uint64_t at, uint64_t stored, int out, uint64_t length, ZSTD_DCtx *zstd, unsigned char *buffer, unsigned char *made, uint64_t *took) {
+    ZSTD_DCtx_reset(zstd, ZSTD_reset_session_only);
+    uint64_t total = 0;
+    size_t last = 1;
+    while (stored > 0) {
+        size_t part = stored < CHUNK ? (size_t)stored : CHUNK;
+        uint64_t t = now();
+        if (!readAt(self, at, buffer, part)) return 0;
+        took[READ] += now() - t;
+        at += part, stored -= part;
+        ZSTD_inBuffer in = {buffer, part, 0};
+        ZSTD_outBuffer to;
+        do {
+            to = (ZSTD_outBuffer){made, CHUNK, 0};
+            uint64_t t = now();
+            last = ZSTD_decompressStream(zstd, &to, &in);
+            took[DECODE] += now() - t;
+            if (ZSTD_isError(last) || total + to.pos > length) return 0;
+            t = now();
+            for (size_t written = 0; written < to.pos;) {
+                ssize_t wrote = write(out, made + written, to.pos - written);
+                if (wrote < 0 && errno == EINTR) continue;
+                if (wrote <= 0) return -1;
+                written += (size_t)wrote;
+            }
+            took[WRITE] += now() - t;
+            total += to.pos;
+        } while (in.pos < in.size || (last != 0 && to.pos == to.size));
+    }
+    return last == 0 && total == length;
+}
+
 static void *writeThread(void *argument) {
     Writers *w = (Writers *)argument;
-    unsigned char *buffer = (unsigned char *)malloc(CHUNK);
+    unsigned char *buffer = (unsigned char *)malloc(2 * CHUNK);
+    unsigned char *made = buffer == NULL ? NULL : buffer + CHUNK;
+    ZSTD_DCtx *zstd = ZSTD_createDCtx();
     int kernel = 1;
-    if (buffer == NULL) failing(w, 2, ENOMEM);
+    uint64_t create = 0, shut = 0, took[3] = {0, 0, 0};
+    if (buffer == NULL || zstd == NULL) failing(w, 2, ENOMEM);
     for (long i; __atomic_load_n(&w->failed, __ATOMIC_SEQ_CST) == 0 && (i = __atomic_fetch_add(&w->next, 1, __ATOMIC_SEQ_CST)) < w->count;) {
         Entry *e = &w->entries[i];
+        uint64_t t = now();
         int out = open(e->path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+        create += now() - t;
         if (out < 0) {
             failing(w, 2, errno);
             break;
         }
-        int copied = copyOut(w->self, e->at, out, e->length, buffer, &kernel);
+        int copied = e->stored == e->length ? copyOut(w->self, e->at, out, e->length, buffer, &kernel, took)
+            : unzstd(w->self, e->at, e->stored, out, e->length, zstd, buffer, made, took);
+        t = now();
         if (copied == 0) failing(w, 1, 0);
         else if (copied < 0) failing(w, 2, errno);
         else {
@@ -395,7 +460,16 @@ static void *writeThread(void *argument) {
             if (futimens(out, times) != 0) failing(w, 2, errno);
         }
         close(out);
+        uint64_t done = now();
+        shut += done - t;
+        if (i == 0) spent.largest = done;
     }
+    __atomic_add_fetch(&spent.create, create, __ATOMIC_SEQ_CST);
+    __atomic_add_fetch(&spent.read, took[READ], __ATOMIC_SEQ_CST);
+    __atomic_add_fetch(&spent.decode, took[DECODE], __ATOMIC_SEQ_CST);
+    __atomic_add_fetch(&spent.write, took[WRITE], __ATOMIC_SEQ_CST);
+    __atomic_add_fetch(&spent.close, shut, __ATOMIC_SEQ_CST);
+    ZSTD_freeDCtx(zstd);
     free(buffer);
     return NULL;
 }
@@ -404,8 +478,9 @@ static void *writeThread(void *argument) {
  * Unpacks the payload of [self] at [offset] of [size] into the new directory [into], and checks its bytes against [key],
  * the first 16 bytes of their SHA-256 digest: a file that was cut short or changed on its way is refused, and nothing
  * of it is left behind. The files are written side by side, largest first, by a thread for each processor up to 8, as
- * each file waits on the disk on its own. The digest is worked out on a thread of its own as the files are written,
- * over the same bytes.
+ * each file waits on the disk on its own; one carried as a zstd frame (where that was smaller as the payload was
+ * written) is decompressed as it is written. The digest is worked out on a thread of its own as the files are written,
+ * over the same bytes as they are carried.
  */
 static void unpack(int self, uint64_t offset, uint64_t size, const char *key, const char *into) {
     if (mkdir(into, 0755) != 0) fail("The launcher could not make the directory it unpacks this app into.");
@@ -417,17 +492,17 @@ static void unpack(int self, uint64_t offset, uint64_t size, const char *key, co
     long room = 1024, count = 0;
     Entry *entries = (Entry *)allocate(room * sizeof(Entry));
     uint64_t at = offset, end = offset + size;
-    unsigned char head[22];
+    unsigned char head[30];
     if (!readAt(self, at, head, 2) || !readAt(self, at + 2, name, u16(head))) damaged(into, "This app's file is damaged: it ends early.");
     at += 2 + u16(head);
     // The files and their directories, in the payload's order: the directories made here, before any file is written.
     while (at < end) {
-        if (end - at < 22 || !readAt(self, at, head, 2)) damaged(into, "This app's file is damaged: it ends early.");
+        if (end - at < 30 || !readAt(self, at, head, 2)) damaged(into, "This app's file is damaged: it ends early.");
         uint16_t n = u16(head);
-        if (n > end - at - 22 || !readAt(self, at + 2, name, n) || !readAt(self, at + 2 + n, head + 2, 20)) damaged(into, "This app's file is damaged: it ends early.");
-        uint64_t length = u64(head + 14);
-        at += 2 + n + 20;
-        if (length > end - at) damaged(into, "This app's file is damaged: a file in it runs past its end.");
+        if (n > end - at - 30 || !readAt(self, at + 2, name, n) || !readAt(self, at + 2 + n, head + 2, 28)) damaged(into, "This app's file is damaged: it ends early.");
+        uint64_t length = u64(head + 14), stored = u64(head + 22);
+        at += 2 + n + 28;
+        if (stored > end - at || (stored == 0) != (length == 0)) damaged(into, "This app's file is damaged: a file in it runs past its end.");
         if (!under(into, name, n, path)) damaged(into, "This app's file is damaged: it names a file outside its directory.");
         parents(path);
         if (count == room) {
@@ -440,12 +515,14 @@ static void unpack(int self, uint64_t offset, uint64_t size, const char *key, co
         if (e->path == NULL) damaged(into, "The launcher ran out of memory unpacking this app.");
         e->at = at;
         e->length = length;
+        e->stored = stored;
         e->mode = (mode_t)(u32(head + 2) & 07777);
         e->nanos = (int64_t)u64(head + 6);
-        at += length;
+        at += stored;
     }
     // Largest first, so no thread is left writing a large file alone at the end.
     qsort(entries, (size_t)count, sizeof(Entry), byLength);
+    steps.listed = now();
     Writers writers = {self, entries, count, 0, 0, 0};
     long processors = sysconf(_SC_NPROCESSORS_ONLN);
     int threads = processors < 1 ? 1 : processors > 8 ? 8 : (int)processors;
@@ -456,6 +533,7 @@ static void unpack(int self, uint64_t offset, uint64_t size, const char *key, co
     }
     if (running == 0) writeThread(&writers);
     for (int i = 0; i < running; i++) pthread_join(started[i], NULL);
+    steps.written = now();
     if (threaded) pthread_join(hashing, NULL);
     else digestThread(&digest);
     if (writers.failed == 1) damaged(into, "This app's file is damaged: it ends early.");
@@ -569,6 +647,30 @@ static uint64_t now(void) {
     struct timespec at;
     clock_gettime(CLOCK_REALTIME, &at);
     return ((uint64_t)at.tv_sec + 11644473600ULL) * 10000000ULL + (uint64_t)at.tv_nsec / 100;
+}
+
+/** [at] in milliseconds after [launched], both as now() counts, or -1 where [at] never came. */
+static double after(uint64_t launched, uint64_t at) { return at == 0 ? -1 : (double)((int64_t)(at - launched)) / 10000.0; }
+
+/**
+ * Where TOOLKIT_START_REPORT names a file (a measurement of starts asks for it), adds a line to it of when this run's
+ * steps came, in milliseconds after the person started it (-1 for one that did not): its splash shown, its directory's
+ * unpacking begun and done (and within it its files listed, written and checked, and its largest file done), and the app
+ * started; then what the writers spent creating, reading, decompressing, writing and closing files, summed. Nothing otherwise.
+ */
+static void reportStart(uint64_t launched, uint64_t shown, uint64_t unpacking, uint64_t unpacked) {
+    const char *file = getenv("TOOLKIT_START_REPORT");
+    if (file == NULL || *file == 0) return;
+    FILE *out = fopen(file, "ae");
+    if (out == NULL) return;
+    fprintf(out,
+        "splash %.1f unpack %.1f %.1f listed %.1f written %.1f hashed %.1f largest %.1f start %.1f"
+        " writers create %.1f read %.1f decode %.1f write %.1f close %.1f\n",
+        after(launched, shown), after(launched, unpacking), after(launched, unpacked),
+        after(launched, steps.listed), after(launched, steps.written), after(launched, steps.hashed), after(launched, spent.largest),
+        after(launched, now()), spent.create / 10000.0, spent.read / 10000.0, spent.decode / 10000.0, spent.write / 10000.0,
+        spent.close / 10000.0);
+    fclose(out);
 }
 
 // The few Xlib calls the splash makes, loaded as it starts; X's types as Xlib lays them out on 64-bit Linux.
@@ -1119,7 +1221,7 @@ int main(int argc, char **argv) {
     }
     key[32] = 0;
 
-    // The launcher's path in the directory, and the app's name from it: bin/moonshine-plants names moonshine-plants.
+    // The launcher's path in the directory, and the app's name from it: bin/ditto-ide names ditto-ide.
     unsigned char head[2];
     char *launcherUtf8 = (char *)allocate(65536);
     if (!readAt(file, offset, head, 2)) fail("This app's file is damaged: it ends early.");
@@ -1169,7 +1271,9 @@ int main(int argc, char **argv) {
     if (lock < 0) fail("The launcher could not open this app's lock in the directory beside it.");
     if (flock(lock, LOCK_EX) != 0) fail("The launcher could not take this app's lock in the directory beside it.");
 
+    uint64_t unpacking = 0, unpacked = 0;
     if (access(launcher, X_OK) != 0) {
+        unpacking = now();
         char *partial = (char *)allocate(PATH_MAX);
         snprintf(partial, PATH_MAX, "%s.%ld.partial", directory, (long)getpid());
         removeTree(partial);
@@ -1183,6 +1287,7 @@ int main(int argc, char **argv) {
             fail("The launcher could not move this app into place once it was unpacked.");
         }
         free(partial);
+        unpacked = now();
     }
     if (ownPath != NULL && access(ownPath, X_OK) != 0) fail("The app beside this program has no launcher for it.");
     // Marked as running from its directory until the app ends: held by this program, which waits for it.
@@ -1264,6 +1369,7 @@ int main(int argc, char **argv) {
         _exit(70);
     }
     child = started;
+    reportStart(launched, splashing ? splash.shown : 0, unpacking, unpacked);
     close(file);
 
     removeOthers(base, name, directoryName);

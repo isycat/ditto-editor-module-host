@@ -24,6 +24,30 @@ class SpellLexiconTest {
         SpellSession(checker).apply { if (project.isNotEmpty()) addProjectWords(project) }.check(text).map { it.text }
 
     @Test
+    fun aWordWrittenTwiceRunningIsMarkedAsRepeated() {
+        val text = "the mesh uses the the engine, as The the head and its. Its work"
+        val session = SpellSession(checker)
+        val words = session.check(text)
+        assertEquals(listOf("the" to 18..20, "the" to 37..39), words.map { it.text to it.range })
+        assertTrue(words.all { session.repeats(text, it) }, "marked as repeated, not misspelled")
+        assertFalse(session.repeats("the mesh", SpellWord("mesh", 4..7)))
+        // Across punctuation or a line, it is two sentences or two lines' words, as Windows reads them.
+        assertEquals(emptyList(), marked("the work. work\nthe\nthe"))
+        // A word a right sentence doubles is not marked: dittoCODE's own comments and docs.
+        assertEquals(emptyList(), marked("what each of those calls calls, of what it overrides those nothing else overrides overrides"))
+        assertEquals(emptyList(), marked("as IntelliJ's Shift Shift opens it, Ctrl Ctrl+arrows clone carets, that that had had"))
+        assertEquals(listOf("to", "an", "and", "a", "I"), marked("go to to it as an an edge and and more, a a mesh as I I said"))
+        assertTrue(SpellSession(checker).let { it.repeats("a a", it.check("a a").single()) }, "a one-letter repeat is marked as repeated")
+        // One-letter words are not otherwise spell checked.
+        assertEquals(emptyList(), marked("a b c x I"))
+    }
+
+    @Test
+    fun theTradesShortWordsAndScriptCodesAreRight() {
+        assertEquals(emptyList(), marked("sized in ems from the icls of Beng, as javac compiles"))
+    }
+
+    @Test
     fun technicalWordsAreRightInTheirForms() {
         assertEquals(emptyList(), marked("the retargeters and inertialised swapchains and texels and the prepass and Vulkan"))
         assertEquals(emptyList(), marked("the inertialized retargeting"), "-ize as -ise")

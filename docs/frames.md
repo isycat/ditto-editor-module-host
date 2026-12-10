@@ -42,6 +42,12 @@ Rules, each a unit test with a hand-stepped clock:
    keep the scheduler armed. Its changes are kept, and it asks for a frame as it shows again.
 6. **The scheduler keeps counts** (frames, frames drawn, frames that drew nothing and asked again) and records once, in
    the crash context, what keeps asking when frames have drawn nothing for two seconds.
+7. **Idle work runs between frames** (`FrameScheduler.idle`, IDE-92b): after a frame, until the next is due (a refresh
+   after the frame began); with no frame wanted, a refresh's worth each refresh until done. Urgent tasks first, a task
+   out of time first again next time. It asks for no frame, and nothing runs when nothing waits, so rule 3 holds.
+   Compose's prefetch (lazy lists composing their next rows) comes through it: on the JVM `IdlePrefetch` is each
+   window's `PlatformContext.prefetchScheduler`. Native windows (compose-native's `ComposeNativeWindow`) and the
+   browser (Compose's own `ComposeViewport`, which takes no prefetch scheduler) still leave it a no-op.
 
 ## What each platform gives
 
@@ -85,7 +91,7 @@ The API stays identical for module authors whichever kind they build; what diffe
      own runtime in the same process, a JVM started through JNI's invocation interface or a native library a JVM
      loads, its calls carried by the bridge. To measure: the embedded JVM's start time and memory in a native host.
    - **A module process**: the other runtime in a process of its own, the API's calls as messages over a pipe, and its
-     views drawn there into GPU surfaces the host shows (the shared surfaces moonshine's engine views use), input sent
+     views drawn there into GPU surfaces the host shows (shared surfaces, as an engine's views use), input sent
      back. Isolates a module's crash; costs a message protocol, the shared surfaces and input forwarding. To measure:
      a view's latency and frame cost across the process.
    Either way the API stays the same for module authors, a module that draws only through common code needs neither,

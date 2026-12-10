@@ -1,8 +1,8 @@
-// The private desktop program (built as <product>-desktop, moonshine-desktop for moonshine): runs a program on a private desktop of its own (desktop.h) and ends with its exit code, its
+// The private desktop program (built as <product>-desktop, toolkit-desktop as the host builds it): runs a program on a private desktop of its own (desktop.h) and ends with its exit code, its
 // standard handles and working directory this program's. For what starts a run off the screen and has no launcher of its
 // own to start it there (the single-file launcher does): an app started on the person's desktop, which starts again through it
 // (toolkit.ui.host.PrivateDesktop), and a build whose tasks open windows on Windows, which runs whole through it
-// (`moonshine-desktop gradlew.bat --no-daemon <tasks>`, docs/process.md), as its forked JVMs then start on its desktop: Gradle
+// (`toolkit-desktop gradlew.bat --no-daemon <tasks>`), as its forked JVMs then start on its desktop: Gradle
 // forks a test's JVM from the Java it names alone, so no program can stand between them.
 //
 //   <product>-desktop <program> <arguments>...

@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** Each system's held chords as it writes them, read as moonshine's chords: GNOME's accelerators, Windows' input method hot keys, macOS's hot keys. */
+/** Each system's held chords as it writes them, read as the toolkit's chords: GNOME's accelerators, Windows' input method hot keys, macOS's hot keys. */
 class SystemKeysTest {
     @Test
     fun gnomesSettingsNameTheWindowMenuOnAltSpace() {
@@ -25,14 +25,14 @@ class SystemKeysTest {
                 SystemChord(KeyEvent.VK_LEFT, control = true, shift = true, alt = true) to "move to workspace left",
             ),
             X11Keys.gnomeChords(listed),
-            "Super's chords and keys moonshine never binds are left out",
+            "Super's chords and keys the toolkit never binds are left out",
         )
         assertEquals(SystemChord(KeyEvent.VK_K, control = true), X11Keys.accelerator("<Primary>k"))
         assertNull(X11Keys.accelerator("<Super>space"))
     }
 
     @Test
-    fun keysymsAreTheXServersForTheKeysMoonshineBinds() {
+    fun keysymsAreTheXServersForTheKeysTheToolkitBinds() {
         assertEquals(0x20L, X11Keys.keysymOf(KeyEvent.VK_SPACE))
         assertEquals('k'.code.toLong(), X11Keys.keysymOf(KeyEvent.VK_K))
         assertEquals(0xFFBEL, X11Keys.keysymOf(KeyEvent.VK_F1))
@@ -57,6 +57,6 @@ class SystemKeysTest {
         // The screenshot of an area: 4 (21) with Command and Shift.
         assertEquals(SystemChord(KeyEvent.VK_4, control = true, shift = true), MacKeys.chordOf(21, 0x120000))
         assertEquals(SystemChord(KeyEvent.VK_K, alt = true), MacKeys.chordOf(40, 0x80000))
-        assertNull(MacKeys.chordOf(49, 0x40000), "the input source's Control+Space: moonshine binds no Control on a Mac")
+        assertNull(MacKeys.chordOf(49, 0x40000), "the input source's Control+Space: the toolkit binds no Control on a Mac")
     }
 }

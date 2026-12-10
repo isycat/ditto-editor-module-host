@@ -86,6 +86,10 @@ class SingleFileUnpackTest {
         }
         Files.write(directory.resolve("lib/large.bin"), Random(7).nextBytes(5_000_003))
         Files.writeString(directory.resolve("lib/deep/small.txt"), "small")
+        // One that is carried compressed, larger than the launcher's chunk.
+        Files.writeString(directory.resolve("lib/deep/text.txt"), (0 until 200_000).joinToString("\n") { "line $it of the text" })
+        // One whose frame's last output fills the launcher's 1 MiB chunk exactly.
+        Files.write(directory.resolve("lib/deep/whole.bin"), ByteArray(2 shl 20) { (it % 7).toByte() })
         Files.write(directory.resolve("lib/empty"), ByteArray(0))
         Files.setLastModifiedTime(directory.resolve("lib/large.bin"), FileTime.fromMillis(1_700_000_000_123L))
         return directory

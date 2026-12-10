@@ -59,9 +59,9 @@ document.
 
 ## Landing
 
-One host minor version (0.7.0), moonshine and dittoCODE moved onto it in the same day:
+One host minor version (0.7.0), every program on the host moved onto it in the same day:
 
 1. `toolkit-model` out of `toolkit-app-shell` and `toolkit-widgets` (packages unchanged).
 2. `editor-module-api` / `editor-module-api-ui` as above; the version check; one way to save.
 3. The declarations built for every target (linuxX64, mingwX64 too), checked in CI.
-4. moonshine and dittoCODE on 0.7.0.
+4. The programs on the host on 0.7.0.

@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
  * with the desktop's own network mounts (GVFS) named as a person reads them.
  */
 class SystemPlacesTest {
-    private val root: Path = Files.createTempDirectory("moonshine-places").toRealPath()
+    private val root: Path = Files.createTempDirectory("sample-places").toRealPath()
     private val home = root.resolve("home").createDirectories()
 
     @AfterTest

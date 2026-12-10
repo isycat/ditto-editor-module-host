@@ -44,7 +44,7 @@ final class Watchdog {
                 }
             });
             Runtime.getRuntime().addShutdownHook(new Thread(() ->
-                    System.out.println("moonshine: the test process in " + System.getProperty("user.dir") + " used " + seconds(processorTime())
+                    System.out.println("toolkit: the test process in " + System.getProperty("user.dir") + " used " + seconds(processorTime())
                             + " s of processor time of its budget of " + budget + " s")));
         }
     }
@@ -60,7 +60,7 @@ final class Watchdog {
             } catch (InterruptedException stopped) {
                 // The process is ending.
             }
-        }, "moonshine test watchdog");
+        }, "toolkit test watchdog");
         watchdog.setDaemon(true);
         watchdog.start();
     }
@@ -88,7 +88,7 @@ final class Watchdog {
         String kept = System.getProperty("toolkit.test.stoppedDirectory");
         Path keep = kept == null ? null : Path.of(kept, Path.of(System.getProperty("user.dir")).getFileName() + "-"
             + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + "-" + ProcessHandle.current().pid() + ".txt");
-        StringBuilder dump = new StringBuilder("moonshine: the test process " + why + " and is stopped."
+        StringBuilder dump = new StringBuilder("toolkit: the test process " + why + " and is stopped."
             + (keep == null ? "" : " This report is kept in " + keep + ".") + " Its threads:\n");
         for (Map.Entry<Thread, StackTraceElement[]> thread : Thread.getAllStackTraces().entrySet()) {
             Thread t = thread.getKey();
@@ -109,7 +109,7 @@ final class Watchdog {
             Files.createDirectories(file.getParent());
             Files.writeString(file, report);
         } catch (IOException | RuntimeException unwritten) {
-            System.err.println("moonshine: the watchdog could not write its report to " + file + ": " + unwritten);
+            System.err.println("toolkit: the watchdog could not write its report to " + file + ": " + unwritten);
         }
     }
 }

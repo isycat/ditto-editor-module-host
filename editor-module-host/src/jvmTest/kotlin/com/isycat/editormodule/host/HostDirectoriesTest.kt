@@ -60,10 +60,30 @@ class HostDirectoriesTest {
         }
     }
 
-    private fun documents(worksWhereOpened: Boolean = false, directoryOf: (FilePath) -> FilePath? = { it.parent }) = HostDocuments(
+    private fun documents(
+        worksWhereOpened: Boolean = false,
+        directoryOf: (FilePath) -> FilePath? = { it.parent },
+        opening: kotlin.coroutines.CoroutineContext = Dispatchers.Unconfined,
+    ) = HostDocuments(
         "Notes", HostExtensions.of(listOf(FilesModule())), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined),
-        preferences = preferences, platform = DesktopHost(Dispatchers.Unconfined), worksWhereOpened = worksWhereOpened, directoryOf = directoryOf,
+        preferences = preferences, platform = DesktopHost(opening), worksWhereOpened = worksWhereOpened, directoryOf = directoryOf,
     )
+
+    /** Where files are read, here at once on the caller's thread, saying while it runs something there. */
+    private class Opening : kotlinx.coroutines.CoroutineDispatcher() {
+        var running = false
+            private set
+
+        override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+            val was = running
+            running = true
+            try {
+                block.run()
+            } finally {
+                running = was
+            }
+        }
+    }
 
     @AfterTest
     fun cleanUp() {
@@ -166,5 +186,23 @@ class HostDirectoriesTest {
         none.open(note.filePath)
         assertNull(none.workspace)
         assertEquals("Shopping.note", none.front?.title)
+    }
+
+    @Test
+    fun theDirectoryAFileOpenedFirstWorksInIsFoundWhereFilesAreReadNeverOnTheInterfacesThread() {
+        val project = Files.createDirectories(scratch.resolve("project"))
+        val note = project.resolve("Shopping.note").also { Files.writeString(it, "note: eggs") }
+        val opening = Opening()
+        var foundWhereRead: Boolean? = null
+        val documents = documents(worksWhereOpened = true, opening = opening, directoryOf = { file -> foundWhereRead = opening.running; file.parent })
+        documents.open(note.filePath)
+        assertEquals(true, foundWhereRead, "looked for where files are read (it may read the disk)")
+        assertEquals(project.filePath, documents.workspace)
+        assertEquals("Shopping.note", documents.front?.title)
+        // One whose directory cannot be found opens alone.
+        val failing = documents(worksWhereOpened = true, directoryOf = { error("the disk is gone") })
+        failing.open(note.filePath)
+        assertNull(failing.workspace)
+        assertEquals("Shopping.note", failing.front?.title)
     }
 }

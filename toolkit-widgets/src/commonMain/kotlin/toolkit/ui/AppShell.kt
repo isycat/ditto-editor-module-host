@@ -51,7 +51,7 @@ interface ShellDocument {
 }
 
 /**
- * The documents an app's page holds, as the desktop apps' window holds its own (moonshine.editor.engine.app.AppState): those
+ * The documents an app's page holds, as a desktop app's window holds its own: those
  * open, in their tabs' order, the one in [front] (none shows the app's start), and what went wrong last ([problem]).
  * Closing one with changes not saved asks first ([confirm]).
  */

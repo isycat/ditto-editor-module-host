@@ -296,7 +296,7 @@ internal class Egl(
             // finds on the system's paths it then names by calling dlopen inside dl_iterate_phdr, which takes glibc's two
             // loader locks in the opposite order to a dlopen on any other thread: beside AWT's own loading as the first
             // window opens, the two threads waited on each other for ever (2 starts in 80). A plain dlopen takes them in
-            // order. Xlib is opened likewise, by moonshine's own binding (toolkit.lwjgl.Xlib), not by LWJGL's X11 class.
+            // order. Xlib is opened likewise, by the toolkit's own binding (toolkit.lwjgl.Xlib), not by LWJGL's X11 class.
             Configuration.EGL_EXPLICIT_INIT.set(true)
             Configuration.OPENGL_EXPLICIT_INIT.set(true)
             EGL.create(runCatching { LinuxLibrary("libEGL.so.1") }.getOrElse { LinuxLibrary("libEGL.so") })

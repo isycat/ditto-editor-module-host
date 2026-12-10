@@ -26,7 +26,7 @@ class LibrarySpellTest {
 
     @Test
     fun everyDesktopDictionaryIsReadAndAWordGoesToTheDesktopsOwn() {
-        val home = Files.createTempDirectory("moonshine-home")
+        val home = Files.createTempDirectory("sample-home")
         Files.createDirectories(home.resolve(".config/enchant"))
         Files.writeString(home.resolve(".config/enchant/en_GB.dic"), "gnomeword\n")
         Files.writeString(home.resolve(".hunspell_en_GB"), "kdeword\naffixed/S\n*removed\n")
@@ -44,7 +44,7 @@ class LibrarySpellTest {
     /** Needs Hunspell installed, as a Linux desktop has; a machine without it skips this. */
     @Test
     fun hunspellFindsMisspellingsSuggestsAndKeepsTheWordsAddedBetweenRuns() {
-        val home = Files.createTempDirectory("moonshine-spell")
+        val home = Files.createTempDirectory("sample-spell")
         val personal = DesktopDictionary(mapOf("HOME" to home.toString()), "en_TEST")
         val checker = HunspellChecker.open("en_TEST", listOf(resources), personal)
         Assume.assumeTrue("Hunspell installed", checker != null)
@@ -74,7 +74,7 @@ class LibrarySpellTest {
         assertTrue(checker.suggestions("teh").any { it.equals("the", ignoreCase = true) }, "suggestions: ${checker.suggestions("teh")}")
         assertTrue(LibrarySpell.find(mapOf("LANG" to "en_GB.UTF-8"))?.name == "Enchant", "Enchant is found before Hunspell")
         // A word KDE's Sonnet has is right through Enchant too.
-        val home = Files.createTempDirectory("moonshine-kde")
+        val home = Files.createTempDirectory("sample-kde")
         Files.writeString(home.resolve(".hunspell_en_GB"), "kdeword\n")
         val withKde = EnchantChecker.open("en_GB", DesktopDictionary(mapOf("HOME" to home.toString(), "XDG_CURRENT_DESKTOP" to "KDE"), "en_GB"))
         if (withKde != null) assertFalse(withKde.misspelled("kdeword"))

@@ -8,7 +8,7 @@ import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 
 /**
- * The pinned Zig, moonshine's C compiler for its native libraries (it cross-compiles for every PC platform from any
+ * The pinned Zig, the C compiler of the native libraries (it cross-compiles for every PC platform from any
  * of them), downloaded once per machine into the Gradle user home and verified by SHA-256; and the pinned C sources
  * native code builds on.
  *
@@ -43,7 +43,7 @@ object ZigToolchain {
     fun zig(gradleUserHome: File): File {
         val platform = platform()
         val release = releases[platform] ?: error("no pinned Zig release for $platform")
-        val root = File(gradleUserHome, "caches/moonshine/zig")
+        val root = File(gradleUserHome, "caches/ditto/zig")
         val home = File(root, "$VERSION/$platform")
         val exe = File(home, if (platform.startsWith("windows")) "zig.exe" else "zig")
         if (exe.isFile) return exe
@@ -62,7 +62,7 @@ object ZigToolchain {
 
     /** A pinned source file, by URL and SHA-256, cached under [gradleUserHome]: what native code vendors without copying it in. */
     fun source(gradleUserHome: File, url: String, sha256: String): File {
-        val file = File(gradleUserHome, "caches/moonshine/sources/$sha256/${url.substringAfterLast('/')}")
+        val file = File(gradleUserHome, "caches/ditto/sources/$sha256/${url.substringAfterLast('/')}")
         if (file.isFile) return file
         file.parentFile.mkdirs()
         val partial = File.createTempFile("source-", ".partial", file.parentFile)

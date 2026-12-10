@@ -68,4 +68,27 @@ class EditorSessionTest {
         keymap.choose("Other")
         assertEquals(listOf(f5), keymap.chords(com.isycat.editormodule.Command.SAVE), "the program's own holds where both bind a key")
     }
+
+    @Test
+    fun aModulesKeysAreKeptWhereTheModuleSays() {
+        val f4 = toolkit.appshell.keys.KeyChord(toolkit.appshell.keys.KeyCodes.F4)
+        val context = toolkit.appshell.keys.KeyContext("code", "Code")
+        val find = toolkit.appshell.keys.KeyDeclaration("find", "Find", "", context, emptyList())
+        var file: String? = "scheme = Mine\n[Mine]\ncode/find = F4\n"
+        val theirs = toolkit.appshell.keys.Keymap(emptyList<toolkit.appshell.keys.KeyCommand>(), { file }, { file = it })
+        var keptThere = true
+        val module = object : com.isycat.editormodule.extension.EditorExtension {
+            override val id = "test.kept"
+            override val name = "Kept"
+            override val apiVersion = com.isycat.editormodule.extension.EditorModuleApi.VERSION
+            override fun install(host: com.isycat.editormodule.extension.EditorExtensionHost) {
+                host.keys(listOf(find))
+                host.keysKeptIn { if (keptThere) theirs else null }
+            }
+        }
+        val session = EditorSession(EditorProgram("lines", "Lines") {}, listOf(module), CoroutineScope(Dispatchers.Unconfined), NoDialogs, SessionHome(null, null, null), onQuit = {}, platform = MemoryHost())
+        assertEquals(listOf(f4), session.settings.keymap.chords(find))
+        keptThere = false
+        assertEquals(emptyList(), session.settings.keymap.chords(find))
+    }
 }

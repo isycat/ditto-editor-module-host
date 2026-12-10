@@ -68,6 +68,13 @@ interface ModuleDeclarations {
     fun keyPresets(presets: List<toolkit.appshell.keys.KeyPreset>) {}
 
     /**
+     * Where the module's keys ([keys]) are kept, read as state: null for the program's own keymap, else the keymap
+     * [keeper] gives, another program's (a code editor's keys kept with the code editor's own program, as the person
+     * chose), which the program's keymap and keys page then read and change them in ([toolkit.appshell.keys.Keymap.keepActionsIn]).
+     */
+    fun keysKeptIn(keeper: () -> toolkit.appshell.keys.Keymap<*>?) {}
+
+    /**
      * Lines of the keyboard shortcuts window for what the module's tools answer, under [group]: they join the host's
      * group of that title, ahead of its own lines, or make a group of their own after the host's.
      */

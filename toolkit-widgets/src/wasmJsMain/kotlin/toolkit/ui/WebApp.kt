@@ -141,7 +141,7 @@ private fun takeTheKeys(id: String): Unit = js(
  * The interface's text, drawn as on the desktop: a desktop draws it in the system's font, Segoe UI on Windows, which a
  * page cannot reach, so the page draws it in Selawik, Microsoft's open font made to Segoe UI's measures, in its
  * weights, given Segoe UI's line measures too so that lines stand as tall as the desktop's (`fonts/` beside the page,
- * as [moonshine.gradle.WebPage] gathers them; fonts/README.txt says how they are made). Then [then]; with the browser's
+ * as the program's page build gathers them; fonts/README.txt says how they are made). Then [then]; with the browser's
  * default where a weight does not arrive, which only the text's look would show.
  */
 private fun loadInterfaceFonts(then: () -> Unit) {

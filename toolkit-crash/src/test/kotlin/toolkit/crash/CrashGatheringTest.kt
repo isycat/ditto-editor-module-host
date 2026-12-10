@@ -71,7 +71,7 @@ class CrashGatheringTest {
         val report = CrashGathering.gather(root).single()
         val text = Files.readString(report.file)
         assertTrue("the process ended without saying why" in text, text)
-        assertTrue("NVIDIA GeForce RTX 4080" in text, "with what moonshine was doing")
+        assertTrue("NVIDIA GeForce RTX 4080" in text, "with what the program was doing")
         assertEquals("editor", report.app)
         assertFalse(report.seen)
         assertFalse(Files.exists(report.dir.resolve(CrashGathering.CONTEXT)), "the breadcrumbs' raw file goes")

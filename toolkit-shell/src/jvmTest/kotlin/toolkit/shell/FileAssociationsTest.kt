@@ -19,18 +19,18 @@ import kotlin.test.assertTrue
  * once so, that what another program changed is put back, and that a person's choice of another opener is kept.
  */
 class FileAssociationsTest {
-    private val scratch: Path = Files.createTempDirectory("moonshine-associations")
+    private val scratch: Path = Files.createTempDirectory("sample-associations")
     /** A program opening one kind of file, as the editor opens its projects. */
     private val editorFiles = object : FileOpener {
         override val id = "editor"
-        override val name = "moonshine"
-        override val fileTypes = listOf(FileType("moonshine", "moonshine project", "application/x-moonshine-project", "cat.isy.moonshine.project"))
+        override val name = "sample"
+        override val fileTypes = listOf(FileType("sample", "sample project", "application/x-sample-project", "cat.isy.sample.project"))
     }
 
     private val app = object : FileOpener {
         override val id = "plants"
-        override val name = "moonshine plants"
-        override val fileTypes = listOf(FileType("msplant", "moonshine plant", "application/x-moonshine-plant", "cat.isy.moonshine.plant"))
+        override val name = "sample plants"
+        override val fileTypes = listOf(FileType("msplant", "sample plant", "application/x-sample-plant", "cat.isy.sample.plant"))
     }
 
     @AfterTest
@@ -56,15 +56,15 @@ class FileAssociationsTest {
         val registry = Memory()
         var told = 0
         val windows = WindowsAssociations(registry) { told++ }
-        val launcher = Path.of("C:\\Program Files\\MoonshinePlants\\MoonshinePlants.exe")
+        val launcher = Path.of("C:\\Program Files\\SamplePlants\\SamplePlants.exe")
         val first = windows.ensure(app, launcher)
         assertEquals(6, first.size, first.joinToString("\n"))
         assertEquals("toolkit.plants.msplant", registry.read(".msplant"))
-        assertEquals("application/x-moonshine-plant", registry.read(".msplant", "Content Type"))
+        assertEquals("application/x-sample-plant", registry.read(".msplant", "Content Type"))
         assertEquals("", registry.read(".msplant\\OpenWithProgids", "toolkit.plants.msplant"))
-        assertEquals("moonshine plant", registry.read("toolkit.plants.msplant"))
-        assertEquals("\"C:\\Program Files\\MoonshinePlants\\MoonshinePlants.exe\",0", registry.read("toolkit.plants.msplant\\DefaultIcon"))
-        assertEquals("\"C:\\Program Files\\MoonshinePlants\\MoonshinePlants.exe\" \"%1\"", registry.read("toolkit.plants.msplant\\shell\\open\\command"))
+        assertEquals("sample plant", registry.read("toolkit.plants.msplant"))
+        assertEquals("\"C:\\Program Files\\SamplePlants\\SamplePlants.exe\",0", registry.read("toolkit.plants.msplant\\DefaultIcon"))
+        assertEquals("\"C:\\Program Files\\SamplePlants\\SamplePlants.exe\" \"%1\"", registry.read("toolkit.plants.msplant\\shell\\open\\command"))
         assertEquals(1, told, "the shell is told once")
 
         assertTrue(windows.ensure(app, launcher).isEmpty(), "so already, nothing is written")
@@ -72,11 +72,11 @@ class FileAssociationsTest {
         assertEquals(1, told)
 
         registry.values[".msplant" to null] = "SomeOther.File"
-        val moved = Path.of("D:\\Apps\\MoonshinePlants\\MoonshinePlants.exe")
+        val moved = Path.of("D:\\Apps\\SamplePlants\\SamplePlants.exe")
         val again = windows.ensure(app, moved)
         assertEquals(3, again.size, "the extension taken back, and the launcher moved: ${again.joinToString("\n")}")
         assertEquals("toolkit.plants.msplant", registry.read(".msplant"))
-        assertEquals("\"D:\\Apps\\MoonshinePlants\\MoonshinePlants.exe\" \"%1\"", registry.read("toolkit.plants.msplant\\shell\\open\\command"))
+        assertEquals("\"D:\\Apps\\SamplePlants\\SamplePlants.exe\" \"%1\"", registry.read("toolkit.plants.msplant\\shell\\open\\command"))
         assertEquals(2, told)
     }
 
@@ -86,7 +86,7 @@ class FileAssociationsTest {
             listOf(
                 RegistryValue("toolkit.plants.msplant\\shell\\open\\command", null, "\"C:\\A b\\Plants.exe\" \"%1\""),
                 RegistryValue(".msplant", null, "toolkit.plants.msplant"),
-                RegistryValue(".msplant", "Content Type", "application/x-moonshine-plant"),
+                RegistryValue(".msplant", "Content Type", "application/x-sample-plant"),
             ),
         )
         assertEquals(
@@ -95,7 +95,7 @@ class FileAssociationsTest {
                 "@=\"\\\"C:\\\\A b\\\\Plants.exe\\\" \\\"%1\\\"\"\r\n" +
                 "\r\n[HKEY_CURRENT_USER\\Software\\Classes\\.msplant]\r\n" +
                 "@=\"toolkit.plants.msplant\"\r\n" +
-                "\"Content Type\"=\"application/x-moonshine-plant\"\r\n",
+                "\"Content Type\"=\"application/x-sample-plant\"\r\n",
             file,
         )
     }
@@ -114,9 +114,9 @@ class FileAssociationsTest {
         val data = scratch.resolve("share")
         var opener = ""
         val programs = Programs { opener }
-        val launcher = scratch.resolve("MoonshinePlants/bin/MoonshinePlants").also { it.parent.createDirectories() }
-        scratch.resolve("MoonshinePlants/lib").createDirectories()
-        val picture = scratch.resolve("MoonshinePlants/lib/MoonshinePlants.png")
+        val launcher = scratch.resolve("SamplePlants/bin/SamplePlants").also { it.parent.createDirectories() }
+        scratch.resolve("SamplePlants/lib").createDirectories()
+        val picture = scratch.resolve("SamplePlants/lib/SamplePlants.png")
         javax.imageio.ImageIO.write(java.awt.image.BufferedImage(256, 256, java.awt.image.BufferedImage.TYPE_INT_ARGB), "png", picture.toFile())
         val linux = LinuxAssociations(data, programs)
         val said = linux.ensure(app, launcher)
@@ -124,18 +124,18 @@ class FileAssociationsTest {
         // The icon among the person's own, by name, as a directory a new version replaces would not keep it.
         assertContentEquals(java.nio.file.Files.readAllBytes(picture), java.nio.file.Files.readAllBytes(data.resolve("icons/hicolor/256x256/apps/toolkit-plants.png")))
         val mime = data.resolve("mime/packages/toolkit-plants.xml").readText()
-        assertTrue("<mime-type type=\"application/x-moonshine-plant\">" in mime && "<glob pattern=\"*.msplant\"/>" in mime, mime)
+        assertTrue("<mime-type type=\"application/x-sample-plant\">" in mime && "<glob pattern=\"*.msplant\"/>" in mime, mime)
         val desktop = data.resolve("applications/toolkit-plants.desktop").readText()
         // A backslash, as a Windows path holds, is written as the desktop entry spec asks: four of them in a quoted argument.
         assertTrue("Exec=\"${launcher.toString().replace("\\", "\\\\\\\\")}\" %f\n" in desktop, desktop)
-        assertTrue("MimeType=application/x-moonshine-plant;\n" in desktop, desktop)
+        assertTrue("MimeType=application/x-sample-plant;\n" in desktop, desktop)
         assertTrue("Icon=toolkit-plants\n" in desktop, desktop)
         assertEquals(
             listOf(
                 listOf("update-mime-database", data.resolve("mime").toString()),
                 listOf("update-desktop-database", data.resolve("applications").toString()),
-                listOf("xdg-mime", "query", "default", "application/x-moonshine-plant"),
-                listOf("xdg-mime", "default", "toolkit-plants.desktop", "application/x-moonshine-plant"),
+                listOf("xdg-mime", "query", "default", "application/x-sample-plant"),
+                listOf("xdg-mime", "default", "toolkit-plants.desktop", "application/x-sample-plant"),
             ),
             programs.ran,
         )
@@ -143,7 +143,7 @@ class FileAssociationsTest {
         programs.ran.clear()
         opener = "toolkit-plants.desktop"
         assertTrue(linux.ensure(app, launcher).isEmpty(), "so already, nothing changes")
-        assertEquals(listOf(listOf("xdg-mime", "query", "default", "application/x-moonshine-plant")), programs.ran)
+        assertEquals(listOf(listOf("xdg-mime", "query", "default", "application/x-sample-plant")), programs.ran)
 
         opener = "org.someone.Viewer.desktop"
         assertTrue(linux.ensure(app, launcher).isEmpty(), "the person chose another program: it stays theirs")
@@ -152,10 +152,10 @@ class FileAssociationsTest {
     /** A program listed under Open with for code, never a type's default, as the IDE is. */
     private val ide = object : FileOpener {
         override val id = "ide"
-        override val name = "moonshine IDE"
+        override val name = "sample IDE"
         override val fileTypes = listOf(
             FileType("kt", "Kotlin source", "text/x-kotlin", "org.kotlinlang.kotlin", declares = false),
-            FileType("slang", "Slang shader", "text/x-slang", "cat.isy.moonshine.slang"),
+            FileType("slang", "Slang shader", "text/x-slang", "cat.isy.sample.slang"),
         )
         override val takesDefault = false
         override val categories = listOf("Development", "IDE")
@@ -165,16 +165,16 @@ class FileAssociationsTest {
     fun windowsTellsTheLauncherHasItsFilesByWhatTheRegistryMeansNotItsExactText() {
         val registry = Memory()
         val windows = WindowsAssociations(registry) {}
-        val launcher = Path.of("C:\\Users\\a\\AppData\\Local\\moonshine\\MoonshinePlants.exe")
+        val launcher = Path.of("C:\\Users\\a\\AppData\\Local\\sample\\SamplePlants.exe")
         windows.ensure(app, launcher)
         // As Windows or another tool may write them back: the path cased otherwise, its separators either way, unquoted.
-        registry.values["toolkit.plants.msplant\\shell\\open\\command" to null] = "\"c:\\users\\A\\appdata\\local\\moonshine\\.\\moonshineplants.EXE\" \"%1\""
-        registry.values["toolkit.plants.msplant\\defaulticon" to null] = "C:/Users/a/AppData/Local/moonshine/MoonshinePlants.exe,0"
-        registry.values[".msplant" to "Content Type"] = "Application/X-Moonshine-Plant"
+        registry.values["toolkit.plants.msplant\\shell\\open\\command" to null] = "\"c:\\users\\A\\appdata\\local\\sample\\.\\sampleplants.EXE\" \"%1\""
+        registry.values["toolkit.plants.msplant\\defaulticon" to null] = "C:/Users/a/AppData/Local/sample/SamplePlants.exe,0"
+        registry.values[".msplant" to "Content Type"] = "Application/X-Sample-Plant"
         assertTrue(windows.associated(app, launcher), "the same program, written otherwise")
         assertTrue(windows.ensure(app, launcher).isEmpty(), "and nothing is written again")
-        assertFalse(windows.associated(app, Path.of("C:\\Users\\a\\AppData\\Local\\moonshine\\apps\\moonshine-plants-1f2e\\MoonshinePlants.exe")), "another copy is another program")
-        registry.values["toolkit.plants.msplant\\shell\\open\\command" to null] = "\"C:\\Users\\a\\AppData\\Local\\moonshine\\MoonshinePlants.exe\" \"%1\" --new"
+        assertFalse(windows.associated(app, Path.of("C:\\Users\\a\\AppData\\Local\\sample\\apps\\sample-plants-1f2e\\SamplePlants.exe")), "another copy is another program")
+        registry.values["toolkit.plants.msplant\\shell\\open\\command" to null] = "\"C:\\Users\\a\\AppData\\Local\\sample\\SamplePlants.exe\" \"%1\" --new"
         assertFalse(windows.associated(app, launcher), "the same program asked something else")
     }
 
@@ -182,7 +182,7 @@ class FileAssociationsTest {
     fun windowsLeavesTheExtensionsOwnClassAloneWhereThePersonChoseAnOpenerInWindows() {
         val registry = Memory()
         val windows = WindowsAssociations(registry) {}
-        val launcher = Path.of("C:\\Program Files\\MoonshinePlants\\MoonshinePlants.exe")
+        val launcher = Path.of("C:\\Program Files\\SamplePlants\\SamplePlants.exe")
         registry.choices[".msplant"] = "Applications\\notepad.exe"
         val written = windows.ensure(app, launcher)
         assertNull(registry.read(".msplant"), "a class Windows would not use is not written: $written")
@@ -197,14 +197,14 @@ class FileAssociationsTest {
         val registry = Memory()
         registry.values[".kt" to null] = "SomeIde.kt"
         val windows = WindowsAssociations(registry) {}
-        val launcher = Path.of("C:\\Users\\a\\moonshine-ide.exe")
+        val launcher = Path.of("C:\\Users\\a\\sample-ide.exe")
         assertFalse(windows.associated(ide, launcher))
         windows.ensure(ide, launcher)
         assertEquals("SomeIde.kt", registry.read(".kt"), "the program a double-click starts stays the person's")
         assertNull(registry.read(".slang"), "no extension is given a class of its own")
         assertNull(registry.read(".kt", "Content Type"))
         assertEquals("", registry.read(".kt\\OpenWithProgids", "toolkit.ide.kt"))
-        assertEquals("\"C:\\Users\\a\\moonshine-ide.exe\" \"%1\"", registry.read("toolkit.ide.slang\\shell\\open\\command"))
+        assertEquals("\"C:\\Users\\a\\sample-ide.exe\" \"%1\"", registry.read("toolkit.ide.slang\\shell\\open\\command"))
         assertTrue(windows.associated(ide, launcher))
         assertTrue(windows.wanted(ide, launcher).none { it.key.startsWith("HKLM") || it.key.contains("Machine") }, "the person's own classes alone")
     }
@@ -213,7 +213,7 @@ class FileAssociationsTest {
     fun linuxOffersAProgramThatTakesNoDefaultForItsTypesAndNeverAsksXdgMimeToMakeItOne() {
         val data = scratch.resolve("share-ide")
         val programs = Programs { "org.someone.Editor.desktop" }
-        val launcher = scratch.resolve("moonshine-ide/bin/moonshine-ide").also { it.parent.createDirectories() }
+        val launcher = scratch.resolve("sample-ide/bin/sample-ide").also { it.parent.createDirectories() }
         val linux = LinuxAssociations(data, programs)
         linux.ensure(ide, launcher)
         val mime = data.resolve("mime/packages/toolkit-ide.xml").readText()
@@ -225,21 +225,21 @@ class FileAssociationsTest {
     }
 
     @Test
-    fun theEditorTakesMoonshineFilesOnWindowsAndTellsWhetherItHasThem() {
+    fun theEditorTakesItsProjectFilesOnWindowsAndTellsWhetherItHasThem() {
         val registry = Memory()
         val windows = WindowsAssociations(registry) {}
-        val launcher = Path.of("C:\\Program Files\\moonshine\\moonshine.exe")
+        val launcher = Path.of("C:\\Program Files\\sample\\sample.exe")
         assertFalse(windows.associated(editorFiles, launcher))
         windows.ensure(editorFiles, launcher)
         assertTrue(windows.associated(editorFiles, launcher))
-        assertEquals("toolkit.editor.moonshine", registry.read(".moonshine"))
-        assertTrue(registry.values.keys.all { it.first.startsWith(".moonshine") || it.first.startsWith("toolkit.editor.moonshine") }, "nothing but .moonshine is written: ${registry.values.keys}")
-        assertEquals("\"C:\\Program Files\\moonshine\\moonshine.exe\" \"%1\"", registry.read("toolkit.editor.moonshine\\shell\\open\\command"))
-        assertFalse(windows.associated(editorFiles, Path.of("D:\\moonshine\\moonshine.exe")), "another launcher does not have them")
+        assertEquals("toolkit.editor.sample", registry.read(".sample"))
+        assertTrue(registry.values.keys.all { it.first.startsWith(".sample") || it.first.startsWith("toolkit.editor.sample") }, "nothing but .sample is written: ${registry.values.keys}")
+        assertEquals("\"C:\\Program Files\\sample\\sample.exe\" \"%1\"", registry.read("toolkit.editor.sample\\shell\\open\\command"))
+        assertFalse(windows.associated(editorFiles, Path.of("D:\\sample\\sample.exe")), "another launcher does not have them")
         registry.values[".project" to null] = "Eclipse.Project"
-        assertTrue(windows.associated(editorFiles, launcher), "another program's .project is none of moonshine's business")
-        registry.values[".moonshine" to null] = "Other.File"
-        assertFalse(windows.associated(editorFiles, launcher), ".moonshine taken by another program")
+        assertTrue(windows.associated(editorFiles, launcher), "another program's .project is none of the editor's business")
+        registry.values[".sample" to null] = "Other.File"
+        assertFalse(windows.associated(editorFiles, launcher), ".sample taken by another program")
     }
 
     @Test
@@ -247,12 +247,12 @@ class FileAssociationsTest {
         val data = scratch.resolve("share")
         var opener = "org.someone.Viewer.desktop"
         val programs = Programs { opener }
-        val launcher = scratch.resolve("moonshine/bin/moonshine")
+        val launcher = scratch.resolve("sample/bin/sample")
         val linux = LinuxAssociations(data, programs)
         val mime = LinuxAssociations.mimeInfo(editorFiles)
         assertEquals(1, Regex("<glob ").findAll(mime).count(), mime)
-        assertTrue("<glob pattern=\"*.moonshine\"/>" in mime, mime)
-        assertTrue("MimeType=application/x-moonshine-project;\n" in LinuxAssociations.desktopFile(editorFiles, launcher))
+        assertTrue("<glob pattern=\"*.sample\"/>" in mime, mime)
+        assertTrue("MimeType=application/x-sample-project;\n" in LinuxAssociations.desktopFile(editorFiles, launcher))
         assertFalse(linux.associated(editorFiles, launcher))
         val said = linux.ensure(editorFiles, launcher, take = true)
         assertTrue(said.any { it.startsWith("Made toolkit-editor.desktop the default") }, "asked for, it takes the type from another: ${said.joinToString("\n")}")
@@ -262,8 +262,8 @@ class FileAssociationsTest {
 
     @Test
     fun macOsRegistersTheBundleWithLaunchServicesOnceUntilItMovesOrChanges() {
-        val bundle = scratch.resolve("Moonshine Plants.app")
-        val launcher = bundle.resolve("Contents/MacOS/MoonshinePlants").also { it.parent.createDirectories() }
+        val bundle = scratch.resolve("Sample Plants.app")
+        val launcher = bundle.resolve("Contents/MacOS/SamplePlants").also { it.parent.createDirectories() }
         bundle.resolve("Contents/Info.plist").writeText("<plist/>")
         val programs = Programs { "" }
         val mac = MacAssociations(scratch.resolve("home/${MacAssociations.STAMP}"), programs)
@@ -273,6 +273,6 @@ class FileAssociationsTest {
         bundle.resolve("Contents/Info.plist").writeText("<plist>changed</plist>")
         assertEquals(1, mac.ensure(launcher).size, "a changed bundle is registered again")
         assertEquals(2, programs.ran.size)
-        assertTrue(mac.ensure(scratch.resolve("bin/MoonshinePlants")).isEmpty(), "a launcher in no bundle registers nothing")
+        assertTrue(mac.ensure(scratch.resolve("bin/SamplePlants")).isEmpty(), "a launcher in no bundle registers nothing")
     }
 }

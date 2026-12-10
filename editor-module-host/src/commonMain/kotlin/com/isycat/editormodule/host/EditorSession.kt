@@ -34,6 +34,7 @@ class EditorSession(
 ) {
     val extensions: HostExtensions = HostExtensions.of(modules, log)
     val settings: HostSettings<Command> = HostSettings(home.preferences, Command.STANDARD, program.keyScopes, program.mainView, toolkit.appshell.keys.KeyPreset.merged(program.keyPresets + extensions.keyPresets), program.standardKeys)
+        .also { extensions.keepKeys(it.keymap) }
     val documents: HostDocuments = makeDocuments(this)
 
     init {

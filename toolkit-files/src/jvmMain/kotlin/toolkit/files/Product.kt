@@ -4,7 +4,7 @@ import java.nio.file.Path
 import kotlin.io.path.Path
 
 /**
- * The program family this run belongs to, by its [id]: `moonshine`, or dittoCAD's `dittocad`. It names what the
+ * The program family this run belongs to, by its [id], as dittoCAD's `dittocad`. It names what the
  * toolkit keeps for the person ([home], `~/.<id>`), the system properties that move it ([property]), and what it
  * writes where people and the system read it (file associations, crash reports). A program's launcher names it with
  * the system properties [PROPERTY] and [COMPANY_PROPERTY], which the build gives its runs and tests too; a program started without one names it
@@ -35,7 +35,7 @@ object Product {
         get() = System.getProperty(COMPANY_PROPERTY)?.takeIf { it.isNotBlank() }
             ?: error("this run names no company: its launcher sets -D$COMPANY_PROPERTY=<company>, or its main calls Product.start first")
 
-    /** The product's system property [name]: `moonshine.apps` for `apps`. */
+    /** The product's system property [name]: `dittocad.apps` for `apps`. */
     fun property(name: String): String = "$id.$name"
 
     /**

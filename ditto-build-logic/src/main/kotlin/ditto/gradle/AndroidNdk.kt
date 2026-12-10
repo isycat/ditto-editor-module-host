@@ -9,7 +9,7 @@ import java.nio.file.StandardOpenOption
 import java.util.zip.ZipFile
 
 /**
- * Android's system headers and libraries (the NDK's sysroot), which the pinned Zig builds moonshine's Android libraries
+ * Android's system headers and libraries (the NDK's sysroot), which the pinned Zig builds a program's Android libraries
  * against: bionic's headers, and for each ABI the libraries of [API] (libc, libm, libdl, libandroid, libaaudio, ...) and
  * the start and end objects a library links with. Taken from Google's NDK release [VERSION], downloaded once per machine
  * and checked by SHA-256, keeping only the sysroot: no program of the NDK's is run, Zig compiles and links.
@@ -17,7 +17,7 @@ import java.util.zip.ZipFile
 object AndroidNdk {
     const val VERSION = "r28c"
 
-    /** Android 10, the oldest moonshine's games run on (moonshine.tools.AndroidApk.MIN_SDK). */
+    /** Android 10, the oldest the libraries run on. */
     const val API = 29
 
     private const val ARCHIVE = "android-ndk-$VERSION-linux.zip"
@@ -26,13 +26,13 @@ object AndroidNdk {
     /** The sysroot's directory in the archive: the same headers and libraries the NDK has for every host. */
     private const val SYSROOT = "android-ndk-$VERSION/toolchains/llvm/prebuilt/linux-x86_64/sysroot/"
 
-    /** Each Kotlin/Native Android target moonshine builds for, as its ABI's triple names it. */
+    /** Each Kotlin/Native Android target, as its ABI's triple names it. */
     val TRIPLES = mapOf("androidNativeArm64" to "aarch64-linux-android", "androidNativeX64" to "x86_64-linux-android")
 
     /** The sysroot, under [gradleUserHome], unpacked first where it is not. */
     @Synchronized
     fun sysroot(gradleUserHome: File): File {
-        val root = File(gradleUserHome, "caches/moonshine/android-ndk")
+        val root = File(gradleUserHome, "caches/ditto/android-ndk")
         val home = File(root, "$VERSION/sysroot")
         val done = File(home, ".complete")
         if (done.isFile) return home
@@ -67,15 +67,15 @@ object AndroidNdk {
         }
     }
 
-    /** The system's libraries an Android library of moonshine's may load: Android's own, which every device has. */
+    /** The system's libraries an Android library built here may load: Android's own, which every device has. */
     val SYSTEM_LIBRARIES = setOf("libc.so", "libm.so", "libdl.so", "liblog.so", "libandroid.so", "libaaudio.so", "libvulkan.so", "libnativewindow.so")
 
     /**
      * Checks [library], a 64-bit ELF library, as Android loads one: every loadable segment aligned to 16 KB at least,
-     * which devices with 16 KB pages need, and only Android's own libraries ([SYSTEM_LIBRARIES]) or moonshine's
-     * (`libmoonshine-*.so`) needed beside it, so none is missing on a device (libc++_shared.so among them).
+     * which devices with 16 KB pages need, and only Android's own libraries ([SYSTEM_LIBRARIES]) or those of [linked]
+     * (the build's own, which ship beside it) needed, so none is missing on a device (libc++_shared.so among them).
      */
-    fun checkLibrary(library: File) {
+    fun checkLibrary(library: File, linked: Set<String> = emptySet()) {
         val bytes = library.readBytes()
         val b = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
         check(bytes.size > 64 && b.getInt(0) == 0x464c457f && bytes[4].toInt() == 2) { "${library.name} is no 64-bit ELF file" }
@@ -118,7 +118,7 @@ object AndroidNdk {
             var end = start
             while (bytes[end] != 0.toByte()) end++
             val dependency = String(bytes, start, end - start)
-            check(dependency in SYSTEM_LIBRARIES || (dependency.startsWith("libmoonshine-") && dependency.endsWith(".so"))) {
+            check(dependency in SYSTEM_LIBRARIES || dependency in linked) {
                 "${library.name} needs $dependency, which Android does not have on every device"
             }
         }
@@ -126,7 +126,7 @@ object AndroidNdk {
 
     /** Downloads the NDK, checks it, and unpacks its sysroot's headers and the libraries of [API] for [TRIPLES] as [home]. */
     private fun install(home: File) {
-        val archive = File.createTempFile("moonshine-ndk-", ".zip")
+        val archive = File.createTempFile("ditto-ndk-", ".zip")
         try {
             URI("https://dl.google.com/android/repository/$ARCHIVE").toURL().openStream().use { input ->
                 Files.copy(input, archive.toPath(), StandardCopyOption.REPLACE_EXISTING)

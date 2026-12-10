@@ -166,6 +166,13 @@ public final class toolkit/shell/ProcessAge {
 	public final fun started ()Ljava/time/Instant;
 }
 
+public final class toolkit/shell/ProcessNames {
+	public static final field INSTANCE Ltoolkit/shell/ProcessNames;
+	public static final field MAX_LENGTH I
+	public final fun named (Ljava/lang/String;)Ljava/util/List;
+	public final fun publish (Ljava/lang/String;)Ljava/lang/AutoCloseable;
+}
+
 public abstract interface class toolkit/shell/Registry {
 	public abstract fun chosen (Ljava/lang/String;)Ljava/lang/String;
 	public abstract fun read (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;

@@ -101,7 +101,7 @@ class FileTypesOffer(
 }
 
 /**
- * [app]'s files' extensions as a sentence names them: ".moonshine", ".msplant and .plant", ".a, .b and .c"; past [most],
+ * [app]'s files' extensions as a sentence names them: ".kt", ".md and .txt", ".a, .b and .c"; past [most],
  * the rest counted: ".a, .b, .c and 4 more".
  */
 fun extensions(app: FileOpener, most: Int = Int.MAX_VALUE): String {

@@ -2,7 +2,7 @@
 
 A desktop host for editor programs made of modules, in Kotlin with Compose: documents and their tabs, saving, undo,
 crash copies, docked panels, keys the person can change, Preferences, the menu and quick search. dittoCODE and
-moonshine's editor run on it. A program is a list of modules; a module adds file types, panels, commands and keys.
+dittoCAD run on it. A program is a list of modules; a module adds file types, panels, commands and keys.
 
 Two ways to take it:
 
@@ -268,7 +268,7 @@ validation: the JVM's classes in `<module>.api`, every native and wasm target's 
 (in `build`, so in CI) fails where the API changed and the record did not. A change that removes or alters what a
 program built on the last release calls is then deliberate: `./gradlew updateKotlinAbi` rewrites the records, the next
 release raises the minor version (0.x: 0.8.0 to 0.9.0), and programs built on both this and a library built on the old
-release (dittoCODE's `ditto-ide` in moonshine) take the new versions together.
+release (dittoCODE's `ditto-ide` in a program that embeds it) take the new versions together.
 
 It authenticates with the repository secret `ISYCAT_REPO_MASTER_TOKEN`. `.github/workflows/build.yml` builds and tests
 every push to `main` and every pull request.

@@ -1,8 +1,7 @@
 // The editor module host's standard look (docs/editor-module-api.md, IDE-41): the program's windows (runEditor), its
 // title bar with the menu, tabs and undo buttons, the docks drawn, Preferences and the keyboard shortcuts' windows, and
 // the console and history panels. A program on the host's core that draws these its own way leaves it out. dittoCAD's
-// app and the standalone IDE run on it; the moonshine editor takes its parts. `./gradlew editorLayers` keeps the
-// engine out of it.
+// app and the standalone IDE run on it; another program's editor may take its parts.
 plugins {
     kotlin("multiplatform")
     kotlin("plugin.compose")

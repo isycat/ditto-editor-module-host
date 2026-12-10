@@ -7,7 +7,7 @@ import kotlin.io.path.Path
  * Where the product keeps what is large and can be made again (downloads, builds, caches, crash dumps): with the
  * install, never in the person's home or the system's application data directories. An installed app is one program; the
  * `apps` directory beside it holds what it unpacked and these, named for this run by its launcher's options (the
- * product's `apps` property: `moonshine.apps`). The person's own small files are [Product.home]'s.
+ * product's `apps` property: `dittocad.apps`). The person's own small files are [Product.home]'s.
  */
 object Install {
     /** The system property naming the apps directory beside the program the app was started by. */

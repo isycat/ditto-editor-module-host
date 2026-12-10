@@ -71,6 +71,27 @@ is what proves it.
 On the JVM and in the browser, `ui-graphics` is built from Compose's sources at the release in use, as compose-native
 already builds it for Linux and Windows, and substituted for JetBrains' artifact; the rest of Compose stays JetBrains'.
 
+## What step 1's implementation found (12-10)
+
+Read in Compose 1.12.2 and skiko 0.150.2's sources (`RenderNode.cpp`) and checked on skiko 0.150.2:
+
+- A child layer is not drawn by Kotlin each frame. The parent's recording holds the child's `RenderNode` as an
+  `SkDrawable`, and Skia replays it natively. `GraphicsLayer.draw` runs only while the parent records. So the damage
+  cannot be gathered in `draw`. It needs a pass over the layer tree before each frame. Each layer keeps its children
+  and the matrix it was drawn with in its parent, and the pass applies each layer's own matrix (`RenderNode::updateMatrix`,
+  the HWUI order).
+- A layer drawn without a clip (most of Compose's) may draw anywhere, so its damage needs the bounds of what it drew.
+  skiko measures them (an R-tree recording when the node has no clip), but keeps them inside the native node:
+  `RenderNode` exposes no content bounds, and the recording ends as an `SkDrawable` whose bounds are the recording's
+  cull. A picture recorded with an R-tree does give them (`Picture.cullRect` trimmed to what was drawn, checked), but a
+  picture snapshots every child drawable, and Kotlin cannot record a layer's own draws a second time without running
+  its drawing code twice.
+
+So exact damage needs one small change in skiko: a `RenderNode` that reports the bounds its recording measured (the
+R-tree's bound at `endRecording`). That change goes to JetBrains (skiko) with the Compose damage pass. Carrying our
+own skiko meanwhile means building Skia's bindings for every system and the browser, which costs far more than it
+saves. Using layout bounds instead would be wrong for content drawn outside its layer.
+
 ## Upstream
 
 The damage pass belongs in Compose, so we propose it to JetBrains (compose-multiplatform-core) with its tests and the

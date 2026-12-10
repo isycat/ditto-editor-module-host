@@ -397,7 +397,7 @@ private fun DescriptionField(draft: BugDraft) {
         val place = remember { WindowPlace() }
         menu?.let { open ->
             LaunchedEffect(open.word) {
-                val found = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { session?.suggestions(open.word.text, SPELL_SUGGESTIONS).orEmpty() }
+                val found = if (session?.repeats(draft.description, open.word) == true) emptyList() else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { session?.suggestions(open.word.text, SPELL_SUGGESTIONS).orEmpty() }
                 if (menu?.word === open.word) menu = SpellMenuOpen(open.word, open.at, found)
             }
             open.suggestions?.let { suggestions ->
@@ -493,6 +493,17 @@ private class SpellMenuOpen(val word: toolkit.ui.spell.SpellWord, val at: androi
 
 /** The menu of a misspelled [word] of the description: its [suggestions] (one replaces the word), Add to dictionary and Ignore. */
 private fun spellItems(draft: BugDraft, word: toolkit.ui.spell.SpellWord, suggestions: List<String>, session: toolkit.ui.spell.SpellSession?): List<MenuItem> = buildList {
+    // A word written twice running: the fix is deleting it, with the space before it, as Windows offers.
+    if (session?.repeats(draft.description, word) == true) {
+        add(MenuItem("Delete repeated word".loc) {
+            val text = draft.description
+            if (word.range.last < text.length && text.substring(word.range) == word.text) {
+                val from = (word.range.first downTo 1).firstOrNull { text[it - 1] != ' ' && text[it - 1] != '\t' } ?: 0
+                draft.description = text.removeRange(from, word.range.last + 1)
+            }
+        })
+        return@buildList
+    }
     if (suggestions.isEmpty()) add(MenuItem("No suggestions".loc, enabled = false))
     for (suggestion in suggestions) add(MenuItem(suggestion) {
         // The word has moved if the text has: nothing is replaced then.

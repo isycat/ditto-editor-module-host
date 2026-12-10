@@ -108,11 +108,17 @@ class AppWindowsTest {
             val sized = System.nanoTime() + TimeUnit.SECONDS.toNanos(HUNG_SECONDS)
             while (onAwt { state.size } != DpSize(520.dp, 410.dp)) check(System.nanoTime() < sized) { "the state never followed: ${state.size}" }
             // Dragged as the system drags it: the window moves before AWT reports the move, so a frame can compose the
-            // state one move behind it. The window stays where it was put. Each move is waited for until AWT has it (a
-            // window manager moves a window asynchronously, and tells AWT after), as a drag's own moves are.
+            // state one move behind it. The window stays where it was put. Each move is waited for until the window system
+            // has answered it, as a drag's own moves are: on X11 a window manager moves a window asynchronously and AWT
+            // reports a shown window's move (componentMoved) only from its answer, which also sets where AWT says the window
+            // is. A frame can have the state follow before that answer, and an answer to the first move that came after
+            // the second put the window back for a moment (seen 12-10, about 1 run in 10).
+            val moved = java.util.concurrent.LinkedBlockingQueue<java.awt.Point>()
+            onAwt { window.get().addComponentListener(object : ComponentAdapter() { override fun componentMoved(e: ComponentEvent) { moved.add(e.component.location) } }) }
             val from = onAwt { window.get().location }
             onAwt { window.get().setLocation(from.x + 10, from.y) }
             val dragged = System.nanoTime() + TimeUnit.SECONDS.toNanos(HUNG_SECONDS)
+            while (moved.poll(10, TimeUnit.MILLISECONDS) != java.awt.Point(from.x + 10, from.y)) check(System.nanoTime() < dragged) { "the window system never answered the move" }
             while (onAwt { state.position } != WindowPosition((from.x + 10).dp, from.y.dp)) check(System.nanoTime() < dragged) { "the state never followed the move: ${state.position}" }
             onAwt {
                 val w = window.get()

@@ -1,4 +1,4 @@
-// The build logic of the ditto modules (the editor module host and the toolkit it stands on), which moonshine's build
+// The build logic of the ditto modules (the editor module host and the toolkit it stands on), which a program's build
 // logic takes too: the native plugin (Zig, Cargo, the Kotlin/Native and Android targets, the pinned toolchains) and the
 // display builds open windows on. It goes with the host to its own repository (docs/ide-separation.md).
 plugins {

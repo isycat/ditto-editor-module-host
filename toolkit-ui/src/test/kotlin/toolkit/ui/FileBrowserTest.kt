@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
  * forward and up; and a typed path.
  */
 class FileBrowserTest {
-    private val root: Path = Files.createTempDirectory("moonshine-file-browser").toRealPath()
+    private val root: Path = Files.createTempDirectory("sample-file-browser").toRealPath()
 
     init {
         root.resolve("plants").createDirectories()

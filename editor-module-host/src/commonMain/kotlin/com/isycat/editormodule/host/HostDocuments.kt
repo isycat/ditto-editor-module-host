@@ -77,7 +77,7 @@ open class HostDocuments(
     private val worksWhereOpened: Boolean = false,
     /**
      * The directory a file opened so works in ([worksWhereOpened]): its own directory, unless the program knows better,
-     * as an IDE opens a source file with its build's root.
+     * as an IDE opens a source file with its build's root. Called off the interface's thread, where it may read the disk.
      */
     private val directoryOf: (FilePath) -> FilePath? = { it.parent },
 ) {
@@ -449,12 +449,27 @@ open class HostDocuments(
      */
     fun open(file: FilePath) {
         if (worksWhereOpened && workspace == null && documents.isEmpty() && opening.isEmpty()) {
-            val directory = directoryOf(file)
-            if (directory != null) {
-                openDirectory(directory)
-                if (workspace == directory) return open(file)
+            // Its directory found off the interface's thread, as a program may look at the disk for it ([directoryOf]).
+            opening.add(file)
+            scope.launch {
+                val directory = try {
+                    withContext(opensOn) { runCatching { directoryOf(file) }.getOrNull() }
+                } finally {
+                    opening.remove(file)
+                }
+                if (directory != null && workspace == null && documents.isEmpty() && opening.isEmpty()) {
+                    openDirectory(directory)
+                    if (workspace == directory) return@launch open(file)
+                }
+                openHere(file)
             }
+            return
         }
+        openHere(file)
+    }
+
+    /** Opens [file] as [open] does, in whatever directory is worked in now. */
+    private fun openHere(file: FilePath) {
         val opens = openOf(file) == null
         open(file) { opened ->
             val replaced = previewing?.takeIf { opens && it in documents && !edited(it) }

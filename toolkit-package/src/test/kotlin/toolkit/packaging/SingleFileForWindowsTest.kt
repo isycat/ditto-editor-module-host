@@ -45,10 +45,11 @@ class SingleFileForWindowsTest {
         val offset = trailer.long
         val size = trailer.long
         trailer.position(trailer.position() + 32)
-        assertEquals(5, trailer.int, "not the Windows format")
+        assertEquals(7, trailer.int, "not the format the launchers read")
         assertEquals(program.size - 64L, offset + size, "the directory does not end at the trailer")
 
-        // The launcher's name, then each file by name, modified time and length, as the launcher unpacks them.
+        // The launcher's name, then each file by name, modified time, length and the length it is carried in (a zstd
+        // frame where that is smaller), as the launcher unpacks them.
         val body = ByteBuffer.wrap(program, offset.toInt(), size.toInt()).order(ByteOrder.LITTLE_ENDIAN)
         fun name() = String(ByteArray(body.short.toInt() and 0xFFFF).also { body.get(it) }, Charsets.UTF_8)
         assertEquals("app.exe", name())
@@ -56,7 +57,9 @@ class SingleFileForWindowsTest {
             while (body.hasRemaining()) {
                 val name = name()
                 assertEquals(Files.getLastModifiedTime(directory.resolve(name)).to(TimeUnit.NANOSECONDS), body.long, "$name's modified time, in nanoseconds")
-                put(name, ByteArray(body.long.toInt()).also { body.get(it) })
+                val length = body.long.toInt()
+                val carried = ByteArray(body.long.toInt()).also { body.get(it) }
+                put(name, if (carried.size == length) carried else com.github.luben.zstd.Zstd.decompress(carried, length))
             }
         }
         assertEquals(listOf("app.exe", "app/app.cfg"), files.keys.toList())
@@ -89,7 +92,7 @@ class SingleFileForWindowsTest {
         assertEquals("MSSINGLC", String(ByteArray(8).also { trailer.get(it) }, Charsets.US_ASCII))
         val name = trailer.short.toInt()
         val launcher = trailer.short.toInt()
-        assertEquals(5, trailer.int, "the Windows format")
+        assertEquals(7, trailer.int, "the format the launchers read")
         assertEquals("app.exeapp-cli.exe", String(program, program.size - 16 - name - launcher, name + launcher, Charsets.UTF_8), "the app beside it, then its launcher in the app's directory")
         assertTrue(program.size < 2 shl 20, "it carries no app: ${program.size} bytes")
     }

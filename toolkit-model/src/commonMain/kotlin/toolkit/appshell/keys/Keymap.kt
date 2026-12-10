@@ -219,7 +219,7 @@ class Keymap<C : KeyCommand>(
     fun defaultsOf(command: KeyCommand): List<KeyChord> = standard[command.id] ?: if (mac) command.macDefaults ?: command.defaults else command.defaults
 
     /** The chords [action] has from the start in this program. */
-    fun defaultsOf(action: KeyDeclaration): List<KeyChord> = standard[action.key] ?: action.defaults
+    fun defaultsOf(action: KeyDeclaration): List<KeyChord> = keeperOf(action)?.defaultsOf(action) ?: standard[action.key] ?: action.defaults
 
     /** How [chord] reads on this system. */
     fun text(chord: KeyChord): String = chord.text(mac)
@@ -319,8 +319,25 @@ class Keymap<C : KeyCommand>(
         return Bound(chords, scopes)
     }
 
+    /** Actions' keys kept in another keymap ([keepActionsIn]): each set of action keys with what gives that keymap. */
+    private var kept: List<Pair<Set<String>, () -> Keymap<*>?>> = emptyList()
+
+    /**
+     * Keeps the actions whose keys are [keys] in the keymap [keeper] gives (read as state), where it gives one: their
+     * chords are read from it and their changes made in it, as another program's keymap file holds them (a code
+     * editor's keys kept with the code editor's own program). Where it gives none, they are this keymap's again.
+     */
+    fun keepActionsIn(keys: Set<String>, keeper: () -> Keymap<*>?) {
+        kept = kept + (keys to keeper)
+    }
+
+    /** The keymap [action]'s keys are kept in, where not this one. */
+    private fun keeperOf(action: KeyDeclaration): Keymap<*>? =
+        kept.firstOrNull { action.key in it.first }?.second?.invoke()?.takeIf { it !== this }
+
     /** The chords that run [action] now, the first the one menus and quick search show. */
-    fun chords(action: KeyDeclaration): List<KeyChord> = chosen[action.key] ?: action.formerly?.let { chosen[it] } ?: defaultsOf(action)
+    fun chords(action: KeyDeclaration): List<KeyChord> = keeperOf(action)?.chords(action)
+        ?: chosen[action.key] ?: action.formerly?.let { chosen[it] } ?: defaultsOf(action)
 
     /** What menus write beside [action]: its first chord the system leaves to the program ([held]), as for a command. */
     fun label(action: KeyDeclaration): String? = chords(action).let { chords -> chords.firstOrNull { it !in held } ?: chords.firstOrNull() }?.let(::text)
@@ -336,6 +353,7 @@ class Keymap<C : KeyCommand>(
      * of [action]'s context, had it; returns that one. The program's commands and other contexts keep it.
      */
     fun assign(action: KeyDeclaration, chord: KeyChord, context: List<KeyDeclaration>): KeyDeclaration? {
+        keeperOf(action)?.let { return it.assign(action, chord, context) }
         val taken = context.filter { other -> other.key != action.key && other.context == action.context && chords(other).any { clash(it, chord) } }
         val next = chosen.toMutableMap()
         for (other in taken) next[other.key] = chords(other).filterNot { clash(it, chord) }
@@ -346,13 +364,20 @@ class Keymap<C : KeyCommand>(
     }
 
     /** Leaves [action] with no chord. */
-    fun clear(action: KeyDeclaration) = keepActions(chosen + (action.key to emptyList()), listOf(action))
+    fun clear(action: KeyDeclaration) {
+        keeperOf(action)?.let { return it.clear(action) }
+        keepActions(chosen + (action.key to emptyList()), listOf(action))
+    }
 
     /** Gives [action] its defaults back. */
-    fun reset(action: KeyDeclaration) = keepActions(chosen - action.key - listOfNotNull(action.formerly).toSet(), listOf(action))
+    fun reset(action: KeyDeclaration) {
+        keeperOf(action)?.let { return it.reset(action) }
+        keepActions(chosen - action.key - listOfNotNull(action.formerly).toSet(), listOf(action))
+    }
 
     /** Whether [action] runs from other chords than its defaults. */
-    fun isChanged(action: KeyDeclaration): Boolean = action.key in chosen || action.formerly?.let { it in chosen } == true
+    fun isChanged(action: KeyDeclaration): Boolean =
+        keeperOf(action)?.isChanged(action) ?: (action.key in chosen || action.formerly?.let { it in chosen } == true)
 
     private fun keepActions(changed: Map<String, List<KeyChord>>, known: List<KeyDeclaration>) {
         own()

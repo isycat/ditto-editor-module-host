@@ -13,6 +13,7 @@ kotlinx-coroutines = "1.10.2"
 jna = "5.14.0"
 
 [libraries]
+zstd-jni = { module = "com.github.luben:zstd-jni", version = "1.5.7-29" }
 # Locks for native code, the version Compose takes.
 atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version = "0.28.0" }
 fluent-core = { module = "com.isycat:fluent-core", version.ref = "fluent" }

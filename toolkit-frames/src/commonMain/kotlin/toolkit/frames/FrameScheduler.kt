@@ -21,6 +21,8 @@ class FrameEnd(val drew: Boolean, val again: Boolean)
  * - Asked after a rest of a refresh or more, a frame runs at once: input after a rest waits for nothing.
  * - Idle, nothing is armed: no thread wakes and no timer runs. The clock hears that it may rest ([RefreshClock.rest]).
  * - Many asks before a frame make one frame.
+ * - Work asked for idle time ([idle]) runs after a frame, until the next frame is due (a refresh after the frame
+ *   began); with no frame wanted, one refresh's worth a refresh until it is done. Nothing waiting, nothing runs.
  *
  * All of it runs on the interface thread, which [ui] dispatches to; [request] may be called from any thread. [frame]
  * runs a frame given its time in nanoseconds ([nanoTime]'s) and says how it ended.
@@ -46,6 +48,12 @@ class FrameScheduler(
 
     private var timer: Job? = null
 
+    /** Work waiting for idle time, and the pass that runs it, armed after a frame or a refresh. */
+    private val idleWork = IdleQueue()
+    private var idlePass: Job? = null
+    private var passEnds = 0L
+    private val budget = IdleBudget { passEnds - nanoTime() }
+
     /** Frames run, frames that drew, and frames in a row that drew nothing and asked for another. On the interface thread. */
     var frames = 0L
         private set
@@ -67,6 +75,46 @@ class FrameScheduler(
 
     /** Asks for a frame on the interface thread, as [request] does without the trip there. */
     fun requestHere() = want(afterFrame = false)
+
+    /**
+     * Runs [task] in idle time, on the interface thread: after the frames that run, before the next is due ([urgent]
+     * tasks first). Asked on the interface thread.
+     */
+    fun idle(task: IdleTask, urgent: Boolean = false) {
+        idleWork.add(task, urgent)
+        // During a frame, or with one wanted, the frame's end arms the pass.
+        if (!running && !armed) armIdle(atOnce = true)
+    }
+
+    /** Drops the work waiting for idle time, as a window that closes does. */
+    fun dropIdleWork() {
+        idleWork.clear()
+        idlePass?.cancel()
+        idlePass = null
+    }
+
+    /**
+     * Arms the pass that runs idle work: as a task of its own after a frame or an ask ([atOnce]), else a refresh after
+     * the last pass, while no frame is wanted.
+     */
+    private fun armIdle(atOnce: Boolean) {
+        if (idlePass != null || !idleWork.waiting) return
+        idlePass = ui.launch {
+            if (!atOnce) delay(refresh.intervalNanos / 1_000_000)
+            idlePass = null
+            runIdle()
+        }
+    }
+
+    private fun runIdle() {
+        if (running) return
+        val now = nanoTime()
+        // Until the next frame is due: a refresh after the last began, where one is wanted; else a refresh from now.
+        passEnds = if (armed && lastStart != Long.MIN_VALUE) lastStart + refresh.intervalNanos else now + refresh.intervalNanos
+        idleWork.run(budget)
+        // Left over: after the next frame where one is wanted (its end arms the pass), else a refresh from now.
+        if (!armed) armIdle(atOnce = false)
+    }
 
     private fun want(afterFrame: Boolean) {
         if (armed || running) return
@@ -117,6 +165,7 @@ class FrameScheduler(
             emptyInARow = 0
         }
         if (end.again) want(afterFrame = true) else refresh.rest()
+        armIdle(atOnce = true)
     }
 
     private companion object {

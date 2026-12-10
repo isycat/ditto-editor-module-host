@@ -82,7 +82,7 @@ class BugsCli(private val out: (String) -> Unit) {
     }
 
     companion object {
-        /** Its lines in its product's help (`moonshine help`), laid out as the command line's own, the product leading each. */
+        /** Its lines in its product's help (`dittocad help`), laid out as the command line's own, the product leading each. */
         val USAGE: List<String> get() {
             val bugs = "  ${Product.id} bugs"
             val more = " ".repeat(COLUMN)

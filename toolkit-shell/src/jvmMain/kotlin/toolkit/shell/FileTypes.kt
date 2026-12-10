@@ -2,7 +2,7 @@ package toolkit.shell
 
 /**
  * A kind of file a program opens, which it registers itself as an opener of on the person's computer: its [extension]
- * without its dot, what it is called ([description], "moonshine plant"), its [mimeType] (Linux's shared MIME database
+ * without its dot, what it is called ([description], "dittoCAD part"), its [mimeType] (Linux's shared MIME database
  * names it so) and its [identifier], the uniform type identifier macOS knows it by. A type the program [declares] is its
  * own to name to the system, as an app's own files are; one it does not, as Kotlin's `text/x-kotlin`, the system knows
  * already, and the program is only one more opener of it.
