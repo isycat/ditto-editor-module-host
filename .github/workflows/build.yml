@@ -16,11 +16,16 @@ on:
 
 jobs:
     build:
-        # Every system the modules run on: a bug of one system's code shows only there.
+        # Every system the modules run on: a bug of one system's code shows only there. A job checks the JVM and its own
+        # system's native target (-Pditto.system, the root build.gradle.kts), as the others' jobs check theirs: a job that
+        # built every system's target (the macOS runner's 3 cores, 12-10) took 17 to 55 minutes.
         strategy:
             fail-fast: false
             matrix:
-                os: [ ubuntu-24.04, windows-latest, macos-latest ]
+                include:
+                    - { os: ubuntu-24.04, system: linux }
+                    - { os: windows-latest, system: windows }
+                    - { os: macos-latest, system: macos }
         runs-on: ${{ matrix.os }}
         # "10 mins is heavy, 45 minutes is illegal" (Isabella): a run stuck or starved (12-10: a macOS runner of 3 cores
         # took 55 min where another took 17) is stopped and fails, never left to run on.
@@ -48,7 +53,7 @@ jobs:
               shell: bash
               run: |
                   status=0
-                  ./gradlew :editor-module-frame:nativePicture || status=$?
+                  ./gradlew -Pditto.system=macos :editor-module-frame:nativePicture || status=$?
                   for f in editor-module-frame/build/pictures/*.png; do echo "picture-base64 $(basename "$f") $(base64 -i "$f" | tr -d '\n')"; done
                   exit $status
 
@@ -61,7 +66,7 @@ jobs:
             # JVM, wasm and native compiles; the JVM unit tests; on Linux, the tests that open windows too (on Xvfb).
             - name: Build and test
               shell: bash
-              run: ./gradlew build ${{ runner.os == 'Linux' && 'integrationTest' || '' }}
+              run: ./gradlew build ${{ runner.os == 'Linux' && 'integrationTest' || '' }} -Pditto.system=${{ matrix.system }}
 
             # The single-file launcher's splash with real windows: shown, handed over, and closed at the first frame.
             - name: Launcher splash on Windows

@@ -4,7 +4,7 @@
 set -euo pipefail
 runs=5
 native=editor-module-desktop-app/build/bin/macosArm64/releaseExecutable/notes.kexe
-./gradlew -q :editor-module-desktop-app:linkReleaseExecutableMacosArm64 :editor-module-desktop-app:jvmMainClasses
+./gradlew -q -Pditto.system=macos :editor-module-desktop-app:linkReleaseExecutableMacosArm64 :editor-module-desktop-app:jvmMainClasses
 export NOTES_PREFERENCES_HOME="$RUNNER_TEMP/notes-home"
 # The run's first-frame time; a run that prints none fails the step with what it printed.
 millis() {
