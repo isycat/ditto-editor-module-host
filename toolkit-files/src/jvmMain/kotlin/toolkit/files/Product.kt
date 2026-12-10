@@ -10,12 +10,12 @@ import kotlin.io.path.Path
  * the system properties [PROPERTY] and [COMPANY_PROPERTY], which the build gives its runs and tests too; a program started without one names it
  * first thing ([start]). The toolkit names none of its own.
  */
-object Product {
+actual object Product {
     /** The system property a run's product is named by. */
     const val PROPERTY = "toolkit.product"
 
     /** Names this run's product [id] and its maker, [company], before anything of the toolkit reads them. */
-    fun start(id: String, company: String) {
+    actual fun start(id: String, company: String) {
         require(valid(id)) { "a product id is lowercase letters, digits and hyphens: \"$id\"" }
         require(company.isNotBlank()) { "a product has a maker" }
         System.setProperty(PROPERTY, id)
@@ -23,7 +23,7 @@ object Product {
     }
 
     /** This run's product, as its launcher or [start] named it. */
-    val id: String
+    actual val id: String
         get() = System.getProperty(PROPERTY)?.takeIf(::valid)
             ?: error("this run names no product: its launcher sets -D$PROPERTY=<id>, or its main calls Product.start first")
 
@@ -31,7 +31,7 @@ object Product {
     const val COMPANY_PROPERTY = "toolkit.company"
 
     /** The product's maker, as its launcher names it ([COMPANY_PROPERTY]): `isycat`. It leads the product's apps' ids on the taskbar. */
-    val company: String
+    actual val company: String
         get() = System.getProperty(COMPANY_PROPERTY)?.takeIf { it.isNotBlank() }
             ?: error("this run names no company: its launcher sets -D$COMPANY_PROPERTY=<company>, or its main calls Product.start first")
 

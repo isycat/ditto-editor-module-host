@@ -29,12 +29,12 @@ actual open class Preferences(val directory: FilePath) {
  * The program family a native run belongs to, by its [id], as the JVM's `Product`: it names what the toolkit keeps for
  * the person ([home], `~/.<id>`). A native program names it first thing ([start]).
  */
-object Product {
+actual object Product {
     private var named: String? = null
     private var maker: String? = null
 
     /** Names this run's product [id] and its maker, [company], before anything of the toolkit reads them. */
-    fun start(id: String, company: String) {
+    actual fun start(id: String, company: String) {
         require(id.isNotEmpty() && id.all { it in 'a'..'z' || it in '0'..'9' || it == '-' }) { "a product id is lowercase letters, digits and hyphens: \"$id\"" }
         require(company.isNotBlank()) { "a product has a maker" }
         named = id
@@ -42,10 +42,10 @@ object Product {
     }
 
     /** This run's product, as [start] named it. */
-    val id: String get() = named ?: error("this run names no product: its main calls Product.start first")
+    actual val id: String get() = named ?: error("this run names no product: its main calls Product.start first")
 
     /** The product's maker, as [start] named it. */
-    val company: String get() = maker ?: error("this run names no company: its main calls Product.start first")
+    actual val company: String get() = maker ?: error("this run names no company: its main calls Product.start first")
 
     /**
      * The one directory the product keeps the person's own small files in: `.<id>` in their home directory, in plain
