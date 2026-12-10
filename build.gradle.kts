@@ -56,10 +56,11 @@ allprojects {
             val skipped = ofOther && (system != "linux" || name.contains("Test") || name.startsWith("link"))
             val abi = system != "linux" && (name == "checkKotlinAbi" || name == "internalDumpKotlinAbi")
             // A system's job in two parts (-Pditto.part): `jvm` leaves out this system's native tests and links, `native`
-            // the JVM's tests.
+            // the JVM's test runs.
             val part = providers.gradleProperty("ditto.part").orNull
             val ofOwn = own.any { name.startsWith(it) || name.endsWith(it.replaceFirstChar(Char::uppercase)) } && (name.contains("Test") || name.startsWith("link"))
-            val ofJvm = name == "test" || ((name.startsWith("jvm") || name.endsWith("Jvm")) && name.contains("Test"))
+            // Their classes are built still: a native test starts a JVM from them (the bridge's).
+            val ofJvm = name == "test" || name == "jvmTest"
             val apart = (part == "jvm" && ofOwn) || (part == "native" && ofJvm)
             if (skipped || abi || apart) onlyIf("another job checks this") { false }
         }
