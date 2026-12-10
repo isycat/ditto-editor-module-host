@@ -18,6 +18,7 @@ import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.platform.DefaultArchitectureComponentsOwner
 import androidx.compose.ui.platform.FrameRecomposer
 import androidx.compose.ui.platform.PlatformContext
+import androidx.compose.ui.platform.PlatformPrefetchScheduler
 import androidx.compose.ui.platform.WindowInfoImpl
 import androidx.compose.ui.scene.CanvasLayersComposeScene
 import androidx.compose.ui.scene.SingleComposeSceneRenderingScope
@@ -59,6 +60,9 @@ class NativeWindow internal constructor(internal val compose: ComposeNativeWindo
 
     /** Closes the window; [runWindows] returns once no window is left. */
     fun close() = compose.dispose()
+
+    /** Whether the window is still open: not yet closed. */
+    val isOpen: Boolean get() = !compose.disposed
 }
 
 /**
@@ -98,6 +102,14 @@ fun runWindows() {
  * [runWindows] draws the windows that want a frame.
  */
 var windowFrames: (() -> Unit)? = null
+
+/**
+ * Where the program runs Compose's prefetch itself (a lazy list composing and measuring the rows it shows next), as a
+ * frame scheduler does in the time between frames: asked once for each window [Window] opens, for that window's.
+ * Unset, no window prefetches.
+ */
+@InternalComposeUiApi
+var windowPrefetch: ((NativeWindow) -> PlatformPrefetchScheduler)? = null
 
 /** Draws each window that wants a frame; whether one drew. */
 fun renderWindows(): Boolean {
@@ -180,7 +192,8 @@ internal class ComposeNativeWindow(
             if (value && !field) windowFrames?.invoke()
             field = value
         }
-    private var disposed = false
+    var disposed = false
+        private set
     private var width = (size.width.value * WindowSystem.scale).toInt()
     private var height = (size.height.value * WindowSystem.scale).toInt()
 
@@ -188,10 +201,12 @@ internal class ComposeNativeWindow(
     private val archComponentsOwner = DefaultArchitectureComponentsOwner()
     private val frameRecomposer = FrameRecomposer(DesktopNativeMainThread.dispatcher) { needsRender = true }
     private val sceneRenderingScope = SingleComposeSceneRenderingScope { needsRender = true }
-    private val platformContext: PlatformContext = object : PlatformContext by PlatformContext.Empty() {
+    private val emptyContext = PlatformContext.Empty()
+    private val platformContext: PlatformContext = object : PlatformContext by emptyContext {
         override val windowInfo get() = this@ComposeNativeWindow.windowInfo
         override val architectureComponentsOwner get() = archComponentsOwner
         override fun setPointerIcon(pointerIcon: PointerIcon) = system.setPointerIcon(pointerIcon)
+        override val prefetchScheduler = windowPrefetch?.invoke(window) ?: emptyContext.prefetchScheduler
     }
     private val scene = CanvasLayersComposeScene(
         frameRecomposer = frameRecomposer,

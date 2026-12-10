@@ -13,7 +13,7 @@ plugins {
 // Compose's sources at the release the host builds against, fetched once into the build: only the parts built here.
 val composeVersion = libs.versions.compose.get()
 /** This build's revision of Compose's release: raised with every change to what it publishes. */
-val revision = 1
+val revision = 2
 val composeRelease = "v$composeVersion"
 val sources = layout.buildDirectory.dir("compose-sources")
 
