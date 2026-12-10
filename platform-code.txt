@@ -69,6 +69,9 @@ untested toolkit-single-native/build.gradle.kts macos
 # which starts Java with a character set that writes every file name (Java names Windows' files in UTF-16 and a Mac's in
 # UTF-8 whatever the locale, so their jpackage launchers need no front).
 seam launchers = toolkit-single-native/src/native/single.c toolkit-single-native/src/native/single_posix.c toolkit-single-native/src/native/front_posix.c toolkit-single-native/src/native/front_mac.c
+# zstd's decoder (vendored unchanged, zstd/SOURCES.txt), which the single-file launchers decode format 7 with: its own
+# portability headers pick each system's calls (threads, tracing, CPU features) between them.
+seam zstd = toolkit-single-native/src/native/zstd/common/zstd_deps.h toolkit-single-native/src/native/zstd/common/zstd_trace.h toolkit-single-native/src/native/zstd/common/xxhash.h
 
 # Files, timings and native libraries. Linux runs them through POSIX and the JVM (rename(2), ThreadMXBean,
 # /proc/self/status, the libraries' default-visibility exports), checked by their tests on Linux; macOS runs the same
