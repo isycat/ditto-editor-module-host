@@ -68,6 +68,23 @@ class FrameWatchTest {
     }
 
     @Test
+    fun aWindowSettingUpBeforeItsFirstFrameIsNotTold() {
+        // As dittoCODE's first window on her PC (12-10, 16 stall reports): a frame asked for, then the window's scene made
+        // and first composed on the interface thread, loading its classes, for longer than the limit; then frames run.
+        val watch = watch()
+        watch.asked()
+        assertNull(told.poll(LIMIT * 3 / 1_000_000, TimeUnit.MILLISECONDS), "a frame asked for before the first is not timed")
+        watch.started()
+        // A later window: its setting up and its first frame are not timed either.
+        watch.windowSetsUp()
+        watch.asked()
+        assertNull(told.poll(LIMIT * 3 / 1_000_000, TimeUnit.MILLISECONDS), "a window setting up is not timed")
+        watch.started()
+        watch.asked()
+        assertTrue(told.poll(WAIT_SECONDS, TimeUnit.SECONDS)?.contains("never ran") == true, "then a frame that never comes is told")
+    }
+
+    @Test
     fun aFrameThatAsksForAnotherThatNeverComesIsTold() {
         val watch = watch().started()
         watch.frameStarts()

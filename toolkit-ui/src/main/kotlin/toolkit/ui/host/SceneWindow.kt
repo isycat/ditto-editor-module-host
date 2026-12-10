@@ -193,6 +193,7 @@ class SceneWindow(
      */
     fun show() {
         check(surface == null) { "a window is shown once; it hides and shows again by its visibility" }
+        InterfaceFrames.windowSetsUp()
         firstWindow = !anyShown.getAndSet(true)
         if (firstWindow) toolkit.ui.StartSteps.mark("first window asked to show")
         if (!window.isDisplayable) window.addNotify()

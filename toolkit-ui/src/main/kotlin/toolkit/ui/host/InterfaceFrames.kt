@@ -114,6 +114,9 @@ internal object InterfaceFrames {
         onStuck = { stuck -> asking.set(if (stuck) "frames drew nothing and asked again: ${askers()}" else "") }
     }
 
+    /** [SceneWindow.show] sets a window up: its scene made and first composed, which the watch does not time. */
+    fun windowSetsUp() = watch.windowSetsUp()
+
     fun add(window: SceneWindow) {
         windows += window
         request()
