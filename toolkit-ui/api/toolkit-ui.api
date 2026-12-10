@@ -121,24 +121,9 @@ public final class toolkit/ui/FileBrowser$Companion {
 	public static synthetic fun startDirectory$default (Ltoolkit/ui/FileBrowser$Companion;Ljava/nio/file/Path;Ljava/nio/file/Path;ILjava/lang/Object;)Ljava/nio/file/Path;
 }
 
-public abstract interface class toolkit/ui/FileDialogs {
-	public abstract fun chooseDirectory (Ljava/lang/String;Ljava/nio/file/Path;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun openFile (Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun openFile$default (Ltoolkit/ui/FileDialogs;Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public abstract fun openFiles (Ljava/lang/String;Ljava/nio/file/Path;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun saveFile (Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun saveFile$default (Ltoolkit/ui/FileDialogs;Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-}
-
-public final class toolkit/ui/FileDialogs$DefaultImpls {
-	public static synthetic fun openFile$default (Ltoolkit/ui/FileDialogs;Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public static synthetic fun saveFile$default (Ltoolkit/ui/FileDialogs;Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-}
-
 public final class toolkit/ui/FileDialogsKt {
 	public static final fun ProvideFileDialogs (Ltoolkit/ui/FileDialogs;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun WindowFileDialogs (Ltoolkit/ui/FileDialogs;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-	public static final fun getLocalFileDialogs ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalFilesInWindow ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun rememberFileDialogs (Landroidx/compose/runtime/Composer;I)Ltoolkit/ui/FileDialogs;
 }
@@ -164,12 +149,12 @@ public final class toolkit/ui/FilePicker : toolkit/ui/FileDialogs {
 	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ltoolkit/shell/SystemPlaces;Lkotlin/jvm/functions/Function0;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun Shown (Landroidx/compose/runtime/Composer;I)V
 	public final fun cancel ()V
-	public fun chooseDirectory (Ljava/lang/String;Ljava/nio/file/Path;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun chooseDirectory (Ljava/lang/String;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getShowing ()Z
 	public final fun getState ()Ljava/lang/String;
-	public fun openFile (Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun openFiles (Ljava/lang/String;Ljava/nio/file/Path;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun saveFile (Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun openFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun openFiles (Ljava/lang/String;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun saveFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class toolkit/ui/FilePlace {
@@ -179,14 +164,6 @@ public final class toolkit/ui/FilePlace {
 	public final fun getDirectory ()Ljava/nio/file/Path;
 	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getName ()Ljava/lang/String;
-}
-
-public final class toolkit/ui/FileScope : java/lang/Enum {
-	public static final field CONTENT Ltoolkit/ui/FileScope;
-	public static final field SOURCE Ltoolkit/ui/FileScope;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ltoolkit/ui/FileScope;
-	public static fun values ()[Ltoolkit/ui/FileScope;
 }
 
 public final class toolkit/ui/FileSort : java/lang/Enum {
@@ -253,15 +230,6 @@ public final class toolkit/ui/InterfaceSetup {
 	public static final field $stable I
 	public static final field INSTANCE Ltoolkit/ui/InterfaceSetup;
 	public final fun prepare ()V
-}
-
-public final class toolkit/ui/NativeDialogs : toolkit/ui/FileDialogs {
-	public static final field $stable I
-	public static final field INSTANCE Ltoolkit/ui/NativeDialogs;
-	public fun chooseDirectory (Ljava/lang/String;Ljava/nio/file/Path;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun openFile (Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun openFiles (Ljava/lang/String;Ljava/nio/file/Path;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun saveFile (Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class toolkit/ui/NaturalOrder : java/util/Comparator {

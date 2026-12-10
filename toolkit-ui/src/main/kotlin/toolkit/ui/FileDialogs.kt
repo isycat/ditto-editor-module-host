@@ -7,39 +7,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import java.nio.file.Path
 
 /**
- * Where a window asks which file to open or save to, or which directory to use. The editor's windows ask all three through
- * the file picker drawn in the window itself ([FilePicker]); the standalone apps, and everything outside the editor,
- * through the system's own dialogs ([NativeDialogs]).
- */
-interface FileDialogs {
-    /**
-     * A file to open, starting at [start], filtered to [patterns] such as `*.png`, described as [description]; null if
-     * cancelled. [within] keeps it to a part of the open project, its content or its source, for what belongs to the
-     * project: the editor's picker then shows that directory's tree and nothing above it. The system's dialogs know no
-     * project and start at [start].
-     */
-    suspend fun openFile(title: String, start: Path?, patterns: List<String>, description: String, within: FileScope? = null): Path?
-
-    /** Any number of files to open, starting at [start]; none if cancelled. */
-    suspend fun openFiles(title: String, start: Path?): List<Path>
-
-    /**
-     * Where to save a file, starting at [suggested]; null if cancelled. [within] keeps it to a part of the open project,
-     * as [openFile]'s does, for a file that must be the project's.
-     */
-    suspend fun saveFile(title: String, suggested: Path, patterns: List<String>, description: String, within: FileScope? = null): Path?
-
-    /** A directory, starting at [start]; null if cancelled. */
-    suspend fun chooseDirectory(title: String, start: Path?): Path?
-}
-
-/** Which part of the open project a file is chosen within: its content (the assets directory) or its source (game code). */
-enum class FileScope { CONTENT, SOURCE }
-
-/** The file dialogs of the window being composed: the system's, unless the window draws its own ([FilesInWindow]). */
-val LocalFileDialogs = staticCompositionLocalOf<FileDialogs> { NativeDialogs }
-
-/**
  * A directory the file picker lists down its side, as the open project: [name] beside [icon], opening [directory].
  */
 class FilePlace(val name: String, val directory: Path, val icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Directory)
@@ -79,7 +46,7 @@ fun WindowFileDialogs(given: FileDialogs? = null, content: @Composable () -> Uni
 @Composable
 fun rememberFileDialogs(): FileDialogs {
     val inWindow = LocalFilesInWindow.current
-    return remember(inWindow) { if (inWindow == null) NativeDialogs else FilePicker(inWindow.places, inWindow.roots, kinds = inWindow.kinds) }
+    return remember(inWindow) { if (inWindow == null) SystemFileDialogs else FilePicker(inWindow.places, inWindow.roots, kinds = inWindow.kinds) }
 }
 
 /** [content] with [dialogs] as its file dialogs; a [FilePicker] draws over [content] while it asks. */

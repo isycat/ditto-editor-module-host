@@ -128,37 +128,20 @@ final fun com.isycat.editormodule.frame/rememberHostSearch(com.isycat.editormodu
 final fun com.isycat.editormodule.frame/shortcutGroups(kotlin.collections/List<com.isycat.editormodule.frame/ShortcutGroup>, kotlin.collections/Map<kotlin/String, kotlin.collections/List<com.isycat.editormodule.extension/ShortcutLine>>): kotlin.collections/List<com.isycat.editormodule.frame/ShortcutGroup> // com.isycat.editormodule.frame/shortcutGroups|shortcutGroups(kotlin.collections.List<com.isycat.editormodule.frame.ShortcutGroup>;kotlin.collections.Map<kotlin.String,kotlin.collections.List<com.isycat.editormodule.extension.ShortcutLine>>){}[0]
 
 // Targets: [native]
+final object com.isycat.editormodule.frame/SystemDialogs : com.isycat.editormodule.host/HostDialogs { // com.isycat.editormodule.frame/SystemDialogs|null[0]
+    final suspend fun chooseDirectory(kotlin/String, toolkit.files/FilePath?): toolkit.files/FilePath? // com.isycat.editormodule.frame/SystemDialogs.chooseDirectory|chooseDirectory(kotlin.String;toolkit.files.FilePath?){}[0]
+    final suspend fun openFile(kotlin/String, toolkit.files/FilePath?, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/SystemDialogs.openFile|openFile(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
+    final suspend fun saveFile(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/SystemDialogs.saveFile|saveFile(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
+}
+
+// Targets: [native]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDialogs$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDialogs$stableprop|#static{}com_isycat_editormodule_frame_SystemDialogs$stableprop[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDialogs$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDialogs$stableprop_getter|com_isycat_editormodule_frame_SystemDialogs$stableprop_getter(){}[0]
+
+// Targets: [native]
 final fun com.isycat.editormodule.frame/runEditor(com.isycat.editormodule.host/EditorProgram, kotlin/Array<kotlin/String>, kotlin.collections/List<com.isycat.editormodule.extension/EditorExtension>, toolkit.files/FilePath = ...): kotlin/Nothing // com.isycat.editormodule.frame/runEditor|runEditor(com.isycat.editormodule.host.EditorProgram;kotlin.Array<kotlin.String>;kotlin.collections.List<com.isycat.editormodule.extension.EditorExtension>;toolkit.files.FilePath){}[0]
-
-// Targets: [macosArm64]
-final object com.isycat.editormodule.frame/MacDialogs : com.isycat.editormodule.host/HostDialogs { // com.isycat.editormodule.frame/MacDialogs|null[0]
-    final suspend fun chooseDirectory(kotlin/String, toolkit.files/FilePath?): toolkit.files/FilePath? // com.isycat.editormodule.frame/MacDialogs.chooseDirectory|chooseDirectory(kotlin.String;toolkit.files.FilePath?){}[0]
-    final suspend fun openFile(kotlin/String, toolkit.files/FilePath?, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/MacDialogs.openFile|openFile(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
-    final suspend fun saveFile(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/MacDialogs.saveFile|saveFile(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
-}
-
-// Targets: [macosArm64]
-final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_MacDialogs$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_MacDialogs$stableprop|#static{}com_isycat_editormodule_frame_MacDialogs$stableprop[0]
-
-// Targets: [macosArm64]
-final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_MacDialogs$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_MacDialogs$stableprop_getter|com_isycat_editormodule_frame_MacDialogs$stableprop_getter(){}[0]
-
-// Targets: [mingwX64]
-final object com.isycat.editormodule.frame/Win32Dialogs : com.isycat.editormodule.host/HostDialogs { // com.isycat.editormodule.frame/Win32Dialogs|null[0]
-    final var owner // com.isycat.editormodule.frame/Win32Dialogs.owner|{}owner[0]
-        final fun <get-owner>(): kotlinx.cinterop/CPointer<platform.windows/HWND__>? // com.isycat.editormodule.frame/Win32Dialogs.owner.<get-owner>|<get-owner>(){}[0]
-        final fun <set-owner>(kotlinx.cinterop/CPointer<platform.windows/HWND__>?) // com.isycat.editormodule.frame/Win32Dialogs.owner.<set-owner>|<set-owner>(kotlinx.cinterop.CPointer<platform.windows.HWND__>?){}[0]
-
-    final suspend fun chooseDirectory(kotlin/String, toolkit.files/FilePath?): toolkit.files/FilePath? // com.isycat.editormodule.frame/Win32Dialogs.chooseDirectory|chooseDirectory(kotlin.String;toolkit.files.FilePath?){}[0]
-    final suspend fun openFile(kotlin/String, toolkit.files/FilePath?, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/Win32Dialogs.openFile|openFile(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
-    final suspend fun saveFile(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/Win32Dialogs.saveFile|saveFile(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
-}
-
-// Targets: [mingwX64]
-final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_Win32Dialogs$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_Win32Dialogs$stableprop|#static{}com_isycat_editormodule_frame_Win32Dialogs$stableprop[0]
-
-// Targets: [mingwX64]
-final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_Win32Dialogs$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_Win32Dialogs$stableprop_getter|com_isycat_editormodule_frame_Win32Dialogs$stableprop_getter(){}[0]
 
 // Targets: [wasmJs]
 final class com.isycat.editormodule.frame/BrowserDialogs : com.isycat.editormodule.host/HostDialogs { // com.isycat.editormodule.frame/BrowserDialogs|null[0]

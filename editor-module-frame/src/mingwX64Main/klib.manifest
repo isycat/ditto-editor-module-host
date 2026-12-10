@@ -1,2 +1,0 @@
-# Windows' libraries the frame calls beyond Kotlin/Native's own (Win32Dialogs.kt): COM's (ole32) and the shell's.
-linkerOpts = -lole32 -lshell32

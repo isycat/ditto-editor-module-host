@@ -1,3 +1,8 @@
+public final class toolkit/lwjgl/AwtHandles {
+	public static final field INSTANCE Ltoolkit/lwjgl/AwtHandles;
+	public final fun of (Ljava/awt/Component;)Ljava/lang/Long;
+}
+
 public final class toolkit/lwjgl/LwjglSetup {
 	public static final field INSTANCE Ltoolkit/lwjgl/LwjglSetup;
 	public final fun ensure ()V

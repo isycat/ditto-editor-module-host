@@ -25,8 +25,11 @@ import org.lwjgl.util.nfd.NativeFileDialog.NFD_Quit
 import org.lwjgl.util.nfd.NativeFileDialog.NFD_SaveDialog_With
 import org.lwjgl.util.nfd.NativeFileDialog.NFD_WINDOW_HANDLE_TYPE_UNSET
 import org.lwjgl.util.nfd.NativeFileDialog.NFD_WINDOW_HANDLE_TYPE_WINDOWS
+import toolkit.files.FilePath
+import toolkit.files.filePath
+import toolkit.files.path
+import toolkit.lwjgl.AwtHandles
 import toolkit.lwjgl.LwjglSetup
-import java.nio.file.Path
 import kotlin.io.path.Path
 
 /**
@@ -35,41 +38,41 @@ import kotlin.io.path.Path
  * in front of the window it was asked from until answered. Each runs off the UI thread, which keeps drawing behind the
  * dialog. The pickers take no title of their own.
  */
-object NativeDialogs : FileDialogs {
+actual object SystemFileDialogs : FileDialogs {
     init {
         // LWJGL sizes every thread's stack once, when first touched; the views' GPU needs the size it sets.
         LwjglSetup.ensure()
     }
 
     @Suppress("UNUSED_PARAMETER")
-    override suspend fun chooseDirectory(title: String, start: Path?): Path? = dialog { stack, parent ->
+    override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath? = dialog { stack, parent ->
         val out = stack.mallocPointer(1)
-        val args = NFDPickFolderArgs.calloc(stack).defaultPath(stack.UTF8Safe(start?.toString())).parentWindow(parent)
+        val args = NFDPickFolderArgs.calloc(stack).defaultPath(stack.UTF8Safe(start?.path?.toString())).parentWindow(parent)
         one(NFD_PickFolder_With(out, args), out)
     }
 
     /** A file to open, filtered to [patterns] such as `*.project`, described as [description]; the dialog knows no project, so [within] is not kept to. */
     @Suppress("UNUSED_PARAMETER")
-    override suspend fun openFile(title: String, start: Path?, patterns: List<String>, description: String, within: FileScope?): Path? = dialog { stack, parent ->
+    override suspend fun openFile(title: String, start: FilePath?, patterns: List<String>, description: String, within: FileScope?): FilePath? = dialog { stack, parent ->
         val out = stack.mallocPointer(1)
-        val args = NFDOpenDialogArgs.calloc(stack).filterList(filters(stack, patterns, description)).defaultPath(stack.UTF8Safe(start?.toString())).parentWindow(parent)
+        val args = NFDOpenDialogArgs.calloc(stack).filterList(filters(stack, patterns, description)).defaultPath(stack.UTF8Safe(start?.path?.toString())).parentWindow(parent)
         one(NFD_OpenDialog_With(out, args), out)
     }
 
     /** Any number of files to bring in, starting at [start]; none if the person cancels. */
     @Suppress("UNUSED_PARAMETER")
-    override suspend fun openFiles(title: String, start: Path?): List<Path> = dialog { stack, parent ->
+    override suspend fun openFiles(title: String, start: FilePath?): List<FilePath> = dialog { stack, parent ->
         val out = stack.mallocPointer(1)
-        val args = NFDOpenDialogArgs.calloc(stack).defaultPath(stack.UTF8Safe(start?.toString())).parentWindow(parent)
+        val args = NFDOpenDialogArgs.calloc(stack).defaultPath(stack.UTF8Safe(start?.path?.toString())).parentWindow(parent)
         val result = NFD_OpenDialogMultiple_With(out, args)
-        if (result != NFD_OKAY) return@dialog emptyList<Path>().also { failed(result) }
+        if (result != NFD_OKAY) return@dialog emptyList<FilePath>().also { failed(result) }
         val set = out.get(0)
         try {
             val count = stack.mallocInt(1).also { NFD_PathSet_GetCount(set, it) }.get(0)
             (0 until count).map { index ->
                 val path = stack.mallocPointer(1)
                 NFD_PathSet_GetPath(set, index, path)
-                Path(path.getStringUTF8(0)).also { NFD_PathSet_FreePath(path.get(0)) }
+                Path(path.getStringUTF8(0)).filePath.also { NFD_PathSet_FreePath(path.get(0)) }
             }
         } finally {
             NFD_PathSet_Free(set)
@@ -78,10 +81,10 @@ object NativeDialogs : FileDialogs {
 
     /** Where to save a file, starting at [suggested]. */
     @Suppress("UNUSED_PARAMETER")
-    override suspend fun saveFile(title: String, suggested: Path, patterns: List<String>, description: String, within: FileScope?): Path? = dialog { stack, parent ->
+    override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath? = dialog { stack, parent ->
         val out = stack.mallocPointer(1)
         val args = NFDSaveDialogArgs.calloc(stack).filterList(filters(stack, patterns, description))
-            .defaultPath(stack.UTF8Safe(suggested.parent?.toString())).defaultName(stack.UTF8Safe(suggested.fileName?.toString()))
+            .defaultPath(stack.UTF8Safe(suggested.parent?.path?.toString())).defaultName(stack.UTF8Safe(suggested.name))
             .parentWindow(parent)
         one(NFD_SaveDialog_With(out, args), out)
     }
@@ -92,7 +95,7 @@ object NativeDialogs : FileDialogs {
      */
     private suspend fun <T> dialog(show: (MemoryStack, NFDWindowHandle) -> T): T {
         val front = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().activeWindow
-        val handle = front?.let(WindowFrames::handleOf)
+        val handle = front?.let(AwtHandles::of)
         return withContext(Dispatchers.IO) {
             check(NFD_Init() == NFD_OKAY) { "the system's file dialogs did not start: ${NFD_GetError()}" }
             try {
@@ -108,9 +111,9 @@ object NativeDialogs : FileDialogs {
     }
 
     /** The one path a dialog chose into [out]; null where the person cancelled. */
-    private fun one(result: Int, out: PointerBuffer): Path? {
+    private fun one(result: Int, out: PointerBuffer): FilePath? {
         if (result != NFD_OKAY) return null.also { failed(result) }
-        return Path(out.getStringUTF8(0)).also { NFD_FreePath(out.get(0)) }
+        return Path(out.getStringUTF8(0)).filePath.also { NFD_FreePath(out.get(0)) }
     }
 
     private fun failed(result: Int) {

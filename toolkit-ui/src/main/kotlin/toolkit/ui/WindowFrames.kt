@@ -9,17 +9,7 @@ import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil
 import org.lwjgl.system.MemoryUtil.memAddress
 import org.lwjgl.system.Platform
-import org.lwjgl.system.jawt.JAWT
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_DrawingSurface_FreeDrawingSurfaceInfo
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_DrawingSurface_GetDrawingSurfaceInfo
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_DrawingSurface_Lock
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_DrawingSurface_Unlock
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_FreeDrawingSurface
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_GetAWT
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_GetDrawingSurface
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_LOCK_ERROR
-import org.lwjgl.system.jawt.JAWTFunctions.JAWT_VERSION_9
-import org.lwjgl.system.jawt.JAWTWin32DrawingSurfaceInfo
+import toolkit.lwjgl.AwtHandles
 import toolkit.lwjgl.LwjglSetup
 import java.awt.Window
 
@@ -56,7 +46,7 @@ object WindowFrames {
         }
         val function = setAttribute
         if (function == 0L) return
-        val hwnd = handle(window) ?: return
+        val hwnd = handleOf(window) ?: return
         MemoryStack.stackPush().use { stack ->
             val value = stack.mallocInt(1)
             fun set(attribute: Int, to: Int): Boolean {
@@ -80,7 +70,7 @@ object WindowFrames {
         if (Platform.get() == Platform.LINUX) return roundOnX11(window)
         val function = setAttribute
         if (function == 0L) return
-        val hwnd = handle(window) ?: return
+        val hwnd = handleOf(window) ?: return
         MemoryStack.stackPush().use { stack ->
             val value = stack.mallocInt(1).put(0, ROUND)
             JNI.callPPI(hwnd, CORNER_PREFERENCE, memAddress(value), Int.SIZE_BYTES, function)
@@ -116,32 +106,5 @@ object WindowFrames {
     }
 
     /** [window]'s handle, through AWT's native interface, or null if it has none. */
-    fun handleOf(window: java.awt.Component): Long? = handle(window)
-
-    /** The native window's handle of [window], or of a heavyweight component, through AWT's native interface; null if it has none. */
-    private fun handle(window: java.awt.Component): Long? {
-        if (!window.isDisplayable) return null
-        // LWJGL sizes every thread's stack as it is first touched, as this may be: the views' GPU needs the size it sets.
-        LwjglSetup.ensure()
-        MemoryStack.stackPush().use { stack ->
-            val awt = JAWT.calloc(stack).version(JAWT_VERSION_9)
-            if (!JAWT_GetAWT(awt)) return null
-            val drawing = JAWT_GetDrawingSurface(window, awt.GetDrawingSurface()) ?: return null
-            try {
-                if (JAWT_DrawingSurface_Lock(drawing, drawing.Lock()) and JAWT_LOCK_ERROR != 0) return null
-                try {
-                    val info = JAWT_DrawingSurface_GetDrawingSurfaceInfo(drawing, drawing.GetDrawingSurfaceInfo()) ?: return null
-                    try {
-                        return JAWTWin32DrawingSurfaceInfo.create(info.platformInfo()).hwnd()
-                    } finally {
-                        JAWT_DrawingSurface_FreeDrawingSurfaceInfo(info, drawing.FreeDrawingSurfaceInfo())
-                    }
-                } finally {
-                    JAWT_DrawingSurface_Unlock(drawing, drawing.Unlock())
-                }
-            } finally {
-                JAWT_FreeDrawingSurface(drawing, awt.FreeDrawingSurface())
-            }
-        }
-    }
+    fun handleOf(window: java.awt.Component): Long? = AwtHandles.of(window)
 }

@@ -40,14 +40,14 @@ internal actual object NativeDesktop {
         (ticks(now) - ticks(created)) / 10_000
     }
 
-    actual val dialogs: HostDialogs get() = Win32Dialogs
+    actual val dialogs: HostDialogs get() = SystemDialogs
 
     private val windows = ComposeNativeFrames()
 
     actual val frames: Pair<Long, Long>? get() = windows.frames
 
     actual fun window(title: String, size: DpSize, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) =
-        windows.window(title, size, onCloseRequest, opened = { Win32Dialogs.owner = it.id.toLong().toCPointer() }, content)
+        windows.window(title, size, onCloseRequest, opened = { toolkit.ui.SystemFileDialogs.owner = it.id.toLong().toCPointer() }, content)
 
     private fun ticks(time: FILETIME): Long = (time.dwHighDateTime.toLong() shl 32) or time.dwLowDateTime.toLong()
 }

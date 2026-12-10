@@ -29,7 +29,7 @@ untested composition macos
 seam window-title-bar = toolkit-ui/src/main/kotlin/toolkit/ui/WindowTitleBars.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Frame.kt
 # macOS keeps its own title bar, the tab bar under it, its appearance dark or light as the interface's (WindowFrames).
 untested window-title-bar macos
-seam window-shapes = toolkit-ui/src/main/kotlin/toolkit/ui/WindowFrames.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Shape.kt
+seam window-shapes = toolkit-ui/src/main/kotlin/toolkit/ui/WindowFrames.kt toolkit-lwjgl/src/main/kotlin/toolkit/lwjgl/AwtHandles.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Shape.kt
 # On macOS windows show through where they draw nothing, so none is cut; its frames are rounded by the system.
 untested window-shapes macos
 untested toolkit-ui/src/main/kotlin/toolkit/ui/OpeningCard.kt macos
@@ -141,7 +141,10 @@ covers compose-native-skiko linux macos
 # The frame as a native program (runEditor): its window and loop, file dialogs (Win32's common item dialog, the
 # desktop portal over GDBus on Linux, NSOpenPanel on macOS), its directory and clock. The portal's dialogs have not
 # run yet: no machine at hand had a portal (the cloud has none).
-seam native-desktop = editor-module-frame/src/mingwX64Main/kotlin/com/isycat/editormodule/frame/NativeDesktop.mingw.kt editor-module-frame/src/mingwX64Main/kotlin/com/isycat/editormodule/frame/Win32Dialogs.kt editor-module-frame/src/mingwX64Main/klib.manifest editor-module-frame/src/linuxX64Main/kotlin/com/isycat/editormodule/frame/NativeDesktop.linux.kt editor-module-frame/src/linuxX64Main/kotlin/com/isycat/editormodule/frame/PortalDialogs.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/NativeDesktop.macos.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/MacDialogs.kt
+seam native-desktop = editor-module-frame/src/mingwX64Main/kotlin/com/isycat/editormodule/frame/NativeDesktop.mingw.kt editor-module-frame/src/linuxX64Main/kotlin/com/isycat/editormodule/frame/NativeDesktop.linux.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/NativeDesktop.macos.kt
+
+# The system's own file dialogs natively: xdg-desktop-portal over GIO on Linux, the Common Item Dialogs on Windows, AppKit's panels on macOS.
+seam native-file-dialogs = toolkit-dialogs/src/linuxX64Main/kotlin/toolkit/ui/SystemFileDialogs.linux.kt toolkit-dialogs/src/mingwX64Main/kotlin/toolkit/ui/SystemFileDialogs.mingw.kt toolkit-dialogs/src/mingwX64Main/klib.manifest toolkit-dialogs/src/macosArm64Main/kotlin/toolkit/ui/SystemFileDialogs.macos.kt
 
 # A native program's own libraries, loaded with no JNI: POSIX's dlopen on Linux and macOS, LoadLibraryExW on Windows.
 seam native-libraries = toolkit-libraries/src/posixMain/kotlin/toolkit/libraries/NativeLibrary.posix.kt toolkit-libraries/src/mingwMain/kotlin/toolkit/libraries/NativeLibrary.mingw.kt

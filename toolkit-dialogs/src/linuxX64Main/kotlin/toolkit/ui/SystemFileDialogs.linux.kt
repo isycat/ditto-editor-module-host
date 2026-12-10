@@ -1,9 +1,8 @@
 @file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
 
-package com.isycat.editormodule.frame
+package toolkit.ui
 
-import com.isycat.editormodule.frame.gio.*
-import com.isycat.editormodule.host.HostDialogs
+import toolkit.ui.gio.*
 import kotlinx.cinterop.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -15,30 +14,37 @@ import toolkit.files.FilePath
  * over D-Bus with GLib's client, as sandboxed and desktop programs ask them. Each waits on an IO thread for the
  * person's answer while the program's window keeps drawing; the dialog is modal to [parent].
  */
-internal object PortalDialogs : HostDialogs {
+actual object SystemFileDialogs : FileDialogs {
     /** The window the dialogs belong to, as the portal names one: `x11:<id in hexadecimal>`; empty for none. */
     var parent: String = ""
 
     private var requests = 0
 
-    override suspend fun openFile(title: String, directory: FilePath?, patterns: List<String>, description: String): FilePath? =
+    /** A file to open; the portal knows no project, so [within] is not kept to. */
+    override suspend fun openFile(title: String, start: FilePath?, patterns: List<String>, description: String, within: FileScope?): FilePath? =
         ask("OpenFile", title) { options ->
-            directory?.let { add(options, "current_folder", g_variant_new_bytestring(it.text)) }
+            start?.let { add(options, "current_folder", g_variant_new_bytestring(it.text)) }
             filters(patterns, description)?.let { add(options, "filters", it) }
+        }.firstOrNull()
+
+    override suspend fun openFiles(title: String, start: FilePath?): List<FilePath> =
+        ask("OpenFile", title) { options ->
+            add(options, "multiple", g_variant_new_boolean(1))
+            start?.let { add(options, "current_folder", g_variant_new_bytestring(it.text)) }
         }
 
-    override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String): FilePath? =
+    override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath? =
         ask("SaveFile", title) { options ->
             suggested.parent?.let { add(options, "current_folder", g_variant_new_bytestring(it.text)) }
             add(options, "current_name", g_variant_new_string(suggested.name))
             filters(patterns, description)?.let { add(options, "filters", it) }
-        }
+        }.firstOrNull()
 
-    override suspend fun chooseDirectory(title: String, directory: FilePath?): FilePath? =
+    override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath? =
         ask("OpenFile", title) { options ->
             add(options, "directory", g_variant_new_boolean(1))
-            directory?.let { add(options, "current_folder", g_variant_new_bytestring(it.text)) }
-        }
+            start?.let { add(options, "current_folder", g_variant_new_bytestring(it.text)) }
+        }.firstOrNull()
 
     private fun add(options: CPointer<GVariantBuilder>, key: String, value: CPointer<GVariant>?) {
         g_variant_builder_add(options, "{sv}", key, value)
@@ -55,10 +61,10 @@ internal object PortalDialogs : HostDialogs {
 
     private fun variantType(text: String): CPointer<GVariantType> = g_variant_type_checked_(text)!!
 
-    private suspend fun ask(method: String, title: String, options: (CPointer<GVariantBuilder>) -> Unit): FilePath? =
+    private suspend fun ask(method: String, title: String, options: (CPointer<GVariantBuilder>) -> Unit): List<FilePath> =
         withContext(Dispatchers.IO) { askHere(method, title, options) }
 
-    private fun askHere(method: String, title: String, fill: (CPointer<GVariantBuilder>) -> Unit): FilePath? = memScoped {
+    private fun askHere(method: String, title: String, fill: (CPointer<GVariantBuilder>) -> Unit): List<FilePath> = memScoped {
         // The answer comes as a signal, delivered on the main context this thread runs, which only it iterates.
         val context = g_main_context_new()
         g_main_context_push_thread_default(context)
@@ -90,7 +96,7 @@ internal object PortalDialogs : HostDialogs {
             ) ?: return@memScoped failed("xdg-desktop-portal's FileChooser did not answer", error.value)
             g_variant_unref(reply)
             while (!answer.came) g_main_context_iteration(context, 1)
-            answer.path
+            answer.paths
         } finally {
             if (connection != null) {
                 if (subscription != 0u) g_dbus_connection_signal_unsubscribe(connection, subscription)
@@ -102,18 +108,18 @@ internal object PortalDialogs : HostDialogs {
         }
     }
 
-    private fun failed(what: String, error: CPointer<GError>?): FilePath? {
+    private fun failed(what: String, error: CPointer<GError>?): List<FilePath> {
         val detail = error?.pointed?.message?.toKString()
         platform.posix.fprintf(platform.posix.stderr, "%s\n", "File dialog: $what${detail?.let { ": $it" }.orEmpty()}")
         error?.let { g_error_free(it) }
-        return null
+        return emptyList()
     }
 }
 
-/** The portal's Response: whether it came, and the path chosen, if the person chose one. */
+/** The portal's Response: whether it came, and the paths chosen, none if the person chose none. */
 private class Answer {
     var came = false
-    var path: FilePath? = null
+    val paths = ArrayList<FilePath>()
 }
 
 /** Reads the portal's `Response (u response, a{sv} results)`: 0 is chosen; its `uris` are file URIs. */
@@ -132,17 +138,16 @@ private fun heard(
     val uris = g_variant_lookup_value(results, "uris", g_variant_type_checked_("as"))
     g_variant_unref(results)
     if (uris == null) return
-    memScoped {
-        val list = g_variant_get_strv(uris, null)
-        val first = list?.get(0)
-        if (first != null) {
-            val file = g_filename_from_uri(first.toKString(), null, null)
-            if (file != null) {
-                answer.path = FilePath.of(file.toKString())
-                g_free(file)
-            }
+    val list = g_variant_get_strv(uris, null)
+    if (list != null) {
+        var i = 0
+        while (true) {
+            val uri = list[i++] ?: break
+            val file = g_filename_from_uri(uri.toKString(), null, null) ?: continue
+            answer.paths += FilePath.of(file.toKString())
+            g_free(file)
         }
-        g_free(list)
     }
+    g_free(list)
     g_variant_unref(uris)
 }

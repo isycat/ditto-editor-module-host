@@ -11,6 +11,8 @@ val lwjglNatives = listOf("natives-windows", "natives-linux", "natives-macos", "
 
 dependencies {
     api(libs.lwjgl.core)
+    // AWT's native interface, which gives an AWT window's native handle (AwtHandles).
+    implementation(libs.lwjgl.jawt)
     for (natives in lwjglNatives) runtimeOnly("org.lwjgl:lwjgl:${libs.versions.lwjgl.get()}:$natives")
     testImplementation(kotlin("test"))
 }

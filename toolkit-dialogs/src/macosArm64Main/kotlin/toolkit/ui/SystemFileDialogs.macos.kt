@@ -1,8 +1,7 @@
 @file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
 
-package com.isycat.editormodule.frame
+package toolkit.ui
 
-import com.isycat.editormodule.host.HostDialogs
 import platform.AppKit.NSModalResponseOK
 import platform.AppKit.NSOpenPanel
 import platform.AppKit.NSSavePanel
@@ -11,11 +10,12 @@ import platform.UniformTypeIdentifiers.UTType
 import toolkit.files.FilePath
 
 /**
- * The system's own file dialogs on macOS, AppKit's open and save panels, as the JVM host's (nativefiledialog's, which
+ * The system's own file dialogs on macOS, AppKit's open and save panels, as the JVM program's (nativefiledialog's, which
  * are these panels too). Each runs modally on the main thread, where the program's window is.
  */
-object MacDialogs : HostDialogs {
-    override suspend fun openFile(title: String, directory: FilePath?, patterns: List<String>, description: String): FilePath? {
+actual object SystemFileDialogs : FileDialogs {
+    /** A file to open; the panel knows no project, so [within] is not kept to. */
+    override suspend fun openFile(title: String, start: FilePath?, patterns: List<String>, description: String, within: FileScope?): FilePath? {
         val panel = NSOpenPanel.openPanel()
         panel.title = title
         panel.message = description
@@ -23,11 +23,22 @@ object MacDialogs : HostDialogs {
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
         types(patterns)?.let { panel.allowedContentTypes = it }
-        directory?.let { panel.directoryURL = NSURL.fileURLWithPath(it.text, isDirectory = true) }
+        start?.let { panel.directoryURL = NSURL.fileURLWithPath(it.text, isDirectory = true) }
         return if (panel.runModal() == NSModalResponseOK) panel.URL?.path?.let(FilePath::of) else null
     }
 
-    override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String): FilePath? {
+    override suspend fun openFiles(title: String, start: FilePath?): List<FilePath> {
+        val panel = NSOpenPanel.openPanel()
+        panel.title = title
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+        start?.let { panel.directoryURL = NSURL.fileURLWithPath(it.text, isDirectory = true) }
+        if (panel.runModal() != NSModalResponseOK) return emptyList()
+        return panel.URLs.mapNotNull { (it as? NSURL)?.path?.let(FilePath::of) }
+    }
+
+    override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath? {
         val panel = NSSavePanel.savePanel()
         panel.title = title
         panel.message = description
@@ -37,14 +48,14 @@ object MacDialogs : HostDialogs {
         return if (panel.runModal() == NSModalResponseOK) panel.URL?.path?.let(FilePath::of) else null
     }
 
-    override suspend fun chooseDirectory(title: String, directory: FilePath?): FilePath? {
+    override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath? {
         val panel = NSOpenPanel.openPanel()
         panel.title = title
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
         panel.allowsMultipleSelection = false
-        directory?.let { panel.directoryURL = NSURL.fileURLWithPath(it.text, isDirectory = true) }
+        start?.let { panel.directoryURL = NSURL.fileURLWithPath(it.text, isDirectory = true) }
         return if (panel.runModal() == NSModalResponseOK) panel.URL?.path?.let(FilePath::of) else null
     }
 

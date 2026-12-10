@@ -1,0 +1,45 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.isycat:toolkit-dialogs>
+final enum class toolkit.ui/FileScope : kotlin/Enum<toolkit.ui/FileScope> { // toolkit.ui/FileScope|null[0]
+    enum entry CONTENT // toolkit.ui/FileScope.CONTENT|null[0]
+    enum entry SOURCE // toolkit.ui/FileScope.SOURCE|null[0]
+
+    final val entries // toolkit.ui/FileScope.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<toolkit.ui/FileScope> // toolkit.ui/FileScope.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): toolkit.ui/FileScope // toolkit.ui/FileScope.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<toolkit.ui/FileScope> // toolkit.ui/FileScope.values|values#static(){}[0]
+}
+
+abstract interface toolkit.ui/FileDialogs { // toolkit.ui/FileDialogs|null[0]
+    abstract suspend fun chooseDirectory(kotlin/String, toolkit.files/FilePath?): toolkit.files/FilePath? // toolkit.ui/FileDialogs.chooseDirectory|chooseDirectory(kotlin.String;toolkit.files.FilePath?){}[0]
+    abstract suspend fun openFile(kotlin/String, toolkit.files/FilePath?, kotlin.collections/List<kotlin/String>, kotlin/String, toolkit.ui/FileScope? = ...): toolkit.files/FilePath? // toolkit.ui/FileDialogs.openFile|openFile(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>;kotlin.String;toolkit.ui.FileScope?){}[0]
+    abstract suspend fun openFiles(kotlin/String, toolkit.files/FilePath?): kotlin.collections/List<toolkit.files/FilePath> // toolkit.ui/FileDialogs.openFiles|openFiles(kotlin.String;toolkit.files.FilePath?){}[0]
+    abstract suspend fun saveFile(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<kotlin/String>, kotlin/String, toolkit.ui/FileScope? = ...): toolkit.files/FilePath? // toolkit.ui/FileDialogs.saveFile|saveFile(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<kotlin.String>;kotlin.String;toolkit.ui.FileScope?){}[0]
+}
+
+final object toolkit.ui/SystemFileDialogs : toolkit.ui/FileDialogs { // toolkit.ui/SystemFileDialogs|null[0]
+    final suspend fun chooseDirectory(kotlin/String, toolkit.files/FilePath?): toolkit.files/FilePath? // toolkit.ui/SystemFileDialogs.chooseDirectory|chooseDirectory(kotlin.String;toolkit.files.FilePath?){}[0]
+    final suspend fun openFile(kotlin/String, toolkit.files/FilePath?, kotlin.collections/List<kotlin/String>, kotlin/String, toolkit.ui/FileScope?): toolkit.files/FilePath? // toolkit.ui/SystemFileDialogs.openFile|openFile(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>;kotlin.String;toolkit.ui.FileScope?){}[0]
+    final suspend fun openFiles(kotlin/String, toolkit.files/FilePath?): kotlin.collections/List<toolkit.files/FilePath> // toolkit.ui/SystemFileDialogs.openFiles|openFiles(kotlin.String;toolkit.files.FilePath?){}[0]
+    final suspend fun saveFile(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<kotlin/String>, kotlin/String, toolkit.ui/FileScope?): toolkit.files/FilePath? // toolkit.ui/SystemFileDialogs.saveFile|saveFile(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<kotlin.String>;kotlin.String;toolkit.ui.FileScope?){}[0]
+
+    // Targets: [linuxX64]
+    final var parent // toolkit.ui/SystemFileDialogs.parent|{}parent[0]
+        final fun <get-parent>(): kotlin/String // toolkit.ui/SystemFileDialogs.parent.<get-parent>|<get-parent>(){}[0]
+        final fun <set-parent>(kotlin/String) // toolkit.ui/SystemFileDialogs.parent.<set-parent>|<set-parent>(kotlin.String){}[0]
+
+    // Targets: [mingwX64]
+    final var owner // toolkit.ui/SystemFileDialogs.owner|{}owner[0]
+        final fun <get-owner>(): kotlinx.cinterop/CPointer<platform.windows/HWND__>? // toolkit.ui/SystemFileDialogs.owner.<get-owner>|<get-owner>(){}[0]
+        final fun <set-owner>(kotlinx.cinterop/CPointer<platform.windows/HWND__>?) // toolkit.ui/SystemFileDialogs.owner.<set-owner>|<set-owner>(kotlinx.cinterop.CPointer<platform.windows.HWND__>?){}[0]
+}
+
+final val toolkit.ui/LocalFileDialogs // toolkit.ui/LocalFileDialogs|{}LocalFileDialogs[0]
+    final fun <get-LocalFileDialogs>(): androidx.compose.runtime/ProvidableCompositionLocal<toolkit.ui/FileDialogs> // toolkit.ui/LocalFileDialogs.<get-LocalFileDialogs>|<get-LocalFileDialogs>(){}[0]
