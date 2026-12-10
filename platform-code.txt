@@ -143,6 +143,9 @@ covers compose-native-skiko linux macos
 # run yet: no machine at hand had a portal (the cloud has none).
 seam native-desktop = editor-module-frame/src/mingwX64Main/kotlin/com/isycat/editormodule/frame/NativeDesktop.mingw.kt editor-module-frame/src/mingwX64Main/kotlin/com/isycat/editormodule/frame/Win32Dialogs.kt editor-module-frame/src/mingwX64Main/klib.manifest editor-module-frame/src/linuxX64Main/kotlin/com/isycat/editormodule/frame/NativeDesktop.linux.kt editor-module-frame/src/linuxX64Main/kotlin/com/isycat/editormodule/frame/PortalDialogs.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/NativeDesktop.macos.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/MacDialogs.kt
 
+# A native program's own libraries, loaded with no JNI: POSIX's dlopen on Linux and macOS, LoadLibraryExW on Windows.
+seam native-libraries = toolkit-libraries/src/posixMain/kotlin/toolkit/libraries/NativeLibrary.posix.kt toolkit-libraries/src/mingwMain/kotlin/toolkit/libraries/NativeLibrary.mingw.kt
+
 # A module's JVM part in a native host (docs/module-bridge.md): the Java a terminal would run and its JVM library loaded.
 seam jvm-in-process = editor-module-bridge/src/linuxMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.linux.kt editor-module-bridge/src/appleMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.apple.kt editor-module-bridge/src/mingwMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.mingw.kt
 

@@ -18,7 +18,7 @@ import java.security.MessageDigest
  *   copied once into that directory's `build/native-libraries`, named by its digest: inside the project, seen, and
  *   removed with the build. A run that is in no Gradle project's directory fails, saying so.
  */
-object NativeLibraries {
+actual object NativeLibraries {
     /** The system property naming the directory a packaged app's libraries are in (its launcher sets it to `$APPDIR`). */
     const val DIRECTORY = "toolkit.libraries"
 
@@ -49,8 +49,7 @@ object NativeLibraries {
         return write(into.resolve(file), bytes)
     }
 
-    /** The platform as the build names its directories: `windows-x86_64`. */
-    fun platform(): String {
+    actual fun platform(): String {
         val os = System.getProperty("os.name").lowercase()
         val arch = when (val a = System.getProperty("os.arch").lowercase()) {
             "amd64", "x86_64" -> "x86_64"
@@ -63,6 +62,8 @@ object NativeLibraries {
             else -> "linux-$arch"
         }
     }
+
+    actual fun fileName(name: String): String = System.mapLibraryName(name)
 
     private fun read(url: URL): ByteArray = url.openStream().use { it.readBytes() }
 

@@ -1,0 +1,30 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.isycat:toolkit-libraries>
+final class toolkit.libraries/NativeLibrary { // toolkit.libraries/NativeLibrary|null[0]
+    final val file // toolkit.libraries/NativeLibrary.file|{}file[0]
+        final fun <get-file>(): toolkit.files/FilePath // toolkit.libraries/NativeLibrary.file.<get-file>|<get-file>(){}[0]
+
+    final fun close() // toolkit.libraries/NativeLibrary.close|close(){}[0]
+    final fun function(kotlin/String): kotlinx.cinterop/CPointer<out kotlinx.cinterop/CPointed>? // toolkit.libraries/NativeLibrary.function|function(kotlin.String){}[0]
+
+    final object Companion { // toolkit.libraries/NativeLibrary.Companion|null[0]
+        final fun load(kotlin/String): toolkit.libraries/NativeLibrary // toolkit.libraries/NativeLibrary.Companion.load|load(kotlin.String){}[0]
+        final fun load(toolkit.files/FilePath): toolkit.libraries/NativeLibrary // toolkit.libraries/NativeLibrary.Companion.load|load(toolkit.files.FilePath){}[0]
+    }
+}
+
+final class toolkit.libraries/NativeLibraryProblem : kotlin/Exception { // toolkit.libraries/NativeLibraryProblem|null[0]
+    constructor <init>(kotlin/String) // toolkit.libraries/NativeLibraryProblem.<init>|<init>(kotlin.String){}[0]
+}
+
+final object toolkit.libraries/NativeLibraries { // toolkit.libraries/NativeLibraries|null[0]
+    final fun file(kotlin/String): toolkit.files/FilePath? // toolkit.libraries/NativeLibraries.file|file(kotlin.String){}[0]
+    final fun fileName(kotlin/String): kotlin/String // toolkit.libraries/NativeLibraries.fileName|fileName(kotlin.String){}[0]
+    final fun platform(): kotlin/String // toolkit.libraries/NativeLibraries.platform|platform(){}[0]
+}
