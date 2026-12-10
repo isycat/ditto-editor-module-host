@@ -40,15 +40,18 @@ allprojects {
                 }
             }
     }
-    // A CI job checks its own system's targets (build.yml names it with -Pditto.system): the JVM, every system's, and the
-    // native target it runs, which the others' jobs and publishing build and test where they run. Every target where it is unset.
+    // A CI job checks its own system's native target (build.yml names it with -Pditto.system): the JVM, every system's,
+    // and the tests and links of the native target it runs. The other targets' tests and links are built and run by the
+    // jobs and machines that run them; every target's main code still compiles here, as the ABI check reads its klib.
+    // Every target is tested where the property is unset.
     providers.gradleProperty("ditto.system").orNull?.let { system ->
         val own = mapOf("linux" to listOf("linuxX64", "wasmJs"), "windows" to listOf("mingwX64"), "macos" to listOf("macosArm64"))
             .getOrElse(system) { throw GradleException("ditto.system is linux, windows or macos, not $system") }
         val others = listOf("linuxX64", "wasmJs", "mingwX64", "macosArm64") - own.toSet()
         tasks.configureEach {
-            // A target's tasks are named for it either way: `mingwX64Test`, `compileKotlinMingwX64`.
-            if (others.any { name.startsWith(it) || name.endsWith(it.replaceFirstChar(Char::uppercase)) } || ("wasmJs" in others && name.startsWith("kotlinWasm"))) onlyIf("another system's job checks this target") { false }
+            // A target's tasks are named for it either way: `mingwX64Test`, `linkDebugTestMingwX64`.
+            val ofOther = others.any { name.startsWith(it) || name.endsWith(it.replaceFirstChar(Char::uppercase)) }
+            if (ofOther && (name.contains("Test") || name.startsWith("link"))) onlyIf("another system's job tests this target") { false }
         }
     }
     group = "com.isycat"
