@@ -62,6 +62,10 @@ untested system-places macos
 # Showing a file in the file manager: Windows' shell by shell32, Finder by `open -R`, Linux's by its session bus (FileManager1).
 covers toolkit-shell/src/jvmMain/kotlin/toolkit/shell/FileManager.kt linux
 untested toolkit-shell/src/jvmMain/kotlin/toolkit/shell/FileManager.kt macos
+# Names a process holds for as long as it runs (ProcessNames): Windows' named pipes (kernel32), Linux's abstract Unix sockets
+# (libc), macOS's thread names read through libproc. ProcessNamesTest runs on each, a hard-killed process's name included.
+seam process-names = toolkit-shell/src/jvmMain/kotlin/toolkit/shell/WindowsNames.kt toolkit-shell/src/jvmMain/kotlin/toolkit/shell/LinuxNames.kt toolkit-shell/src/jvmMain/kotlin/toolkit/shell/MacNames.kt
+covers process-names linux macos
 covers toolkit-single-native/build.gradle.kts linux
 untested toolkit-single-native/build.gradle.kts macos
 # On macOS the app is its bundle; its front shows Java's splash as it starts (front_mac.c).
