@@ -109,6 +109,12 @@ bit, as XKB maps AltGr); on Windows a right Alt whose Ctrl is the one Windows ad
 `VK_LCONTROL` sent at the same time, as the system's own text input reads it); macOS has no AltGr (Option types the
 character, and AWT says false there too). On the JVM it is AWT's `isAltGraphDown`.
 
+compose-native's window sets the event's `isAltGraphPressed` modifier (X11: the bit the display maps ISO_Level3_Shift
+to, found as AWT finds it; Windows: `VK_RMENU` and `VK_LCONTROL` held) and publishes `KeyEvent.isAltGraphPressed`,
+Compose's own key event keeping its modifiers internal. So it lands in two steps: compose-native's revision 3 is
+published, then `ComposeNativeVariants.REVISION` is raised to 3 with toolkit-widgets' common `KeyEvent.isAltGraph`
+(compose-native's on Linux and Windows, AWT's on the JVM, false on macOS and in a browser).
+
 ## Order
 
 1. `toolkit-libraries` (smallest; its native test loads the system's own C library and calls a function in it).

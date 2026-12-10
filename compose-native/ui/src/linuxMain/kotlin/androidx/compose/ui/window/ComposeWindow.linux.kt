@@ -91,6 +91,23 @@ internal object X11 {
         XkbSetDetectableAutoRepeat(display, 1, null)
     }
 
+    /**
+     * The modifier bit AltGr sets: the one the display maps ISO_Level3_Shift to (Mod5 as XKB maps it), as AWT finds it;
+     * 0 where no key is mapped to it.
+     */
+    val altGraphMask: UInt by lazy {
+        val code = XKeysymToKeycode(display, XK_ISO_Level3_Shift.convert())
+        val map = XGetModifierMapping(display)
+        if (code.toInt() == 0 || map == null) return@lazy 0u
+        try {
+            val perModifier = map.pointed.max_keypermod
+            val keys = map.pointed.modifiermap!!
+            (0 until 8).firstOrNull { m -> (0 until perModifier).any { keys[m * perModifier + it] == code } }?.let { 1u shl it } ?: 0u
+        } finally {
+            XFreeModifiermap(map)
+        }
+    }
+
     fun cursor(shape: Int): Cursor = cursors.getOrPut(shape) { XCreateFontCursor(display, shape.toUInt()) }
 
     /** Waits until the display or the main thread's queue has work, or [timeoutMillis] passed (-1: without end). */
@@ -260,6 +277,7 @@ internal class X11SystemWindow(
         isMetaPressed = state and Mod4Mask.toUInt() != 0u,
         isAltPressed = state and Mod1Mask.toUInt() != 0u,
         isShiftPressed = state and ShiftMask.toUInt() != 0u,
+        isAltGraphPressed = state and X11.altGraphMask != 0u,
         isCapsLockOn = state and LockMask.toUInt() != 0u,
         isNumLockOn = state and Mod2Mask.toUInt() != 0u,
     )
