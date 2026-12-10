@@ -24,7 +24,10 @@ object ComposeNativeVariants {
     )
 
     /** compose-native's build of each Compose release: its version is `<Compose's version>-<REVISION>` (compose-native/build.gradle.kts). */
-    const val REVISION = 1
+    const val REVISION = 2
+
+    /** compose-native's build of skiko for Windows: `<skiko's version>-<SKIKO_REVISION>` (compose-native/skiko), raised apart from [REVISION]. */
+    const val SKIKO_REVISION = 1
 
     /** Native targets compose-native publishes, by the name Kotlin gives their target attribute. */
     val TARGETS = mapOf("linuxX64" to "linux_x64", "mingwX64" to "mingw_x64")
@@ -65,7 +68,7 @@ object ComposeNativeVariants {
         private fun string(name: String) = Attribute.of(name, String::class.java)
     }
 
-    /** skiko's mingwX64 variant: compose-native's build of it, com.isycat.compose:skiko-mingwx64 at `<skiko's version>-<REVISION>`. */
+    /** skiko's mingwX64 variant: compose-native's build of it, com.isycat.compose:skiko-mingwx64 at `<skiko's version>-<SKIKO_REVISION>`. */
     @CacheableRule
     abstract class SkikoVariants : ComponentMetadataRule {
         override fun execute(context: ComponentMetadataContext) {
@@ -78,7 +81,7 @@ object ComposeNativeVariants {
                     attribute(string("org.jetbrains.kotlin.platform.type"), "native")
                     attribute(string("org.jetbrains.kotlin.native.target"), "mingw_x64")
                 }
-                withDependencies { add("com.isycat.compose:skiko-mingwx64:$version-$REVISION") }
+                withDependencies { add("com.isycat.compose:skiko-mingwx64:$version-$SKIKO_REVISION") }
             }
         }
 

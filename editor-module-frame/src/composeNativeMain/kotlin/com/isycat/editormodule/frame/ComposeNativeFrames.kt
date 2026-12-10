@@ -1,6 +1,7 @@
 package com.isycat.editormodule.frame
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.util.DesktopNativeMainThread
 import androidx.compose.ui.window.NativeWindow
@@ -9,6 +10,7 @@ import androidx.compose.ui.window.atNextRefresh
 import androidx.compose.ui.window.renderWindows
 import androidx.compose.ui.window.runWindows
 import androidx.compose.ui.window.windowFrames
+import androidx.compose.ui.window.windowPrefetch
 import androidx.compose.ui.window.windowsWantFrames
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
@@ -18,11 +20,14 @@ import toolkit.frames.FrameEnd
 import toolkit.frames.FrameScheduler
 import toolkit.frames.RefreshClock
 import toolkit.frames.TimedRefreshes
+import toolkit.ui.host.IdlePrefetch
 
 /**
  * The program's window on Compose's native window (Linux's X11, Windows' Win32): each frame at a refresh of the screen,
- * as the JVM host's are, whatever it drew ([FrameScheduler]), the refreshes as the system tells them.
+ * as the JVM host's are, whatever it drew ([FrameScheduler]), the refreshes as the system tells them. Its lazy lists'
+ * prefetch runs in the scheduler's time between frames ([IdlePrefetch]), as the JVM host's does.
  */
+@OptIn(InternalComposeUiApi::class)
 internal class ComposeNativeFrames {
     private var scheduler: FrameScheduler? = null
 
@@ -44,6 +49,7 @@ internal class ComposeNativeFrames {
             FrameEnd(drew = renderWindows(), again = windowsWantFrames)
         }
         windowFrames = scheduler::request
+        windowPrefetch = { window -> IdlePrefetch(scheduler::idle) { window.isOpen } }
         this.scheduler = scheduler
         Window(title, size, onCloseRequest = { onCloseRequest() }) {
             opened(window)
@@ -52,6 +58,7 @@ internal class ComposeNativeFrames {
         scheduler.request()
         runWindows()
         windowFrames = null
+        windowPrefetch = null
         ui.cancel()
     }
 

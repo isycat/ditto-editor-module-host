@@ -1277,6 +1277,13 @@ public final class toolkit/ui/graph/WireLight : java/lang/Enum {
 	public static fun values ()[Ltoolkit/ui/graph/WireLight;
 }
 
+public final class toolkit/ui/host/IdlePrefetch : androidx/compose/ui/platform/PlatformPrefetchScheduler {
+	public static final field $stable I
+	public fun <init> (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;)V
+	public fun scheduleHighPriorityPrefetch (Landroidx/compose/ui/platform/PlatformPrefetchRequest;)V
+	public fun scheduleLowPriorityPrefetch (Landroidx/compose/ui/platform/PlatformPrefetchRequest;)V
+}
+
 public abstract interface class toolkit/ui/spell/SpellChecker {
 	public abstract fun addToDictionary (Ljava/lang/String;)V
 	public abstract fun getName ()Ljava/lang/String;

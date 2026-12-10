@@ -307,6 +307,13 @@ final class toolkit.ui.graph/GraphCamera { // toolkit.ui.graph/GraphCamera|null[
     }
 }
 
+final class toolkit.ui.host/IdlePrefetch : androidx.compose.ui.platform/PlatformPrefetchScheduler { // toolkit.ui.host/IdlePrefetch|null[0]
+    constructor <init>(kotlin/Function2<toolkit.frames/IdleTask, kotlin/Boolean, kotlin/Unit>, kotlin/Function0<kotlin/Boolean>) // toolkit.ui.host/IdlePrefetch.<init>|<init>(kotlin.Function2<toolkit.frames.IdleTask,kotlin.Boolean,kotlin.Unit>;kotlin.Function0<kotlin.Boolean>){}[0]
+
+    final fun scheduleHighPriorityPrefetch(androidx.compose.ui.platform/PlatformPrefetchRequest) // toolkit.ui.host/IdlePrefetch.scheduleHighPriorityPrefetch|scheduleHighPriorityPrefetch(androidx.compose.ui.platform.PlatformPrefetchRequest){}[0]
+    final fun scheduleLowPriorityPrefetch(androidx.compose.ui.platform/PlatformPrefetchRequest) // toolkit.ui.host/IdlePrefetch.scheduleLowPriorityPrefetch|scheduleLowPriorityPrefetch(androidx.compose.ui.platform.PlatformPrefetchRequest){}[0]
+}
+
 final class toolkit.ui.spell/SpellLexicon { // toolkit.ui.spell/SpellLexicon|null[0]
     constructor <init>(kotlin.collections/Collection<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ...) // toolkit.ui.spell/SpellLexicon.<init>|<init>(kotlin.collections.Collection<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>){}[0]
 
@@ -1553,6 +1560,7 @@ final val toolkit.appshell.keys/code // toolkit.appshell.keys/code|@androidx.com
     final fun (androidx.compose.ui.input.key/Key).<get-code>(): kotlin/Int // toolkit.appshell.keys/code.<get-code>|<get-code>@androidx.compose.ui.input.key.Key(){}[0]
 final val toolkit.ui.graph/toolkit_ui_graph_GraphCamera$stableprop // toolkit.ui.graph/toolkit_ui_graph_GraphCamera$stableprop|#static{}toolkit_ui_graph_GraphCamera$stableprop[0]
 final val toolkit.ui.graph/toolkit_ui_graph_GraphCards$stableprop // toolkit.ui.graph/toolkit_ui_graph_GraphCards$stableprop|#static{}toolkit_ui_graph_GraphCards$stableprop[0]
+final val toolkit.ui.host/toolkit_ui_host_IdlePrefetch$stableprop // toolkit.ui.host/toolkit_ui_host_IdlePrefetch$stableprop|#static{}toolkit_ui_host_IdlePrefetch$stableprop[0]
 final val toolkit.ui.spell/toolkit_ui_spell_SpellChecking$stableprop // toolkit.ui.spell/toolkit_ui_spell_SpellChecking$stableprop|#static{}toolkit_ui_spell_SpellChecking$stableprop[0]
 final val toolkit.ui.spell/toolkit_ui_spell_SpellLexicon$stableprop // toolkit.ui.spell/toolkit_ui_spell_SpellLexicon$stableprop|#static{}toolkit_ui_spell_SpellLexicon$stableprop[0]
 final val toolkit.ui.spell/toolkit_ui_spell_SpellSession$stableprop // toolkit.ui.spell/toolkit_ui_spell_SpellSession$stableprop|#static{}toolkit_ui_spell_SpellSession$stableprop[0]
@@ -1684,6 +1692,7 @@ final fun toolkit.ui.graph/PinKey(kotlin.collections/List<toolkit.ui.graph/PinKi
 final fun toolkit.ui.graph/PinMark(toolkit.ui.graph/PinKind, androidx.compose.ui.unit/Dp, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.ui.graph/PinMark|PinMark(toolkit.ui.graph.PinKind;androidx.compose.ui.unit.Dp;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun toolkit.ui.graph/toolkit_ui_graph_GraphCamera$stableprop_getter(): kotlin/Int // toolkit.ui.graph/toolkit_ui_graph_GraphCamera$stableprop_getter|toolkit_ui_graph_GraphCamera$stableprop_getter(){}[0]
 final fun toolkit.ui.graph/toolkit_ui_graph_GraphCards$stableprop_getter(): kotlin/Int // toolkit.ui.graph/toolkit_ui_graph_GraphCards$stableprop_getter|toolkit_ui_graph_GraphCards$stableprop_getter(){}[0]
+final fun toolkit.ui.host/toolkit_ui_host_IdlePrefetch$stableprop_getter(): kotlin/Int // toolkit.ui.host/toolkit_ui_host_IdlePrefetch$stableprop_getter|toolkit_ui_host_IdlePrefetch$stableprop_getter(){}[0]
 final fun toolkit.ui.spell/toolkit_ui_spell_SpellChecking$stableprop_getter(): kotlin/Int // toolkit.ui.spell/toolkit_ui_spell_SpellChecking$stableprop_getter|toolkit_ui_spell_SpellChecking$stableprop_getter(){}[0]
 final fun toolkit.ui.spell/toolkit_ui_spell_SpellLexicon$stableprop_getter(): kotlin/Int // toolkit.ui.spell/toolkit_ui_spell_SpellLexicon$stableprop_getter|toolkit_ui_spell_SpellLexicon$stableprop_getter(){}[0]
 final fun toolkit.ui.spell/toolkit_ui_spell_SpellSession$stableprop_getter(): kotlin/Int // toolkit.ui.spell/toolkit_ui_spell_SpellSession$stableprop_getter|toolkit_ui_spell_SpellSession$stableprop_getter(){}[0]

@@ -25,6 +25,8 @@ kotlin {
             api(project(":toolkit-model"))
             // What a bug report holds and what files one, which the F12 card (BugReportLayer) fills in.
             api(project(":toolkit-bugs"))
+            // Compose's prefetch run in the frame scheduler's time between frames (IdlePrefetch).
+            api(project(":toolkit-frames"))
             // The spell checking's locks, which views' checks away from the frame threads share (SpellSession).
             implementation(libs.atomicfu)
         }
