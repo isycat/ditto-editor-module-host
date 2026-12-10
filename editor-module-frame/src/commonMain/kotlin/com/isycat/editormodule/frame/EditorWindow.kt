@@ -128,7 +128,7 @@ fun EditorWindow(
     CompositionLocalProvider(toolkit.ui.LocalCommandFailures provides state.log.failures, toolkit.ui.LocalTextFocus provides keys.text) {
         HostScreen(
             state, program, controls, search, searching, torn, onPreviewKey,
-            keys = keys.takeIf { composeKeys }, banner = banner, tearsOff = windows.tearsOff,
+            keys = keys.takeIf { composeKeys }, banner = banner, tearsOff = tearsOffIn(windows, program),
         )
         // A two-key chord's first key, pressed: what the next key is for, as VS Code says it in its status bar.
         keys.pending?.let { first -> PendingChordNote(state.settings.keymap.text(first)) }
@@ -185,3 +185,6 @@ private fun PendingChordNote(first: String) {
         )
     }
 }
+
+/** Whether a tab pulled off the bar goes to a window of its own: where [windows] opens them and [program] lets it. */
+internal fun tearsOffIn(windows: FrameWindows, program: EditorProgram): Boolean = windows.tearsOff && program.tearsOff

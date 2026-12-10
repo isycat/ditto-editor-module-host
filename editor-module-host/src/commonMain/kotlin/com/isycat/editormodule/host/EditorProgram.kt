@@ -63,6 +63,11 @@ class EditorProgram(
     val sideButton: (HostDocuments, back: Boolean) -> Boolean = { _, _ -> false },
     /** Whether New makes a new document at once rather than showing its start, which the start tab still shows ([HostDocuments.newMakesDocument]). */
     val newMakesDocument: Boolean = false,
+    /**
+     * Whether a tab pulled off the bar goes to a window of its own, where the platform opens windows: false for one whose
+     * documents share what one window draws, as a model view drawn into its window's surface. Each may by default.
+     */
+    val tearsOff: Boolean = true,
     /** What shows with no document open: what starts one, and what opens one. */
     val start: @Composable (HostDocuments) -> Unit,
 ) {
