@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
  * the rest. This test does both over the same prose and
  * writes what differs, with the languages the person has set (Settings ▸ Time & language), the language the editors'
  * checker opened, and the person's user dictionary, to `build/reports/spell/windows-spell.txt` (or the file
- * `MOONSHINE_SPELL_REPORT` names). It never adds a word to the user dictionary.
+ * `TOOLKIT_SPELL_REPORT` names). It never adds a word to the user dictionary.
  */
 class WindowsSpellMatchTest {
     @Test
@@ -84,7 +84,7 @@ class WindowsSpellMatchTest {
             }
         }
 
-        val out = System.getenv("MOONSHINE_SPELL_REPORT")?.let(::File) ?: File("build/reports/spell/windows-spell.txt")
+        val out = System.getenv("TOOLKIT_SPELL_REPORT")?.let(::File) ?: File("build/reports/spell/windows-spell.txt")
         out.parentFile?.mkdirs()
         out.writeText(report.toString())
         println(report)
