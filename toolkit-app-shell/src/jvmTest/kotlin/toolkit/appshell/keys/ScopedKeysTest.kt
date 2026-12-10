@@ -65,4 +65,26 @@ class ScopedKeysTest {
         assertEquals(setOf(KeyScope.TOOL, sketch), KeyScope.read("TOOL, cad.sketch"))
         assertEquals("DOCUMENT,cad.sketch", KeyScope.written(setOf(sketch, KeyScope.DOCUMENT)))
     }
+
+    @Test
+    fun aCommandKeptInAScopeTheProgramHasNotActsEverywhere() {
+        val save = ProgramCommand("save", "Save", "", "File", listOf(KeyChord(KeyEvent.VK_S, control = true)))
+        var file: String? = null
+        Keymap(listOf(save), { file }, { file = it }, mac = false, scopes = listOf(KeyScope.DOCUMENT, KeyScope.EVERYWHERE)).scope(save, setOf(KeyScope.DOCUMENT))
+        val kept = file.orEmpty().replace("scope.save = DOCUMENT", "scope.save = Elsewhere")
+        assertTrue("Elsewhere" in kept, kept)
+        val keymap = Keymap(listOf(save), { kept }, mac = false, scopes = listOf(KeyScope.DOCUMENT, KeyScope.EVERYWHERE))
+        assertEquals(setOf(KeyScope.EVERYWHERE), keymap.scopesOf(save))
+        assertSame(save, keymap.command(KeyChord(KeyEvent.VK_S, control = true)))
+    }
+
+    @Test
+    fun aHostScopeTheProgramDoesNotListStaysAsParticularAsTheHostHasIt() {
+        val chord = KeyChord(KeyEvent.VK_ESCAPE)
+        val leave = ProgramCommand("leave", "Leave", "", "Tools", listOf(chord))
+        val close = ProgramCommand("close", "Close", "", "File", listOf(chord))
+        val keymap = Keymap(listOf(close, leave), mac = false, scopes = listOf(KeyScope.DOCUMENT, KeyScope.EVERYWHERE))
+        keymap.scope(leave, setOf(KeyScope.TOOL))
+        assertSame(leave, keymap.command(chord, KeyScope.ALL), "with a tool chosen, the tool's command before one acting everywhere")
+    }
 }

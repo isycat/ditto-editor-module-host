@@ -27,6 +27,7 @@ import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.EditorSession
 import com.isycat.editormodule.host.sessionHome
 import com.isycat.editormodule.host.HostDocuments
+import com.isycat.editormodule.host.HostSettings
 import com.isycat.editormodule.host.documentMenu
 import com.isycat.editormodule.host.InputRouter
 import com.isycat.editormodule.host.routesKeys

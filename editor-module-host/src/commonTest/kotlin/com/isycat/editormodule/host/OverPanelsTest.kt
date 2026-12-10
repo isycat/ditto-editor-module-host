@@ -70,4 +70,16 @@ class OverPanelsTest {
         assertEquals(true, over[left].collapsed, "its row folds it to its title")
         assertEquals(false, row().checked)
     }
+
+    @Test
+    fun theStoreIsReadOnceAndAnOrderNamesEachPanelOnce() {
+        val store = mutableMapOf("panel.left" to "right,collapsed,300,480,120", "panel.order" to "right,right,left")
+        var reads = 0
+        val panels = OverPanels(listOf(left, right), { reads++; store[it] }, { key, value -> store[key] = value })
+        val made = reads
+        repeat(3) { panels[left]; panels[right] }
+        assertEquals(made, reads, "what is drawn every frame never reads the store")
+        assertEquals(PanelSide.RIGHT, panels[left].side, "read as it was left")
+        assertEquals(listOf(right, left), panels.order)
+    }
 }

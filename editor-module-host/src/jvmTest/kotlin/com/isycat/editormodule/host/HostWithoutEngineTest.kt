@@ -77,6 +77,26 @@ class HostWithoutEngineTest {
     }
 
     @Test
+    fun preferencesAskedForAPageTurnToItEachTimeAndOpenAtTheFirstOnceClosed() {
+        documents.openPreferences("keyboard")
+        val asked = documents.preferencesAsked
+        documents.openPreferences("keyboard")
+        assertEquals(asked + 1, documents.preferencesAsked, "asked again for the same page, turned to it again")
+        documents.preferencesOpen = false
+        assertNull(documents.preferencesFirst, "opened again as before, at its first page")
+    }
+
+    @Test
+    fun newMakesADocumentWhereTheProgramSaysSoElseShowsTheStart() {
+        fun newIn(makes: Boolean) = HostDocuments(
+            "Notes", HostExtensions.of(listOf(NoteModule())), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined),
+            onQuit = {}, platform = DesktopHost(Dispatchers.Unconfined), newMakesDocument = makes,
+        ).apply { newDocument() }
+        assertTrue(newIn(makes = true).front is NoteModule.Note, "a new note in front")
+        assertEquals(null, newIn(makes = false).front, "the start, by default")
+    }
+
+    @Test
     fun aNewDocumentAsksWhereAndTakesItsTypesExtension() {
         assertTrue(documents.new(NoteModule.NoteType))
         val note = documents.front as NoteModule.Note
@@ -111,6 +131,35 @@ class HostWithoutEngineTest {
         documents.discardAsked()
         assertTrue(quit)
         assertEquals("note:", Files.readString(file))
+    }
+
+    @Test
+    fun workOpenedFromAnotherFormIsKeptInItsTypesOwnThatHoldsItAll() {
+        // A type that saves in its own form first, and in another that may hold less.
+        val ledgers = object : com.isycat.editormodule.extension.FileDocumentType by NoteModule.NoteType {
+            override val id = "test.ledger"
+            override val extensions = listOf("ledger", "csv")
+
+            override suspend fun open(context: com.isycat.editormodule.extension.DocumentContext, file: FilePath) =
+                NoteModule.Note(context, file, context.files.read(file).decodeToString(), untitled = false)
+        }
+        val module = object : com.isycat.editormodule.extension.EditorExtension {
+            override val id = "test.ledgers"
+            override val name = "Ledgers"
+            override val apiVersion = com.isycat.editormodule.extension.EditorModuleApi.VERSION
+
+            override fun install(host: com.isycat.editormodule.extension.EditorExtensionHost) = host.files(ledgers)
+        }
+        val directory = scratch.resolve("recovery")
+        val running = HostDocuments(
+            "Ledgers", HostExtensions.of(listOf(module)), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined),
+            platform = DesktopHost(Dispatchers.Unconfined), recovery = HostRecovery(directory.filePath, files = toolkit.files.SystemFileStore(Dispatchers.Unconfined)),
+        )
+        running.open(scratch.resolve("Accounts.csv").also { Files.writeString(it, "note:") }.filePath)
+        (running.front as NoteModule.Note).add("unsaved")
+        running.keepUnsaved()
+        val kept = Files.walk(directory).use { files -> files.filter(Files::isRegularFile).map { it.fileName.toString() }.toList() }
+        assertEquals(listOf("ledger"), kept.map { it.substringAfterLast('.') }.filter { it in ledgers.extensions }, "kept: $kept")
     }
 
     @Test

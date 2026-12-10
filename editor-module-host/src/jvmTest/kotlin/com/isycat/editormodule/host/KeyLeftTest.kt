@@ -24,6 +24,7 @@ class KeyLeftTest {
     private class Heard : EditorExtension {
         override val id = "test.heard"
         override val name = "Heard"
+        override val apiVersion = com.isycat.editormodule.extension.EditorModuleApi.VERSION
 
         override fun install(host: EditorExtensionHost) = host.files(object : FileDocumentType {
             override val id = "test.heard.file"
@@ -41,7 +42,6 @@ class KeyLeftTest {
         override val dirty = false
         override val undo: toolkit.ui.model.DocumentHistory? = null
 
-        override fun save() = Unit
 
         // Takes Escape alone, as a menu of its own closes by it.
         override fun keyLeft(event: KeyEvent): Boolean {
@@ -65,7 +65,7 @@ class KeyLeftTest {
     @Test
     fun theWindowsHookHandsAKeyNothingTookToTheDocumentInFrontFirst() {
         val documents = HostDocuments("Heard", HostExtensions.of(listOf(Heard())), Log(), NoDialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined))
-        val hook = hostKeys(documents) {}
+        val hook = hostKeys(InputRouter(documents, toolkit.ui.TextFocus()) {})
         assertFalse(hook(pressed(java.awt.event.KeyEvent.VK_ESCAPE)), "with no document, nothing takes it")
         documents.open(FilePath.of("/a.heard"))
         val document = documents.front as HeardDocument

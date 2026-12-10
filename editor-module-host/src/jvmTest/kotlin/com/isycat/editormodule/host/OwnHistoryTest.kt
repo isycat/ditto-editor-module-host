@@ -63,6 +63,7 @@ class OwnHistoryTest {
     private class Lines : EditorExtension {
         override val id = "test.states"
         override val name = "States"
+        override val apiVersion = com.isycat.editormodule.extension.EditorModuleApi.VERSION
 
         override fun install(host: EditorExtensionHost) = host.files(object : FileDocumentType {
             override val id = "test.states.state"
@@ -79,7 +80,6 @@ class OwnHistoryTest {
         override val title get() = file.name
         override val dirty get() = undo.before.isNotEmpty()
 
-        override fun save() = Unit
 
         @Composable
         override fun Content(modifier: Modifier) {}

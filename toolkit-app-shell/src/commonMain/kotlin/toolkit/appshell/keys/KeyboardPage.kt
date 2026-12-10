@@ -418,7 +418,7 @@ private fun KeyRow(
             Row(Modifier.width(WHERE), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                 for (scope in entry.offered) {
                     IconButton(
-                        scope.icon ?: Icons.Keyboard, entry.scopeTitle(scope), Modifier.testTag("scope ${entry.id} ${scope.id}"),
+                        (scope as? ShownKeyScope)?.icon ?: Icons.Keyboard, entry.scopeTitle(scope), Modifier.testTag("scope ${entry.id} ${scope.id}"),
                         selected = scope in entry.acting, size = SCOPE_TOGGLE,
                     ) { onNote(toggle(scope)) }
                 }

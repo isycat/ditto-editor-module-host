@@ -1,5 +1,7 @@
 package com.isycat.editormodule.frame
 
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.composed
 import androidx.compose.ui.input.pointer.pointerInput
 import toolkit.files.FilePath
 import toolkit.files.shown
@@ -157,8 +159,14 @@ internal expect fun Modifier.filesDropped(onDrop: (List<FilePath>) -> Boolean): 
  * The mouse's back and forward buttons pressed anywhere in what this modifies that nothing under the pointer took, as
  * over the tab bar: told to [pressed], which takes the press where it did something.
  */
+internal fun Modifier.sideButtons(pressed: (back: Boolean) -> Boolean): Modifier = composed {
+    // The latest of what the buttons do, whatever the window recomposes with.
+    val now by androidx.compose.runtime.rememberUpdatedState(pressed)
+    sideButtonsOf { back -> now(back) }
+}
+
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-internal fun Modifier.sideButtons(pressed: (back: Boolean) -> Boolean): Modifier = pointerInput(Unit) {
+private fun Modifier.sideButtonsOf(pressed: (back: Boolean) -> Boolean): Modifier = pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) {
             val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Final)

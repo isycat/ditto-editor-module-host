@@ -10,6 +10,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
  * view do nothing.
  */
 interface EditorDocument : DocumentModel {
+    /**
+     * A key [event] nothing in the window's interface took while it is in front, pressed or let go, as an editor with
+     * keys of its own beside the keymap's hears them (a menu of its own closed by Escape wherever the keyboard is):
+     * whether it took it. Asked before the editor's commands; none taken where it hears none.
+     */
+    fun keyLeft(event: androidx.compose.ui.input.key.KeyEvent): Boolean = false
+
     /** Its tab's icon; null for the one its host gives its kind of file. */
     val icon: ImageVector? get() = null
 
@@ -33,7 +40,17 @@ interface EditorDocument : DocumentModel {
 
     /** Gives the keyboard to what it shows, as the panel that had it hides; nothing where it takes none. */
     fun takeKeyboard() {}
+
+    /**
+     * Whether its content stays composed while the start or another tab shows, the last such shown in its window, laid
+     * out and drawn only once it shows again: one whose content is costly to compose and lay out anew (a model's
+     * screen). It reads whether it shows from [LocalDocumentShown]. None by default.
+     */
+    val keptComposed: Boolean get() = false
 }
+
+/** Whether the document whose content reads it shows, false while it is kept composed behind another ([EditorDocument.keptComposed]). */
+val LocalDocumentShown = androidx.compose.runtime.compositionLocalOf { true }
 
 /** A document of text, as code, with what it shows ([TextModel]). */
 interface TextDocument : EditorDocument, TextModel {

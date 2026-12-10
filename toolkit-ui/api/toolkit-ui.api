@@ -469,6 +469,7 @@ public final class toolkit/ui/host/SceneWindow : java/lang/AutoCloseable {
 	public final fun getOnCloseRequest ()Lkotlin/jvm/functions/Function0;
 	public final fun getOnKeyEvent ()Lkotlin/jvm/functions/Function1;
 	public final fun getOnPreviewKeyEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getSemanticsOwners ()Ljava/util/List;
 	public final fun getShown ()Z
 	public final fun getSurfaceSize ()Lkotlin/Pair;
 	public final fun getWindow ()Ljava/awt/Window;
@@ -490,6 +491,7 @@ public final class toolkit/ui/host/SceneWindowKt {
 
 public final class toolkit/ui/host/SharedViewKt {
 	public static final fun SharedView (Ltoolkit/lwjgl/SharedPictures;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun showNewerPictures ()V
 }
 
 public final class toolkit/ui/host/StagedPointer : toolkit/ui/host/PointerSystem {

@@ -31,6 +31,24 @@ class SharedKeymapTest {
     }
 
     @Test
+    fun whereAKeptKeyActsIsKeptWithItsChords() {
+        val sketch = KeyScope("SKETCH", "In a sketch", "in a sketch")
+        val scoped = KeyDeclaration("finish", "Finish", "", code, listOf(ctrlJ), scopes = listOf(sketch, KeyScope.TOOL))
+        var theirs: String? = null
+        val keeper = Keymap(emptyList<KeyCommand>(), { theirs }, { theirs = it }, mac = false)
+        var mine: String? = null
+        val program = Keymap(emptyList<KeyCommand>(), { mine }, { mine = it }, mac = false)
+        program.keepActionsIn(setOf(scoped.key)) { keeper }
+        // Kept twice, as by two windows sharing the settings: one keeper all the same.
+        program.keepActionsIn(setOf(scoped.key)) { keeper }
+        program.scope(scoped, setOf(KeyScope.TOOL), listOf(scoped))
+        assertEquals(setOf(KeyScope.TOOL), keeper.scopesOf(scoped), "changed in the keymap that keeps it")
+        assertEquals(setOf(KeyScope.TOOL), program.scopesOf(scoped), "and read from it")
+        assertEquals(null, mine, "never in the program's own")
+        assertTrue(program.isChanged(scoped))
+    }
+
+    @Test
     fun anActionReboundInOneProgramHoldsInAnother() {
         var file: String? = null
         val editor = Keymap(listOf(WindowCommands.PREFERENCES), { file }, { file = it }, mac = false)

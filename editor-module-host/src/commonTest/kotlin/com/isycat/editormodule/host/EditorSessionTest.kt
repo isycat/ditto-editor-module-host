@@ -91,4 +91,14 @@ class EditorSessionTest {
         keptThere = false
         assertEquals(emptyList(), session.settings.keymap.chords(find))
     }
+
+    @Test
+    fun theProgramSaysWhetherItsNewMakesADocument() {
+        fun made(newMakesDocument: Boolean) = EditorSession(
+            EditorProgram("lines", "Lines", newMakesDocument = newMakesDocument) {}, emptyList(), CoroutineScope(Dispatchers.Unconfined), NoDialogs,
+            SessionHome(null, null, null), onQuit = {}, platform = MemoryHost(),
+        ).documents.newMakesDocument
+        assertTrue(made(newMakesDocument = true))
+        assertFalse(made(newMakesDocument = false), "its start, by default")
+    }
 }

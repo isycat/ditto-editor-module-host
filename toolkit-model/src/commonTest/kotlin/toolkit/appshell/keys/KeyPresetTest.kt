@@ -57,6 +57,24 @@ class KeyPresetTest {
     }
 
     @Test
+    fun aPersonsSchemeIsRenamedRemovedAndPutBackAsItWas() {
+        var file: String? = "scheme = ${Keymap.STANDARD}\n"
+        val keys = keymap({ file }, { file = it })
+        val ctrlG = KeyChord(KeyCodes.G, control = true)
+        keys.assign(find, ctrlG)
+        assertEquals(Keymap.MY_KEYS, keys.scheme, "Standard is shipped: the change is made in a copy")
+        assertEquals(null, keys.rename("Mine"))
+        assertEquals("Mine", keymap({ file }).scheme, "the name is kept")
+        val removed = assertNotNull(keys.remove())
+        assertEquals(Keymap.STANDARD, keys.scheme, "removing it binds Standard")
+        assertEquals(listOf(KeyChord(KeyCodes.F, control = true)), keys.chords(find))
+        keys.restore(removed)
+        assertEquals("Mine", keys.scheme)
+        assertEquals(listOf(ctrlG), keys.chords(find), "and it is put back as it was")
+        assertEquals(listOf(ctrlG), keymap({ file }).chords(find))
+    }
+
+    @Test
     fun anotherProgramsPresetInUseAndItsSectionsAreKept() {
         // The file another program wrote: its preset "Theirs" in use, and a scheme of the person's named as our preset.
         var file: String? = "scheme = Theirs\n[Other]\nfind = Ctrl+J\n"
