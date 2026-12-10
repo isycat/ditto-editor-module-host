@@ -6,6 +6,14 @@
 // - Show declarations: true
 
 // Library unique name: <com.isycat:toolkit-frames>
+abstract fun interface toolkit.frames/IdleBudget { // toolkit.frames/IdleBudget|null[0]
+    abstract fun nanosLeft(): kotlin/Long // toolkit.frames/IdleBudget.nanosLeft|nanosLeft(){}[0]
+}
+
+abstract fun interface toolkit.frames/IdleTask { // toolkit.frames/IdleTask|null[0]
+    abstract fun run(toolkit.frames/IdleBudget): kotlin/Boolean // toolkit.frames/IdleTask.run|run(toolkit.frames.IdleBudget){}[0]
+}
+
 abstract interface toolkit.frames/RefreshClock { // toolkit.frames/RefreshClock|null[0]
     open val intervalNanos // toolkit.frames/RefreshClock.intervalNanos|{}intervalNanos[0]
         open fun <get-intervalNanos>(): kotlin/Long // toolkit.frames/RefreshClock.intervalNanos.<get-intervalNanos>|<get-intervalNanos>(){}[0]
@@ -41,6 +49,8 @@ final class toolkit.frames/FrameScheduler { // toolkit.frames/FrameScheduler|nul
         final fun <get-onStuck>(): kotlin/Function1<kotlin/Boolean, kotlin/Unit>? // toolkit.frames/FrameScheduler.onStuck.<get-onStuck>|<get-onStuck>(){}[0]
         final fun <set-onStuck>(kotlin/Function1<kotlin/Boolean, kotlin/Unit>?) // toolkit.frames/FrameScheduler.onStuck.<set-onStuck>|<set-onStuck>(kotlin.Function1<kotlin.Boolean,kotlin.Unit>?){}[0]
 
+    final fun dropIdleWork() // toolkit.frames/FrameScheduler.dropIdleWork|dropIdleWork(){}[0]
+    final fun idle(toolkit.frames/IdleTask, kotlin/Boolean = ...) // toolkit.frames/FrameScheduler.idle|idle(toolkit.frames.IdleTask;kotlin.Boolean){}[0]
     final fun request() // toolkit.frames/FrameScheduler.request|request(){}[0]
     final fun requestHere() // toolkit.frames/FrameScheduler.requestHere|requestHere(){}[0]
 }

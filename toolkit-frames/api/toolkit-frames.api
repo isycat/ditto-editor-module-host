@@ -7,13 +7,24 @@ public final class toolkit/frames/FrameEnd {
 public final class toolkit/frames/FrameScheduler {
 	public static final field STUCK_NANOS J
 	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Ltoolkit/frames/RefreshClock;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+	public final fun dropIdleWork ()V
 	public final fun getDrawn ()J
 	public final fun getEmptyInARow ()I
 	public final fun getFrames ()J
 	public final fun getOnStuck ()Lkotlin/jvm/functions/Function1;
+	public final fun idle (Ltoolkit/frames/IdleTask;Z)V
+	public static synthetic fun idle$default (Ltoolkit/frames/FrameScheduler;Ltoolkit/frames/IdleTask;ZILjava/lang/Object;)V
 	public final fun request ()V
 	public final fun requestHere ()V
 	public final fun setOnStuck (Lkotlin/jvm/functions/Function1;)V
+}
+
+public abstract interface class toolkit/frames/IdleBudget {
+	public abstract fun nanosLeft ()J
+}
+
+public abstract interface class toolkit/frames/IdleTask {
+	public abstract fun run (Ltoolkit/frames/IdleBudget;)Z
 }
 
 public abstract interface class toolkit/frames/RefreshClock {

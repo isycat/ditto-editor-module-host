@@ -423,6 +423,9 @@ class SceneWindow(
 
         override val semanticsOwnerListener: PlatformContext.SemanticsOwnerListener get() = accessibility
 
+        // Lazy lists compose their next rows in the time between frames.
+        override val prefetchScheduler = IdlePrefetch(InterfaceFrames::idle) { !closed }
+
         override fun setPointerIcon(pointerIcon: androidx.compose.ui.input.pointer.PointerIcon) {
             canvas.cursor = SceneInput.cursor(pointerIcon)
         }

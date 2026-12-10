@@ -140,4 +140,57 @@ class FrameSchedulerTest {
         assertEquals(listOf(true, false), heard)
         assertTrue(!clock.armed)
     }
+
+    @Test
+    fun idleWorkRunsAfterTheFrameAndStopsBeforeTheNextIsDue() = runTest {
+        val clock = SteppedClock(this)
+        val ran = ArrayList<String>()
+        var spent = 0L
+        var frames = 0
+        lateinit var scheduler: FrameScheduler
+        // A row takes 6 ms, and starts only where it fits, as Compose's prefetch does.
+        fun row(n: Int) = IdleTask { budget ->
+            if (budget.nanosLeft() < 6_000_000) return@IdleTask true
+            ran += "row $n"
+            spent += 6_000_000
+            false
+        }
+        scheduler = FrameScheduler(backgroundScope, clock, { nanos() + spent }) {
+            frames++
+            ran += "frame"
+            // Asked during the frame, as a lazy list asks for its next rows.
+            if (frames == 1) repeat(3) { scheduler.idle(row(it)) }
+            FrameEnd(drew = true, again = frames < 2)
+        }
+        advanceTimeBy(100)
+        scheduler.request()
+        runCurrent()
+        assertEquals(listOf("frame", "row 0", "row 1"), ran, "two rows fit in the 16 ms before the next frame is due")
+        clock.refresh()
+        assertEquals(listOf("frame", "row 0", "row 1", "frame", "row 2"), ran, "the third after the next frame")
+    }
+
+    @Test
+    fun urgentIdleWorkRunsFirstAndUnfinishedWorkGoesOnBeforeTheRest() = runTest {
+        val clock = SteppedClock(this)
+        val ran = ArrayList<String>()
+        var spent = 0L
+        val scheduler = FrameScheduler(backgroundScope, clock, { nanos() + spent }) { FrameEnd(drew = true, again = false) }
+        advanceTimeBy(100)
+        var parts = 0
+        scheduler.idle(IdleTask { ran += "later"; false })
+        scheduler.idle(IdleTask { ran += "long ${parts++}"; spent += 20_000_000; parts < 2 }, urgent = true)
+        runCurrent()
+        assertEquals(listOf("long 0"), ran, "a task out of time ends the pass")
+        advanceTimeBy(16)
+        runCurrent()
+        assertEquals(listOf("long 0", "long 1"), ran, "at rest, a refresh's worth a refresh; the unfinished task first")
+        advanceTimeBy(16)
+        runCurrent()
+        assertEquals(listOf("long 0", "long 1", "later"), ran)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(3, ran.size, "nothing waiting, nothing runs")
+        assertTrue(!clock.armed, "idle work asks for no frame")
+    }
 }
