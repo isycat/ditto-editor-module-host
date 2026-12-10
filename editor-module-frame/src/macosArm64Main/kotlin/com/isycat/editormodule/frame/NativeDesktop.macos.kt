@@ -21,6 +21,8 @@ import platform.AppKit.NSApplicationDelegateProtocol
 import platform.AppKit.NSApplicationTerminateReply
 import platform.AppKit.NSTerminateCancel
 import platform.AppKit.NSTerminateNow
+import platform.AppKit.NSWindow
+import platform.AppKit.NSWindowDelegateProtocol
 import platform.Foundation.NSBundle
 import platform.darwin.CTL_KERN
 import platform.darwin.KERN_PROC
@@ -68,6 +70,9 @@ internal actual object NativeDesktop {
     // Compose's own window loop paces the frames, at the display's refreshes.
     actual val frames: Pair<Long, Long>? get() = null
 
+    /** The window's delegate, held here: AppKit holds a window's delegate weakly. */
+    private var closeAsks: CloseAsks? = null
+
     actual fun window(title: String, size: DpSize, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) {
         val application = NSApplication.sharedApplication
         application.setActivationPolicy(NSApplicationActivationPolicy.NSApplicationActivationPolicyRegular)
@@ -77,7 +82,13 @@ internal actual object NativeDesktop {
             delegate.ending = true
             application.terminate(null)
         }
-        Window(title, size) { content(quit) }
+        // The window's close button asks as Quit does, and the window stays until the program ends.
+        val closing = CloseAsks(onCloseRequest)
+        closeAsks = closing
+        Window(title, size) {
+            window.delegate = closing
+            content(quit)
+        }
         application.activateIgnoringOtherApps(true)
         application.run()
     }
@@ -94,5 +105,13 @@ private class LastWindowEnds(private val onQuitAsked: () -> Unit) : NSObject(), 
         if (ending) return NSTerminateNow
         onQuitAsked()
         return NSTerminateCancel
+    }
+}
+
+/** A window whose close button asks the program ([onCloseRequest]) rather than closing: Quit's path, as on Linux and Windows. */
+internal class CloseAsks(private val onCloseRequest: () -> Unit) : NSObject(), NSWindowDelegateProtocol {
+    override fun windowShouldClose(sender: NSWindow): Boolean {
+        onCloseRequest()
+        return false
     }
 }
