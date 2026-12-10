@@ -13,6 +13,8 @@ kotlin {
     for (target in listOf(macosArm64(), linuxX64(), mingwX64())) target.binaries.executable {
         entryPoint = "com.isycat.editormodule.desktopapp.main"
         baseName = "notes"
+        // No console window beside it on Windows.
+        ditto.gradle.WindowedProgram.apply(this)
     }
 
     sourceSets {
