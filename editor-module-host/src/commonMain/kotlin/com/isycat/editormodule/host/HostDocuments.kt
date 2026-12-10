@@ -210,7 +210,7 @@ open class HostDocuments(
      * thread, into this run's recovery directory, with the file it saves to. Called every so often while the program runs. A
      * document never saved and never edited (a new plant as it started) keeps nothing: it has nothing to lose. Nor does
      * one whose file is very large ([DocumentRecovery.tooLarge]), which writing again every so often would cost more than it
-     * keeps safe (U7): its work waits for Save alone. Each is kept as its type's, which opens it again.
+     * keeps safe (U7): its work waits for Save alone. Each is kept as its type's, in its type's own form, which opens it again.
      */
     fun keepUnsaved() {
         val recovery = recovery ?: return
@@ -219,7 +219,8 @@ open class HostDocuments(
             if (!document.dirty && !(untitled && (document.undo?.canUndo == true || document in recovered))) continue
             val file = fileOf(document)
             val save = document.snapshot() ?: continue
-            val copy = recovery.copyOf(document, file.extension.ifEmpty { savedAs(document) ?: "copy" })
+            // In its type's own form, which holds all of it, whichever its file is in.
+            val copy = recovery.copyOf(document, savedAs(document) ?: file.extension.ifEmpty { "copy" })
             val title = document.title
             val type = typeOf(document)?.id
             scope.launch(opensOn) {
