@@ -235,6 +235,8 @@ class WindowsSpellMatchTest {
             "I recieve teh letter and definately beleive it's seperate from the the other one.",
             "Don't re-open the well-known editor; it's a state-of-the-art tool.",
             "Kotlin, Vulkan and Slang compile shaders; sample renders them on Windows, Linux and macOS.",
+            // A one-letter word written twice running, which the editors mark as Windows is taken to.
+            "It was a a good day.",
         )
     }
 }
