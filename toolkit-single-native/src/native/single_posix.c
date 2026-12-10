@@ -290,6 +290,11 @@ typedef struct {
     unsigned char digest[32];
 } Digest;
 
+static uint64_t now(void);
+
+/** When unpack()'s steps ended, as now() counts, for the start report (reportStart): 0 for one that did not come. */
+static struct { uint64_t listed, written, hashed; } steps;
+
 static void *digestThread(void *argument) {
     Digest *d = (Digest *)argument;
     Sha256 sha;
@@ -306,6 +311,7 @@ static void *digestThread(void *argument) {
         at += part;
     }
     shaEnd(&sha, d->digest);
+    steps.hashed = now();
     free(buffer);
     return NULL;
 }
@@ -485,6 +491,7 @@ static void unpack(int self, uint64_t offset, uint64_t size, const char *key, co
     }
     // Largest first, so no thread is left writing a large file alone at the end.
     qsort(entries, (size_t)count, sizeof(Entry), byLength);
+    steps.listed = now();
     Writers writers = {self, entries, count, 0, 0, 0};
     long processors = sysconf(_SC_NPROCESSORS_ONLN);
     int threads = processors < 1 ? 1 : processors > 8 ? 8 : (int)processors;
@@ -495,6 +502,7 @@ static void unpack(int self, uint64_t offset, uint64_t size, const char *key, co
     }
     if (running == 0) writeThread(&writers);
     for (int i = 0; i < running; i++) pthread_join(started[i], NULL);
+    steps.written = now();
     if (threaded) pthread_join(hashing, NULL);
     else digestThread(&digest);
     if (writers.failed == 1) damaged(into, "This app's file is damaged: it ends early.");
@@ -608,6 +616,25 @@ static uint64_t now(void) {
     struct timespec at;
     clock_gettime(CLOCK_REALTIME, &at);
     return ((uint64_t)at.tv_sec + 11644473600ULL) * 10000000ULL + (uint64_t)at.tv_nsec / 100;
+}
+
+/** [at] in milliseconds after [launched], both as now() counts, or -1 where [at] never came. */
+static double after(uint64_t launched, uint64_t at) { return at == 0 ? -1 : (double)((int64_t)(at - launched)) / 10000.0; }
+
+/**
+ * Where TOOLKIT_START_REPORT names a file (a measurement of starts asks for it), adds a line to it of when this run's
+ * steps came, in milliseconds after the person started it (-1 for one that did not): its splash shown, its directory's
+ * unpacking begun and done (and within it its files listed, written and checked), and the app started. Nothing otherwise.
+ */
+static void reportStart(uint64_t launched, uint64_t shown, uint64_t unpacking, uint64_t unpacked) {
+    const char *file = getenv("TOOLKIT_START_REPORT");
+    if (file == NULL || *file == 0) return;
+    FILE *out = fopen(file, "ae");
+    if (out == NULL) return;
+    fprintf(out, "splash %.1f unpack %.1f %.1f listed %.1f written %.1f hashed %.1f start %.1f\n",
+        after(launched, shown), after(launched, unpacking), after(launched, unpacked),
+        after(launched, steps.listed), after(launched, steps.written), after(launched, steps.hashed), after(launched, now()));
+    fclose(out);
 }
 
 // The few Xlib calls the splash makes, loaded as it starts; X's types as Xlib lays them out on 64-bit Linux.
@@ -1208,7 +1235,9 @@ int main(int argc, char **argv) {
     if (lock < 0) fail("The launcher could not open this app's lock in the directory beside it.");
     if (flock(lock, LOCK_EX) != 0) fail("The launcher could not take this app's lock in the directory beside it.");
 
+    uint64_t unpacking = 0, unpacked = 0;
     if (access(launcher, X_OK) != 0) {
+        unpacking = now();
         char *partial = (char *)allocate(PATH_MAX);
         snprintf(partial, PATH_MAX, "%s.%ld.partial", directory, (long)getpid());
         removeTree(partial);
@@ -1222,6 +1251,7 @@ int main(int argc, char **argv) {
             fail("The launcher could not move this app into place once it was unpacked.");
         }
         free(partial);
+        unpacked = now();
     }
     if (ownPath != NULL && access(ownPath, X_OK) != 0) fail("The app beside this program has no launcher for it.");
     // Marked as running from its directory until the app ends: held by this program, which waits for it.
@@ -1303,6 +1333,7 @@ int main(int argc, char **argv) {
         _exit(70);
     }
     child = started;
+    reportStart(launched, splashing ? splash.shown : 0, unpacking, unpacked);
     close(file);
 
     removeOthers(base, name, directoryName);

@@ -48,6 +48,7 @@
 #include <windows.h>
 #include <bcrypt.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
@@ -199,6 +200,11 @@ typedef struct {
     unsigned char digest[32];
 } Digest;
 
+static ULONGLONG now(void);
+
+/** When unpack()'s steps ended, as now() counts, for the start report (reportStart): 0 for one that did not come. */
+static struct { ULONGLONG listed, written, hashed; } steps;
+
 static DWORD WINAPI digestThread(LPVOID argument) {
     Digest *d = (Digest *)argument;
     BCRYPT_ALG_HANDLE sha = NULL;
@@ -216,6 +222,7 @@ static DWORD WINAPI digestThread(LPVOID argument) {
         at += part;
     }
     d->done = read && BCryptFinishHash(hash, d->digest, sizeof(d->digest), 0) == 0;
+    steps.hashed = now();
     BCryptDestroyHash(hash);
     BCryptCloseAlgorithmProvider(sha, 0);
     if (buffer != NULL) VirtualFree(buffer, 0, MEM_RELEASE);
@@ -367,6 +374,7 @@ static void unpack(HANDLE file, uint64_t offset, uint64_t size, const wchar_t *k
     }
     // Largest first, so no thread is left writing a large file alone at the end.
     qsort(entries, (size_t)count, sizeof(Entry), byLength);
+    steps.listed = now();
     Writers writers = {file, entries, count, 0, 0, 0};
     SYSTEM_INFO system;
     GetSystemInfo(&system);
@@ -380,6 +388,7 @@ static void unpack(HANDLE file, uint64_t offset, uint64_t size, const wchar_t *k
     if (running == 0) writeThread(&writers);
     else WaitForMultipleObjects(running, started, TRUE, INFINITE);
     for (DWORD i = 0; i < running; i++) CloseHandle(started[i]);
+    steps.written = now();
     if (hashing != NULL) {
         WaitForSingleObject(hashing, INFINITE);
         CloseHandle(hashing);
@@ -608,6 +617,29 @@ static ULONGLONG now(void) {
     FILETIME at;
     GetSystemTimePreciseAsFileTime(&at);
     return ((ULONGLONG)at.dwHighDateTime << 32) | at.dwLowDateTime;
+}
+
+/** [at] in milliseconds after [launched], both as now() counts, or -1 where [at] never came. */
+static double after(ULONGLONG launched, ULONGLONG at) { return at == 0 ? -1 : (double)((LONGLONG)(at - launched)) / 10000.0; }
+
+/**
+ * Where TOOLKIT_START_REPORT names a file (a measurement of starts asks for it), adds a line to it of when this run's
+ * steps came, in milliseconds after the person started it (-1 for one that did not): its splash shown, its directory's
+ * unpacking begun and done (and within it its files listed, written and checked), and the app started. Nothing otherwise.
+ */
+static void reportStart(ULONGLONG launched, ULONGLONG shown, ULONGLONG unpacking, ULONGLONG unpacked) {
+    wchar_t file[PATH_MAX_W];
+    DWORD n = GetEnvironmentVariableW(L"TOOLKIT_START_REPORT", file, PATH_MAX_W);
+    if (n == 0 || n >= PATH_MAX_W) return;
+    HANDLE out = CreateFileW(file, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (out == INVALID_HANDLE_VALUE) return;
+    char line[256];
+    int length = snprintf(line, sizeof(line), "splash %.1f unpack %.1f %.1f listed %.1f written %.1f hashed %.1f start %.1f\r\n",
+        after(launched, shown), after(launched, unpacking), after(launched, unpacked),
+        after(launched, steps.listed), after(launched, steps.written), after(launched, steps.hashed), after(launched, now()));
+    DWORD written = 0;
+    if (length > 0) WriteFile(out, line, (DWORD)length, &written, NULL);
+    CloseHandle(out);
 }
 
 /**
@@ -1254,7 +1286,9 @@ static int start(void) {
     OVERLAPPED whole = {0};
     if (!LockFileEx(lock, LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, &whole)) fail(L"The launcher could not take this app's lock in the directory beside it.");
 
+    ULONGLONG unpacking = 0, unpacked = 0;
     if (GetFileAttributesW(launcher) == INVALID_FILE_ATTRIBUTES) {
+        unpacking = now();
         wchar_t *partial = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
         _snwprintf(partial, PATH_MAX_W, L"%ls.%lu.partial", directory, GetCurrentProcessId());
         removeTree(partial);
@@ -1266,6 +1300,7 @@ static int start(void) {
             fail(L"The launcher could not move this app into place once it was unpacked.");
         }
         HeapFree(GetProcessHeap(), 0, partial);
+        unpacked = now();
     }
     CloseHandle(file);
     if (ownPath != NULL && GetFileAttributesW(ownPath) == INVALID_FILE_ATTRIBUTES) fail(L"The app beside this program has no launcher for it.");
@@ -1381,6 +1416,7 @@ static int start(void) {
     // waits for it to end.
     if (ownPath != NULL) SetConsoleCtrlHandler(NULL, TRUE);
     if (!CreateProcessW(path, command, NULL, NULL, inherit, CREATE_SUSPENDED | (ownPath != NULL ? 0 : CREATE_NO_WINDOW) | (watching ? DEBUG_ONLY_THIS_PROCESS : 0), NULL, NULL, &startup, &started)) fail(L"The launcher could not start this app.");
+    reportStart(launched, splashing ? splash.shown : 0, unpacking, unpacked);
     if (errors != INVALID_HANDLE_VALUE) CloseHandle(errors);
     HANDLE job = CreateJobObjectW(NULL, NULL);
     if (job != NULL) {
