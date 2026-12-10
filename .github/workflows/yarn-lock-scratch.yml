@@ -1,0 +1,41 @@
+name: Yarn lock scratch
+# Scratch (not for dev): does the root npm install leave no build/wasm/yarn.lock on Windows when another yarn
+# instance holds yarn's network mutex, as kotlinWasmToolingSetup's does? (HOST-CI-YARN-LOCK)
+on:
+    push:
+        branches: [scratch-yarn-lock]
+jobs:
+    overlap:
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [windows-latest, ubuntu-24.04]
+        runs-on: ${{ matrix.os }}
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-java@v4
+              with:
+                  java-version: '21'
+                  distribution: 'temurin'
+            - uses: gradle/actions/setup-gradle@v4
+            - name: Node and yarn
+              shell: bash
+              run: ./gradlew kotlinWasmYarnSetup kotlinWasmPackageJsonUmbrella --console=plain -q
+            - name: Root install alone, then beside another yarn install, five times each
+              shell: bash
+              run: |
+                  NODE=$(ls -d ~/.gradle/nodejs/node-*/ | head -1)
+                  NODE=$(ls "$NODE"node.exe "$NODE"bin/node 2>/dev/null | head -1)
+                  YARN=$(ls ~/.gradle/yarn/yarn-*/bin/yarn.js | head -1)
+                  mkdir -p /tmp/other && echo '{"name":"other","version":"1.0.0","private":true,"dependencies":{"webpack":"5.97.1","typescript":"5.7.2","eslint":"9.17.0"}}' > /tmp/other/package.json
+                  for mode in alone beside; do
+                    for i in 1 2 3 4 5; do
+                      rm -rf build/wasm /tmp/other/node_modules /tmp/other/yarn.lock /tmp/other-cache
+                      if [ $mode = beside ]; then (cd /tmp/other && "$NODE" "$YARN" install --ignore-scripts --network-concurrency 1 --mutex network --cache-folder /tmp/other-cache > /tmp/other.log 2>&1) & sleep 3; fi
+                      ./gradlew kotlinWasmNpmInstall --console=plain -q > /tmp/install.log 2>&1; rc=$?
+                      waited=$(grep -c "Waiting for the other yarn" /tmp/install.log)
+                      if [ -f build/wasm/yarn.lock ]; then lock=present; else lock=MISSING; fi
+                      echo "RESULT $mode $i rc=$rc waited=$waited lock=$lock"
+                      wait
+                    done
+                  done
