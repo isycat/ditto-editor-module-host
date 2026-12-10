@@ -104,9 +104,11 @@ jobs:
     publish:
         if: github.event_name != 'workflow_dispatch' || inputs.what != 'compose-native'
         # macOS builds every target in one run: toolkit-text's Kotlin/Native libraries for Windows, Linux and macOS.
+        # Tests are not run again here: the commit must already have passed Build (build.yml) on all three systems.
         runs-on: macos-latest
         permissions:
             contents: read
+            actions: read
         steps:
             - name: Checkout
               uses: actions/checkout@v4
@@ -120,8 +122,17 @@ jobs:
 
             - uses: gradle/actions/setup-gradle@v4
 
-            - name: Test
-              run: ./gradlew build
+            - name: Build passed on this commit
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  SHA=$(git rev-parse HEAD)
+                  PASSED=$(gh api "repos/${{ github.repository }}/actions/workflows/build.yml/runs?head_sha=$SHA&status=success&per_page=1" --jq .total_count)
+                  if [ "$PASSED" = "0" ]; then
+                    echo "::error::Build (build.yml) has not passed on $SHA; publish only a commit it passed on"
+                    exit 1
+                  fi
+                  echo "Build passed on $SHA"
 
             - name: Publish
               env:
