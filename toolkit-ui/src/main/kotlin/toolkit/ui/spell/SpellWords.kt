@@ -8,13 +8,16 @@ package toolkit.ui.spell
  */
 object SpellWords {
     /** The words in [ranges] of [text], in order; [ranges] is the whole text where not given. */
-    fun find(text: CharSequence, ranges: List<IntRange> = listOf(0 until text.length)): List<SpellWord> {
+    fun find(text: CharSequence, ranges: List<IntRange> = listOf(0 until text.length)): List<SpellWord> = find(text, ranges, single = false)
+
+    /** [find]'s words, and with [single] also one-letter words ("a", "I"), which only a repeat marks ([SpellSession.check]). */
+    internal fun find(text: CharSequence, ranges: List<IntRange>, single: Boolean): List<SpellWord> {
         val found = ArrayList<SpellWord>()
-        for (range in ranges) scan(text, range.first, (range.last + 1).coerceAtMost(text.length), found)
+        for (range in ranges) scan(text, range.first, (range.last + 1).coerceAtMost(text.length), found, single)
         return found
     }
 
-    private fun scan(text: CharSequence, from: Int, to: Int, into: MutableList<SpellWord>) {
+    private fun scan(text: CharSequence, from: Int, to: Int, into: MutableList<SpellWord>, single: Boolean) {
         var at = from
         while (at < to) {
             // A token runs over letters, digits, apostrophes, underscores and the characters links and paths hold.
@@ -24,14 +27,14 @@ object SpellWords {
             }
             var end = at
             while (end < to && isTokenChar(text[end])) end++
-            addToken(text, at, end, into)
+            addToken(text, at, end, into, single)
             at = end
         }
     }
 
     private fun isTokenChar(c: Char): Boolean = c.isLetterOrDigit() || c == '\'' || c == '’' || c == '_' || c == '/' || c == '\\' || c == '.' || c == ':' || c == '@' || c == '#' || c == '%' || c == '-' || c == '?' || c == '=' || c == '&' || c == '~'
 
-    private fun addToken(text: CharSequence, from: Int, to: Int, into: MutableList<SpellWord>) {
+    private fun addToken(text: CharSequence, from: Int, to: Int, into: MutableList<SpellWord>, single: Boolean) {
         val token = text.substring(from, to)
         // Links, addresses and paths are not words.
         if (token.contains("://") || token.contains('@') || token.contains('/') || token.contains('\\') || token.startsWith("www.")) return
@@ -43,28 +46,31 @@ object SpellWords {
         while (i <= to) {
             val boundary = i == to || !(text[i].isLetter() || text[i] == '\'' || text[i] == '’' || text[i].isDigit() || text[i] == '_')
             if (boundary) {
-                if (i > start) addWord(text, start, i, into)
+                if (i > start) addWord(text, start, i, into, single)
                 start = i + 1
             }
             i++
         }
     }
 
-    private fun addWord(text: CharSequence, from: Int, to: Int, into: MutableList<SpellWord>) {
+    private fun addWord(text: CharSequence, from: Int, to: Int, into: MutableList<SpellWord>, single: Boolean) {
         // Quotes at an end are not part of the word.
         var a = from
         var b = to
         while (a < b && (text[a] == '\'' || text[a] == '’')) a++
         while (b > a && (text[b - 1] == '\'' || text[b - 1] == '’')) b--
         val word = text.substring(a, b)
-        if (word.length < 2) return
+        if (word.length == 1) {
+            if (single && word[0].isLetter()) into += SpellWord(word, a until b)
+            return
+        }
         if (word.any { it.isDigit() }) return
         // snake_case: each part a word.
         if ('_' in word) {
             var part = a
             for (i in a..b) {
                 if (i == b || text[i] == '_') {
-                    if (i > part) addWord(text, part, i, into)
+                    if (i > part) addWord(text, part, i, into, single)
                     part = i + 1
                 }
             }

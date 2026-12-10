@@ -58,10 +58,11 @@ class SpellSession(private val checker: SpellChecker, val lexicon: SpellLexicon 
      * Windows' own checker marks it ("the the"), on every system. Asks the system, so not on a frame thread.
      */
     fun check(text: CharSequence, ranges: List<IntRange> = listOf(0 until text.length)): List<SpellWord> {
-        val words = SpellWords.find(text, ranges)
+        // One-letter words too, which only a repeat marks ("a a").
+        val words = SpellWords.find(text, ranges, single = true)
         val marked = ArrayList<SpellWord>()
         for ((i, word) in words.withIndex()) {
-            if ((lexicon.isTypo(word.text) || !isName(text, word)) && isMisspelled(word.text)) marked += word
+            if (word.text.length > 1 && (lexicon.isTypo(word.text) || !isName(text, word)) && isMisspelled(word.text)) marked += word
             else if (i > 0 && repeats(text, words[i - 1], word)) marked += word
         }
         return marked
@@ -146,7 +147,7 @@ class SpellSession(private val checker: SpellChecker, val lexicon: SpellLexicon 
      * fixes, rather than as misspelled.
      */
     fun repeats(text: CharSequence, word: SpellWord): Boolean =
-        SpellWords.find(text, listOf(0 until minOf(text.length, word.range.last + 1))).let { words ->
+        SpellWords.find(text, listOf(0 until minOf(text.length, word.range.last + 1)), single = true).let { words ->
             val at = words.indexOfFirst { it.range == word.range }
             at > 0 && repeats(text, words[at - 1], word)
         }

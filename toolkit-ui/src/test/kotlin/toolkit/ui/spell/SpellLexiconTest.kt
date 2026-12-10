@@ -36,7 +36,10 @@ class SpellLexiconTest {
         // A word a right sentence doubles is not marked: dittoCODE's own comments and docs.
         assertEquals(emptyList(), marked("what each of those calls calls, of what it overrides those nothing else overrides overrides"))
         assertEquals(emptyList(), marked("as IntelliJ's Shift Shift opens it, Ctrl Ctrl+arrows clone carets, that that had had"))
-        assertEquals(listOf("to", "an", "and"), marked("go to to it as an an edge and and more"))
+        assertEquals(listOf("to", "an", "and", "a", "I"), marked("go to to it as an an edge and and more, a a mesh as I I said"))
+        assertTrue(SpellSession(checker).let { it.repeats("a a", it.check("a a").single()) }, "a one-letter repeat is marked as repeated")
+        // One-letter words are not otherwise spell checked.
+        assertEquals(emptyList(), marked("a b c x I"))
     }
 
     @Test
