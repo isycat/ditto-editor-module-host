@@ -15,6 +15,12 @@ internal actual fun showInFileManager(path: String): Boolean {
     return waitFor(listOf("xdg-open", directory)) == 0
 }
 
+/**
+ * A link or a file opened as the desktop opens it: `xdg-open`, which asks xdg-desktop-portal in a sandbox and the
+ * desktop's own opener (GIO's, KDE's) outside one, as the JVM's Desktop does through GIO.
+ */
+internal actual fun openForPerson(target: String, isLink: Boolean): Boolean = waitFor(listOf("xdg-open", target)) == 0
+
 /** [path] as a `file:` URI, each byte outside the unreserved ones written as %XX, as Java's Path.toUri writes it. */
 internal fun fileUri(path: String): String = buildString {
     append("file://")

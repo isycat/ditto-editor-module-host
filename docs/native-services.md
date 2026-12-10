@@ -91,10 +91,13 @@ native run is a row of its own (HOST-NATIVE-CRASH-WER).
 The native `toolkit.shell.Outside` reveals a file in the file manager and nothing more, so a link in dittoCODE opens
 nothing natively. It gets the JVM's other two: `browse(link)` (a link in the person's browser) and `open(file)` (a file
 as the system opens it), behind the same `allowed` gate (a test, a check or a run off the screen starts nothing and
-keeps what it asked in `refused`). Each system's own way, off the caller's thread: on Linux xdg-desktop-portal's
-`OpenURI` (`OpenURI` for a link, `OpenFile` for a file) over GIO, as the file dialogs ask the portal; on Windows
-`ShellExecuteW` with `open`; on macOS `NSWorkspace`'s `openURL`. The JVM's keep `URI` and `Path`; common code calls
-`browse(String)` and `open(FilePath)`, which both runtimes have.
+keeps what it asked in `refused`). Each system's own way, off the caller's thread, beside the file manager's code of the
+same seam (`FileManager.<system>.kt`): on Linux `xdg-open`, as the native file manager's fallback already starts it,
+which asks xdg-desktop-portal's `OpenURI` in a sandbox and the desktop's own opener (GIO's, KDE's) outside one, as
+the JVM's `Desktop` does through GIO (`dbus-send` cannot give the portal's options, so the portal is not asked
+directly); on Windows `ShellExecuteW` with `open`; on macOS `NSWorkspace`'s `openURL`. A `failed` callback hears
+where the system could not. The JVM's keep `URI` and `Path` and gain `browse(String)` and `open(FilePath)`, so code
+on either runtime calls the same two.
 
 ## 5. AltGr told apart from Ctrl+Alt natively
 

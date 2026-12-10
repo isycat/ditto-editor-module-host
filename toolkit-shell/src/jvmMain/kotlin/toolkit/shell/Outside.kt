@@ -5,6 +5,8 @@ import java.io.IOException
 import java.net.URI
 import java.nio.file.Path
 import java.util.concurrent.CopyOnWriteArrayList
+import toolkit.files.FilePath
+import toolkit.files.path
 
 /**
  * What a program hands to the machine for the person at it: another program started to show them
@@ -94,6 +96,15 @@ object Outside {
         if (!Desktop.isDesktopSupported()) return false
         return runCatching { Desktop.getDesktop().browse(link) }.isSuccess
     }
+
+    /** [browse] for a link as text, as a native program's Outside takes it; false where it is no link, refused, or the system cannot. */
+    fun browse(link: String): Boolean {
+        val uri = runCatching { URI(link) }.getOrNull() ?: return false
+        return browse(uri)
+    }
+
+    /** [open] for a [FilePath], as a native program's Outside takes it. */
+    fun open(file: FilePath): Boolean = open(file.path)
 
     private fun refuse(what: String): Boolean {
         // Bounded: a program run off the screen for days keeps the latest.

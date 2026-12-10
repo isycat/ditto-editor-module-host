@@ -27,6 +27,12 @@ internal actual fun showInFileManager(path: String): Boolean {
     return (result?.rawValue?.toLong() ?: 0L) > 32
 }
 
+/** A link or a file opened as Explorer opens it: ShellExecuteW's `open`, the program the system has for the link's or file's kind. */
+internal actual fun openForPerson(target: String, isLink: Boolean): Boolean {
+    val result = ShellExecuteW(null, "open", if (isLink) target else target.replace('/', '\\'), null, null, SW_SHOWNORMAL)
+    return (result?.rawValue?.toLong() ?: 0L) > 32
+}
+
 private fun isDirectory(path: String): Boolean {
     val attributes = GetFileAttributesW(path)
     return attributes != INVALID_FILE_ATTRIBUTES && attributes and FILE_ATTRIBUTE_DIRECTORY.convert() != 0u

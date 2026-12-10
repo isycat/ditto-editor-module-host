@@ -16,6 +16,12 @@ internal actual fun showInFileManager(path: String): Boolean {
     return true
 }
 
+/** A link or a file opened as Finder opens it: NSWorkspace's `openURL`, the application the system has for its kind. */
+internal actual fun openForPerson(target: String, isLink: Boolean): Boolean {
+    val url = (if (isLink) NSURL.URLWithString(target) else NSURL.fileURLWithPath(target)) ?: return false
+    return NSWorkspace.sharedWorkspace.openURL(url)
+}
+
 /** The person's Documents directory, as Finder names it. */
 actual fun documentsDirectory(): FilePath {
     val documents = NSFileManager.defaultManager.URLsForDirectory(NSDocumentDirectory, NSUserDomainMask).firstOrNull() as? NSURL

@@ -19,7 +19,9 @@ final object toolkit.shell/Outside { // toolkit.shell/Outside|null[0]
         final fun <get-offScreen>(): kotlin/Boolean // toolkit.shell/Outside.offScreen.<get-offScreen>|<get-offScreen>(){}[0]
         final fun <set-offScreen>(kotlin/Boolean) // toolkit.shell/Outside.offScreen.<set-offScreen>|<set-offScreen>(kotlin.Boolean){}[0]
 
+    final fun browse(kotlin/String, kotlin/Function1<kotlin/String, kotlin/Unit> = ...): kotlin/Boolean // toolkit.shell/Outside.browse|browse(kotlin.String;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
     final fun forget() // toolkit.shell/Outside.forget|forget(){}[0]
+    final fun open(toolkit.files/FilePath, kotlin/Function1<kotlin/String, kotlin/Unit> = ...): kotlin/Boolean // toolkit.shell/Outside.open|open(toolkit.files.FilePath;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
     final fun reveal(toolkit.files/FilePath, kotlin/Function1<kotlin/String, kotlin/Unit> = ...): kotlin/Boolean // toolkit.shell/Outside.reveal|reveal(toolkit.files.FilePath;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
 }
 
