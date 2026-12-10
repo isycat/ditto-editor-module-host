@@ -1,0 +1,67 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.isycat:toolkit-bugs>
+abstract fun interface toolkit.bugs/BugFiler { // toolkit.bugs/BugFiler|null[0]
+    abstract fun file(kotlin/String, toolkit.bugs/BugSource, toolkit.bugs/PixelArea, toolkit.bugs/PixelArea, kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?, kotlin.collections/List<toolkit.bugs/BugMark>): kotlin/String // toolkit.bugs/BugFiler.file|file(kotlin.String;toolkit.bugs.BugSource;toolkit.bugs.PixelArea;toolkit.bugs.PixelArea;kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?;kotlin.collections.List<toolkit.bugs.BugMark>){}[0]
+}
+
+final class toolkit.bugs/BugMark { // toolkit.bugs/BugMark|null[0]
+    constructor <init>(kotlin/String, toolkit.bugs/PixelArea, kotlin/String? = ...) // toolkit.bugs/BugMark.<init>|<init>(kotlin.String;toolkit.bugs.PixelArea;kotlin.String?){}[0]
+
+    final val area // toolkit.bugs/BugMark.area|{}area[0]
+        final fun <get-area>(): toolkit.bugs/PixelArea // toolkit.bugs/BugMark.area.<get-area>|<get-area>(){}[0]
+    final val kind // toolkit.bugs/BugMark.kind|{}kind[0]
+        final fun <get-kind>(): kotlin/String // toolkit.bugs/BugMark.kind.<get-kind>|<get-kind>(){}[0]
+    final val text // toolkit.bugs/BugMark.text|{}text[0]
+        final fun <get-text>(): kotlin/String? // toolkit.bugs/BugMark.text.<get-text>|<get-text>(){}[0]
+
+    final fun component1(): kotlin/String // toolkit.bugs/BugMark.component1|component1(){}[0]
+    final fun component2(): toolkit.bugs/PixelArea // toolkit.bugs/BugMark.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // toolkit.bugs/BugMark.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., toolkit.bugs/PixelArea = ..., kotlin/String? = ...): toolkit.bugs/BugMark // toolkit.bugs/BugMark.copy|copy(kotlin.String;toolkit.bugs.PixelArea;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // toolkit.bugs/BugMark.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // toolkit.bugs/BugMark.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // toolkit.bugs/BugMark.toString|toString(){}[0]
+}
+
+final class toolkit.bugs/BugSource { // toolkit.bugs/BugSource|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String = ..., kotlin/Function0<kotlin.collections/Map<kotlin/String, kotlin/ByteArray>> = ..., kotlin/Function0<kotlin/String?> = ...) // toolkit.bugs/BugSource.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.Function0<kotlin.collections.Map<kotlin.String,kotlin.ByteArray>>;kotlin.Function0<kotlin.String?>){}[0]
+
+    final val app // toolkit.bugs/BugSource.app|{}app[0]
+        final fun <get-app>(): kotlin/String // toolkit.bugs/BugSource.app.<get-app>|<get-app>(){}[0]
+    final val attachments // toolkit.bugs/BugSource.attachments|{}attachments[0]
+        final fun <get-attachments>(): kotlin/Function0<kotlin.collections/Map<kotlin/String, kotlin/ByteArray>> // toolkit.bugs/BugSource.attachments.<get-attachments>|<get-attachments>(){}[0]
+    final val name // toolkit.bugs/BugSource.name|{}name[0]
+        final fun <get-name>(): kotlin/String // toolkit.bugs/BugSource.name.<get-name>|<get-name>(){}[0]
+    final val project // toolkit.bugs/BugSource.project|{}project[0]
+        final fun <get-project>(): kotlin/Function0<kotlin/String?> // toolkit.bugs/BugSource.project.<get-project>|<get-project>(){}[0]
+    final val version // toolkit.bugs/BugSource.version|{}version[0]
+        final fun <get-version>(): kotlin/String // toolkit.bugs/BugSource.version.<get-version>|<get-version>(){}[0]
+}
+
+final class toolkit.bugs/PixelArea { // toolkit.bugs/PixelArea|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Int) // toolkit.bugs/PixelArea.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+
+    final val height // toolkit.bugs/PixelArea.height|{}height[0]
+        final fun <get-height>(): kotlin/Int // toolkit.bugs/PixelArea.height.<get-height>|<get-height>(){}[0]
+    final val width // toolkit.bugs/PixelArea.width|{}width[0]
+        final fun <get-width>(): kotlin/Int // toolkit.bugs/PixelArea.width.<get-width>|<get-width>(){}[0]
+    final val x // toolkit.bugs/PixelArea.x|{}x[0]
+        final fun <get-x>(): kotlin/Int // toolkit.bugs/PixelArea.x.<get-x>|<get-x>(){}[0]
+    final val y // toolkit.bugs/PixelArea.y|{}y[0]
+        final fun <get-y>(): kotlin/Int // toolkit.bugs/PixelArea.y.<get-y>|<get-y>(){}[0]
+
+    final fun component1(): kotlin/Int // toolkit.bugs/PixelArea.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // toolkit.bugs/PixelArea.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // toolkit.bugs/PixelArea.component3|component3(){}[0]
+    final fun component4(): kotlin/Int // toolkit.bugs/PixelArea.component4|component4(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...): toolkit.bugs/PixelArea // toolkit.bugs/PixelArea.copy|copy(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // toolkit.bugs/PixelArea.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // toolkit.bugs/PixelArea.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // toolkit.bugs/PixelArea.toString|toString(){}[0]
+}

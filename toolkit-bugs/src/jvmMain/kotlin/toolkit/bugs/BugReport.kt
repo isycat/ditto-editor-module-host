@@ -30,20 +30,6 @@ enum class BugStatus(val id: String) {
     }
 }
 
-/** A part of an image, in its pixels. */
-data class PixelArea(val x: Int, val y: Int, val width: Int, val height: Int) {
-    init {
-        require(x >= 0 && y >= 0 && width > 0 && height > 0) { "the area $x,$y ${width}x$height is empty or outside" }
-    }
-}
-
-/**
- * A mark the person drew on the picture before filing: its [kind] ("ellipse", "arrow", "text"…), the [area] it covers
- * in `full.png`'s pixels, and the words of a text mark ([text]). Listed in `report.json` so a reader finds what was
- * pointed at without looking.
- */
-data class BugMark(val kind: String, val area: PixelArea, val text: String? = null)
-
 /**
  * One bug report, as its directory's `report.json` holds it: what the person wrote, where they were (the [app], its
  * [version], the [project] open), when, the picture's size and the part of it they kept ([crop]), and its triage:

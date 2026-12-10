@@ -10,10 +10,11 @@ import toolkit.frames.IdleTask
 /**
  * Compose's prefetch (a lazy list composing and measuring the rows it shows next) run in the frame scheduler's idle
  * time ([toolkit.frames.FrameScheduler.idle]): a window's adapter, the decisions being the scheduler's. A request of a
- * window that has closed ([open]) is dropped.
+ * window that has closed ([open]) is dropped. Common to every platform's windows: the JVM desktop's (toolkit-ui) and
+ * the native desktops' (editor-module-frame).
  */
 @OptIn(InternalComposeUiApi::class)
-internal class IdlePrefetch(
+class IdlePrefetch(
     private val idle: (task: IdleTask, urgent: Boolean) -> Unit,
     private val open: () -> Boolean,
 ) : PlatformPrefetchScheduler {

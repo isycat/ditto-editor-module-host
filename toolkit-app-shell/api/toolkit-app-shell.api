@@ -243,15 +243,6 @@ public final class toolkit/appshell/jobs/Tracked {
 	public final fun getStopping ()Z
 }
 
-public final class toolkit/appshell/keys/ComposeKeysKt {
-	public static final fun chordOf-ZmokQxo (Ljava/lang/Object;)Ltoolkit/appshell/keys/KeyChord;
-	public static final fun tapOf-5frJDVM (Ltoolkit/appshell/keys/DoubleTaps;Ljava/lang/Object;J)Ltoolkit/appshell/keys/KeyChord;
-}
-
-public final class toolkit/appshell/keys/ComposeKeys_jvmKt {
-	public static final fun getCode-YVgTNJs (J)I
-}
-
 public final class toolkit/appshell/keys/KeyEntry {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ltoolkit/appshell/keys/KeyScope;Lkotlin/jvm/functions/Function1;Ljava/util/List;Lkotlin/jvm/functions/Function1;Ljava/util/Map;Lkotlin/jvm/functions/Function1;)V

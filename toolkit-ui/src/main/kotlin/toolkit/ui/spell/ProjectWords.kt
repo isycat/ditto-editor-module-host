@@ -135,9 +135,7 @@ object ProjectWords {
     fun parts(name: String, into: MutableSet<String>) {
         for (word in SpellWords.find(name)) {
             val w = word.text
-            if (w.length >= 3 && w.any { it.lowercaseChar() in VOWELS }) into += w.lowercase()
+            if (w.length >= 3 && w.any { it.lowercaseChar() in SpellSession.VOWELS }) into += w.lowercase()
         }
     }
-
-    internal const val VOWELS = "aeiouyàáâäãåèéêëìíîïòóôöõùúûüý"
 }

@@ -378,7 +378,7 @@ internal fun snapped45(from: Offset, to: Offset): Offset {
     val d = to - from
     val length = hypot(d.x, d.y)
     if (length == 0f) return to
-    val step = (Math.PI / 4).toFloat()
+    val step = (kotlin.math.PI / 4).toFloat()
     val angle = (atan2(d.y, d.x) / step).roundToInt() * step
     return Offset(from.x + cos(angle) * length, from.y + sin(angle) * length)
 }

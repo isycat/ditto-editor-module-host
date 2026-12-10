@@ -1,5 +1,8 @@
 package toolkit.ui.spell
 
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
+
 /**
  * The words an engine's text is right to hold that a system's dictionary cannot be expected to know: cspell's
  * dictionaries of software terms, products and programming languages ([VENDORED], about 50,000 words), the program's own
@@ -10,13 +13,16 @@ package toolkit.ui.spell
 class SpellLexicon(technical: Collection<String> = TECHNICAL, private val vendored: Set<String> = VENDORED, private val typos: Set<String> = TYPOS) {
     private val technical: Set<String> = technical.mapTo(HashSet(technical.size * 2)) { normal(it) }
 
-    @Volatile
+    private val adding = SynchronizedObject()
+
+    @kotlin.concurrent.Volatile
     private var project: Set<String> = emptySet()
 
     /** The words of the projects read this run ([ProjectWords]): known from now on, as they are and as plurals. */
-    @Synchronized
     fun addProject(words: Collection<String>) {
-        project = HashSet<String>(project.size + words.size).apply { addAll(project); words.mapTo(this) { normal(it) } }
+        synchronized(adding) {
+            project = HashSet<String>(project.size + words.size).apply { addAll(project); words.mapTo(this) { normal(it) } }
+        }
     }
 
     /** How many words are known: technical, vendored and the projects'. */
@@ -70,25 +76,18 @@ class SpellLexicon(technical: Collection<String> = TECHNICAL, private val vendor
          * in. Known as they are and as plurals, as cspell lists every other form itself. Remade by `scripts/spell-words.py`.
          */
         /** About 96,000 misspellings seen in code and prose (typos-dict, MIT or Apache-2.0), read once. */
-        val TYPOS: Set<String> by lazy { vendor("typos.txt.gz") }
+        val TYPOS: Set<String> by lazy { spellList("vendor/typos.txt.gz").filter(String::isNotEmpty).toHashSet() }
 
-        private fun vendor(name: String): Set<String> {
-            val stream = SpellLexicon::class.java.getResourceAsStream("vendor/$name")!!
-            return java.util.zip.GZIPInputStream(stream).bufferedReader(Charsets.UTF_8).useLines { lines -> lines.filter(String::isNotEmpty).toHashSet() }
-        }
-
-        val VENDORED: Set<String> by lazy {
-            val stream = SpellLexicon::class.java.getResourceAsStream("vendor/cspell-words.txt.gz")!!
-            java.util.zip.GZIPInputStream(stream).bufferedReader(Charsets.UTF_8).useLines { lines ->
-                lines.filter(String::isNotEmpty).mapTo(HashSet(65_536)) { normal(it) }
-            }
-        }
+        /**
+         * The words of cspell's dictionaries (MIT; `vendor/SOURCES.txt` names each package and version), read once:
+         * software terms, companies and products, and the words of the languages a project's code and tools are written
+         * in. Known as they are and as plurals, as cspell lists every other form itself. Remade by `scripts/spell-words.py`.
+         */
+        val VENDORED: Set<String> by lazy { spellList("vendor/cspell-words.txt.gz").filter(String::isNotEmpty).mapTo(HashSet(65_536)) { normal(it) } }
 
         /** The technical vocabulary, read once from `technical-words.txt`: `#` starts a comment. */
         val TECHNICAL: List<String> by lazy {
-            SpellLexicon::class.java.getResourceAsStream("technical-words.txt")!!.bufferedReader(Charsets.UTF_8).useLines { lines ->
-                lines.flatMap { it.substringBefore('#').split(' ', '\t', ',') }.map(String::trim).filter(String::isNotEmpty).toList()
-            }
+            spellList("technical-words.txt").flatMap { it.substringBefore('#').split(' ', '\t', ',') }.map(String::trim).filter(String::isNotEmpty).toList()
         }
 
         /** Endings a word is known through, each with what its stem ends with instead, longest first. */
@@ -110,3 +109,10 @@ class SpellLexicon(technical: Collection<String> = TECHNICAL, private val vendor
         }
     }
 }
+
+/**
+ * The lines of the word list [name] (`technical-words.txt`, `vendor/cspell-words.txt.gz`, `vendor/typos.txt.gz`): on the
+ * JVM from the jar, unpacked; in a native program or a page as it gave them ([useSpellLists]), else none.
+ */
+internal expect fun spellList(name: String): List<String>
+

@@ -18,20 +18,6 @@ import kotlin.io.path.name
 import kotlin.io.path.readText
 
 /**
- * Where a program's bug reports come from, as each report records it: the [app] (`editor`, or an app's id), its
- * [version] (the commit it was built from), and what it has open as F12 is pressed ([project]); [name] is what the
- * program is called where the person reads it. The program sets it as it starts. [attachments] are files a report
- * keeps beside its pictures, by name, read as F12 goes down (the editor's last frames' timings, `frames.csv`).
- */
-class BugSource(
-    val app: String,
-    val version: String,
-    val name: String = app,
-    val attachments: () -> Map<String, ByteArray> = { emptyMap() },
-    val project: () -> String? = { null },
-)
-
-/**
  * The bug reports kept on this machine, every program's in one directory ([root]), one directory a report:
  *
  * ```
@@ -107,6 +93,12 @@ class BugReports(val root: Path = defaultRoot()) {
         index()
         report
     }
+
+    /** These reports as the F12 card files into them ([BugFiler]): each filed now and named by its [directory]. */
+    val filer: BugFiler
+        get() = BugFiler { description, source, window, crop, full, screenshot, original, marks ->
+            directory(file(description, source, window, crop, full, screenshot, original = original, marks = marks).id).toString()
+        }
 
     /** Changes report [id]'s status to [status], [note] saying why or where (a commit); returns it changed. */
     fun setStatus(id: String, status: BugStatus, note: String? = null, time: OffsetDateTime = OffsetDateTime.now()): BugReport = locked {

@@ -46,7 +46,6 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -69,6 +68,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import toolkit.appshell.keys.code
 import toolkit.text.loc
 
 /**
@@ -218,7 +218,7 @@ internal fun MarkupPicture(draft: BugDraft, drawing: MarkupDrawing, style: Marku
                     .focusable()
                     .onKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown || markup.editing != null) return@onKeyEvent false
-                        val chord = MarkupChord(event.key.nativeKeyCode, event.isCtrlPressed || event.isMetaPressed, event.isShiftPressed, event.isAltPressed)
+                        val chord = MarkupChord(event.key.code, event.isCtrlPressed || event.isMetaPressed, event.isShiftPressed, event.isAltPressed)
                         val command = MarkupKeys.installed.command(chord) ?: return@onKeyEvent false
                         run(command, markup, style)
                         true

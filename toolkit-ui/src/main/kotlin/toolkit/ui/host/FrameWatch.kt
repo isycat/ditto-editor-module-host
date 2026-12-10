@@ -38,8 +38,17 @@ internal class FrameWatch(
         if (askedAt.compareAndSet(NONE, nanoTime())) wake()
     }
 
-    /** Whether a frame has ended: the first, which loads and compiles what every later one uses, is not timed. */
+    /**
+     * Whether a frame has ended since the last window was set up: the first frame, which loads and compiles what every
+     * later one uses, is not timed, nor is a frame asked for before it, which waits on it; neither is a window's setting up
+     * (its scene made and first composed, [windowSetsUp]) and the frame after it, which load the classes it first uses.
+     */
     @Volatile private var started = false
+
+    /** A window is set up, on the interface thread: untimed until the next frame ends, as the first frame. */
+    fun windowSetsUp() {
+        started = false
+    }
 
     /** A frame begins, on the interface thread: it answers what was asked for until now. */
     fun frameStarts() {
@@ -90,7 +99,7 @@ internal class FrameWatch(
             val frame = frameAt.get()
             val reason = when {
                 frame != NONE && frame != UNTIMED && now - frame > limitNanos -> "a frame ran ${millis(now - frame)} ms without ending"
-                asked != NONE && frame == NONE && now - asked > limitNanos -> "a frame asked for ${millis(now - asked)} ms ago never ran"
+                asked != NONE && frame == NONE && started && now - asked > limitNanos -> "a frame asked for ${millis(now - asked)} ms ago never ran"
                 else -> null
             }
             if (reason != null) {
