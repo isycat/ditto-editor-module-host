@@ -29,7 +29,7 @@ jobs:
         runs-on: ${{ matrix.os }}
         # "10 mins is heavy, 45 minutes is illegal" (Isabella): a run stuck or starved (12-10: a macOS runner of 3 cores
         # took 55 min where another took 17) is stopped and fails, never left to run on.
-        timeout-minutes: 30
+        timeout-minutes: 44
         permissions:
             contents: read
         steps:
