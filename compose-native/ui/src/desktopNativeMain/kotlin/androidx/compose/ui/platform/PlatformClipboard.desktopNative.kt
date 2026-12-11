@@ -13,6 +13,15 @@ interface DesktopNativeClipboard {
     fun text(): String?
 
     fun setText(text: String?)
+
+    /**
+     * The files a file manager copied (Windows' CF_HDROP, X11's `text/uri-list`), by their paths, in the order copied; empty
+     * where the clipboard holds none. A program with no file list leaves it so.
+     */
+    fun files(): List<String> = emptyList()
+
+    /** Puts [paths] on the clipboard as a file list, as a file manager copies files, which replaces what it held. */
+    fun setFiles(paths: List<String>) {}
 }
 
 /** The clipboard the window's host gives ([DesktopNativeClipboard]). */

@@ -13,6 +13,7 @@ import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
 import platform.posix.EEXIST
 import platform.posix.ENOENT
+import platform.posix.chmod
 import platform.posix.closedir
 import platform.posix.errno
 import platform.posix.fclose
@@ -76,11 +77,19 @@ internal actual object NativeFiles {
             remove(temporary)
             throw FileProblem("$path can't be written: the disk took $wrote of ${bytes.size} bytes")
         }
+        // A file written over keeps the permissions it had (an executable stays one, a private file stays private), as the JVM's save does.
+        keepPermissions(path, temporary)
         if (rename(temporary, path) != 0) {
             val failure = problem(path)
             remove(temporary)
             throw failure
         }
+    }
+
+    // The permission bits (rwx, setuid, setgid, sticky) of [from], put on [to]; nothing where [from] is not there yet.
+    private fun keepPermissions(from: String, to: String) = memScoped {
+        val info = alloc<stat>()
+        if (stat(from, info.ptr) == 0) chmod(to, (info.st_mode.toInt() and PERMISSION_BITS).convert())
     }
 
     actual fun kind(path: String): FileKind? = memScoped {
@@ -183,6 +192,9 @@ internal actual object NativeFiles {
     }
 
     private const val CHUNK = 64 * 1024
+
+    // 07777: the permission bits of st_mode, without its file type.
+    private const val PERMISSION_BITS = 4095
 }
 
 /** When the file [info] describes last changed, in ms since 1970: each POSIX system names the field its own way. */

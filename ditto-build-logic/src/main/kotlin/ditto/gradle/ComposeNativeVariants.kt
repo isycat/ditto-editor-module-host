@@ -24,7 +24,7 @@ object ComposeNativeVariants {
     )
 
     /** compose-native's build of each Compose release: its version is `<Compose's version>-<REVISION>` (compose-native/build.gradle.kts). */
-    const val REVISION = 3
+    const val REVISION = 4
 
     /** compose-native's build of skiko for Windows: `<skiko's version>-<SKIKO_REVISION>` (compose-native/skiko), raised apart from [REVISION]. */
     const val SKIKO_REVISION = 1
