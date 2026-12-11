@@ -129,6 +129,18 @@ The window icon is the program's `appIcon` painter, as the JVM's Window takes it
 and small sizes, each drawn from the painter at that size. The frame passes it once compose-native 1.12.2-3 is
 published (section 5).
 
+## 7. The single-file launcher starting a native program
+
+On Windows a JVM app's code runs in a second run of the single file (`java.h`), so its windows are the pinned file's on
+the taskbar. A native program's runs the same way (`program.h`): its app directory's launcher is the program built as a
+Kotlin/Native shared library (`<name>.dll`, with Skia's DLL and its files beside it), which exports
+`int toolkit_program_main(int argc, char **argv)` (UTF-8, without the program's name). The second run loads it, its
+dependencies found beside it, and calls it with its own arguments. `programDirectory()` on Windows is the directory of
+the module its code is linked into, so the library finds its files where it was unpacked. The single file wears the
+program's `.ico` (`--icon`, `singleFileTask(icon = ...)`), as a library carries no icon of its own. On Linux the launcher
+already starts its directory's launcher as a program of its own, so a native program's executable is its launcher.
+macOS packages a bundle, which the native program does not have yet.
+
 ## Order
 
 1. `toolkit-libraries` (smallest; its native test loads the system's own C library and calls a function in it).
