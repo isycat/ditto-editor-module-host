@@ -54,6 +54,8 @@ fun runEditor(
     home: FilePath = Product.home().resolve(program.id),
     /** The documents, as the program has them: the host's own unless it makes its own kind (as an IDE working in project roots does). */
     makeDocuments: (EditorSession) -> HostDocuments = { session -> session.standardDocuments() },
+    /** What the system shows for its window: the program's [EditorProgram.icon] in its accent, or a painter of its own (a mark that is no vector); none where both are none. */
+    icon: Painter? = program.icon?.let { com.isycat.editormodule.app.appIconPainter(it, program.accent) },
 ): Nothing {
     // This run claimed from its launcher at once, so a program it starts in turn never takes its splash.
     toolkit.shell.LauncherSplash.launched
@@ -66,8 +68,6 @@ fun runEditor(
     val kept = sessionHome(home, program.id, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO))
     // The system's close goes through the session's Quit, which asks about unsaved work first, as on the JVM.
     var closeAsked: () -> Unit = {}
-    // Its own icon, which the system shows for its window, as the JVM host's; none where it names none.
-    val icon = program.icon?.let { com.isycat.editormodule.app.appIconPainter(it, program.accent) }
     NativeDesktop.window(hostTitle(program), SIZE, icon, onCloseRequest = { closeAsked() }) { quit ->
         val scope = rememberCoroutineScope()
         val session = remember {
