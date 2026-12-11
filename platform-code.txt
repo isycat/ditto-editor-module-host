@@ -118,8 +118,8 @@ untested native-file-manager windows linux macos
 seam native-processes = toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Processes.linux.kt toolkit-shell/src/appleMain/kotlin/toolkit/shell/Processes.apple.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/Processes.mingw.kt
 untested native-processes windows macos
 # The interface's language: in a native program macOS's NSLocale, Linux's LANGUAGE/LC_* settings and Windows' user
-# languages; on the JVM, Java's Locale, which reads the system's (InterfaceRows.kt, plain Java).
-seam system-language = toolkit-app-shell/src/appleMain/kotlin/toolkit/appshell/LanguageApple.kt toolkit-app-shell/src/linuxMain/kotlin/toolkit/appshell/LanguageLinux.kt toolkit-app-shell/src/mingwMain/kotlin/toolkit/appshell/LanguageWindows.kt toolkit-app-shell/src/jvmMain/kotlin/toolkit/appshell/InterfaceRows.kt
+# languages; on the JVM, Java's Locale, which reads the system's (Catalogs.jvm.kt, plain Java).
+seam system-language = toolkit-app-shell/src/appleMain/kotlin/toolkit/appshell/LanguageApple.kt toolkit-app-shell/src/linuxMain/kotlin/toolkit/appshell/LanguageLinux.kt toolkit-app-shell/src/mingwMain/kotlin/toolkit/appshell/LanguageWindows.kt toolkit-app-shell/src/jvmMain/kotlin/toolkit/appshell/Catalogs.jvm.kt
 
 # Compose for native desktops (compose-native/, IDE-64): the Linux (X11, GLX, xcb Present) and Windows (Win32, WGL,
 # DWM) halves this build adds under the common window (ComposeWindow.desktopNative.kt). macOS is Compose's own
