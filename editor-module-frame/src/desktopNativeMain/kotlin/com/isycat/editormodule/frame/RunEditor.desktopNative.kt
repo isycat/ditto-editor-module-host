@@ -90,7 +90,8 @@ fun runEditor(
                 quit()
             }
         }
-        CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), *programColors(program)) {
+        // Its own icon beside its name in its bar, as the JVM frame's (none where it names none), and its own colours.
+        CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), toolkit.ui.LocalAppIcon provides icon, *programColors(program)) {
             EditorTheme {
                 val text = checkNotNull(toolkit.ui.LocalTextFocus.current)
                 val keys = remember(state, text) { InputRouter(state, text, search) }
