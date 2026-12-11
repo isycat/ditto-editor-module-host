@@ -54,6 +54,8 @@ fun runEditor(
     /** The documents, as the program has them: the host's own unless it makes its own kind (as an IDE working in project roots does). */
     makeDocuments: (EditorSession) -> HostDocuments = { session -> session.standardDocuments() },
 ): Nothing {
+    // This run claimed from its launcher at once, so a program it starts in turn never takes its splash.
+    toolkit.shell.LauncherSplash.launched
     val run = NativeRun.of(args) ?: exitProcess(2)
     val beside = programDirectory()
     beside?.resolve("fonts/toolkit-symbols.ttf")?.let { font ->

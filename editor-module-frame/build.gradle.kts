@@ -48,6 +48,8 @@ kotlin {
         // The native programs' own window loops pace their frames by the host's scheduler.
         getByName("desktopNativeMain").dependencies {
             implementation(project(":toolkit-frames"))
+            // The launcher's splash, put away once the window has drawn (toolkit.shell.LauncherSplash).
+            implementation(project(":toolkit-shell"))
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
