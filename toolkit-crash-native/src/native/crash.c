@@ -1158,7 +1158,8 @@ static void chain(int signal, siginfo_t *info, void *context) {
         if (!(before->sa_flags & SA_NODEFER)) sigaddset(&mask, signal);
         pthread_sigmask(SIG_BLOCK, &mask, NULL);
     }
-    if (before->sa_flags & SA_SIGINFO) {
+    /* SIG_DFL and SIG_IGN first: an action can carry SA_SIGINFO with no handler (macOS's for SIGSEGV), sa_sigaction then null. */
+    if (before->sa_handler != SIG_DFL && before->sa_handler != SIG_IGN && (before->sa_flags & SA_SIGINFO)) {
         before->sa_sigaction(signal, info, context);
     } else if (before->sa_handler == SIG_DFL) {
         struct sigaction fallback;
