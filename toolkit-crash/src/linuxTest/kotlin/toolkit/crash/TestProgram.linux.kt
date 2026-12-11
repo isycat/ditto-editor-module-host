@@ -3,8 +3,6 @@
 package toolkit.crash
 
 import kotlinx.cinterop.ByteVar
-import kotlinx.cinterop.CPointer
-import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.set
@@ -19,4 +17,3 @@ internal actual fun testProgram(): String = memScoped {
     buffer.toKString()
 }
 
-internal actual fun environ(): CPointer<CPointerVar<ByteVar>>? = platform.posix.__environ

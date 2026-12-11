@@ -798,7 +798,10 @@ static int installPlatform(void) {
     previousFilter = SetUnhandledExceptionFilter(unhandled);
     /* abort() reports, then ends the process quietly: no message box, no fail-fast past every handler. */
     signal(SIGABRT, aborted);
+    /* Kotlin/Native's mingw links msvcrt.dll, which has no _set_abort_behavior: its abort() raises SIGABRT, handled above, and never fails fast. */
+#if defined(_UCRT) || defined(_MSC_VER) || defined(TOOLKIT_CRASH_JNI)
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+#endif
     return 1;
 }
 
@@ -1224,6 +1227,18 @@ static void onSignal(int signal, siginfo_t *info, void *context) {
     /* With no runtime behind it that handles faults of its own (a native program), every crash signal is one. */
     int fatal = signal == SIGABRT || jumped || !runtimeHandlesFaults;
     ThreadId self = fatal ? threadId() : 0;
+    /*
+     * The same crash again, on its thread, once reported: the handler chained to returned and the fault ran again
+     * (Kotlin/Native's on macOS). With no runtime that handles faults behind it, the signal's default ends the process.
+     */
+    if (fatal && !runtimeHandlesFaults && reportFinished && self == crashThread) {
+        struct sigaction fallback;
+        memset(&fallback, 0, sizeof fallback);
+        fallback.sa_handler = SIG_DFL;
+        sigaction(signal, &fallback, NULL);
+        if (signal == SIGABRT) raise(SIGABRT);
+        return;
+    }
     int claimed = 0;
     if (fatal && self != reporterThread) {
         long long deadline = nowMs() + NATIVE_WAIT_MS + JAVA_WAIT_MS;

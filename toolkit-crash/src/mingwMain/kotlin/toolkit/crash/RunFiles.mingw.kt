@@ -12,6 +12,7 @@ import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.toCPointer
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.toLong
+import kotlinx.cinterop.value
 import kotlinx.cinterop.wcstr
 import platform.windows.CREATE_ALWAYS
 import platform.windows.CloseHandle
@@ -44,7 +45,7 @@ import platform.windows.PAGE_READWRITE
 import platform.windows.PROCESS_QUERY_LIMITED_INFORMATION
 import platform.windows.STILL_ACTIVE
 import platform.windows.SYSTEMTIME
-import platform.windows.UIntVar
+import platform.windows.DWORDVar
 import platform.windows.UnmapViewOfFile
 import platform.windows.UnlockFileEx
 
@@ -55,7 +56,7 @@ internal actual fun processId(): Long = GetCurrentProcessId().toLong()
 internal actual fun processAlive(pid: Long): Boolean = memScoped {
     val process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION.convert(), 0, pid.convert()) ?: return false
     try {
-        val code = alloc<UIntVar>()
+        val code = alloc<DWORDVar>()
         GetExitCodeProcess(process, code.ptr) != 0 && code.value == STILL_ACTIVE.convert<UInt>()
     } finally {
         CloseHandle(process)
@@ -64,7 +65,7 @@ internal actual fun processAlive(pid: Long): Boolean = memScoped {
 
 private fun openFile(path: String, disposition: Int): HANDLE? {
     val file = CreateFileW(
-        path.replace('/', '\\'), (GENERIC_READ or GENERIC_WRITE).convert(), (FILE_SHARE_READ or FILE_SHARE_WRITE or FILE_SHARE_DELETE).convert(),
+        path.replace('/', '\\'), GENERIC_READ.convert<UInt>() or GENERIC_WRITE.convert<UInt>(), FILE_SHARE_READ.convert<UInt>() or FILE_SHARE_WRITE.convert<UInt>() or FILE_SHARE_DELETE.convert<UInt>(),
         null, disposition.convert(), FILE_ATTRIBUTE_NORMAL.convert(), null,
     )
     return file.takeIf { it != INVALID_HANDLE_VALUE }
@@ -73,7 +74,7 @@ private fun openFile(path: String, disposition: Int): HANDLE? {
 /** The whole file locked for this process alone: a lock another holds fails at once. */
 private fun lockWhole(file: HANDLE): Boolean = memScoped {
     val at = alloc<OVERLAPPED>()
-    LockFileEx(file, (LOCKFILE_EXCLUSIVE_LOCK or LOCKFILE_FAIL_IMMEDIATELY).convert(), 0u, UInt.MAX_VALUE, UInt.MAX_VALUE, at.ptr) != 0
+    LockFileEx(file, LOCKFILE_EXCLUSIVE_LOCK.convert<UInt>() or LOCKFILE_FAIL_IMMEDIATELY.convert<UInt>(), 0u, UInt.MAX_VALUE, UInt.MAX_VALUE, at.ptr) != 0
 }
 
 internal actual fun holdLock(path: String): Long? {
