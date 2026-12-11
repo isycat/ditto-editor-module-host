@@ -2,6 +2,7 @@
 
 package com.isycat.editormodule.frame
 
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.unit.DpSize
@@ -71,7 +72,7 @@ internal actual object NativeDesktop {
     /** The window's delegate, held here: AppKit holds a window's delegate weakly. */
     private var closeAsks: CloseAsks? = null
 
-    actual fun window(title: String, size: DpSize, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) {
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) {
         val application = NSApplication.sharedApplication
         application.setActivationPolicy(NSApplicationActivationPolicy.NSApplicationActivationPolicyRegular)
         val delegate = LastWindowEnds(onCloseRequest)
@@ -83,6 +84,7 @@ internal actual object NativeDesktop {
         // The window's close button asks as Quit does, and the window stays until the program ends.
         val closing = CloseAsks(onCloseRequest)
         closeAsks = closing
+        // macOS shows no window's icon: the Dock shows the app's bundle's, as for the JVM host's windows. So no [icon].
         Window(title, size) {
             DisposableEffect(window) {
                 window.delegate = closing

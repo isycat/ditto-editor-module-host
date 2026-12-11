@@ -2,6 +2,7 @@
 
 package com.isycat.editormodule.frame
 
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import com.isycat.editormodule.host.HostDialogs
@@ -39,8 +40,8 @@ internal actual object NativeDesktop {
 
     actual val frames: Pair<Long, Long>? get() = windows.frames
 
-    actual fun window(title: String, size: DpSize, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) =
-        windows.window(title, size, onCloseRequest, opened = { toolkit.ui.SystemFileDialogs.parent = "x11:" + it.id.toString(16) }, content)
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) =
+        windows.window(title, size, icon, onCloseRequest, opened = { toolkit.ui.SystemFileDialogs.parent = "x11:" + it.id.toString(16) }, content)
 
     private fun procText(path: String): String? {
         val file = platform.posix.fopen(path, "r") ?: return null

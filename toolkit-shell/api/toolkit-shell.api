@@ -1,3 +1,7 @@
+public final class toolkit/shell/AppIconFillKt {
+	public static final field APP_ICON_FILL D
+}
+
 public final class toolkit/shell/AppIcons {
 	public static final field FILL D
 	public static final field INSTANCE Ltoolkit/shell/AppIcons;

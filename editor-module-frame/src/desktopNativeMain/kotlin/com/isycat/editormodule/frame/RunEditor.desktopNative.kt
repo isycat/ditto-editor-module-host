@@ -2,6 +2,7 @@
 
 package com.isycat.editormodule.frame
 
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -65,7 +66,9 @@ fun runEditor(
     val kept = sessionHome(home, program.id, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO))
     // The system's close goes through the session's Quit, which asks about unsaved work first, as on the JVM.
     var closeAsked: () -> Unit = {}
-    NativeDesktop.window(hostTitle(program), SIZE, onCloseRequest = { closeAsked() }) { quit ->
+    // Its own icon, which the system shows for its window, as the JVM host's; none where it names none.
+    val icon = program.icon?.let { com.isycat.editormodule.app.appIconPainter(it, program.accent) }
+    NativeDesktop.window(hostTitle(program), SIZE, icon, onCloseRequest = { closeAsked() }) { quit ->
         val scope = rememberCoroutineScope()
         val session = remember {
             EditorSession(program, modules, scope, NativeDesktop.dialogs, kept, onQuit = quit, makeDocuments = makeDocuments).also { it.open(run.files) }
@@ -143,11 +146,11 @@ internal expect object NativeDesktop {
     val dialogs: HostDialogs
 
     /**
-     * Opens the program's one window titled [title] at [size], drawing [content], and runs the system's event loop on
+     * Opens the program's one window titled [title] at [size], wearing [icon] where the system shows windows' icons, drawing [content], and runs the system's event loop on
      * the main thread until the window closes, as [content] calls the quit it is given. The person's asking the system to
      * close it, or to quit the program, calls [onCloseRequest], which closes it through that quit once it may.
      */
-    fun window(title: String, size: DpSize, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit)
+    fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit)
 
     /**
      * The frames the window ran and how many of them drew, where the host's scheduler paces them; null where the

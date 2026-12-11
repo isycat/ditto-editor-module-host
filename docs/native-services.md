@@ -111,9 +111,10 @@ character, and AWT says false there too). On the JVM it is AWT's `isAltGraphDown
 
 compose-native's window sets the event's `isAltGraphPressed` modifier (X11: the bit the display maps ISO_Level3_Shift
 to, found as AWT finds it; Windows: `VK_RMENU` and `VK_LCONTROL` held) and publishes `KeyEvent.isAltGraphPressed`,
-Compose's own key event keeping its modifiers internal. So it lands in two steps: compose-native's revision 3 is
-published, then `ComposeNativeVariants.REVISION` is raised to 3 with toolkit-widgets' common `KeyEvent.isAltGraph`
-(compose-native's on Linux and Windows, AWT's on the JVM, false on macOS and in a browser).
+Compose's own key event keeping its modifiers internal. With revision 3 published, toolkit-widgets' common
+`KeyEvent.isAltGraph` reads it (compose-native's on Linux and Windows, AWT's on the JVM, false on macOS and in a browser)
+and `chordOf`, which every key the host routes goes through, leaves out the Ctrl and Alt AltGr brings, so AltGr+7 is the
+character's key, never Ctrl+Alt+7.
 
 ## 6. The opening card and the window icon natively
 
@@ -124,10 +125,13 @@ build), so the two look the same by construction. The native `toolkit.shell.Laun
 drawn, says `close <window>` over it, so the launcher puts the splash away under the window; with nothing said, the
 launcher puts it away itself as the program ends. macOS has no launcher of the toolkit's before the program.
 
-The window icon is the program's `appIcon` painter, as the JVM's Window takes it, given to compose-native's
-`Window(icon = ...)`: X11's `_NET_WM_ICON` at the sizes desktops pick from, Windows' `WM_SETICON` at the system's big
-and small sizes, each drawn from the painter at that size. The frame passes it once compose-native 1.12.2-3 is
-published (section 5).
+The window icon is one painter on every target, `appIconPainter` (editor-module-api-ui's common code), which the JVM's
+`appIcon` remembers: it needs no composition, so the native window wears it from its first frame, and it draws the icon
+as Compose's vector painter does, to the pixel (the vector at its drawn size into an image of whole pixels, coverage
+alone for a one-colour icon, then the tint), which `AppIconPainterTest` checks for every icon at 16 to 256 pixels.
+compose-native's `Window(icon = ...)` takes it: X11's `_NET_WM_ICON` at the sizes desktops pick from, Windows'
+`WM_SETICON` at the system's big and small sizes, each drawn from the painter at that size. macOS shows no window's
+icon, natively or on the JVM: the Dock shows the app bundle's.
 
 ## 7. The single-file launcher starting a native program
 

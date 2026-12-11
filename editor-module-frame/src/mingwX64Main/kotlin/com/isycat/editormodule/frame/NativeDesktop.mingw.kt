@@ -2,6 +2,7 @@
 
 package com.isycat.editormodule.frame
 
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import com.isycat.editormodule.host.HostDialogs
@@ -46,8 +47,8 @@ internal actual object NativeDesktop {
 
     actual val frames: Pair<Long, Long>? get() = windows.frames
 
-    actual fun window(title: String, size: DpSize, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) =
-        windows.window(title, size, onCloseRequest, opened = { toolkit.ui.SystemFileDialogs.owner = it.id.toLong().toCPointer() }, content)
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) =
+        windows.window(title, size, icon, onCloseRequest, opened = { toolkit.ui.SystemFileDialogs.owner = it.id.toLong().toCPointer() }, content)
 
     private fun ticks(time: FILETIME): Long = (time.dwHighDateTime.toLong() shl 32) or time.dwLowDateTime.toLong()
 }
