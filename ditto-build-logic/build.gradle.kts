@@ -51,5 +51,20 @@ publishing {
         }
         isycat("isycat", "https://repo.isycat.com")
         isycat("isycatPrivate", "https://repo.isycat.com/private")
+        // Staged beside the modules' (the root's build/stage): everything is built and checked there before any upload.
+        maven {
+            name = "stage"
+            url = rootProject.layout.projectDirectory.dir("../build/stage").asFile.toURI()
+        }
     }
+}
+
+/** Its publications (the plugins' jar and their markers), as group:artifact:version, for the publish's checks. */
+tasks.register("publicationManifest") {
+    description = "Writes ../build/publication-manifest-build-logic.txt: the publications a publish uploads."
+    group = "publishing"
+    val coordinates = provider { publishing.publications.withType<MavenPublication>().map { "${it.groupId}:${it.artifactId}:${it.version}" } }
+    val manifest = layout.projectDirectory.file("../build/publication-manifest-build-logic.txt")
+    outputs.file(manifest)
+    doLast { manifest.asFile.apply { parentFile.mkdirs() }.writeText(coordinates.get().distinct().sorted().joinToString("\n", postfix = "\n")) }
 }

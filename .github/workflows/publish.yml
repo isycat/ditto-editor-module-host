@@ -40,6 +40,11 @@ on:
                 options:
                     - public
                     - private
+            dry_run:
+                description: 'Build and check every artifact, upload nothing (what = modules)'
+                required: false
+                type: boolean
+                default: false
 
 jobs:
     skia-windows:
@@ -134,20 +139,55 @@ jobs:
                   fi
                   echo "Build passed on $SHA"
 
-            - name: Publish
+            # All or nothing: every artifact of every target (and the build logic's plugins) is built into a local stage and
+            # checked before the first byte is uploaded, and the repository is checked after it. The repository refuses a
+            # version a second time, so nothing may reach it that is not whole (the editor module's 0.7.0 went out without
+            # its module: dittoCODE IDE-99).
+            - name: Version and visibility
               env:
                   RAW_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
                   VISIBILITY: ${{ github.event_name == 'workflow_dispatch' && inputs.visibility || 'public' }}
+              run: |
+                  # Strip 'release-' prefix if present
+                  echo "VERSION=${RAW_VERSION#release-}" >> "$GITHUB_ENV"
+                  if [ "$VISIBILITY" = "private" ]; then
+                    echo "REPO=IsycatPrivate" >> "$GITHUB_ENV"
+                    echo "REPO_URL=https://repo.isycat.com/private" >> "$GITHUB_ENV"
+                  else
+                    echo "REPO=Isycat" >> "$GITHUB_ENV"
+                    echo "REPO_URL=https://repo.isycat.com" >> "$GITHUB_ENV"
+                  fi
+
+            - name: Build every artifact into the stage, nothing uploaded
+              run: |
+                  ./gradlew "-Pversion=$VERSION" publicationManifest publishAllPublicationsToStageRepository
+                  # The build logic (plugin com.isycat.native), an included build of its own, stages beside them.
+                  ./gradlew -p ditto-build-logic "-Pversion=$VERSION" publicationManifest publishAllPublicationsToStageRepository
+                  cat build/publication-manifest.txt build/publication-manifest-build-logic.txt > build/publication-manifest-all.txt
+
+            - name: Check the promised artifacts are the ones built, whole, and not yet published
+              env:
                   ISYCAT_REPO_MASTER_TOKEN: ${{ secrets.ISYCAT_REPO_MASTER_TOKEN }}
               run: |
                   if [ -z "$ISYCAT_REPO_MASTER_TOKEN" ]; then
                     echo "::error::The ISYCAT_REPO_MASTER_TOKEN secret is not set for this repository"
                     exit 1
                   fi
-                  # Strip 'release-' prefix if present
-                  CLEAN_VERSION="${RAW_VERSION#release-}"
-                  if [ "$VISIBILITY" = "private" ]; then REPO=IsycatPrivate; else REPO=Isycat; fi
-                  echo "Publishing $CLEAN_VERSION to $REPO"
-                  ./gradlew "-Pversion=$CLEAN_VERSION" "publishAllPublicationsTo${REPO}Repository"
-                  # The build logic (plugin com.isycat.native), an included build of its own.
-                  ./gradlew -p ditto-build-logic "-Pversion=$CLEAN_VERSION" "publishAllPublicationsTo${REPO}Repository"
+                  python3 scripts/publication-check.py expected scripts/published-artifacts.txt build/publication-manifest-all.txt
+                  python3 scripts/publication-check.py stage build/publication-manifest-all.txt build/stage
+                  python3 scripts/publication-check.py absent build/publication-manifest-all.txt "$REPO_URL"
+
+            - name: Upload the checked stage
+              if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+              env:
+                  ISYCAT_REPO_MASTER_TOKEN: ${{ secrets.ISYCAT_REPO_MASTER_TOKEN }}
+              run: |
+                  echo "Publishing $VERSION to $REPO"
+                  ./gradlew "-Pversion=$VERSION" "publishAllPublicationsTo${REPO}Repository"
+                  ./gradlew -p ditto-build-logic "-Pversion=$VERSION" "publishAllPublicationsTo${REPO}Repository"
+
+            - name: Check the repository serves every artifact at the version, as staged
+              if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+              env:
+                  ISYCAT_REPO_MASTER_TOKEN: ${{ secrets.ISYCAT_REPO_MASTER_TOKEN }}
+              run: python3 scripts/publication-check.py remote build/publication-manifest-all.txt build/stage "$REPO_URL"

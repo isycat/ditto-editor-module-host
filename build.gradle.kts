@@ -206,8 +206,14 @@ fun Project.publishes() {
             }
             isycat("isycat", ISYCAT_REPOSITORY)
             isycat("isycatPrivate", "$ISYCAT_REPOSITORY/private")
+            // Everything is built and checked here (scripts/publication-check.py) before any of it is uploaded.
+            maven {
+                name = "stage"
+                url = rootProject.layout.buildDirectory.dir("stage").get().asFile.toURI()
+            }
         }
         publications.withType<MavenPublication>().configureEach {
+            publicationCoordinates.add(provider { "$groupId:$artifactId:$version" })
             pom {
                 url.set("https://github.com/isycat/ditto-editor-module-host")
                 scm {
