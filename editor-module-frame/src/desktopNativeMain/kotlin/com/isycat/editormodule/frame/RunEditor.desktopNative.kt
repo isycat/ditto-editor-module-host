@@ -40,7 +40,7 @@ import kotlin.system.exitProcess
  * <program> [--quit-after <seconds>] [--timed] [file ...]
  * ```
  *
- * It opens the files given. What the person chose (their keys, the interface's size, the files opened lately) is kept in
+ * It opens the files given (for a program with [EditorProgram.directories], a directory given is worked in, and a file opens in its project). What the person chose (their keys, the interface's size, the files opened lately) is kept in
  * [home]'s `preferences`. `--quit-after` ends it after that many seconds; `--timed` says on its output how long after
  * the process started its window composed its first frame. Its popups, quick search and save prompt are layers of its window
  * ([LayerWindows]); its tabs stay on its bar. Toolkit Symbols is read from `fonts/toolkit-symbols.ttf` beside it.
@@ -51,6 +51,8 @@ fun runEditor(
     modules: List<EditorExtension>,
     /** Where it keeps the person's choices: its own directory in its product's ([Product.home]), which they can see. */
     home: FilePath = Product.home().resolve(program.id),
+    /** The documents, as the program has them: the host's own unless it makes its own kind (as an IDE working in project roots does). */
+    makeDocuments: (EditorSession) -> HostDocuments = { session -> session.standardDocuments() },
 ): Nothing {
     val run = NativeRun.of(args) ?: exitProcess(2)
     val beside = programDirectory()
@@ -64,7 +66,7 @@ fun runEditor(
     NativeDesktop.window(hostTitle(program), SIZE, onCloseRequest = { closeAsked() }) { quit ->
         val scope = rememberCoroutineScope()
         val session = remember {
-            EditorSession(program, modules, scope, NativeDesktop.dialogs, kept, onQuit = quit).also { it.open(run.files) }
+            EditorSession(program, modules, scope, NativeDesktop.dialogs, kept, onQuit = quit, makeDocuments = makeDocuments).also { it.open(run.files) }
         }
         androidx.compose.runtime.SideEffect { closeAsked = session::quit }
         val state = session.documents

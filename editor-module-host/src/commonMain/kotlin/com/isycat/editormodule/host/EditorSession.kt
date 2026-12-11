@@ -55,8 +55,19 @@ class EditorSession(
             newMakesDocument = program.newMakesDocument,
         )
 
-    /** Opens [files], as a file association or the command line names them. */
-    fun open(files: List<FilePath>) = files.forEach(documents::open)
+    /**
+     * Opens [files], as a file association or the command line names them. For a program that works in a directory
+     * ([EditorProgram.directories]) one that names a directory is worked in (the first; later ones are left, as one
+     * window works in one), and a file opens in the directory its documents work it in ([HostDocuments.open]).
+     */
+    fun open(files: List<FilePath>) {
+        if (!program.directories) return files.forEach(documents::open)
+        scope.launch {
+            val kinds = files.map { file -> file to runCatching { platform.files.kind(file) }.getOrNull() }
+            kinds.firstOrNull { it.second == toolkit.files.FileKind.DIRECTORY }?.let { documents.openDirectory(it.first) }
+            for ((file, kind) in kinds) if (kind != toolkit.files.FileKind.DIRECTORY) documents.open(file)
+        }
+    }
 
     /**
      * Quits, the one way every frame closes: asks once about every document with work unsaved, keeps nothing more once
