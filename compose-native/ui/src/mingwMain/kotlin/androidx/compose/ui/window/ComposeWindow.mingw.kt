@@ -8,6 +8,7 @@ import androidx.compose.ui.input.key.keyOfVirtualKey
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.input.pointer.SystemPointerIcon
 import androidx.compose.ui.platform.Win32Clipboard
@@ -195,6 +196,40 @@ internal class Refreshes {
     }
 }
 
+/** [icon] [side] pixels square as a Windows icon: a 32-bit top-down colour bitmap with its alpha, and an empty mask. */
+private fun iconOf(icon: Painter, side: Int): HICON? = memScoped {
+    val pixels = icon.iconPixels(side)
+    val header = alloc<BITMAPV5HEADER>().apply {
+        bV5Size = sizeOf<BITMAPV5HEADER>().toUInt()
+        bV5Width = side
+        bV5Height = -side
+        bV5Planes = 1u
+        bV5BitCount = 32u
+        bV5Compression = BI_BITFIELDS.toUInt()
+        bV5RedMask = 0x00ff0000u
+        bV5GreenMask = 0x0000ff00u
+        bV5BlueMask = 0x000000ffu
+        bV5AlphaMask = 0xff000000u.toUInt()
+    }
+    val bits = alloc<COpaquePointerVar>()
+    val screen = GetDC(null)
+    val color = CreateDIBSection(screen, header.ptr.reinterpret(), DIB_RGB_COLORS.toUInt(), bits.ptr, null, 0u)
+    ReleaseDC(null, screen)
+    if (color == null) return@memScoped null
+    // Each pixel as ARGB in a little-endian int: B, G, R, A in memory, as the masks above say.
+    pixels.usePinned { platform.posix.memcpy(bits.value, it.addressOf(0), (pixels.size * 4).convert()) }
+    val mask = CreateBitmap(side, side, 1u, 1u, null)
+    val info = alloc<ICONINFO>().apply {
+        fIcon = TRUE
+        hbmColor = color
+        hbmMask = mask
+    }
+    val made = CreateIconIndirect(info.ptr)
+    DeleteObject(color)
+    DeleteObject(mask)
+    made
+}
+
 private fun windowProcedure(hwnd: HWND?, message: UINT, wParam: WPARAM, lParam: LPARAM): LRESULT {
     val window = Win32.windows[hwnd.rawValue.toLong()] ?: return DefWindowProcW(hwnd, message, wParam, lParam)
     return window.handle(message.toInt(), wParam, lParam) ?: DefWindowProcW(hwnd, message, wParam, lParam)
@@ -243,6 +278,15 @@ internal class Win32SystemWindow(
 
     override fun setTitle(title: String) {
         SetWindowTextW(hwnd, title)
+    }
+
+    /** The title bar's and the taskbar's icons (WM_SETICON): [icon] drawn at the sizes the system shows them at. */
+    override fun setIcon(icon: Painter) {
+        for ((kind, metric) in listOf(ICON_BIG to SM_CXICON, ICON_SMALL to SM_CXSMICON)) {
+            val made = iconOf(icon, GetSystemMetrics(metric).coerceAtLeast(16)) ?: continue
+            val old = SendMessageW(hwnd, WM_SETICON.toUInt(), kind.toULong(), made.rawValue.toLong())
+            old.toCPointer<HICON__>()?.let(::DestroyIcon)
+        }
     }
 
     override fun setPointerIcon(icon: PointerIcon) {

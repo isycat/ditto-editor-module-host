@@ -5,6 +5,12 @@ package androidx.compose.ui.window
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.asComposeCanvas
 import androidx.compose.ui.input.key.InternalKeyEvent
 import androidx.compose.ui.input.key.Key
@@ -74,9 +80,20 @@ fun Window(
     title: String = "ComposeWindow",
     size: DpSize = DpSize(800.dp, 600.dp),
     onCloseRequest: WindowScope.() -> Unit = { window.close() },
+    icon: Painter? = null,
     content: @Composable WindowScope.() -> Unit,
 ) {
-    ComposeNativeWindow(title, size, onCloseRequest, content)
+    ComposeNativeWindow(title, size, onCloseRequest, content).also { window -> icon?.let(window::setIcon) }
+}
+
+/**
+ * [this] drawn [side] device pixels square, as Compose's desktop Window draws its icon: unpremultiplied ARGB, row by row.
+ */
+internal fun Painter.iconPixels(side: Int): IntArray {
+    val bitmap = ImageBitmap(side, side)
+    val size = Size(side.toFloat(), side.toFloat())
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), size) { with(this@iconPixels) { draw(size) } }
+    return IntArray(side * side).also { bitmap.readPixels(it) }
 }
 
 /**
@@ -158,6 +175,9 @@ internal expect object WindowSystem {
 internal interface SystemWindow {
     val id: ULong
     fun setTitle(title: String)
+
+    /** Gives the window [icon], drawn at each size the system shows window icons at ([iconPixels]). */
+    fun setIcon(icon: Painter)
     fun setPointerIcon(icon: PointerIcon)
     fun show()
 
@@ -234,6 +254,8 @@ internal class ComposeNativeWindow(
         title = value
         system.setTitle(value)
     }
+
+    fun setIcon(icon: Painter) = system.setIcon(icon)
 
     fun dispose() {
         if (disposed) return
