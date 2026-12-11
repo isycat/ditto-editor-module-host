@@ -46,9 +46,13 @@ abstract class KonanClangLibrary @Inject constructor(private val exec: ExecOpera
         val tool = konanHome.get() + "/bin/run_konan" + if (HostManager.hostIsMingw) ".bat" else ""
         val includeDirs = includes.files.map { if (it.isDirectory) it else it.parentFile }.distinct().flatMap { listOf("-I", it.absolutePath) }
         val files = sources.files.sortedBy { it.name }
+        // clang's arguments in a response file: run_konan.bat splits an argument at its '=' (-std=c11).
+        val arguments = listOf("-O2", "-fPIC", "-c") + flags.get() + includeDirs + files.map { it.absolutePath }
+        val responseFile = dir.resolve("clang.rsp")
+        responseFile.writeText(arguments.joinToString("\n") { "\"" + it.replace('\\', '/') + "\"" })
         exec.exec {
             workingDir = dir
-            commandLine(listOf(tool, "clang", "clang", konanTarget.get(), "-O2", "-fPIC", "-c") + flags.get() + includeDirs + files.map { it.absolutePath })
+            commandLine(tool, "clang", "clang", konanTarget.get(), "@" + responseFile.absolutePath.replace('\\', '/'))
         }
         exec.exec {
             workingDir = dir
