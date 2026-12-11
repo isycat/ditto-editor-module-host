@@ -90,7 +90,7 @@ fun runEditor(
                 quit()
             }
         }
-        CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat()) {
+        CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), *programColors(program)) {
             EditorTheme {
                 val text = checkNotNull(toolkit.ui.LocalTextFocus.current)
                 val keys = remember(state, text) { InputRouter(state, text, search) }
