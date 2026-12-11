@@ -77,6 +77,18 @@ allprojects {
 // finds no yarn.lock (HOST-CI-YARN-LOCK, Windows CI). So the two never run at once.
 tasks.matching { it.name == "kotlinWasmToolingSetup" }.configureEach { mustRunAfter("kotlinWasmNpmInstall") }
 
+/** Every module's publications, as group:artifact:version, which `publicationManifest` writes for the publish's checks. */
+val publicationCoordinates = objects.listProperty<String>()
+
+tasks.register("publicationManifest") {
+    description = "Writes build/publication-manifest.txt: the publications a publish uploads."
+    group = "publishing"
+    val coordinates = publicationCoordinates
+    val manifest = layout.buildDirectory.file("publication-manifest.txt")
+    outputs.file(manifest)
+    doLast { manifest.get().asFile.apply { parentFile.mkdirs() }.writeText(coordinates.get().distinct().sorted().joinToString("\n", postfix = "\n")) }
+}
+
 subprojects {
     // Every module but the samples publishes: to repo.isycat.com (or its /private) from the publish workflow
     // (ISYCAT_REPO_MASTER_TOKEN), and to mavenLocal for a program built beside a checkout of this one.
