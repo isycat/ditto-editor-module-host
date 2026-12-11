@@ -17,8 +17,13 @@ class EditorProgram(
     val name: String,
     /** What shows beside its name in its title bar; the host's logo where null. */
     val icon: ImageVector? = null,
-    /** The colour its [icon] is drawn in. */
-    val accent: Color = toolkit.ui.EditorColors().accent,
+    /**
+     * Its own colours, over the host's base in every window, popup, menu and dialog it opens ([toolkit.ui.EditorTheme]);
+     * null keeps those provided around it (the standard ones where nothing is).
+     */
+    val colors: toolkit.ui.EditorColors? = null,
+    /** The colour its [icon] is drawn in: its own [colors]' accent where it has them. */
+    val accent: Color = (colors ?: toolkit.ui.EditorColors()).accent,
     /** What its keys page calls [toolkit.appshell.keys.KeyScope.VIEW]: "the model view"; null where it has no main view. */
     val mainView: String? = null,
     /** Keys the program itself installs, beyond its modules', listed on its keys page: the engine apps' bug-report picture. */

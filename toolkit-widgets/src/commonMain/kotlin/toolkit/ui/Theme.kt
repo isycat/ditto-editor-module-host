@@ -116,6 +116,11 @@ object Theme {
     val type: EditorType @Composable get() = LocalType.current
 }
 
+/**
+ * The editor's theme: the base a program's look goes on top of. It sizes and keys each window and draws in the colours
+ * and type a program provides around it ([LocalColors], [LocalType]), never its own over them: a program's style is its
+ * own in every window, popup, menu and dialog (the standard colours only where a program provides none).
+ */
 @Composable
 fun EditorTheme(content: @Composable () -> Unit) {
     // Each window's theme draws it at the interface size; a theme within one, already drawn so, keeps it.
@@ -123,7 +128,11 @@ fun EditorTheme(content: @Composable () -> Unit) {
     val enclosing = LocalWindowDensities.current
     val window = if (enclosing != null && current == enclosing.drawn) enclosing.window else current
     val drawn = Density(window.density * LocalInterfaceSize.current, window.fontScale)
-    val colors = EditorColors()
+    // The base, never over what a program put on top of it: the colours and type it provides around its windows
+    // (LocalColors, LocalType) hold in every window, popup and dialog the theme draws; the standard ones where it
+    // provides none.
+    val colors = LocalColors.current
+    val type = LocalType.current
     // The interface's signs ready wherever its text lacks them, before its text needs them (symbolFamily).
     val fonts = LocalFontFamilyResolver.current
     LaunchedEffect(fonts) { symbolFamily?.let { runCatching { fonts.preload(it) } } }
@@ -134,7 +143,7 @@ fun EditorTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalTextFocus provides text,
         LocalColors provides colors,
-        LocalType provides EditorType(),
+        LocalType provides type,
         LocalWindowDensities provides WindowDensities(window, drawn),
         LocalDensity provides drawn,
         androidx.compose.foundation.LocalScrollbarStyle provides androidx.compose.foundation.ScrollbarStyle(

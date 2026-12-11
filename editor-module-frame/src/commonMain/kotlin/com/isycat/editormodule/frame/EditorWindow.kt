@@ -139,7 +139,7 @@ fun EditorWindow(
             val pages = hostPreferencesPages(state, program)
             // Asked for another page while open, as a document's link to its keys does, it shows that one.
             var shown by remember(state.preferencesAsked) { mutableStateOf(toolkit.appshell.preferencesPageNamed(pages, state.preferencesFirst)) }
-            windows.Dialog("Preferences".loc, DpSize(600.dp, 560.dp), Theme.colors.header, resizable = true, onClose = { state.preferencesOpen = false }, onPreviewKey = { false }) { modifier ->
+            windows.Dialog("Preferences".loc, DpSize(820.dp, 600.dp), Theme.colors.header, resizable = true, onClose = { state.preferencesOpen = false }, onPreviewKey = { false }) { modifier ->
                 toolkit.appshell.PreferencesContent(pages, shown, modifier) { shown = it }
             }
         }

@@ -101,7 +101,7 @@ fun HostWindows(
     val windows = remember(icon) { AwtWindows(icon) }
     // Each window's keys, routed with its own text field's.
     val mainKeys = remember(state) { InputRouter(state, toolkit.ui.TextFocus(), search) }
-    CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat()) {
+    CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), *programColors(program)) {
         AppWindow(
             onCloseRequest = state::quit,
             ownTitleBar = true,

@@ -49,7 +49,7 @@ fun PreferencesWindow(
     // Asked for another page while open, as a link to the keys does, it shows that one.
     var shown by remember(first) { mutableStateOf(preferencesPageNamed(pages, first)) }
     AppDialog(
-        onCloseRequest = onClose, title = "Preferences".loc, state = rememberDialogState(position = toolkit.ui.OffScreen.dialogPosition, size = scaled(DpSize(600.dp, 560.dp))),
+        onCloseRequest = onClose, title = "Preferences".loc, state = rememberDialogState(position = toolkit.ui.OffScreen.dialogPosition, size = scaled(DpSize(820.dp, 600.dp))),
         icon = icon, resizable = true, focusable = focusable,
     ) {
         EditorTheme {

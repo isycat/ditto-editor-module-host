@@ -73,7 +73,7 @@ fun BrowserEditor(program: EditorProgram, modules: List<EditorExtension>, settin
     val unsaved = state.documents.any { state.unsaved(it) }
     androidx.compose.runtime.SideEffect { leaving.ask(unsaved) }
     androidx.compose.runtime.DisposableEffect(leaving) { onDispose { leaving.ask(false) } }
-    CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat()) {
+    CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), *programColors(program)) {
         EditorTheme {
             BrowserScreen(state, program)
             BrowserDialogLayer(dialogs)
