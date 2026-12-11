@@ -12,7 +12,7 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
 import platform.posix._exit
-import platform.posix.execve
+import platform.posix.execv
 import platform.posix.fork
 import platform.posix.setenv
 import platform.posix.unsetenv
@@ -21,20 +21,16 @@ import platform.posix.waitpid
 /** This test program's own file. */
 internal expect fun testProgram(): String
 
-/** The C library's environment, which a child is given. */
-internal expect fun environ(): kotlinx.cinterop.CPointer<CPointerVar<ByteVar>>?
-
 internal actual fun runChild(mode: String, directory: String): Pair<Long, Int> = memScoped {
     setenv(CrashChild.CHILD, mode, 1)
     setenv(CrashChild.DIRECTORY, directory, 1)
     try {
         val program = testProgram()
         val argv = allocArrayOf(program.cstr.ptr, "--ktest_filter=toolkit.crash.CrashChild.*".cstr.ptr, null)
-        val environment = environ()
         val pid = fork()
         if (pid == 0) {
-            // The child: nothing but the program run in its place.
-            execve(program, argv, environment)
+            // The child: nothing but the program run in its place, with this process's environment.
+            execv(program, argv)
             _exit(127)
         }
         check(pid > 0) { "$program did not start" }

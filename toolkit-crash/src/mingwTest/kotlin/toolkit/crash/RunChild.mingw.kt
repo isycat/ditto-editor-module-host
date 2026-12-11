@@ -2,7 +2,6 @@
 
 package toolkit.crash
 
-import kotlinx.cinterop.UIntVar
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.convert
@@ -12,6 +11,7 @@ import kotlinx.cinterop.toKString
 import kotlinx.cinterop.value
 import kotlinx.cinterop.wcstr
 import platform.windows.CloseHandle
+import platform.windows.DWORDVar
 import platform.windows.CreateProcessW
 import platform.windows.GetExitCodeProcess
 import platform.windows.GetModuleFileNameW
@@ -29,12 +29,12 @@ internal actual fun runChild(mode: String, directory: String): Pair<Long, Int> =
         val buffer = allocArray<WCHARVar>(32768)
         check(GetModuleFileNameW(null, buffer, 32768u) > 0u) { "no program file" }
         val program = buffer.toKString()
-        val startup = alloc<STARTUPINFOW>().apply { cb = sizeOf().convert() }
+        val startup = alloc<STARTUPINFOW>().apply { cb = kotlinx.cinterop.sizeOf<STARTUPINFOW>().convert() }
         val process = alloc<PROCESS_INFORMATION>()
         val command = "\"$program\" --ktest_filter=toolkit.crash.CrashChild.*"
         check(CreateProcessW(program, command.wcstr.ptr, null, null, 0, 0u, null, null, startup.ptr, process.ptr) != 0) { "$program did not start" }
         WaitForSingleObject(process.hProcess, INFINITE)
-        val code = alloc<UIntVar>()
+        val code = alloc<DWORDVar>()
         GetExitCodeProcess(process.hProcess, code.ptr)
         CloseHandle(process.hThread)
         CloseHandle(process.hProcess)
@@ -45,4 +45,3 @@ internal actual fun runChild(mode: String, directory: String): Pair<Long, Int> =
     }
 }
 
-private fun STARTUPINFOW.sizeOf(): Long = kotlinx.cinterop.sizeOf<STARTUPINFOW>()
