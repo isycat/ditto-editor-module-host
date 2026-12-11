@@ -31,6 +31,7 @@ class AltGraphChordTest {
     @Test
     fun ctrlAltIsStillCtrlAlt() {
         val ctrlAlt = InputEvent.CTRL_DOWN_MASK or InputEvent.ALT_DOWN_MASK
-        assertEquals(KeyChord(java.awt.event.KeyEvent.VK_7, control = true, alt = true), chordOf(pressed(ctrlAlt)))
+        // As the system names Ctrl+Alt: Control apart from Cmd on macOS (KeyChord.pressed).
+        assertEquals(KeyChord.pressed(java.awt.event.KeyEvent.VK_7, true, false, false, true), chordOf(pressed(ctrlAlt)))
     }
 }
