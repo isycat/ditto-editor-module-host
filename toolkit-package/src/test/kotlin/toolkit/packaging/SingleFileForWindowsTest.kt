@@ -72,6 +72,42 @@ class SingleFileForWindowsTest {
     }
 
     @Test
+    fun aNativeProgramsLibraryIsItsLauncherAndTheProgramWearsTheIconGiven() {
+        val directory = scratch.resolve("native").also { Files.createDirectories(it) }
+        // A native program's directory: its library (program.h), which carries no icon, and what it reads beside it.
+        Files.write(directory.resolve("app.dll"), byteArrayOf(0x4D, 0x5A))
+        Files.writeString(directory.resolve("fonts.txt"), "beside it")
+        // An .ico of two pictures (PNG-compressed, as large icons are), whose bytes stand for themselves.
+        val pictures = listOf(ByteArray(40) { it.toByte() }, ByteArray(70) { (it * 3).toByte() })
+        val ico = ByteBuffer.allocate(6 + 16 * 2 + pictures.sumOf { it.size }).order(ByteOrder.LITTLE_ENDIAN).putShort(0).putShort(1).putShort(2)
+        var at = 6 + 16 * 2
+        for ((i, picture) in pictures.withIndex()) {
+            ico.put((16 * (i + 1)).toByte()).put((16 * (i + 1)).toByte()).put(0).put(0).putShort(1).putShort(32).putInt(picture.size).putInt(at)
+            at += picture.size
+        }
+        pictures.forEach { ico.put(it) }
+        val icon = scratch.resolve("app.ico").also { Files.write(it, ico.array()) }
+        val out = scratch.resolve("native-single.exe")
+
+        SingleFile.write(directory, "app.dll", out, "app", system = PackageSystem.WINDOWS, icon = icon)
+
+        val program = Files.readAllBytes(out)
+        val resources = PeResources.of(program)
+        assertEquals(pictures.map { it.toList() }, resources.filter { it.type == 3 }.sortedBy { it.id }.map { it.bytes(program).toList() }, "the .ico's pictures, as icons 1 and 2")
+        val group = ByteBuffer.wrap(resources.single { it.type == 14 }.bytes(program)).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals(listOf(0, 1, 2), listOf(group.short.toInt(), group.short.toInt(), group.short.toInt()), "an icon group of two")
+        for (i in 1..2) {
+            assertEquals(16 * i, group.get().toInt() and 0xFF, "picture $i's width")
+            group.position(group.position() + 7)
+            assertEquals(pictures[i - 1].size, group.int, "picture $i's size")
+            assertEquals(i, group.short.toInt(), "picture $i's icon")
+        }
+        val trailer = ByteBuffer.wrap(program, program.size - 64, 64).order(ByteOrder.LITTLE_ENDIAN).also { it.position(8) }
+        val body = ByteBuffer.wrap(program, trailer.long.toInt(), 2 + "app.dll".length).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals("app.dll", String(ByteArray(body.short.toInt()).also { body.get(it) }, Charsets.UTF_8), "the library is the launcher")
+    }
+
+    @Test
     fun aCompanionIsAWindowsConsoleProgramNamingTheAppBesideIt() {
         val stub = javaClass.classLoader.getResourceAsStream("toolkit/single/native/windows-x86_64/toolkit-single.exe")!!.use { it.readBytes() }
         val directory = scratch.resolve("app").also { Files.createDirectories(it.resolve("app")) }

@@ -9,6 +9,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.input.pointer.SystemPointerIcon
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.X11Clipboard
 import androidx.compose.ui.platform.systemClipboard
 import androidx.compose.ui.platform.x11.*
@@ -176,6 +177,28 @@ internal class X11SystemWindow(
         Xutf8SetWMProperties(display, id, title, title, null, 0, null, null, null)
     }
 
+    /**
+     * _NET_WM_ICON, the icon window managers and taskbars show: [icon] at each size they pick from, as a C long per
+     * value (width, height, then ARGB pixels).
+     */
+    override fun setIcon(icon: Painter) {
+        val values = ArrayList<Long>()
+        for (side in ICON_SIDES) {
+            values += side.toLong()
+            values += side.toLong()
+            for (pixel in icon.iconPixels(side)) values += pixel.toLong() and 0xffffffffL
+        }
+        memScoped {
+            val data = allocArray<LongVar>(values.size)
+            values.forEachIndexed { i, value -> data[i] = value }
+            XChangeProperty(
+                display, id, XInternAtom(display, "_NET_WM_ICON", 0), XA_CARDINAL, 32, PropModeReplace,
+                data.reinterpret(), values.size,
+            )
+        }
+        XFlush(display)
+    }
+
     override fun setPointerIcon(icon: PointerIcon) {
         XDefineCursor(display, id, X11.cursor(cursorShape(icon)))
     }
@@ -290,6 +313,9 @@ internal class X11SystemWindow(
     }
 
     private companion object {
+        /** The sizes a window's icon is given in, as desktops draw them: title bars, taskbars, switchers. */
+        val ICON_SIDES = intArrayOf(16, 24, 32, 48, 64, 128, 256)
+
         /** Lines a wheel step scrolls, as the JVM's desktop reads a Linux wheel (MouseWheelEvent.scrollAmount). */
         const val WHEEL_LINES = 3
     }

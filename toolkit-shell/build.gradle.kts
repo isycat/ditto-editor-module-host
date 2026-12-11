@@ -10,6 +10,9 @@ plugins {
 kotlin {
     jvmToolchain(21)
     jvm()
+    // The kinds of file a program opens (FileType, FileOpener) are known wherever its interface is drawn, a browser page's included.
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs { browser() }
     macosArm64()
     linuxX64()
     mingwX64()

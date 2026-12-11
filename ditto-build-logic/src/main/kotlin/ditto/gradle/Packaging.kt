@@ -329,9 +329,12 @@ fun Exec.packagingToolJars(): org.gradle.api.file.FileCollection =
  * starts, for the product [product] (its toolkit.files.Product id, which names its apps directory's property). Windows and Linux have a launcher for it (toolkit-single-native). On macOS the app is its bundle, one item as
  * Finder shows it: [directory] is copied to [program] (`<app>.app`) made to show the splash as it starts
  * (toolkit.packaging.MacSplash), and signed again. Each of [companions], another launcher of the directory (its path in
- * it), is written beside [program] as a program of its own that starts it from the directory [program] unpacks.
+ * it), is written beside [program] as a program of its own that starts it from the directory [program] unpacks. A native
+ * program's directory has its library as [launcher] on Windows (`ditto-ide.dll`, run in [program]'s own process:
+ * toolkit-single-native, program.h), and its executable on Linux; on Windows [program] wears [icon] (a .ico file) where
+ * given, else its launcher's icon.
  */
-fun Project.singleFileTask(name: String, directory: Provider<Directory>, launcher: String, program: Provider<RegularFile>, product: String, splash: Provider<Directory>? = null, companions: List<String> = emptyList()): TaskProvider<JavaExec> {
+fun Project.singleFileTask(name: String, directory: Provider<Directory>, launcher: String, program: Provider<RegularFile>, product: String, splash: Provider<Directory>? = null, companions: List<String> = emptyList(), icon: Provider<RegularFile>? = null): TaskProvider<JavaExec> {
     val tool = packagingTool(this)
     val mac = System.getProperty("os.name").startsWith("Mac")
     return tasks.register(name, JavaExec::class.java) {
@@ -345,6 +348,7 @@ fun Project.singleFileTask(name: String, directory: Provider<Directory>, launche
         inputs.property("launcher", launcher)
         inputs.property("product", product)
         splash?.let { inputs.dir(it).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("splash") }
+        icon?.let { inputs.file(it).withPathSensitivity(PathSensitivity.NONE).withPropertyName("icon") }
         if (mac) outputs.dir(program.map { it.asFile }) else outputs.file(program)
         // On macOS the app's other launchers are in its bundle.
         val beside = if (mac) emptyList() else companions
@@ -352,7 +356,8 @@ fun Project.singleFileTask(name: String, directory: Provider<Directory>, launche
         for (companion in beside) outputs.file(program.map { it.asFile.resolveSibling(companion.substringAfterLast('/')) })
         argumentProviders += CommandLineArgumentProvider {
             listOf("single-file", directory.get().asFile.absolutePath, program.get().asFile.absolutePath, "--launcher", launcher, "--product", product) +
-                (splash?.let { listOf("--splash", it.get().asFile.absolutePath) } ?: emptyList()) + beside.flatMap { listOf("--companion", it) }
+                (splash?.let { listOf("--splash", it.get().asFile.absolutePath) } ?: emptyList()) +
+                (icon?.let { listOf("--icon", it.get().asFile.absolutePath) } ?: emptyList()) + beside.flatMap { listOf("--companion", it) }
         }
     }
 }

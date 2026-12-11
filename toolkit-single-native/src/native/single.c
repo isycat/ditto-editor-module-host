@@ -4,7 +4,8 @@
 // <key> names the directory's contents, and every run
 // starts the app from there with this program's arguments, standard handles and working directory, and ends with its exit
 // code: the app's Java runs in a second run of this program (java.h), from the directory's launcher's .cfg, so the app's
-// windows are this program's on the taskbar. A directory is unpacked beside its final place, checked against its key, and renamed into place whole, so a run
+// windows are this program's on the taskbar; a native program's directory has its library (`<name>.dll`) as its launcher,
+// which runs in a second run of this program the same way (program.h). A directory is unpacked beside its final place, checked against its key, and renamed into place whole, so a run
 // never starts a half-written one. Other versions of the same app are removed once nothing runs from them.
 //
 // The carried data, at the end of the file:
@@ -1168,6 +1169,7 @@ static void writeRecord(const wchar_t *record, const wchar_t *app, DWORD id, DWO
 }
 
 #include "java.h"
+#include "program.h"
 
 /**
  * Runs the app this program carries; or, where this program is a companion, the app of the program it names beside it,
@@ -1184,6 +1186,16 @@ static int start(void) {
             return runJava(java);
         }
         HeapFree(GetProcessHeap(), 0, java);
+    }
+    // The run that is a native program (program.h), told so by TOOLKIT_SINGLE_PROGRAM, which names its library.
+    {
+        wchar_t *library = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+        DWORD n = GetEnvironmentVariableW(L"TOOLKIT_SINGLE_PROGRAM", library, PATH_MAX_W);
+        if (n > 0 && n < PATH_MAX_W) {
+            SetEnvironmentVariableW(L"TOOLKIT_SINGLE_PROGRAM", NULL);
+            return runProgram(library);
+        }
+        HeapFree(GetProcessHeap(), 0, library);
     }
     // In the screen's own pixels, so the splash is drawn for the screen's scale, as the app's card is, not stretched.
     // (Windows 10 1703 and later; on one before, the splash does not show: it would be drawn at the wrong scale.) The
@@ -1345,7 +1357,7 @@ static int start(void) {
     // taskbar puts them on that pin. A companion runs its own launcher from the app's directory, as a plain path (Java
     // reads its directory from it), in the console it shares.
     const wchar_t *path = plain(ownPath != NULL ? ownPath : self);
-    if (ownPath == NULL && !SetEnvironmentVariableW(L"TOOLKIT_SINGLE_JAVA", plain(launcher))) fail(L"The launcher could not pass this app its launcher's name.");
+    if (ownPath == NULL && !SetEnvironmentVariableW(isProgramLibrary(launcher) ? L"TOOLKIT_SINGLE_PROGRAM" : L"TOOLKIT_SINGLE_JAVA", plain(launcher))) fail(L"The launcher could not pass this app its launcher's name.");
     const wchar_t *rest = arguments();
     size_t commandLength = wcslen(path) + wcslen(rest) + 4;
     wchar_t *command = (wchar_t *)allocate(commandLength * sizeof(wchar_t));

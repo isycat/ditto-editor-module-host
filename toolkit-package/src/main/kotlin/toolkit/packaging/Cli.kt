@@ -7,7 +7,7 @@ import java.util.concurrent.TimeUnit
 /**
  * The packaging tool, as a program's build runs it (ditto.gradle.singleFileTask):
  *
- * `single-file <app directory> <program> --product <id> [--launcher <path in it>] [--splash <directory>] [--system <id>] [--companion <path in it>]...`
+ * `single-file <app directory> <program> --product <id> [--launcher <path in it>] [--splash <directory>] [--system <id>] [--icon <.ico>] [--companion <path in it>]...`
  * writes the app directory jpackage made as one program ([SingleFile]); on a Mac, its bundle made to show the splash as
  * it starts and signed again ([MacSplash]).
  *
@@ -50,7 +50,8 @@ object Cli {
         val product = option(args, "--product") ?: return usage("single-file needs --product: the id of the product it packages")
         val companions = args.indices.filter { args[it] == "--companion" }
             .map { args.getOrNull(it + 1)?.takeIf { value -> !value.startsWith("--") } ?: return usage("--companion needs another launcher's path in the directory") }
-        SingleFile.write(dir, launcher, output, product, option(args, "--splash")?.let(Path::of), system)
+        if ("--icon" in args && option(args, "--icon") == null) return usage("--icon needs the program's .ico file")
+        SingleFile.write(dir, launcher, output, product, option(args, "--splash")?.let(Path::of), system, option(args, "--icon")?.let(Path::of))
         println("wrote $dir as $output (${Files.size(output) / (1 shl 20)} MB, key ${SingleFile.key(output)})")
         for (companion in companions) println("wrote its launcher $companion as ${SingleFile.writeCompanion(dir, companion, output, system)}")
         return 0

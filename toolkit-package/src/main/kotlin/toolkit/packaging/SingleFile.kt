@@ -58,6 +58,29 @@ object SingleFile {
         val frame = com.github.luben.zstd.Zstd.compress(bytes, ZSTD_LEVEL)
         return frame.takeIf { it.size < bytes.size - bytes.size / 33 }
     }
+    /**
+     * The icon resources of the .ico file [ico]: each of its pictures as an icon (ids from 1), and the group naming them
+     * (id 1), as a resource compiler writes them, in US English as jpackage's launcher carries its own.
+     */
+    internal fun icons(ico: ByteArray): List<PeResources.Data> {
+        val b = ByteBuffer.wrap(ico).order(ByteOrder.LITTLE_ENDIAN)
+        require(ico.size >= 6 && b.getShort(0).toInt() == 0 && b.getShort(2).toInt() == 1) { "not an .ico file" }
+        val count = b.getShort(4).toInt() and 0xFFFF
+        require(count > 0 && ico.size >= 6 + 16 * count) { "an .ico file with no pictures" }
+        val group = ByteBuffer.allocate(6 + 14 * count).order(ByteOrder.LITTLE_ENDIAN).putShort(0).putShort(1).putShort(count.toShort())
+        val pictures = (0 until count).map { i ->
+            val entry = 6 + 16 * i
+            val size = b.getInt(entry + 8)
+            val offset = b.getInt(entry + 12)
+            require(size > 0 && offset >= 0 && offset.toLong() + size <= ico.size) { "an .ico file's picture ${i + 1} lies outside it" }
+            // Width, height, colours, reserved, planes and bits per pixel as the file has them; its size; its resource's id.
+            group.put(ico, entry, 12).putShort((i + 1).toShort())
+            PeResources.Data(RT_ICON, i + 1, US_ENGLISH, ico.copyOfRange(offset, offset + size))
+        }
+        return pictures + PeResources.Data(RT_GROUP_ICON, 1, US_ENGLISH, group.array())
+    }
+
+    private const val US_ENGLISH = 1033
     private const val RT_ICON = 3
     private const val RT_GROUP_ICON = 14
     private const val RT_VERSION = 16
@@ -88,9 +111,10 @@ object SingleFile {
     /**
      * Writes [directory] as the single program [out], which starts [launcher], the directory's own launcher as a path in it
      * ('/' between names), for the product [product] (toolkit.files.Product.id), and is named after it, showing [splash] as it starts where one is given, for [system]: this
-     * machine's unless given. [out] is written beside itself and moved into place whole.
+     * machine's unless given. [out] is written beside itself and moved into place whole. On Windows it wears the launcher's
+     * icon, or [icon] (a .ico file) where given: a native program's launcher is its library (program.h), which has none.
      */
-    fun write(directory: Path, launcher: String, out: Path, product: String, splash: Path? = null, system: PackageSystem? = PackageSystem.host()) {
+    fun write(directory: Path, launcher: String, out: Path, product: String, splash: Path? = null, system: PackageSystem? = PackageSystem.host(), icon: Path? = null) {
         require(system == PackageSystem.WINDOWS || (system == PackageSystem.LINUX && PackageSystem.host() == PackageSystem.LINUX)) {
             "single-file apps are for Windows, written on any system, and for Linux, written on Linux; not for ${system?.label ?: "this system"}"
         }
@@ -101,7 +125,7 @@ object SingleFile {
         Files.createDirectories(out.toAbsolutePath().parent)
         val partial = out.resolveSibling("${out.name}.partial")
         try {
-            stubWearing(directory, launcher, system, console = false, partial)
+            stubWearing(directory, launcher, system, console = false, partial, icon)
             val splashBlock = splash?.let(::splashBlock)
             splashBlock?.let { Files.write(partial, it, java.nio.file.StandardOpenOption.APPEND) }
             val offset = Files.size(partial)
@@ -233,7 +257,7 @@ object SingleFile {
      * [launcher], a launcher in [directory], on Windows: they go on first, as Windows' resource updating drops what is
      * carried after them.
      */
-    private fun stubWearing(directory: Path, launcher: String, system: PackageSystem, console: Boolean, to: Path) {
+    private fun stubWearing(directory: Path, launcher: String, system: PackageSystem, console: Boolean, to: Path, icon: Path? = null) {
         val resource = stub(system, console)
         val launcherFile = directory.resolve(launcher)
         require(launcherFile.isRegularFile()) { "$directory has no launcher $launcher" }
@@ -242,12 +266,14 @@ object SingleFile {
         Files.createDirectories(to.toAbsolutePath().parent)
         Files.write(to, stub)
         if (system == PackageSystem.LINUX) return
+        val own = PeResources.of(stub).filter { it.type == RT_ICON || it.type == RT_GROUP_ICON || it.type == RT_VERSION }
+        if (icon != null) {
+            PeResources.write(to, remove = own.filter { it.type == RT_ICON || it.type == RT_GROUP_ICON }, put = icons(Files.readAllBytes(icon)))
+            return
+        }
         val program = Files.readAllBytes(launcherFile)
         val worn = PeResources.of(program).filter { it.type == RT_ICON || it.type == RT_GROUP_ICON || it.type == RT_VERSION }
-        if (worn.isNotEmpty()) {
-            val own = PeResources.of(stub).filter { it.type == RT_ICON || it.type == RT_GROUP_ICON || it.type == RT_VERSION }
-            PeResources.write(to, remove = own, put = worn.map { PeResources.Data(it.type, it.id, it.language, it.bytes(program)) })
-        }
+        if (worn.isNotEmpty()) PeResources.write(to, remove = own, put = worn.map { PeResources.Data(it.type, it.id, it.language, it.bytes(program)) })
     }
 
     /**

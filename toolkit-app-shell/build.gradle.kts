@@ -28,6 +28,8 @@ kotlin {
             api(project(":toolkit-files"))
             // Keys, their chords and the keymap.
             api(project(":toolkit-model"))
+            // The kinds of file a program opens, which the offer to open them names (FileTypesOffer).
+            api(project(":toolkit-shell"))
             api("org.jetbrains.compose.ui:ui:${libs.versions.compose.get()}")
         }
         commonTest.dependencies {
@@ -35,7 +37,6 @@ kotlin {
         }
         jvmMain.dependencies {
             api(project(":toolkit-ui"))
-            api(project(":toolkit-shell"))
             implementation(libs.compose.foundation)
             implementation(libs.kotlinx.coroutines.swing)
         }

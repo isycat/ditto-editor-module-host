@@ -51,6 +51,22 @@ class EditorSessionTest {
         assertEquals(1, quit)
     }
     @Test
+    fun aProgramWorkingInDirectoriesOpensTheDirectoryItIsGiven() = runTest {
+        val host = MemoryHost()
+        val file = FilePath.of("/project/notes/today.line")
+        host.files.files[file] = "first".encodeToByteArray()
+        val module = LineModule("test.session", read = { context, at -> context.files.read(at).decodeToString() }, write = { _, _, _ -> })
+        val session = EditorSession(
+            EditorProgram("lines", "Lines", directories = true) {}, listOf(module), CoroutineScope(Dispatchers.Unconfined), NoDialogs,
+            SessionHome(null, null, null), onQuit = {}, platform = host,
+        )
+        session.open(listOf(FilePath.of("/project")))
+        assertEquals(FilePath.of("/project"), session.documents.workspace)
+        session.open(listOf(file))
+        assertEquals("today.line", session.documents.front?.title)
+    }
+
+    @Test
     fun theModulesKeyPresetsAndTheProgramsAreOneSchemeOfEachName() {
         val f4 = toolkit.appshell.keys.KeyChord(toolkit.appshell.keys.KeyCodes.F4)
         val f5 = toolkit.appshell.keys.KeyChord(toolkit.appshell.keys.KeyCodes.F5)

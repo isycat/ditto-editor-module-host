@@ -141,7 +141,7 @@ final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDial
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDialogs$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDialogs$stableprop_getter|com_isycat_editormodule_frame_SystemDialogs$stableprop_getter(){}[0]
 
 // Targets: [native]
-final fun com.isycat.editormodule.frame/runEditor(com.isycat.editormodule.host/EditorProgram, kotlin/Array<kotlin/String>, kotlin.collections/List<com.isycat.editormodule.extension/EditorExtension>, toolkit.files/FilePath = ...): kotlin/Nothing // com.isycat.editormodule.frame/runEditor|runEditor(com.isycat.editormodule.host.EditorProgram;kotlin.Array<kotlin.String>;kotlin.collections.List<com.isycat.editormodule.extension.EditorExtension>;toolkit.files.FilePath){}[0]
+final fun com.isycat.editormodule.frame/runEditor(com.isycat.editormodule.host/EditorProgram, kotlin/Array<kotlin/String>, kotlin.collections/List<com.isycat.editormodule.extension/EditorExtension>, toolkit.files/FilePath = ..., kotlin/Function1<com.isycat.editormodule.host/EditorSession, com.isycat.editormodule.host/HostDocuments> = ...): kotlin/Nothing // com.isycat.editormodule.frame/runEditor|runEditor(com.isycat.editormodule.host.EditorProgram;kotlin.Array<kotlin.String>;kotlin.collections.List<com.isycat.editormodule.extension.EditorExtension>;toolkit.files.FilePath;kotlin.Function1<com.isycat.editormodule.host.EditorSession,com.isycat.editormodule.host.HostDocuments>){}[0]
 
 // Targets: [wasmJs]
 final class com.isycat.editormodule.frame/BrowserDialogs : com.isycat.editormodule.host/HostDialogs { // com.isycat.editormodule.frame/BrowserDialogs|null[0]
