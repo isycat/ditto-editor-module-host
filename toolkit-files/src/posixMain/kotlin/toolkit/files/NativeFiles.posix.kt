@@ -13,7 +13,6 @@ import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
 import platform.posix.EEXIST
 import platform.posix.ENOENT
-import platform.posix.chmod
 import platform.posix.closedir
 import platform.posix.errno
 import platform.posix.fclose
@@ -89,7 +88,7 @@ internal actual object NativeFiles {
     // The permission bits (rwx, setuid, setgid, sticky) of [from], put on [to]; nothing where [from] is not there yet.
     private fun keepPermissions(from: String, to: String) = memScoped {
         val info = alloc<stat>()
-        if (stat(from, info.ptr) == 0) chmod(to, (info.st_mode.toInt() and PERMISSION_BITS).convert())
+        if (stat(from, info.ptr) == 0) setPermissions(to, permissionsOf(info))
     }
 
     actual fun kind(path: String): FileKind? = memScoped {
@@ -192,10 +191,13 @@ internal actual object NativeFiles {
     }
 
     private const val CHUNK = 64 * 1024
-
-    // 07777: the permission bits of st_mode, without its file type.
-    private const val PERMISSION_BITS = 4095
 }
+
+/** The permission bits of the file [info] describes (07777: rwx for owner, group and others, setuid, setgid, sticky), without its type. */
+internal expect fun permissionsOf(info: stat): Int
+
+/** Sets the permission bits of [path] to [bits] ([permissionsOf]): `mode_t` is 16 bits on macOS and 32 on Linux. */
+internal expect fun setPermissions(path: String, bits: Int)
 
 /** When the file [info] describes last changed, in ms since 1970: each POSIX system names the field its own way. */
 internal expect fun modifiedMillis(info: stat): Long

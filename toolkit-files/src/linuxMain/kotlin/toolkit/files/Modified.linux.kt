@@ -2,6 +2,7 @@
 
 package toolkit.files
 
+import kotlinx.cinterop.convert
 import platform.posix.S_IFDIR
 import platform.posix.S_IFMT
 import platform.posix.mkdir
@@ -10,6 +11,12 @@ import platform.posix.stat
 internal actual fun modifiedMillis(info: stat): Long = info.st_mtim.tv_sec * 1000 + info.st_mtim.tv_nsec / 1_000_000
 
 internal actual fun isDirectory(info: stat): Boolean = info.st_mode.toInt() and S_IFMT == S_IFDIR
+
+internal actual fun permissionsOf(info: stat): Int = info.st_mode.toInt() and 4095
+
+internal actual fun setPermissions(path: String, bits: Int) {
+    platform.posix.chmod(path, bits.convert())
+}
 
 internal actual fun sizeOf(info: stat): Long = info.st_size
 
