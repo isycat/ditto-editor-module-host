@@ -11,11 +11,8 @@ import javax.imageio.ImageIO
  * the apps and games projects export, and an image drawn at an icon's size ([scaled]).
  */
 object AppIcons {
-    /**
-     * How much of its square an icon's glyph spans: its ink's longer side, as a fraction of the square's, as the system's
-     * own app icons fill theirs.
-     */
-    const val FILL = 0.94
+    /** How much of its square an icon's glyph spans ([APP_ICON_FILL]). */
+    const val FILL = APP_ICON_FILL
 
     /** The .icns image types and their sizes in pixels: 16 to 512 points, at one and two pixels a point. */
     val ICNS_TYPES = listOf(

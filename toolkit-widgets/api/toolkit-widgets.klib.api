@@ -1640,6 +1640,8 @@ final val toolkit.ui/WINDOW_BUTTON // toolkit.ui/WINDOW_BUTTON|{}WINDOW_BUTTON[0
     final fun <get-WINDOW_BUTTON>(): androidx.compose.ui.unit/Dp // toolkit.ui/WINDOW_BUTTON.<get-WINDOW_BUTTON>|<get-WINDOW_BUTTON>(){}[0]
 final val toolkit.ui/WINDOW_GLYPH // toolkit.ui/WINDOW_GLYPH|{}WINDOW_GLYPH[0]
     final fun <get-WINDOW_GLYPH>(): androidx.compose.ui.unit/Dp // toolkit.ui/WINDOW_GLYPH.<get-WINDOW_GLYPH>|<get-WINDOW_GLYPH>(){}[0]
+final val toolkit.ui/isAltGraph // toolkit.ui/isAltGraph|@androidx.compose.ui.input.key.KeyEvent{}isAltGraph[0]
+    final fun (androidx.compose.ui.input.key/KeyEvent).<get-isAltGraph>(): kotlin/Boolean // toolkit.ui/isAltGraph.<get-isAltGraph>|<get-isAltGraph>@androidx.compose.ui.input.key.KeyEvent(){}[0]
 final val toolkit.ui/toolkit_ui_ArrowMark$stableprop // toolkit.ui/toolkit_ui_ArrowMark$stableprop|#static{}toolkit_ui_ArrowMark$stableprop[0]
 final val toolkit.ui/toolkit_ui_BoxMark$stableprop // toolkit.ui/toolkit_ui_BoxMark$stableprop|#static{}toolkit_ui_BoxMark$stableprop[0]
 final val toolkit.ui/toolkit_ui_BugDraft$stableprop // toolkit.ui/toolkit_ui_BugDraft$stableprop|#static{}toolkit_ui_BugDraft$stableprop[0]

@@ -2,6 +2,7 @@ package com.isycat.editormodule.frame
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.util.DesktopNativeMainThread
 import androidx.compose.ui.window.NativeWindow
@@ -38,6 +39,7 @@ internal class ComposeNativeFrames {
     fun window(
         title: String,
         size: DpSize,
+        icon: Painter?,
         onCloseRequest: () -> Unit,
         opened: (NativeWindow) -> Unit,
         content: @Composable (quit: () -> Unit) -> Unit,
@@ -51,7 +53,7 @@ internal class ComposeNativeFrames {
         windowFrames = scheduler::request
         windowPrefetch = { window -> IdlePrefetch(scheduler::idle) { window.isOpen } }
         this.scheduler = scheduler
-        Window(title, size, onCloseRequest = { onCloseRequest() }) {
+        Window(title, size, onCloseRequest = { onCloseRequest() }, icon = icon) {
             opened(window)
             // The launcher's splash, the opening card drawn at the build, stands until the window's first frame.
             androidx.compose.runtime.LaunchedEffect(Unit) {

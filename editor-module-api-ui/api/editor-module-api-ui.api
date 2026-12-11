@@ -19,6 +19,10 @@ public final class com/isycat/editormodule/EditorDropTarget$DefaultImpls {
 	public static fun describe (Lcom/isycat/editormodule/EditorDropTarget;Lcom/isycat/editormodule/Dragged;)Ljava/lang/String;
 }
 
+public final class com/isycat/editormodule/app/AppIconKt {
+	public static final fun appIconPainter-4WTKRHQ (Landroidx/compose/ui/graphics/vector/ImageVector;J)Landroidx/compose/ui/graphics/painter/Painter;
+}
+
 public final class com/isycat/editormodule/app/AppIcons {
 	public static final field $stable I
 	public static final field INSTANCE Lcom/isycat/editormodule/app/AppIcons;

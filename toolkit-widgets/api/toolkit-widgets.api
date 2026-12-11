@@ -7,6 +7,10 @@ public final class toolkit/appshell/keys/ComposeKeys_jvmKt {
 	public static final fun getCode-YVgTNJs (J)I
 }
 
+public final class toolkit/ui/AltGraph_jvmKt {
+	public static final fun isAltGraph-ZmokQxo (Ljava/lang/Object;)Z
+}
+
 public final class toolkit/ui/AppShellKt {
 	public static final fun AppShell (Ltoolkit/ui/ShellState;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
 	public static final fun menuSearchables (Ljava/util/List;Ljava/lang/String;)Ljava/util/List;
