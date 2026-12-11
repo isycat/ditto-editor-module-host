@@ -1,2 +1,4 @@
 # What a release may stop offering, each line: artifact feature, then # why. A feature a release lost without a line here fails the publish
 # (scripts/publication-check.py keeps). Features are capability:..., file:... or target:..., as that command prints them.
+editor-module-frame file:-cinterop-gio.klib  # 0b8e9c5: the frame's file dialogs (the GLib bindings) moved to toolkit-dialogs
+editor-module-frame-linuxx64 file:-cinterop-gio.klib  # the same, for its Linux target (toolkit-dialogs-linuxx64 carries it)
