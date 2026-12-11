@@ -127,6 +127,12 @@ jobs:
 
             - uses: gradle/actions/setup-gradle@v4
 
+            # Kotlin/Native's compilers and the other systems' sysroots (download.jetbrains.com), the same for one Kotlin.
+            - uses: actions/cache@v4
+              with:
+                  path: ~/.konan
+                  key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
             - name: Build passed on this commit
               env:
                   GH_TOKEN: ${{ github.token }}
@@ -178,14 +184,15 @@ jobs:
                   python3 scripts/publication-check.py absent build/publication-manifest-all.txt "$REPO_URL"
                   python3 scripts/publication-check.py keeps build/publication-manifest-all.txt build/stage "$REPO_URL" scripts/allowed-losses.txt
 
+            # The stage itself goes up, the bytes the checks passed, 32 files at a time: Gradle's own upload built the
+            # publications again and sent them one request after another, 6 to 7 of the run's 14 minutes (0.15.0).
             - name: Upload the checked stage
               if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
               env:
                   ISYCAT_REPO_MASTER_TOKEN: ${{ secrets.ISYCAT_REPO_MASTER_TOKEN }}
               run: |
-                  echo "Publishing $VERSION to $REPO"
-                  ./gradlew "-Pversion=$VERSION" "publishAllPublicationsTo${REPO}Repository"
-                  ./gradlew -p ditto-build-logic "-Pversion=$VERSION" "publishAllPublicationsTo${REPO}Repository"
+                  echo "Publishing $VERSION to $REPO_URL"
+                  python3 scripts/publication-check.py upload build/publication-manifest-all.txt build/stage "$REPO_URL"
 
             - name: Check the repository serves every artifact at the version, as staged
               if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
