@@ -77,3 +77,6 @@ final object toolkit.shell/Processes { // toolkit.shell/Processes|null[0]
 
 // Targets: [native]
 final fun toolkit.shell/documentsDirectory(): toolkit.files/FilePath // toolkit.shell/documentsDirectory|documentsDirectory(){}[0]
+
+// Targets: [native]
+final fun toolkit.shell/moveToTrash(toolkit.files/FilePath): kotlin/Boolean // toolkit.shell/moveToTrash|moveToTrash(toolkit.files.FilePath){}[0]

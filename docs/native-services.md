@@ -153,3 +153,17 @@ macOS packages a bundle, which the native program does not have yet.
    a crash on purpose in a child process reported, an ended run gathered).
 4. `Outside.browse` and `open` natively; `isAltGraph` on compose-native's key events.
 5. Published as one host minor version; dittoCODE takes it (OpenTrail natively, the theme import's dialog in common code).
+
+## Recycle bin, file list on the clipboard, permissions (12-11)
+
+Three gaps of dittoCODE's native program, closed in the host:
+
+- `toolkit.shell.moveToTrash(FilePath): Boolean` (native targets): `gio trash` on Linux (the freedesktop.org Trash
+  specification, as every file manager and the JVM's `Desktop.moveToTrash` do), `SHFileOperationW` with `FOF_ALLOWUNDO` on
+  Windows, `NSFileManager.trashItemAtURL` on macOS. False leaves the file where it was; deleting for good is the caller's choice.
+- `DesktopNativeClipboard.files()` and `setFiles(paths)` (compose-native 1.12.2-4): a file list as a file manager copies it.
+  Windows `CF_HDROP` (a DROPFILES header and UTF-16 names); X11 `text/uri-list` and `x-special/gnome-copied-files`, offered
+  from the clipboard's own window and asked of another program's. macOS has no compose-native window: the program reads
+  and writes NSPasteboard's file URLs itself.
+- `NativeFiles.writeWhole` on POSIX puts the permission bits of the file it replaces on the new one before the rename.
+

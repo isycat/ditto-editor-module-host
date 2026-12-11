@@ -113,6 +113,11 @@ seam native-files = toolkit-files/src/linuxMain/kotlin/toolkit/files/Program.lin
 # Explorer through ShellExecuteW. Tests never start them (Outside refuses them), so none has run yet.
 seam native-file-manager = toolkit-shell/src/appleMain/kotlin/toolkit/shell/FileManager.apple.kt toolkit-shell/src/linuxMain/kotlin/toolkit/shell/FileManager.linux.kt toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Spawn.linux.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/FileManager.mingw.kt
 untested native-file-manager windows linux macos
+# A file moved to the recycle bin: Finder's Trash through NSFileManager, GIO's trash (`gio trash`, the freedesktop.org Trash
+# specification) on Linux, the shell's FO_DELETE with FOF_ALLOWUNDO on Windows. Linux's runs in TrashLinuxTest, in a data
+# directory of its own; the others never have (a test would fill the person's bin).
+seam native-trash = toolkit-shell/src/appleMain/kotlin/toolkit/shell/Trash.apple.kt toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Trash.linux.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/Trash.mingw.kt
+untested native-trash windows macos
 # Which processes run, for the work a program keeps against a crash (HostRecovery): this one's id and when a process
 # started, /proc on Linux, libproc on macOS, the process's times on Windows.
 seam native-processes = toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Processes.linux.kt toolkit-shell/src/appleMain/kotlin/toolkit/shell/Processes.apple.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/Processes.mingw.kt
