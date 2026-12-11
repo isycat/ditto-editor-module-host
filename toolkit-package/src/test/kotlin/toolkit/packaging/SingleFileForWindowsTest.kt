@@ -102,8 +102,9 @@ class SingleFileForWindowsTest {
             assertEquals(pictures[i - 1].size, group.int, "picture $i's size")
             assertEquals(i, group.short.toInt(), "picture $i's icon")
         }
-        val trailer = ByteBuffer.wrap(program, program.size - 64, 64).order(ByteOrder.LITTLE_ENDIAN).also { it.position(8) }
-        val body = ByteBuffer.wrap(program, trailer.long.toInt(), 2 + "app.dll".length).order(ByteOrder.LITTLE_ENDIAN)
+        // The payload's offset, after the trailer's "MSSINGLE".
+        val offset = ByteBuffer.wrap(program, program.size - 56, 8).order(ByteOrder.LITTLE_ENDIAN).long
+        val body = ByteBuffer.wrap(program, offset.toInt(), 2 + "app.dll".length).order(ByteOrder.LITTLE_ENDIAN)
         assertEquals("app.dll", String(ByteArray(body.short.toInt()).also { body.get(it) }, Charsets.UTF_8), "the library is the launcher")
     }
 
