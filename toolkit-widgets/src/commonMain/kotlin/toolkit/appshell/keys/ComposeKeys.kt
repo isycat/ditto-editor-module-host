@@ -9,16 +9,20 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
+import toolkit.ui.isAltGraph
 
 /** The [KeyCodes] code of the key [key] names: on the JVM Java's own, which Compose's key carries; elsewhere by [KEY_CODES]. */
 expect val Key.code: Int
 
 /**
  * The chord the key [event] presses, by the same key codes the window's shortcuts read, or null for a modifier alone;
- * on macOS Cmd as Ctrl and Control apart ([KeyChord.pressed]).
+ * on macOS Cmd as Ctrl and Control apart ([KeyChord.pressed]). With AltGr held ([isAltGraph]) the Ctrl and Alt the
+ * system reports with it are AltGr's, which types a character, so a chord bound to Ctrl+Alt never takes it.
  */
-fun chordOf(event: KeyEvent): KeyChord? =
-    KeyChord.pressed(event.key.code, event.isCtrlPressed, event.isMetaPressed, event.isShiftPressed, event.isAltPressed)
+fun chordOf(event: KeyEvent): KeyChord? {
+    val altGraph = event.isAltGraph
+    return KeyChord.pressed(event.key.code, event.isCtrlPressed && !altGraph, event.isMetaPressed, event.isShiftPressed, event.isAltPressed && !altGraph)
+}
 
 /**
  * The double tap of a modifier key ([KeyChord.doubleTap]) that [event], a key going down or up at [at] milliseconds,

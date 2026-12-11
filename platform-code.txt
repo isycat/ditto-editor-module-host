@@ -163,3 +163,9 @@ seam jvm-in-process = editor-module-bridge/src/linuxMain/kotlin/com/isycat/edito
 seam wheel-lines = toolkit-widgets/src/composeNativeMain/kotlin/toolkit/ui/WheelLines.composeNative.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/WheelLines.macos.kt
 covers wheel-lines linux windows
 untested wheel-lines macos
+
+# Whether AltGr was held (isAltGraph): AWT's isAltGraphDown on the JVM, the native window's own reading of it on Linux and
+# Windows (compose-native's isAltGraphPressed), never on macOS, which has no AltGr.
+seam alt-graph = toolkit-widgets/src/composeNativeMain/kotlin/toolkit/ui/AltGraph.composeNative.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/AltGraph.macos.kt
+covers alt-graph linux windows
+untested alt-graph macos
