@@ -22,7 +22,7 @@ public abstract interface class toolkit/appshell/FileTypesChoice {
 public final class toolkit/appshell/FileTypesOffer {
 	public static final field $stable I
 	public static final field MOST_NAMED I
-	public fun <init> (Ltoolkit/appshell/FileTypesChoice;Ltoolkit/shell/Associations;Ljava/nio/file/Path;Ltoolkit/shell/FileOpener;)V
+	public fun <init> (Ltoolkit/appshell/FileTypesChoice;Ltoolkit/appshell/FileTypesSystem;Ltoolkit/files/FilePath;Ltoolkit/shell/FileOpener;)V
 	public final fun accept (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun decline ()V
 	public final fun getAnswer ()Ljava/lang/String;
@@ -38,6 +38,15 @@ public final class toolkit/appshell/FileTypesOffer {
 public final class toolkit/appshell/FileTypesOfferKt {
 	public static final fun extensions (Ltoolkit/shell/FileOpener;I)Ljava/lang/String;
 	public static synthetic fun extensions$default (Ltoolkit/shell/FileOpener;IILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class toolkit/appshell/FileTypesOffer_jvmKt {
+	public static final fun FileTypesOffer (Ltoolkit/appshell/FileTypesChoice;Ltoolkit/shell/Associations;Ljava/nio/file/Path;Ltoolkit/shell/FileOpener;)Ltoolkit/appshell/FileTypesOffer;
+}
+
+public abstract interface class toolkit/appshell/FileTypesSystem {
+	public abstract fun associate (Ltoolkit/shell/FileOpener;Ltoolkit/files/FilePath;)Ljava/util/List;
+	public abstract fun associated (Ltoolkit/shell/FileOpener;Ltoolkit/files/FilePath;)Z
 }
 
 public final class toolkit/appshell/InterfaceRowsKt {

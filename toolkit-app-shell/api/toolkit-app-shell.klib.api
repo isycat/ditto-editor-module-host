@@ -14,6 +14,17 @@ abstract interface <#A: kotlin/Any?> toolkit.appshell/DocumentKind { // toolkit.
     open fun discard(#A) // toolkit.appshell/DocumentKind.discard|discard(1:0){}[0]
 }
 
+abstract interface toolkit.appshell/FileTypesChoice { // toolkit.appshell/FileTypesChoice|null[0]
+    abstract var offerFileTypes // toolkit.appshell/FileTypesChoice.offerFileTypes|{}offerFileTypes[0]
+        abstract fun <get-offerFileTypes>(): kotlin/Boolean // toolkit.appshell/FileTypesChoice.offerFileTypes.<get-offerFileTypes>|<get-offerFileTypes>(){}[0]
+        abstract fun <set-offerFileTypes>(kotlin/Boolean) // toolkit.appshell/FileTypesChoice.offerFileTypes.<set-offerFileTypes>|<set-offerFileTypes>(kotlin.Boolean){}[0]
+}
+
+abstract interface toolkit.appshell/FileTypesSystem { // toolkit.appshell/FileTypesSystem|null[0]
+    abstract fun associate(toolkit.shell/FileOpener, toolkit.files/FilePath): kotlin.collections/List<kotlin/String> // toolkit.appshell/FileTypesSystem.associate|associate(toolkit.shell.FileOpener;toolkit.files.FilePath){}[0]
+    abstract fun associated(toolkit.shell/FileOpener, toolkit.files/FilePath): kotlin/Boolean // toolkit.appshell/FileTypesSystem.associated|associated(toolkit.shell.FileOpener;toolkit.files.FilePath){}[0]
+}
+
 final class <#A: kotlin/Any> toolkit.appshell/OpenDocuments { // toolkit.appshell/OpenDocuments|null[0]
     constructor <init>(toolkit.appshell/DocumentKind<#A>, kotlin/Boolean = ...) // toolkit.appshell/OpenDocuments.<init>|<init>(toolkit.appshell.DocumentKind<1:0>;kotlin.Boolean){}[0]
 
@@ -110,6 +121,29 @@ final class toolkit.appshell.keys/ShownKeyScope : toolkit.appshell.keys/KeyScope
         final fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector // toolkit.appshell.keys/ShownKeyScope.icon.<get-icon>|<get-icon>(){}[0]
 }
 
+final class toolkit.appshell/FileTypesOffer { // toolkit.appshell/FileTypesOffer|null[0]
+    constructor <init>(toolkit.appshell/FileTypesChoice, toolkit.appshell/FileTypesSystem?, toolkit.files/FilePath?, toolkit.shell/FileOpener) // toolkit.appshell/FileTypesOffer.<init>|<init>(toolkit.appshell.FileTypesChoice;toolkit.appshell.FileTypesSystem?;toolkit.files.FilePath?;toolkit.shell.FileOpener){}[0]
+
+    final val answer // toolkit.appshell/FileTypesOffer.answer|{}answer[0]
+        final fun <get-answer>(): kotlin/String // toolkit.appshell/FileTypesOffer.answer.<get-answer>|<get-answer>(){}[0]
+    final val question // toolkit.appshell/FileTypesOffer.question|{}question[0]
+        final fun <get-question>(): kotlin/String // toolkit.appshell/FileTypesOffer.question.<get-question>|<get-question>(){}[0]
+
+    final var asking // toolkit.appshell/FileTypesOffer.asking|{}asking[0]
+        final fun <get-asking>(): kotlin/Boolean // toolkit.appshell/FileTypesOffer.asking.<get-asking>|<get-asking>(){}[0]
+    final var dontAskAgain // toolkit.appshell/FileTypesOffer.dontAskAgain|{}dontAskAgain[0]
+        final fun <get-dontAskAgain>(): kotlin/Boolean // toolkit.appshell/FileTypesOffer.dontAskAgain.<get-dontAskAgain>|<get-dontAskAgain>(){}[0]
+        final fun <set-dontAskAgain>(kotlin/Boolean) // toolkit.appshell/FileTypesOffer.dontAskAgain.<set-dontAskAgain>|<set-dontAskAgain>(kotlin.Boolean){}[0]
+    final var failure // toolkit.appshell/FileTypesOffer.failure|{}failure[0]
+        final fun <get-failure>(): kotlin/String? // toolkit.appshell/FileTypesOffer.failure.<get-failure>|<get-failure>(){}[0]
+    final var working // toolkit.appshell/FileTypesOffer.working|{}working[0]
+        final fun <get-working>(): kotlin/Boolean // toolkit.appshell/FileTypesOffer.working.<get-working>|<get-working>(){}[0]
+
+    final fun decline() // toolkit.appshell/FileTypesOffer.decline|decline(){}[0]
+    final suspend fun accept(): kotlin.collections/List<kotlin/String> // toolkit.appshell/FileTypesOffer.accept|accept(){}[0]
+    final suspend fun look() // toolkit.appshell/FileTypesOffer.look|look(){}[0]
+}
+
 final class toolkit.appshell/InterfaceSettings { // toolkit.appshell/InterfaceSettings|null[0]
     constructor <init>(toolkit.files/Preferences?) // toolkit.appshell/InterfaceSettings.<init>|<init>(toolkit.files.Preferences?){}[0]
 
@@ -195,6 +229,7 @@ final object toolkit.ui/AutoSave { // toolkit.ui/AutoSave|null[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_KeyEntry$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_KeyEntry$stableprop|#static{}toolkit_appshell_keys_KeyEntry$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop|#static{}toolkit_appshell_keys_PersonKeymap$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_ShownKeyScope$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_ShownKeyScope$stableprop|#static{}toolkit_appshell_keys_ShownKeyScope$stableprop[0]
+final val toolkit.appshell/toolkit_appshell_FileTypesOffer$stableprop // toolkit.appshell/toolkit_appshell_FileTypesOffer$stableprop|#static{}toolkit_appshell_FileTypesOffer$stableprop[0]
 final val toolkit.appshell/toolkit_appshell_InterfaceSettings$stableprop // toolkit.appshell/toolkit_appshell_InterfaceSettings$stableprop|#static{}toolkit_appshell_InterfaceSettings$stableprop[0]
 final val toolkit.appshell/toolkit_appshell_OpenDocuments$stableprop // toolkit.appshell/toolkit_appshell_OpenDocuments$stableprop|#static{}toolkit_appshell_OpenDocuments$stableprop[0]
 final val toolkit.appshell/toolkit_appshell_OpenDocuments_Asking$stableprop // toolkit.appshell/toolkit_appshell_OpenDocuments_Asking$stableprop|#static{}toolkit_appshell_OpenDocuments_Asking$stableprop[0]
@@ -209,9 +244,13 @@ final fun toolkit.appshell.keys/localSearchables(kotlin.collections/List<toolkit
 final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyEntry$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_KeyEntry$stableprop_getter|toolkit_appshell_keys_KeyEntry$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop_getter|toolkit_appshell_keys_PersonKeymap$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_ShownKeyScope$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_ShownKeyScope$stableprop_getter|toolkit_appshell_keys_ShownKeyScope$stableprop_getter(){}[0]
+final fun toolkit.appshell/InterfaceRows(toolkit.appshell/InterfaceSettings, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.appshell/InterfaceRows|InterfaceRows(toolkit.appshell.InterfaceSettings;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun toolkit.appshell/LanguageDropdown(toolkit.appshell/InterfaceSettings, androidx.compose.ui/Modifier?, androidx.compose.ui.graphics.vector/ImageVector?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.appshell/LanguageDropdown|LanguageDropdown(toolkit.appshell.InterfaceSettings;androidx.compose.ui.Modifier?;androidx.compose.ui.graphics.vector.ImageVector?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun toolkit.appshell/PreferencesContent(kotlin.collections/List<toolkit.appshell/PreferencesPage>, toolkit.appshell/PreferencesPage, androidx.compose.ui/Modifier, kotlin/Function1<toolkit.appshell/PreferencesPage, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.appshell/PreferencesContent|PreferencesContent(kotlin.collections.List<toolkit.appshell.PreferencesPage>;toolkit.appshell.PreferencesPage;androidx.compose.ui.Modifier;kotlin.Function1<toolkit.appshell.PreferencesPage,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun toolkit.appshell/SavePromptBody(kotlin.collections/List<kotlin/String>, kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.appshell/SavePromptBody|SavePromptBody(kotlin.collections.List<kotlin.String>;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun toolkit.appshell/extensions(toolkit.shell/FileOpener, kotlin/Int = ...): kotlin/String // toolkit.appshell/extensions|extensions(toolkit.shell.FileOpener;kotlin.Int){}[0]
 final fun toolkit.appshell/preferencesPageNamed(kotlin.collections/List<toolkit.appshell/PreferencesPage>, kotlin/String?): toolkit.appshell/PreferencesPage // toolkit.appshell/preferencesPageNamed|preferencesPageNamed(kotlin.collections.List<toolkit.appshell.PreferencesPage>;kotlin.String?){}[0]
+final fun toolkit.appshell/toolkit_appshell_FileTypesOffer$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_FileTypesOffer$stableprop_getter|toolkit_appshell_FileTypesOffer$stableprop_getter(){}[0]
 final fun toolkit.appshell/toolkit_appshell_InterfaceSettings$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_InterfaceSettings$stableprop_getter|toolkit_appshell_InterfaceSettings$stableprop_getter(){}[0]
 final fun toolkit.appshell/toolkit_appshell_OpenDocuments$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_OpenDocuments$stableprop_getter|toolkit_appshell_OpenDocuments$stableprop_getter(){}[0]
 final fun toolkit.appshell/toolkit_appshell_OpenDocuments_Asking$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_OpenDocuments_Asking$stableprop_getter|toolkit_appshell_OpenDocuments_Asking$stableprop_getter(){}[0]

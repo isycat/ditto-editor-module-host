@@ -1,11 +1,41 @@
 // Klib ABI Dump
-// Targets: [linuxX64, macosArm64, mingwX64]
+// Targets: [linuxX64, macosArm64, mingwX64, wasmJs]
+// Alias: native => [linuxX64, macosArm64, mingwX64]
 // Rendering settings:
 // - Signature version: 2
 // - Show manifest properties: true
 // - Show declarations: true
 
 // Library unique name: <com.isycat:toolkit-shell>
+abstract interface toolkit.shell/FileOpener { // toolkit.shell/FileOpener|null[0]
+    abstract val fileTypes // toolkit.shell/FileOpener.fileTypes|{}fileTypes[0]
+        abstract fun <get-fileTypes>(): kotlin.collections/List<toolkit.shell/FileType> // toolkit.shell/FileOpener.fileTypes.<get-fileTypes>|<get-fileTypes>(){}[0]
+    abstract val id // toolkit.shell/FileOpener.id|{}id[0]
+        abstract fun <get-id>(): kotlin/String // toolkit.shell/FileOpener.id.<get-id>|<get-id>(){}[0]
+    abstract val name // toolkit.shell/FileOpener.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // toolkit.shell/FileOpener.name.<get-name>|<get-name>(){}[0]
+    open val categories // toolkit.shell/FileOpener.categories|{}categories[0]
+        open fun <get-categories>(): kotlin.collections/List<kotlin/String> // toolkit.shell/FileOpener.categories.<get-categories>|<get-categories>(){}[0]
+    open val takesDefault // toolkit.shell/FileOpener.takesDefault|{}takesDefault[0]
+        open fun <get-takesDefault>(): kotlin/Boolean // toolkit.shell/FileOpener.takesDefault.<get-takesDefault>|<get-takesDefault>(){}[0]
+}
+
+final class toolkit.shell/FileType { // toolkit.shell/FileType|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/Boolean = ...) // toolkit.shell/FileType.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.Boolean){}[0]
+
+    final val declares // toolkit.shell/FileType.declares|{}declares[0]
+        final fun <get-declares>(): kotlin/Boolean // toolkit.shell/FileType.declares.<get-declares>|<get-declares>(){}[0]
+    final val description // toolkit.shell/FileType.description|{}description[0]
+        final fun <get-description>(): kotlin/String // toolkit.shell/FileType.description.<get-description>|<get-description>(){}[0]
+    final val extension // toolkit.shell/FileType.extension|{}extension[0]
+        final fun <get-extension>(): kotlin/String // toolkit.shell/FileType.extension.<get-extension>|<get-extension>(){}[0]
+    final val identifier // toolkit.shell/FileType.identifier|{}identifier[0]
+        final fun <get-identifier>(): kotlin/String // toolkit.shell/FileType.identifier.<get-identifier>|<get-identifier>(){}[0]
+    final val mimeType // toolkit.shell/FileType.mimeType|{}mimeType[0]
+        final fun <get-mimeType>(): kotlin/String // toolkit.shell/FileType.mimeType.<get-mimeType>|<get-mimeType>(){}[0]
+}
+
+// Targets: [native]
 final object toolkit.shell/Outside { // toolkit.shell/Outside|null[0]
     final val allowed // toolkit.shell/Outside.allowed|{}allowed[0]
         final fun <get-allowed>(): kotlin/Boolean // toolkit.shell/Outside.allowed.<get-allowed>|<get-allowed>(){}[0]
@@ -25,6 +55,7 @@ final object toolkit.shell/Outside { // toolkit.shell/Outside|null[0]
     final fun reveal(toolkit.files/FilePath, kotlin/Function1<kotlin/String, kotlin/Unit> = ...): kotlin/Boolean // toolkit.shell/Outside.reveal|reveal(toolkit.files.FilePath;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
 }
 
+// Targets: [native]
 final object toolkit.shell/Processes { // toolkit.shell/Processes|null[0]
     final val own // toolkit.shell/Processes.own|{}own[0]
         final fun <get-own>(): kotlin/Long // toolkit.shell/Processes.own.<get-own>|<get-own>(){}[0]
@@ -32,4 +63,5 @@ final object toolkit.shell/Processes { // toolkit.shell/Processes|null[0]
     final fun started(kotlin/Long): kotlin/String? // toolkit.shell/Processes.started|started(kotlin.Long){}[0]
 }
 
+// Targets: [native]
 final fun toolkit.shell/documentsDirectory(): toolkit.files/FilePath // toolkit.shell/documentsDirectory|documentsDirectory(){}[0]

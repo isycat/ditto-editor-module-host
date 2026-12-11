@@ -2,16 +2,26 @@ package toolkit.appshell
 
 import toolkit.shell.FileOpener
 import toolkit.shell.FileType
-import toolkit.shell.Associations
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.nio.file.Path
+import toolkit.files.FilePath
 import toolkit.text.loc
 
+
+/** How the system makes a program the opener of its files, and tells whether it is already (on the JVM, toolkit-shell's `Associations`). */
+interface FileTypesSystem {
+    /** Whether [app] started by [launcher] opens all its files already. */
+    fun associated(app: FileOpener, launcher: FilePath): Boolean
+
+    /** Makes [app] started by [launcher] the opener of its files, as the person asked; what it changed, a line each. */
+    fun associate(app: FileOpener, launcher: FilePath): List<String>
+}
+
+/** What the system's file-type calls run on: off the interface thread, where a platform has threads for waiting on files. */
+internal expect val offerContext: kotlin.coroutines.CoroutineContext
 
 /** Where a program keeps whether it may offer to open its files ([FileTypesOffer]), which the person can turn off. */
 interface FileTypesChoice {
@@ -28,8 +38,8 @@ interface FileTypesChoice {
  */
 class FileTypesOffer(
     private val settings: FileTypesChoice,
-    private val associations: Associations?,
-    private val launcher: Path?,
+    private val associations: FileTypesSystem?,
+    private val launcher: FilePath?,
     private val app: FileOpener,
 ) {
     /** What the bar asks, naming the program and each kind of file that changes, as ".msplant and .plant". */
@@ -60,7 +70,7 @@ class FileTypesOffer(
         if (!settings.offerFileTypes || app.fileTypes.isEmpty()) return
         val associations = associations ?: return
         val launcher = launcher ?: return
-        val opens = withContext(Dispatchers.IO) { runCatching { associations.associated(app, launcher) }.getOrDefault(false) }
+        val opens = withContext(offerContext) { runCatching { associations.associated(app, launcher) }.getOrDefault(false) }
         if (!opens && settings.offerFileTypes) asking = true
     }
 
@@ -71,7 +81,7 @@ class FileTypesOffer(
         if (working) return emptyList()
         working = true
         try {
-            val changed = withContext(Dispatchers.IO) { associations.associate(app, launcher) }
+            val changed = withContext(offerContext) { associations.associate(app, launcher) }
             if (dontAskAgain) settings.offerFileTypes = false
             asking = false
             return changed
