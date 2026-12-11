@@ -115,6 +115,20 @@ Compose's own key event keeping its modifiers internal. So it lands in two steps
 published, then `ComposeNativeVariants.REVISION` is raised to 3 with toolkit-widgets' common `KeyEvent.isAltGraph`
 (compose-native's on Linux and Windows, AWT's on the JVM, false on macOS and in a browser).
 
+## 6. The opening card and the window icon natively
+
+A native frame program draws its first window in about 300 ms, before a card of its own could show, so the card it
+shows is its launcher's splash: the same picture the JVM's launcher shows (`OpeningCard.writeSplash`, drawn at the
+build), so the two look the same by construction. The native `toolkit.shell.LauncherSplash` claims the launcher's run
+(`TOOLKIT_LAUNCHED`: a pipe on Windows, a socket on Linux, as the JVM's) and, once the program's first window has
+drawn, says `close <window>` over it, so the launcher puts the splash away under the window; with nothing said, the
+launcher puts it away itself as the program ends. macOS has no launcher of the toolkit's before the program.
+
+The window icon is the program's `appIcon` painter, as the JVM's Window takes it, given to compose-native's
+`Window(icon = ...)`: X11's `_NET_WM_ICON` at the sizes desktops pick from, Windows' `WM_SETICON` at the system's big
+and small sizes, each drawn from the painter at that size. The frame passes it once compose-native 1.12.2-3 is
+published (section 5).
+
 ## Order
 
 1. `toolkit-libraries` (smallest; its native test loads the system's own C library and calls a function in it).

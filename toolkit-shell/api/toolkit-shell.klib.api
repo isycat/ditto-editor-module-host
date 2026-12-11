@@ -36,6 +36,15 @@ final class toolkit.shell/FileType { // toolkit.shell/FileType|null[0]
 }
 
 // Targets: [native]
+final object toolkit.shell/LauncherSplash { // toolkit.shell/LauncherSplash|null[0]
+    final val launched // toolkit.shell/LauncherSplash.launched|{}launched[0]
+        final fun <get-launched>(): kotlin/Boolean // toolkit.shell/LauncherSplash.launched.<get-launched>|<get-launched>(){}[0]
+
+    final fun close() // toolkit.shell/LauncherSplash.close|close(){}[0]
+    final fun handOver(kotlin/Long) // toolkit.shell/LauncherSplash.handOver|handOver(kotlin.Long){}[0]
+}
+
+// Targets: [native]
 final object toolkit.shell/Outside { // toolkit.shell/Outside|null[0]
     final val allowed // toolkit.shell/Outside.allowed|{}allowed[0]
         final fun <get-allowed>(): kotlin/Boolean // toolkit.shell/Outside.allowed.<get-allowed>|<get-allowed>(){}[0]

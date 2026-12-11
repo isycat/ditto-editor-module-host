@@ -152,6 +152,9 @@ seam native-libraries = toolkit-libraries/src/posixMain/kotlin/toolkit/libraries
 # A native program's crash run files (docs/native-services.md): its process, its lock, its mapped breadcrumbs, per system.
 seam crash-run-files = toolkit-crash/src/posixMain/kotlin/toolkit/crash/RunFiles.posix.kt toolkit-crash/src/mingwMain/kotlin/toolkit/crash/RunFiles.mingw.kt
 
+# A native program's claim of its launcher's run, over which it puts the launcher's splash away (docs/native-services.md).
+seam native-launcher-splash = toolkit-shell/src/linuxMain/kotlin/toolkit/shell/LauncherSplash.linux.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/LauncherSplash.mingw.kt toolkit-shell/src/appleMain/kotlin/toolkit/shell/LauncherSplash.apple.kt toolkit-shell/src/posixMain/kotlin/toolkit/shell/Environment.posix.kt
+
 # A module's JVM part in a native host (docs/module-bridge.md): the Java a terminal would run and its JVM library loaded.
 seam jvm-in-process = editor-module-bridge/src/linuxMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.linux.kt editor-module-bridge/src/appleMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.apple.kt editor-module-bridge/src/mingwMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.mingw.kt
 
