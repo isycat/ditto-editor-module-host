@@ -798,7 +798,10 @@ static int installPlatform(void) {
     previousFilter = SetUnhandledExceptionFilter(unhandled);
     /* abort() reports, then ends the process quietly: no message box, no fail-fast past every handler. */
     signal(SIGABRT, aborted);
+    /* Kotlin/Native's mingw links msvcrt.dll, which has no _set_abort_behavior: its abort() raises SIGABRT, handled above, and never fails fast. */
+#if defined(_UCRT) || defined(_MSC_VER) || defined(TOOLKIT_CRASH_JNI)
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+#endif
     return 1;
 }
 
