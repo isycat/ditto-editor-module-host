@@ -6,6 +6,8 @@ import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.allocArray
+import kotlinx.cinterop.toKString
 import kotlinx.cinterop.allocArrayOf
 import kotlinx.cinterop.cstr
 import kotlinx.cinterop.memScoped
@@ -46,6 +48,7 @@ internal actual fun runChild(mode: String, directory: String): Pair<Long, Int> =
             check(ended >= 0) { "the child was lost" }
             if (ended == pid) break
             if (waited >= CHILD_MILLIS) {
+                describeHung(pid, directory)
                 kill(pid, SIGKILL)
                 waitpid(pid, status.ptr, 0)
                 error("the child running $mode did not end within ${CHILD_MILLIS / 1000} s")
@@ -65,3 +68,28 @@ internal actual fun runChild(mode: String, directory: String): Pair<Long, Int> =
 
 /** The longest a crashing child may take to report and end, in milliseconds. */
 private const val CHILD_MILLIS = 30_000
+
+/** What a hung child was doing, for the failure's log: its threads' stacks where the system can sample them (macOS), and its report so far. */
+private fun describeHung(pid: Int, directory: String) {
+    val sampler = "/usr/bin/sample"
+    if (platform.posix.access(sampler, platform.posix.X_OK) == 0) memScoped {
+        val argv = allocArrayOf(sampler.cstr.ptr, pid.toString().cstr.ptr, "1".cstr.ptr, null)
+        val child = fork()
+        if (child == 0) {
+            execv(sampler, argv)
+            _exit(127)
+        }
+        if (child > 0) waitpid(child, null, 0)
+    }
+    val report = "$directory/running/$pid/report.txt"
+    val file = platform.posix.fopen(report, "r") ?: return println("no $report")
+    try {
+        memScoped {
+            val buffer = allocArray<ByteVar>(4096)
+            println("$report so far:")
+            while (platform.posix.fgets(buffer, 4096, file) != null) print(buffer.toKString())
+        }
+    } finally {
+        platform.posix.fclose(file)
+    }
+}
