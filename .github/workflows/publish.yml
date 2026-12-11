@@ -176,6 +176,7 @@ jobs:
                   python3 scripts/publication-check.py expected scripts/published-artifacts.txt build/publication-manifest-all.txt
                   python3 scripts/publication-check.py stage build/publication-manifest-all.txt build/stage
                   python3 scripts/publication-check.py absent build/publication-manifest-all.txt "$REPO_URL"
+                  python3 scripts/publication-check.py keeps build/publication-manifest-all.txt build/stage "$REPO_URL" scripts/allowed-losses.txt
 
             - name: Upload the checked stage
               if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}

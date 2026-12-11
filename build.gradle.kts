@@ -80,7 +80,7 @@ tasks.matching { it.name == "kotlinWasmToolingSetup" }.configureEach { mustRunAf
 subprojects {
     // Every module but the samples publishes: to repo.isycat.com (or its /private) from the publish workflow
     // (ISYCAT_REPO_MASTER_TOKEN), and to mavenLocal for a program built beside a checkout of this one.
-    if (path !in setOf(":editor-module-sample", ":editor-module-browser-app")) publishes()
+    if (path !in setOf(":editor-module-sample", ":editor-module-browser-app")) publishes(publicationCoordinates)
 
     // Each module's jar carries the notice of the files others made that it holds (third-party/third-party.txt), which a
     // program taking it passes on (ditto.gradle.ModuleNotices).
@@ -191,7 +191,7 @@ subprojects {
 }
 
 /** Publishes the module: its jar with its sources, or each multiplatform target's. */
-fun Project.publishes() {
+fun Project.publishes(coordinates: ListProperty<String>) {
     apply(plugin = "maven-publish")
     extensions.configure<PublishingExtension> {
         repositories {
@@ -213,7 +213,7 @@ fun Project.publishes() {
             }
         }
         publications.withType<MavenPublication>().configureEach {
-            publicationCoordinates.add(provider { "$groupId:$artifactId:$version" })
+            coordinates.add(provider { "$groupId:$artifactId:$version" })
             pom {
                 url.set("https://github.com/isycat/ditto-editor-module-host")
                 scm {
