@@ -14,6 +14,12 @@ class CodecTest {
         override suspend fun words(text: String) = text.split(' ').filter { it.isNotEmpty() }
 
         override suspend fun fail(message: String): Int = error(message)
+
+        override suspend fun hold(): Int = kotlinx.coroutines.awaitCancellation()
+
+        override suspend fun cancelled(count: Int) = count
+
+        override suspend fun held(count: Int) = count
     }
 
     private val calls = ServiceCalls { method, request ->

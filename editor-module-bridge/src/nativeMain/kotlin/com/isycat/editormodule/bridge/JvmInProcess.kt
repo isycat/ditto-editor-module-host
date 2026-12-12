@@ -27,95 +27,148 @@ import kotlinx.cinterop.toKString
 import kotlinx.cinterop.toLong
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.newFixedThreadPoolContext
 import kotlinx.coroutines.newSingleThreadContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.concurrent.AtomicLong
 
 // In a native host a JVM part runs in the JVM started inside the process (JvmInProcess), its calls carried as bytes.
 internal actual fun <S : Any> jvmPart(codec: ServiceCodec<S>, part: ServicePart.Jvm, javaHome: String?): S {
     val codecClass = checkNotNull(codec::class.qualifiedName) { "${codec.id}'s codec has no class name" }
     val opening = BridgeMessages.Opening(codecClass, codec.id, codec.version, part.implementation, part.classPath)
+    val opened = Mutex()
     var handle = -1
     return codec.client(
         ServiceCalls { method, request ->
-            withContext(JvmInProcess.thread) {
-                val jvm = JvmInProcess.started(javaHome, part.classPath)
-                if (handle < 0) handle = BridgeMessages.handle(BridgeMessages.result(jvm.open(BridgeMessages.opening(opening))))
-                BridgeMessages.result(jvm.call(handle, method, request))
+            val jvm = withContext(JvmInProcess.calls) { JvmInProcess.started(javaHome, part.classPath) }
+            val at = opened.withLock {
+                if (handle < 0) handle = withContext(JvmInProcess.calls) { BridgeMessages.handle(BridgeMessages.result(jvm.open(BridgeMessages.opening(opening)))) }
+                handle
             }
+            BridgeMessages.result(jvm.call(at, method, request))
         },
     )
 }
 
 /**
  * A JVM inside this process, through JNI's invocation interface: its library loaded from a Java home ([JvmLibrary]),
- * `JNI_CreateJavaVM` called with the first part's class path, and [BridgeServer]'s two methods called through the JNI
- * function table, which needs no headers. A process holds one JVM; it is made and called on [thread] alone, the one
- * thread JNI then has attached.
+ * `JNI_CreateJavaVM` called with the first part's class path, and [BridgeServer]'s methods called through the JNI
+ * function table, which needs no headers. A process holds one JVM. Its calls run on the bridge's threads ([calls]), each
+ * attached to the JVM, several at once; a call whose caller is cancelled is cancelled in the JVM too, and its caller
+ * waits for it no longer.
  */
-internal class JvmInProcess private constructor(private val env: COpaquePointer, private val server: COpaquePointer) {
-    private val table = env.reinterpret<COpaquePointerVar>()[0]!!.reinterpret<COpaquePointerVar>()
-    private val openMethod = method(server, "open", "([B)[B")
-    private val callMethod = method(server, "call", "(II[B)[B")
+internal class JvmInProcess private constructor(private val vm: COpaquePointer, private val server: COpaquePointer) {
+    private val openMethod = method(env(), server, "open", "([B)[B")
+    private val callMethod = method(env(), server, "call", "(IIJ[B)[B")
+    private val cancelMethod = method(env(), server, "cancel", "(J)V")
 
-    fun open(request: ByteArray): ByteArray = callServer(openMethod, 1, request) { }
+    fun open(request: ByteArray): ByteArray = callServer(env(), openMethod, 1, request) { }
 
-    fun call(handle: Int, method: Int, request: ByteArray): ByteArray = callServer(callMethod, 3, request) { arguments ->
-        arguments[0] = handle.toLong()
-        arguments[1] = method.toLong()
+    /** Call [method] of service [handle]: run on [calls]; cancelled, the JVM is told and its reply is not waited for. */
+    suspend fun call(handle: Int, method: Int, request: ByteArray): ByteArray {
+        val id = ids.incrementAndGet()
+        val running = GlobalScope.async(calls) {
+            callServer(env(), callMethod, 4, request) { arguments ->
+                arguments[0] = handle.toLong()
+                arguments[1] = method.toLong()
+                arguments[2] = id
+            }
+        }
+        try {
+            return running.await()
+        } catch (cancelled: CancellationException) {
+            if (!running.isCompleted) withContext(NonCancellable + cancels) { cancel(id) }
+            throw cancelled
+        }
+    }
+
+    private fun cancel(id: Long) = memScoped {
+        val env = env()
+        val arguments = allocArray<LongVar>(1)
+        arguments[0] = id
+        fn<(COpaquePointer?, COpaquePointer?, COpaquePointer?, CPointer<LongVar>?) -> Unit>(env, CALL_STATIC_VOID_A)(env, server, cancelMethod, arguments)
+        describeThrown(env)
+        Unit
+    }
+
+    /** This thread's JNI environment: the thread attached to the JVM, as a daemon, the first time it calls. */
+    private fun env(): COpaquePointer = memScoped {
+        val invoke = vm.reinterpret<COpaquePointerVar>()[0]!!.reinterpret<COpaquePointerVar>()
+        val attach = invoke[ATTACH_CURRENT_THREAD_AS_DAEMON]!!.reinterpret<CFunction<(COpaquePointer?, CPointer<COpaquePointerVar>?, COpaquePointer?) -> Int>>()
+        val env = alloc<COpaquePointerVar>()
+        val result = attach(vm, env.ptr, null)
+        if (result != 0) throw ServiceFailure("The bridge's thread could not join its JVM (AttachCurrentThreadAsDaemon: $result)", "")
+        env.value!!
     }
 
     /** Calls static [method] of the server, of [count] arguments, [request] the last, after those [before] sets. */
-    private fun callServer(method: COpaquePointer, count: Int, request: ByteArray, before: (CPointer<LongVar>) -> Unit): ByteArray = memScoped {
-        val array = bytesToJava(request)
+    private fun callServer(env: COpaquePointer, method: COpaquePointer, count: Int, request: ByteArray, before: (CPointer<LongVar>) -> Unit): ByteArray = memScoped {
+        val array = bytesToJava(env, request)
         // jvalue[]: eight bytes each; an int is the low four, which a little-endian long write puts there.
         val arguments = allocArray<LongVar>(count)
         before(arguments)
         arguments[count - 1] = array.toLong()
-        val reply = fn<(COpaquePointer?, COpaquePointer?, COpaquePointer?, CPointer<LongVar>?) -> COpaquePointer?>(CALL_STATIC_OBJECT_A)(env, server, method, arguments)
-        deleteLocal(array)
-        thrown()?.let { throw ServiceFailure("the bridge's JVM threw as it was called", it) }
-        val bytes = bytesFromJava(checkNotNull(reply))
-        deleteLocal(reply)
+        val reply = fn<(COpaquePointer?, COpaquePointer?, COpaquePointer?, CPointer<LongVar>?) -> COpaquePointer?>(env, CALL_STATIC_OBJECT_A)(env, server, method, arguments)
+        deleteLocal(env, array)
+        describeThrown(env)?.let { throw ServiceFailure("the bridge's JVM threw as it was called", it) }
+        val bytes = bytesFromJava(env, checkNotNull(reply))
+        deleteLocal(env, reply)
         bytes
     }
 
-    private fun bytesToJava(bytes: ByteArray): COpaquePointer {
-        val array = checkNotNull(fn<(COpaquePointer?, Int) -> COpaquePointer?>(NEW_BYTE_ARRAY)(env, bytes.size)) { "the bridge's JVM has no memory" }
+    private fun bytesToJava(env: COpaquePointer, bytes: ByteArray): COpaquePointer {
+        val array = checkNotNull(fn<(COpaquePointer?, Int) -> COpaquePointer?>(env, NEW_BYTE_ARRAY)(env, bytes.size)) { "the bridge's JVM has no memory" }
         if (bytes.isNotEmpty()) bytes.usePinned {
-            fn<(COpaquePointer?, COpaquePointer?, Int, Int, CPointer<ByteVar>?) -> Unit>(SET_BYTE_ARRAY_REGION)(env, array, 0, bytes.size, it.addressOf(0))
+            fn<(COpaquePointer?, COpaquePointer?, Int, Int, CPointer<ByteVar>?) -> Unit>(env, SET_BYTE_ARRAY_REGION)(env, array, 0, bytes.size, it.addressOf(0))
         }
         return array
     }
 
-    private fun bytesFromJava(array: COpaquePointer): ByteArray {
-        val size = fn<(COpaquePointer?, COpaquePointer?) -> Int>(GET_ARRAY_LENGTH)(env, array)
+    private fun bytesFromJava(env: COpaquePointer, array: COpaquePointer): ByteArray {
+        val size = fn<(COpaquePointer?, COpaquePointer?) -> Int>(env, GET_ARRAY_LENGTH)(env, array)
         val bytes = ByteArray(size)
         if (size > 0) bytes.usePinned {
-            fn<(COpaquePointer?, COpaquePointer?, Int, Int, CPointer<ByteVar>?) -> Unit>(GET_BYTE_ARRAY_REGION)(env, array, 0, size, it.addressOf(0))
+            fn<(COpaquePointer?, COpaquePointer?, Int, Int, CPointer<ByteVar>?) -> Unit>(env, GET_BYTE_ARRAY_REGION)(env, array, 0, size, it.addressOf(0))
         }
         return bytes
     }
 
-    private fun method(type: COpaquePointer, name: String, signature: String): COpaquePointer = memScoped {
-        fn<(COpaquePointer?, COpaquePointer?, CPointer<ByteVar>?, CPointer<ByteVar>?) -> COpaquePointer?>(GET_STATIC_METHOD_ID)(env, type, name.cstr.ptr, signature.cstr.ptr)
-            ?: throw ServiceFailure("the bridge's JVM has no $SERVER.$name$signature", thrown().orEmpty())
+    private fun method(env: COpaquePointer, type: COpaquePointer, name: String, signature: String): COpaquePointer = memScoped {
+        fn<(COpaquePointer?, COpaquePointer?, CPointer<ByteVar>?, CPointer<ByteVar>?) -> COpaquePointer?>(env, GET_STATIC_METHOD_ID)(env, type, name.cstr.ptr, signature.cstr.ptr)
+            ?: throw ServiceFailure("the bridge's JVM has no $SERVER.$name$signature", describeThrown(env).orEmpty())
     }
 
-    private fun deleteLocal(reference: COpaquePointer) = fn<(COpaquePointer?, COpaquePointer?) -> Unit>(DELETE_LOCAL_REF)(env, reference)
-
-    /** The exception pending in the JVM, as its toString, cleared; null where none is. */
-    private fun thrown(): String? = describeThrown(env, table)
-
-    private fun <F : Function<*>> fn(index: Int) = table[index]!!.reinterpret<CFunction<F>>()
+    private fun deleteLocal(env: COpaquePointer, reference: COpaquePointer) = fn<(COpaquePointer?, COpaquePointer?) -> Unit>(env, DELETE_LOCAL_REF)(env, reference)
 
     companion object {
-        /** The one thread the JVM is made and called on. */
-        val thread = newSingleThreadContext("module bridge")
+        /**
+         * The threads calls run on, each attached to the JVM as it first calls: as many calls at once, a long one (an
+         * analysis) beside short ones.
+         */
+        val calls = newFixedThreadPoolContext(CALLS, "module bridge")
 
+        /** The thread cancels are sent on, so one reaches the JVM while every thread of [calls] waits on a call. */
+        private val cancels = newSingleThreadContext("module bridge cancels")
+
+        private const val CALLS = 4
+
+        private val ids = AtomicLong(0)
+
+        private val starting = Mutex()
+
+        // Guarded by [starting].
         private var made: JvmInProcess? = null
 
-        /** The process's JVM, started on the first call with [classPath] (the server's classes among it); on [thread] only. */
-        fun started(javaHome: String?, classPath: List<String>): JvmInProcess = made ?: start(javaHome, classPath).also { made = it }
+        /** The process's JVM, started on the first call with [classPath] (the server's classes among it); on [calls]. */
+        suspend fun started(javaHome: String?, classPath: List<String>): JvmInProcess = starting.withLock {
+            made ?: start(javaHome, classPath).also { made = it }
+        }
 
         private fun start(javaHome: String?, classPath: List<String>): JvmInProcess = memScoped {
             val home = javaHome ?: JvmLibrary.homeAsTerminal()
@@ -140,16 +193,20 @@ internal class JvmInProcess private constructor(private val env: COpaquePointer,
                 else -> throw ServiceFailure("The Java at $home did not start (JNI_CreateJavaVM: $result)", library)
             }
             val e = env.value!!
-            val table = e.reinterpret<COpaquePointerVar>()[0]!!.reinterpret<COpaquePointerVar>()
-            val findClass = table[FIND_CLASS]!!.reinterpret<CFunction<(COpaquePointer?, CPointer<ByteVar>?) -> COpaquePointer?>>()
-            val newGlobal = table[NEW_GLOBAL_REF]!!.reinterpret<CFunction<(COpaquePointer?, COpaquePointer?) -> COpaquePointer?>>()
+            val findClass = fn<(COpaquePointer?, CPointer<ByteVar>?) -> COpaquePointer?>(e, FIND_CLASS)
+            val newGlobal = fn<(COpaquePointer?, COpaquePointer?) -> COpaquePointer?>(e, NEW_GLOBAL_REF)
             val local = findClass(e, SERVER.cstr.ptr)
-                ?: throw ServiceFailure("The module's part has no $SERVER on its class path (com.isycat:editor-module-bridge's JVM jar)", describeThrown(e, table).orEmpty())
-            JvmInProcess(e, newGlobal(e, local)!!)
+                ?: throw ServiceFailure("The module's part has no $SERVER on its class path (com.isycat:editor-module-bridge's JVM jar)", describeThrown(e).orEmpty())
+            JvmInProcess(vm.value!!, newGlobal(e, local)!!)
         }
 
-        private fun describeThrown(env: COpaquePointer, table: CPointer<COpaquePointerVar>): String? = memScoped {
-            fun <F : Function<*>> fn(index: Int) = table[index]!!.reinterpret<CFunction<F>>()
+        /** Function [index] of [env]'s JNI function table. */
+        private fun <F : Function<*>> fn(env: COpaquePointer, index: Int) =
+            env.reinterpret<COpaquePointerVar>()[0]!!.reinterpret<COpaquePointerVar>()[index]!!.reinterpret<CFunction<F>>()
+
+        /** The exception pending in [env]'s thread, as its toString, cleared; null where none is. */
+        private fun describeThrown(env: COpaquePointer): String? = memScoped {
+            fun <F : Function<*>> fn(index: Int) = fn<F>(env, index)
             val thrown = fn<(COpaquePointer?) -> COpaquePointer?>(EXCEPTION_OCCURRED)(env) ?: return null
             fn<(COpaquePointer?) -> Unit>(EXCEPTION_CLEAR)(env)
             val type = fn<(COpaquePointer?, COpaquePointer?) -> COpaquePointer?>(GET_OBJECT_CLASS)(env, thrown)
@@ -166,6 +223,9 @@ internal class JvmInProcess private constructor(private val env: COpaquePointer,
         private const val JNI_VERSION_21 = 0x00150000
         private const val JNI_EVERSION = -3
 
+        // Index in the JavaVM's invocation table (jni.h, struct JNIInvokeInterface_).
+        private const val ATTACH_CURRENT_THREAD_AS_DAEMON = 7
+
         // Indices in JNI's function table (jni.h, struct JNINativeInterface_).
         private const val FIND_CLASS = 6
         private const val EXCEPTION_OCCURRED = 15
@@ -177,6 +237,7 @@ internal class JvmInProcess private constructor(private val env: COpaquePointer,
         private const val CALL_OBJECT_A = 36
         private const val GET_STATIC_METHOD_ID = 113
         private const val CALL_STATIC_OBJECT_A = 116
+        private const val CALL_STATIC_VOID_A = 143
         private const val GET_STRING_UTF_CHARS = 169
         private const val RELEASE_STRING_UTF_CHARS = 170
         private const val GET_ARRAY_LENGTH = 171

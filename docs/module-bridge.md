@@ -41,6 +41,11 @@ The Kotlin compiler's own start (its classes, its first analysis) dominates eith
   - JVM host, JVM part, and native host, native part: the call made directly, no bytes.
 - **Checked.** The API version as each module installs (`EditorModuleApi`), and the service's own version in its
   messages, so a part built against another version says so instead of misreading a call.
+- **Calls at once.** A native host's calls run on the bridge's four threads, each attached to the JVM as it first
+  calls, and in the JVM on the thread that made them: a long call (an analysis) holds back no other (a completion).
+  A call whose caller is cancelled is cancelled in the JVM too (`BridgeServer.cancel`, sent on a thread of its own),
+  where its code next checks, and its caller waits for it no longer. A cancel that overtakes its call cancels it as it
+  starts.
 - **Lifetime.** The JVM lives until the host quits. A part that fails (an exception) returns the failure as a message
   the client throws as `ServiceFailure`, with the part's stack trace in its detail.
 
@@ -68,8 +73,8 @@ The native host's code editor using it is the next step: today the native frame 
 - `editor-module-bridge` (every target): `ModuleBridge(javaHome).service(codec, part)`.
   - JVM: the implementation made with the module's class loader (or one over the part's jars it lacks), called
     directly.
-  - Native (Linux, macOS, Windows): `JvmInProcess`, the JVM started on the first call on the bridge's one thread,
-    `BridgeServer.open([B)[B` and `call(II[B)[B` reached through JNI's function table; the Java a terminal would run
+  - Native (Linux, macOS, Windows): `JvmInProcess`, the JVM started on the first call, `BridgeServer.open([B)[B`,
+    `call(IIJ[B)[B` and `cancel(J)V` reached through JNI's function table; the Java a terminal would run
     (`JvmLibrary`, the seam `jvm-in-process`: JAVA_HOME, else the first `java` on the path with a JVM beside it; on
     macOS also the newest in /Library/Java/JavaVirtualMachines).
   - Browser: a JVM part refuses, naming the service.

@@ -6,11 +6,20 @@ import com.isycat.editormodule.services.ServiceCalls
 import com.isycat.editormodule.services.ServiceCodec
 import com.isycat.editormodule.services.call
 
-/** A service for the tests: words counted in a text, and a failure on asking. */
+/** A service for the tests: words counted in a text, a failure on asking, and a call that runs until cancelled. */
 interface Counting {
     suspend fun words(text: String): List<String>
 
     suspend fun fail(message: String): Int
+
+    /** Runs until cancelled; never returns. */
+    suspend fun hold(): Int
+
+    /** Returns once at least [count] [hold]s have been cancelled where they ran: their number. */
+    suspend fun cancelled(count: Int): Int
+
+    /** Returns once at least [count] [hold]s have started where they run: their number. */
+    suspend fun held(count: Int): Int
 }
 
 object CountingCodec : ServiceCodec<Counting> {
@@ -19,16 +28,28 @@ object CountingCodec : ServiceCodec<Counting> {
 
     private const val WORDS = 0
     private const val FAIL = 1
+    private const val HOLD = 2
+    private const val CANCELLED = 3
+    private const val HELD = 4
 
     override fun client(calls: ServiceCalls): Counting = object : Counting {
         override suspend fun words(text: String) = calls.call(WORDS, { string(text) }) { list { string() } }
 
         override suspend fun fail(message: String) = calls.call(FAIL, { string(message) }) { int() }
+
+        override suspend fun hold() = calls.call(HOLD, {}) { int() }
+
+        override suspend fun cancelled(count: Int) = calls.call(CANCELLED, { int(count) }) { int() }
+
+        override suspend fun held(count: Int) = calls.call(HELD, { int(count) }) { int() }
     }
 
     override suspend fun dispatch(service: Counting, method: Int, request: MessageReader, reply: MessageWriter) = when (method) {
         WORDS -> reply.list(service.words(request.string())) { string(it) }
         FAIL -> reply.int(service.fail(request.string()))
+        HOLD -> reply.int(service.hold())
+        CANCELLED -> reply.int(service.cancelled(request.int()))
+        HELD -> reply.int(service.held(request.int()))
         else -> error("Counting has no call $method")
     }
 }

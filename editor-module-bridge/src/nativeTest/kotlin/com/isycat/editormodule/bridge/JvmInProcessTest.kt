@@ -5,6 +5,9 @@ package com.isycat.editormodule.bridge
 import com.isycat.editormodule.services.ServiceFailure
 import com.isycat.editormodule.services.ServicePart
 import kotlinx.cinterop.toKString
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import platform.posix.getenv
 import kotlin.test.Test
@@ -25,5 +28,19 @@ class JvmInProcessTest {
         val failure = runCatching { counting.fail("no count") }.exceptionOrNull() as ServiceFailure
         assertEquals("no count", failure.message)
         assertTrue("JvmCounting.fail" in failure.detail, failure.detail)
+    }
+
+    @Test
+    fun aLongCallHoldsBackNoOtherAndEndsWhenItsCallerIsCancelled() = runBlocking {
+        val counting = ModuleBridge().service(CountingCodec, ServicePart.Jvm(classPath, COUNTING_IMPLEMENTATION))
+        val before = counting.cancelled(0)
+        val started = counting.held(0)
+        val holding = launch(Dispatchers.Default) { counting.hold() }
+        counting.held(started + 1)
+        // Answered while the hold runs in the JVM.
+        assertEquals(listOf("a", "java 21"), counting.words("a"))
+        holding.cancelAndJoin()
+        // The hold ended in the JVM too.
+        assertEquals(before + 1, counting.cancelled(before + 1))
     }
 }
