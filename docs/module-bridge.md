@@ -70,7 +70,7 @@ The native host's code editor using it is the next step: today the native frame 
   `client(ServiceCalls)`, `dispatch(service, method, MessageReader, MessageWriter)`), `ServiceCalls`, `MessageWriter`
   and `MessageReader` (ints, longs, booleans, bytes, UTF-8 strings, lists), `ServicePart.Jvm(classPath,
   implementation)`, `ServiceFailure(message, detail)`. A codec is an `object`, found in the JVM by its class name.
-- `editor-module-bridge` (every target): `ModuleBridge(javaHome).service(codec, part)`.
+- `editor-module-bridge` (every target): `ModuleBridge(javaHome, options).service(codec, part)`, options as a launcher gives a JVM (`-Xmx2g`, `-Dname=value`).
   - JVM: the implementation made with the module's class loader (or one over the part's jars it lacks), called
     directly.
   - Native (Linux, macOS, Windows): `JvmInProcess`, the JVM started on the first call, `BridgeServer.open([B)[B`,

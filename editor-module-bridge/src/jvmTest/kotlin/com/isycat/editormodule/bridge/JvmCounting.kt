@@ -7,7 +7,9 @@ import kotlinx.coroutines.flow.update
 
 /** [Counting] in the JVM: what a native host's call reaches. */
 class JvmCounting : Counting {
-    override suspend fun words(text: String) = text.split(' ').filter { it.isNotEmpty() } + "java ${System.getProperty("java.specification.version")}"
+    // The JVM's version, and the mark its starter gave it (-Dcounting.mark) where it gave one.
+    override suspend fun words(text: String) = text.split(' ').filter { it.isNotEmpty() } + "java ${System.getProperty("java.specification.version")}" +
+        listOfNotNull(System.getProperty("counting.mark"))
 
     override suspend fun fail(message: String): Int = throw IllegalStateException(message)
 

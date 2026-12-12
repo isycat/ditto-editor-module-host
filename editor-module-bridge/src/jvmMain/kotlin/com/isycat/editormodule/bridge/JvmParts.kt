@@ -7,7 +7,7 @@ import java.net.URLClassLoader
 import java.util.concurrent.ConcurrentHashMap
 
 // In a JVM host a JVM part is the module's own code: made here and called directly, its calls crossing no bytes.
-internal actual fun <S : Any> jvmPart(codec: ServiceCodec<S>, part: ServicePart.Jvm, javaHome: String?): S {
+internal actual fun <S : Any> jvmPart(codec: ServiceCodec<S>, part: ServicePart.Jvm, javaHome: String?, options: List<String>): S {
     val made = JvmParts.make(part.implementation, part.classPath)
     @Suppress("UNCHECKED_CAST")
     return made as S

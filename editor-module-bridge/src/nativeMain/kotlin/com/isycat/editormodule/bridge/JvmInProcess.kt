@@ -39,14 +39,14 @@ import kotlinx.coroutines.withContext
 import kotlin.concurrent.AtomicLong
 
 // In a native host a JVM part runs in the JVM started inside the process (JvmInProcess), its calls carried as bytes.
-internal actual fun <S : Any> jvmPart(codec: ServiceCodec<S>, part: ServicePart.Jvm, javaHome: String?): S {
+internal actual fun <S : Any> jvmPart(codec: ServiceCodec<S>, part: ServicePart.Jvm, javaHome: String?, options: List<String>): S {
     val codecClass = checkNotNull(codec::class.qualifiedName) { "${codec.id}'s codec has no class name" }
     val opening = BridgeMessages.Opening(codecClass, codec.id, codec.version, part.implementation, part.classPath)
     val opened = Mutex()
     var handle = -1
     return codec.client(
         ServiceCalls { method, request ->
-            val jvm = withContext(JvmInProcess.calls) { JvmInProcess.started(javaHome, part.classPath) }
+            val jvm = withContext(JvmInProcess.calls) { JvmInProcess.started(javaHome, part.classPath, options) }
             val at = opened.withLock {
                 if (handle < 0) handle = withContext(JvmInProcess.calls) { BridgeMessages.handle(BridgeMessages.result(jvm.open(BridgeMessages.opening(opening)))) }
                 handle
@@ -165,18 +165,21 @@ internal class JvmInProcess private constructor(private val vm: COpaquePointer, 
         // Guarded by [starting].
         private var made: JvmInProcess? = null
 
-        /** The process's JVM, started on the first call with [classPath] (the server's classes among it); on [calls]. */
-        suspend fun started(javaHome: String?, classPath: List<String>): JvmInProcess = starting.withLock {
-            made ?: start(javaHome, classPath).also { made = it }
+        /**
+         * The process's JVM, started on the first call with [classPath] (the server's classes among it) and [options];
+         * on [calls]. A later call's are those it was started with.
+         */
+        suspend fun started(javaHome: String?, classPath: List<String>, options: List<String>): JvmInProcess = starting.withLock {
+            made ?: start(javaHome, classPath, options).also { made = it }
         }
 
-        private fun start(javaHome: String?, classPath: List<String>): JvmInProcess = memScoped {
+        private fun start(javaHome: String?, classPath: List<String>, given: List<String>): JvmInProcess = memScoped {
             val home = javaHome ?: JvmLibrary.homeAsTerminal()
                 ?: throw ServiceFailure("No Java found to run a module's part in: set JAVA_HOME, or put java on the path", "")
             val library = JvmLibrary.libraryIn(home)
             val create = JvmLibrary.load(library, "JNI_CreateJavaVM")
                 .reinterpret<CFunction<(COpaquePointer?, COpaquePointer?, COpaquePointer?) -> Int>>()
-            val options = listOf("-Djava.class.path=${classPath.joinToString(JvmLibrary.PATH_SEPARATOR)}", "-Xss4m")
+            val options = listOf("-Djava.class.path=${classPath.joinToString(JvmLibrary.PATH_SEPARATOR)}", "-Xss4m") + given
             // JavaVMOption { char* optionString; void* extraInfo }[]; JavaVMInitArgs { jint version; jint nOptions; JavaVMOption* options; jboolean ignoreUnrecognized }.
             val optionArray = allocArray<LongVar>(options.size * 2)
             options.forEachIndexed { i, text -> optionArray[i * 2] = text.cstr.ptr.toLong(); optionArray[i * 2 + 1] = 0 }
