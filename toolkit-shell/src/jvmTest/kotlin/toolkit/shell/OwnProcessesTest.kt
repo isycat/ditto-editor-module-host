@@ -1,5 +1,6 @@
 package toolkit.shell
 
+import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -17,7 +18,7 @@ class OwnProcessesTest {
     private val java = Path.of(System.getProperty("java.home"), "bin", if (windows) "java.exe" else "java").toString()
 
     // The program's home, as a product's (its keeper's cache is there): its own, removed after each test.
-    private val home = java.nio.file.Files.createTempDirectory("own-processes-test")
+    private val home = Files.createTempDirectory("own-processes-test")
 
     @kotlin.test.AfterTest
     fun removeHome() {
