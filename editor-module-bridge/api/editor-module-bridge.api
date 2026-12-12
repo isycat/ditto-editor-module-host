@@ -1,6 +1,7 @@
 public final class com/isycat/editormodule/bridge/BridgeServer {
 	public static final field INSTANCE Lcom/isycat/editormodule/bridge/BridgeServer;
-	public static final fun call (II[B)[B
+	public static final fun call (IIJ[B)[B
+	public static final fun cancel (J)V
 	public static final fun open ([B)[B
 }
 
