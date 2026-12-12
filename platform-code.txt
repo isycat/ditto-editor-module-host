@@ -62,9 +62,10 @@ untested system-places macos
 # Showing a file in the file manager: Windows' shell by shell32, Finder by `open -R`, Linux's by its session bus (FileManager1).
 covers toolkit-shell/src/jvmMain/kotlin/toolkit/shell/FileManager.kt linux
 untested toolkit-shell/src/jvmMain/kotlin/toolkit/shell/FileManager.kt macos
-# A program's processes end with it (OwnProcesses): Windows' job object by kernel32; on Linux and macOS toolkit-keeper
-# (keeper_posix.c: /proc on Linux, libproc on macOS) ends them once the program has ended, and Java's own process
-# handles stop them as the program exits. OwnProcessesTest kills a program on each.
+# A program's processes end with it (OwnProcesses): Windows' job object by kernel32; on Linux and macOS the program leads
+# a process group (libc), which toolkit-keeper (keeper_posix.c: /proc on Linux, libproc on macOS) ends once the program
+# has ended, with what it saw the program start, and Java's own process handles stop them as the program exits.
+# OwnProcessesTest kills a program on each.
 seam own-processes = toolkit-shell/src/jvmMain/kotlin/toolkit/shell/OwnProcesses.jvm.kt toolkit-single-native/src/native/keeper_posix.c
 # Names a process holds for as long as it runs (ProcessNames): Windows' named pipes (kernel32), Linux's abstract Unix sockets
 # (libc), macOS's thread names read through libproc. ProcessNamesTest runs on each, a hard-killed process's name included.
@@ -125,9 +126,9 @@ untested native-trash windows macos
 # Which processes run, for the work a program keeps against a crash (HostRecovery): this one's id and when a process
 # started, /proc on Linux, libproc on macOS, the process's times on Windows.
 seam native-processes = toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Processes.linux.kt toolkit-shell/src/appleMain/kotlin/toolkit/shell/Processes.apple.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/Processes.mingw.kt
-# A program's processes end with it (OwnProcesses): Windows' job object; on Linux and macOS toolkit-keeper beside the
-# program, started by posix_spawn, ends them once it has ended, and each is stopped as it exits, its children listed from
-# /proc and by libproc.
+# A program's processes end with it (OwnProcesses): Windows' job object; on Linux and macOS the program leads a process
+# group, which toolkit-keeper beside it (posix_spawn, NSTask) ends once it has ended, and each is stopped as it exits, its
+# children listed from /proc and by libproc.
 seam native-own-processes = toolkit-shell/src/mingwMain/kotlin/toolkit/shell/OwnProcesses.mingw.kt toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Children.linux.kt toolkit-shell/src/appleMain/kotlin/toolkit/shell/Children.apple.kt
 untested native-own-processes macos
 untested native-processes windows macos

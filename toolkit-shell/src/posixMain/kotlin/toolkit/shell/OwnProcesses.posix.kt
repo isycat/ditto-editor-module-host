@@ -3,7 +3,6 @@
 package toolkit.shell
 
 import kotlin.concurrent.AtomicInt
-import kotlin.concurrent.AtomicReference
 import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.get
@@ -18,46 +17,65 @@ import platform.posix.access
 import platform.posix.atexit
 import platform.posix.close
 import platform.posix.fcntl
+import platform.posix.getpgrp
 import platform.posix.getpid
+import platform.posix.isatty
 import platform.posix.kill
 import platform.posix.pipe
+import platform.posix.setpgid
+import platform.posix.tcgetpgrp
 import platform.posix.write
 import toolkit.files.programDirectory
 
 /**
- * Linux and macOS: toolkit-keeper beside the program (toolkit-single-native's keeper_posix.c) ends what the program
- * started once it has ended, a kill included; as it exits, the program stops them itself too, the latest first. What it
- * started for the person ([apart]) runs on.
+ * Linux and macOS: the program leads a process group of its own (not where a terminal runs it in its foreground), which
+ * what it starts is in, and toolkit-keeper beside the program (toolkit-single-native's keeper_posix.c) ends that group,
+ * and what it saw the program start, once the program has ended, a kill included. As it exits, the program stops them
+ * itself too, the latest first. What it starts for the person, the keeper starts ([startForPerson]).
  */
 actual object OwnProcesses {
     private val contained = AtomicInt(0)
-    private val persons = AtomicReference<Set<Int>>(emptySet())
     // The keeper's id and the pipe it hears on: 0 and -1 where it did not start.
     private val keeper = AtomicInt(0)
     private val toKeeper = AtomicInt(-1)
 
     actual fun contain() {
         if (!contained.compareAndSet(0, 1)) return
+        val foreground = isatty(0) == 1 && tcgetpgrp(0) == getpgrp()
+        if (getpgrp() != getpid() && !foreground) setpgid(0, 0)
         startKeeper()
         atexit(staticCFunction(::stopAll))
     }
 
-    /** [pid], started for the person ([Outside]), and what it starts, are theirs: they outlive the program. */
-    internal fun apart(pid: Int) {
-        while (true) {
-            val now = persons.value
-            if (persons.compareAndSet(now, now + pid)) break
-        }
+    /**
+     * Has the keeper start [command] for the person, with this program's environment as it started, in a session of its
+     * own, so it outlives the program: false where no keeper runs.
+     */
+    internal fun startForPerson(command: List<String>): Boolean {
         val pipe = toKeeper.value
-        // A line this short is written whole; the keeper reads until the program ends, so the pipe is open.
-        if (pipe >= 0 && kill(keeper.value, 0) == 0) {
-            val line = "apart $pid\n".encodeToByteArray()
-            write(pipe, line.refTo(0), line.size.toULong())
+        if (pipe < 0 || kill(keeper.value, 0) != 0) return false
+        val fields = listOf("", "-1") + command
+        val record = StringBuilder("start ${fields.size}\n")
+        val bytes = ArrayList<ByteArray>()
+        bytes += record.toString().encodeToByteArray()
+        for (field in fields) {
+            val value = field.encodeToByteArray()
+            bytes += "${value.size}:".encodeToByteArray()
+            bytes += value
+            bytes += ",".encodeToByteArray()
         }
+        val all = bytes.fold(ByteArray(0)) { whole, part -> whole + part }
+        var at = 0
+        while (at < all.size) {
+            val wrote = write(pipe, all.refTo(at), (all.size - at).toULong())
+            if (wrote <= 0) return false
+            at += wrote.toInt()
+        }
+        return true
     }
 
-    /** What [stopAll] leaves running: the processes started for the person, and the keeper. */
-    internal fun spared(): Set<Int> = persons.value + keeper.value
+    /** The keeper's id, which [stopAll] leaves running. */
+    internal fun keeperId(): Int = keeper.value
 
     private fun startKeeper() {
         val program = programDirectory()?.resolve("toolkit-keeper")?.text ?: return
@@ -80,13 +98,13 @@ actual object OwnProcesses {
     }
 }
 
-/** Stops every process the program started, and what they started, deepest first: not the person's, nor the keeper. */
+/** Stops every process the program started, and what they started, deepest first, but the keeper. */
 private fun stopAll() {
-    val spared = OwnProcesses.spared()
+    val keeper = OwnProcesses.keeperId()
     val own = ArrayList<Int>()
     fun gather(id: Int) {
         for (child in childrenOf(id)) {
-            if (child in spared) continue
+            if (child == keeper) continue
             own += child
             gather(child)
         }

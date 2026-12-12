@@ -15,7 +15,7 @@ actual object OwnProcesses {
     @Volatile
     private var contained = false
 
-    // Linux and macOS: the keeper, which ends what this program started once it has ended, and the pipe it hears on.
+    // Linux and macOS: the keeper, which ends what this program started once it has ended, and starts the person's.
     @Volatile
     private var keeper: Process? = null
 
@@ -26,46 +26,47 @@ actual object OwnProcesses {
             WindowsJob.enter()
             return
         }
+        runCatching { PosixGroup.lead() }
         keeper = runCatching { startKeeper() }.getOrNull()
         Runtime.getRuntime().addShutdownHook(Thread({ stopAll() }, "toolkit-own-processes"))
     }
 
     /**
-     * Linux and macOS: [pid], a process started for the person ([Outside]), and what it starts, are theirs: the keeper
-     * leaves them running once the program has ended.
+     * Linux and macOS: has the keeper start [command] for the person, in [directory] with [environment], in a session of
+     * its own, so it outlives the program: false where no keeper runs (the program does not contain its processes).
      */
-    internal fun apart(pid: Long) {
-        if (windows) return
-        persons += pid
-        val pipe = keeper?.outputStream ?: return
-        synchronized(this) {
+    internal fun startForPerson(command: List<String>, directory: Path?, environment: Map<String, String>): Boolean {
+        val pipe = keeper?.takeIf { it.isAlive }?.outputStream ?: return false
+        val fields = listOf(directory?.toString().orEmpty(), environment.size.toString()) +
+            environment.map { (name, value) -> "$name=$value" } + command
+        val record = java.io.ByteArrayOutputStream()
+        record.write("start ${fields.size}\n".toByteArray())
+        for (field in fields) {
+            val bytes = field.toByteArray()
+            record.write("${bytes.size}:".toByteArray())
+            record.write(bytes)
+            record.write(','.code)
+        }
+        return synchronized(this) {
             runCatching {
-                pipe.write("apart $pid\n".toByteArray())
+                pipe.write(record.toByteArray())
                 pipe.flush()
-            }
+            }.isSuccess
         }
     }
 
-    // Linux and macOS: the processes started for the person ([apart]).
-    private val persons = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
-
-    /**
-     * Stops every process this one started, the latest first, as the program ends: the person's ([apart]) and theirs
-     * run on, and the keeper ends after it.
-     */
+    /** Stops every process this one started, the latest first, as the program ends; the keeper ends after it. */
     private fun stopAll() {
-        val spared = (listOfNotNull(keeper?.pid()) + persons.flatMap { pid ->
-            ProcessHandle.of(pid).map { listOf(pid) + it.descendants().map(ProcessHandle::pid).toList() }.orElse(listOf(pid))
-        }).toSet()
-        val own = ProcessHandle.current().descendants().filter { it.pid() !in spared }.toList()
+        val kept = keeper?.pid()
+        val own = ProcessHandle.current().descendants().filter { it.pid() != kept }.toList()
         for (process in own.asReversed()) process.destroyForcibly()
     }
 
     /**
      * Starts toolkit-keeper (toolkit-single-native's, for this system), written out of this program's classes once per
      * version of it, into the install's cache (toolkit.files.Install): it ends this program's processes once this
-     * program has ended, a kill included. Its standard input is the pipe [apart] writes to; its end closing says the
-     * program has ended.
+     * program has ended, a kill included. Its standard input is the pipe [startForPerson] writes to; its end closing says
+     * the program has ended.
      */
     private fun startKeeper(): Process? {
         val arch = when (System.getProperty("os.arch").lowercase()) {
@@ -88,6 +89,29 @@ actual object OwnProcesses {
         }
         return ProcessBuilder(file.toString(), ProcessHandle.current().pid().toString())
             .redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+    }
+}
+
+/**
+ * Linux and macOS: the program leads a process group of its own, which what it starts is in, and stays in as its
+ * starter ends: the keeper ends the group once the program has ended. Not where a terminal runs the program in its
+ * foreground, whose Ctrl+C ends the terminal's foreground group: there the keeper follows its process tree alone.
+ */
+internal object PosixGroup {
+    private interface C : Library {
+        fun getpid(): Int
+        fun getpgrp(): Int
+        fun setpgid(pid: Int, group: Int): Int
+        fun isatty(descriptor: Int): Int
+        fun tcgetpgrp(descriptor: Int): Int
+    }
+
+    fun lead() {
+        val c = Native.load("c", C::class.java)
+        val pid = c.getpid()
+        if (c.getpgrp() == pid) return
+        if (c.isatty(0) == 1 && c.tcgetpgrp(0) == c.getpgrp()) return
+        c.setpgid(0, 0)
     }
 }
 

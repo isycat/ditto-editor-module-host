@@ -75,7 +75,8 @@ class OwnProcessesTest {
 /**
  * A program for [OwnProcessesTest]: contains its processes, starts a long one that leaves its starter's tree (on Windows
  * through `cmd /c start`, as Gradle starts its daemon; elsewhere a shell's `&`), says what it started, then quits
- * (`quit`) or waits to be killed (`kill`), having started one apart: its own child, which is the person's.
+ * (`quit`) or waits to be killed (`kill`), having started one for the person (on Windows apart from its job; elsewhere by
+ * the keeper).
  */
 object OwnedTree {
     @JvmStatic
@@ -93,7 +94,17 @@ object OwnedTree {
             val apart = if (windows) {
                 WindowsJob.startApart(WindowsJob.commandLine(listOf("ping", "-n", "300", "127.0.0.1")), null, System.getenv())
             } else {
-                ProcessBuilder("sleep", "300").redirectOutput(ProcessBuilder.Redirect.DISCARD).start().pid().also(OwnProcesses::apart)
+                // Started by the keeper in a session of its own: found by its own seconds, which no other process has.
+                val seconds = "300.${ProcessHandle.current().pid()}"
+                check(OwnProcesses.startForPerson(listOf("sleep", seconds), null, System.getenv())) { "no keeper runs" }
+                val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+                var found: Long? = null
+                while (found == null && System.nanoTime() < until) {
+                    found = ProcessHandle.allProcesses().filter { process ->
+                        process.info().arguments().map { seconds in it }.orElse(false)
+                    }.findFirst().map(ProcessHandle::pid).orElse(null)
+                }
+                found ?: error("what the keeper started for the person is not running")
             }
             println("apart $apart")
         }
