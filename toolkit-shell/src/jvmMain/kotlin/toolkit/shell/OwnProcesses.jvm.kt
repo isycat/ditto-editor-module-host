@@ -11,7 +11,6 @@ import java.nio.file.Path
 actual object OwnProcesses {
     private val os = System.getProperty("os.name").orEmpty()
     private val windows = os.startsWith("Windows")
-    private val linux = os.startsWith("Linux")
 
     @Volatile
     private var contained = false
@@ -23,8 +22,6 @@ actual object OwnProcesses {
             WindowsJob.enter()
             return
         }
-        // Linux: what the program's processes leave running (a daemon that leaves its parent) stays its child.
-        if (linux) runCatching { Native.load("c", LibC::class.java).prctl(PR_SET_CHILD_SUBREAPER, 1L, 0L, 0L, 0L) }
         Runtime.getRuntime().addShutdownHook(Thread({ stopAll() }, "toolkit-own-processes"))
     }
 
@@ -34,12 +31,6 @@ actual object OwnProcesses {
         for (process in own.asReversed()) process.destroyForcibly()
     }
 
-    /** What of the C library [contain] uses. */
-    private interface LibC : Library {
-        fun prctl(option: Int, arg2: Long, arg3: Long, arg4: Long, arg5: Long): Int
-    }
-
-    private const val PR_SET_CHILD_SUBREAPER = 36
 }
 
 /**

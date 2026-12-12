@@ -9,8 +9,7 @@ import platform.posix.getpid
 import platform.posix.kill
 
 /**
- * Linux and macOS: every process the program started is stopped as it ends (its exit), the latest first. A program that
- * fails leaves them to its single-file launcher, which stops what is left after it.
+ * Linux and macOS: every process the program started is stopped as it ends (its exit), the latest first.
  */
 actual object OwnProcesses {
     private var contained = false

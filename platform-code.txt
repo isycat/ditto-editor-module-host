@@ -63,7 +63,7 @@ untested system-places macos
 covers toolkit-shell/src/jvmMain/kotlin/toolkit/shell/FileManager.kt linux
 untested toolkit-shell/src/jvmMain/kotlin/toolkit/shell/FileManager.kt macos
 # A program's processes end with it (OwnProcesses): Windows' job object by kernel32; on Linux and macOS Java's own
-# process handles stop them as the program ends, a Linux program their subreaper.
+# process handles stop them as the program ends.
 covers toolkit-shell/src/jvmMain/kotlin/toolkit/shell/OwnProcesses.jvm.kt linux macos
 # Names a process holds for as long as it runs (ProcessNames): Windows' named pipes (kernel32), Linux's abstract Unix sockets
 # (libc), macOS's thread names read through libproc. ProcessNamesTest runs on each, a hard-killed process's name included.
