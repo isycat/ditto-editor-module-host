@@ -158,6 +158,11 @@ public final class toolkit/shell/Outside {
 	public static synthetic fun start$default (Ltoolkit/shell/Outside;Ljava/util/List;Ljava/nio/file/Path;ILjava/lang/Object;)Z
 }
 
+public final class toolkit/shell/OwnProcesses {
+	public static final field INSTANCE Ltoolkit/shell/OwnProcesses;
+	public final fun contain ()V
+}
+
 public final class toolkit/shell/PersonsEnvironment {
 	public static final field INSTANCE Ltoolkit/shell/PersonsEnvironment;
 	public final fun applyTo (Ljava/lang/ProcessBuilder;)Ljava/lang/ProcessBuilder;

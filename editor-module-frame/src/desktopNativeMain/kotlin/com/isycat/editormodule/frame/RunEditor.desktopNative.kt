@@ -59,6 +59,8 @@ fun runEditor(
 ): Nothing {
     // This run claimed from its launcher at once, so a program it starts in turn never takes its splash.
     toolkit.shell.LauncherSplash.launched
+    // Every process it starts ends with it, however it ends (toolkit.shell.OwnProcesses).
+    toolkit.shell.OwnProcesses.contain()
     val run = NativeRun.of(args) ?: exitProcess(2)
     val beside = programDirectory()
     beside?.resolve("fonts/toolkit-symbols.ttf")?.let { font ->

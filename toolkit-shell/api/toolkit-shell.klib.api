@@ -35,6 +35,10 @@ final class toolkit.shell/FileType { // toolkit.shell/FileType|null[0]
         final fun <get-mimeType>(): kotlin/String // toolkit.shell/FileType.mimeType.<get-mimeType>|<get-mimeType>(){}[0]
 }
 
+final object toolkit.shell/OwnProcesses { // toolkit.shell/OwnProcesses|null[0]
+    final fun contain() // toolkit.shell/OwnProcesses.contain|contain(){}[0]
+}
+
 final const val toolkit.shell/APP_ICON_FILL // toolkit.shell/APP_ICON_FILL|{}APP_ICON_FILL[0]
     final fun <get-APP_ICON_FILL>(): kotlin/Double // toolkit.shell/APP_ICON_FILL.<get-APP_ICON_FILL>|<get-APP_ICON_FILL>(){}[0]
 

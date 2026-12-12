@@ -1,0 +1,101 @@
+package toolkit.shell
+
+import org.junit.Assume
+import java.nio.file.Path
+import java.util.concurrent.TimeUnit
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * A program's processes end with it ([OwnProcesses]): a program (a Java of its own, [OwnedTree]) contains its processes,
+ * starts one that leaves its starter's tree as a build daemon does, and ends; nothing it started runs on. On Windows it
+ * is killed, as a crash ends it, and the job ends them all the same, while what it started apart (the person's) runs on.
+ */
+class OwnProcessesTest {
+    private val windows = System.getProperty("os.name").startsWith("Windows")
+    private val java = Path.of(System.getProperty("java.home"), "bin", if (windows) "java.exe" else "java").toString()
+
+    /** Runs [OwnedTree] with [mode]: it prints what it started, a line each (`own <pid>`, `apart <pid>`), then `ready`. */
+    private fun run(mode: String): Pair<Process, Map<String, List<Long>>> {
+        val process = ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), OwnedTree::class.java.name, mode)
+            .redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        val said = HashMap<String, MutableList<Long>>()
+        val lines = process.inputStream.bufferedReader()
+        while (true) {
+            val line = lines.readLine() ?: error("the program ended before it was ready")
+            if (line == "ready") break
+            val (kind, pid) = line.split(' ')
+            said.getOrPut(kind) { ArrayList() } += pid.toLong()
+        }
+        return process to said
+    }
+
+    private fun alive(pid: Long) = ProcessHandle.of(pid).map { it.isAlive }.orElse(false)
+
+    /** Whether every one of [pids] has ended, waiting up to 10 s for the system to end them. */
+    private fun ended(pids: List<Long>): Boolean {
+        val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (System.nanoTime() < until) {
+            if (pids.none(::alive)) return true
+            Thread.onSpinWait()
+        }
+        return pids.none(::alive)
+    }
+
+    @Test
+    fun whatAProgramStartedEndsAsItQuits() {
+        val (process, said) = run("quit")
+        val own = said["own"].orEmpty()
+        assertTrue(own.isNotEmpty(), "it started processes")
+        assertEquals(0, process.waitFor())
+        try {
+            assertTrue(ended(own), "what it started ended with it: ${own.filter(::alive)} still run")
+        } finally {
+            own.forEach { pid -> ProcessHandle.of(pid).ifPresent { it.destroyForcibly() } }
+        }
+    }
+
+    @Test
+    fun whatAProgramStartedEndsAsItIsKilledButWhatIsThePersonsRunsOn() {
+        Assume.assumeTrue("the system ends a killed program's processes on Windows (its job)", windows)
+        val (process, said) = run("kill")
+        val own = said["own"].orEmpty()
+        val apart = said["apart"].orEmpty()
+        try {
+            assertTrue(own.isNotEmpty() && apart.isNotEmpty(), "it started its own processes and one apart: $said")
+            process.destroyForcibly().waitFor()
+            assertTrue(ended(own), "what it started ended with it: ${own.filter(::alive)} still run")
+            assertTrue(apart.all(::alive), "what it started apart runs on")
+        } finally {
+            (own + apart).forEach { pid -> ProcessHandle.of(pid).ifPresent { it.destroyForcibly() } }
+        }
+    }
+}
+
+/**
+ * A program for [OwnProcessesTest]: contains its processes, starts a long one that leaves its starter's tree (on Windows
+ * through `cmd /c start`, as Gradle starts its daemon; elsewhere a shell's `&`, which leaves it running once the shell
+ * ends), says what it started, then quits (`quit`) or waits to be killed (`kill`), having started one apart (Windows).
+ */
+object OwnedTree {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        OwnProcesses.contain()
+        val windows = System.getProperty("os.name").startsWith("Windows")
+        val long = if (windows) listOf("cmd.exe", "/d", "/c", "start", "/b", "ping", "-n", "300", "127.0.0.1") else listOf("/bin/sh", "-c", "sleep 300 & sleep 300")
+        val starter = ProcessBuilder(long).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        // Until what it starts is running.
+        val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (System.nanoTime() < until && starter.descendants().count() == 0L) Thread.onSpinWait()
+        val own = listOf(starter.toHandle()) + starter.descendants().toList()
+        for (process in own) println("own ${process.pid()}")
+        if (windows && args.firstOrNull() == "kill") {
+            val apart = WindowsJob.startApart(WindowsJob.commandLine(listOf("ping", "-n", "300", "127.0.0.1")), null, System.getenv())
+            println("apart $apart")
+        }
+        println("ready")
+        System.out.flush()
+        if (args.firstOrNull() == "kill") Thread.sleep(Long.MAX_VALUE)
+    }
+}
