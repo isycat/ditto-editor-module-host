@@ -1,6 +1,5 @@
 package toolkit.shell
 
-import org.junit.Assume
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -9,8 +8,9 @@ import kotlin.test.assertTrue
 
 /**
  * A program's processes end with it ([OwnProcesses]): a program (a Java of its own, [OwnedTree]) contains its processes,
- * starts one that leaves its starter's tree as a build daemon does, and ends; nothing it started runs on. On Windows it
- * is killed, as a crash ends it, and the job ends them all the same, while what it started apart (the person's) runs on.
+ * starts one that leaves its starter's tree as a build daemon does, and ends; nothing it started runs on. Killed, as a
+ * crash ends it, the system (Windows' job) or toolkit-keeper (Linux, macOS) ends them all the same, while what it started
+ * apart (the person's) runs on.
  */
 class OwnProcessesTest {
     private val windows = System.getProperty("os.name").startsWith("Windows")
@@ -58,7 +58,6 @@ class OwnProcessesTest {
 
     @Test
     fun whatAProgramStartedEndsAsItIsKilledButWhatIsThePersonsRunsOn() {
-        Assume.assumeTrue("the system ends a killed program's processes on Windows (its job)", windows)
         val (process, said) = run("kill")
         val own = said["own"].orEmpty()
         val apart = said["apart"].orEmpty()
@@ -75,8 +74,8 @@ class OwnProcessesTest {
 
 /**
  * A program for [OwnProcessesTest]: contains its processes, starts a long one that leaves its starter's tree (on Windows
- * through `cmd /c start`, as Gradle starts its daemon; elsewhere a shell's `&`, which leaves it running once the shell
- * ends), says what it started, then quits (`quit`) or waits to be killed (`kill`), having started one apart (Windows).
+ * through `cmd /c start`, as Gradle starts its daemon; elsewhere a shell's `&`), says what it started, then quits
+ * (`quit`) or waits to be killed (`kill`), having started one apart: its own child, which is the person's.
  */
 object OwnedTree {
     @JvmStatic
@@ -90,8 +89,12 @@ object OwnedTree {
         while (System.nanoTime() < until && starter.descendants().count() == 0L) Thread.onSpinWait()
         val own = listOf(starter.toHandle()) + starter.descendants().toList()
         for (process in own) println("own ${process.pid()}")
-        if (windows && args.firstOrNull() == "kill") {
-            val apart = WindowsJob.startApart(WindowsJob.commandLine(listOf("ping", "-n", "300", "127.0.0.1")), null, System.getenv())
+        if (args.firstOrNull() == "kill") {
+            val apart = if (windows) {
+                WindowsJob.startApart(WindowsJob.commandLine(listOf("ping", "-n", "300", "127.0.0.1")), null, System.getenv())
+            } else {
+                ProcessBuilder("sleep", "300").redirectOutput(ProcessBuilder.Redirect.DISCARD).start().pid().also(OwnProcesses::apart)
+            }
             println("apart $apart")
         }
         println("ready")

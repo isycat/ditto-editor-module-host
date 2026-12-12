@@ -22,6 +22,9 @@ quiet toolkit-ui/src/main/kotlin/toolkit/ui/host/PrivateDesktop.kt this app agai
 quiet toolkit-shell/src/jvmMain/kotlin/toolkit/shell/FileAssociations.kt reg, xdg-mime and lsregister, registering the app's file types
 quiet editor-module-frame/src/jvmMain/kotlin/com/isycat/editormodule/frame/FinderFiles.kt no program: the handler for files Finder opens with the app
 
+# A program's processes end with it (OwnProcesses): toolkit-keeper, which shows nothing, ends them once it has ended.
+quiet toolkit-shell/src/jvmMain/kotlin/toolkit/shell/OwnProcesses.jvm.kt toolkit-keeper, ending the program's processes once it has ended
+
 # The desktop's own settings, read.
 quiet toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Keys.kt gsettings, reading GNOME's window manager keys
 quiet toolkit-package/src/main/kotlin/toolkit/packaging/Cli.kt codesign, signing the Mac bundle it packaged

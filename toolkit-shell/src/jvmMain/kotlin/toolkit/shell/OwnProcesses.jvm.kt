@@ -15,6 +15,10 @@ actual object OwnProcesses {
     @Volatile
     private var contained = false
 
+    // Linux and macOS: the keeper, which ends what this program started once it has ended, and the pipe it hears on.
+    @Volatile
+    private var keeper: Process? = null
+
     actual fun contain() {
         if (contained) return
         contained = true
@@ -22,15 +26,69 @@ actual object OwnProcesses {
             WindowsJob.enter()
             return
         }
+        keeper = runCatching { startKeeper() }.getOrNull()
         Runtime.getRuntime().addShutdownHook(Thread({ stopAll() }, "toolkit-own-processes"))
     }
 
-    /** Stops every process this one started, the latest first, as the program ends. */
+    /**
+     * Linux and macOS: [pid], a process started for the person ([Outside]), and what it starts, are theirs: the keeper
+     * leaves them running once the program has ended.
+     */
+    internal fun apart(pid: Long) {
+        if (windows) return
+        persons += pid
+        val pipe = keeper?.outputStream ?: return
+        synchronized(this) {
+            runCatching {
+                pipe.write("apart $pid\n".toByteArray())
+                pipe.flush()
+            }
+        }
+    }
+
+    // Linux and macOS: the processes started for the person ([apart]).
+    private val persons = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
+
+    /**
+     * Stops every process this one started, the latest first, as the program ends: the person's ([apart]) and theirs
+     * run on, and the keeper ends after it.
+     */
     private fun stopAll() {
-        val own = ProcessHandle.current().descendants().toList()
+        val spared = (listOfNotNull(keeper?.pid()) + persons.flatMap { pid ->
+            ProcessHandle.of(pid).map { listOf(pid) + it.descendants().map(ProcessHandle::pid).toList() }.orElse(listOf(pid))
+        }).toSet()
+        val own = ProcessHandle.current().descendants().filter { it.pid() !in spared }.toList()
         for (process in own.asReversed()) process.destroyForcibly()
     }
 
+    /**
+     * Starts toolkit-keeper (toolkit-single-native's, for this system), written out of this program's classes once per
+     * version of it, into the install's cache (toolkit.files.Install): it ends this program's processes once this
+     * program has ended, a kill included. Its standard input is the pipe [apart] writes to; its end closing says the
+     * program has ended.
+     */
+    private fun startKeeper(): Process? {
+        val arch = when (System.getProperty("os.arch").lowercase()) {
+            "amd64", "x86_64" -> "x86_64"
+            "aarch64", "arm64" -> "aarch64"
+            else -> return null
+        }
+        val platform = (if (os.startsWith("Mac")) "macos-" else "linux-") + arch
+        val bytes = OwnProcesses::class.java.classLoader.getResourceAsStream("toolkit/single/native/$platform/toolkit-keeper")?.use { it.readBytes() } ?: return null
+        val key = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).take(8).joinToString("") { "%02x".format(it) }
+        val base = toolkit.files.Install.cache("keeper")
+        val file = base.resolve("toolkit-keeper-$key")
+        if (!java.nio.file.Files.isRegularFile(file) || java.nio.file.Files.size(file) != bytes.size.toLong()) {
+            java.nio.file.Files.createDirectories(base)
+            val partial = java.nio.file.Files.createTempFile(base, "toolkit-keeper", ".partial")
+            java.nio.file.Files.write(partial, bytes)
+            partial.toFile().setExecutable(true)
+            runCatching { java.nio.file.Files.move(partial, file, java.nio.file.StandardCopyOption.ATOMIC_MOVE) }
+                .onFailure { java.nio.file.Files.deleteIfExists(partial) }
+        }
+        return ProcessBuilder(file.toString(), ProcessHandle.current().pid().toString())
+            .redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+    }
 }
 
 /**

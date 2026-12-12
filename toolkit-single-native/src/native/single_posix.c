@@ -37,6 +37,7 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <sys/stat.h>
+#include <sys/prctl.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -1360,9 +1361,14 @@ int main(int argc, char **argv) {
     sigaction(SIGTERM, &handler, NULL);
     sigaction(SIGHUP, &handler, NULL);
     sigaction(SIGQUIT, &handler, NULL);
+    pid_t launcherPid = getpid();
     pid_t started = fork();
     if (started < 0) fail("The launcher could not start this app.");
     if (started == 0) {
+        // The app ends with the launcher, however the launcher ends (as Windows' launcher's job ends it); its own
+        // processes then end with it (toolkit.shell.OwnProcesses' keeper).
+        prctl(PR_SET_PDEATHSIG, SIGKILL);
+        if (getppid() != launcherPid) _exit(70);
         argv[0] = ownPath != NULL ? ownPath : launcher;
         execv(argv[0], argv);
         fprintf(stderr, "The launcher could not start this app.\n\n%s\n", strerror(errno));

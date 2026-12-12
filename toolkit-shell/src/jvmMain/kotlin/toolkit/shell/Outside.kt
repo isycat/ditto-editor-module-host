@@ -63,7 +63,10 @@ object Outside {
         val apart = listOf("/bin/sh", "-c", "\"\$@\" </dev/null >/dev/null 2>&1 &", "sh") + command
         val builder = PersonsEnvironment.applyTo(ProcessBuilder(apart).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD))
         if (directory != null) builder.directory(directory.toFile())
-        builder.start().waitFor()
+        val shell = builder.start()
+        // The person's: the keeper leaves it and what it starts running once the program has ended.
+        OwnProcesses.apart(shell.pid())
+        shell.waitFor()
     }
 
     /**
@@ -118,6 +121,8 @@ object Outside {
         val process = runCatching {
             PersonsEnvironment.applyTo(ProcessBuilder(command).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD)).start()
         }.getOrNull() ?: return null
+        // What it opens (a file manager it starts itself) is the person's, which outlives the program.
+        OwnProcesses.apart(process.pid())
         return if (process.waitFor(seconds, java.util.concurrent.TimeUnit.SECONDS)) process.exitValue() else null
     }
 
