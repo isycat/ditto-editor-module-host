@@ -16,9 +16,24 @@ class OwnProcessesTest {
     private val windows = System.getProperty("os.name").startsWith("Windows")
     private val java = Path.of(System.getProperty("java.home"), "bin", if (windows) "java.exe" else "java").toString()
 
-    /** Runs [OwnedTree] with [mode]: it prints what it started, a line each (`own <pid>`, `apart <pid>`), then `ready`. */
+    // The program's home, as a product's (its keeper's cache is there): its own, removed after each test.
+    private val home = java.nio.file.Files.createTempDirectory("own-processes-test")
+
+    @kotlin.test.AfterTest
+    fun removeHome() {
+        home.toFile().deleteRecursively()
+    }
+
+    /**
+     * Runs [OwnedTree] with [mode], as a product's program runs (named, with a home of its own): it prints what it started,
+     * a line each (`own <pid>`, `apart <pid>`), then `ready`.
+     */
     private fun run(mode: String): Pair<Process, Map<String, List<Long>>> {
-        val process = ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), OwnedTree::class.java.name, mode)
+        val product = "own-processes-test"
+        val process = ProcessBuilder(
+            java, "-D${toolkit.files.Product.PROPERTY}=$product", "-D$product.preferences.home=$home",
+            "-cp", System.getProperty("java.class.path"), OwnedTree::class.java.name, mode,
+        )
             .redirectError(ProcessBuilder.Redirect.INHERIT).start()
         val said = HashMap<String, MutableList<Long>>()
         val lines = process.inputStream.bufferedReader()
