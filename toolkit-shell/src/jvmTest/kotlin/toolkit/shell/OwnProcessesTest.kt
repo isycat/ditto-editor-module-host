@@ -19,7 +19,7 @@ class OwnProcessesTest {
     /** Runs [OwnedTree] with [mode]: it prints what it started, a line each (`own <pid>`, `apart <pid>`), then `ready`. */
     private fun run(mode: String): Pair<Process, Map<String, List<Long>>> {
         val process = ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), OwnedTree::class.java.name, mode)
-            .redirectError(ProcessBuilder.Redirect.DISCARD).start()
+            .redirectError(ProcessBuilder.Redirect.INHERIT).start()
         val said = HashMap<String, MutableList<Long>>()
         val lines = process.inputStream.bufferedReader()
         while (true) {
@@ -96,7 +96,7 @@ object OwnedTree {
             } else {
                 // Started by the keeper in a session of its own: found by its own seconds, which no other process has.
                 val seconds = "300.${ProcessHandle.current().pid()}"
-                check(OwnProcesses.startForPerson(listOf("sleep", seconds), null, System.getenv())) { "no keeper runs" }
+                check(OwnProcesses.startForPerson(listOf("sleep", seconds), null, System.getenv())) { "the keeper did not take it: ${OwnProcesses.keeperState()}" }
                 val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
                 var found: Long? = null
                 while (found == null && System.nanoTime() < until) {

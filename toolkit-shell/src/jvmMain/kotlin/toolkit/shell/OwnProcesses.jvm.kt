@@ -19,6 +19,15 @@ actual object OwnProcesses {
     @Volatile
     private var keeper: Process? = null
 
+    /** The keeper's state, for a program's own record: running, ended (its exit code), or why it did not start. */
+    internal fun keeperState(): String = keeper?.let { if (it.isAlive) "running" else "ended with ${it.exitValue()}" }
+        ?: "not started: ${keeperFailure ?: "no toolkit-keeper for this system"}"
+
+    /** Why the keeper did not start, where it did not. */
+    @Volatile
+    internal var keeperFailure: Throwable? = null
+        private set
+
     actual fun contain() {
         if (contained) return
         contained = true
@@ -27,7 +36,7 @@ actual object OwnProcesses {
             return
         }
         runCatching { PosixGroup.lead() }
-        keeper = runCatching { startKeeper() }.getOrNull()
+        keeper = runCatching { startKeeper() }.onFailure { keeperFailure = it }.getOrNull()
         Runtime.getRuntime().addShutdownHook(Thread({ stopAll() }, "toolkit-own-processes"))
     }
 
