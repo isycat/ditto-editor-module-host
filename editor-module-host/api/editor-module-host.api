@@ -295,6 +295,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getRecent ()Ljava/util/List;
 	public final fun getRecentDirectories ()Ljava/util/List;
 	public final fun getSearchAsked ()Z
+	public final fun getSearchDismiss ()Lkotlin/jvm/functions/Function0;
 	public final fun getSettings ()Lcom/isycat/editormodule/host/HostSettings;
 	public final fun getShortcutsOpen ()Z
 	public final fun getSubmenuOpen ()Ljava/lang/String;
@@ -329,6 +330,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun setPreferencesOpen (Z)V
 	public final fun setProblem (Ljava/lang/String;)V
 	public final fun setSearchAsked (Z)V
+	public final fun setSearchDismiss (Lkotlin/jvm/functions/Function0;)V
 	public final fun setShortcutsOpen (Z)V
 	public final fun setSubmenuOpen (Ljava/lang/String;)V
 	public final fun show (Lcom/isycat/editormodule/extension/EditorDocument;)V
@@ -468,6 +470,7 @@ public final class com/isycat/editormodule/host/InputRouter {
 	public final fun last (Ltoolkit/appshell/keys/KeyChord;)Z
 	public final fun left-ZmokQxo (Ljava/lang/Object;)Z
 	public final fun only (Ltoolkit/appshell/keys/KeyChord;)Z
+	public final fun routesFirst-ZmokQxo (Ljava/lang/Object;)Z
 	public final fun tapped (IZLjava/util/Set;J)Z
 	public final fun tapped-YhN2O0w (Ljava/lang/Object;J)Z
 }

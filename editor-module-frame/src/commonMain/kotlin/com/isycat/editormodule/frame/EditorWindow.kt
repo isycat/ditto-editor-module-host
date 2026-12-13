@@ -133,7 +133,20 @@ fun EditorWindow(
         // A two-key chord's first key, pressed: what the next key is for, as VS Code says it in its status bar.
         keys.pending?.let { first -> PendingChordNote(state.settings.keymap.text(first)) }
         if (searching && state.active === torn) {
-            toolkit.ui.QuickSearchLayer({ hostSearchables(state, program, search) }, state.log.failures, scale = searchScale, finds = FINDS.loc, onDismiss = onSearched)
+            // Its own key pressed again puts it away (perform), however the window's keys reach the program.
+            val dismiss = androidx.compose.runtime.rememberUpdatedState(onSearched)
+            androidx.compose.runtime.DisposableEffect(state) {
+                val put = { dismiss.value() }
+                state.searchDismiss = put
+                onDispose { if (state.searchDismiss === put) state.searchDismiss = null }
+            }
+            toolkit.ui.QuickSearchLayer(
+                { hostSearchables(state, program, search) }, state.log.failures, scale = searchScale, finds = FINDS.loc,
+                // Where the window's keys come through Compose, quick search's own window sees them first: the program's
+                // keys that act whatever has the keyboard (its own key among them) reach the program from there too.
+                onPreviewKey = { event -> composeKeys && keys.routesFirst(event) },
+                onDismiss = onSearched,
+            )
         }
         if (torn == null && state.preferencesOpen) {
             val pages = hostPreferencesPages(state, program)

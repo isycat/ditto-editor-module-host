@@ -396,6 +396,13 @@ open class HostDocuments(
     /** Whether quick search was asked for from a document ([com.isycat.editormodule.extension.DocumentContext.quickSearch]), until its window opens it. */
     var searchAsked: Boolean by androidx.compose.runtime.mutableStateOf(false)
 
+    /**
+     * What puts quick search away while a window of the program shows it, set by that window while it does: quick
+     * search's own key ([com.isycat.editormodule.Command.QUICK_SEARCH], whatever it is bound to) then puts it away
+     * rather than opening it again, as a second press of a toggle does.
+     */
+    var searchDismiss: (() -> Unit)? = null
+
     /** Shows the program's start, where a new document begins. */
     fun showStart() {
         front = null

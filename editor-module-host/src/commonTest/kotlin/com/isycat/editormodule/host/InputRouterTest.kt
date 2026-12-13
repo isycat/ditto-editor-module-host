@@ -93,4 +93,35 @@ class InputRouterTest {
         assertEquals(listOf(false, false, false, true), steps.map { (down, at) -> keys.tapped(KeyCodes.SHIFT, down, if (down) setOf(KeyCodes.SHIFT) else emptySet(), at) })
         assertEquals(1, searched)
     }
+
+    @Test
+    fun quickSearchsOwnKeyPutsItAwayWhileItShowsWhateverItIsBoundTo() = runTest {
+        val documents = documents()
+        var searched = 0
+        var dismissed = 0
+        val text = TextFocus()
+        val keys = InputRouter(documents, text) { searched++ }
+        val ctrlSpace = KeyChord(KeyCodes.SPACE, control = true)
+        assertTrue(keys.first(ctrlSpace))
+        assertEquals(1, searched, "pressed with quick search away, it opens")
+        // Quick search shows, its field typed in.
+        documents.searchDismiss = { dismissed++ }
+        val field = Any()
+        text.entered(field)
+        assertTrue(keys.first(ctrlSpace), "taken before quick search's field sees it")
+        assertEquals(1, searched)
+        assertEquals(1, dismissed, "pressed again, it puts quick search away")
+        // Bound to a double tap of Shift instead, the tap puts it away too.
+        documents.settings.keymap.assign(com.isycat.editormodule.Command.QUICK_SEARCH, KeyChord.doubleTap(KeyCodes.SHIFT))
+        listOf(true to 0L, false to 80L, true to 200L, false to 280L).forEach { (down, at) ->
+            keys.tapped(KeyCodes.SHIFT, down, if (down) setOf(KeyCodes.SHIFT) else emptySet(), at)
+        }
+        assertEquals(2, dismissed)
+        documents.searchDismiss = null
+        text.left(field)
+        listOf(true to 1_000L, false to 1_080L, true to 1_200L, false to 1_280L).forEach { (down, at) ->
+            keys.tapped(KeyCodes.SHIFT, down, if (down) setOf(KeyCodes.SHIFT) else emptySet(), at)
+        }
+        assertEquals(2, searched, "with quick search away again, it opens")
+    }
 }

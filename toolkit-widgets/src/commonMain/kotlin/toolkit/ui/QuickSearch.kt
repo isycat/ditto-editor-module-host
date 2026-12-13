@@ -345,6 +345,21 @@ fun QuickSearchLayer(
     /** What it finds besides commands ([QuickSearchPanel]). */
     finds: String = QUICK_SEARCH_FINDS.loc,
     onDismiss: () -> Unit,
+) = QuickSearchLayer(found, failures, initialQuery, scale, finds, onPreviewKey = { false }, onDismiss = onDismiss)
+
+/**
+ * [QuickSearchLayer], where [onPreviewKey] sees each key quick search's own keys do not take, before its field does:
+ * the window's keys that act whatever has the keyboard, where they reach the program through Compose.
+ */
+@Composable
+fun QuickSearchLayer(
+    found: () -> List<SearchResult>,
+    failures: CommandFailures?,
+    initialQuery: String = "",
+    scale: Double = 1.0,
+    finds: String = QUICK_SEARCH_FINDS.loc,
+    onPreviewKey: (KeyEvent) -> Boolean,
+    onDismiss: () -> Unit,
 ) {
     val state = remember { QuickSearchState(found(), initialQuery) }
     val results = state.results
@@ -369,7 +384,7 @@ fun QuickSearchLayer(
         popupPositionProvider = provider,
         onDismissRequest = { dismiss.value() },
         properties = PopupProperties(focusable = true),
-        onPreviewKeyEvent = { event -> quickSearchKeys(state, event, { dismiss.value() }, ::choose) },
+        onPreviewKeyEvent = { event -> quickSearchKeys(state, event, { dismiss.value() }, ::choose) || onPreviewKey(event) },
     ) {
         EditorTheme {
             Box(Modifier.size(QUICK_SEARCH_WIDTH.dp, (QUICK_SEARCH_OUTSIDE_ROWS + rows * QUICK_SEARCH_ROW).dp).clip(RoundedCornerShape(Metrics.radius))) {
