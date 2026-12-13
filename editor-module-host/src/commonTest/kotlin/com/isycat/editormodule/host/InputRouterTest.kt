@@ -101,14 +101,15 @@ class InputRouterTest {
         var dismissed = 0
         val text = TextFocus()
         val keys = InputRouter(documents, text) { searched++ }
-        val ctrlSpace = KeyChord(KeyCodes.SPACE, control = true)
-        assertTrue(keys.first(ctrlSpace))
+        // Ctrl+K, which quick search is bound to on every system (macOS leaves Cmd+Space to Spotlight).
+        val searchKey = KeyChord(KeyCodes.K, control = true)
+        assertTrue(keys.first(searchKey))
         assertEquals(1, searched, "pressed with quick search away, it opens")
         // Quick search shows, its field typed in.
         documents.searchDismiss = { dismissed++ }
         val field = Any()
         text.entered(field)
-        assertTrue(keys.first(ctrlSpace), "taken before quick search's field sees it")
+        assertTrue(keys.first(searchKey), "taken before quick search's field sees it")
         assertEquals(1, searched)
         assertEquals(1, dismissed, "pressed again, it puts quick search away")
         // Bound to a double tap of Shift instead, the tap puts it away too.
