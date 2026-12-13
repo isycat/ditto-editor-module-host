@@ -121,6 +121,13 @@ class SceneWindow(
     /** The surface's size in device pixels as the system has it; null before it is made. */
     val surfaceSize: Pair<Int, Int>? get() = surface?.deviceSize()
 
+    /** Where the canvas stood on the screen when last asked; null once it may have moved since. On AWT's event thread. */
+    private var origin: java.awt.Point? = null
+
+    /** How many times the system was asked where the canvas stands on the screen: what a test counts. */
+    internal var originsAsked = 0
+        private set
+
     init {
         // LWJGL sizes every thread's stack as it is first touched: the GPU's views need the size it sets.
         toolkit.lwjgl.LwjglSetup.ensure()
@@ -145,10 +152,31 @@ class SceneWindow(
             override fun componentShown(e: ComponentEvent) = changed()
         })
         canvas.addComponentListener(object : ComponentAdapter() {
-            override fun componentResized(e: ComponentEvent) = changed()
+            override fun componentResized(e: ComponentEvent) {
+                origin = null
+                changed()
+            }
+
+            override fun componentMoved(e: ComponentEvent) {
+                origin = null
+            }
         })
+        // The window, or anything round the canvas, moved or changed size: the canvas may stand elsewhere on the screen.
+        canvas.addHierarchyBoundsListener(object : java.awt.event.HierarchyBoundsListener {
+            override fun ancestorMoved(e: java.awt.event.HierarchyEvent) {
+                origin = null
+            }
+
+            override fun ancestorResized(e: java.awt.event.HierarchyEvent) {
+                origin = null
+            }
+        })
+        canvas.addHierarchyListener { origin = null }
         // Moved onto a screen of another scale.
-        canvas.addPropertyChangeListener("graphicsConfiguration") { rescale() }
+        canvas.addPropertyChangeListener("graphicsConfiguration") {
+            origin = null
+            rescale()
+        }
         val mouse = object : java.awt.event.MouseAdapter() {
             override fun mousePressed(e: MouseEvent) = pointer(e)
             override fun mouseReleased(e: MouseEvent) = pointer(e)
@@ -453,9 +481,17 @@ class SceneWindow(
             return Offset(positionOnScreen.x - origin.x * scale, positionOnScreen.y - origin.y * scale)
         }
 
-        /** Where the canvas stands on the screen; before it shows, where its window is placed to show it. */
-        private fun screenOrigin(): java.awt.Point =
-            if (canvas.isShowing) canvas.locationOnScreen else java.awt.Point(window.x + window.insets.left, window.y + window.insets.top)
+        /**
+         * Where the canvas stands on the screen; before it shows, where its window is placed to show it. Asked of the
+         * system once after each move ([origin]): the scene asks every frame, and Windows answers on its toolkit thread,
+         * which a frame waited for behind the window's own messages.
+         */
+        private fun screenOrigin(): java.awt.Point {
+            origin?.let { return it }
+            if (!canvas.isShowing) return java.awt.Point(window.x + window.insets.left, window.y + window.insets.top)
+            originsAsked++
+            return canvas.locationOnScreen.also { origin = it }
+        }
 
         override val dragAndDropManager: PlatformDragAndDropManager = object : PlatformDragAndDropManager {
             // Nothing in the interface drags out of a window to the system: drops come in from it.

@@ -20,6 +20,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -112,6 +114,32 @@ class SceneWindowTest {
      * opened cancels it. Its canvas is the window's focus from the start, as the one thing in it; before, the keys went
      * to the window's root pane until a click, and Escape did nothing to a delete confirmation (Isabella, 12-06).
      */
+    @Test
+    fun whereTheWindowStandsIsAskedOnceAfterEachMoveNotEveryFrame() {
+        val onScreen = AtomicReference<androidx.compose.ui.geometry.Offset?>(null)
+        var tick by mutableStateOf(0)
+        withWindow(content = {
+            // A frame laid out anew each time it is changed, and where its content stands on the screen.
+            Box(
+                Modifier.size((100 + tick % 2).dp).background(Color.DarkGray)
+                    .onGloballyPositioned { onScreen.set(it.positionOnScreen()) },
+            )
+        }) { window ->
+            val asked = onAwt { window.originsAsked }
+            repeat(STILL_FRAMES) {
+                onAwt { tick++ }
+                nextFrame(window)
+            }
+            assertTrue(onAwt { window.originsAsked } - asked <= 1, "asked ${onAwt { window.originsAsked } - asked} times in $STILL_FRAMES frames of a still window")
+            val before = checkNotNull(onScreen.get())
+            onAwt { window.window.setLocation(window.window.x + MOVED, window.window.y) }
+            waitFor(window, "the content placed where the window moved to") {
+                tick++
+                onScreen.get()?.let { it.x - before.x > MOVED / 2f } == true
+            }
+        }
+    }
+
     @Test
     fun aWindowsFirstKeysReachItsInterfaceBeforeAnyClick() {
         val heard = java.util.concurrent.atomic.AtomicInteger()
@@ -258,6 +286,12 @@ class SceneWindowTest {
     private companion object {
         /** Frames a condition has to come true in. */
         const val FRAMES = 300
+
+        /** Frames a still window draws while the test counts what it asks of the system. */
+        const val STILL_FRAMES = 20
+
+        /** How far the test moves the window, in its pixels. */
+        const val MOVED = 37
 
         /** Seconds after which AWT's event thread, or a frame, is taken for hung. */
         const val HUNG_SECONDS = 120L
