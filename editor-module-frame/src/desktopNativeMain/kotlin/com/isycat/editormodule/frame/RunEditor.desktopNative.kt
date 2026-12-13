@@ -104,10 +104,12 @@ fun runEditor(
             EditorTheme {
                 val text = checkNotNull(toolkit.ui.LocalTextFocus.current)
                 val keys = remember(state, text) { InputRouter(state, text, search) }
-                // The system keeps the window's own title bar, as the JVM host's does on macOS: the tab bar stands under it.
-                // Its keys come through Compose alone, as a page's, in the order the JVM window's take; what opens over
-                // it, as layers of its one window.
-                EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search, searching, onSearched = { searching = false })
+                // Where its caption came off ([NativeDesktop.controls]) the tab bar is its title bar, as the JVM host's on
+                // Windows; elsewhere the system keeps its own, the tab bar under it. Its keys come through Compose alone,
+                // as a page's, in the order the JVM window's take; what opens over it, as layers of its one window.
+                val colors = toolkit.ui.Theme.colors
+                androidx.compose.runtime.SideEffect { NativeDesktop.colourFrame(colors.header, colors.text, colors.border) }
+                EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search, searching, onSearched = { searching = false }, controls = NativeDesktop.controls)
             }
         }
     }
@@ -167,6 +169,15 @@ internal expect object NativeDesktop {
      * system's own loop does (Compose's on macOS, at the display's refreshes).
      */
     val frames: Pair<Long, Long>?
+
+    /**
+     * The window's controls where its caption came off, its tab bar then standing in the title bar's place, as the JVM
+     * host's on Windows; null where the system keeps its own title bar.
+     */
+    val controls: toolkit.ui.WindowControls?
+
+    /** Colours the system's frame of the window: [caption] under its edges, with [text] and [border], where it takes colours. */
+    fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color)
 }
 
 /** The size the window opens at, as the JVM host's the first time. */

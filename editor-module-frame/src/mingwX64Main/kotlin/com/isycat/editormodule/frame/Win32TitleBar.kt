@@ -1,0 +1,157 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
+package com.isycat.editormodule.frame
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import kotlinx.cinterop.*
+import platform.windows.*
+import toolkit.ui.WindowControls
+
+/**
+ * The window's caption taken off, its frame kept, so its tab bar stands in the title bar's place, as the JVM host's
+ * windows on Windows (toolkit.ui.CustomTitleBar): its procedure wrapped to measure the frame without the caption
+ * (WM_NCCALCSIZE) and to give the client area's top the window's top resize edge (WM_NCHITTEST). The system's move and
+ * the window's buttons are posted to it, so they run from the event loop, never inside the press that asks for them,
+ * whose handling their own message loops would enter again.
+ */
+internal object Win32TitleBar : WindowControls {
+    /** Asks the window to start the system's move from the pointer. */
+    private const val DRAG = WM_APP + 0x31
+
+    /** How deep the top resize edge is, and how wide its corners, in the window's pixels at 96 dpi. */
+    private const val EDGE = 4
+    private const val CORNER = 8
+
+    private var hwnd: HWND? = null
+    private var previous: WNDPROC? = null
+
+    override var maximised: Boolean by mutableStateOf(false)
+        private set
+
+    /** Takes [window]'s caption off: this, its controls, once it has; null where it cannot. */
+    fun install(window: HWND): WindowControls? {
+        if (hwnd != null) return this.takeIf { hwnd == window }
+        val procedure = staticCFunction(::procedure)
+        val old = SetWindowLongPtrW(window, GWLP_WNDPROC, procedure.rawValue.toLong())
+        if (old == 0L) return null
+        previous = old.toCPointer()
+        hwnd = window
+        maximised = IsZoomed(window) != 0
+        // The frame measured again, without the caption.
+        SetWindowPos(window, null, 0, 0, 0, 0, (SWP_FRAMECHANGED or SWP_NOMOVE or SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE).toUInt())
+        return this
+    }
+
+    override fun minimise() {
+        hwnd?.let { PostMessageW(it, WM_SYSCOMMAND.toUInt(), SC_MINIMIZE.toULong(), 0) }
+    }
+
+    override fun toggleMaximised() {
+        hwnd?.let { PostMessageW(it, WM_SYSCOMMAND.toUInt(), (if (maximised) SC_RESTORE else SC_MAXIMIZE).toULong(), 0) }
+    }
+
+    override fun move() {
+        hwnd?.let { PostMessageW(it, DRAG.toUInt(), HTCAPTION.toULong(), 0) }
+    }
+
+    /**
+     * The frame in [caption], with [text] and [border], as the JVM host colours its windows' (WindowFrames.colour): exactly
+     * on Windows 11, dark on Windows 10.
+     */
+    fun colour(caption: Color, text: Color, border: Color) {
+        val window = hwnd ?: return
+        val set = dwmSetWindowAttribute ?: return
+        memScoped {
+            val value = alloc<IntVar>()
+            fun attribute(name: Int, to: Int): Boolean {
+                value.value = to
+                return set(window, name.toUInt(), value.ptr, Int.SIZE_BYTES.toUInt()) == 0
+            }
+            if (!attribute(IMMERSIVE_DARK_MODE, 1)) attribute(IMMERSIVE_DARK_MODE_BEFORE_20H1, 1)
+            attribute(CAPTION_COLOR, colorRef(caption))
+            attribute(TEXT_COLOR, colorRef(text))
+            attribute(BORDER_COLOR, colorRef(border))
+        }
+    }
+
+    private const val IMMERSIVE_DARK_MODE = 20
+    private const val IMMERSIVE_DARK_MODE_BEFORE_20H1 = 19
+    private const val BORDER_COLOR = 34
+    private const val CAPTION_COLOR = 35
+    private const val TEXT_COLOR = 36
+
+    /** [color] as Windows' COLORREF: 0x00BBGGRR. */
+    private fun colorRef(color: Color): Int {
+        val argb = color.toArgb()
+        return ((argb and 0xff) shl 16) or (argb and 0xff00) or ((argb shr 16) and 0xff)
+    }
+
+    private val dwmSetWindowAttribute: CPointer<CFunction<(HWND?, UInt, COpaquePointer?, UInt) -> Int>>? by lazy {
+        LoadLibraryW("dwmapi.dll")?.let { GetProcAddress(it, "DwmSetWindowAttribute") }?.reinterpret()
+    }
+
+    private val dpiForWindow: CPointer<CFunction<(HWND?) -> UInt>>? by lazy {
+        GetProcAddress(GetModuleHandleW("user32.dll"), "GetDpiForWindow")?.reinterpret()
+    }
+
+    /** What the system takes the screen point in a WM_NCHITTEST's [lParam] to be along the client area's top: a resize edge, or null. */
+    private fun topEdge(window: HWND, lParam: LPARAM): Int? = memScoped {
+        if (IsZoomed(window) != 0) return null
+        val point = alloc<POINT>()
+        // Signed: on a screen left of or above the main one, the coordinates are negative.
+        point.x = lParam.toShort().toInt()
+        point.y = (lParam shr 16).toShort().toInt()
+        val client = alloc<RECT>()
+        if (ScreenToClient(window, point.ptr) == 0 || GetClientRect(window, client.ptr) == 0) return null
+        val dpi = dpiForWindow?.invoke(window)?.toInt()?.takeIf { it > 0 } ?: 96
+        val edge = (EDGE * dpi + 48) / 96
+        val corner = (CORNER * dpi + 48) / 96
+        val width = client.right - client.left
+        when {
+            point.y !in 0 until edge -> null
+            point.x < corner -> HTTOPLEFT
+            point.x >= width - corner -> HTTOPRIGHT
+            else -> HTTOP
+        }
+    }
+
+    internal fun handle(window: HWND?, message: UINT, wParam: WPARAM, lParam: LPARAM): LRESULT {
+        val old = previous
+        when (message.toInt()) {
+            WM_NCCALCSIZE -> if (wParam != 0uL && window != null) {
+                // The frame as the system measures it, but for the caption: the client area runs to the window's top,
+                // and when maximised, which puts the frame past the screen's edges, from just inside it.
+                val rect = lParam.toCPointer<RECT>()!!.pointed
+                val left = rect.left
+                val top = rect.top
+                val result = CallWindowProcW(old, window, message, wParam, lParam)
+                val frame = rect.left - left
+                rect.top = top + if (IsZoomed(window) != 0) frame else 0
+                return result
+            }
+            WM_NCHITTEST -> if (window != null) {
+                // The frame's own sides and bottom stay the system's; along the client area's top, the top edge.
+                val result = CallWindowProcW(old, window, message, wParam, lParam)
+                if (result != HTCLIENT.toLong()) return result
+                return (topEdge(window, lParam) ?: HTCLIENT).toLong()
+            }
+            WM_SIZE -> if (wParam.toInt() != SIZE_MINIMIZED) maximised = wParam.toInt() == SIZE_MAXIMIZED
+            DRAG -> {
+                ReleaseCapture()
+                val cursor = nativeHeap.alloc<POINT>()
+                GetCursorPos(cursor.ptr)
+                val at = ((cursor.y.toLong() and 0xFFFF) shl 16) or (cursor.x.toLong() and 0xFFFF)
+                nativeHeap.free(cursor)
+                return DefWindowProcW(window, WM_NCLBUTTONDOWN.toUInt(), wParam, at)
+            }
+        }
+        return CallWindowProcW(old, window, message, wParam, lParam)
+    }
+}
+
+private fun procedure(window: HWND?, message: UINT, wParam: WPARAM, lParam: LPARAM): LRESULT =
+    Win32TitleBar.handle(window, message, wParam, lParam)

@@ -69,6 +69,11 @@ internal actual object NativeDesktop {
     // Compose's own window loop paces the frames, at the display's refreshes.
     actual val frames: Pair<Long, Long>? get() = null
 
+    /** The system keeps the window's own title bar here. */
+    actual val controls: toolkit.ui.WindowControls? get() = null
+
+    actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) {}
+
     /** The window's delegate, held here: AppKit holds a window's delegate weakly. */
     private var closeAsks: CloseAsks? = null
 
