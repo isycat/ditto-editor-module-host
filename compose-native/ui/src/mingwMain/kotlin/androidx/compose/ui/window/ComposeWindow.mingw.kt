@@ -149,6 +149,33 @@ internal object Win32 {
         return dpi.toUInt()
     }
 
+    /** Whether the person chose light for programs (Settings, Colours); light too where Windows says nothing. */
+    fun light(): Boolean = memScoped {
+        val value = alloc<DWORDVar>()
+        val size = alloc<DWORDVar>()
+        size.value = sizeOf<DWORDVar>().convert()
+        val read = RegGetValueW(
+            HKEY_CURRENT_USER, "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "AppsUseLightTheme",
+            RRF_RT_REG_DWORD.toUInt(), null, value.ptr, size.ptr,
+        )
+        read != ERROR_SUCCESS || value.value != 0u
+    }
+
+    private val setWindowAttribute: CPointer<CFunction<(HWND?, UInt, COpaquePointer?, UInt) -> Int>>? by lazy {
+        LoadLibraryW("dwmapi.dll")?.let { GetProcAddress(it, "DwmSetWindowAttribute") }?.reinterpret()
+    }
+
+    /** DwmSetWindowAttribute with a BOOL; whether Windows took it. */
+    fun attribute(hwnd: HWND, name: Int, on: Boolean): Boolean = memScoped {
+        val set = setWindowAttribute ?: return false
+        val value = alloc<IntVar>()
+        value.value = if (on) 1 else 0
+        set(hwnd, name.toUInt(), value.ptr, sizeOf<IntVar>().convert()) == 0
+    }
+
+    const val DWMWA_CLOAK = 13
+    const val DWMWA_USE_IMMERSIVE_DARK_MODE = 20
+
     fun cursor(icon: PointerIcon): HCURSOR? = LoadCursorW(
         null,
         when ((icon as? SystemPointerIcon)?.name) {
@@ -246,6 +273,7 @@ internal class Win32SystemWindow(
     private val gl: HGLRC
     private var cursor: HCURSOR? = LoadCursorW(null, IDC_ARROW)
     private var tracking = false
+    private var drawn = false
     private var lastX = 0f
     private var lastY = 0f
     override val id: ULong = hwnd.rawValue.toLong().toULong()
@@ -268,12 +296,39 @@ internal class Win32SystemWindow(
             }
         }
         gl = wglCreateContext(dc) ?: error("No OpenGL context for the window: ${GetLastError()}")
+        // Its frame dark or light as the person's programs are, until the program colours it.
+        Win32.attribute(hwnd, Win32.DWMWA_USE_IMMERSIVE_DARK_MODE, !Win32.light())
         Win32.windows[hwnd.rawValue.toLong()] = this
     }
 
-    override fun show() {
+    /**
+     * Cloaked (DWMWA_CLOAK) until its first frame is on it: the compositor draws the window but shows it nowhere, so it
+     * appears whole. A window shown before it has a frame shows white.
+     */
+    override fun show(drawFirst: () -> Unit) {
+        val cloaked = Win32.attribute(hwnd, Win32.DWMWA_CLOAK, true)
         ShowWindow(hwnd, SW_SHOWNORMAL)
         UpdateWindow(hwnd)
+        drawFirst()
+        drawn = true
+        if (cloaked) {
+            // The compositor has taken the frame.
+            DwmFlush()
+            Win32.attribute(hwnd, Win32.DWMWA_CLOAK, false)
+        }
+    }
+
+    /**
+     * Fills the window in the system's dark or light colour: what shows where a window must be seen before its first
+     * frame (where Windows would not cloak it).
+     */
+    private fun fill(dc: HDC) = memScoped {
+        val area = alloc<RECT>()
+        GetClientRect(hwnd, area.ptr)
+        // COLORREFs: the windows' background of Windows' light and dark modes.
+        val brush = CreateSolidBrush(if (Win32.light()) 0x00f3f3f3u else 0x00202020u)
+        FillRect(dc, area.ptr, brush)
+        DeleteObject(brush)
     }
 
     override fun setTitle(title: String) {
@@ -329,7 +384,11 @@ internal class Win32SystemWindow(
                 EndPaint(hwnd, paint.ptr)
                 owner.exposed()
             }
-            WM_ERASEBKGND -> return 1
+            // Once it has drawn a frame, its frames cover it, and erasing would only flicker.
+            WM_ERASEBKGND -> {
+                if (!drawn) wParam.toLong().toCPointer<HDC__>()?.let(::fill)
+                return 1
+            }
             WM_SIZE -> if (wParam.toInt() != SIZE_MINIMIZED) owner.resized(low(lParam), high(lParam))
             WM_CLOSE -> owner.closeRequested()
             WM_SETFOCUS -> owner.focused(true)

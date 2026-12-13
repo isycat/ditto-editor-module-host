@@ -169,8 +169,11 @@ internal class X11SystemWindow(
         X11.windows[id] = this
     }
 
-    override fun show() {
+    /** X has no way to hold a mapped window back: its first frame is drawn as soon as it is mapped. */
+    override fun show(drawFirst: () -> Unit) {
         XMapWindow(display, id)
+        XSync(display, 0)
+        drawFirst()
     }
 
     override fun setTitle(title: String) {
