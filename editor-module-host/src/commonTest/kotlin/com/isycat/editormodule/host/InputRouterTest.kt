@@ -101,14 +101,16 @@ class InputRouterTest {
         var dismissed = 0
         val text = TextFocus()
         val keys = InputRouter(documents, text) { searched++ }
-        val ctrlSpace = KeyChord(KeyCodes.SPACE, control = true)
-        assertTrue(keys.first(ctrlSpace))
+        // Bound to F6 here: the systems' own keys for it differ (Cmd+K on macOS).
+        val searchKey = KeyChord(KeyCodes.F6)
+        documents.settings.keymap.assign(com.isycat.editormodule.Command.QUICK_SEARCH, searchKey)
+        assertTrue(keys.first(searchKey))
         assertEquals(1, searched, "pressed with quick search away, it opens")
         // Quick search shows, its field typed in.
         documents.searchDismiss = { dismissed++ }
         val field = Any()
         text.entered(field)
-        assertTrue(keys.first(ctrlSpace), "taken before quick search's field sees it")
+        assertTrue(keys.first(searchKey), "taken before quick search's field sees it")
         assertEquals(1, searched)
         assertEquals(1, dismissed, "pressed again, it puts quick search away")
         // Bound to a double tap of Shift instead, the tap puts it away too.

@@ -9,7 +9,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.input.key.Key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -79,11 +78,13 @@ class LayerWindowsTest {
                 }
             }
         }
+        // Bound to F6 here: the systems' own keys for it differ (Cmd+K on macOS).
+        state.settings.keymap.assign(com.isycat.editormodule.Command.QUICK_SEARCH, toolkit.appshell.keys.KeyChord(toolkit.appshell.keys.KeyCodes.F6))
         searching = true
         waitForIdle()
         onNodeWithTag(toolkit.ui.QUICK_SEARCH_FIELD_TAG).assertExists()
-        // Ctrl+Space, quick search's key, pressed in its field.
-        onNodeWithTag(toolkit.ui.QUICK_SEARCH_FIELD_TAG).performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Spacebar) } }
+        // Quick search's key, pressed in its field.
+        onNodeWithTag(toolkit.ui.QUICK_SEARCH_FIELD_TAG).performKeyInput { pressKey(Key.F6) }
         waitForIdle()
         assertFalse(searching, "pressed again, quick search's key put it away")
         assertEquals(0, searches, "and never opened it again")
