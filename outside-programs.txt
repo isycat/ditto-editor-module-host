@@ -24,6 +24,8 @@ quiet editor-module-frame/src/jvmMain/kotlin/com/isycat/editormodule/frame/Finde
 
 # A program's processes end with it (OwnProcesses): toolkit-keeper, which shows nothing, ends them once it has ended.
 quiet toolkit-shell/src/jvmMain/kotlin/toolkit/shell/OwnProcesses.jvm.kt toolkit-keeper, ending the program's processes once it has ended
+quiet toolkit-shell/src/jvmMain/kotlin/toolkit/shell/ChildProcess.jvm.kt what a program asks for without a window: a language server, a build tool, a formatter
+quiet toolkit-shell/src/linuxMain/kotlin/toolkit/shell/ChildProcess.linux.kt what a program asks for without a window: a language server, a build tool, a formatter
 
 # The desktop's own settings, read.
 quiet toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Keys.kt gsettings, reading GNOME's window manager keys

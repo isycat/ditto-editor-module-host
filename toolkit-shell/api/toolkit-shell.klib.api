@@ -20,6 +20,25 @@ abstract interface toolkit.shell/FileOpener { // toolkit.shell/FileOpener|null[0
         open fun <get-takesDefault>(): kotlin/Boolean // toolkit.shell/FileOpener.takesDefault.<get-takesDefault>|<get-takesDefault>(){}[0]
 }
 
+final class toolkit.shell/ChildProcess { // toolkit.shell/ChildProcess|null[0]
+    final val exitCode // toolkit.shell/ChildProcess.exitCode|{}exitCode[0]
+        final fun <get-exitCode>(): kotlin/Int? // toolkit.shell/ChildProcess.exitCode.<get-exitCode>|<get-exitCode>(){}[0]
+    final val id // toolkit.shell/ChildProcess.id|{}id[0]
+        final fun <get-id>(): kotlin/Long // toolkit.shell/ChildProcess.id.<get-id>|<get-id>(){}[0]
+
+    final fun close() // toolkit.shell/ChildProcess.close|close(){}[0]
+    final fun closeInput() // toolkit.shell/ChildProcess.closeInput|closeInput(){}[0]
+    final fun end() // toolkit.shell/ChildProcess.end|end(){}[0]
+    final fun read(kotlin/ByteArray): kotlin/Int // toolkit.shell/ChildProcess.read|read(kotlin.ByteArray){}[0]
+    final fun readErrors(kotlin/ByteArray): kotlin/Int // toolkit.shell/ChildProcess.readErrors|readErrors(kotlin.ByteArray){}[0]
+    final fun waitFor(): kotlin/Int // toolkit.shell/ChildProcess.waitFor|waitFor(){}[0]
+    final fun write(kotlin/ByteArray, kotlin/Int = ...): kotlin/Boolean // toolkit.shell/ChildProcess.write|write(kotlin.ByteArray;kotlin.Int){}[0]
+
+    final object Companion { // toolkit.shell/ChildProcess.Companion|null[0]
+        final fun start(kotlin.collections/List<kotlin/String>, toolkit.files/FilePath? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): toolkit.shell/ChildProcess? // toolkit.shell/ChildProcess.Companion.start|start(kotlin.collections.List<kotlin.String>;toolkit.files.FilePath?;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    }
+}
+
 final class toolkit.shell/FileType { // toolkit.shell/FileType|null[0]
     constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/Boolean = ...) // toolkit.shell/FileType.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.Boolean){}[0]
 
@@ -41,6 +60,8 @@ final object toolkit.shell/OwnProcesses { // toolkit.shell/OwnProcesses|null[0]
 
 final const val toolkit.shell/APP_ICON_FILL // toolkit.shell/APP_ICON_FILL|{}APP_ICON_FILL[0]
     final fun <get-APP_ICON_FILL>(): kotlin/Double // toolkit.shell/APP_ICON_FILL.<get-APP_ICON_FILL>|<get-APP_ICON_FILL>(){}[0]
+
+final fun toolkit.shell/windowsCommandLine(kotlin.collections/List<kotlin/String>): kotlin/String // toolkit.shell/windowsCommandLine|windowsCommandLine(kotlin.collections.List<kotlin.String>){}[0]
 
 // Targets: [native]
 final object toolkit.shell/LauncherSplash { // toolkit.shell/LauncherSplash|null[0]
