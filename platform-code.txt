@@ -139,6 +139,9 @@ untested native-own-processes macos
 # macOS, CreateProcessW with pipes and a handle list on Windows; the JVM's Process elsewhere.
 seam native-child-process = toolkit-shell/src/linuxMain/kotlin/toolkit/shell/ChildProcess.linux.kt toolkit-shell/src/appleMain/kotlin/toolkit/shell/ChildProcess.apple.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/ChildProcess.mingw.kt
 untested native-child-process macos
+# The web read natively: WinHTTP on Windows, NSURLSession on macOS, libcurl loaded as the program runs on Linux.
+seam native-web = toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Web.linux.kt toolkit-shell/src/appleMain/kotlin/toolkit/shell/Web.apple.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/Web.mingw.kt
+untested native-web macos
 untested native-processes windows macos
 # The interface's language: in a native program macOS's NSLocale, Linux's LANGUAGE/LC_* settings and Windows' user
 # languages; on the JVM, Java's Locale, which reads the system's (Catalogs.jvm.kt, plain Java).

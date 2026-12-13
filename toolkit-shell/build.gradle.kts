@@ -14,7 +14,10 @@ kotlin {
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs { browser() }
     macosArm64()
-    linuxX64()
+    linuxX64 {
+        // libcurl, loaded as the program runs, for the web's reads (Web).
+        compilations.getByName("main").cinterops { create("curl") { definitionFile.set(file("src/nativeInterop/cinterop/curl.def")) } }
+    }
     mingwX64()
     // A path read the same on macOS and Linux (stat); the file manager each system's own.
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
