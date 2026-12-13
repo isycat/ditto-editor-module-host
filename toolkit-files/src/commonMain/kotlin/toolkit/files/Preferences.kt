@@ -17,6 +17,12 @@ expect open class Preferences {
          * made in one holds in the others.
          */
         fun shared(): Preferences
+
+        /**
+         * What the product's program [program] (its id, as dittoCODE's `ide`) keeps of its own: the directories and files
+         * opened lately, its window. The one definition every platform's program reads, so its runs agree.
+         */
+        fun ofProgram(program: String): Preferences
     }
 }
 

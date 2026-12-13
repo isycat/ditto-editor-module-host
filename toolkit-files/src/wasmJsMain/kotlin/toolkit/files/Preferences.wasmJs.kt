@@ -13,6 +13,8 @@ actual open class Preferences(val prefix: String) {
 
     actual companion object {
         actual fun shared(): Preferences = Preferences("editor/")
+
+        actual fun ofProgram(program: String): Preferences = Preferences("${preferenceKey(program)}/")
     }
 }
 

@@ -16,8 +16,10 @@ class FrameEnd(val drew: Boolean, val again: Boolean)
  *
  * - A frame runs at a refresh's tick ([RefreshClock]). After a frame, wanting another arms the clock for the next
  *   refresh: never at once, whether the frame drew or not.
- * - A tick that comes less than half a refresh after the last frame began (a clock that returned at once) waits out the
- *   rest on a timer, so frames never run faster than the screen shows them.
+ * - A tick the clock waited for is the screen's refresh: the frame runs at it, at whatever rate the screen refreshes
+ *   (240 Hz gives 240 frames a second). A tick given at once (a clock that waited for nothing) that comes less than half
+ *   a refresh after the last frame began waits out the rest on a timer, so frames never run faster than the screen
+ *   shows them. A refresh's length ([intervalNanos]) is measured from the ticks the clock waited for, never assumed.
  * - Asked after a rest of a refresh or more, a frame runs at once: input after a rest waits for nothing.
  * - Idle, nothing is armed: no thread wakes and no timer runs. The clock hears that it may rest ([RefreshClock.rest]).
  * - Many asks before a frame make one frame.
@@ -45,6 +47,19 @@ class FrameScheduler(
 
     /** When the last frame began; none yet. */
     private var lastStart = Long.MIN_VALUE
+
+    /** The screen's refreshes as the clock's ticks show them ([RefreshCadence]). */
+    private val cadence = RefreshCadence()
+
+    /** When the clock was last armed, and when its last tick came; none yet. */
+    private var armedAt = Long.MIN_VALUE
+    private var lastTick = Long.MIN_VALUE
+
+    /**
+     * A refresh's length, in nanoseconds: the shortest the clock's ticks show, no longer than the clock's own
+     * [RefreshClock.intervalNanos] ([RefreshCadence.intervalNanos]).
+     */
+    internal val intervalNanos: Long get() = cadence.intervalNanos(refresh.intervalNanos)
 
     private var timer: Job? = null
 
@@ -100,7 +115,7 @@ class FrameScheduler(
     private fun armIdle(atOnce: Boolean) {
         if (idlePass != null || !idleWork.waiting) return
         idlePass = ui.launch {
-            if (!atOnce) delay(refresh.intervalNanos / 1_000_000)
+            if (!atOnce) delay(intervalNanos / 1_000_000)
             idlePass = null
             runIdle()
         }
@@ -110,7 +125,7 @@ class FrameScheduler(
         if (running) return
         val now = nanoTime()
         // Until the next frame is due: a refresh after the last began, where one is wanted; else a refresh from now.
-        passEnds = if (armed && lastStart != Long.MIN_VALUE) lastStart + refresh.intervalNanos else now + refresh.intervalNanos
+        passEnds = if (armed && lastStart != Long.MIN_VALUE) lastStart + intervalNanos else now + intervalNanos
         idleWork.run(budget)
         // Left over: after the next frame where one is wanted (its end arms the pass), else a refresh from now.
         if (!armed) armIdle(atOnce = false)
@@ -119,10 +134,11 @@ class FrameScheduler(
     private fun want(afterFrame: Boolean) {
         if (armed || running) return
         val now = nanoTime()
-        if (!afterFrame && (lastStart == Long.MIN_VALUE || now - lastStart >= refresh.intervalNanos)) {
+        if (!afterFrame && (lastStart == Long.MIN_VALUE || now - lastStart >= intervalNanos)) {
             // After a rest: at once, as a task of its own so a request never runs a frame inside its caller.
             ui.launch { tick() }
         } else {
+            armedAt = now
             refresh.tickOnce(::tick)
         }
         // Armed once the tick is on its way: a clock that refuses one leaves the next ask free to try again.
@@ -131,10 +147,16 @@ class FrameScheduler(
 
     private fun tick() {
         if (!armed) return
-        val early = lastStart != Long.MIN_VALUE && nanoTime() - lastStart < refresh.intervalNanos / 2
+        val now = nanoTime()
+        // A tick the clock waited for came at a refresh; one given at once (a clock that waited for nothing) did not.
+        val waited = armedAt != Long.MIN_VALUE && now - armedAt >= RefreshCadence.WAITED_NANOS
+        if (waited && lastTick != Long.MIN_VALUE) cadence.refreshed(now - lastTick)
+        armedAt = Long.MIN_VALUE
+        val interval = intervalNanos
+        val early = !waited && lastStart != Long.MIN_VALUE && now - lastStart < interval / 2
         if (early) {
             // The clock came back at once: the rest of the refresh on a timer.
-            val wait = refresh.intervalNanos - (nanoTime() - lastStart)
+            val wait = interval - (now - lastStart)
             timer = ui.launch {
                 delay((wait + 999_999) / 1_000_000)
                 timer = null
@@ -142,6 +164,7 @@ class FrameScheduler(
             }
             return
         }
+        lastTick = if (waited) now else Long.MIN_VALUE
         run()
     }
 
@@ -157,7 +180,7 @@ class FrameScheduler(
         }
         frames++
         if (end.drew) drawn++
-        val stuckAfter = (STUCK_NANOS / refresh.intervalNanos).toInt()
+        val stuckAfter = (STUCK_NANOS / intervalNanos).toInt()
         if (!end.drew && end.again) {
             if (++emptyInARow == stuckAfter) onStuck?.invoke(true)
         } else {

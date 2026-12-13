@@ -20,6 +20,8 @@ import com.isycat.editormodule.host.EditorSession
 import com.isycat.editormodule.host.sessionHome
 import com.isycat.editormodule.host.HostDialogs
 import com.isycat.editormodule.host.HostDocuments
+import com.isycat.editormodule.host.HostSettings
+import com.isycat.editormodule.Command
 import com.isycat.editormodule.host.InputRouter
 import com.isycat.editormodule.host.hostTitle
 import com.isycat.editormodule.host.systemHost
@@ -52,6 +54,11 @@ fun runEditor(
     modules: List<EditorExtension>,
     /** Where it keeps the person's choices: its own directory in its product's ([Product.home]), which they can see. */
     home: FilePath = Product.home().resolve(program.id),
+    /**
+     * The person's choices it runs with, where the program made them first (as in the preferences its product's programs
+     * share), as on the JVM: so it reads and changes the same keys the host does. Made in [home]'s `preferences` where null.
+     */
+    settings: HostSettings<Command>? = null,
     /** The documents, as the program has them: the host's own unless it makes its own kind (as an IDE working in project roots does). */
     makeDocuments: (EditorSession) -> HostDocuments = { session -> session.standardDocuments() },
     /** What the system shows for its window: the program's [EditorProgram.icon] in its accent, or a painter of its own (a mark that is no vector); none where both are none. */
@@ -73,7 +80,7 @@ fun runEditor(
     NativeDesktop.window(hostTitle(program), SIZE, icon, onCloseRequest = { closeAsked() }) { quit ->
         val scope = rememberCoroutineScope()
         val session = remember {
-            EditorSession(program, modules, scope, NativeDesktop.dialogs, kept, onQuit = quit, makeDocuments = makeDocuments).also { it.open(run.files) }
+            EditorSession(program, modules, scope, NativeDesktop.dialogs, kept, onQuit = quit, shared = settings, makeDocuments = makeDocuments).also { it.open(run.files) }
         }
         androidx.compose.runtime.SideEffect { closeAsked = session::quit }
         val state = session.documents
@@ -97,10 +104,12 @@ fun runEditor(
             EditorTheme {
                 val text = checkNotNull(toolkit.ui.LocalTextFocus.current)
                 val keys = remember(state, text) { InputRouter(state, text, search) }
-                // The system keeps the window's own title bar, as the JVM host's does on macOS: the tab bar stands under it.
-                // Its keys come through Compose alone, as a page's, in the order the JVM window's take; what opens over
-                // it, as layers of its one window.
-                EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search, searching, onSearched = { searching = false })
+                // Where its caption came off ([NativeDesktop.controls]) the tab bar is its title bar, as the JVM host's on
+                // Windows; elsewhere the system keeps its own, the tab bar under it. Its keys come through Compose alone,
+                // as a page's, in the order the JVM window's take; what opens over it, as layers of its one window.
+                val colors = toolkit.ui.Theme.colors
+                androidx.compose.runtime.SideEffect { NativeDesktop.colourFrame(colors.header, colors.text, colors.border) }
+                EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search, searching, onSearched = { searching = false }, controls = NativeDesktop.controls)
             }
         }
     }
@@ -160,6 +169,15 @@ internal expect object NativeDesktop {
      * system's own loop does (Compose's on macOS, at the display's refreshes).
      */
     val frames: Pair<Long, Long>?
+
+    /**
+     * The window's controls where its caption came off, its tab bar then standing in the title bar's place, as the JVM
+     * host's on Windows; null where the system keeps its own title bar.
+     */
+    val controls: toolkit.ui.WindowControls?
+
+    /** Colours the system's frame of the window: [caption] under its edges, with [text] and [border], where it takes colours. */
+    fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color)
 }
 
 /** The size the window opens at, as the JVM host's the first time. */

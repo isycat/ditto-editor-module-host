@@ -118,6 +118,7 @@ open class toolkit.files/Preferences { // toolkit.files/Preferences|null[0]
     final fun write(kotlin/String, kotlin/String) // toolkit.files/Preferences.write|write(kotlin.String;kotlin.String){}[0]
 
     final object Companion { // toolkit.files/Preferences.Companion|null[0]
+        final fun ofProgram(kotlin/String): toolkit.files/Preferences // toolkit.files/Preferences.Companion.ofProgram|ofProgram(kotlin.String){}[0]
         final fun shared(): toolkit.files/Preferences // toolkit.files/Preferences.Companion.shared|shared(){}[0]
 
         // Targets: [native]

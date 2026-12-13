@@ -148,7 +148,8 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
         Command.SAVE -> front?.let(state::save)
         Command.SAVE_AS -> front?.let { state.saveAs(it) }
         Command.CLOSE_TAB -> front?.let(state::close)
-        Command.QUICK_SEARCH -> onSearch()
+        // Pressed again while quick search shows, its key puts it away.
+        Command.QUICK_SEARCH -> state.searchDismiss?.invoke() ?: onSearch()
         Command.PREFERENCES -> state.openPreferences()
         Command.SHORTCUTS -> state.shortcutsOpen = true
         Command.NEXT_TAB -> return state.cycle(1)

@@ -795,6 +795,7 @@ public final class toolkit/ui/QuickSearchKt {
 	public static final field QUICK_SEARCH_WIDTH I
 	public static final fun KeepQuickSearchChoiceInView (Ltoolkit/ui/QuickSearchState;Ljava/util/List;Landroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/runtime/Composer;I)V
 	public static final fun QuickSearchLayer (Lkotlin/jvm/functions/Function0;Ltoolkit/ui/CommandFailures;Ljava/lang/String;DLjava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+	public static final fun QuickSearchLayer (Lkotlin/jvm/functions/Function0;Ltoolkit/ui/CommandFailures;Ljava/lang/String;DLjava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 	public static final fun QuickSearchPanel (Ltoolkit/ui/QuickSearchState;Ljava/util/List;Landroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/ui/focus/FocusRequester;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final fun SearchPill (Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 	public static final fun matchPositions (Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;

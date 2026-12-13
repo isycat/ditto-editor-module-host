@@ -36,5 +36,8 @@ actual open class Preferences(val directory: Path) {
          * made in one holds in the others: `editor` under [home].
          */
         actual fun shared(): Preferences = Preferences(home().resolve("editor"))
+
+        /** What the program [program] keeps of its own: [program] under [home]. */
+        actual fun ofProgram(program: String): Preferences = Preferences(home().resolve(preferenceKey(program)))
     }
 }

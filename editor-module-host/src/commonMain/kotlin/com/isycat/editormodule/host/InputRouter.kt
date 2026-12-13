@@ -130,6 +130,15 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
     fun only(pressed: KeyChord): Boolean = first(pressed) || last(pressed)
 
     private fun typed(pressed: KeyChord): Boolean = text.typing && pressed in TEXT_EDITING_CHORDS
+
+    /**
+     * [event] through Compose, before what has the keyboard sees it: a modifier key's double tap ([tapped]), else a key
+     * pressed to [first]. Whether it was taken.
+     */
+    fun routesFirst(event: KeyEvent): Boolean =
+        // Compose's key events carry no time on every target: the time they arrive stands in.
+        tapped(event, STARTED.elapsedNow().inWholeMilliseconds) ||
+            event.type == KeyEventType.KeyDown && chordOf(event)?.let(::first) == true
 }
 
 /**
@@ -137,11 +146,7 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
  * [InputRouter.first] before what has the keyboard, and, where nothing took it, to [InputRouter.last].
  */
 fun Modifier.routesKeys(router: InputRouter): Modifier =
-    onPreviewKeyEvent { event ->
-        // Compose's key events carry no time on every target: the time they arrive stands in.
-        router.tapped(event, STARTED.elapsedNow().inWholeMilliseconds) ||
-            event.type == KeyEventType.KeyDown && chordOf(event)?.let(router::first) == true
-    }
+    onPreviewKeyEvent(router::routesFirst)
         .onKeyEvent { event -> router.left(event) || event.type == KeyEventType.KeyDown && chordOf(event)?.let(router::last) == true }
 
 private val STARTED = TimeSource.Monotonic.markNow()

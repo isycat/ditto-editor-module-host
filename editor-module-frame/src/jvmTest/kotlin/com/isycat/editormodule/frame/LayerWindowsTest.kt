@@ -5,7 +5,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.input.key.Key
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.Log
@@ -20,6 +27,8 @@ import kotlinx.coroutines.Dispatchers
 import toolkit.files.FilePath
 import toolkit.ui.EditorTheme
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -56,5 +65,29 @@ class LayerWindowsTest {
         state.shortcutsOpen = false
         waitForIdle()
         onNodeWithText("Preferences ▸ Keyboard changes the keys of any command here.").assertDoesNotExist()
+    }
+
+    @Test
+    fun quickSearchsOwnKeyPressedInItPutsItAway() = runComposeUiTest {
+        var searching by androidx.compose.runtime.mutableStateOf(false)
+        var searches = 0
+        val keys = com.isycat.editormodule.host.InputRouter(state, toolkit.ui.TextFocus()) { searches++; searching = true }
+        setContent {
+            EditorTheme {
+                Box(Modifier.size(1100.dp, 700.dp)) {
+                    EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = { searches++; searching = true }, searching = searching, onSearched = { searching = false })
+                }
+            }
+        }
+        searching = true
+        waitForIdle()
+        onNodeWithTag(toolkit.ui.QUICK_SEARCH_FIELD_TAG).assertExists()
+        // Ctrl+Space, quick search's key, pressed in its field.
+        onNodeWithTag(toolkit.ui.QUICK_SEARCH_FIELD_TAG).performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Spacebar) } }
+        waitForIdle()
+        assertFalse(searching, "pressed again, quick search's key put it away")
+        assertEquals(0, searches, "and never opened it again")
+        onNodeWithTag(toolkit.ui.QUICK_SEARCH_FIELD_TAG).assertDoesNotExist()
+        assertEquals(null, state.searchDismiss, "nothing to put away once it is away")
     }
 }

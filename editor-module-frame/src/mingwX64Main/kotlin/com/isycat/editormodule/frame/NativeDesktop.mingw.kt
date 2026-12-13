@@ -48,7 +48,18 @@ internal actual object NativeDesktop {
     actual val frames: Pair<Long, Long>? get() = windows.frames
 
     actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) =
-        windows.window(title, size, icon, onCloseRequest, opened = { toolkit.ui.SystemFileDialogs.owner = it.id.toLong().toCPointer() }, content)
+        windows.window(title, size, icon, onCloseRequest, opened = { window ->
+            val hwnd = window.id.toLong().toCPointer<platform.windows.HWND__>()
+            toolkit.ui.SystemFileDialogs.owner = hwnd
+            if (captionOff == null) hwnd?.let { captionOff = Win32TitleBar.install(it) }
+        }, content)
+
+    private var captionOff: toolkit.ui.WindowControls? = null
+
+    actual val controls: toolkit.ui.WindowControls? get() = captionOff
+
+    actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) =
+        Win32TitleBar.colour(caption, text, border)
 
     private fun ticks(time: FILETIME): Long = (time.dwHighDateTime.toLong() shl 32) or time.dwLowDateTime.toLong()
 }
