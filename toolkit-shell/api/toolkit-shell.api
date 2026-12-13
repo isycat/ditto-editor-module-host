@@ -264,6 +264,12 @@ public final class toolkit/shell/SystemPlaces$Companion {
 	public final fun getCurrent ()Ltoolkit/shell/SystemPlaces;
 }
 
+public final class toolkit/shell/Web {
+	public static final field INSTANCE Ltoolkit/shell/Web;
+	public final fun get (Ljava/lang/String;I)[B
+	public static synthetic fun get$default (Ltoolkit/shell/Web;Ljava/lang/String;IILjava/lang/Object;)[B
+}
+
 public final class toolkit/shell/WindowsAssociations {
 	public static final field Companion Ltoolkit/shell/WindowsAssociations$Companion;
 	public fun <init> (Ltoolkit/shell/Registry;Lkotlin/jvm/functions/Function0;)V

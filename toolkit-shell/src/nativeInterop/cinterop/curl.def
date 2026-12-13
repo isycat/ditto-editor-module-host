@@ -1,0 +1,80 @@
+# Linux: libcurl, loaded as the program runs (every desktop carries libcurl.so.4), so a system without it still starts
+# the program: its web reads answer nothing. Called from C, as curl's options are passed through its variadic calls.
+package = toolkit.shell.curl
+linkerOpts = -ldl -lpthread
+---
+#include <dlfcn.h>
+#include <pthread.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct { unsigned char *data; size_t length; int failed; } toolkit_web_body;
+
+typedef void *(*toolkit_curl_init)(void);
+typedef int (*toolkit_curl_global_init)(long);
+typedef int (*toolkit_curl_setopt)(void *, int, ...);
+typedef int (*toolkit_curl_perform)(void *);
+typedef int (*toolkit_curl_getinfo)(void *, int, ...);
+typedef void (*toolkit_curl_cleanup)(void *);
+
+static struct {
+    toolkit_curl_init init;
+    toolkit_curl_setopt setopt;
+    toolkit_curl_perform perform;
+    toolkit_curl_getinfo getinfo;
+    toolkit_curl_cleanup cleanup;
+} toolkit_curl;
+static pthread_once_t toolkit_curl_once = PTHREAD_ONCE_INIT;
+
+static void toolkit_curl_load(void) {
+    void *library = dlopen("libcurl.so.4", RTLD_NOW | RTLD_LOCAL);
+    if (library == NULL) library = dlopen("libcurl.so", RTLD_NOW | RTLD_LOCAL);
+    if (library == NULL) return;
+    toolkit_curl_global_init global = (toolkit_curl_global_init)dlsym(library, "curl_global_init");
+    toolkit_curl.init = (toolkit_curl_init)dlsym(library, "curl_easy_init");
+    toolkit_curl.setopt = (toolkit_curl_setopt)dlsym(library, "curl_easy_setopt");
+    toolkit_curl.perform = (toolkit_curl_perform)dlsym(library, "curl_easy_perform");
+    toolkit_curl.getinfo = (toolkit_curl_getinfo)dlsym(library, "curl_easy_getinfo");
+    toolkit_curl.cleanup = (toolkit_curl_cleanup)dlsym(library, "curl_easy_cleanup");
+    // CURL_GLOBAL_DEFAULT (SSL | WIN32), once, as curl asks before any thread uses it.
+    if (global == NULL || global(3) != 0) toolkit_curl.init = NULL;
+}
+
+static size_t toolkit_web_take(char *part, size_t size, size_t count, void *to) {
+    toolkit_web_body *body = (toolkit_web_body *)to;
+    size_t n = size * count;
+    unsigned char *grown = (unsigned char *)realloc(body->data, body->length + n + 1);
+    if (grown == NULL) { body->failed = 1; return 0; }
+    memcpy(grown + body->length, part, n);
+    body->data = grown;
+    body->length += n;
+    return n;
+}
+
+/** GETs [url], redirects followed, within [timeoutMillis]: its HTTP status, 0 where nothing answered; the body in [body], to free. */
+static long toolkit_web_get(const char *url, long timeoutMillis, toolkit_web_body *body) {
+    pthread_once(&toolkit_curl_once, toolkit_curl_load);
+    if (toolkit_curl.init == NULL || toolkit_curl.setopt == NULL || toolkit_curl.perform == NULL || toolkit_curl.getinfo == NULL || toolkit_curl.cleanup == NULL) return 0;
+    void *handle = toolkit_curl.init();
+    if (handle == NULL) return 0;
+    long status = 0;
+    // CURLOPT_URL, FOLLOWLOCATION, TIMEOUT_MS, CONNECTTIMEOUT_MS, NOSIGNAL, WRITEFUNCTION, WRITEDATA, ACCEPT_ENCODING.
+    toolkit_curl.setopt(handle, 10002, url);
+    toolkit_curl.setopt(handle, 52, 1L);
+    toolkit_curl.setopt(handle, 155, timeoutMillis);
+    toolkit_curl.setopt(handle, 156, timeoutMillis < 10000 ? timeoutMillis : 10000L);
+    toolkit_curl.setopt(handle, 99, 1L);
+    toolkit_curl.setopt(handle, 20011, toolkit_web_take);
+    toolkit_curl.setopt(handle, 10001, (void *)body);
+    toolkit_curl.setopt(handle, 10102, "");
+    // CURLINFO_RESPONSE_CODE.
+    if (toolkit_curl.perform(handle) == 0 && !body->failed) toolkit_curl.getinfo(handle, 0x200002, &status);
+    toolkit_curl.cleanup(handle);
+    return status;
+}
+
+static void toolkit_web_free(toolkit_web_body *body) {
+    free(body->data);
+    body->data = NULL;
+    body->length = 0;
+}

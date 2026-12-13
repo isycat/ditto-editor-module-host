@@ -1064,7 +1064,7 @@ static const wchar_t *arguments(void) {
 // What a run that ended badly leaves, in apps\launches\<name> beside this program: <pid>.txt (how it ended, as Windows
 // numbers it) and <pid>.stderr.txt (what it wrote to its standard error, which an app started by a double click has
 // no console for), and where the JVM is told to leave its own report (hs_err_pid<pid>.log) and a heap dump where it ran
-// out of memory. A run that ends well, writing nothing, leaves nothing. With the file "dumps" in that directory, or
+// out of memory. A run that ends well leaves nothing. With the file "dumps" in that directory, or
 // TOOLKIT_LAUNCHER_DUMPS=1, this program also watches the app as a debugger does and writes a minidump of it (<pid>.dmp)
 // where it dies with an exception nothing handled, or by a fast fail (a C runtime's abort, a corrupted heap), which no
 // handler in the process sees; it costs the app a pause for each exception it raises, so it is for finding a crash.
@@ -1493,12 +1493,14 @@ static int start(void) {
     ULONGLONG ran = GetTickCount64() - began;
     CloseHandle(started.hProcess);
     if (desktop != NULL) CloseDesktop(desktop);
-    // A run that ended badly, or wrote to its standard error, leaves its record; one that ended well and said nothing leaves nothing.
+    // A run that ended badly leaves its record, with what it wrote to its standard error; one that ended well leaves
+    // nothing, whatever it said, as on Linux and macOS: records of runs that ended well would only pile up.
     WIN32_FILE_ATTRIBUTE_DATA said;
     int wrote = GetFileAttributesExW(stderrPath, GetFileExInfoStandard, &said) && (said.nFileSizeHigh != 0 || said.nFileSizeLow != 0);
     int dumped = GetFileAttributesW(dumpPath) != INVALID_FILE_ATTRIBUTES;
-    if (code != 0 || wrote || dumped) writeRecord(recordPath, name, runId, code, ran, records, watching, dumped);
-    if (!wrote) DeleteFileW(stderrPath);
+    int kept = code != 0 || dumped;
+    if (kept) writeRecord(recordPath, name, runId, code, ran, records, watching, dumped);
+    if (!kept || !wrote) DeleteFileW(stderrPath);
     return (int)code;
 }
 

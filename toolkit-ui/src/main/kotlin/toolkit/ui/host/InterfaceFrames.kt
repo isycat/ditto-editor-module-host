@@ -264,6 +264,11 @@ internal interface ScreenRefreshes : AutoCloseable {
  * calls [rested] there. What is wanted is held as state, not as a queue of asks: however long the thread is kept from
  * running (a machine at full load), a tick asked for is never refused nor lost, and rests asked for meanwhile make one,
  * or none where a tick was asked for after them.
+ *
+ * Once a tick is given, the next refresh is waited for while its frame runs: a frame that asks for another after that
+ * refresh came has its tick at once, and one that asks before it has it at the refresh. Waited for only from the
+ * frame's end, a refresh that came as the frame ended was missed, and every frame of more than about half a refresh
+ * waited for the one after: 240 Hz drew 120 frames a second, or 80 (2026-12-13).
  */
 internal class RefreshWaiter(
     name: String,
@@ -279,6 +284,15 @@ internal class RefreshWaiter(
     /** Whether a rest is asked for and not yet told to [rested]. Under [lock]. */
     private var resting = false
 
+    /** Whether the refresh after the tick given last is still to be waited for, its frame running. Under [lock]. */
+    private var following = false
+
+    /** Whether that refresh came before the frame asked for another tick: the next is due at once. Under [lock]. */
+    private var passed = false
+
+    /** Whether a tick asked for now is given at once, its refresh having come: what a test waits for. */
+    internal val dueAtOnce: Boolean get() = synchronized(lock) { passed }
+
     init {
         Thread(::waitForTicks, name).apply {
             isDaemon = true
@@ -286,38 +300,54 @@ internal class RefreshWaiter(
         }
     }
 
-    override fun tickOnce(onTick: () -> Unit) = synchronized(lock) {
-        check(tick == null) { "a tick asked for twice" }
-        tick = onTick
-        // A frame is wanted again: the rest asked for before it no longer holds.
-        resting = false
-        lock.notifyAll()
+    override fun tickOnce(onTick: () -> Unit) {
+        val due = synchronized(lock) {
+            check(tick == null) { "a tick asked for twice" }
+            // A frame is wanted again: the rest asked for before it no longer holds.
+            resting = false
+            if (passed) {
+                passed = false
+                // Its frame runs from now: the next refresh is waited for meanwhile, as for a tick given at a refresh.
+                following = true
+                lock.notifyAll()
+                true
+            } else {
+                tick = onTick
+                lock.notifyAll()
+                false
+            }
+        }
+        if (due) deliver(Runnable(onTick))
     }
 
     override fun rest() = synchronized(lock) {
         if (tick != null) return
         resting = true
+        passed = false
         lock.notifyAll()
     }
 
     private fun waitForTicks() {
         while (true) {
-            var next: (() -> Unit)? = null
-            synchronized(lock) {
-                while (tick == null && !resting) lock.wait()
-                next = tick
-                if (next == null) resting = false
+            val rest = synchronized(lock) {
+                while (tick == null && !resting && !following) lock.wait()
+                (tick == null && resting).also { if (it) { resting = false; following = false } }
             }
-            val ask = next
-            if (ask == null) {
+            if (rest) {
                 // No frame is wanted: no refresh is watched for until one is.
                 rested()
                 continue
             }
             waitForRefresh()
-            // Taken only once its refresh came, so it is asked for once until it has been given.
-            synchronized(lock) { tick = null }
-            deliver(Runnable(ask))
+            val given = synchronized(lock) {
+                val ask = tick
+                // Taken only once its refresh came, so it is asked for once until it has been given.
+                tick = null
+                if (ask == null && following && !resting) passed = true
+                following = ask != null
+                ask
+            }
+            given?.let { deliver(Runnable(it)) }
         }
     }
 }

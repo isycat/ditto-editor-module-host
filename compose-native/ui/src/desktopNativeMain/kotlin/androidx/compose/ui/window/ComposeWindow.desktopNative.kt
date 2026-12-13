@@ -179,7 +179,8 @@ internal interface SystemWindow {
     /** Gives the window [icon], drawn at each size the system shows window icons at ([iconPixels]). */
     fun setIcon(icon: Painter)
     fun setPointerIcon(icon: PointerIcon)
-    fun show()
+    /** Puts the window on the screen. [drawFirst] draws its first frame, so that it is never seen without one. */
+    fun show(drawFirst: () -> Unit)
 
     /** Makes the window's OpenGL context the thread's. */
     fun makeCurrent()
@@ -247,7 +248,8 @@ internal class ComposeNativeWindow(
         scene.setContent { content() }
         archComponentsOwner.enableSavedStateHandles()
         archComponentsOwner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
-        system.show()
+        // Shown with its first frame drawn: a window shown before it has one is blank until it does.
+        system.show { renderIfNeeded() }
     }
 
     fun setTitle(value: String) {

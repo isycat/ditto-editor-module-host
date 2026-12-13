@@ -68,6 +68,60 @@ class SingleFileUnpackTest {
         assertEquals(emptyList(), left)
     }
 
+    @Test
+    fun aRunThatEndsWellLeavesNoRecordEvenIfItWroteToItsErrorsAndOneThatEndsBadlyDoes() {
+        if (!windows) return
+        val program = single(javaApp(), "probe.exe")
+        val records = scratch.resolve("out/apps/launches/probe")
+        // Started as a click starts it, with no standard handles of its own (the launcher then keeps what the app writes to
+        // its standard error), by the shell; the probe has no window.
+        fun run(code: Int) {
+            val shell = ProcessBuilder(
+                "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+                "exit (Start-Process -FilePath '$program' -ArgumentList $code -WindowStyle Hidden -Wait -PassThru).ExitCode",
+            ).redirectErrorStream(true).start()
+            val said = shell.inputStream.bufferedReader().readText()
+            assertTrue(shell.waitFor(60, TimeUnit.SECONDS))
+            assertEquals(code, shell.exitValue(), said)
+        }
+        fun kept() = if (Files.isDirectory(records)) Files.list(records).use { all -> all.map { it.fileName.toString() }.toList() }.sorted() else emptyList()
+        // It writes to its standard error and ends well: nothing is kept.
+        run(0)
+        assertEquals(emptyList(), kept())
+        // It writes to its standard error and ends with 3: how it ended and what it said are kept.
+        run(3)
+        val kept = kept()
+        assertEquals(2, kept.size, "$kept")
+        val stderr = kept.single { it.endsWith(".stderr.txt") }
+        assertTrue("probe says" in Files.readString(records.resolve(stderr)), stderr)
+    }
+
+    /**
+     * A Java app as jpackage lays one out (probe.exe, app/probe.cfg, app/probe.jar, runtime), its runtime this JDK's
+     * java.base only, its main writing to its standard error and ending with the code it is given.
+     */
+    private fun javaApp(): Path {
+        val directory = scratch.resolve("java-app")
+        val app = directory.resolve("app")
+        Files.createDirectories(app)
+        val sources = scratch.resolve("probe-src")
+        Files.createDirectories(sources)
+        Files.writeString(sources.resolve("Probe.java"), "public class Probe { public static void main(String[] a) { System.err.println(\"probe says\"); System.exit(Integer.parseInt(a[0])); } }")
+        val classes = scratch.resolve("probe-classes")
+        val javac = java.util.spi.ToolProvider.findFirst("javac").orElseThrow()
+        assertEquals(0, javac.run(System.out, System.err, "-d", classes.toString(), sources.resolve("Probe.java").toString()))
+        java.util.jar.JarOutputStream(Files.newOutputStream(app.resolve("probe.jar"))).use { jar ->
+            jar.putNextEntry(java.util.jar.JarEntry("Probe.class"))
+            jar.write(Files.readAllBytes(classes.resolve("Probe.class")))
+            jar.closeEntry()
+        }
+        Files.writeString(app.resolve("probe.cfg"), "[Application]\napp.classpath=\$APPDIR\\probe.jar\napp.mainclass=Probe\n\n[JavaOptions]\n")
+        val jlink = java.util.spi.ToolProvider.findFirst("jlink").orElseThrow()
+        assertEquals(0, jlink.run(System.out, System.err, "--add-modules", "java.base", "--strip-debug", "--no-header-files", "--no-man-pages", "--output", directory.resolve("runtime").toString()))
+        Files.copy(Path.of(System.getProperty("java.home"), "bin", "java.exe"), directory.resolve("probe.exe"))
+        return directory
+    }
+
     /** The app's launcher in its directory: on Windows a program, never run, as the refused app never starts. */
     private val launcher = if (windows) "probe.exe" else "bin/probe"
 
@@ -95,7 +149,7 @@ class SingleFileUnpackTest {
         return directory
     }
 
-    private fun single(directory: Path): Path {
+    private fun single(directory: Path, launcher: String = this.launcher): Path {
         val out = scratch.resolve(if (windows) "out/probe.exe" else "out/probe")
         Files.createDirectories(out.parent)
         SingleFile.write(directory, launcher, out, "probe")

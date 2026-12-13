@@ -1,0 +1,17 @@
+package toolkit.shell
+
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.time.Duration
+
+/** The JVM's HTTP client. */
+actual object Web {
+    private val client: HttpClient by lazy { HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(10)).build() }
+
+    actual fun get(url: String, timeoutMillis: Int): ByteArray? = runCatching {
+        val request = HttpRequest.newBuilder(URI(url)).timeout(Duration.ofMillis(timeoutMillis.toLong())).GET().build()
+        client.send(request, HttpResponse.BodyHandlers.ofByteArray()).takeIf { it.statusCode() == 200 }?.body()
+    }.getOrNull()
+}
