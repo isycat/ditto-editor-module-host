@@ -106,8 +106,6 @@ fun RowScope.HostBarActions(
     front: EditorDocument?,
     searching: Boolean,
     onSearch: () -> Unit,
-    /** Whether undo and redo each list their steps ([com.isycat.editormodule.host.EditorProgram.undoSteps]). */
-    undoSteps: Boolean = false,
 ) {
     val keymap = state.settings.keymap
     if (toolkit.ui.SearchBar.shown) {
@@ -121,7 +119,7 @@ fun RowScope.HostBarActions(
     }
     // The buttons follow the front document's edits, as its tab's mark does.
     front?.dirty
-    UndoButtons(front?.undo, keymap, steps = undoSteps) { command -> perform(state, command) }
+    UndoButtons(front?.undo, keymap) { command -> perform(state, command) }
 }
 
 /**
@@ -195,7 +193,8 @@ internal fun HostMenu(state: HostDocuments, items: List<MenuItem>, letters: Bool
 
 
 /**
- * Undo and redo for [undo], each named by the step it takes, with its keys in [keys]; [perform] runs them. An undo stack
+ * Undo and redo for [undo], each named by the step it takes, with its keys in [keys]; [perform] runs them. Each has a
+ * narrow arrow beside it listing its steps, to go back or forward several at once. An undo stack
  * tells no one of its changes, so they are drawn again whenever what holds them is, as by its document's edits: never
  * skipped.
  */
@@ -204,15 +203,13 @@ internal fun HostMenu(state: HostDocuments, items: List<MenuItem>, letters: Bool
 fun UndoButtons(
     undo: toolkit.ui.model.DocumentHistory?,
     keys: Keymap<Command>,
-    /** Whether each lists its steps beside it, to go back or forward several at once. */
-    steps: Boolean = false,
     perform: (Command) -> Unit,
 ) {
     fun named(label: String, command: Command) = withKeys(label, command, keys)
     IconButton(Icons.Undo, named(undo?.undoLabel ?: "Undo".loc, Command.UNDO), enabled = undo?.canUndo == true) { perform(Command.UNDO) }
-    if (steps) StepsList(UNDO_STEPS_TAG, "Undo several".loc, undo?.canUndo == true, { undo?.history.orEmpty().asReversed() }) { taken -> undo?.let { it.jumpTo(it.history.size - taken) } }
+    StepsList(UNDO_STEPS_TAG, "Undo several".loc, undo?.canUndo == true, { undo?.history.orEmpty().asReversed() }) { taken -> undo?.let { it.jumpTo(it.history.size - taken) } }
     IconButton(Icons.Redo, named(undo?.redoLabel ?: "Redo".loc, Command.REDO), enabled = undo?.canRedo == true) { perform(Command.REDO) }
-    if (steps) StepsList(REDO_STEPS_TAG, "Redo several".loc, undo?.canRedo == true, { undo?.future.orEmpty() }) { taken -> undo?.let { it.jumpTo(it.history.size + taken) } }
+    StepsList(REDO_STEPS_TAG, "Redo several".loc, undo?.canRedo == true, { undo?.future.orEmpty() }) { taken -> undo?.let { it.jumpTo(it.history.size + taken) } }
 }
 
 /**

@@ -85,7 +85,7 @@ class HostBarExtrasTest {
         set("two", 2)
         set("three", 3)
         val keys = HostDocuments("Notes", HostExtensions.of(emptyList()), Log(), SystemDialogs, CoroutineScope(Dispatchers.Unconfined)).settings.keymap
-        setContent { EditorTheme { Row { if (value >= 0) UndoButtons(stack, keys, steps = true) {} } } }
+        setContent { EditorTheme { Row { if (value >= 0) UndoButtons(stack, keys) {} } } }
         onNodeWithTag(UNDO_STEPS_TAG).performClick()
         onNodeWithText("three").assertExists()
         onNodeWithTag("$UNDO_STEPS_TAG:1").performClick()

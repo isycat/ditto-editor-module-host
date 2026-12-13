@@ -92,7 +92,7 @@ fun HostScreen(
                 }
             },
             actions = {
-                HostBarActions(state, front, searching, onSearch, undoSteps = program.undoSteps)
+                HostBarActions(state, front, searching, onSearch)
             },
             icon = program.icon,
             iconTint = program.accent,
