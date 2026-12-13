@@ -54,8 +54,6 @@ class EditorProgram(
     val pages: (HostDocuments) -> List<toolkit.appshell.PreferencesPage> = { emptyList() },
     /** Whether its menus take letters, each row's underlined, a letter pressed while one is open running its row: none by default. */
     val menuLetters: Boolean = false,
-    /** Whether its undo and redo each list their steps, to go back or forward several at once: neither by default. */
-    val undoSteps: Boolean = false,
     /**
      * Its own quick search, opened in place of the host's by the same keys, the tab bar's search box and the menu, given
      * what the host's would find ([hostSearchables]) to find too; the host's own where null.
