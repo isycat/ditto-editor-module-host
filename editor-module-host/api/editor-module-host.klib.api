@@ -396,6 +396,7 @@ final class com.isycat.editormodule.host/InputRouter { // com.isycat.editormodul
     final fun last(toolkit.appshell.keys/KeyChord): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.last|last(toolkit.appshell.keys.KeyChord){}[0]
     final fun left(androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.left|left(androidx.compose.ui.input.key.KeyEvent){}[0]
     final fun only(toolkit.appshell.keys/KeyChord): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.only|only(toolkit.appshell.keys.KeyChord){}[0]
+    final fun routesFirst(androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.routesFirst|routesFirst(androidx.compose.ui.input.key.KeyEvent){}[0]
     final fun tapped(androidx.compose.ui.input.key/KeyEvent, kotlin/Long): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.tapped|tapped(androidx.compose.ui.input.key.KeyEvent;kotlin.Long){}[0]
     final fun tapped(kotlin/Int, kotlin/Boolean, kotlin.collections/Set<kotlin/Int>, kotlin/Long): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.tapped|tapped(kotlin.Int;kotlin.Boolean;kotlin.collections.Set<kotlin.Int>;kotlin.Long){}[0]
 }
@@ -685,6 +686,9 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
     final var searchAsked // com.isycat.editormodule.host/HostDocuments.searchAsked|{}searchAsked[0]
         final fun <get-searchAsked>(): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.searchAsked.<get-searchAsked>|<get-searchAsked>(){}[0]
         final fun <set-searchAsked>(kotlin/Boolean) // com.isycat.editormodule.host/HostDocuments.searchAsked.<set-searchAsked>|<set-searchAsked>(kotlin.Boolean){}[0]
+    final var searchDismiss // com.isycat.editormodule.host/HostDocuments.searchDismiss|{}searchDismiss[0]
+        final fun <get-searchDismiss>(): kotlin/Function0<kotlin/Unit>? // com.isycat.editormodule.host/HostDocuments.searchDismiss.<get-searchDismiss>|<get-searchDismiss>(){}[0]
+        final fun <set-searchDismiss>(kotlin/Function0<kotlin/Unit>?) // com.isycat.editormodule.host/HostDocuments.searchDismiss.<set-searchDismiss>|<set-searchDismiss>(kotlin.Function0<kotlin.Unit>?){}[0]
     final var shortcutsOpen // com.isycat.editormodule.host/HostDocuments.shortcutsOpen|{}shortcutsOpen[0]
         final fun <get-shortcutsOpen>(): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.shortcutsOpen.<get-shortcutsOpen>|<get-shortcutsOpen>(){}[0]
         final fun <set-shortcutsOpen>(kotlin/Boolean) // com.isycat.editormodule.host/HostDocuments.shortcutsOpen.<set-shortcutsOpen>|<set-shortcutsOpen>(kotlin.Boolean){}[0]
