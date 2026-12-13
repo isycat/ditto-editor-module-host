@@ -73,6 +73,7 @@ class ChildProcessTest {
     @Test
     fun aProgramThatIsNotThereDoesNotStart() {
         assertNull(ChildProcess.start(listOf("ditto-no-such-program-anywhere")))
+        assertNull(ChildProcess.start(listOf("ditto-no-such-program-anywhere"), FilePath.of(".")), "nor started in a directory")
     }
 
     @Test

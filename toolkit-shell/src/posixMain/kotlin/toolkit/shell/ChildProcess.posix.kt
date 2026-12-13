@@ -16,6 +16,8 @@ import platform.posix.FD_CLOEXEC
 import platform.posix.F_SETFD
 import platform.posix.SIGPIPE
 import platform.posix.SIG_IGN
+import platform.posix.X_OK
+import platform.posix.access
 import platform.posix.errno
 import platform.posix.fcntl
 import platform.posix.pipe
@@ -86,6 +88,9 @@ actual class ChildProcess private constructor(private val process: Spawned, priv
                 // then becomes the program, its arguments passed as the shell's own, never parsed by it.
                 else listOf("/bin/sh", "-c", "cd \"\$0\" && exec \"\$@\"", directory.text) + command
             val variables = mergedEnvironment(environment)
+            // Found before anything starts: macOS starts it through env, and a directory through the shell, which would
+            // start and then answer 127 for a program that is not there.
+            if (!runnable(command[0], variables, directory)) return null
             return memScoped {
                 val fds = allocArray<IntVar>(6)
                 for (i in 0 until 3) {
@@ -107,6 +112,13 @@ actual class ChildProcess private constructor(private val process: Spawned, priv
             }
         }
     }
+}
+
+/** Whether [program] is a file that may run: as named where it has a `/`, else in a directory of [environment]'s PATH. */
+private fun runnable(program: String, environment: List<String>, directory: FilePath?): Boolean {
+    if ('/' in program) return access(if (program.startsWith("/") || directory == null) program else "${directory.text}/$program", X_OK) == 0
+    val path = environment.lastOrNull { it.startsWith("PATH=") }?.substringAfter('=') ?: "/usr/bin:/bin"
+    return path.split(':').any { dir -> access("${dir.ifEmpty { "." }}/$program", X_OK) == 0 }
 }
 
 /** This program's environment, `NAME=value` each, with [over] set over it. */

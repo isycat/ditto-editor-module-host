@@ -101,8 +101,9 @@ class InputRouterTest {
         var dismissed = 0
         val text = TextFocus()
         val keys = InputRouter(documents, text) { searched++ }
-        // Quick search's own key on this system: Ctrl+Space, and Cmd+K on macOS (Spotlight keeps Cmd+Space).
-        val searchKey = documents.settings.keymap.defaultsOf(com.isycat.editormodule.Command.QUICK_SEARCH).first()
+        // Bound to Ctrl+Space on every system: macOS's default, Cmd+K, would start this module's Cmd+K Cmd+C instead.
+        val searchKey = KeyChord(KeyCodes.SPACE, control = true)
+        documents.settings.keymap.assign(com.isycat.editormodule.Command.QUICK_SEARCH, searchKey)
         assertTrue(keys.first(searchKey))
         assertEquals(1, searched, "pressed with quick search away, it opens")
         // Quick search shows, its field typed in.
