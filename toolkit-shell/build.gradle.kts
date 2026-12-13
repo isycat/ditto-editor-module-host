@@ -35,6 +35,8 @@ kotlin {
             implementation(project(":toolkit-files"))
         }
         jvmMain.dependencies {
+            // toolkit-keeper, which ends a program's processes once it has ended on Linux and macOS (OwnProcesses).
+            runtimeOnly(project(":toolkit-single-native"))
             // Windows' shell32 and ole32, bound by JNA, loaded on Windows alone.
             implementation(libs.jna.platform)
             // Windows' shell32, told the file associations changed (FileAssociations), through LWJGL.

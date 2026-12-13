@@ -45,17 +45,46 @@ object Outside {
     @Throws(IOException::class)
     fun start(command: List<String>, directory: Path? = null): Boolean {
         if (!allowed) return refuse(command.joinToString(" "))
-        val builder = PersonsEnvironment.applyTo(ProcessBuilder(command).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD))
-        if (directory != null) builder.directory(directory.toFile())
-        builder.start()
+        startApart(command, directory)
         return true
+    }
+
+    /**
+     * Starts [command] as the person's own, apart from the program's processes ([OwnProcesses]), so it outlives the
+     * program: on Windows out of its job; elsewhere left by the shell that starts it (`"$@" &`), so it is no child of
+     * the program's.
+     */
+    @Throws(IOException::class)
+    private fun startApart(command: List<String>, directory: Path?) {
+        if (windows) {
+            WindowsJob.startApart(WindowsJob.commandLine(command), directory, PersonsEnvironment.of())
+            return
+        }
+        // The keeper starts it, in a session of its own, where the program's processes are contained.
+        if (OwnProcesses.startForPerson(command, directory, PersonsEnvironment.of())) return
+        val apart = listOf("/bin/sh", "-c", "\"\$@\" </dev/null >/dev/null 2>&1 &", "sh") + command
+        val builder = PersonsEnvironment.applyTo(ProcessBuilder(apart).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD))
+        if (directory != null) builder.directory(directory.toFile())
+        builder.start().waitFor()
+    }
+
+    /**
+     * Opens [target], a file's path or a link, as the system opens it, as the person's own: on Windows ShellExecute's
+     * `open` (shell32's ShellExec_RunDLL), on Linux `xdg-open`, each started apart ([startApart]); on macOS by Launch
+     * Services, which starts what it opens itself. False where the system cannot.
+     */
+    private fun openApart(target: String): Boolean = when {
+        windows -> runCatching { startApart(listOf("rundll32.exe", "shell32.dll,ShellExec_RunDLL", target), null) }.isSuccess
+        linux -> runCatching { startApart(listOf("xdg-open", target), null) }.isSuccess
+        else -> Desktop.isDesktopSupported() && runCatching {
+            if (target.contains("://") || target.startsWith("mailto:")) Desktop.getDesktop().browse(URI(target)) else Desktop.getDesktop().open(java.io.File(target))
+        }.isSuccess
     }
 
     /** Opens [file], or shows a directory, as the system does; false where it is refused or the system cannot. */
     fun open(file: Path): Boolean {
         if (!allowed) return refuse("open $file")
-        if (!Desktop.isDesktopSupported()) return false
-        return runCatching { Desktop.getDesktop().open(file.toFile()) }.isSuccess
+        return openApart(file.toString())
     }
 
     /**
@@ -74,9 +103,13 @@ object Outside {
 
     /** Opens [dir] as the system opens it, for [FileManager]; false where the system cannot. */
     internal fun desktopOpen(dir: Path): Boolean {
-        if (!allowed || !Desktop.isDesktopSupported()) return false
-        return runCatching { Desktop.getDesktop().open(dir.toFile()) }.isSuccess
+        if (!allowed) return false
+        return openApart(dir.toString())
     }
+
+    /** Starts Explorer with [parameters] as written, apart from the program's processes, for [FileManager] (Windows). */
+    internal fun explorer(parameters: String): Boolean =
+        allowed && runCatching { WindowsJob.startApart("explorer.exe $parameters", null, PersonsEnvironment.of()) }.isSuccess
 
     /**
      * Runs [command], what it prints unread, for [FileManager], and waits up to [seconds] for it to end: its exit code,
@@ -93,8 +126,7 @@ object Outside {
     /** Opens [link] in the person's browser, or their mail for a `mailto:`; false where it is refused or the system cannot. */
     fun browse(link: URI): Boolean {
         if (!allowed) return refuse("browse $link")
-        if (!Desktop.isDesktopSupported()) return false
-        return runCatching { Desktop.getDesktop().browse(link) }.isSuccess
+        return openApart(link.toString())
     }
 
     /** [browse] for a link as text, as a native program's Outside takes it; false where it is no link, refused, or the system cannot. */
@@ -112,6 +144,10 @@ object Outside {
         kept += what
         return false
     }
+
+    private val os = System.getProperty("os.name").orEmpty()
+    private val windows = os.startsWith("Windows")
+    private val linux = os.startsWith("Linux")
 
     /** The property a run off the screen sets, as `toolkit.ui.OffScreen` reads it. */
     private const val OFF_SCREEN = "toolkit.offScreen"

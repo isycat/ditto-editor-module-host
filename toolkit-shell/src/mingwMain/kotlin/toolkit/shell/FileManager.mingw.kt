@@ -7,30 +7,30 @@ import platform.posix._wgetenv
 import platform.windows.GetFileAttributesW
 import platform.windows.FILE_ATTRIBUTE_DIRECTORY
 import platform.windows.INVALID_FILE_ATTRIBUTES
-import platform.windows.SW_SHOWNORMAL
-import platform.windows.ShellExecuteW
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.ptr
 import kotlinx.cinterop.wcstr
 import toolkit.files.FilePath
 
 /**
  * Explorer shows a file selected in its directory's window (`/select,` and the path in quotes, as one parameter, which is
- * how Explorer reads it), and opens a directory, started by ShellExecuteW in UTF-16, as the JVM's fallback starts it.
+ * how Explorer reads it), and opens a directory: started apart from the program's processes ([startApart]), as the
+ * person's own, which outlives the program.
  */
 internal actual fun showInFileManager(path: String): Boolean {
     val windowsPath = path.replace('/', '\\')
     val parameters = if (isDirectory(windowsPath)) "\"$windowsPath\"" else "/select,\"$windowsPath\""
-    // ShellExecuteW says it started the program by a value above 32.
-    val result = ShellExecuteW(null, "open", "explorer.exe", parameters, null, SW_SHOWNORMAL)
-    return (result?.rawValue?.toLong() ?: 0L) > 32
+    return startApart("explorer.exe $parameters")
 }
 
-/** A link or a file opened as Explorer opens it: ShellExecuteW's `open`, the program the system has for the link's or file's kind. */
+/**
+ * A link or a file opened as Explorer opens it: ShellExecute's `open` (shell32's ShellExec_RunDLL), the program the
+ * system has for the link's or file's kind, run apart from the program's processes ([startApart]): what it opens is the
+ * person's and outlives the program. A link's quotes are written as a link writes them (`%22`).
+ */
 internal actual fun openForPerson(target: String, isLink: Boolean): Boolean {
-    val result = ShellExecuteW(null, "open", if (isLink) target else target.replace('/', '\\'), null, null, SW_SHOWNORMAL)
-    return (result?.rawValue?.toLong() ?: 0L) > 32
+    val written = if (isLink) target.replace("\"", "%22") else target.replace('/', '\\')
+    return startApart("rundll32.exe shell32.dll,ShellExec_RunDLL \"$written\"")
 }
 
 private fun isDirectory(path: String): Boolean {

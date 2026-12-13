@@ -56,6 +56,8 @@ fun runEditor(
     /** Where it asks which file to open and where to save: the system's own dialogs, or the program's drawn in its window. */
     dialogs: com.isycat.editormodule.host.HostDialogs = SystemDialogs,
 ): Nothing {
+    // Every process it starts ends with it, however it ends (toolkit.shell.OwnProcesses).
+    toolkit.shell.OwnProcesses.contain()
     if ("--off-screen" in args) toolkit.ui.host.PrivateDesktop.startThere(args)?.let { exitProcess(it) }
     val run = EditorRun.of(args) ?: exitProcess(2)
     // First, before any window: the program's taskbar id, so its windows share its pinned icon's button (Windows alone).

@@ -130,6 +130,33 @@ val macFront by tasks.registering(ditto.gradle.ZigMacProgram::class) {
     ditto.gradle.ZigToolchain.platform().let { host -> platform.set(if (host.startsWith("macos")) host else "macos-aarch64") }
 }
 
+/*
+ * toolkit-keeper (src/native/keeper_posix.c): ends a program's processes once it has ended, however it ended, on Linux and
+ * macOS, where no job object does (toolkit.shell.OwnProcesses starts it). Built on every host, the host's own on Linux and
+ * on a Mac, else x86-64 Linux's and Apple silicon's.
+ */
+val linuxKeeper by tasks.registering(ditto.gradle.ZigLinuxProgram::class) {
+    description = "Compiles toolkit-keeper for Linux with the pinned Zig."
+    sources.from("src/native/keeper_posix.c")
+    program.set("$product-keeper")
+    resourcePath.set("toolkit/single/native")
+    flags.set(listOf("-Wall", "-Wextra", "-Werror"))
+    libraries.set(emptyList())
+    output.set(layout.buildDirectory.dir("native-linux-keeper"))
+    gradleUserHome.set(gradle.gradleUserHomeDir)
+    ditto.gradle.ZigToolchain.platform().let { host -> platform.set(if (host.startsWith("linux")) host else "linux-x86_64") }
+}
+val macKeeper by tasks.registering(ditto.gradle.ZigMacProgram::class) {
+    description = "Compiles toolkit-keeper for macOS with the pinned Zig."
+    sources.from("src/native/keeper_posix.c")
+    program.set("$product-keeper")
+    resourcePath.set("toolkit/single/native")
+    flags.set(listOf("-Wall", "-Wextra", "-Werror"))
+    output.set(layout.buildDirectory.dir("native-mac-keeper"))
+    gradleUserHome.set(gradle.gradleUserHomeDir)
+    ditto.gradle.ZigToolchain.platform().let { host -> platform.set(if (host.startsWith("macos")) host else "macos-aarch64") }
+}
+
 /** The programs an app exported for another system carries for its own tools: Windows' launcher and Linux's front. */
 val playerNatives by configurations.creating {
     isCanBeConsumed = true
@@ -145,4 +172,6 @@ sourceSets.main {
     resources.srcDir(linuxLauncher)
     resources.srcDir(linuxFront)
     resources.srcDir(macFront)
+    resources.srcDir(linuxKeeper)
+    resources.srcDir(macKeeper)
 }

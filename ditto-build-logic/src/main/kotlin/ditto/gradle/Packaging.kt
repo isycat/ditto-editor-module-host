@@ -24,7 +24,7 @@ object Packaging {
      * The modules of the editor-module host's repository (group com.isycat), its maker's own: a program taking them
      * ships them with no notice of others' work, their own native libraries' notices aside.
      */
-    val OWN_MODULES = listOf("editor-module-api", "editor-module-host", "editor-module-frame", "toolkit")
+    val OWN_MODULES = listOf("editor-module-api", "editor-module-host", "editor-module-frame", "editor-module-bridge", "toolkit")
 
     private val windows = System.getProperty("os.name").startsWith("Windows")
     private val mac = System.getProperty("os.name").startsWith("Mac")

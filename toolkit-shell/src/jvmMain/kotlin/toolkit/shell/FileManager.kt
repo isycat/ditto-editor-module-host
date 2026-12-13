@@ -13,8 +13,8 @@ import java.nio.file.Path
  * directory's window, a directory opened. Windows' shell selects it itself (SHOpenFolderAndSelectItems, in shell32), macOS's
  * Finder by `open -R`, and on Linux the file manager the desktop names on its session bus (org.freedesktop.FileManager1,
  * which Nautilus, Dolphin, Nemo, Caja and Thunar answer), else the directory opened as the desktop opens directories. Only
- * Windows loads JNA or calls into the system here (its shell, else Explorer started by ShellExecuteW with parameters
- * written as Explorer reads them); what the others start goes through [Outside].
+ * Windows loads JNA or calls into the system here (its shell, else Explorer started with parameters written as
+ * Explorer reads them, through [Outside]); what the others start goes through [Outside].
  */
 internal object FileManager {
     private val os = System.getProperty("os.name").orEmpty()
@@ -37,7 +37,7 @@ internal object FileManager {
 
     /**
      * What Explorer is given to select [file] in its directory's window: `/select,` and the path in quotes, as one parameter.
-     * It goes to Explorer as written (ShellExecuteW, in UTF-16), not through Java's quoting of a command's arguments,
+     * It goes to Explorer as written (one command line, in UTF-16), not through Java's quoting of a command's arguments,
      * which would quote the whole parameter (`"/select,C:\My Games\a.env"`) rather than the path, as `/select,` takes it.
      * A Windows path holds no `"`, so quoting it whole is enough for spaces, commas and any letters.
      */
@@ -87,27 +87,15 @@ internal object FileManager {
         return done.get()
     }
 
-    /** Asks Explorer to select [file], by [explorerSelectParameters]: true once it was started. */
-    private fun explorerSelect(file: Path): Boolean = try {
-        val shell = Native.load("shell32", Shell::class.java)
-        val started = shell.ShellExecuteW(null, WString("open"), WString("explorer.exe"), WString(explorerSelectParameters(file.toString())), null, SW_SHOWNORMAL)
-        // ShellExecute answers a number above 32 once it started the program, an error code at or below it otherwise.
-        (started?.let(Pointer::nativeValue) ?: 0L) > 32
-    } catch (_: Throwable) {
-        false
-    }
+    /** Asks Explorer to select [file], by [explorerSelectParameters], apart from the program's processes: true once it was started. */
+    private fun explorerSelect(file: Path): Boolean = Outside.explorer(explorerSelectParameters(file.toString()))
 
-    /** ShellExecute's show command for a window shown as it normally is. */
-    private const val SW_SHOWNORMAL = 1
-
-    /** What of shell32 [select] and [explorerSelect] use. */
+    /** What of shell32 [select] uses. */
     internal interface Shell : Library {
         fun ILCreateFromPathW(path: WString): Pointer?
 
         fun ILFree(item: Pointer)
 
         fun SHOpenFolderAndSelectItems(dir: Pointer, count: Int, items: Pointer?, flags: Int): Int
-
-        fun ShellExecuteW(window: Pointer?, operation: WString, file: WString, parameters: WString, directory: WString?, show: Int): Pointer?
     }
 }
