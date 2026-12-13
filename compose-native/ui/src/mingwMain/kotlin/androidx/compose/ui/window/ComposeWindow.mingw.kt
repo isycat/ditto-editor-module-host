@@ -19,6 +19,7 @@ import kotlin.native.concurrent.TransferMode
 import kotlin.native.concurrent.Worker
 import kotlinx.cinterop.*
 import kotlinx.coroutines.Runnable
+import platform.opengl32.glFinish
 import platform.windows.*
 
 // The windows of the Windows desktop (Win32), drawn through OpenGL (WGL): Compose's native window
@@ -312,7 +313,8 @@ internal class Win32SystemWindow(
         drawFirst()
         drawn = true
         if (cloaked) {
-            // The compositor has taken the frame.
+            // The frame drawn by the graphics card, then taken by the compositor: a swap returns before either.
+            glFinish()
             DwmFlush()
             Win32.attribute(hwnd, Win32.DWMWA_CLOAK, false)
         }
