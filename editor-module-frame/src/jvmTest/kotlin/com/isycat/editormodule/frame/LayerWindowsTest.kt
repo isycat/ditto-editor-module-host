@@ -82,8 +82,11 @@ class LayerWindowsTest {
         searching = true
         waitForIdle()
         onNodeWithTag(toolkit.ui.QUICK_SEARCH_FIELD_TAG).assertExists()
-        // Ctrl+Space, quick search's key, pressed in its field.
-        onNodeWithTag(toolkit.ui.QUICK_SEARCH_FIELD_TAG).performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Spacebar) } }
+        // Quick search's key, pressed in its field: Ctrl+Space, and on macOS Cmd+K (Spotlight keeps Cmd+Space).
+        val mac = System.getProperty("os.name").startsWith("Mac")
+        onNodeWithTag(toolkit.ui.QUICK_SEARCH_FIELD_TAG).performKeyInput {
+            if (mac) withKeyDown(Key.MetaLeft) { pressKey(Key.K) } else withKeyDown(Key.CtrlLeft) { pressKey(Key.Spacebar) }
+        }
         waitForIdle()
         assertFalse(searching, "pressed again, quick search's key put it away")
         assertEquals(0, searches, "and never opened it again")
