@@ -1,6 +1,7 @@
 package toolkit.frames
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -109,6 +110,47 @@ class FrameSchedulerTest {
         advanceTimeBy(1_000)
         runCurrent()
         assertTrue(frames in 55..62, "frames in a second: $frames")
+    }
+
+    /** A screen refreshing every [periodMillis] ms of the test's time, whatever the clock says of its interval. */
+    private fun TestScope.screen(periodMillis: Long) = object : RefreshClock {
+        override fun tickOnce(onTick: () -> Unit) {
+            backgroundScope.launch {
+                delay(periodMillis - testScheduler.currentTime % periodMillis)
+                onTick()
+            }
+        }
+    }
+
+    @Test
+    fun aFastScreenGetsAFrameEachRefreshNotSixtyASecond() = runTest {
+        // 250 Hz, where the clock tells no interval of its own (the default, 60 Hz): a frame each refresh.
+        var frames = 0
+        val scheduler = FrameScheduler(backgroundScope, screen(4), { nanos() }) { frames++; FrameEnd(drew = true, again = true) }
+        advanceTimeBy(100)
+        scheduler.request()
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertTrue(frames in 245..252, "frames in a second: $frames")
+        assertEquals(4_000_000L, scheduler.intervalNanos, "the refresh measured from the ticks")
+    }
+
+    @Test
+    fun aClockThatReturnsAtOnceOnAFastScreenIsPacedToTheRefreshMeasured() = runTest {
+        // A 250 Hz screen's clock that, from the second hundredth frame on, returns at once: paced to the 4 ms measured.
+        var frames = 0
+        val fast = screen(4)
+        val clock = object : RefreshClock {
+            override fun tickOnce(onTick: () -> Unit) {
+                if (frames < 200) fast.tickOnce(onTick) else backgroundScope.launch { onTick() }
+            }
+        }
+        val scheduler = FrameScheduler(backgroundScope, clock, { nanos() }) { frames++; FrameEnd(drew = true, again = true) }
+        advanceTimeBy(100)
+        scheduler.request()
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertTrue(frames in 490..502, "frames in two seconds: $frames")
     }
 
     @Test

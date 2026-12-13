@@ -33,9 +33,13 @@ Rules, each a unit test with a hand-stepped clock:
 
 1. **A frame starts only from a tick.** After a frame, wanting another arms the clock for the next refresh, whatever
    the frame drew. Never at once.
-2. **Never faster than the refresh**: a tick less than one refresh interval after the last frame began waits out the
-   rest on a timer, whatever the clock returned (a `DwmFlush` that returns at once, a clock gone wrong). After a rest
-   longer than an interval the frame runs at once, so input after a rest has no added latency.
+2. **Never faster than the refresh, never slower**: a tick the clock waited for is a refresh, and the frame runs at it,
+   at whatever rate the screen refreshes (a 240 Hz screen gets 240 frames a second). A tick given at once (a `DwmFlush`
+   that returns at once, a clock gone wrong) less than half a refresh after the last frame began waits out the rest on a
+   timer. The refresh's length is measured from the gaps between ticks the clock waited for (`RefreshCadence`: a low
+   share of the last sixteen, never longer than the clock's own `intervalNanos`), never assumed: a fixed 60 Hz interval
+   held 240 Hz screens to about 60 frames a second (12-13). After a rest longer than an interval the frame runs at once,
+   so input after a rest has no added latency.
 3. **Idle arms nothing**: no thread wakes and no timer runs while no frame is wanted.
 4. **Back pressure**: the clock is armed again only after the frame ends; many requests make one frame.
 5. **A window that cannot draw is outside the frame**: hidden, not yet shown or iconified, it is not drawn and cannot
