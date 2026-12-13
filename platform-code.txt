@@ -135,6 +135,10 @@ seam native-processes = toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Process
 # children listed from /proc and by libproc.
 seam native-own-processes = toolkit-shell/src/mingwMain/kotlin/toolkit/shell/OwnProcesses.mingw.kt toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Children.linux.kt toolkit-shell/src/appleMain/kotlin/toolkit/shell/Children.apple.kt
 untested native-own-processes macos
+# A program started and talked to through its input, output and errors (ChildProcess): posix_spawn with pipes on Linux and
+# macOS, CreateProcessW with pipes and a handle list on Windows; the JVM's Process elsewhere.
+seam native-child-process = toolkit-shell/src/linuxMain/kotlin/toolkit/shell/ChildProcess.linux.kt toolkit-shell/src/appleMain/kotlin/toolkit/shell/ChildProcess.apple.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/ChildProcess.mingw.kt
+untested native-child-process macos
 untested native-processes windows macos
 # The interface's language: in a native program macOS's NSLocale, Linux's LANGUAGE/LC_* settings and Windows' user
 # languages; on the JVM, Java's Locale, which reads the system's (Catalogs.jvm.kt, plain Java).

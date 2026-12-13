@@ -36,6 +36,26 @@ public final class toolkit/shell/Associations$Companion {
 	public static synthetic fun of$default (Ltoolkit/shell/Associations$Companion;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ltoolkit/shell/Associations;
 }
 
+public final class toolkit/shell/ChildProcess {
+	public static final field Companion Ltoolkit/shell/ChildProcess$Companion;
+	public synthetic fun <init> (Ljava/lang/Process;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun close ()V
+	public final fun closeInput ()V
+	public final fun end ()V
+	public final fun getExitCode ()Ljava/lang/Integer;
+	public final fun getId ()J
+	public final fun read ([B)I
+	public final fun readErrors ([B)I
+	public final fun waitFor ()I
+	public final fun write ([BI)Z
+	public static synthetic fun write$default (Ltoolkit/shell/ChildProcess;[BIILjava/lang/Object;)Z
+}
+
+public final class toolkit/shell/ChildProcess$Companion {
+	public final fun start (Ljava/util/List;Ltoolkit/files/FilePath;Ljava/util/Map;)Ltoolkit/shell/ChildProcess;
+	public static synthetic fun start$default (Ltoolkit/shell/ChildProcess$Companion;Ljava/util/List;Ltoolkit/files/FilePath;Ljava/util/Map;ILjava/lang/Object;)Ltoolkit/shell/ChildProcess;
+}
+
 public final class toolkit/shell/CommandResult {
 	public fun <init> (ILjava/lang/String;)V
 	public final fun getExit ()I
@@ -256,6 +276,10 @@ public final class toolkit/shell/WindowsAssociations {
 public final class toolkit/shell/WindowsAssociations$Companion {
 	public final fun progId (Ltoolkit/shell/FileOpener;Ltoolkit/shell/FileType;)Ljava/lang/String;
 	public final fun shellAssociationsChanged ()V
+}
+
+public final class toolkit/shell/WindowsCommandLineKt {
+	public static final fun windowsCommandLine (Ljava/util/List;)Ljava/lang/String;
 }
 
 public final class toolkit/shell/WindowsPlaces : toolkit/shell/SystemPlaces {
