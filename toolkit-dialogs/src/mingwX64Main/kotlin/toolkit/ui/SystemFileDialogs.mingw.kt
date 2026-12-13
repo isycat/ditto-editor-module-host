@@ -2,14 +2,17 @@
 
 package toolkit.ui
 
+import androidx.compose.ui.util.DesktopNativeMainThread
 import kotlinx.cinterop.*
+import kotlinx.coroutines.withContext
 import platform.windows.*
 import toolkit.files.FilePath
 
 /**
  * The system's own file dialogs on Windows, the Common Item Dialogs (IFileOpenDialog, IFileSaveDialog), as the JVM
  * program's (nativefiledialog's, which are these dialogs too). Each runs modally on the main thread, owned by the
- * program's window ([owner]).
+ * program's window ([owner]), from the event loop's queue ([DesktopNativeMainThread]): never inside the click that asked
+ * for it, whose handling the modal loop's own messages would enter again (a click on Open ended the program, 12-13).
  */
 actual object SystemFileDialogs : FileDialogs {
     /** The program's window, which each dialog belongs to. */
@@ -17,16 +20,32 @@ actual object SystemFileDialogs : FileDialogs {
 
     /** A file to open; the dialog knows no project, so [within] is not kept to. */
     actual override suspend fun openFile(title: String, start: FilePath?, patterns: List<String>, description: String, within: FileScope?): FilePath? =
-        show(CLSID_FileOpenDialog, IID_IFileOpenDialog, title, start, null, patterns, description, folders = false, many = false).firstOrNull()
+        modal(CLSID_FileOpenDialog, IID_IFileOpenDialog, title, start, null, patterns, description, folders = false, many = false).firstOrNull()
 
     actual override suspend fun openFiles(title: String, start: FilePath?): List<FilePath> =
-        show(CLSID_FileOpenDialog, IID_IFileOpenDialog, title, start, null, emptyList(), "", folders = false, many = true)
+        modal(CLSID_FileOpenDialog, IID_IFileOpenDialog, title, start, null, emptyList(), "", folders = false, many = true)
 
     actual override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath? =
-        show(CLSID_FileSaveDialog, IID_IFileSaveDialog, title, suggested.parent, suggested.name, patterns, description, folders = false, many = false).firstOrNull()
+        modal(CLSID_FileSaveDialog, IID_IFileSaveDialog, title, suggested.parent, suggested.name, patterns, description, folders = false, many = false).firstOrNull()
 
     actual override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath? =
-        show(CLSID_FileOpenDialog, IID_IFileOpenDialog, title, start, null, emptyList(), "", folders = true, many = false).firstOrNull()
+        modal(CLSID_FileOpenDialog, IID_IFileOpenDialog, title, start, null, emptyList(), "", folders = true, many = false).firstOrNull()
+
+    /** [show] from the main thread's queue, as the event loop runs it. */
+    private suspend fun modal(
+        dialogClass: platform.posix._GUID,
+        dialogInterface: platform.posix._GUID,
+        title: String,
+        directory: FilePath?,
+        name: String?,
+        patterns: List<String>,
+        description: String,
+        folders: Boolean,
+        many: Boolean,
+    ): List<FilePath> = fromMainLoop { show(dialogClass, dialogInterface, title, directory, name, patterns, description, folders, many) }
+
+    /** [block] run from the main thread's queue, as the event loop runs it, never inside the work that asks for it. */
+    internal suspend fun <T> fromMainLoop(block: () -> T): T = withContext(DesktopNativeMainThread.dispatcher) { block() }
 
     /**
      * Shows a Common Item Dialog ([dialogClass], spoken to as IFileDialog, which both kinds begin with), and gives the

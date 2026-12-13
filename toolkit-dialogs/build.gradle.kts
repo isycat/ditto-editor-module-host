@@ -37,8 +37,15 @@ kotlin {
             implementation(libs.lwjgl.nfd)
             for (natives in listOf("natives-windows", "natives-linux", "natives-macos", "natives-macos-arm64")) runtimeOnly("org.lwjgl:lwjgl-nfd:${libs.versions.lwjgl.get()}:$natives")
         }
+        // The main thread's queue, which a dialog's modal loop runs from (SystemFileDialogs.mingw.kt).
+        mingwX64Main.dependencies {
+            implementation("org.jetbrains.compose.ui:ui-util:${libs.versions.compose.get()}")
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
+        }
+        mingwX64Test.dependencies {
+            implementation("org.jetbrains.compose.ui:ui-util:${libs.versions.compose.get()}")
         }
     }
 }

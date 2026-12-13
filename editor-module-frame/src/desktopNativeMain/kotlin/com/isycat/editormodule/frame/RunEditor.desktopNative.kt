@@ -20,6 +20,8 @@ import com.isycat.editormodule.host.EditorSession
 import com.isycat.editormodule.host.sessionHome
 import com.isycat.editormodule.host.HostDialogs
 import com.isycat.editormodule.host.HostDocuments
+import com.isycat.editormodule.host.HostSettings
+import com.isycat.editormodule.Command
 import com.isycat.editormodule.host.InputRouter
 import com.isycat.editormodule.host.hostTitle
 import com.isycat.editormodule.host.systemHost
@@ -52,6 +54,11 @@ fun runEditor(
     modules: List<EditorExtension>,
     /** Where it keeps the person's choices: its own directory in its product's ([Product.home]), which they can see. */
     home: FilePath = Product.home().resolve(program.id),
+    /**
+     * The person's choices it runs with, where the program made them first (as in the preferences its product's programs
+     * share), as on the JVM: so it reads and changes the same keys the host does. Made in [home]'s `preferences` where null.
+     */
+    settings: HostSettings<Command>? = null,
     /** The documents, as the program has them: the host's own unless it makes its own kind (as an IDE working in project roots does). */
     makeDocuments: (EditorSession) -> HostDocuments = { session -> session.standardDocuments() },
     /** What the system shows for its window: the program's [EditorProgram.icon] in its accent, or a painter of its own (a mark that is no vector); none where both are none. */
@@ -73,7 +80,7 @@ fun runEditor(
     NativeDesktop.window(hostTitle(program), SIZE, icon, onCloseRequest = { closeAsked() }) { quit ->
         val scope = rememberCoroutineScope()
         val session = remember {
-            EditorSession(program, modules, scope, NativeDesktop.dialogs, kept, onQuit = quit, makeDocuments = makeDocuments).also { it.open(run.files) }
+            EditorSession(program, modules, scope, NativeDesktop.dialogs, kept, onQuit = quit, shared = settings, makeDocuments = makeDocuments).also { it.open(run.files) }
         }
         androidx.compose.runtime.SideEffect { closeAsked = session::quit }
         val state = session.documents
