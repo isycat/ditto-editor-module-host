@@ -140,6 +140,7 @@ public class toolkit/files/Preferences {
 
 public final class toolkit/files/Preferences$Companion {
 	public final fun home ()Ljava/nio/file/Path;
+	public final fun ofProgram (Ljava/lang/String;)Ltoolkit/files/Preferences;
 	public final fun shared ()Ltoolkit/files/Preferences;
 }
 

@@ -22,6 +22,9 @@ actual open class Preferences(val directory: FilePath) {
 
         /** The preferences the editor and the tools made of its parts share: `editor` under [home]. */
         actual fun shared(): Preferences = Preferences(home().resolve("editor"))
+
+        /** What the program [program] keeps of its own: [program] under [home]. */
+        actual fun ofProgram(program: String): Preferences = Preferences(home().resolve(preferenceKey(program)))
     }
 }
 
