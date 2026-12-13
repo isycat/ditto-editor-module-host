@@ -52,6 +52,41 @@ class RefreshWaiterTest {
         assertEquals(1000, ticks.get())
     }
 
+    @Test
+    fun aRefreshThatComesWhileAFrameRunsGivesItsNextTickAtOnceAndOneNotYetComeAtTheRefresh() {
+        val refreshes = java.util.concurrent.Semaphore(0)
+        val waiting = java.util.concurrent.Semaphore(0)
+        val clock = RefreshWaiter(
+            "refresh waiter test",
+            waitForRefresh = { waiting.release(); refreshes.acquire() },
+            rested = {},
+            deliver = { it.run() },
+        )
+        val ticks = AtomicInteger()
+        // The first tick at the first refresh.
+        clock.tickOnce { ticks.incrementAndGet() }
+        assertTrue(waiting.tryAcquire(HUNG_SECONDS, TimeUnit.SECONDS))
+        refreshes.release()
+        // Its frame runs: the next refresh is waited for meanwhile, and comes before the frame asks for another.
+        assertTrue(waiting.tryAcquire(HUNG_SECONDS, TimeUnit.SECONDS), "the next refresh waited for while the frame runs")
+        assertEquals(1, ticks.get())
+        refreshes.release()
+        // Once it has come and gone, the frame's ask is given at once, with no refresh more.
+        val deadline = System.nanoTime() + HUNG_SECONDS * 1_000_000_000L
+        val given = CountDownLatch(1)
+        while (System.nanoTime() < deadline && !clock.dueAtOnce) Thread.onSpinWait()
+        clock.tickOnce { ticks.incrementAndGet(); given.countDown() }
+        assertTrue(given.await(HUNG_SECONDS, TimeUnit.SECONDS), "given at once, the refresh having come while its frame ran")
+        assertEquals(2, ticks.get())
+        // The frame given at once asks for another before the next refresh: that one waits for it.
+        assertTrue(waiting.tryAcquire(HUNG_SECONDS, TimeUnit.SECONDS))
+        val third = CountDownLatch(1)
+        clock.tickOnce { ticks.incrementAndGet(); third.countDown() }
+        assertEquals(2, ticks.get(), "not given before its refresh")
+        refreshes.release()
+        assertTrue(third.await(HUNG_SECONDS, TimeUnit.SECONDS), "given at the refresh")
+    }
+
     private companion object {
         const val HUNG_SECONDS = 10L
     }
