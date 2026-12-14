@@ -34,7 +34,9 @@ import com.isycat.editormodule.host.routesKeys
 import com.isycat.editormodule.host.hostMenu
 import com.isycat.editormodule.host.hostSearchables
 import com.isycat.editormodule.host.withKeys
+import com.isycat.editormodule.host.systemHost
 import kotlinx.browser.document
+import kotlinx.coroutines.launch
 import toolkit.appshell.SavePromptBody
 import toolkit.files.FilePath
 import toolkit.files.Preferences
@@ -45,6 +47,7 @@ import toolkit.ui.EditorPopup
 import toolkit.ui.EditorTheme
 import toolkit.ui.Icons
 import toolkit.ui.LocalInterfaceSize
+import toolkit.ui.Label
 import toolkit.ui.LocalTextFocus
 import toolkit.ui.StartTab
 import toolkit.ui.TabBar
@@ -65,7 +68,8 @@ fun runBrowserEditor(program: EditorProgram, modules: List<EditorExtension>, set
 @Composable
 fun BrowserEditor(program: EditorProgram, modules: List<EditorExtension>, settings: HostSettings<Command>? = null) {
     val scope = rememberCoroutineScope()
-    val dialogs = remember { BrowserDialogs() }
+    val computer = remember { BrowserComputerFiles(systemHost) }
+    val dialogs = remember { BrowserDialogs(systemHost, computer) }
     // A page has no quit of its own: it goes as the person closes it, asked first while anything is unsaved.
     val state = remember { EditorSession(program, modules, scope, dialogs, sessionHome(FilePath.of("/"), program.id, scope), onQuit = {}, shared = settings).documents }
     // While anything is unsaved, the page asks before it closes or goes elsewhere, as the desktop's window asks as it closes.
@@ -74,12 +78,41 @@ fun BrowserEditor(program: EditorProgram, modules: List<EditorExtension>, settin
     androidx.compose.runtime.SideEffect { leaving.ask(unsaved) }
     androidx.compose.runtime.DisposableEffect(leaving) { onDispose { leaving.ask(false) } }
     CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat()) {
+        // Files dropped on the page from the computer answer an Open being asked, or else open as Open opens them.
+        val drops = remember(state) { PageDrops { files -> scope.launch { openDropped(files, state, dialogs, computer) } } }
+        androidx.compose.runtime.DisposableEffect(drops) {
+            val stop = drops.listen()
+            onDispose { stop() }
+        }
         EditorTheme {
             BrowserScreen(state, program)
             BrowserDialogLayer(dialogs)
+            if (drops.over) DropHint(if (dialogs.opening) "Drop to open it".loc else "Drop files to open them".loc)
         }
     }
 }
+
+/**
+ * Opens [files] dropped on the page: the answer to the Open [dialogs] is asking, where it asks; otherwise each that the
+ * program opens, kept among the origin's files first, as Open opens it, and where it opens none, [state] says why.
+ */
+internal suspend fun openDropped(files: List<ComputerFile>, state: HostDocuments, dialogs: BrowserDialogs, computer: ComputerFiles) {
+    if (dialogs.opening) return dialogs.dropped(files)
+    val named = files.map { it to FilePath.of("/" + it.name) }
+    val taken = named.filter { (_, path) -> state.extensions.typesFor(path).isNotEmpty() }
+    state.openDropped(if (taken.isEmpty()) named.map { it.second } else taken.map { computer.keep(it.first) })
+}
+
+/** Over the whole page while files are dragged over it: what dropping them does. */
+@Composable
+private fun DropHint(text: String) {
+    Box(Modifier.fillMaxSize().background(Theme.colors.window.copy(alpha = DROP_HINT_ALPHA)), contentAlignment = Alignment.Center) {
+        Label(text, style = Theme.type.heading)
+    }
+}
+
+// Enough of the page stays seen under the hint to show the drop lands on it.
+private const val DROP_HINT_ALPHA = 0.8f
 
 /**
  * The page's program as every program on the host shows it ([EditorWindow]): the tab bar with the menu, a tab for each
