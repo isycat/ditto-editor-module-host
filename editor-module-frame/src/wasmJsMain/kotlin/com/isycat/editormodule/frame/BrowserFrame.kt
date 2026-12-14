@@ -87,7 +87,8 @@ fun BrowserEditor(program: EditorProgram, modules: List<EditorExtension>, settin
         EditorTheme {
             BrowserScreen(state, program)
             BrowserDialogLayer(dialogs)
-            if (drops.over) DropHint(if (dialogs.opening) "Drop to open it".loc else "Drop files to open them".loc)
+            // An Open being asked says itself that a drop answers it.
+            if (drops.over && !dialogs.opening) DropHint("Drop files to open them".loc)
         }
     }
 }

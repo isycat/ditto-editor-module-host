@@ -144,7 +144,7 @@ fun BrowserDialogLayer(dialogs: BrowserDialogs) {
             Label(asked.title, style = Theme.type.heading)
             Spacer(Modifier.height(10.dp))
             if (asked.opens) {
-                Button("Choose a file on this computer".loc, Modifier.fillMaxWidth(), primary = true) {
+                Button("Choose a file on this computer".loc, Modifier.fillMaxWidth()) {
                     scope.launch { dialogs.pickFromComputer() }
                 }
                 Spacer(Modifier.height(6.dp))
@@ -168,7 +168,10 @@ fun BrowserDialogLayer(dialogs: BrowserDialogs) {
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 280.dp)) {
                     items(asked.choices) { choice ->
                         Label(
-                            choice.text, Modifier.fillMaxWidth().clickable { typed = choice.text }.padding(vertical = 4.dp),
+                            // Opening, a click on a kept file opens it; otherwise it fills the path, to change or answer with.
+                            choice.text,
+                            Modifier.fillMaxWidth().clickable { if (asked.opens) asked.answer.complete(choice) else typed = choice.text }
+                                .padding(vertical = 4.dp),
                             color = if (choice.text == typed) Theme.colors.accent else Theme.colors.text,
                         )
                     }
