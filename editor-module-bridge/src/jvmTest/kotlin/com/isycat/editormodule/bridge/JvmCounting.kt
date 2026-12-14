@@ -24,6 +24,27 @@ class JvmCounting : Counting {
 
     override suspend fun held(count: Int): Int = holdsStarted.first { it >= count }
 
+    override suspend fun window(): String {
+        if (java.awt.GraphicsEnvironment.isHeadless()) return "headless"
+        val shown = java.util.concurrent.CompletableFuture<javax.swing.JFrame>()
+        javax.swing.SwingUtilities.invokeLater {
+            val frame = javax.swing.JFrame("bridge window").apply {
+                isUndecorated = true
+                setBounds(-10_000, -10_000, 64, 64)
+            }
+            frame.addWindowListener(object : java.awt.event.WindowAdapter() {
+                override fun windowOpened(event: java.awt.event.WindowEvent) {
+                    shown.complete(frame)
+                }
+            })
+            frame.isVisible = true
+        }
+        val frame = shown.get(30, java.util.concurrent.TimeUnit.SECONDS)
+        val showing = frame.isShowing
+        javax.swing.SwingUtilities.invokeAndWait { frame.dispose() }
+        return if (showing) "shown" else "not showing"
+    }
+
     private companion object {
         // Shared by every instance: the bridge's server and a JVM host each make their own.
         val holdsCancelled = MutableStateFlow(0)

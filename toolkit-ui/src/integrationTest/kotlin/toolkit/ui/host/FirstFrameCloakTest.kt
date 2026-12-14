@@ -1,10 +1,5 @@
 package toolkit.ui.host
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import org.junit.Assume
 import toolkit.ui.OffScreen
 import java.awt.EventQueue
@@ -16,7 +11,9 @@ import kotlin.test.assertTrue
 
 /**
  * On Windows a window stays hidden from the screen (cloaked) until its first frame is on it, so it never shows white or
- * blank first; it then shows with that frame, put on it with GDI before the graphics card's present. Off every screen.
+ * blank first; it then shows with that frame, put on it with GDI before the graphics card's present
+ * ([toolkit.ui.WindowFrames.cloak], [toolkit.ui.WindowFrames.showFirst], as [SceneWindow] uses them). A plain AWT window
+ * stands for the scene's: the runners have no OpenGL to draw a scene with. Off every screen.
  */
 class FirstFrameCloakTest {
     private fun <T> onAwt(block: () -> T): T {
@@ -28,30 +25,46 @@ class FirstFrameCloakTest {
     @Test
     fun aWindowIsHiddenUntilItsFirstFrameIsOnItThenShowsThatFrame() {
         Assume.assumeTrue("Windows' cloaking", System.getProperty("os.name").orEmpty().startsWith("Windows"))
-        val dark = Color(0xFF1E1F22)
-        val (window, hiddenAtShow) = onAwt {
-            val made = SceneWindow("cloak test", java.awt.datatransfer.Clipboard("cloak test")) {
-                Box(Modifier.fillMaxSize().background(dark))
+        val width = 160
+        val height = 120
+        // As the interface's windows are set up (toolkit.ui.InterfaceSetup): AWT erases nothing itself.
+        System.setProperty("sun.awt.noerasebackground", "true")
+        // A canvas that draws nothing of its own, as the scene's, in a window white where nothing paints over it.
+        val surface = object : java.awt.Canvas() {
+            override fun paint(g: java.awt.Graphics) {}
+
+            override fun update(g: java.awt.Graphics) {}
+        }
+        val window = onAwt {
+            java.awt.Frame("cloak test").apply {
+                isUndecorated = true
+                background = java.awt.Color.WHITE
+                add(surface)
+                setBounds(OffScreen.spot, OffScreen.spot, width, height)
+                addNotify()
             }
-            made.show(java.awt.Rectangle(OffScreen.spot, OffScreen.spot, 320, 240))
-            made to toolkit.ui.WindowFrames.hidden(made.window)
         }
         try {
-            assertTrue(hiddenAtShow, "hidden as it is shown, before any frame")
-            // Its next frame, then the system's word on it; the frame read below its title bar.
-            onAwt { window.capture() }.get(60, TimeUnit.SECONDS)
-            assertTrue(onAwt { window.frames } >= 1)
-            assertFalse(onAwt { toolkit.ui.WindowFrames.hidden(window.window) }, "shown once its first frame is on it")
-            val (width, height) = onAwt { window.surfaceSize!! }
-            val picture = WindowPrint.image(window.window, width, height)
-            var light = 0
-            for (y in picture.height / 2 until picture.height step 8) for (x in 0 until picture.width step 8) {
-                val rgb = picture.getRGB(x, y)
-                if ((rgb shr 16 and 0xFF) + (rgb shr 8 and 0xFF) + (rgb and 0xFF) > 3 * 128) light++
+            val hidden = onAwt {
+                assertTrue(toolkit.ui.WindowFrames.cloak(window), "cloaked")
+                window.isVisible = true
+                toolkit.ui.WindowFrames.hidden(window)
             }
-            assertTrue(light == 0, "the window as the system composites it is its dark frame, $light light samples")
+            assertTrue(hidden, "hidden as it is shown, before any frame")
+            // The first frame: dark, BGRA.
+            val pixels = org.lwjgl.system.MemoryUtil.memAlloc(width * height * 4)
+            try {
+                repeat(width * height) { pixels.put(0x22).put(0x1F).put(0x1E).put(0xFF.toByte()) }
+                pixels.flip()
+                // GDI puts every row of the first frame on the window as it shows. (Its pixels can't be read back: the
+                // window is off the screen, where GetPixel and PrintWindow read nothing.)
+                assertTrue(onAwt { toolkit.ui.WindowFrames.showFirst(window, surface, pixels, width, height) }, "first frame painted")
+            } finally {
+                org.lwjgl.system.MemoryUtil.memFree(pixels)
+            }
+            assertFalse(onAwt { toolkit.ui.WindowFrames.hidden(window) }, "shown once its first frame is on it")
         } finally {
-            onAwt { window.close() }
+            onAwt { window.dispose() }
         }
     }
 }
