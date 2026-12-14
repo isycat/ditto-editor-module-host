@@ -6,6 +6,7 @@ import com.isycat.editormodule.sample.NoteModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import toolkit.files.FilePath
+import toolkit.text.loc
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -27,8 +28,15 @@ class ProgramCommandsTest {
         platform = DesktopHost(Dispatchers.Unconfined),
     ) {
         var played = 0
+        var newEnvironments = 0
 
-        override fun runs(command: Command): Boolean = (command == play).also { if (it) played++ }
+        override val ownCommands = setOf(Command.NEW)
+
+        override fun runs(command: Command): Boolean = when (command) {
+            play -> true.also { played++ }
+            Command.NEW -> true.also { newEnvironments++ }
+            else -> false
+        }
     }
 
     @Test
@@ -39,5 +47,16 @@ class ProgramCommandsTest {
         assertTrue(perform(program, play))
         assertEquals(2, program.played)
         assertFalse(perform(program, other))
+    }
+
+    @Test
+    fun aCommandTheProgramOwnsRunsInPlaceOfTheHostsAndItsMenuRowSaysItsWords() {
+        val program = Program()
+        assertTrue(perform(program, Command.NEW))
+        assertEquals(1, program.newEnvironments)
+        val row = hostMenu(program, EditorProgram("notes", "Notes", start = {}), {}).first()
+        assertEquals(Command.NEW.title.loc, row.label)
+        row.action()
+        assertEquals(2, program.newEnvironments)
     }
 }

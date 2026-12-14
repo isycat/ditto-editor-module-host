@@ -301,6 +301,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getNewMakesDocument ()Z
 	public final fun getOpen ()Ltoolkit/appshell/OpenDocuments;
 	public final fun getOpening ()Landroidx/compose/runtime/snapshots/SnapshotStateList;
+	public fun getOwnCommands ()Ljava/util/Set;
 	public final fun getPanelPlace ()Lcom/isycat/editormodule/host/HostPanelPlace;
 	public final fun getPinned ()Ljava/util/List;
 	public final fun getPlatform ()Lcom/isycat/editormodule/host/HostPlatform;

@@ -671,6 +671,8 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
         final fun <get-windows>(): toolkit.ui/TabWindows<com.isycat.editormodule.extension/EditorDocument> // com.isycat.editormodule.host/HostDocuments.windows.<get-windows>|<get-windows>(){}[0]
     open val moduleContext // com.isycat.editormodule.host/HostDocuments.moduleContext|{}moduleContext[0]
         open fun <get-moduleContext>(): com.isycat.editormodule.extension/DocumentContext // com.isycat.editormodule.host/HostDocuments.moduleContext.<get-moduleContext>|<get-moduleContext>(){}[0]
+    open val ownCommands // com.isycat.editormodule.host/HostDocuments.ownCommands|{}ownCommands[0]
+        open fun <get-ownCommands>(): kotlin.collections/Set<com.isycat.editormodule/Command> // com.isycat.editormodule.host/HostDocuments.ownCommands.<get-ownCommands>|<get-ownCommands>(){}[0]
 
     final var active // com.isycat.editormodule.host/HostDocuments.active|{}active[0]
         final fun <get-active>(): toolkit.ui/TabWindow<com.isycat.editormodule.extension/EditorDocument>? // com.isycat.editormodule.host/HostDocuments.active.<get-active>|<get-active>(){}[0]

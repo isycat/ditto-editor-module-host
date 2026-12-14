@@ -110,6 +110,13 @@ open class HostDocuments(
      * asked before the document in front of a command the host does not run itself; whether it ran it. None by default.
      */
     open fun runs(command: Command): Boolean = false
+
+    /**
+     * The host's own commands the program runs in place of the host ([runs]), as a game editor's New makes a new
+     * environment rather than showing a start: its menu's rows for them say them in the program's words, as its keymap
+     * has them. None by default.
+     */
+    open val ownCommands: Set<Command> get() = emptySet()
     /** The tabs, their windows and the save prompt's question, as every program has them. */
     val open = OpenDocuments(object : DocumentKind<EditorDocument> {
         override fun title(document: EditorDocument) = document.title

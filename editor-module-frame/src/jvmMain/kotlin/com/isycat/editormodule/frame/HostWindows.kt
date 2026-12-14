@@ -120,8 +120,9 @@ fun HostWindows(
         // The modules' panels dragged out of the main window, each in a window of its own.
         for (panel in state.docks.detached.toList()) androidx.compose.runtime.key(panel) {
             DetachedPanel(panel, state.docks, panel.title.loc, icon ?: androidx.compose.ui.graphics.vector.rememberVectorPainter(panel.icon)) {
+                // What the program provides its windows' content, its panels' too.
                 CompositionLocalProvider(toolkit.ui.LocalCommandFailures provides state.log.failures) {
-                    panel.panel.Content(state.panelPlace, androidx.compose.ui.Modifier.fillMaxSize())
+                    around { panel.panel.Content(state.panelPlace, androidx.compose.ui.Modifier.fillMaxSize()) }
                 }
             }
         }
