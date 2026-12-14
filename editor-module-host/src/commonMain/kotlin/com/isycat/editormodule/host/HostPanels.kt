@@ -57,6 +57,6 @@ class HostDocks(
 
 /** Where a module's panel works on the host: the program's documents, and the one in front. */
 class HostPanelPlace(private val state: HostDocuments) : PanelPlace {
-    override val documents get() = state.documentContext
+    override val documents get() = state.moduleContext
     override val front: EditorDocument? get() = state.front
 }

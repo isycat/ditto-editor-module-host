@@ -359,7 +359,7 @@ final class com.isycat.editormodule.host/HostPanelPlace : com.isycat.editormodul
     constructor <init>(com.isycat.editormodule.host/HostDocuments) // com.isycat.editormodule.host/HostPanelPlace.<init>|<init>(com.isycat.editormodule.host.HostDocuments){}[0]
 
     final val documents // com.isycat.editormodule.host/HostPanelPlace.documents|{}documents[0]
-        final fun <get-documents>(): com.isycat.editormodule.host/HostContext // com.isycat.editormodule.host/HostPanelPlace.documents.<get-documents>|<get-documents>(){}[0]
+        final fun <get-documents>(): com.isycat.editormodule.extension/DocumentContext // com.isycat.editormodule.host/HostPanelPlace.documents.<get-documents>|<get-documents>(){}[0]
     final val front // com.isycat.editormodule.host/HostPanelPlace.front|{}front[0]
         final fun <get-front>(): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.host/HostPanelPlace.front.<get-front>|<get-front>(){}[0]
 }
@@ -657,6 +657,8 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
         final fun <get-settings>(): com.isycat.editormodule.host/HostSettings<com.isycat.editormodule/Command> // com.isycat.editormodule.host/HostDocuments.settings.<get-settings>|<get-settings>(){}[0]
     final val windows // com.isycat.editormodule.host/HostDocuments.windows|{}windows[0]
         final fun <get-windows>(): toolkit.ui/TabWindows<com.isycat.editormodule.extension/EditorDocument> // com.isycat.editormodule.host/HostDocuments.windows.<get-windows>|<get-windows>(){}[0]
+    open val moduleContext // com.isycat.editormodule.host/HostDocuments.moduleContext|{}moduleContext[0]
+        open fun <get-moduleContext>(): com.isycat.editormodule.extension/DocumentContext // com.isycat.editormodule.host/HostDocuments.moduleContext.<get-moduleContext>|<get-moduleContext>(){}[0]
 
     final var active // com.isycat.editormodule.host/HostDocuments.active|{}active[0]
         final fun <get-active>(): toolkit.ui/TabWindow<com.isycat.editormodule.extension/EditorDocument>? // com.isycat.editormodule.host/HostDocuments.active.<get-active>|<get-active>(){}[0]

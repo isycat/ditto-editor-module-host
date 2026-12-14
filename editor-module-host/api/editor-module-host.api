@@ -291,6 +291,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getLog ()Lcom/isycat/editormodule/Log;
 	public final fun getMenuOpen ()Z
 	public final fun getMiddle ()Lcom/isycat/editormodule/host/HostPanel;
+	public fun getModuleContext ()Lcom/isycat/editormodule/extension/DocumentContext;
 	public final fun getNewMakesDocument ()Z
 	public final fun getOpen ()Ltoolkit/appshell/OpenDocuments;
 	public final fun getOpening ()Landroidx/compose/runtime/snapshots/SnapshotStateList;
@@ -413,8 +414,7 @@ public final class com/isycat/editormodule/host/HostPanel : com/isycat/editormod
 public final class com/isycat/editormodule/host/HostPanelPlace : com/isycat/editormodule/extension/PanelPlace {
 	public static final field $stable I
 	public fun <init> (Lcom/isycat/editormodule/host/HostDocuments;)V
-	public synthetic fun getDocuments ()Lcom/isycat/editormodule/extension/DocumentContext;
-	public fun getDocuments ()Lcom/isycat/editormodule/host/HostContext;
+	public fun getDocuments ()Lcom/isycat/editormodule/extension/DocumentContext;
 	public fun getFront ()Lcom/isycat/editormodule/extension/EditorDocument;
 }
 

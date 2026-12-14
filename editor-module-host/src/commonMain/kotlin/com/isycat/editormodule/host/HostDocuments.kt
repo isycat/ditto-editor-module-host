@@ -98,6 +98,12 @@ open class HostDocuments(
      */
     var documentContext: HostContext by mutableStateOf(HostContext(this, preferences, settings.keymap, null))
         private set
+
+    /**
+     * What its modules' documents and panels are given to work with: [documentContext] itself, or a program's wider
+     * context over it, as a game editor's gives its project and engine too and does what the host's does through it.
+     */
+    open val moduleContext: com.isycat.editormodule.extension.DocumentContext get() = documentContext
     /** The tabs, their windows and the save prompt's question, as every program has them. */
     val open = OpenDocuments(object : DocumentKind<EditorDocument> {
         override fun title(document: EditorDocument) = document.title
@@ -348,7 +354,7 @@ open class HostDocuments(
 
     /** Shows a new document of [type], where it makes one; whether it did. */
     fun new(type: FileDocumentType): Boolean {
-        val document = type.new(documentContext) ?: return false
+        val document = type.new(moduleContext) ?: return false
         show(document, type)
         return true
     }
@@ -364,7 +370,7 @@ open class HostDocuments(
         val candidates = extensions.typesFor(file)
         require(candidates.isNotEmpty()) { "$programName opens ${(opened + brought).joinToString(", ") { ".$it" }} files" }
         for (type in candidates) {
-            val document = type.open(documentContext, file) ?: continue
+            val document = type.open(moduleContext, file) ?: continue
             typed(document, type)
             return document
         }
@@ -375,7 +381,7 @@ open class HostDocuments(
     private suspend fun recover(left: DocumentRecovery.Kept): EditorDocument {
         val kept = types.filter { it.id == left.type }
         for (type in kept.ifEmpty { extensions.typesFor(left.file ?: left.copy) }) {
-            val document = type.recover(documentContext, left.copy, left.file) ?: continue
+            val document = type.recover(moduleContext, left.copy, left.file) ?: continue
             typed(document, type)
             return document
         }
