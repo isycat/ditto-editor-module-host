@@ -141,13 +141,15 @@ public final class com/isycat/editormodule/host/DocumentRecovery$Kept {
 public final class com/isycat/editormodule/host/EditorProgram {
 	public static final field $stable I
 	public static final field Companion Lcom/isycat/editormodule/host/EditorProgram$Companion;
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ltoolkit/ui/EditorColors;JLjava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;ZZLjava/util/List;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function4;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ltoolkit/ui/EditorColors;JLjava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;ZZLjava/util/List;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function4;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ltoolkit/ui/EditorColors;JLjava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;ZZLjava/util/List;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ltoolkit/ui/EditorColors;JLjava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;ZZLjava/util/List;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAccent-0d7_KjU ()J
 	public final fun getBarStart ()Lkotlin/jvm/functions/Function4;
 	public final fun getBody ()Lkotlin/jvm/functions/Function3;
 	public final fun getColors ()Ltoolkit/ui/EditorColors;
 	public final fun getDirectories ()Z
+	public final fun getDocumentIcon ()Lkotlin/jvm/functions/Function1;
+	public final fun getDocumentTip ()Lkotlin/jvm/functions/Function1;
 	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getId ()Ljava/lang/String;
 	public final fun getKeyPresets ()Ljava/util/List;

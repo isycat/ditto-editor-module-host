@@ -92,6 +92,13 @@ class EditorProgram(
      */
     val barStart: @Composable androidx.compose.foundation.layout.RowScope.(HostDocuments) -> Unit = {},
     /**
+     * A document's icon on its tab where the document names none itself: what the program knows of its file, as a game
+     * editor shows its asset's kind. None by default, the program's icon then.
+     */
+    val documentIcon: (com.isycat.editormodule.extension.EditorDocument) -> androidx.compose.ui.graphics.vector.ImageVector? = { null },
+    /** A document's tip on its tab where the document gives none itself, as a game editor its asset's path. None by default. */
+    val documentTip: (com.isycat.editormodule.extension.EditorDocument) -> String? = { null },
+    /**
      * Whether a dock holding one panel draws that panel's tab above it, as a game editor's docks do, or the panel alone
      * with no strip above it, as the IDE's files. Alone by default.
      */

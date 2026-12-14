@@ -87,7 +87,7 @@ fun HostScreen(
                 }
                 for (document in documents) key(document) {
                     DocumentTab(
-                        document.title, document.icon ?: program.icon ?: Icons.File, front === document, document.tip,
+                        document.title, tabIcon(program, document), front === document, tabTip(program, document),
                         dirty = state.unsaved(document), onClose = if (state.closes(document)) ({ state.close(document) }) else null, strip = strip, key = document,
                         menuItems = { documentMenu(state, document) }, preview = state.previews(document),
                     ) { state.show(document) }
@@ -118,6 +118,13 @@ fun HostScreen(
     }
 }
 
+
+/** A document's icon on its tab: its own, else what the program knows of it ([EditorProgram.documentIcon]), else the program's. */
+internal fun tabIcon(program: EditorProgram, document: EditorDocument): androidx.compose.ui.graphics.vector.ImageVector =
+    document.icon ?: program.documentIcon(document) ?: program.icon ?: Icons.File
+
+/** A document's tip on its tab: its own, else what the program knows of it ([EditorProgram.documentTip]). */
+internal fun tabTip(program: EditorProgram, document: EditorDocument): String? = document.tip ?: program.documentTip(document)
 
 /**
  * A document's tab in the tab bar, taller than a pane's: the one in front lit, darker as its toolbar below is and
