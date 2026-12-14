@@ -154,6 +154,19 @@ object WindowFrames {
 
     private const val CLOAKED = 14
 
+    /** The colour (a COLORREF, 0x00BBGGRR) at [x], [y] of what is painted on [surface]: for tests of [showFirst]; null where it can't be read. */
+    internal fun painted(surface: java.awt.Component, x: Int, y: Int): Int? {
+        val calls = gdi ?: return null
+        val hwnd = handleOf(surface) ?: return null
+        val dc = JNI.invokePP(hwnd, calls.getDc)
+        if (dc == 0L) return null
+        return try {
+            JNI.invokePI(dc, x, y, calls.getPixel)
+        } finally {
+            JNI.invokePPI(hwnd, dc, calls.releaseDc)
+        }
+    }
+
     /** The calls [showFirst] paints with, on Windows. */
     private class Gdi {
         private val user32 = org.lwjgl.system.windows.WindowsLibrary("user32")
@@ -164,7 +177,8 @@ object WindowFrames {
         val setDiBitsToDevice = gdi32.getFunctionAddress("SetDIBitsToDevice")
         val gdiFlush = gdi32.getFunctionAddress("GdiFlush")
         val dwmFlush = dwmapi.getFunctionAddress("DwmFlush")
-        val all = listOf(getDc, releaseDc, setDiBitsToDevice, gdiFlush, dwmFlush)
+        val getPixel = gdi32.getFunctionAddress("GetPixel")
+        val all = listOf(getDc, releaseDc, setDiBitsToDevice, gdiFlush, dwmFlush, getPixel)
     }
 
     private val gdi: Gdi? by lazy {

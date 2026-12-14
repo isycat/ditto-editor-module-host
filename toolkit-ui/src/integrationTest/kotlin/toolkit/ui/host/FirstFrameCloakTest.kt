@@ -62,8 +62,8 @@ class FirstFrameCloakTest {
                 org.lwjgl.system.MemoryUtil.memFree(pixels)
             }
             assertFalse(onAwt { toolkit.ui.WindowFrames.hidden(window) }, "shown once its first frame is on it")
-            val picture = WindowPrint.image(window, width, height)
-            assertEquals(0x1E1F22, picture.getRGB(width / 2, height / 2) and 0xFFFFFF, "the window shows its first frame, not white")
+            // What is painted on the window, as GDI reads it back: the first frame's colour (COLORREF, 0x00BBGGRR), not white.
+            assertEquals(0x221F1E, onAwt { toolkit.ui.WindowFrames.painted(surface, width / 2, height / 2) }, "the window holds its first frame")
         } finally {
             onAwt { window.dispose() }
         }
