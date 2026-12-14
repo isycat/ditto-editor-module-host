@@ -24,10 +24,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerButton
@@ -189,21 +187,12 @@ private val EDGE = 2.dp
 private val TAB_CORNER = 6.dp
 
 /**
- * The tab in front ([shown]) marked by a line in the accent on its left edge, from its foot up and round its top corner,
- * so the mark takes none of the tab's width. Goes after the tab's background, inside its shape.
+ * The tab in front ([shown]) marked by a straight line in the accent against its left edge, from its foot to its top:
+ * the tab's rounded corner cuts the line's top off at a slant, so it ends in a short point and never bends over the top.
+ * It takes none of the tab's width. Goes after the tab's clip and background.
  */
 internal fun Modifier.frontEdge(shown: Boolean, accent: Color): Modifier =
-    if (!shown) this else drawWithCache {
-        val stroke = Stroke(EDGE.toPx())
-        val half = stroke.width / 2
-        val corner = TAB_CORNER.toPx()
-        val line = Path().apply {
-            moveTo(half, size.height)
-            lineTo(half, corner)
-            arcTo(Rect(half, half, 2 * corner - half, 2 * corner - half), 180f, 90f, false)
-        }
-        onDrawBehind { drawPath(line, accent, style = stroke) }
-    }
+    if (!shown) this else drawBehind { drawRect(accent, size = Size(EDGE.toPx(), size.height)) }
 
 /** What a tab shows: its icon and title, and what stands at its end. */
 @Composable
