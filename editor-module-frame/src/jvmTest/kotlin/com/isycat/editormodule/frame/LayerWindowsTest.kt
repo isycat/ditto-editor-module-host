@@ -93,4 +93,25 @@ class LayerWindowsTest {
         onNodeWithTag(toolkit.ui.QUICK_SEARCH_FIELD_TAG).assertDoesNotExist()
         assertEquals(null, state.searchDismiss, "nothing to put away once it is away")
     }
+
+    @Test
+    fun quickSearchFindsTheProgramsOwnAfterTheHostsWithTheQueryStagedAndItsWords() = runComposeUiTest {
+        var ran = false
+        val own = EditorProgram(
+            "notes", "Notes",
+            searchables = { listOf(toolkit.ui.SearchResult("Lamp post", "in Main", toolkit.ui.SearchKind.ENTITY, null) { ran = true }) },
+            searchFinds = "entities and assets",
+        ) { toolkit.ui.Label("Start a note") }
+        val keys = com.isycat.editormodule.host.InputRouter(state, toolkit.ui.TextFocus()) {}
+        state.searchQuery = "lamp"
+        setContent {
+            EditorTheme { Box(Modifier.size(1100.dp, 700.dp)) { EditorWindow(state, own, LayerWindows, keys, composeKeys = true, search = {}, searching = true, onSearched = {}) } }
+        }
+        waitForIdle()
+        assertEquals("", state.searchQuery, "the staged text is taken as it opens")
+        onNodeWithText("Lamp post").assertExists()
+        onNodeWithTag(toolkit.ui.QUICK_SEARCH_FIELD_TAG).performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertTrue(ran, "Enter runs the program's own find, the only one for the text staged")
+    }
 }

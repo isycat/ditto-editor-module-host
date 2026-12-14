@@ -471,6 +471,9 @@ open class HostDocuments(
     /** Whether quick search was asked for from a document ([com.isycat.editormodule.extension.DocumentContext.quickSearch]), until its window opens it. */
     var searchAsked: Boolean by androidx.compose.runtime.mutableStateOf(false)
 
+    /** What quick search opens with typed in its box, as a tour stages a search; taken as it opens. */
+    var searchQuery: String by androidx.compose.runtime.mutableStateOf("")
+
     /**
      * What puts quick search away while a window of the program shows it, set by that window while it does: quick
      * search's own key ([com.isycat.editormodule.Command.QUICK_SEARCH], whatever it is bound to) then puts it away

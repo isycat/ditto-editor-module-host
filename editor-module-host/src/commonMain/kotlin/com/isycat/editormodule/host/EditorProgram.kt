@@ -103,6 +103,13 @@ class EditorProgram(
      * with no strip above it, as the IDE's files. Alone by default.
      */
     val loneTabs: Boolean = false,
+    /**
+     * What the host's quick search finds of the program's own besides the host's ([hostSearchables]), after them: a game
+     * editor's entities and assets. None by default.
+     */
+    val searchables: (HostDocuments) -> List<toolkit.ui.SearchResult> = { emptyList() },
+    /** What the host's quick search says it finds besides commands, in its empty box; the host's words where null. */
+    val searchFinds: String? = null,
     /** What runs along the main window's foot, under its work area: what the program is doing, and where; none where null. */
     val statusBar: (@Composable (HostDocuments) -> Unit)? = null,
     /** What shows with no document open: what starts one, and what opens one. */

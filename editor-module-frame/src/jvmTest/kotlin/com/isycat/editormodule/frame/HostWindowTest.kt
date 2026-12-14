@@ -105,6 +105,30 @@ class HostWindowTest {
     }
 
     @Test
+    fun quickSearchFindsAMenusEntriesHoweverDeepSaidToBeFromTheSubmenusTheyAreIn() {
+        var made = ""
+        val deep = EditorProgram(
+            "notes", "Notes",
+            menu = {
+                listOf(
+                    toolkit.ui.MenuItem("Entity", children = listOf(
+                        toolkit.ui.MenuItem("Composition", children = listOf(toolkit.ui.MenuItem("Create lamp post") { made = "lamp post" })),
+                        toolkit.ui.MenuItem("Create empty") { made = "empty" },
+                    )),
+                )
+            },
+        ) { toolkit.ui.Label("Start") }
+        val documents = HostDocuments("Notes", HostExtensions.of(listOf(NoteModule())), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined))
+        val found = hostSearchables(documents, deep) {}
+        val lamp = found.single { it.title == "Create lamp post" }
+        assertEquals("Notes › Entity › Composition", lamp.detail)
+        assertEquals("Notes › Entity", found.single { it.title == "Create empty" }.detail)
+        assertTrue(found.none { it.title == "Composition" || it.title == "Entity" }, "a submenu is found by its entries, never as a command of its own")
+        lamp.run()
+        assertEquals("lamp post", made)
+    }
+
+    @Test
     fun preferencesAndTheShortcutsOpenFromTheMenuAndTheirKeysWithTheModulesOwn() {
         var counted = 0
         val module = object : com.isycat.editormodule.extension.EditorExtension {
