@@ -306,7 +306,7 @@ public final class toolkit/ui/WindowFrames {
 	public final fun handleOf (Ljava/awt/Component;)Ljava/lang/Long;
 	public final fun round (Ljava/awt/Window;)V
 	public final fun show (Ljava/awt/Window;)V
-	public final fun showFirst (Ljava/awt/Window;Ljava/awt/Component;Ljava/nio/ByteBuffer;II)V
+	public final fun showFirst (Ljava/awt/Window;Ljava/awt/Component;Ljava/nio/ByteBuffer;II)Z
 }
 
 public final class toolkit/ui/WindowTitleBarsKt {

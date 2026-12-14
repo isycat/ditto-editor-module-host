@@ -120,11 +120,12 @@ object WindowFrames {
      * on [surface], the window's drawing surface, with GDI, then shows [window], hidden since [cloak]. A graphics
      * card's present into a window shown nowhere may not reach it, or reaches it late, so the window would show blank;
      * what GDI paints is on it when it appears (the host's native windows do the same, docs/window-start.md). Where
-     * painting fails the window is shown all the same.
+     * painting fails the window is shown all the same. Returns whether GDI put every row of [pixels] on [surface].
      */
-    fun showFirst(window: Window, surface: java.awt.Component, pixels: java.nio.ByteBuffer, width: Int, height: Int) {
-        runCatching { handleOf(surface)?.let { paint(it, pixels, width, height) } }
+    fun showFirst(window: Window, surface: java.awt.Component, pixels: java.nio.ByteBuffer, width: Int, height: Int): Boolean {
+        val rows = runCatching { handleOf(surface)?.let { paint(it, pixels, width, height) } }.getOrNull() ?: 0
         show(window)
+        return rows == height
     }
 
     /** Shows [window], hidden since [cloak], whether or not it has its first frame, as when it closes before one. */
@@ -154,19 +155,6 @@ object WindowFrames {
 
     private const val CLOAKED = 14
 
-    /** The colour (a COLORREF, 0x00BBGGRR) at [x], [y] of what is painted on [surface]: for tests of [showFirst]; null where it can't be read. */
-    internal fun painted(surface: java.awt.Component, x: Int, y: Int): Int? {
-        val calls = gdi ?: return null
-        val hwnd = handleOf(surface) ?: return null
-        val dc = JNI.invokePP(hwnd, calls.getDc)
-        if (dc == 0L) return null
-        return try {
-            JNI.invokePI(dc, x, y, calls.getPixel)
-        } finally {
-            JNI.invokePPI(hwnd, dc, calls.releaseDc)
-        }
-    }
-
     /** The calls [showFirst] paints with, on Windows. */
     private class Gdi {
         private val user32 = org.lwjgl.system.windows.WindowsLibrary("user32")
@@ -177,8 +165,7 @@ object WindowFrames {
         val setDiBitsToDevice = gdi32.getFunctionAddress("SetDIBitsToDevice")
         val gdiFlush = gdi32.getFunctionAddress("GdiFlush")
         val dwmFlush = dwmapi.getFunctionAddress("DwmFlush")
-        val getPixel = gdi32.getFunctionAddress("GetPixel")
-        val all = listOf(getDc, releaseDc, setDiBitsToDevice, gdiFlush, dwmFlush, getPixel)
+        val all = listOf(getDc, releaseDc, setDiBitsToDevice, gdiFlush, dwmFlush)
     }
 
     private val gdi: Gdi? by lazy {
@@ -186,11 +173,12 @@ object WindowFrames {
     }
 
     /** [pixels] painted on the window [hwnd] at its top left, through SetDIBitsToDevice (twelve arguments: through libffi). */
-    private fun paint(hwnd: Long, pixels: java.nio.ByteBuffer, width: Int, height: Int) {
-        val calls = gdi ?: return
+    /** Puts [pixels] on [hwnd] with SetDIBitsToDevice; the rows it set. */
+    private fun paint(hwnd: Long, pixels: java.nio.ByteBuffer, width: Int, height: Int): Int {
+        val calls = gdi ?: return 0
         val dc = JNI.invokePP(hwnd, calls.getDc)
-        if (dc == 0L) return
-        try {
+        if (dc == 0L) return 0
+        return try {
             MemoryStack.stackPush().use { stack ->
                 // BITMAPINFO: its header (40 bytes) and one unused colour; a negative height has the first row at the top.
                 val info = stack.calloc(44)
@@ -202,7 +190,7 @@ object WindowFrames {
                 types.forEach { argTypes.put(it) }
                 argTypes.flip()
                 val cif = org.lwjgl.system.libffi.FFICIF.malloc(stack)
-                if (org.lwjgl.system.libffi.LibFFI.ffi_prep_cif(cif, org.lwjgl.system.libffi.LibFFI.FFI_DEFAULT_ABI, i, argTypes) != org.lwjgl.system.libffi.LibFFI.FFI_OK) return
+                if (org.lwjgl.system.libffi.LibFFI.ffi_prep_cif(cif, org.lwjgl.system.libffi.LibFFI.FFI_DEFAULT_ABI, i, argTypes) != org.lwjgl.system.libffi.LibFFI.FFI_OK) return 0
                 val handles = longArrayOf(dc, MemoryUtil.memAddress(pixels), memAddress(info))
                 val words = listOf<Number>(handles[0], 0, 0, width, height, 0, 0, 0, height, handles[1], handles[2], 0)
                 val values = stack.mallocPointer(words.size)
@@ -215,6 +203,7 @@ object WindowFrames {
                 val result = stack.malloc(8, 8)
                 org.lwjgl.system.libffi.LibFFI.ffi_call(cif, calls.setDiBitsToDevice, result, values)
                 JNI.invokeI(calls.gdiFlush)
+                result.getInt(0)
             }
         } finally {
             JNI.invokePPI(hwnd, dc, calls.releaseDc)
