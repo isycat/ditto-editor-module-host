@@ -19,7 +19,8 @@ import kotlin.native.concurrent.TransferMode
 import kotlin.native.concurrent.Worker
 import kotlinx.cinterop.*
 import kotlinx.coroutines.Runnable
-import platform.opengl32.glFinish
+import platform.opengl32.GL_UNSIGNED_BYTE
+import platform.opengl32.glReadPixels
 import platform.windows.*
 
 // The windows of the Windows desktop (Win32), drawn through OpenGL (WGL): Compose's native window
@@ -275,6 +276,7 @@ internal class Win32SystemWindow(
     private var cursor: HCURSOR? = LoadCursorW(null, IDC_ARROW)
     private var tracking = false
     private var drawn = false
+    private var cloaked = false
     private var lastX = 0f
     private var lastY = 0f
     override val id: ULong = hwnd.rawValue.toLong().toULong()
@@ -303,21 +305,46 @@ internal class Win32SystemWindow(
     }
 
     /**
-     * Cloaked (DWMWA_CLOAK) until its first frame is on it: the compositor draws the window but shows it nowhere, so it
-     * appears whole. A window shown before it has a frame shows white.
+     * Cloaked (DWMWA_CLOAK) until its first frame is on it, so what was on the screen before (a launcher's splash) stays
+     * until the window appears whole. A window shown before it has a frame shows blank.
      */
     override fun show(drawFirst: () -> Unit) {
-        val cloaked = Win32.attribute(hwnd, Win32.DWMWA_CLOAK, true)
+        cloaked = Win32.attribute(hwnd, Win32.DWMWA_CLOAK, true)
         ShowWindow(hwnd, SW_SHOWNORMAL)
         UpdateWindow(hwnd)
         drawFirst()
-        drawn = true
-        if (cloaked) {
-            // The frame drawn by the graphics card, then taken by the compositor: a swap returns before either.
-            glFinish()
-            DwmFlush()
-            Win32.attribute(hwnd, Win32.DWMWA_CLOAK, false)
-        }
+        // Where nothing drew (no size to draw at).
+        uncloak()
+    }
+
+    private fun uncloak() {
+        if (!cloaked) return
+        cloaked = false
+        Win32.attribute(hwnd, Win32.DWMWA_CLOAK, false)
+    }
+
+    /**
+     * The frame drawn and not yet swapped, painted into the window with GDI. The graphics card's swap of a window shown
+     * nowhere may not reach it, or reaches it late; what GDI paints is on the window when the window appears.
+     */
+    private fun paintFrame(): Unit = memScoped {
+        val area = alloc<RECT>()
+        GetClientRect(hwnd, area.ptr)
+        val width = area.right
+        val height = area.bottom
+        if (width <= 0 || height <= 0) return
+        val pixels = allocArray<ByteVar>(width * height * 4)
+        glReadPixels(0, 0, width, height, GL_BGRA.toUInt(), GL_UNSIGNED_BYTE.toUInt(), pixels)
+        // Rows from the bottom up, as OpenGL reads them: a bitmap of positive height.
+        val info = alloc<BITMAPINFO>()
+        info.bmiHeader.biSize = sizeOf<BITMAPINFOHEADER>().convert()
+        info.bmiHeader.biWidth = width
+        info.bmiHeader.biHeight = height
+        info.bmiHeader.biPlanes = 1u
+        info.bmiHeader.biBitCount = 32u
+        info.bmiHeader.biCompression = BI_RGB.toUInt()
+        SetDIBitsToDevice(dc, 0, 0, width.toUInt(), height.toUInt(), 0, 0, 0u, height.toUInt(), pixels, info.ptr, DIB_RGB_COLORS.toUInt())
+        GdiFlush()
     }
 
     /**
@@ -366,7 +393,14 @@ internal class Win32SystemWindow(
     }
 
     override fun swap() {
+        if (cloaked) {
+            // The first frame: painted on the window, taken by the compositor, the window shown, and then swapped.
+            paintFrame()
+            DwmFlush()
+            uncloak()
+        }
         SwapBuffers(dc)
+        drawn = true
     }
 
     override fun destroy() {
@@ -488,6 +522,8 @@ internal class Win32SystemWindow(
 
     private companion object {
         const val HELD_BUTTONS = MK_LBUTTON or MK_RBUTTON or MK_MBUTTON or MK_XBUTTON1 or MK_XBUTTON2
+        /** GL_BGRA (OpenGL 1.2), a bitmap's order of the colours. */
+        const val GL_BGRA = 0x80E1
         const val WHEEL_PAGESCROLL = UInt.MAX_VALUE
 
         fun low(value: Long) = (value and 0xffff).toInt()

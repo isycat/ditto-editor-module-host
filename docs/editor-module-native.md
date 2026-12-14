@@ -11,7 +11,7 @@ program on Linux, Windows and macOS, the picture identical to the JVM host's.
   the same picture hash, on each system (Linux, Windows, macOS).
 - **Start:** first frame sooner than the JVM single-file program on the same machine, measured as the IDE's start is
   (`--timed`, median of 10 interleaved runs).
-- **No blank window:** a window appears with its first frame drawn (Windows holds it cloaked until then; X11 draws as
+- **No blank window:** a window appears with its first frame drawn (Windows holds it cloaked until the frame is painted on it with GDI; X11 draws as
   soon as it is mapped). Should one be seen before that, it is filled dark or light as the system's programs are.
 - **Code:** the host, the frame and the modules are the same Compose code on the JVM and native; no second UI.
 - **Platforms:** Linux, Windows and macOS together, each run on its own CI runner before it lands.
