@@ -68,11 +68,25 @@ sealed interface DocumentMode {
 
 /**
  * A document's ways and the one that shows ([mode]): the source, [views], and Split where one of them is a preview. The
- * source is the document's own; the views its module's.
+ * source is the document's own; the views its module's. [order] is how the bar lists them: by default Source, then the
+ * views that edit, then Split, then the views that only show. [sourceTip] is the Source choice's tip, where the module
+ * says it its own way.
  */
-class DocumentModes(val views: List<DocumentView>, initial: DocumentMode = DocumentMode.Source) {
+class DocumentModes(
+    val views: List<DocumentView>,
+    initial: DocumentMode = DocumentMode.Source,
+    order: List<DocumentMode>? = null,
+    val sourceTip: String? = null,
+) {
     /** The view that stands beside the source in Split: the first that does not edit; null where none, and no Split. */
     val preview: DocumentView? = views.firstOrNull { !it.edits }
+
+    /** The choices on the bar, in order: each of Source, Split (where there is a preview) and the views once. */
+    val order: List<DocumentMode> = order?.also { chosen ->
+        val all = listOf(DocumentMode.Source) + listOfNotNull(preview?.let { DocumentMode.Split }) + views.map { DocumentMode.View(it) }
+        require(chosen.size == all.size && chosen.toSet() == all.toSet()) { "order lists each of $all once" }
+    } ?: (listOf(DocumentMode.Source) + views.filter { it.edits }.map { DocumentMode.View(it) } +
+        listOfNotNull(preview?.let { DocumentMode.Split }) + views.filter { !it.edits }.map { DocumentMode.View(it) })
 
     var mode: DocumentMode by mutableStateOf(initial)
         private set
@@ -104,8 +118,8 @@ class DocumentModes(val views: List<DocumentView>, initial: DocumentMode = Docum
 }
 
 /**
- * The choice of what a document shows, as a bar over it: Source, then the views that edit, then Split where it has a
- * preview, then the views that only show; after them, the tools of the view that shows and [tools], the document's own.
+ * The choice of what a document shows, as a bar over it, in [DocumentModes.order]; after it, the tools of the view that
+ * shows and [tools], the document's own.
  */
 @Composable
 fun DocumentModeBar(modes: DocumentModes, modifier: Modifier = Modifier, tools: @Composable RowScope.() -> Unit = {}) {
@@ -114,14 +128,15 @@ fun DocumentModeBar(modes: DocumentModes, modifier: Modifier = Modifier, tools: 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val mode = modes.mode
-        LabelledIconButton(Icons.Code, "Source".loc, "Edit it as it is written".loc, selected = mode == DocumentMode.Source) { modes.choose(DocumentMode.Source) }
-        for (view in modes.views.filter { it.edits }) ViewChoice(modes, view)
-        if (modes.preview != null) {
-            LabelledIconButton(Icons.Split, "Split".loc, "Edit it as it is written, with its preview beside".loc, selected = mode == DocumentMode.Split) {
+        for (choice in modes.order) when (choice) {
+            DocumentMode.Source -> LabelledIconButton(Icons.Code, "Source".loc, modes.sourceTip ?: "Edit it as it is written".loc, selected = mode == DocumentMode.Source) {
+                modes.choose(DocumentMode.Source)
+            }
+            DocumentMode.Split -> LabelledIconButton(Icons.Split, "Split".loc, "Edit it as it is written, with its preview beside".loc, selected = mode == DocumentMode.Split) {
                 modes.choose(DocumentMode.Split)
             }
+            is DocumentMode.View -> ViewChoice(modes, choice.view)
         }
-        for (view in modes.views.filter { !it.edits }) ViewChoice(modes, view)
         modes.shownView?.let { view -> with(view) { Tools() } }
         tools()
     }

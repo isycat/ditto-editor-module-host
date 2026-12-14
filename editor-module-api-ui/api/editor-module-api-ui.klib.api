@@ -138,14 +138,18 @@ sealed interface com.isycat.editormodule.ui/DocumentMode { // com.isycat.editorm
 }
 
 final class com.isycat.editormodule.ui/DocumentModes { // com.isycat.editormodule.ui/DocumentModes|null[0]
-    constructor <init>(kotlin.collections/List<com.isycat.editormodule.ui/DocumentView>, com.isycat.editormodule.ui/DocumentMode = ...) // com.isycat.editormodule.ui/DocumentModes.<init>|<init>(kotlin.collections.List<com.isycat.editormodule.ui.DocumentView>;com.isycat.editormodule.ui.DocumentMode){}[0]
+    constructor <init>(kotlin.collections/List<com.isycat.editormodule.ui/DocumentView>, com.isycat.editormodule.ui/DocumentMode = ..., kotlin.collections/List<com.isycat.editormodule.ui/DocumentMode>? = ..., kotlin/String? = ...) // com.isycat.editormodule.ui/DocumentModes.<init>|<init>(kotlin.collections.List<com.isycat.editormodule.ui.DocumentView>;com.isycat.editormodule.ui.DocumentMode;kotlin.collections.List<com.isycat.editormodule.ui.DocumentMode>?;kotlin.String?){}[0]
 
+    final val order // com.isycat.editormodule.ui/DocumentModes.order|{}order[0]
+        final fun <get-order>(): kotlin.collections/List<com.isycat.editormodule.ui/DocumentMode> // com.isycat.editormodule.ui/DocumentModes.order.<get-order>|<get-order>(){}[0]
     final val preview // com.isycat.editormodule.ui/DocumentModes.preview|{}preview[0]
         final fun <get-preview>(): com.isycat.editormodule.ui/DocumentView? // com.isycat.editormodule.ui/DocumentModes.preview.<get-preview>|<get-preview>(){}[0]
     final val shownView // com.isycat.editormodule.ui/DocumentModes.shownView|{}shownView[0]
         final fun <get-shownView>(): com.isycat.editormodule.ui/DocumentView? // com.isycat.editormodule.ui/DocumentModes.shownView.<get-shownView>|<get-shownView>(){}[0]
     final val sourceShown // com.isycat.editormodule.ui/DocumentModes.sourceShown|{}sourceShown[0]
         final fun <get-sourceShown>(): kotlin/Boolean // com.isycat.editormodule.ui/DocumentModes.sourceShown.<get-sourceShown>|<get-sourceShown>(){}[0]
+    final val sourceTip // com.isycat.editormodule.ui/DocumentModes.sourceTip|{}sourceTip[0]
+        final fun <get-sourceTip>(): kotlin/String? // com.isycat.editormodule.ui/DocumentModes.sourceTip.<get-sourceTip>|<get-sourceTip>(){}[0]
     final val views // com.isycat.editormodule.ui/DocumentModes.views|{}views[0]
         final fun <get-views>(): kotlin.collections/List<com.isycat.editormodule.ui/DocumentView> // com.isycat.editormodule.ui/DocumentModes.views.<get-views>|<get-views>(){}[0]
 

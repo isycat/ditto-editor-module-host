@@ -255,13 +255,15 @@ public final class com/isycat/editormodule/ui/DocumentMode$View : com/isycat/edi
 
 public final class com/isycat/editormodule/ui/DocumentModes {
 	public static final field $stable I
-	public fun <init> (Ljava/util/List;Lcom/isycat/editormodule/ui/DocumentMode;)V
-	public synthetic fun <init> (Ljava/util/List;Lcom/isycat/editormodule/ui/DocumentMode;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;Lcom/isycat/editormodule/ui/DocumentMode;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Lcom/isycat/editormodule/ui/DocumentMode;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun choose (Lcom/isycat/editormodule/ui/DocumentMode;)V
 	public final fun getMode ()Lcom/isycat/editormodule/ui/DocumentMode;
+	public final fun getOrder ()Ljava/util/List;
 	public final fun getPreview ()Lcom/isycat/editormodule/ui/DocumentView;
 	public final fun getShownView ()Lcom/isycat/editormodule/ui/DocumentView;
 	public final fun getSourceShown ()Z
+	public final fun getSourceTip ()Ljava/lang/String;
 	public final fun getSplitFraction ()F
 	public final fun getViews ()Ljava/util/List;
 	public final fun setSplitFraction (F)V
