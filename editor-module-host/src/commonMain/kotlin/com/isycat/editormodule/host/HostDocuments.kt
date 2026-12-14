@@ -260,8 +260,11 @@ open class HostDocuments(
     /** Whether the keyboard shortcuts window is open (the standard look's ShortcutsWindow). */
     var shortcutsOpen by mutableStateOf(false)
 
-    /** The entry of the program's menu whose submenu shows as the menu opens, by its label, as a tour opens one; null for none. */
-    var submenuOpen by mutableStateOf<String?>(null)
+    /**
+     * The entries of the program's menu whose submenus show as the menu opens, by their labels, the menu's first and that
+     * submenu's next, as a tour opens them; none where empty.
+     */
+    var submenusOpen by mutableStateOf<List<String>>(emptyList())
 
     /** The files opened or saved lately, the latest first, those still there. */
     var recent: List<FilePath> by mutableStateOf(readRecent(RECENT_KEY))

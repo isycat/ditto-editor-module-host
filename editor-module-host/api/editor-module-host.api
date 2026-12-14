@@ -324,7 +324,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getSearchDismiss ()Lkotlin/jvm/functions/Function0;
 	public final fun getSettings ()Lcom/isycat/editormodule/host/HostSettings;
 	public final fun getShortcutsOpen ()Z
-	public final fun getSubmenuOpen ()Ljava/lang/String;
+	public final fun getSubmenusOpen ()Ljava/util/List;
 	public final fun getWindows ()Ltoolkit/ui/TabWindows;
 	public final fun getWorkspace ()Ltoolkit/files/FilePath;
 	public final fun keep (Ltoolkit/files/FilePath;)V
@@ -361,7 +361,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun setSearchAsked (Z)V
 	public final fun setSearchDismiss (Lkotlin/jvm/functions/Function0;)V
 	public final fun setShortcutsOpen (Z)V
-	public final fun setSubmenuOpen (Ljava/lang/String;)V
+	public final fun setSubmenusOpen (Ljava/util/List;)V
 	public final fun show (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public final fun show (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/FileDocumentType;)V
 	public final fun showPanel (Lcom/isycat/editormodule/host/HostPanel;)V

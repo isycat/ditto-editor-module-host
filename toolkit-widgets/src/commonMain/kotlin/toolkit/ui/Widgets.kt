@@ -1357,6 +1357,24 @@ fun runCommand(label: String?, failures: CommandFailures?, action: () -> Unit) {
     }
 }
 
+/** The menu as programs built on a host before 0.22 call it, [opened] one entry: [PopupMenu] with that entry alone. */
+@Deprecated("opened takes the entries' path", level = DeprecationLevel.HIDDEN)
+@Composable
+fun PopupMenu(
+    items: List<MenuItem>,
+    onDismiss: () -> Unit,
+    offset: IntOffset = IntOffset(0, 0),
+    minWidth: Dp = 200.dp,
+    onChosen: () -> Unit = onDismiss,
+    focusable: Boolean = true,
+    below: Boolean = false,
+    at: IntOffset? = null,
+    opened: String? = null,
+    beside: Boolean = false,
+    letters: Boolean = false,
+    tags: String? = null,
+) = PopupMenu(items, onDismiss, offset, minWidth, onChosen, focusable, below, at, listOfNotNull(opened), beside, letters, tags)
+
 /**
  * A popup menu of [items]: a right-click's at [at], the point in the window where it landed, kept inside the window;
  * under its anchor when [below], as a menu bar's or a button's opens; or else at [offset] from the anchor's corner. A
@@ -1375,8 +1393,11 @@ fun PopupMenu(
     below: Boolean = false,
     /** Where in the window a right-click landed, from [WindowPlace.at], for the menu to open there; null for anchored. */
     at: IntOffset? = null,
-    /** The entry whose submenu shows as it opens, by its label, as a tour of the interface opens one; none by default. */
-    opened: String? = null,
+    /**
+     * The entries whose submenus show as it opens, by their labels, this menu's first and its submenu's next, as a tour of
+     * the interface opens them; none by default.
+     */
+    opened: List<String> = emptyList(),
     /** Whether it is a submenu, opening beside the entry it is anchored to, [offset]'s y from the entry's top. */
     beside: Boolean = false,
     /**
@@ -1389,7 +1410,7 @@ fun PopupMenu(
 ) {
     val log = LocalCommandFailures.current
     // Which entry's submenu is open, by its label: the entries are made afresh as the menu draws again.
-    var submenu by remember { mutableStateOf(opened) }
+    var submenu by remember { mutableStateOf(opened.firstOrNull()) }
     val rows = items.filter { it.label != null && !it.header }
     val marks = if (letters) menuLetters(rows.map { it.label!! }) else emptyList()
     fun choose(item: MenuItem) {
@@ -1451,7 +1472,7 @@ fun PopupMenu(
                             PopupMenu(
                                 // Its first entry level with this one: the menu's own padding above it.
                                 children, onDismiss = { submenu = null }, offset = IntOffset(0, -4), beside = true,
-                                onChosen = { submenu = null; onChosen() }, focusable = false,
+                                onChosen = { submenu = null; onChosen() }, focusable = false, opened = opened.drop(1),
                             )
                         }
                     },

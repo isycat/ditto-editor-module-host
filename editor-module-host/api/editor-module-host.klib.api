@@ -729,9 +729,9 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
     final var shortcutsOpen // com.isycat.editormodule.host/HostDocuments.shortcutsOpen|{}shortcutsOpen[0]
         final fun <get-shortcutsOpen>(): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.shortcutsOpen.<get-shortcutsOpen>|<get-shortcutsOpen>(){}[0]
         final fun <set-shortcutsOpen>(kotlin/Boolean) // com.isycat.editormodule.host/HostDocuments.shortcutsOpen.<set-shortcutsOpen>|<set-shortcutsOpen>(kotlin.Boolean){}[0]
-    final var submenuOpen // com.isycat.editormodule.host/HostDocuments.submenuOpen|{}submenuOpen[0]
-        final fun <get-submenuOpen>(): kotlin/String? // com.isycat.editormodule.host/HostDocuments.submenuOpen.<get-submenuOpen>|<get-submenuOpen>(){}[0]
-        final fun <set-submenuOpen>(kotlin/String?) // com.isycat.editormodule.host/HostDocuments.submenuOpen.<set-submenuOpen>|<set-submenuOpen>(kotlin.String?){}[0]
+    final var submenusOpen // com.isycat.editormodule.host/HostDocuments.submenusOpen|{}submenusOpen[0]
+        final fun <get-submenusOpen>(): kotlin.collections/List<kotlin/String> // com.isycat.editormodule.host/HostDocuments.submenusOpen.<get-submenusOpen>|<get-submenusOpen>(){}[0]
+        final fun <set-submenusOpen>(kotlin.collections/List<kotlin/String>) // com.isycat.editormodule.host/HostDocuments.submenusOpen.<set-submenusOpen>|<set-submenusOpen>(kotlin.collections.List<kotlin.String>){}[0]
     final var workspace // com.isycat.editormodule.host/HostDocuments.workspace|{}workspace[0]
         final fun <get-workspace>(): toolkit.files/FilePath? // com.isycat.editormodule.host/HostDocuments.workspace.<get-workspace>|<get-workspace>(){}[0]
 

@@ -69,6 +69,14 @@ interface FrameWindows {
     )
 }
 
+/**
+ * How the program's window opens what opens over it ([FrameWindows.Dialog]), as the frame's own Preferences: a program's
+ * own dialogs (a game editor's export, its project's settings) open through it, as windows on the desktop and layers on
+ * a page alike. Provided in each window a program's frame holds, to its content and to what [HostWindows]'s main slot
+ * composes; layers where none is.
+ */
+val LocalFrameWindows = androidx.compose.runtime.staticCompositionLocalOf<FrameWindows> { LayerWindows }
+
 /** Dialogs as layers over the one window or page, each with its title above its content and a close button. */
 object LayerWindows : FrameWindows {
     override val tearsOff: Boolean get() = false
@@ -125,7 +133,7 @@ fun EditorWindow(
     onPreviewKey: (KeyEvent) -> Boolean = { false },
     banner: @Composable () -> Unit = {},
 ) {
-    CompositionLocalProvider(toolkit.ui.LocalCommandFailures provides state.log.failures, toolkit.ui.LocalTextFocus provides keys.text) {
+    CompositionLocalProvider(toolkit.ui.LocalCommandFailures provides state.log.failures, toolkit.ui.LocalTextFocus provides keys.text, LocalFrameWindows provides windows) {
         HostScreen(
             state, program, controls, search, searching, torn, onPreviewKey,
             keys = keys.takeIf { composeKeys }, banner = banner, tearsOff = tearsOffIn(windows, program),

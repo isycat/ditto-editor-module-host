@@ -1,6 +1,6 @@
 # The host on every platform (IDE-62, IDE-63)
 
-the host and the frame are multiplatform, and dittoCAD runs in the browser (wasm). Editor modules
+12-08: the host and the frame are multiplatform, and dittoCAD runs in the browser (wasm). Editor modules
 can be JVM, native or multiplatform, and every host app takes any of them. This file is the plan and its decisions.
 
 ## Where it stands (12-08)

@@ -73,6 +73,7 @@ public final class com/isycat/editormodule/frame/EditorRun$Companion {
 
 public final class com/isycat/editormodule/frame/EditorWindowKt {
 	public static final fun EditorWindow (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lcom/isycat/editormodule/frame/FrameWindows;Lcom/isycat/editormodule/host/InputRouter;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Ltoolkit/ui/TabWindow;Ltoolkit/ui/WindowControls;DLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+	public static final fun getLocalFrameWindows ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class com/isycat/editormodule/frame/FinderFiles {

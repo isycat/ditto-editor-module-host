@@ -82,8 +82,8 @@ class OutsideTest {
     fun explorerIsAskedToSelectTheFileWithItsPathQuotedAfterTheSwitch() {
         assertEquals("/select,\"C:\\games\\Door.sfx\"", FileManager.explorerSelectParameters("C:\\games\\Door.sfx"))
         assertEquals(
-            "/select,\"C:\\Users\\isycat\\My Games\\Lamp post, tall.plant\"",
-            FileManager.explorerSelectParameters("C:\\Users\\isycat\\My Games\\Lamp post, tall.plant"),
+            "/select,\"C:\\Users\\Sam Doe\\My Games\\Lamp post, tall.plant\"",
+            FileManager.explorerSelectParameters("C:\\Users\\Sam Doe\\My Games\\Lamp post, tall.plant"),
             "spaces and commas inside the quotes, the switch outside them",
         )
         val unicode = "D:\\Musique\\Nocturne n°2 — 夜想曲\\Ünïcødé ✿.sfx"

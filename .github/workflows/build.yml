@@ -40,7 +40,7 @@ jobs:
                     - { os: macos-latest, system: macos, part: picture }
                     - { os: macos-latest, system: macos, part: start }
         runs-on: ${{ matrix.os }}
-        # "10 mins is heavy, 45 minutes is illegal" (isycat): a run stuck or starved (12-10: a macOS runner of 3 cores
+        # "10 mins is heavy, 45 minutes is illegal" (the owner): a run stuck or starved (12-10: a macOS runner of 3 cores
         # took 55 min where another took 17) is stopped and fails, never left to run on.
         timeout-minutes: 30
         permissions:

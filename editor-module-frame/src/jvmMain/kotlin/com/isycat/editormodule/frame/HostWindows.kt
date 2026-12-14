@@ -114,7 +114,7 @@ fun HostWindows(
         ) {
             // Laid out once the window stands where it opens: never first at its size before it is maximised.
             val laidOut = rememberAtOpeningPlace(window, windowState)
-            CompositionLocalProvider(LocalWindowLaidOut provides laidOut) { main() }
+            CompositionLocalProvider(LocalWindowLaidOut provides laidOut, LocalFrameWindows provides windows) { main() }
             HostFrame(state, program, null, mainKeys, windowState, windows, search, searching, around, fileTypes, laidOut) { searching = false }
         }
         // The modules' panels dragged out of the main window, each in a window of its own.

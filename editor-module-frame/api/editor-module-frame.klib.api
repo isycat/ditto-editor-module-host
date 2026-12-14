@@ -91,6 +91,8 @@ final const val com.isycat.editormodule.frame/UNDO_STEPS_TAG // com.isycat.edito
 
 final val com.isycat.editormodule.frame/HOST_SHORTCUTS // com.isycat.editormodule.frame/HOST_SHORTCUTS|{}HOST_SHORTCUTS[0]
     final fun <get-HOST_SHORTCUTS>(): kotlin.collections/List<com.isycat.editormodule.frame/ShortcutGroup> // com.isycat.editormodule.frame/HOST_SHORTCUTS.<get-HOST_SHORTCUTS>|<get-HOST_SHORTCUTS>(){}[0]
+final val com.isycat.editormodule.frame/LocalFrameWindows // com.isycat.editormodule.frame/LocalFrameWindows|{}LocalFrameWindows[0]
+    final fun <get-LocalFrameWindows>(): androidx.compose.runtime/ProvidableCompositionLocal<com.isycat.editormodule.frame/FrameWindows> // com.isycat.editormodule.frame/LocalFrameWindows.<get-LocalFrameWindows>|<get-LocalFrameWindows>(){}[0]
 final val com.isycat.editormodule.frame/LocalOpensWindows // com.isycat.editormodule.frame/LocalOpensWindows|{}LocalOpensWindows[0]
     final fun <get-LocalOpensWindows>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Boolean> // com.isycat.editormodule.frame/LocalOpensWindows.<get-LocalOpensWindows>|<get-LocalOpensWindows>(){}[0]
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_DockPreview$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_DockPreview$stableprop|#static{}com_isycat_editormodule_frame_DockPreview$stableprop[0]
