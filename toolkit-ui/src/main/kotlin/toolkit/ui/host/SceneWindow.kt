@@ -112,6 +112,12 @@ class SceneWindow(
     var frames = 0L
         private set
 
+    /**
+     * Whether the window is hidden from the screen until its first frame is on it ([toolkit.ui.WindowFrames.cloak]), so
+     * it never shows blank or white first.
+     */
+    private var cloaked = false
+
     /** Whether this is the program's first window shown, whose first frame a timed start prints the steps of ([toolkit.ui.StartSteps]). */
     private var firstWindow = false
 
@@ -261,7 +267,17 @@ class SceneWindow(
         }
         InterfaceFrames.add(this)
         if (window is java.awt.Frame) captureOnRequest()
+        cloaked = toolkit.ui.WindowFrames.cloak(window)
+        // A window whose first frame never comes (its content failing as it is first composed) is shown all the same.
+        if (cloaked) javax.swing.Timer(FIRST_FRAME_MOST_MS) { showUncloaked() }.apply { isRepeats = false }.start()
         window.isVisible = true
+    }
+
+    /** Shows the window hidden until its first frame, without one. */
+    private fun showUncloaked() {
+        if (!cloaked) return
+        cloaked = false
+        toolkit.ui.WindowFrames.show(window)
     }
 
     /**
@@ -373,6 +389,23 @@ class SceneWindow(
             } catch (failure: Exception) {
                 asked.completeExceptionally(failure)
             }
+        }
+        if (cloaked) {
+            // The first frame, put on the window before it shows: the window appears with it.
+            cloaked = false
+            val first = read(made)
+            try {
+                val pixels = first.readPixels()!!
+                val buffer = org.lwjgl.system.MemoryUtil.memAlloc(pixels.size)
+                try {
+                    toolkit.ui.WindowFrames.showFirst(window, this.canvas, buffer.put(pixels).flip(), made.width, made.height)
+                } finally {
+                    org.lwjgl.system.MemoryUtil.memFree(buffer)
+                }
+            } finally {
+                first.close()
+            }
+            if (timedFrame) toolkit.ui.StartSteps.mark("first frame shown")
         }
         made.present()
         if (timedFrame) toolkit.ui.StartSteps.mark("first frame presented")
@@ -559,6 +592,7 @@ class SceneWindow(
         // A picture asked for and never drawn: the window is gone, and whoever asked hears so.
         capturing?.completeExceptionally(IllegalStateException("the window closed before it drew again"))
         capturing = null
+        showUncloaked()
         InterfaceFrames.remove(this)
         // What its content lets go of as it goes is let go of on its surface, before the surface goes.
         surface?.makeCurrent()
@@ -572,6 +606,9 @@ class SceneWindow(
     }
 
     companion object {
+        /** How long a window waits hidden for its first frame before it shows without one. */
+        private const val FIRST_FRAME_MOST_MS = 3000
+
         private val hosts = java.util.WeakHashMap<java.awt.Window, SceneWindow>()
         private val captureAsked = java.util.concurrent.atomic.AtomicBoolean(false)
         private val anyShown = java.util.concurrent.atomic.AtomicBoolean(false)
