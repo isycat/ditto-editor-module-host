@@ -20,6 +20,8 @@ class CodecTest {
         override suspend fun cancelled(count: Int) = count
 
         override suspend fun held(count: Int) = count
+
+        override suspend fun window() = "headless"
     }
 
     private val calls = ServiceCalls { method, request ->

@@ -1,4 +1,4 @@
-@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class, kotlin.experimental.ExperimentalNativeApi::class)
 
 package com.isycat.editormodule.bridge
 
@@ -10,6 +10,8 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import platform.posix.getenv
+import kotlin.native.OsFamily
+import kotlin.native.Platform
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -31,6 +33,18 @@ class JvmInProcessTest {
         val failure = runCatching { counting.fail("no count") }.exceptionOrNull() as ServiceFailure
         assertEquals("no count", failure.message)
         assertTrue("JvmCounting.fail" in failure.detail, failure.detail)
+    }
+
+    /**
+     * The JVM started inside a native program opens its own windows (AWT): the native start of a program whose
+     * windows are the JVM's (docs/module-bridge.md). Where there is no display (Linux without DISPLAY), it says so.
+     */
+    @Test
+    fun theJvmInsideANativeProgramOpensItsOwnWindows() = runBlocking {
+        val counting = bridge.service(CountingCodec, ServicePart.Jvm(classPath, COUNTING_IMPLEMENTATION))
+        val hasDisplay = Platform.osFamily != OsFamily.LINUX || getenv("DISPLAY")?.toKString().orEmpty().isNotEmpty()
+        val took = measureTime { assertEquals(if (hasDisplay) "shown" else "headless", counting.window()) }
+        println("AWT window opened and shown inside the native program in $took")
     }
 
     @Test

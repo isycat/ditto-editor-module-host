@@ -20,6 +20,12 @@ interface Counting {
 
     /** Returns once at least [count] [hold]s have started where they run: their number. */
     suspend fun held(count: Int): Int
+
+    /**
+     * Opens a window of its runtime's own toolkit (AWT in the JVM) off the screen, waits until it shows, and closes it:
+     * "shown", or "headless" where the runtime has no display.
+     */
+    suspend fun window(): String
 }
 
 object CountingCodec : ServiceCodec<Counting> {
@@ -31,6 +37,7 @@ object CountingCodec : ServiceCodec<Counting> {
     private const val HOLD = 2
     private const val CANCELLED = 3
     private const val HELD = 4
+    private const val WINDOW = 5
 
     override fun client(calls: ServiceCalls): Counting = object : Counting {
         override suspend fun words(text: String) = calls.call(WORDS, { string(text) }) { list { string() } }
@@ -42,6 +49,8 @@ object CountingCodec : ServiceCodec<Counting> {
         override suspend fun cancelled(count: Int) = calls.call(CANCELLED, { int(count) }) { int() }
 
         override suspend fun held(count: Int) = calls.call(HELD, { int(count) }) { int() }
+
+        override suspend fun window() = calls.call(WINDOW, {}) { string() }
     }
 
     override suspend fun dispatch(service: Counting, method: Int, request: MessageReader, reply: MessageWriter) = when (method) {
@@ -50,6 +59,7 @@ object CountingCodec : ServiceCodec<Counting> {
         HOLD -> reply.int(service.hold())
         CANCELLED -> reply.int(service.cancelled(request.int()))
         HELD -> reply.int(service.held(request.int()))
+        WINDOW -> reply.string(service.window())
         else -> error("Counting has no call $method")
     }
 }
