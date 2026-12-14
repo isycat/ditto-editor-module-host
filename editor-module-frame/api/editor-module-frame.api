@@ -102,11 +102,11 @@ public final class com/isycat/editormodule/frame/HostPartsKt {
 	public static final field HOST_MENU_TAG Ljava/lang/String;
 	public static final field REDO_STEPS_TAG Ljava/lang/String;
 	public static final field UNDO_STEPS_TAG Ljava/lang/String;
-	public static final fun HostBarActions (Landroidx/compose/foundation/layout/RowScope;Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/extension/EditorDocument;ZLkotlin/jvm/functions/Function0;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun HostBarActions (Landroidx/compose/foundation/layout/RowScope;Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/extension/EditorDocument;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 	public static final fun HostBody (Landroidx/compose/foundation/layout/ColumnScope;Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lcom/isycat/editormodule/extension/EditorDocument;Ltoolkit/ui/TabWindow;Landroidx/compose/runtime/Composer;I)V
 	public static final fun HostEffects (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lcom/isycat/editormodule/extension/EditorDocument;Ltoolkit/ui/TabWindow;Landroidx/compose/runtime/Composer;I)V
 	public static final fun TabWithMenu (Ljava/lang/Object;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
-	public static final fun UndoButtons (Ltoolkit/ui/model/DocumentHistory;Ltoolkit/appshell/keys/Keymap;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun UndoButtons (Ltoolkit/ui/model/DocumentHistory;Ltoolkit/appshell/keys/Keymap;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
 	public static final fun rememberHostSearch (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
 }
 
