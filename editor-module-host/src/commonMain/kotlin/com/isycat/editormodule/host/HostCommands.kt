@@ -50,7 +50,7 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
         }
         add(MenuItem("Save".loc, keys.label(Command.SAVE), Icons.Save, enabled = front != null) { front?.let(state::save) })
         add(MenuItem("Save as…".loc, keys.label(Command.SAVE_AS), enabled = front != null) { front?.let { state.saveAs(it) } })
-        add(MenuItem("Close".loc, keys.label(Command.CLOSE_TAB), enabled = front != null) { front?.let(state::close) })
+        add(MenuItem("Close".loc, keys.label(Command.CLOSE_TAB), enabled = front != null && state.closes(front)) { front?.let(state::close) })
         add(showInFileManager(state, front))
         // The document in front's own commands, as its exports (docs/ux-standards.md W7).
         front?.commands()?.takeIf { it.isNotEmpty() }?.let {
@@ -85,7 +85,7 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
 /** A document's tab's right-click menu: showing its file in the file manager, and closing it. */
 fun documentMenu(state: HostDocuments, document: EditorDocument): List<MenuItem> = listOf(
     showInFileManager(state, document),
-    MenuItem("Close".loc, state.settings.keymap.label(Command.CLOSE_TAB)) { state.close(document) },
+    MenuItem("Close".loc, state.settings.keymap.label(Command.CLOSE_TAB), enabled = state.closes(document)) { state.close(document) },
 )
 
 /** Shows [document]'s file in the file manager; greyed while there is none, before it is first saved. */

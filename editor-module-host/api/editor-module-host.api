@@ -273,6 +273,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun chooseFile ()V
 	public final fun close (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public final fun closeWindow (Ltoolkit/ui/TabWindow;)V
+	public final fun closes (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public final fun cycle (I)Z
 	public final fun discardAsked ()V
 	public final fun documentsIn (Ltoolkit/ui/TabWindow;)Ljava/util/List;
@@ -296,6 +297,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getOpen ()Ltoolkit/appshell/OpenDocuments;
 	public final fun getOpening ()Landroidx/compose/runtime/snapshots/SnapshotStateList;
 	public final fun getPanelPlace ()Lcom/isycat/editormodule/host/HostPanelPlace;
+	public final fun getPinned ()Ljava/util/List;
 	public final fun getPlatform ()Lcom/isycat/editormodule/host/HostPlatform;
 	public final fun getPreferencesAsked ()I
 	public final fun getPreferencesFirst ()Ljava/lang/String;
@@ -325,6 +327,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun openLeftUnsaved ()V
 	public final fun openPreferences (Ljava/lang/String;)V
 	public static synthetic fun openPreferences$default (Lcom/isycat/editormodule/host/HostDocuments;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun pin (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public final fun preview (Ltoolkit/files/FilePath;)V
 	public final fun previews (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public final fun quit ()V

@@ -86,7 +86,7 @@ fun HostScreen(
                 for (document in documents) key(document) {
                     DocumentTab(
                         document.title, document.icon ?: program.icon ?: Icons.File, front === document, document.tip,
-                        dirty = state.unsaved(document), onClose = { state.close(document) }, strip = strip, key = document,
+                        dirty = state.unsaved(document), onClose = if (state.closes(document)) ({ state.close(document) }) else null, strip = strip, key = document,
                         menuItems = { documentMenu(state, document) }, preview = state.previews(document),
                     ) { state.show(document) }
                 }

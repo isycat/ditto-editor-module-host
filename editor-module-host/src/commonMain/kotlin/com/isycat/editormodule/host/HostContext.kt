@@ -58,7 +58,9 @@ class HostContext internal constructor(
         documents.searchAsked = true
     }
 
-    override fun close(document: EditorDocument) = documents.open.drop(document)
+    override fun close(document: EditorDocument) {
+        if (documents.closes(document)) documents.open.drop(document)
+    }
 
     override fun preview(file: FilePath) = documents.preview(file)
 

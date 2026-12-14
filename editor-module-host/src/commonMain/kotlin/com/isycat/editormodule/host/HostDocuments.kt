@@ -113,6 +113,7 @@ open class HostDocuments(
         override fun discard(document: EditorDocument) = document.discard()
         override fun closed(document: EditorDocument) {
             recovered -= document
+            pinnedDocuments.remove(document)
             forgetKept(document)
             locked(typed) { typed.removeAll { it.first === document } }
             runCatching { document.close() }.onFailure { log.warning("${document.title} did not close cleanly: ${it.message}") }
@@ -127,6 +128,27 @@ open class HostDocuments(
 
     /** Every document open, whichever window shows it. */
     val documents: androidx.compose.runtime.snapshots.SnapshotStateList<EditorDocument> get() = open.documents
+
+    /**
+     * The documents the program keeps open itself ([pin]), as a game editor its environment: first among the tabs, with
+     * no close button, closed by neither Close, a module nor a change of workspace; saved, asked about and kept against a
+     * crash as any other. The program closes one itself through [open]'s `drop`.
+     */
+    val pinned: List<EditorDocument> get() = pinnedDocuments
+
+    private val pinnedDocuments = mutableStateListOf<EditorDocument>()
+
+    /** Keeps [document] open from now on ([pinned]), its tab after those pinned before it, and shows it. */
+    fun pin(document: EditorDocument) {
+        show(document)
+        if (document in pinnedDocuments) return
+        documents.remove(document)
+        documents.add(pinnedDocuments.size.coerceAtMost(documents.size), document)
+        pinnedDocuments += document
+    }
+
+    /** Whether [document] closes when asked: not one the program keeps open ([pinned]). */
+    fun closes(document: EditorDocument): Boolean = document !in pinnedDocuments
 
     /** The files being opened now, each showing as a tab that says so until its document shows or it says why not. */
     val opening = mutableStateListOf<FilePath>()
@@ -450,7 +472,7 @@ open class HostDocuments(
      */
     fun openDirectory(directory: FilePath) = open.whenSaved {
         val normal = directory
-        for (document in documents.toList()) open.drop(document)
+        for (document in documents.toList()) if (closes(document)) open.drop(document)
         val last = documentContext
         workspace = normal
         documentContext = HostContext(this, preferences, settings.keymap, normal)
@@ -692,7 +714,9 @@ open class HostDocuments(
     }
 
     /** Closes [document], asking first if it has work unsaved. */
-    fun close(document: EditorDocument) = open.close(document)
+    fun close(document: EditorDocument) {
+        if (closes(document)) open.close(document)
+    }
 
     /** Quits, asking first, once, about every document with work unsaved. */
     fun quit() = open.whenSaved {
