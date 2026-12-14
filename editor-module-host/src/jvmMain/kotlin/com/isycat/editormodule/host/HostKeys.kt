@@ -20,6 +20,8 @@ import toolkit.appshell.keys.of
  * ([InputRouter.only]), so none is lost. Whether it was taken.
  */
 fun hostKey(router: InputRouter, key: KeyEvent, interfaceHasKeys: Boolean): Boolean {
+    // A view of the document in front's own that holds the keys, as a game playing: every key is its.
+    if (!interfaceHasKeys && router.frontHoldsKeys()) return false
     if (key.id == KeyEvent.KEY_PRESSED || key.id == KeyEvent.KEY_RELEASED) {
         val code = key.keyCode
         val held = listOf(KeyEvent.VK_SHIFT to key.isShiftDown, KeyEvent.VK_CONTROL to key.isControlDown, KeyEvent.VK_ALT to key.isAltDown, KeyEvent.VK_META to key.isMetaDown)

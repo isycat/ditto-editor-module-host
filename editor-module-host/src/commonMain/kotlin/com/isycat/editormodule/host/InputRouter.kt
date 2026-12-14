@@ -86,6 +86,9 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
         return perform(state, command, onSearch)
     }
 
+    /** Whether the document in front holds every key pressed in a view of its own ([EditorDocument.holdsKeys]). */
+    fun frontHoldsKeys(): Boolean = state.front?.holdsKeys == true
+
     /** Whether a keys page records the keys pressed ([KeyRecording]): they are its, none the program's. */
     private fun standsAside(): Boolean {
         if (!KeyRecording.active) return false

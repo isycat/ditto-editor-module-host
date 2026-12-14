@@ -419,6 +419,7 @@ final class com.isycat.editormodule.host/InputRouter { // com.isycat.editormodul
         final fun <get-pending>(): toolkit.appshell.keys/KeyChord? // com.isycat.editormodule.host/InputRouter.pending.<get-pending>|<get-pending>(){}[0]
 
     final fun first(toolkit.appshell.keys/KeyChord): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.first|first(toolkit.appshell.keys.KeyChord){}[0]
+    final fun frontHoldsKeys(): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.frontHoldsKeys|frontHoldsKeys(){}[0]
     final fun last(toolkit.appshell.keys/KeyChord): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.last|last(toolkit.appshell.keys.KeyChord){}[0]
     final fun left(androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.left|left(androidx.compose.ui.input.key.KeyEvent){}[0]
     final fun only(toolkit.appshell.keys/KeyChord): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.only|only(toolkit.appshell.keys.KeyChord){}[0]
