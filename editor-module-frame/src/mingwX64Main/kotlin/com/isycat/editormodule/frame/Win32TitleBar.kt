@@ -22,12 +22,18 @@ internal object Win32TitleBar : WindowControls {
     /** Asks the window to start the system's move from the pointer. */
     private const val DRAG = WM_APP + 0x31
 
+    /** Asks the window to maximise, or to come back from maximised. */
+    private const val TOGGLE = WM_APP + 0x32
+
     /** How deep the top resize edge is, and how wide its corners, in the window's pixels at 96 dpi. */
     private const val EDGE = 4
     private const val CORNER = 8
 
     private var hwnd: HWND? = null
     private var previous: WNDPROC? = null
+
+    /** A [TOGGLE] asked during a press: run once the window lets the pointer go. */
+    private var toggleAfterPress = false
 
     override var maximised: Boolean by mutableStateOf(false)
         private set
@@ -51,7 +57,7 @@ internal object Win32TitleBar : WindowControls {
     }
 
     override fun toggleMaximised() {
-        hwnd?.let { PostMessageW(it, WM_SYSCOMMAND.toUInt(), (if (maximised) SC_RESTORE else SC_MAXIMIZE).toULong(), 0) }
+        hwnd?.let { PostMessageW(it, TOGGLE.toUInt(), 0u, 0) }
     }
 
     override fun move() {
@@ -140,6 +146,21 @@ internal object Win32TitleBar : WindowControls {
                 return (topEdge(window, lParam) ?: HTCLIENT).toLong()
             }
             WM_SIZE -> if (wParam.toInt() != SIZE_MINIMIZED) maximised = wParam.toInt() == SIZE_MAXIMIZED
+            // The system does nothing with a maximise or restore while the window holds the pointer, as it does from a
+            // press until its release: a double-click's second press asks during its press, so it runs after it.
+            TOGGLE -> if (window != null) {
+                if (GetCapture() == window) {
+                    toggleAfterPress = true
+                } else {
+                    val command = if (IsZoomed(window) != 0) SC_RESTORE else SC_MAXIMIZE
+                    DefWindowProcW(window, WM_SYSCOMMAND.toUInt(), command.toULong(), 0)
+                }
+                return 0
+            }
+            WM_CAPTURECHANGED -> if (toggleAfterPress && window != null) {
+                toggleAfterPress = false
+                PostMessageW(window, TOGGLE.toUInt(), 0u, 0)
+            }
             DRAG -> {
                 ReleaseCapture()
                 val cursor = nativeHeap.alloc<POINT>()
