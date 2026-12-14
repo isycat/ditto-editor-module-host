@@ -132,7 +132,11 @@ fun ColumnScope.HostBody(state: HostDocuments, program: EditorProgram, front: Ed
         Box(Modifier.fillMaxSize()) {
             // Each document in a composition of its own: what it remembers, a view's own window among it, is its own,
             // never the document shown before it in the same place.
-            ShownOrKept(state, front, torn) { program.start(state) }
+            ShownOrKept(state, front, torn) {
+                // With no document in front, the panel docked in the middle the main window shows, else the program's start.
+                val middle = state.middle.takeIf { torn == null }
+                if (middle != null) key(middle) { middle.panel.Content(state.panelPlace, Modifier.fillMaxSize()) } else program.start(state)
+            }
             state.problem?.let { problem -> ProblemBar(problem, Modifier.align(Alignment.TopCenter)) { state.problem = null } }
             if (torn == null && state.leftUnsaved.isNotEmpty() && state.problem == null) LeftUnsavedBar(state, Modifier.align(Alignment.TopCenter))
         }

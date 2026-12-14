@@ -13,7 +13,8 @@ class HostPanel(val panel: EditorPanel<PanelPlace>) : DockPanel {
     override val name: String get() = panel.id
     override val title: SourceText get() = panel.title
     override val icon: ImageVector get() = panel.icon
-    override val document: Boolean get() = false
+    /** Whether it docks in the middle among the documents ([PanelSide.MIDDLE]), a tab of the tab bar. */
+    override val document: Boolean get() = panel.side == PanelSide.MIDDLE
 }
 
 /**
@@ -31,7 +32,7 @@ class HostDocks(
         if (panels.isNotEmpty()) preferences?.read(KEY)?.let { kept -> runCatching { load(kept) } }
     }
 
-    override fun visible(panel: HostPanel): Boolean = front()?.let(panel.panel::showsBeside) ?: true
+    override fun visible(panel: HostPanel): Boolean = panel.document || (front()?.let(panel.panel::showsBeside) ?: true)
 
     /** Keeps the layout as it stands now in the preferences. */
     fun keep() {
@@ -43,6 +44,7 @@ class HostDocks(
 
         fun defaultsOf(panels: List<HostPanel>): List<Pair<Dock, List<HostPanel>>> = listOf(
             Dock.LEFT to panels.filter { it.panel.side == PanelSide.LEFT },
+            Dock.CENTER to panels.filter { it.panel.side == PanelSide.MIDDLE },
             Dock.RIGHT to panels.filter { it.panel.side == PanelSide.RIGHT },
             Dock.BOTTOM to panels.filter { it.panel.side == PanelSide.BOTTOM },
         )

@@ -280,6 +280,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getLeftUnsaved ()Ljava/util/List;
 	public final fun getLog ()Lcom/isycat/editormodule/Log;
 	public final fun getMenuOpen ()Z
+	public final fun getMiddle ()Lcom/isycat/editormodule/host/HostPanel;
 	public final fun getNewMakesDocument ()Z
 	public final fun getOpen ()Ltoolkit/appshell/OpenDocuments;
 	public final fun getOpening ()Landroidx/compose/runtime/snapshots/SnapshotStateList;
@@ -334,6 +335,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun setSubmenuOpen (Ljava/lang/String;)V
 	public final fun show (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public final fun show (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/FileDocumentType;)V
+	public final fun showPanel (Lcom/isycat/editormodule/host/HostPanel;)V
 	public final fun showStart ()V
 	public final fun tearOff-ix4fEsA (Lcom/isycat/editormodule/extension/EditorDocument;Landroidx/compose/ui/unit/IntOffset;)V
 	public final fun unsaved (Lcom/isycat/editormodule/extension/EditorDocument;)Z

@@ -145,6 +145,24 @@ open class HostDocuments(
             open.front = value
         }
 
+    /**
+     * The panel docked in the middle ([com.isycat.editormodule.extension.PanelSide.MIDDLE]) the main window shows while
+     * no document is in front of it, as a view the program always has; null where it shows the program's start. The first
+     * panel docked there at first.
+     */
+    var middle: HostPanel? by mutableStateOf(docks.active[Dock.CENTER])
+        private set
+
+    /** Shows [panel], one docked in the middle, in front of the main window's middle, which comes into use. */
+    fun showPanel(panel: HostPanel) {
+        require(panel.document) { "${panel.name} docks beside the documents, not among them" }
+        docks.show(panel)
+        active = null
+        front = null
+        middle = panel
+        problem = null
+    }
+
     /** The document showing in [window], the main one for null. */
     fun frontOf(window: toolkit.ui.TabWindow<EditorDocument>?): EditorDocument? = open.frontOf(window)
 
@@ -406,6 +424,7 @@ open class HostDocuments(
     /** Shows the program's start, where a new document begins. */
     fun showStart() {
         front = null
+        if (active == null) middle = null
     }
 
     /** What New does: a new document at once where the program makes one so ([newMakesDocument]), else its start. */
