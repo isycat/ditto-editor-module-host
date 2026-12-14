@@ -301,9 +301,12 @@ public final class toolkit/ui/SystemClipboard {
 public final class toolkit/ui/WindowFrames {
 	public static final field $stable I
 	public static final field INSTANCE Ltoolkit/ui/WindowFrames;
+	public final fun cloak (Ljava/awt/Window;)Z
 	public final fun colour-zSO0fhY (Ljava/awt/Window;JJJ)V
 	public final fun handleOf (Ljava/awt/Component;)Ljava/lang/Long;
 	public final fun round (Ljava/awt/Window;)V
+	public final fun show (Ljava/awt/Window;)V
+	public final fun showFirst (Ljava/awt/Window;Ljava/awt/Component;Ljava/nio/ByteBuffer;II)V
 }
 
 public final class toolkit/ui/WindowTitleBarsKt {
