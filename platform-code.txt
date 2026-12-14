@@ -189,7 +189,7 @@ seam jvm-in-process = editor-module-bridge/src/linuxMain/kotlin/com/isycat/edito
 # Lines a wheel notch scrolls (wheelLines), as the system's setting has it: AWT's MouseWheelEvent on the JVM, the native
 # window's own reading of it on Linux and Windows (compose-native's DesktopNativeWheel), one line a notch on macOS as AWT has it.
 # The time allowed between a double click's clicks (systemDoubleClickMillis), as the system's setting has it: AWT's desktop
-# property on the JVM, Windows' GetDoubleClickTime, macOS's NSEvent.doubleClickInterval; Linux native and the browser a default.
+# property on the JVM, Windows' GetDoubleClickTime, macOS's NSEvent.doubleClickInterval; Linux native the desktop's own (GNOME's gsettings, KDE's kdeglobals, GTK's settings.ini), 400 ms where it sets none; the browser a default.
 seam double-click-time = toolkit-widgets/src/jvmMain/kotlin/toolkit/ui/DoubleClickTime.jvm.kt toolkit-widgets/src/mingwMain/kotlin/toolkit/ui/DoubleClickTime.mingw.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/DoubleClickTime.macos.kt toolkit-widgets/src/linuxMain/kotlin/toolkit/ui/DoubleClickTime.linux.kt
 untested double-click-time macos
 
