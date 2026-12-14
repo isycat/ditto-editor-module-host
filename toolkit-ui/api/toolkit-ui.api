@@ -353,6 +353,28 @@ public final class toolkit/ui/host/MetalPictureCopy {
 	public final fun getGpuMilliseconds ()D
 }
 
+public final class toolkit/ui/host/OpeningPixels {
+	public static final field $stable I
+	public static final field EVERY_MS J
+	public static final field FOR_MS J
+	public static final field INSTANCE Ltoolkit/ui/host/OpeningPixels;
+	public static final field LIGHT I
+	public final fun lightShare (Ljava/awt/image/BufferedImage;)D
+	public final fun lines ()Ljava/util/List;
+	public final fun watch (Ljava/nio/file/Path;)V
+	public static synthetic fun watch$default (Ltoolkit/ui/host/OpeningPixels;Ljava/nio/file/Path;ILjava/lang/Object;)V
+}
+
+public final class toolkit/ui/host/OpeningPixels$Opening {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getFailure ()Ljava/lang/String;
+	public final fun getReads ()Ljava/util/ArrayList;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun line ()Ljava/lang/String;
+	public final fun setFailure (Ljava/lang/String;)V
+}
+
 public final class toolkit/ui/host/PointerShapes {
 	public static final field $stable I
 	public static final field INSTANCE Ltoolkit/ui/host/PointerShapes;
