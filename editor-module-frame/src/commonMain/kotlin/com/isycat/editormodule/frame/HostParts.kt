@@ -138,7 +138,7 @@ fun ColumnScope.HostBody(state: HostDocuments, program: EditorProgram, front: Ed
                 if (middle != null) key(middle) { middle.panel.Content(state.panelPlace, Modifier.fillMaxSize()) } else program.start(state)
             }
             state.problem?.let { problem -> ProblemBar(problem, Modifier.align(Alignment.TopCenter)) { state.problem = null } }
-            if (torn == null && state.leftUnsaved.isNotEmpty() && state.problem == null) LeftUnsavedBar(state, Modifier.align(Alignment.TopCenter))
+            if (torn == null && state.leftTitles.isNotEmpty() && state.problem == null) LeftUnsavedBar(state, Modifier.align(Alignment.TopCenter))
         }
     }
     // The main window's documents with the modules' panels docked round them, in what the program wraps its work area
@@ -169,7 +169,7 @@ fun ColumnScope.HostBody(state: HostDocuments, program: EditorProgram, front: Ed
 /** Work the program's last run left unsaved as it ended, crashed or killed: what it is, and whether to open it or let it go. */
 @Composable
 internal fun LeftUnsavedBar(state: HostDocuments, modifier: Modifier) {
-    val left = state.leftUnsaved
+    val left = state.leftTitles
     Row(
         modifier.padding(top = 10.dp).background(Theme.colors.panelRaised).padding(start = 14.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -177,7 +177,7 @@ internal fun LeftUnsavedBar(state: HostDocuments, modifier: Modifier) {
         toolkit.ui.Icon(Icons.Warning, tint = Theme.colors.warning)
         Spacer(Modifier.width(8.dp))
         val said = if (left.size == 1) {
-            "{file} had changes not saved when {program} last ended.".loc("file" to left[0].title, "program" to state.programName)
+            "{file} had changes not saved when {program} last ended.".loc("file" to left[0], "program" to state.programName)
         } else {
             "{count} {files} had changes not saved when {program} last ended.".loc(left.size, "{count} {files} had changes not saved when {program} last ended.", "files" to state.filesName, "program" to state.programName)
         }

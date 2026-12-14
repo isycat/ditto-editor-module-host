@@ -302,6 +302,8 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getFront ()Lcom/isycat/editormodule/extension/EditorDocument;
 	public final fun getFrontTakesKeys ()Z
 	public final fun getKeysToFront ()Z
+	public final fun getLeftOwn ()Ljava/util/List;
+	public final fun getLeftTitles ()Ljava/util/List;
 	public final fun getLeftUnsaved ()Ljava/util/List;
 	public final fun getLog ()Lcom/isycat/editormodule/Log;
 	public final fun getMenuOpen ()Z
@@ -338,6 +340,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun moveInto (Lcom/isycat/editormodule/extension/EditorDocument;Ltoolkit/ui/TabWindow;I)V
 	public final fun new (Lcom/isycat/editormodule/extension/FileDocumentType;)Z
 	public final fun newDocument ()V
+	public final fun offerLeft (Lcom/isycat/editormodule/host/HostDocuments$LeftWork;)V
 	public final fun open (Ltoolkit/files/FilePath;)V
 	public final fun openDirectory (Ltoolkit/files/FilePath;)V
 	public final fun openDropped (Ljava/util/List;)I
@@ -376,6 +379,14 @@ public class com/isycat/editormodule/host/HostDocuments {
 }
 
 public final class com/isycat/editormodule/host/HostDocuments$Companion {
+}
+
+public final class com/isycat/editormodule/host/HostDocuments$LeftWork {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
+	public final fun getLetGo ()Lkotlin/jvm/functions/Function0;
+	public final fun getOpen ()Lkotlin/jvm/functions/Function0;
+	public final fun getTitle ()Ljava/lang/String;
 }
 
 public final class com/isycat/editormodule/host/HostExtensions : com/isycat/editormodule/extension/EditorExtensionHost {

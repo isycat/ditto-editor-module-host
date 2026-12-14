@@ -274,6 +274,24 @@ open class HostDocuments(
     var leftUnsaved: List<DocumentRecovery.Kept> by mutableStateOf(emptyList())
         private set
 
+    /**
+     * Work a program keeps against a crash in its own way, as a document whose work is more than one file, offered back
+     * with [leftUnsaved] in the same place, until opened or let go ([offerLeft]).
+     */
+    class LeftWork(val title: String, val open: () -> Unit, val letGo: () -> Unit)
+
+    /** The program's own left work ([offerLeft]) offered back beside [leftUnsaved]. */
+    var leftOwn: List<LeftWork> by mutableStateOf(emptyList())
+        private set
+
+    /** Offers [work], which the program kept itself against a crash, back with the rest left unsaved. */
+    fun offerLeft(work: LeftWork) {
+        leftOwn = leftOwn + work
+    }
+
+    /** The titles of all the work left unsaved and offered back, the host's then the program's own. */
+    val leftTitles: List<String> get() = leftUnsaved.map { it.title } + leftOwn.map { it.title }
+
     init {
         if (recovery != null) scope.launch {
             leftUnsaved = withContext(opensOn) { runCatching { recovery.left() }.getOrDefault(emptyList()) }
@@ -328,10 +346,13 @@ open class HostDocuments(
     /** Documents opened from work a crashed run left, kept again until saved, though nothing is undone or redone in them yet. */
     private val recovered = IdentitySet<EditorDocument>()
 
-    /** Opens the work [leftUnsaved] offers, each as a document never saved, Save asking where, starting where it was. */
+    /** Opens the work [leftUnsaved] offers (and the program's own, [leftOwn], as it opens it), each as a document never saved, Save asking where, starting where it was. */
     fun openLeftUnsaved() {
         val offered = leftUnsaved
         leftUnsaved = emptyList()
+        val own = leftOwn
+        leftOwn = emptyList()
+        for (work in own) work.open()
         scope.launch {
             // Taken for this run alone: another started at once and offered the same opens only what it took first.
             val kept = recovery?.let { recovery -> withContext(opensOn) { runCatching { recovery.claim(offered) }.getOrDefault(emptyList()) } } ?: offered
@@ -362,10 +383,13 @@ open class HostDocuments(
         }
     }
 
-    /** Lets the work [leftUnsaved] offers go, its files deleted. */
+    /** Lets the work [leftUnsaved] offers go, its files deleted, and the program's own ([leftOwn]). */
     fun letLeftUnsavedGo() {
         val kept = leftUnsaved
         leftUnsaved = emptyList()
+        val own = leftOwn
+        leftOwn = emptyList()
+        for (work in own) work.letGo()
         recovery?.let { recovery -> tidy("the unsaved work let go") { recovery.release(kept) } }
     }
 
