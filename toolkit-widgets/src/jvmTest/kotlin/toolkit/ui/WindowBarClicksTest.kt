@@ -42,4 +42,12 @@ class WindowBarClicksTest {
         waitForIdle()
         assertEquals(1, controls.toggles, "a double click maximises once")
     }
+
+    @Test
+    fun aWindowReadsDoubleClicksAgainstTheSystemsTime() = runComposeUiTest {
+        var allowed = 0L
+        setContent { EditorTheme { allowed = androidx.compose.ui.platform.LocalViewConfiguration.current.doubleTapTimeoutMillis } }
+        waitForIdle()
+        assertEquals(systemDoubleClickMillis(), allowed, "the window's double-tap time is the system's")
+    }
 }
