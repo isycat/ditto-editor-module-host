@@ -318,6 +318,8 @@ internal class X11SystemWindow(
         "text" -> XC_xterm
         "pointer" -> XC_hand2
         "crosshair" -> XC_crosshair
+        "ew-resize" -> XC_sb_h_double_arrow
+        "ns-resize" -> XC_sb_v_double_arrow
         else -> XC_left_ptr
     }
 
