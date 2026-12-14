@@ -91,6 +91,11 @@ class EditorProgram(
      * build is doing and its Play button, as a game editor's. None by default.
      */
     val barStart: @Composable androidx.compose.foundation.layout.RowScope.(HostDocuments) -> Unit = {},
+    /**
+     * Whether a dock holding one panel draws that panel's tab above it, as a game editor's docks do, or the panel alone
+     * with no strip above it, as the IDE's files. Alone by default.
+     */
+    val loneTabs: Boolean = false,
     /** What runs along the main window's foot, under its work area: what the program is doing, and where; none where null. */
     val statusBar: (@Composable (HostDocuments) -> Unit)? = null,
     /** What shows with no document open: what starts one, and what opens one. */

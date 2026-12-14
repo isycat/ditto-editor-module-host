@@ -149,8 +149,8 @@ fun ColumnScope.HostBody(state: HostDocuments, program: EditorProgram, front: Ed
                 if (state.docks.panels.isNotEmpty()) {
                     val geometry = remember(state) { DockGeometry<HostPanel>() }
                     Column(Modifier.fillMaxSize()) {
-                        // A dock of one panel shows it alone, no tab strip over it (the IDE's files).
-                        DockedPanels(state.docks, geometry, centre = middle, loneTabs = false) { panel -> panel.panel.Content(state.panelPlace, Modifier.fillMaxSize()) }
+                        // A dock of one panel shows it alone, no tab strip over it, unless the program asks for its tab.
+                        DockedPanels(state.docks, geometry, centre = middle, loneTabs = program.loneTabs) { panel -> panel.panel.Content(state.panelPlace, Modifier.fillMaxSize()) }
                     }
                     DockDropHighlight(state.docks, geometry)
                 } else {

@@ -3,6 +3,8 @@ package com.isycat.editormodule.frame
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
@@ -162,5 +164,17 @@ class MiddlePanelsTest {
         onRoot().performTouchInput { click(center) }
         waitForIdle()
         kotlin.test.assertTrue(state.keysToFront, "a press in it")
+    }
+
+    @Test
+    fun aLonePanelsTabShowsAboveItWhereTheProgramAsks() = runComposeUiTest {
+        var shown by androidx.compose.runtime.mutableStateOf(program)
+        setContent { EditorTheme { Box(Modifier.size(900.dp, 600.dp)) { HostScreen(state, shown, null, {}) } } }
+        waitForIdle()
+        onNodeWithText("Inspector drawn").assertExists()
+        onNodeWithText("Inspector").assertDoesNotExist()
+        shown = EditorProgram("notes", "Notes", loneTabs = true) { toolkit.ui.Label("Start a note") }
+        waitForIdle()
+        onNodeWithText("Inspector").assertExists()
     }
 }
