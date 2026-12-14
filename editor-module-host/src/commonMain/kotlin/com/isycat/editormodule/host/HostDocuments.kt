@@ -104,6 +104,12 @@ open class HostDocuments(
      * context over it, as a game editor's gives its project and engine too and does what the host's does through it.
      */
     open val moduleContext: com.isycat.editormodule.extension.DocumentContext get() = documentContext
+
+    /**
+     * Runs [command] where it is the program's own, acting whatever document is in front, as a game editor's Play does:
+     * asked before the document in front of a command the host does not run itself; whether it ran it. None by default.
+     */
+    open fun runs(command: Command): Boolean = false
     /** The tabs, their windows and the save prompt's question, as every program has them. */
     val open = OpenDocuments(object : DocumentKind<EditorDocument> {
         override fun title(document: EditorDocument) = document.title
@@ -774,15 +780,14 @@ open class HostDocuments(
      * says, or as its [EditorDocument.saveByItself] does where saving went [byItself].
      */
     private suspend fun saveItself(document: EditorDocument, file: FilePath, byItself: Boolean): Boolean {
-        if (document.untitled || document.file != file) {
-            problem = "{file} saves to its own file alone".loc("file" to document.title)
-            return false
-        }
-        return when (val outcome = if (byItself) document.saveByItself() else document.saveAndWait()) {
+        // One with no file that is not untitled saves where it saves itself, as an environment never saved saves its assets alone.
+        val elsewhere = document.untitled || (document.file != null && document.file != file)
+        if (elsewhere && byItself) return false
+        return when (val outcome = if (elsewhere) document.saveAndWait(file) else if (byItself) document.saveByItself() else document.saveAndWait()) {
             com.isycat.editormodule.extension.SaveOutcome.Saved -> {
                 forgetKept(document)
                 problem = null
-                noteRecent(file)
+                document.file?.let(::noteRecent)
                 true
             }
             is com.isycat.editormodule.extension.SaveOutcome.NotSaved -> {

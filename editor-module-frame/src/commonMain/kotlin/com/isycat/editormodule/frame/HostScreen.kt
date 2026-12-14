@@ -96,6 +96,7 @@ fun HostScreen(
                 }
             },
             actions = {
+                if (torn == null) program.barStart(this, state)
                 HostBarActions(state, front, searching, onSearch)
             },
             icon = program.icon,

@@ -130,10 +130,12 @@ class MiddlePanelsTest {
             "notes", "Notes", startTab = false,
             body = { content -> Box(Modifier.testTag("work area")) { content() } },
             statusBar = { toolkit.ui.Label("All saved") },
+            barStart = { toolkit.ui.Label("Built") },
         ) { toolkit.ui.Label("Start a note") }
         setContent { EditorTheme { Box(Modifier.size(900.dp, 600.dp)) { HostScreen(state, framed, null, {}) } } }
         waitForIdle()
         onNodeWithText("All saved").assertExists()
+        onNodeWithText("Built").assertExists()
         onNode(hasTestTag("work area") and hasAnyDescendant(hasText("World drawn"))).assertExists()
         onAllNodesWithContentDescription("Start", substring = true).assertCountEquals(0)
     }
