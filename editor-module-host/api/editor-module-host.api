@@ -295,6 +295,8 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getExtensions ()Lcom/isycat/editormodule/host/HostExtensions;
 	public final fun getFilesName ()Ljava/lang/String;
 	public final fun getFront ()Lcom/isycat/editormodule/extension/EditorDocument;
+	public final fun getFrontTakesKeys ()Z
+	public final fun getKeysToFront ()Z
 	public final fun getLeftUnsaved ()Ljava/util/List;
 	public final fun getLog ()Lcom/isycat/editormodule/Log;
 	public final fun getMenuOpen ()Z
@@ -349,6 +351,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun saveAsked ()V
 	public final fun setActive (Ltoolkit/ui/TabWindow;)V
 	public final fun setFront (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public final fun setKeysToFront (Z)V
 	public final fun setMenuOpen (Z)V
 	public final fun setPreferencesOpen (Z)V
 	public final fun setProblem (Ljava/lang/String;)V

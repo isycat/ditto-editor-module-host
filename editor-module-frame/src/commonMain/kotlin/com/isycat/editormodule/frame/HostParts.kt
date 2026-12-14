@@ -322,6 +322,8 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
     val kept = remember { KeptDocument() }
     if (torn == null) kept.document = (front?.takeIf { it.keptComposed } ?: kept.document)?.takeIf { it in state.documentsIn(null) }
     val keptShown = front != null && front === kept.document
+    // Come forward, it has the editing keys, until a press elsewhere takes them.
+    androidx.compose.runtime.LaunchedEffect(front) { state.keysToFront = true }
     androidx.compose.ui.layout.Layout(
         content = {
             // Kept behind, nothing of it is told to the semantics: not to a screen reader, not to a test.
@@ -345,9 +347,24 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
                 }
             }
         },
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().pressesGiveKeys(state, toFront = true),
     ) { screens, constraints ->
         val shown = screens[if (keptShown) 0 else 1].measure(constraints)
         layout(constraints.maxWidth, constraints.maxHeight) { shown.place(0, 0) }
+    }
+}
+
+/**
+ * A press here says where the editing keys go ([HostDocuments.keysToFront]): to the document in front for a press in
+ * its area, from it for one elsewhere in the window. Heard before what is pressed hears it, the window's whole content
+ * first and the document's area, inside it, after, so the nearer has the last word.
+ */
+internal fun Modifier.pressesGiveKeys(state: HostDocuments, toFront: Boolean): Modifier = pointerInput(state, toFront) {
+    awaitPointerEventScope {
+        while (true) {
+            if (awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).type == androidx.compose.ui.input.pointer.PointerEventType.Press) {
+                state.keysToFront = toFront
+            }
+        }
     }
 }

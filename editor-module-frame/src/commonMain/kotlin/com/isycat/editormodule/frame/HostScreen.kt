@@ -73,6 +73,8 @@ fun HostScreen(
     Column(
         Modifier.fillMaxSize().background(Theme.colors.window).filesDropped { files -> state.openDropped(files) > 0 }
             .onPreviewKeyEvent(onPreviewKey).sideButtons { back -> program.sideButton(state, back) }
+            // A press anywhere but in the document in front takes the editing keys from it.
+            .pressesGiveKeys(state, toFront = false)
             .let { if (keys != null) it.routesKeys(keys) else it },
     ) {
         WindowTabBar(

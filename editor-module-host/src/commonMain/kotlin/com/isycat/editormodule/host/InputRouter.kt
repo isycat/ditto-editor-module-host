@@ -93,7 +93,7 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
         return true
     }
 
-    private fun frontActions() = state.front?.keyActions.orEmpty().filter { it.enabled() }
+    private fun frontActions() = state.front?.takeIf { state.frontTakesKeys }?.keyActions.orEmpty().filter { it.enabled() }
 
     /** [pressed], which nothing that has the keyboard in the window took. Whether it was taken. */
     fun last(pressed: KeyChord): Boolean {
@@ -124,7 +124,7 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
      * ([com.isycat.editormodule.extension.EditorDocument.keyLeft]) before [last]: never while a field is typed in.
      * Whether it was taken.
      */
-    fun left(event: KeyEvent): Boolean = !text.typing && state.front?.keyLeft(event) == true
+    fun left(event: KeyEvent): Boolean = !text.typing && state.frontTakesKeys && state.front?.keyLeft(event) == true
 
     /** [pressed] where nothing in the interface has the keyboard: every step at once. Whether it was taken. */
     fun only(pressed: KeyChord): Boolean = first(pressed) || last(pressed)

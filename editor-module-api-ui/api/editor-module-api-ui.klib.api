@@ -43,6 +43,8 @@ abstract interface com.isycat.editormodule.extension/DocumentContext : com.isyca
 }
 
 abstract interface com.isycat.editormodule.extension/EditorDocument : com.isycat.editormodule.extension/DocumentModel { // com.isycat.editormodule.extension/EditorDocument|null[0]
+    open val editedBeside // com.isycat.editormodule.extension/EditorDocument.editedBeside|{}editedBeside[0]
+        open fun <get-editedBeside>(): kotlin/Boolean // com.isycat.editormodule.extension/EditorDocument.editedBeside.<get-editedBeside>|<get-editedBeside>(){}[0]
     open val icon // com.isycat.editormodule.extension/EditorDocument.icon|{}icon[0]
         open fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector? // com.isycat.editormodule.extension/EditorDocument.icon.<get-icon>|<get-icon>(){}[0]
     open val keptComposed // com.isycat.editormodule.extension/EditorDocument.keptComposed|{}keptComposed[0]
