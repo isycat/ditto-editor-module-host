@@ -100,6 +100,8 @@ fun WindowTabBar(
 }
 
 
+private const val NO_CLICK = Long.MIN_VALUE
+
 /**
  * A press on the title bar where nothing else takes it moves the window through the system's own move, which snaps to
  * the screen's edges, once the pointer moves while pressed; a double-click maximises it or puts it back. The move
@@ -107,12 +109,13 @@ fun WindowTabBar(
  * up, and the second click of a double-click never reached the title bar, which took three or four clicks.
  */
 private fun Modifier.windowMoves(controls: WindowControls): Modifier = pointerInput(controls) {
-    var lastClick = 0L
+    // None yet: a time of 0 is a real time, the first moment of a native window's clock.
+    var lastClick = NO_CLICK
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = true)
         if (!currentEvent.buttons.isPrimaryPressed) return@awaitEachGesture
-        if (down.uptimeMillis - lastClick < viewConfiguration.doubleTapTimeoutMillis) {
-            lastClick = 0L
+        if (lastClick != NO_CLICK && down.uptimeMillis - lastClick < viewConfiguration.doubleTapTimeoutMillis) {
+            lastClick = NO_CLICK
             controls.toggleMaximised()
             return@awaitEachGesture
         }
@@ -123,7 +126,7 @@ private fun Modifier.windowMoves(controls: WindowControls): Modifier = pointerIn
                 return@awaitEachGesture
             }
             if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
-                lastClick = 0L
+                lastClick = NO_CLICK
                 controls.move()
                 return@awaitEachGesture
             }
