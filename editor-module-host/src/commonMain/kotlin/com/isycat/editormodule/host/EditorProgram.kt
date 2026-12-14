@@ -77,6 +77,11 @@ class EditorProgram(
      */
     val startTab: Boolean = true,
     /**
+     * What its window works on, after its name in the window's title and alone in its title bar, as a game editor's
+     * project by its name: the directory it works in ([HostDocuments.workspace]) by default, none while it works in none.
+     */
+    val workingOn: (HostDocuments) -> String? = { it.workspace?.name },
+    /**
      * What wraps the main window's work area, everything under its tab bar but its status bar: a frame round it that says
      * what mode the program is in, as a game editor's while its game plays. As it is by default.
      */

@@ -22,6 +22,9 @@ import toolkit.ui.SearchResult
  */
 fun hostTitle(program: EditorProgram, workspace: FilePath? = null): String = toolkit.appshell.windowTitle(program.name, workspace?.name)
 
+/** The window's title for [state]: the program's name after what it works on ([EditorProgram.workingOn]). */
+fun hostTitle(program: EditorProgram, state: HostDocuments): String = toolkit.appshell.windowTitle(program.name, program.workingOn(state))
+
 /**
  * A program's menu: New, the program's own entries ([EditorProgram.menu]), Open and the files opened lately, Save, Save
  * as and Close for the document in front, quick search, Preferences, the keyboard shortcuts, and Quit; each with the key

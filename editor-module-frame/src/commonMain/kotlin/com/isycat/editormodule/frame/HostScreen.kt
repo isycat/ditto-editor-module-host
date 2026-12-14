@@ -76,7 +76,7 @@ fun HostScreen(
             .let { if (keys != null) it.routesKeys(keys) else it },
     ) {
         WindowTabBar(
-            controls, state.workspace?.name ?: hostTitle(program), settings.wideWindowButtons,
+            controls, program.workingOn(state) ?: hostTitle(program), settings.wideWindowButtons,
             menu = { HostMenu(state, hostMenu(state, program, onSearch), letters = program.menuLetters) },
             tabs = {
                 // The panels docked in the middle, the program's own views beside its documents, first.

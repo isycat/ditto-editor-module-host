@@ -133,6 +133,7 @@ class MiddlePanelsTest {
             body = { content -> Box(Modifier.testTag("work area")) { content() } },
             statusBar = { toolkit.ui.Label("All saved") },
             barStart = { toolkit.ui.Label("Built") },
+            workingOn = { "Lantern Hollow" },
         ) { toolkit.ui.Label("Start a note") }
         setContent { EditorTheme { Box(Modifier.size(900.dp, 600.dp)) { HostScreen(state, framed, null, {}) } } }
         waitForIdle()
@@ -140,5 +141,7 @@ class MiddlePanelsTest {
         onNodeWithText("Built").assertExists()
         onNode(hasTestTag("work area") and hasAnyDescendant(hasText("World drawn"))).assertExists()
         onAllNodesWithContentDescription("Start", substring = true).assertCountEquals(0)
+        // Its window's title names what it works on, after its name.
+        kotlin.test.assertEquals(toolkit.appshell.windowTitle("Notes", "Lantern Hollow"), com.isycat.editormodule.host.hostTitle(framed, state))
     }
 }

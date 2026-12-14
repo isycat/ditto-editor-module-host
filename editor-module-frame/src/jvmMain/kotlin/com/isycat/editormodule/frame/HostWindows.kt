@@ -106,7 +106,7 @@ fun HostWindows(
             onCloseRequest = state::quit,
             ownTitleBar = true,
             state = windowState,
-            title = hostTitle(program, state.workspace),
+            title = hostTitle(program, state),
             icon = icon,
             // Off the screen, it never takes the keyboard from what the person is using.
             focusable = !OffScreen.running,
@@ -136,7 +136,7 @@ fun HostWindows(
                 onCloseRequest = { state.closeWindow(torn) },
                 ownTitleBar = true,
                 state = tornState,
-                title = hostTitle(program, state.workspace),
+                title = hostTitle(program, state),
                 icon = icon,
                 // Off the screen, it never takes the keyboard from what the person is using.
                 focusable = !OffScreen.running,
