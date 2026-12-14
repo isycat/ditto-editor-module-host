@@ -31,5 +31,12 @@ class LeftWorkTest {
         other.letLeftUnsavedGo()
         assertEquals(listOf("open Main", "let Main go"), said)
         assertEquals(emptyList(), other.leftTitles)
+
+        val withdrawn = state()
+        val work = HostDocuments.LeftWork("Main", { said += "open Main" }, { said += "let Main go" })
+        withdrawn.offerLeft(work)
+        withdrawn.withdrawLeft(work)
+        withdrawn.openLeftUnsaved()
+        assertEquals(listOf("open Main", "let Main go"), said, "withdrawn: neither opened nor let go")
     }
 }

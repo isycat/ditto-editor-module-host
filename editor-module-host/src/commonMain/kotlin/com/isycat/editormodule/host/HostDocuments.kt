@@ -289,6 +289,11 @@ open class HostDocuments(
         leftOwn = leftOwn + work
     }
 
+    /** Stops offering [work], as when the program's own work went another way (the document it belongs to left). */
+    fun withdrawLeft(work: LeftWork) {
+        leftOwn = leftOwn - work
+    }
+
     /** The titles of all the work left unsaved and offered back, the host's then the program's own. */
     val leftTitles: List<String> get() = leftUnsaved.map { it.title } + leftOwn.map { it.title }
 

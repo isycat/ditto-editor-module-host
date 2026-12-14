@@ -376,6 +376,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun showStart ()V
 	public final fun tearOff-ix4fEsA (Lcom/isycat/editormodule/extension/EditorDocument;Landroidx/compose/ui/unit/IntOffset;)V
 	public final fun unsaved (Lcom/isycat/editormodule/extension/EditorDocument;)Z
+	public final fun withdrawLeft (Lcom/isycat/editormodule/host/HostDocuments$LeftWork;)V
 }
 
 public final class com/isycat/editormodule/host/HostDocuments$Companion {
