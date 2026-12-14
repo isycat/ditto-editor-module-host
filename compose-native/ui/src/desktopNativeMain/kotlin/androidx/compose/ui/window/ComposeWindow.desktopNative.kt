@@ -39,6 +39,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.enableSavedStateHandles
 import kotlin.time.TimeSource
 import org.jetbrains.skia.BackendRenderTarget
+import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorSpace
 import org.jetbrains.skia.DirectContext
 import org.jetbrains.skia.FramebufferFormat
@@ -182,6 +183,16 @@ internal interface SystemWindow {
     /** Puts the window on the screen. [drawFirst] draws its first frame, so that it is never seen without one. */
     fun show(drawFirst: () -> Unit)
 
+    /**
+     * Whether the window's OpenGL is set up. A system may set it up on a thread of its own as the window opens (Win32,
+     * where the driver takes most of the time a window takes to open); until then the window's frames are drawn by the
+     * CPU and shown with [showPixels], and once it is, the window is told to draw again ([ComposeNativeWindow.exposed]).
+     */
+    val openGlReady: Boolean
+
+    /** Shows [pixels], [width] by [height] N32 pixels row by row, as the window's frame. */
+    fun showPixels(pixels: ByteArray, width: Int, height: Int)
+
     /** Makes the window's OpenGL context the thread's. */
     fun makeCurrent()
 
@@ -278,6 +289,17 @@ internal class ComposeNativeWindow(
     fun renderIfNeeded(): Boolean {
         if (!needsRender || disposed || width <= 0 || height <= 0) return false
         needsRender = false
+        if (context == null && !system.openGlReady) {
+            val bitmap = Bitmap()
+            try {
+                bitmap.allocN32Pixels(width, height)
+                draw(org.jetbrains.skia.Canvas(bitmap))
+                system.showPixels(bitmap.readPixels() ?: error("Skia read no pixels from the window's frame"), width, height)
+            } finally {
+                bitmap.close()
+            }
+            return true
+        }
         system.makeCurrent()
         val context = context ?: DirectContext.makeGL().also {
             context = it
@@ -289,7 +311,14 @@ internal class ComposeNativeWindow(
             Surface.makeFromBackendRenderTarget(context, target, SurfaceOrigin.BOTTOM_LEFT, SurfaceColorFormat.RGBA_8888, ColorSpace.sRGB)
                 ?.also { surface = it } ?: error("Skia made no surface for the window's OpenGL framebuffer")
         }
-        val canvas = surface.canvas
+        draw(surface.canvas)
+        context.flush()
+        system.swap()
+        return true
+    }
+
+    /** The scene's frame drawn on [canvas]. */
+    private fun draw(canvas: org.jetbrains.skia.Canvas) {
         canvas.clear(0)
         val size = IntSize(width, height)
         windowInfo.containerSize = size
@@ -297,9 +326,6 @@ internal class ComposeNativeWindow(
         with(sceneRenderingScope) {
             scene.render(frameRecomposer, canvas.asComposeCanvas(), start.elapsedNow().inWholeNanoseconds)
         }
-        context.flush()
-        system.swap()
-        return true
     }
 
     /** The window's content was lost: it draws again. */

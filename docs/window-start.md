@@ -1,0 +1,78 @@
+# How fast a program's window opens
+
+What was measured and learned while cutting dittoCODE's start (12-13), for every program on the host. The numbers
+are from one PC: Ryzen 7 9850X3D, NVMe disk, NVIDIA GPU (OpenGL driver `nvoglv64.dll`), Windows 11, Defender on.
+
+## What happens before the window has a frame (Windows, native program)
+
+| Step | Time after the process starts |
+|------|-------------------------------|
+| Single-file launcher draws its splash (raw pixels, no graphics API) | 12-16 ms warm, 42-54 ms for a new exe whose file is not in memory |
+| Program setup (the program's own objects, preferences, keys) | about 30 ms warm, 100 ms cold |
+| Skia's font manager | 10-25 ms |
+| Window created | |
+| OpenGL driver: `ChoosePixelFormat`, `wglCreateContext`, first `wglMakeCurrent` | 140-200 ms in an empty program; 200-290 ms in dittoCODE |
+| First composition and text layout (a Markdown file) | 40-165 ms |
+| First flush and swap | up to 100 ms cold |
+
+The OpenGL driver is most of it. The driver loads its own libraries and checks their signatures (`wintrust`,
+`imagehlp`) in every new process. Direct3D is no faster here: `D3D11CreateDevice` 190-204 ms, `D3D12CreateDevice`
+215-305 ms, against 136-191 ms for OpenGL in the same test program.
+
+## What compose-native does about it (revision 8)
+
+- The window is cloaked (`DWMWA_CLOAK`) until its first frame is on it (revision 5). An OpenGL swap into a window
+  that is cloaked doesn't reach it in time: on the person's desktop the window showed grey at every start. So the first
+  frame is painted with GDI while the window is still cloaked, and only then is the window shown (revision 7).
+- The driver's setup runs on a separate thread (`OpenGlSetup`, mingwMain). Until it is done, the window's frames are
+  drawn by Skia on the CPU and put on the window with `SetDIBitsToDevice` (`SystemWindow.openGlReady`,
+  `showPixels`). When the context is ready, the window draws again through OpenGL. dittoCODE's first frame went from
+  258 to 129 ms warm and 247 to 133 ms cold.
+- CPU frames differ from OpenGL ones by up to 11/255 on text edges, for the first ~150 ms. Every OpenGL frame is
+  the same as before, pixel for pixel.
+- On Linux, GLX is ready as the window opens, so every frame goes through OpenGL. macOS and the web don't use this
+  code.
+
+Every program on the host gets this with nothing to turn on.
+
+## What did not help, and why
+
+- **Driver setup on a separate thread while the main thread does its own work**, with the window waiting for the
+  context: no gain (32 pairs, medians 294 vs 293 ms warm, 306 vs 325 ms cold). A separate thread started at the top of
+  `main` was slower (221 vs 197 ms). The driver loads libraries, and Windows holds its loader lock while it does: the
+  main thread waits on that lock whenever it loads a library or starts a thread. There is too little lock-free work to
+  overlap. What does help is not waiting for the driver at all (the CPU frame).
+- **Windows Defender**: a newly copied 240 MB exe waits about 75 ms before its process exists, once (16 ms for a
+  400 KB launcher). A newly written 33 MB DLL loads about 11 ms slower once. That happens after each change, not at
+  every start.
+- **The exe's size**: the driver doesn't read the exe. A test program padded to 240 MB opens OpenGL no slower,
+  with its file in memory or evicted.
+
+## How to measure
+
+- **Never on the person's desktop.** Start the program on a desktop of its own (`CreateDesktop`, then
+  `STARTUPINFO.lpDesktop`), with a scratch home (`USERPROFILE`), and time from just before `CreateProcess`.
+  A WinEvent hook (`EVENT_OBJECT_SHOW`, out of context) on that desktop timestamps each window as it is shown: the
+  splash (`toolkit.splash`) and the program's window.
+- **The program's own line**: `--timed` prints "first frame composed N ms after the process started".
+- **Cold, without admin rights**: open each of the program's files with `FILE_FLAG_NO_BUFFERING` to drop its cached
+  pages. That can't evict what other processes have mapped (system DLLs, the graphics driver), so a true cold start
+  after a reboot is slower than this measures.
+- **Compare alternately**: run A, B, A, B... and take medians over 10-20 pairs. A busy PC moves single runs by
+  ±150 ms.
+- **Profiling**: a sampling profiler (suspend the thread, `GetThreadContext`, `StackWalk64`), with symbols from the
+  DLL's COFF symbol table loaded before the run, not during it.
+- **Pictures of the window**: `PrintWindow(hwnd, PW_CLIENTONLY | PW_RENDERFULLCONTENT)` from a separate thread on
+  the measuring desktop, saving each picture that changes, then diffing them pixel by pixel.
+
+## What misled us
+
+- A sampling profiler slows the main thread far more than the driver's thread, so it overstates what overlapping
+  the two gains: 324 vs 444 ms under the profiler, nothing in the plain A/B.
+- `PrintWindow` and window-show events on a private desktop miss what the person sees on a composited desktop. A
+  blank grey window that she saw at every start never showed up in those pictures. Check looks on a composited
+  desktop.
+- The splash time alone looks solved (12-16 ms). What the person feels is the splash plus the wait for the
+  window's first frame.
+- Gradle's build cache can hand back a link built from older inputs. When comparing builds, check that the change
+  is really in the exe.

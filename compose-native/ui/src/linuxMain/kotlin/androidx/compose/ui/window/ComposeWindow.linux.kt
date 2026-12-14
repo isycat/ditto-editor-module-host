@@ -206,6 +206,12 @@ internal class X11SystemWindow(
         XDefineCursor(display, id, X11.cursor(cursorShape(icon)))
     }
 
+    /** GLX is set up as the window opens, so its frames are drawn through OpenGL from the first. */
+    override val openGlReady = true
+
+    override fun showPixels(pixels: ByteArray, width: Int, height: Int) =
+        error("An X11 window's OpenGL is ready from the first frame, which it draws")
+
     override fun makeCurrent() {
         glXMakeCurrent(display, id, gl)
     }
