@@ -59,6 +59,7 @@ final class <#A: kotlin/Any> toolkit.appshell/OpenDocuments { // toolkit.appshel
     final fun tearOff(#A, androidx.compose.ui.unit/IntOffset?) // toolkit.appshell/OpenDocuments.tearOff|tearOff(1:0;androidx.compose.ui.unit.IntOffset?){}[0]
     final fun title(#A): kotlin/String // toolkit.appshell/OpenDocuments.title|title(1:0){}[0]
     final fun unsaved(#A): kotlin/Boolean // toolkit.appshell/OpenDocuments.unsaved|unsaved(1:0){}[0]
+    final fun whenSaved(kotlin.collections/List<#A>, kotlin/Function0<kotlin/Unit>) // toolkit.appshell/OpenDocuments.whenSaved|whenSaved(kotlin.collections.List<1:0>;kotlin.Function0<kotlin.Unit>){}[0]
     final fun whenSaved(kotlin/Function0<kotlin/Unit>) // toolkit.appshell/OpenDocuments.whenSaved|whenSaved(kotlin.Function0<kotlin.Unit>){}[0]
 
     final class <#A1: kotlin/Any> Asking { // toolkit.appshell/OpenDocuments.Asking|null[0]

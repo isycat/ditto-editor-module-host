@@ -107,6 +107,7 @@ public final class toolkit/appshell/OpenDocuments {
 	public final fun tearOff-ix4fEsA (Ljava/lang/Object;Landroidx/compose/ui/unit/IntOffset;)V
 	public final fun title (Ljava/lang/Object;)Ljava/lang/String;
 	public final fun unsaved (Ljava/lang/Object;)Z
+	public final fun whenSaved (Ljava/util/List;Lkotlin/jvm/functions/Function0;)V
 	public final fun whenSaved (Lkotlin/jvm/functions/Function0;)V
 }
 

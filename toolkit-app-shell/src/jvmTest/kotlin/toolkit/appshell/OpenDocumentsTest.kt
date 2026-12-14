@@ -71,6 +71,21 @@ class OpenDocumentsTest {
     }
 
     @Test
+    fun leavingSomeDocumentsAsksAboutThoseUnsavedAlone() {
+        val open = open()
+        val (a, b, c) = listOf(Doc("a", dirty = true), Doc("b"), Doc("c", dirty = true)).onEach(open::show)
+        var left = false
+        open.whenSaved(listOf(a, b)) { left = true }
+        assertEquals(listOf(a), open.asking?.documents, "c stays open, not asked about")
+        open.discardAsked()
+        assertTrue(left)
+        left = false
+        open.whenSaved(listOf(b)) { left = true }
+        assertTrue(left, "nothing of those unsaved: at once")
+        assertTrue(c.dirty)
+    }
+
+    @Test
     fun aSaveThatDoesNotHappenStopsWhatWaitsOnIt() {
         val open = open()
         val a = Doc("a", dirty = true, saves = false)
