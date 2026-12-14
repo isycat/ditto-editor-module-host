@@ -41,8 +41,8 @@ object OpeningPixels {
     private var watching = false
 
     /**
-     * Reads every window as it opens from now on, keeping in [pictures], where given, each window's first read and its
-     * lightest as `<n>-first.png` and `<n>-lightest.png`.
+     * Reads every window as it opens from now on, keeping in [pictures], where given, each window's line ([Opening.line]), first read
+     * and lightest read as `<n>.txt`, `<n>-first.png` and `<n>-lightest.png`.
      */
     @Synchronized
     fun watch(pictures: Path? = null) {
@@ -62,7 +62,7 @@ object OpeningPixels {
         val number = synchronized(openings) { openings += opening; openings.size }
         val opened = System.nanoTime()
         // On X11 the server keeps a window's pixels only once asked to (on Windows and macOS the system always does).
-        if (X11WindowPixels.available) X11WindowPixels.keep(window)
+        if (X11WindowPixels.available) runCatching { X11WindowPixels.keep(window) }.onFailure { synchronized(opening) { opening.failure = it.message ?: it.toString() } }
         // Off the interface's thread, which the window's first frames are drawn on.
         Thread({
             while (window.isDisplayable) {
@@ -89,6 +89,7 @@ object OpeningPixels {
             }
             pictures?.let { directory ->
                 synchronized(opening) {
+                    Files.writeString(directory.resolve("$number.txt"), opening.line() + "\n")
                     opening.first?.let { javax.imageio.ImageIO.write(it, "png", directory.resolve("$number-first.png").toFile()) }
                     opening.lightest?.let { javax.imageio.ImageIO.write(it, "png", directory.resolve("$number-lightest.png").toFile()) }
                 }
