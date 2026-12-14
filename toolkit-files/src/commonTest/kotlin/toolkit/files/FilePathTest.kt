@@ -10,7 +10,7 @@ class FilePathTest {
     @Test
     fun twoPathsToOnePlaceAreEqual() {
         assertEquals(FilePath.of("/home/me/plants/oak.plant"), FilePath.of("/home//me/./notes/../plants/oak.plant/"))
-        assertEquals("C:/Users/Ella Cat/My Games", FilePath.of("c:\\Users\\Ella Cat\\My Games\\").text)
+        assertEquals("C:/Users/Sam Doe/My Games", FilePath.of("c:\\Users\\Sam Doe\\My Games\\").text)
         assertEquals("/", FilePath.of("/..").text, "nothing is above a root")
         assertEquals("../shared", FilePath.of("a/../../shared").text, "a relative path keeps what it climbs")
     }
