@@ -1,0 +1,47 @@
+package com.isycat.editormodule.frame
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.isycat.editormodule.extension.EditorDocument
+import com.isycat.editormodule.host.EditorProgram
+import toolkit.ui.Icons
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertSame
+
+/** A document's tab shows its own icon and tip, else what the program knows of its file, else the program's icon. */
+class DocumentTabFaceTest {
+    private class Plain(override val icon: androidx.compose.ui.graphics.vector.ImageVector? = null, override val tip: String? = null) : EditorDocument {
+        override val file: toolkit.files.FilePath? = null
+        override val title = "Tree.plant"
+        override val dirty = false
+        override val undo = null
+        override suspend fun saveAndWait() = com.isycat.editormodule.extension.SaveOutcome.Saved
+
+        @Composable
+        override fun Content(modifier: Modifier) {}
+    }
+
+    private val knowing = EditorProgram(
+        "game", "Game", documentIcon = { Icons.Move }, documentTip = { "assets/plants/${it.title}" }, start = {},
+    )
+
+    @Test
+    fun theProgramNamesAnIconAndTipForADocumentWithout() {
+        assertSame(Icons.Move, tabIcon(knowing, Plain()))
+        assertEquals("assets/plants/Tree.plant", tabTip(knowing, Plain()))
+    }
+
+    @Test
+    fun aDocumentsOwnIconAndTipCome() {
+        assertSame(Icons.Close, tabIcon(knowing, Plain(Icons.Close, "its own")))
+        assertEquals("its own", tabTip(knowing, Plain(Icons.Close, "its own")))
+    }
+
+    @Test
+    fun elseTheProgramsIcon() {
+        val plain = EditorProgram("notes", "Notes", start = {})
+        assertSame(Icons.File, tabIcon(plain, Plain()))
+        assertEquals(null, tabTip(plain, Plain()))
+    }
+}

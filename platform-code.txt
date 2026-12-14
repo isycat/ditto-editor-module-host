@@ -197,3 +197,9 @@ untested wheel-lines macos
 seam alt-graph = toolkit-widgets/src/composeNativeMain/kotlin/toolkit/ui/AltGraph.composeNative.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/AltGraph.macos.kt
 covers alt-graph linux windows
 untested alt-graph macos
+
+# The pointers over what drags across and up and down (splitters, dials): compose-native's window draws the system's size
+# cursors on Linux and Windows; Compose's own native window has none, so the hand.
+seam resize-pointers = toolkit-widgets/src/composeNativeMain/kotlin/toolkit/ui/ResizePointers.composeNative.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/ResizePointers.macos.kt
+covers resize-pointers linux windows
+untested resize-pointers macos

@@ -185,6 +185,8 @@ internal object Win32 {
             "text" -> IDC_IBEAM
             "pointer" -> IDC_HAND
             "crosshair" -> IDC_CROSS
+            "ew-resize" -> IDC_SIZEWE
+            "ns-resize" -> IDC_SIZENS
             else -> IDC_ARROW
         },
     )

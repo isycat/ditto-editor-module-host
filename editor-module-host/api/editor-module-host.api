@@ -141,18 +141,21 @@ public final class com/isycat/editormodule/host/DocumentRecovery$Kept {
 public final class com/isycat/editormodule/host/EditorProgram {
 	public static final field $stable I
 	public static final field Companion Lcom/isycat/editormodule/host/EditorProgram$Companion;
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ltoolkit/ui/EditorColors;JLjava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;ZZLjava/util/List;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ltoolkit/ui/EditorColors;JLjava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;ZZLjava/util/List;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ltoolkit/ui/EditorColors;JLjava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;ZZLjava/util/List;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ltoolkit/ui/EditorColors;JLjava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;ZZLjava/util/List;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAccent-0d7_KjU ()J
 	public final fun getBarStart ()Lkotlin/jvm/functions/Function4;
 	public final fun getBody ()Lkotlin/jvm/functions/Function3;
 	public final fun getColors ()Ltoolkit/ui/EditorColors;
 	public final fun getDirectories ()Z
+	public final fun getDocumentIcon ()Lkotlin/jvm/functions/Function1;
+	public final fun getDocumentTip ()Lkotlin/jvm/functions/Function1;
 	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getId ()Ljava/lang/String;
 	public final fun getKeyPresets ()Ljava/util/List;
 	public final fun getKeyScopes ()Ljava/util/List;
 	public final fun getKeys ()Ljava/util/List;
+	public final fun getLoneTabs ()Z
 	public final fun getMainView ()Ljava/lang/String;
 	public final fun getMenu ()Lkotlin/jvm/functions/Function1;
 	public final fun getMenuLetters ()Z
@@ -295,6 +298,8 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getExtensions ()Lcom/isycat/editormodule/host/HostExtensions;
 	public final fun getFilesName ()Ljava/lang/String;
 	public final fun getFront ()Lcom/isycat/editormodule/extension/EditorDocument;
+	public final fun getFrontTakesKeys ()Z
+	public final fun getKeysToFront ()Z
 	public final fun getLeftUnsaved ()Ljava/util/List;
 	public final fun getLog ()Lcom/isycat/editormodule/Log;
 	public final fun getMenuOpen ()Z
@@ -349,6 +354,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun saveAsked ()V
 	public final fun setActive (Ltoolkit/ui/TabWindow;)V
 	public final fun setFront (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public final fun setKeysToFront (Z)V
 	public final fun setMenuOpen (Z)V
 	public final fun setPreferencesOpen (Z)V
 	public final fun setProblem (Ljava/lang/String;)V

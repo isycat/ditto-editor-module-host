@@ -76,6 +76,7 @@ public final class com/isycat/editormodule/extension/DocumentContext$DefaultImpl
 public abstract interface class com/isycat/editormodule/extension/EditorDocument : com/isycat/editormodule/extension/DocumentModel {
 	public abstract fun Content (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 	public fun commands ()Ljava/util/List;
+	public fun getEditedBeside ()Z
 	public fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public fun getKeptComposed ()Z
 	public fun getTaskbarGroup ()Ljava/lang/String;
@@ -87,6 +88,7 @@ public final class com/isycat/editormodule/extension/EditorDocument$DefaultImpls
 	public static fun close (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public static fun commands (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
 	public static fun discard (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public static fun getEditedBeside (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun getIcon (Lcom/isycat/editormodule/extension/EditorDocument;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static fun getKeptComposed (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun getKeyActions (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
@@ -193,6 +195,7 @@ public final class com/isycat/editormodule/extension/TextDocument$DefaultImpls {
 	public static fun complete (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun discard (Lcom/isycat/editormodule/extension/TextDocument;)V
 	public static fun getCaret (Lcom/isycat/editormodule/extension/TextDocument;)I
+	public static fun getEditedBeside (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun getIcon (Lcom/isycat/editormodule/extension/TextDocument;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static fun getKeptComposed (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun getKeyActions (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/util/List;

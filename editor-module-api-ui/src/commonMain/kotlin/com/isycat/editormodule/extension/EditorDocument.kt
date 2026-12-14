@@ -17,6 +17,13 @@ interface EditorDocument : DocumentModel {
      */
     fun keyLeft(event: androidx.compose.ui.input.key.KeyEvent): Boolean = false
 
+    /**
+     * Whether its editing keys still reach it after a press in a panel beside it, as a game editor's environment's do,
+     * its hierarchy and inspector editing it too; otherwise a press elsewhere in the window takes them from it until a
+     * press in it, or its coming forward, gives them back. Undo, save and the program's own keys reach it either way.
+     */
+    val editedBeside: Boolean get() = false
+
     /** Its tab's icon; null for the one its host gives its kind of file. */
     val icon: ImageVector? get() = null
 

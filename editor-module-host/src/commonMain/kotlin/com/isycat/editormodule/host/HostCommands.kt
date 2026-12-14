@@ -175,7 +175,8 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
             // does as a tool window hides, so the next Alt+1 is heard.
             if (hiding) front?.takeKeyboard()
         }
-        else -> return state.runs(command) || front?.perform(command) == true
+        // The editing ones reach the document in front while it has the keys (HostDocuments.frontTakesKeys).
+        else -> return state.runs(command) || state.frontTakesKeys && front?.perform(command) == true
     }
     return true
 }

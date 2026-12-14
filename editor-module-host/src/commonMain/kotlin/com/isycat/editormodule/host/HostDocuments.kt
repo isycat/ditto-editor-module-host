@@ -112,6 +112,15 @@ open class HostDocuments(
     open fun runs(command: Command): Boolean = false
 
     /**
+     * Whether the last press in the window was in the document in front, which its editing keys then reach; a press
+     * elsewhere, in a panel, takes them from it, as a press in it or its coming forward gives them back.
+     */
+    var keysToFront: Boolean by mutableStateOf(true)
+
+    /** Whether the document in front hears its editing keys now: after a press in it, or always where it is edited beside ([EditorDocument.editedBeside]). */
+    val frontTakesKeys: Boolean get() = keysToFront || front?.editedBeside == true
+
+    /**
      * The host's own commands the program runs in place of the host ([runs]), as a game editor's New makes a new
      * environment rather than showing a start: its menu's rows for them say them in the program's words, as its keymap
      * has them. None by default.

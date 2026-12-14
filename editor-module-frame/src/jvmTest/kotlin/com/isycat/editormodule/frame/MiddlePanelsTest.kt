@@ -3,10 +3,15 @@ package com.isycat.editormodule.frame
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -143,5 +148,33 @@ class MiddlePanelsTest {
         onAllNodesWithContentDescription("Start", substring = true).assertCountEquals(0)
         // Its window's title names what it works on, after its name.
         kotlin.test.assertEquals(toolkit.appshell.windowTitle("Notes", "Lantern Hollow"), com.isycat.editormodule.host.hostTitle(framed, state))
+    }
+
+    /** A press outside the document in front, on the tab bar or a panel, takes its editing keys; a press in it gives them back. */
+    @Test
+    fun aPressOutsideTheDocumentTakesItsEditingKeysAndAPressInItGivesThemBack() = runComposeUiTest {
+        kotlin.test.assertTrue(state.new(NoteModule.NoteType))
+        val note = state.front!!
+        setContent { EditorTheme { Box(Modifier.size(900.dp, 600.dp)) { HostScreen(state, program, null, {}) } } }
+        waitForIdle()
+        kotlin.test.assertTrue(state.keysToFront, "come forward, it has the keys")
+        onNodeWithText(note.title).performClick()
+        waitForIdle()
+        kotlin.test.assertFalse(state.keysToFront, "a press on its tab, outside it")
+        onRoot().performTouchInput { click(center) }
+        waitForIdle()
+        kotlin.test.assertTrue(state.keysToFront, "a press in it")
+    }
+
+    @Test
+    fun aLonePanelsTabShowsAboveItWhereTheProgramAsks() = runComposeUiTest {
+        var shown by androidx.compose.runtime.mutableStateOf(program)
+        setContent { EditorTheme { Box(Modifier.size(900.dp, 600.dp)) { HostScreen(state, shown, null, {}) } } }
+        waitForIdle()
+        onNodeWithText("Inspector drawn").assertExists()
+        onNodeWithText("Inspector").assertDoesNotExist()
+        shown = EditorProgram("notes", "Notes", loneTabs = true) { toolkit.ui.Label("Start a note") }
+        waitForIdle()
+        onNodeWithText("Inspector").assertExists()
     }
 }
