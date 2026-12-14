@@ -25,19 +25,11 @@ object LibrarySpell {
         val language = languageOf(env)
         val personal = DesktopDictionary(env, language)
         return runCatching { EnchantChecker.open(language, personal) }.getOrNull()
-            ?: runCatching { HunspellChecker.open(language, DICTIONARY_DIRECTORIES.map(Path::of), personal) }.getOrNull()
+            ?: runCatching { HunspellChecker.open(language, DesktopDictionary.HUNSPELL_DIRECTORIES.map { Path.of(it.text) }, personal) }.getOrNull()
     }
 
     /** The language tag the person's locale names, as `en_GB` from `en_GB.UTF-8`; `en_US` where it names none. */
-    fun languageOf(env: Map<String, String>): String {
-        for (key in listOf("LC_ALL", "LC_MESSAGES", "LANG")) {
-            val value = env[key]?.substringBefore('.')?.substringBefore('@')?.trim().orEmpty()
-            if (value.isNotEmpty() && value != "C" && value != "POSIX") return value
-        }
-        return "en_US"
-    }
-
-    private val DICTIONARY_DIRECTORIES = listOf("/usr/share/hunspell", "/usr/share/myspell", "/usr/share/myspell/dicts", "/usr/share/hunspell-dicts")
+    fun languageOf(env: Map<String, String>): String = DesktopDictionary.languageOf(env)
 
     internal fun library(vararg names: String): SharedLibrary? {
         LwjglSetup.ensure()
@@ -51,55 +43,6 @@ object LibrarySpell {
     /** Strings of a NULL-ended or [count]-long C array of C strings. */
     internal fun strings(array: Long, count: Int, limit: Int): List<String> =
         if (array == MemoryUtil.NULL) emptyList() else (0 until minOf(count, limit)).mapNotNull { MemoryUtil.memGetAddress(array + it * 8L).takeIf { s -> s != MemoryUtil.NULL }?.let(MemoryUtil::memUTF8) }
-}
-
-/**
- * The words the person added on their Linux desktop, in the files its spell checking keeps them in: Enchant's
- * (`$XDG_CONFIG_HOME/enchant/<language>.dic`, GNOME's and GTK's programs), KDE's Sonnet's (`~/.hunspell_<language>`,
- * and its ignore list `ignore_<language>` in `$XDG_CONFIG_HOME/KDE/Sonnet.conf`). Every one is read, so a word added
- * in any program of theirs is right here; a word added here goes to the one the desktop in use reads: Sonnet's under KDE
- * (`XDG_CURRENT_DESKTOP`), Enchant's elsewhere.
- */
-class DesktopDictionary(env: Map<String, String>, private val language: String) {
-    private val home: String = env["HOME"] ?: System.getProperty("user.home")
-    private val config: String = env["XDG_CONFIG_HOME"]?.takeIf { it.isNotBlank() } ?: "$home/.config"
-
-    /** Enchant's personal dictionary for the language. */
-    val enchant: Path = Path.of(config, "enchant", "$language.dic")
-
-    /** KDE Sonnet's personal dictionary for the language (its Hunspell plugin's). */
-    val sonnet: Path = Path.of(home, ".hunspell_$language")
-
-    private val sonnetSettings: Path = Path.of(config, "KDE", "Sonnet.conf")
-
-    /** Whether the desktop in use is KDE's, whose programs check through Sonnet. */
-    val kde: Boolean = env["XDG_CURRENT_DESKTOP"].orEmpty().split(':').any { it.equals("KDE", ignoreCase = true) }
-
-    /** The file a word added here is written to. */
-    val added: Path get() = if (kde) sonnet else enchant
-
-    /** Every word the person added or told Sonnet to ignore, in every file. */
-    fun words(): Set<String> {
-        val words = HashSet<String>()
-        for (file in listOf(enchant, sonnet)) for (line in lines(file)) {
-            // Sonnet's file: `word/affixes` adds with affixes, `*word` takes a word away.
-            if (line.isBlank() || line.startsWith('*')) continue
-            words += line.substringBefore('/').trim()
-        }
-        val key = "ignore_$language="
-        for (line in lines(sonnetSettings)) if (line.startsWith(key)) words += line.removePrefix(key).split(',').map { it.trim().removeSurrounding("\"") }.filter(String::isNotEmpty)
-        return words
-    }
-
-    /** Adds [word] to [added]. */
-    fun add(word: String) {
-        runCatching {
-            Files.createDirectories(added.parent)
-            Files.writeString(added, word + "\n", java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND)
-        }
-    }
-
-    private fun lines(file: Path): List<String> = if (Files.isRegularFile(file)) runCatching { Files.readAllLines(file) }.getOrDefault(emptyList()) else emptyList()
 }
 
 /**
@@ -119,7 +62,7 @@ internal class EnchantChecker private constructor(library: SharedLibrary, privat
     }
 
     /** The desktop's own added words, read once: Enchant reads its own file, Sonnet's are read here. */
-    private val desktop: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet<String>().apply { personal?.let { addAll(it.words()) } }
+    private val desktop: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet<String>().apply { personal?.let { addAll(kotlinx.coroutines.runBlocking { it.words() }) } }
 
     @Synchronized
     override fun suggestions(word: String, limit: Int): List<String> = MemoryStack.stackPush().use { stack ->
@@ -201,7 +144,7 @@ internal class HunspellChecker private constructor(library: SharedLibrary, priva
             }
             if (handle == MemoryUtil.NULL) return null
             val checker = HunspellChecker(library, handle, personal)
-            for (word in personal?.words().orEmpty()) MemoryStack.stackPush().use { stack -> checker.add.call(handle, MemoryUtil.memAddress(stack.UTF8(word))) }
+            for (word in personal?.let { kotlinx.coroutines.runBlocking { it.words() } }.orEmpty()) MemoryStack.stackPush().use { stack -> checker.add.call(handle, MemoryUtil.memAddress(stack.UTF8(word))) }
             return checker
         }
     }

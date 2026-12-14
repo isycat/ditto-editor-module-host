@@ -1,11 +1,11 @@
 package toolkit.ui.spell
 
-import java.nio.file.FileVisitResult
-import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.SimpleFileVisitor
-import java.nio.file.attribute.BasicFileAttributes
-import java.util.zip.ZipFile
+import toolkit.files.FileKind
+import toolkit.files.FilePath
+import toolkit.files.FileProblem
+import toolkit.files.FileStore
+import toolkit.files.systemFiles
+import toolkit.files.walk
 
 /**
  * The words a project's own names are made of, which its prose is right to use: the parts of the identifiers in its
@@ -24,47 +24,39 @@ object ProjectWords {
     /** At most this much code is read of one project, so a huge tree costs a bounded time; every file's name is read still. */
     private const val MAX_BYTES = 64L shl 20
 
-    /** The words of the project at [root] and of [libraries] (jars), each once. Reads files, so not on a frame thread. */
-    fun of(root: Path?, libraries: List<Path> = emptyList()): Set<String> {
+    /** The words of the project at [root] and of [libraries] (jars), each once, read from [files]. Reads files: not on a frame thread. */
+    suspend fun of(root: FilePath?, libraries: List<FilePath> = emptyList(), files: FileStore = systemFiles): Set<String> {
         val words = HashSet<String>()
-        if (root != null && Files.isDirectory(root)) readTree(root, words)
-        for (jar in libraries) if (Files.isRegularFile(jar) && jar.fileName.toString().endsWith(".jar")) readJar(jar, words)
+        if (root != null && files.kind(root) == FileKind.DIRECTORY) readTree(root, files, words)
+        for (jar in libraries) if (jar.name.endsWith(".jar") && files.kind(jar) == FileKind.FILE) {
+            val names = try {
+                jarEntryNames(jar, files)
+            } catch (_: FileProblem) {
+                continue
+            }
+            for (name in names) if (name.endsWith(".class")) for (part in name.removeSuffix(".class").split('/', '$')) parts(part, words)
+        }
         return words
     }
 
-    private fun readTree(root: Path, into: MutableSet<String>) {
+    private suspend fun readTree(root: FilePath, files: FileStore, into: MutableSet<String>) {
         var budget = MAX_BYTES
-        val sources = ArrayList<Path>()
-        Files.walkFileTree(root, object : SimpleFileVisitor<Path>() {
-            override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult =
-                if (dir != root && dir.fileName.toString().let { it in SKIPPED || it.startsWith('.') }) FileVisitResult.SKIP_SUBTREE else FileVisitResult.CONTINUE
-
-            override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
-                val name = file.fileName.toString()
-                parts(name.substringBeforeLast('.'), into)
-                if (name.substringAfterLast('.', "").lowercase() in CODE && attrs.size() <= budget) {
-                    budget -= attrs.size()
-                    sources.add(file)
+        val entries = files.walk(root) { it.path.name !in SKIPPED && !it.path.name.startsWith('.') }
+        val names = HashSet<String>()
+        for (entry in entries) {
+            if (entry.kind != FileKind.FILE) continue
+            val name = entry.path.name
+            parts(name.substringBeforeLast('.'), into)
+            if (name.substringAfterLast('.', "").lowercase() in CODE && entry.size <= budget) {
+                budget -= entry.size
+                try {
+                    identifiers(files.read(entry.path).decodeToString(), names)
+                } catch (_: FileProblem) {
+                    // Gone or unreadable since it was listed.
                 }
-                return FileVisitResult.CONTINUE
-            }
-
-            override fun visitFileFailed(file: Path, exc: java.io.IOException): FileVisitResult = FileVisitResult.CONTINUE
-        })
-        // Each file's names on the common pool, the parts of each name once.
-        val names = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-        sources.forEach { file -> runCatching { identifiers(Files.readString(file), names) } }
-        for (name in names) parts(name, into)
-    }
-
-    private fun readJar(jar: Path, into: MutableSet<String>) = runCatching {
-        ZipFile(jar.toFile()).use { zip ->
-            for (entry in zip.entries()) {
-                val name = entry.name
-                if (!name.endsWith(".class")) continue
-                for (part in name.removeSuffix(".class").split('/', '$')) parts(part, into)
             }
         }
+        for (name in names) parts(name, into)
     }
 
     /** The identifiers of [code] outside its comments, strings and characters, whole; a template's code (`${…}`) is code. */

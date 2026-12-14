@@ -79,10 +79,14 @@ fun HostScreen(
             controls, state.workspace?.name ?: hostTitle(program), settings.wideWindowButtons,
             menu = { HostMenu(state, hostMenu(state, program, onSearch), letters = program.menuLetters) },
             tabs = {
+                // The panels docked in the middle, the program's own views beside its documents, first.
+                if (torn == null) for (panel in state.docks.tabs.getValue(com.isycat.editormodule.host.Dock.CENTER).toList()) key(panel) {
+                    DocumentTab(panel.title.loc, panel.icon, front == null && state.middle === panel, null, key = panel) { state.showPanel(panel) }
+                }
                 for (document in documents) key(document) {
                     DocumentTab(
                         document.title, document.icon ?: program.icon ?: Icons.File, front === document, document.tip,
-                        dirty = state.unsaved(document), onClose = { state.close(document) }, strip = strip, key = document,
+                        dirty = state.unsaved(document), onClose = if (state.closes(document)) ({ state.close(document) }) else null, strip = strip, key = document,
                         menuItems = { documentMenu(state, document) }, preview = state.previews(document),
                     ) { state.show(document) }
                 }
@@ -97,7 +101,7 @@ fun HostScreen(
             icon = program.icon,
             iconTint = program.accent,
             // The start, where a new document begins, as New shows it: the first tab, always there, lit while in front.
-            startTab = StartTab(withKeys("Start: a new document, or one to open".loc, Command.NEW, keymap), shown = front == null) {
+            startTab = if (!program.startTab) null else StartTab(withKeys("Start: a new document, or one to open".loc, Command.NEW, keymap), shown = front == null && (torn != null || state.middle == null)) {
                 state.active = torn
                 state.showStart()
             },

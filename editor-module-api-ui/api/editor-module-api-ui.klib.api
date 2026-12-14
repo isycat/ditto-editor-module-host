@@ -20,6 +20,7 @@ abstract interface <#A: in com.isycat.editormodule.extension/PanelPlace> com.isy
     open fun commands(#A): kotlin.collections/List<toolkit.ui/MenuItem> // com.isycat.editormodule.extension/EditorPanel.commands|commands(1:0){}[0]
     open fun keyActions(#A): kotlin.collections/List<toolkit.appshell.keys/KeyAction> // com.isycat.editormodule.extension/EditorPanel.keyActions|keyActions(1:0){}[0]
     open fun showsBeside(com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.showsBeside|showsBeside(com.isycat.editormodule.extension.EditorDocument){}[0]
+    open fun showsBesidePanel(com.isycat.editormodule.extension/EditorPanel<*>): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.showsBesidePanel|showsBesidePanel(com.isycat.editormodule.extension.EditorPanel<*>){}[0]
 }
 
 abstract interface com.isycat.editormodule.extension/DocumentContext : com.isycat.editormodule.extension/ModuleContext { // com.isycat.editormodule.extension/DocumentContext|null[0]

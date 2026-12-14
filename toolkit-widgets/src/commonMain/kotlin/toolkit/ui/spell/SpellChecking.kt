@@ -9,8 +9,8 @@ import toolkit.files.Preferences
 /**
  * The spell checking of this run: the system's checker, which a backend installs ([use]) where its system has one, and
  * whether the person has it on (Preferences ▸ Code; on unless turned off). With no checker nothing is marked and
- * nothing is said wrong. On the desktop, toolkit-ui finds the system's own checker and reads a project's words
- * (`SpellChecking.installSystem`, `SpellChecking.learnProject`).
+ * nothing is said wrong. On the JVM's desktop toolkit-ui finds the system's own checker and reads a project's words
+ * (`SpellChecking.installSystem`, `SpellChecking.learnProject`); natively this module's own native code does.
  */
 object SpellChecking {
     private val preferences: Preferences? = runCatching { Preferences.shared() }.getOrNull()

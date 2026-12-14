@@ -71,6 +71,18 @@ class EditorProgram(
      * documents share what one window draws, as a model view drawn into its window's surface. Each may by default.
      */
     val tearsOff: Boolean = true,
+    /**
+     * Whether its tab bar begins with the start's tab: false for a program whose middle always shows a view of its own
+     * (a panel docked in the middle, [com.isycat.editormodule.extension.PanelSide.MIDDLE]) while no document is in front.
+     */
+    val startTab: Boolean = true,
+    /**
+     * What wraps the main window's work area, everything under its tab bar but its status bar: a frame round it that says
+     * what mode the program is in, as a game editor's while its game plays. As it is by default.
+     */
+    val body: @Composable (content: @Composable () -> Unit) -> Unit = { it() },
+    /** What runs along the main window's foot, under its work area: what the program is doing, and where; none where null. */
+    val statusBar: (@Composable (HostDocuments) -> Unit)? = null,
     /** What shows with no document open: what starts one, and what opens one. */
     val start: @Composable (HostDocuments) -> Unit,
 ) {

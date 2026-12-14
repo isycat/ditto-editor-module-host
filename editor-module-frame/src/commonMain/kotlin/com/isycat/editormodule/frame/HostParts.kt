@@ -132,27 +132,38 @@ fun ColumnScope.HostBody(state: HostDocuments, program: EditorProgram, front: Ed
         Box(Modifier.fillMaxSize()) {
             // Each document in a composition of its own: what it remembers, a view's own window among it, is its own,
             // never the document shown before it in the same place.
-            ShownOrKept(state, front, torn) { program.start(state) }
+            ShownOrKept(state, front, torn) {
+                // With no document in front, the panel docked in the middle the main window shows, else the program's start.
+                val middle = state.middle.takeIf { torn == null }
+                if (middle != null) key(middle) { middle.panel.Content(state.panelPlace, Modifier.fillMaxSize()) } else program.start(state)
+            }
             state.problem?.let { problem -> ProblemBar(problem, Modifier.align(Alignment.TopCenter)) { state.problem = null } }
             if (torn == null && state.leftUnsaved.isNotEmpty() && state.problem == null) LeftUnsavedBar(state, Modifier.align(Alignment.TopCenter))
         }
     }
-    // The main window's documents with the modules' panels docked round them; a window tabs were dragged out to, its
-    // documents alone.
+    // The main window's documents with the modules' panels docked round them, in what the program wraps its work area
+    // in, its status bar below; a window tabs were dragged out to, its documents alone.
     Box(Modifier.weight(1f).fillMaxWidth()) {
-        if (torn == null && state.docks.panels.isNotEmpty()) {
-            val geometry = remember(state) { DockGeometry<HostPanel>() }
-            Column(Modifier.fillMaxSize()) {
-                // A dock of one panel shows it alone, no tab strip over it (the IDE's files).
-                DockedPanels(state.docks, geometry, centre = middle, loneTabs = false) { panel -> panel.panel.Content(state.panelPlace, Modifier.fillMaxSize()) }
+        if (torn == null) program.body {
+            Box(Modifier.fillMaxSize()) {
+                if (state.docks.panels.isNotEmpty()) {
+                    val geometry = remember(state) { DockGeometry<HostPanel>() }
+                    Column(Modifier.fillMaxSize()) {
+                        // A dock of one panel shows it alone, no tab strip over it (the IDE's files).
+                        DockedPanels(state.docks, geometry, centre = middle, loneTabs = false) { panel -> panel.panel.Content(state.panelPlace, Modifier.fillMaxSize()) }
+                    }
+                    DockDropHighlight(state.docks, geometry)
+                } else {
+                    middle()
+                }
+                // What the modules draw over the main window, whichever of their panels show (EditorExtensionHost.layer).
+                for (layer in state.extensions.layers) layer(state.panelPlace)
             }
-            DockDropHighlight(state.docks, geometry)
         } else {
             middle()
         }
-        // What the modules draw over the main window, whichever of their panels show (EditorExtensionHost.layer).
-        if (torn == null) for (layer in state.extensions.layers) layer(state.panelPlace)
     }
+    if (torn == null) program.statusBar?.invoke(state)
 }
 
 /** Work the program's last run left unsaved as it ended, crashed or killed: what it is, and whether to open it or let it go. */

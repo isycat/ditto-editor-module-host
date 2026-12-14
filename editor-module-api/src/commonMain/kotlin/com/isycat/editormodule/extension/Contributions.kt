@@ -14,5 +14,8 @@ sealed interface ShortcutLine {
     class Key(val key: toolkit.appshell.keys.KeyDeclaration) : ShortcutLine
 }
 
-/** The side of the main window an extension's panel docks on until it is moved. */
-enum class PanelSide { LEFT, RIGHT, BOTTOM }
+/**
+ * Where in the main window an extension's panel docks until it is moved: a side, or the middle ([MIDDLE]), among the
+ * documents, as a tab of the window's tab bar, a view the program always has beside its documents.
+ */
+enum class PanelSide { LEFT, RIGHT, BOTTOM, MIDDLE }

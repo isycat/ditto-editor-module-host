@@ -10,6 +10,7 @@
 final enum class com.isycat.editormodule.extension/PanelSide : kotlin/Enum<com.isycat.editormodule.extension/PanelSide> { // com.isycat.editormodule.extension/PanelSide|null[0]
     enum entry BOTTOM // com.isycat.editormodule.extension/PanelSide.BOTTOM|null[0]
     enum entry LEFT // com.isycat.editormodule.extension/PanelSide.LEFT|null[0]
+    enum entry MIDDLE // com.isycat.editormodule.extension/PanelSide.MIDDLE|null[0]
     enum entry RIGHT // com.isycat.editormodule.extension/PanelSide.RIGHT|null[0]
 
     final val entries // com.isycat.editormodule.extension/PanelSide.entries|#static{}entries[0]

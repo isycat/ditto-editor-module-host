@@ -38,6 +38,12 @@ interface EditorPanel<in P : PanelPlace> {
     /** Whether it shows beside [front], the document in front: a shader's preview beside a shader's code alone. True by default. */
     fun showsBeside(front: EditorDocument): Boolean = true
 
+    /**
+     * Whether it shows beside [middle], a panel docked in the middle ([PanelSide.MIDDLE]) in front while no document is:
+     * an inspector of the world beside the world's view, not the game's. True by default.
+     */
+    fun showsBesidePanel(middle: EditorPanel<*>): Boolean = true
+
     /** Its commands, in a menu of its name beside the editor's while it shows, as a document's are (docs/ux-standards.md W7). */
     fun commands(place: P): List<MenuItem> = emptyList()
 

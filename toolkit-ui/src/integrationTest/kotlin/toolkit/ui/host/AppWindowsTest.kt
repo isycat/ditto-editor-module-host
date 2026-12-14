@@ -107,6 +107,12 @@ class AppWindowsTest {
             onAwt { window.get().setSize(520, 410) }
             val sized = System.nanoTime() + TimeUnit.SECONDS.toNanos(HUNG_SECONDS)
             while (onAwt { state.size } != DpSize(520.dp, 410.dp)) check(System.nanoTime() < sized) { "the state never followed: ${state.size}" }
+            // With no window manager (CI's private display has none) AWT reports a resize or a move at once, before the X
+            // server answers it, and takes the place each answer gives as where the window is: an answer to this resize, at
+            // the old place, handled after the moves below put the window back there (seen 12-14 on CI's Linux, x 0 for 20).
+            // The robot waits until the X server has answered everything asked of it and AWT has handled the answers.
+            val robot = java.awt.Robot()
+            robot.waitForIdle()
             // Dragged as the system drags it: the window moves before AWT reports the move, so a frame can compose the
             // state one move behind it. The window stays where it was put. Each move is waited for until the window system
             // has answered it, as a drag's own moves are: on X11 a window manager moves a window asynchronously and AWT
@@ -120,6 +126,7 @@ class AppWindowsTest {
             val dragged = System.nanoTime() + TimeUnit.SECONDS.toNanos(HUNG_SECONDS)
             while (moved.poll(10, TimeUnit.MILLISECONDS) != java.awt.Point(from.x + 10, from.y)) check(System.nanoTime() < dragged) { "the window system never answered the move" }
             while (onAwt { state.position } != WindowPosition((from.x + 10).dp, from.y.dp)) check(System.nanoTime() < dragged) { "the state never followed the move: ${state.position}" }
+            robot.waitForIdle()
             onAwt {
                 val w = window.get()
                 w.setLocation(from.x + 20, from.y)

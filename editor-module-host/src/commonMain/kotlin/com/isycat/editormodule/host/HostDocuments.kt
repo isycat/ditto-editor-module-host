@@ -98,6 +98,12 @@ open class HostDocuments(
      */
     var documentContext: HostContext by mutableStateOf(HostContext(this, preferences, settings.keymap, null))
         private set
+
+    /**
+     * What its modules' documents and panels are given to work with: [documentContext] itself, or a program's wider
+     * context over it, as a game editor's gives its project and engine too and does what the host's does through it.
+     */
+    open val moduleContext: com.isycat.editormodule.extension.DocumentContext get() = documentContext
     /** The tabs, their windows and the save prompt's question, as every program has them. */
     val open = OpenDocuments(object : DocumentKind<EditorDocument> {
         override fun title(document: EditorDocument) = document.title
@@ -107,6 +113,7 @@ open class HostDocuments(
         override fun discard(document: EditorDocument) = document.discard()
         override fun closed(document: EditorDocument) {
             recovered -= document
+            pinnedDocuments.remove(document)
             forgetKept(document)
             locked(typed) { typed.removeAll { it.first === document } }
             runCatching { document.close() }.onFailure { log.warning("${document.title} did not close cleanly: ${it.message}") }
@@ -114,13 +121,34 @@ open class HostDocuments(
     })
 
     /** Where the modules' panels dock round the documents in the main window ([HostDocks]). */
-    val docks = HostDocks(extensions.panels.map(::HostPanel), { front }, preferences)
+    val docks = HostDocks(extensions.panels.map(::HostPanel), { front }, preferences) { middle.takeIf { active == null } }
 
     /** Where the modules' panels work: the documents, and the one in front. */
     val panelPlace = HostPanelPlace(this)
 
     /** Every document open, whichever window shows it. */
     val documents: androidx.compose.runtime.snapshots.SnapshotStateList<EditorDocument> get() = open.documents
+
+    /**
+     * The documents the program keeps open itself ([pin]), as a game editor its environment: first among the tabs, with
+     * no close button, closed by neither Close, a module nor a change of workspace; saved, asked about and kept against a
+     * crash as any other. The program closes one itself through [open]'s `drop`.
+     */
+    val pinned: List<EditorDocument> get() = pinnedDocuments
+
+    private val pinnedDocuments = mutableStateListOf<EditorDocument>()
+
+    /** Keeps [document] open from now on ([pinned]), its tab after those pinned before it, and shows it. */
+    fun pin(document: EditorDocument) {
+        show(document)
+        if (document in pinnedDocuments) return
+        documents.remove(document)
+        documents.add(pinnedDocuments.size.coerceAtMost(documents.size), document)
+        pinnedDocuments += document
+    }
+
+    /** Whether [document] closes when asked: not one the program keeps open ([pinned]). */
+    fun closes(document: EditorDocument): Boolean = document !in pinnedDocuments
 
     /** The files being opened now, each showing as a tab that says so until its document shows or it says why not. */
     val opening = mutableStateListOf<FilePath>()
@@ -144,6 +172,24 @@ open class HostDocuments(
         set(value) {
             open.front = value
         }
+
+    /**
+     * The panel docked in the middle ([com.isycat.editormodule.extension.PanelSide.MIDDLE]) the main window shows while
+     * no document is in front of it, as a view the program always has; null where it shows the program's start. The first
+     * panel docked there at first.
+     */
+    var middle: HostPanel? by mutableStateOf(docks.active[Dock.CENTER])
+        private set
+
+    /** Shows [panel], one docked in the middle, in front of the main window's middle, which comes into use. */
+    fun showPanel(panel: HostPanel) {
+        require(panel.document) { "${panel.name} docks beside the documents, not among them" }
+        docks.show(panel)
+        active = null
+        front = null
+        middle = panel
+        problem = null
+    }
 
     /** The document showing in [window], the main one for null. */
     fun frontOf(window: toolkit.ui.TabWindow<EditorDocument>?): EditorDocument? = open.frontOf(window)
@@ -330,7 +376,7 @@ open class HostDocuments(
 
     /** Shows a new document of [type], where it makes one; whether it did. */
     fun new(type: FileDocumentType): Boolean {
-        val document = type.new(documentContext) ?: return false
+        val document = type.new(moduleContext) ?: return false
         show(document, type)
         return true
     }
@@ -346,7 +392,7 @@ open class HostDocuments(
         val candidates = extensions.typesFor(file)
         require(candidates.isNotEmpty()) { "$programName opens ${(opened + brought).joinToString(", ") { ".$it" }} files" }
         for (type in candidates) {
-            val document = type.open(documentContext, file) ?: continue
+            val document = type.open(moduleContext, file) ?: continue
             typed(document, type)
             return document
         }
@@ -357,7 +403,7 @@ open class HostDocuments(
     private suspend fun recover(left: DocumentRecovery.Kept): EditorDocument {
         val kept = types.filter { it.id == left.type }
         for (type in kept.ifEmpty { extensions.typesFor(left.file ?: left.copy) }) {
-            val document = type.recover(documentContext, left.copy, left.file) ?: continue
+            val document = type.recover(moduleContext, left.copy, left.file) ?: continue
             typed(document, type)
             return document
         }
@@ -406,6 +452,7 @@ open class HostDocuments(
     /** Shows the program's start, where a new document begins. */
     fun showStart() {
         front = null
+        if (active == null) middle = null
     }
 
     /** What New does: a new document at once where the program makes one so ([newMakesDocument]), else its start. */
@@ -425,7 +472,7 @@ open class HostDocuments(
      */
     fun openDirectory(directory: FilePath) = open.whenSaved {
         val normal = directory
-        for (document in documents.toList()) open.drop(document)
+        for (document in documents.toList()) if (closes(document)) open.drop(document)
         val last = documentContext
         workspace = normal
         documentContext = HostContext(this, preferences, settings.keymap, normal)
@@ -667,7 +714,9 @@ open class HostDocuments(
     }
 
     /** Closes [document], asking first if it has work unsaved. */
-    fun close(document: EditorDocument) = open.close(document)
+    fun close(document: EditorDocument) {
+        if (closes(document)) open.close(document)
+    }
 
     /** Quits, asking first, once, about every document with work unsaved. */
     fun quit() = open.whenSaved {

@@ -314,6 +314,30 @@ final class toolkit.ui.host/IdlePrefetch : androidx.compose.ui.platform/Platform
     final fun scheduleLowPriorityPrefetch(androidx.compose.ui.platform/PlatformPrefetchRequest) // toolkit.ui.host/IdlePrefetch.scheduleLowPriorityPrefetch|scheduleLowPriorityPrefetch(androidx.compose.ui.platform.PlatformPrefetchRequest){}[0]
 }
 
+final class toolkit.ui.spell/DesktopDictionary { // toolkit.ui.spell/DesktopDictionary|null[0]
+    constructor <init>(kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/String, toolkit.files/FileStore = ...) // toolkit.ui.spell/DesktopDictionary.<init>|<init>(kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String;toolkit.files.FileStore){}[0]
+
+    final val added // toolkit.ui.spell/DesktopDictionary.added|{}added[0]
+        final fun <get-added>(): toolkit.files/FilePath // toolkit.ui.spell/DesktopDictionary.added.<get-added>|<get-added>(){}[0]
+    final val enchant // toolkit.ui.spell/DesktopDictionary.enchant|{}enchant[0]
+        final fun <get-enchant>(): toolkit.files/FilePath // toolkit.ui.spell/DesktopDictionary.enchant.<get-enchant>|<get-enchant>(){}[0]
+    final val kde // toolkit.ui.spell/DesktopDictionary.kde|{}kde[0]
+        final fun <get-kde>(): kotlin/Boolean // toolkit.ui.spell/DesktopDictionary.kde.<get-kde>|<get-kde>(){}[0]
+    final val sonnet // toolkit.ui.spell/DesktopDictionary.sonnet|{}sonnet[0]
+        final fun <get-sonnet>(): toolkit.files/FilePath // toolkit.ui.spell/DesktopDictionary.sonnet.<get-sonnet>|<get-sonnet>(){}[0]
+
+    final fun add(kotlin/String) // toolkit.ui.spell/DesktopDictionary.add|add(kotlin.String){}[0]
+    final suspend fun words(): kotlin.collections/Set<kotlin/String> // toolkit.ui.spell/DesktopDictionary.words|words(){}[0]
+
+    final object Companion { // toolkit.ui.spell/DesktopDictionary.Companion|null[0]
+        final val HUNSPELL_DIRECTORIES // toolkit.ui.spell/DesktopDictionary.Companion.HUNSPELL_DIRECTORIES|{}HUNSPELL_DIRECTORIES[0]
+            final fun <get-HUNSPELL_DIRECTORIES>(): kotlin.collections/List<toolkit.files/FilePath> // toolkit.ui.spell/DesktopDictionary.Companion.HUNSPELL_DIRECTORIES.<get-HUNSPELL_DIRECTORIES>|<get-HUNSPELL_DIRECTORIES>(){}[0]
+
+        final fun languageOf(kotlin.collections/Map<kotlin/String, kotlin/String>): kotlin/String // toolkit.ui.spell/DesktopDictionary.Companion.languageOf|languageOf(kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+        final suspend fun hunspellDictionary(kotlin/String, kotlin.collections/List<toolkit.files/FilePath>, toolkit.files/FileStore = ...): kotlin/Pair<toolkit.files/FilePath, toolkit.files/FilePath>? // toolkit.ui.spell/DesktopDictionary.Companion.hunspellDictionary|hunspellDictionary(kotlin.String;kotlin.collections.List<toolkit.files.FilePath>;toolkit.files.FileStore){}[0]
+    }
+}
+
 final class toolkit.ui.spell/SpellLexicon { // toolkit.ui.spell/SpellLexicon|null[0]
     constructor <init>(kotlin.collections/Collection<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ...) // toolkit.ui.spell/SpellLexicon.<init>|<init>(kotlin.collections.Collection<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>){}[0]
 
@@ -1115,6 +1139,12 @@ final object toolkit.ui.graph/GraphCards { // toolkit.ui.graph/GraphCards|null[0
     final fun wirePoint(androidx.compose.ui.geometry/Offset, androidx.compose.ui.geometry/Offset, kotlin/Float): androidx.compose.ui.geometry/Offset // toolkit.ui.graph/GraphCards.wirePoint|wirePoint(androidx.compose.ui.geometry.Offset;androidx.compose.ui.geometry.Offset;kotlin.Float){}[0]
 }
 
+final object toolkit.ui.spell/ProjectWords { // toolkit.ui.spell/ProjectWords|null[0]
+    final fun identifiers(kotlin/CharSequence, kotlin.collections/MutableSet<kotlin/String>) // toolkit.ui.spell/ProjectWords.identifiers|identifiers(kotlin.CharSequence;kotlin.collections.MutableSet<kotlin.String>){}[0]
+    final fun parts(kotlin/String, kotlin.collections/MutableSet<kotlin/String>) // toolkit.ui.spell/ProjectWords.parts|parts(kotlin.String;kotlin.collections.MutableSet<kotlin.String>){}[0]
+    final suspend fun of(toolkit.files/FilePath?, kotlin.collections/List<toolkit.files/FilePath> = ..., toolkit.files/FileStore = ...): kotlin.collections/Set<kotlin/String> // toolkit.ui.spell/ProjectWords.of|of(toolkit.files.FilePath?;kotlin.collections.List<toolkit.files.FilePath>;toolkit.files.FileStore){}[0]
+}
+
 final object toolkit.ui.spell/SpellChecking { // toolkit.ui.spell/SpellChecking|null[0]
     final val active // toolkit.ui.spell/SpellChecking.active|{}active[0]
         final fun <get-active>(): toolkit.ui.spell/SpellSession? // toolkit.ui.spell/SpellChecking.active.<get-active>|<get-active>(){}[0]
@@ -1591,6 +1621,8 @@ final val toolkit.appshell.keys/code // toolkit.appshell.keys/code|@androidx.com
 final val toolkit.ui.graph/toolkit_ui_graph_GraphCamera$stableprop // toolkit.ui.graph/toolkit_ui_graph_GraphCamera$stableprop|#static{}toolkit_ui_graph_GraphCamera$stableprop[0]
 final val toolkit.ui.graph/toolkit_ui_graph_GraphCards$stableprop // toolkit.ui.graph/toolkit_ui_graph_GraphCards$stableprop|#static{}toolkit_ui_graph_GraphCards$stableprop[0]
 final val toolkit.ui.host/toolkit_ui_host_IdlePrefetch$stableprop // toolkit.ui.host/toolkit_ui_host_IdlePrefetch$stableprop|#static{}toolkit_ui_host_IdlePrefetch$stableprop[0]
+final val toolkit.ui.spell/toolkit_ui_spell_DesktopDictionary$stableprop // toolkit.ui.spell/toolkit_ui_spell_DesktopDictionary$stableprop|#static{}toolkit_ui_spell_DesktopDictionary$stableprop[0]
+final val toolkit.ui.spell/toolkit_ui_spell_ProjectWords$stableprop // toolkit.ui.spell/toolkit_ui_spell_ProjectWords$stableprop|#static{}toolkit_ui_spell_ProjectWords$stableprop[0]
 final val toolkit.ui.spell/toolkit_ui_spell_SpellChecking$stableprop // toolkit.ui.spell/toolkit_ui_spell_SpellChecking$stableprop|#static{}toolkit_ui_spell_SpellChecking$stableprop[0]
 final val toolkit.ui.spell/toolkit_ui_spell_SpellLexicon$stableprop // toolkit.ui.spell/toolkit_ui_spell_SpellLexicon$stableprop|#static{}toolkit_ui_spell_SpellLexicon$stableprop[0]
 final val toolkit.ui.spell/toolkit_ui_spell_SpellSession$stableprop // toolkit.ui.spell/toolkit_ui_spell_SpellSession$stableprop|#static{}toolkit_ui_spell_SpellSession$stableprop[0]
@@ -1728,6 +1760,8 @@ final fun toolkit.ui.graph/PinMark(toolkit.ui.graph/PinKind, androidx.compose.ui
 final fun toolkit.ui.graph/toolkit_ui_graph_GraphCamera$stableprop_getter(): kotlin/Int // toolkit.ui.graph/toolkit_ui_graph_GraphCamera$stableprop_getter|toolkit_ui_graph_GraphCamera$stableprop_getter(){}[0]
 final fun toolkit.ui.graph/toolkit_ui_graph_GraphCards$stableprop_getter(): kotlin/Int // toolkit.ui.graph/toolkit_ui_graph_GraphCards$stableprop_getter|toolkit_ui_graph_GraphCards$stableprop_getter(){}[0]
 final fun toolkit.ui.host/toolkit_ui_host_IdlePrefetch$stableprop_getter(): kotlin/Int // toolkit.ui.host/toolkit_ui_host_IdlePrefetch$stableprop_getter|toolkit_ui_host_IdlePrefetch$stableprop_getter(){}[0]
+final fun toolkit.ui.spell/toolkit_ui_spell_DesktopDictionary$stableprop_getter(): kotlin/Int // toolkit.ui.spell/toolkit_ui_spell_DesktopDictionary$stableprop_getter|toolkit_ui_spell_DesktopDictionary$stableprop_getter(){}[0]
+final fun toolkit.ui.spell/toolkit_ui_spell_ProjectWords$stableprop_getter(): kotlin/Int // toolkit.ui.spell/toolkit_ui_spell_ProjectWords$stableprop_getter|toolkit_ui_spell_ProjectWords$stableprop_getter(){}[0]
 final fun toolkit.ui.spell/toolkit_ui_spell_SpellChecking$stableprop_getter(): kotlin/Int // toolkit.ui.spell/toolkit_ui_spell_SpellChecking$stableprop_getter|toolkit_ui_spell_SpellChecking$stableprop_getter(){}[0]
 final fun toolkit.ui.spell/toolkit_ui_spell_SpellLexicon$stableprop_getter(): kotlin/Int // toolkit.ui.spell/toolkit_ui_spell_SpellLexicon$stableprop_getter|toolkit_ui_spell_SpellLexicon$stableprop_getter(){}[0]
 final fun toolkit.ui.spell/toolkit_ui_spell_SpellSession$stableprop_getter(): kotlin/Int // toolkit.ui.spell/toolkit_ui_spell_SpellSession$stableprop_getter|toolkit_ui_spell_SpellSession$stableprop_getter(){}[0]
@@ -1869,7 +1903,13 @@ final suspend fun (androidx.compose.ui.input.pointer/AwaitPointerEventScope).too
 final suspend fun (androidx.compose.ui.input.pointer/AwaitPointerEventScope).toolkit.ui/awaitPress(kotlin/Boolean = ..., androidx.compose.ui.input.pointer/PointerEventPass = ...): kotlin/Pair<androidx.compose.ui.input.pointer/PointerEvent, androidx.compose.ui.input.pointer/PointerInputChange> // toolkit.ui/awaitPress|awaitPress@androidx.compose.ui.input.pointer.AwaitPointerEventScope(kotlin.Boolean;androidx.compose.ui.input.pointer.PointerEventPass){}[0]
 
 // Targets: [native]
+final fun (toolkit.ui.spell/SpellChecking).toolkit.ui.spell/installSystem() // toolkit.ui.spell/installSystem|installSystem@toolkit.ui.spell.SpellChecking(){}[0]
+
+// Targets: [native]
 final fun toolkit.ui/useSymbolFont(kotlin/ByteArray) // toolkit.ui/useSymbolFont|useSymbolFont(kotlin.ByteArray){}[0]
+
+// Targets: [native]
+final suspend fun (toolkit.ui.spell/SpellChecking).toolkit.ui.spell/learnProject(toolkit.files/FilePath, kotlin.collections/List<toolkit.files/FilePath> = ...) // toolkit.ui.spell/learnProject|learnProject@toolkit.ui.spell.SpellChecking(toolkit.files.FilePath;kotlin.collections.List<toolkit.files.FilePath>){}[0]
 
 // Targets: [wasmJs]
 final object toolkit.ui/WebBytes { // toolkit.ui/WebBytes|null[0]

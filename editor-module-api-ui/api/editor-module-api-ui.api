@@ -136,6 +136,7 @@ public abstract interface class com/isycat/editormodule/extension/EditorPanel {
 	public abstract fun getTitle ()Ljava/lang/String;
 	public fun keyActions (Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
 	public fun showsBeside (Lcom/isycat/editormodule/extension/EditorDocument;)Z
+	public fun showsBesidePanel (Lcom/isycat/editormodule/extension/EditorPanel;)Z
 }
 
 public final class com/isycat/editormodule/extension/EditorPanel$DefaultImpls {
@@ -143,6 +144,7 @@ public final class com/isycat/editormodule/extension/EditorPanel$DefaultImpls {
 	public static fun getSide (Lcom/isycat/editormodule/extension/EditorPanel;)Lcom/isycat/editormodule/extension/PanelSide;
 	public static fun keyActions (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
 	public static fun showsBeside (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/EditorDocument;)Z
+	public static fun showsBesidePanel (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/EditorPanel;)Z
 }
 
 public abstract interface class com/isycat/editormodule/extension/FileDocumentType : com/isycat/editormodule/extension/FileType {

@@ -1,6 +1,8 @@
 package toolkit.ui.spell
 
+import kotlinx.coroutines.runBlocking
 import org.junit.Assume
+import toolkit.files.FilePath
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
@@ -19,9 +21,9 @@ class LibrarySpellTest {
         assertEquals("en_US", LibrarySpell.languageOf(mapOf("LANG" to "C")))
         // The desktop's own personal dictionaries: Enchant's (GNOME, GTK), and KDE Sonnet's, which a word goes to under KDE.
         val gnome = DesktopDictionary(mapOf("HOME" to "/home/a", "XDG_CURRENT_DESKTOP" to "GNOME"), "en_GB")
-        assertEquals(Path.of("/home/a/.config/enchant/en_GB.dic"), gnome.added)
-        assertEquals(Path.of("/x/enchant/en_GB.dic"), DesktopDictionary(mapOf("HOME" to "/home/a", "XDG_CONFIG_HOME" to "/x"), "en_GB").added)
-        assertEquals(Path.of("/home/a/.hunspell_en_GB"), DesktopDictionary(mapOf("HOME" to "/home/a", "XDG_CURRENT_DESKTOP" to "KDE"), "en_GB").added)
+        assertEquals(FilePath.of("/home/a/.config/enchant/en_GB.dic"), gnome.added)
+        assertEquals(FilePath.of("/x/enchant/en_GB.dic"), DesktopDictionary(mapOf("HOME" to "/home/a", "XDG_CONFIG_HOME" to "/x"), "en_GB").added)
+        assertEquals(FilePath.of("/home/a/.hunspell_en_GB"), DesktopDictionary(mapOf("HOME" to "/home/a", "XDG_CURRENT_DESKTOP" to "KDE"), "en_GB").added)
     }
 
     @Test
@@ -33,7 +35,7 @@ class LibrarySpellTest {
         Files.createDirectories(home.resolve(".config/KDE"))
         Files.writeString(home.resolve(".config/KDE/Sonnet.conf"), "[General]\nignore_en_GB=ignoredone, ignoredtwo\nignore_de_DE=nicht\n")
         val kde = DesktopDictionary(mapOf("HOME" to home.toString(), "XDG_CURRENT_DESKTOP" to "KDE"), "en_GB")
-        assertEquals(setOf("gnomeword", "kdeword", "affixed", "ignoredone", "ignoredtwo"), kde.words())
+        assertEquals(setOf("gnomeword", "kdeword", "affixed", "ignoredone", "ignoredtwo"), runBlocking { kde.words() })
         kde.add("quux")
         assertEquals(listOf("kdeword", "affixed/S", "*removed", "quux"), Files.readAllLines(home.resolve(".hunspell_en_GB")))
         val gnome = DesktopDictionary(mapOf("HOME" to home.toString(), "XDG_CURRENT_DESKTOP" to "ubuntu:GNOME"), "en_GB")
@@ -59,7 +61,7 @@ class LibrarySpellTest {
         // A later run reads the file the addition went to.
         val again = HunspellChecker.open("en_TEST", listOf(resources), personal)!!
         assertFalse(again.misspelled("quux"))
-        assertEquals(listOf("quux"), Files.readAllLines(personal.enchant))
+        assertEquals(listOf("quux"), Files.readAllLines(Path.of(personal.enchant.text)))
     }
 
     /** Needs Enchant with an English dictionary, as a GNOME desktop has; a machine without it skips this. Never adds a word. */
