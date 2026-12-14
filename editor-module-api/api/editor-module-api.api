@@ -256,6 +256,7 @@ public abstract interface class com/isycat/editormodule/extension/DocumentModel 
 	public fun getViews ()Ljava/util/List;
 	public fun perform (Lcom/isycat/editormodule/Command;)Z
 	public fun saveAndWait (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun saveAndWait (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun saveByItself (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun showView (Ljava/lang/String;)Z
 	public fun snapshot ()Lcom/isycat/editormodule/extension/DocumentSnapshot;
@@ -271,6 +272,7 @@ public final class com/isycat/editormodule/extension/DocumentModel$DefaultImpls 
 	public static fun getViews (Lcom/isycat/editormodule/extension/DocumentModel;)Ljava/util/List;
 	public static fun perform (Lcom/isycat/editormodule/extension/DocumentModel;Lcom/isycat/editormodule/Command;)Z
 	public static fun saveAndWait (Lcom/isycat/editormodule/extension/DocumentModel;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun saveAndWait (Lcom/isycat/editormodule/extension/DocumentModel;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun saveByItself (Lcom/isycat/editormodule/extension/DocumentModel;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun showView (Lcom/isycat/editormodule/extension/DocumentModel;Ljava/lang/String;)Z
 	public static fun snapshot (Lcom/isycat/editormodule/extension/DocumentModel;)Lcom/isycat/editormodule/extension/DocumentSnapshot;
@@ -375,6 +377,7 @@ public final class com/isycat/editormodule/extension/PanelSide : java/lang/Enum 
 	public static final field LEFT Lcom/isycat/editormodule/extension/PanelSide;
 	public static final field MIDDLE Lcom/isycat/editormodule/extension/PanelSide;
 	public static final field RIGHT Lcom/isycat/editormodule/extension/PanelSide;
+	public static final field RIGHT_LOWER Lcom/isycat/editormodule/extension/PanelSide;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/isycat/editormodule/extension/PanelSide;
 	public static fun values ()[Lcom/isycat/editormodule/extension/PanelSide;
@@ -440,6 +443,7 @@ public final class com/isycat/editormodule/extension/TextModel$DefaultImpls {
 	public static fun getViews (Lcom/isycat/editormodule/extension/TextModel;)Ljava/util/List;
 	public static fun perform (Lcom/isycat/editormodule/extension/TextModel;Lcom/isycat/editormodule/Command;)Z
 	public static fun saveAndWait (Lcom/isycat/editormodule/extension/TextModel;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun saveAndWait (Lcom/isycat/editormodule/extension/TextModel;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun saveByItself (Lcom/isycat/editormodule/extension/TextModel;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun select (Lcom/isycat/editormodule/extension/TextModel;II)V
 	public static synthetic fun select$default (Lcom/isycat/editormodule/extension/TextModel;IIILjava/lang/Object;)V

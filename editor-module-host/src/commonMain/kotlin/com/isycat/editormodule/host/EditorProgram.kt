@@ -77,10 +77,20 @@ class EditorProgram(
      */
     val startTab: Boolean = true,
     /**
+     * What its window works on, after its name in the window's title and alone in its title bar, as a game editor's
+     * project by its name: the directory it works in ([HostDocuments.workspace]) by default, none while it works in none.
+     */
+    val workingOn: (HostDocuments) -> String? = { it.workspace?.name },
+    /**
      * What wraps the main window's work area, everything under its tab bar but its status bar: a frame round it that says
      * what mode the program is in, as a game editor's while its game plays. As it is by default.
      */
     val body: @Composable (content: @Composable () -> Unit) -> Unit = { it() },
+    /**
+     * Its own signs and buttons at the main window's tab bar's end, before the search and the modules' signs: what its
+     * build is doing and its Play button, as a game editor's. None by default.
+     */
+    val barStart: @Composable androidx.compose.foundation.layout.RowScope.(HostDocuments) -> Unit = {},
     /** What runs along the main window's foot, under its work area: what the program is doing, and where; none where null. */
     val statusBar: (@Composable (HostDocuments) -> Unit)? = null,
     /** What shows with no document open: what starts one, and what opens one. */

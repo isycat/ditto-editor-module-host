@@ -50,6 +50,14 @@ interface DocumentModel : AutoCloseable, DocumentSaving {
     override suspend fun saveAndWait(): SaveOutcome = SaveOutcome.NotSaved("{file} is saved by the program that shows it".loc("file" to title))
 
     /**
+     * Saves it to [file], the file Save as chose, where it writes its own files ([snapshot] null), as an environment that
+     * writes its assets beside it: on the interface's thread, returning once it has, saved or not, as [saveAndWait]. One
+     * that saves to its own file alone says so, by default.
+     */
+    suspend fun saveAndWait(file: toolkit.files.FilePath): SaveOutcome =
+        SaveOutcome.NotSaved("{file} saves to its own file alone".loc("file" to title))
+
+    /**
      * Saves it as saving by itself does (docs/ux-standards.md U7, toolkit.ui.AutoSave), where it writes its own file and
      * [savesByItself]: as [saveAndWait], but a document that formats as Save writes leaves the text as typed, so code being
      * typed is never reformatted under the caret.

@@ -1,6 +1,7 @@
 public final class com/isycat/editormodule/host/ComposableSingletons$EditorProgramKt {
 	public static final field INSTANCE Lcom/isycat/editormodule/host/ComposableSingletons$EditorProgramKt;
 	public fun <init> ()V
+	public final fun getLambda$2019817044$editor_module_host ()Lkotlin/jvm/functions/Function4;
 	public final fun getLambda$2113242638$editor_module_host ()Lkotlin/jvm/functions/Function3;
 }
 
@@ -140,9 +141,10 @@ public final class com/isycat/editormodule/host/DocumentRecovery$Kept {
 public final class com/isycat/editormodule/host/EditorProgram {
 	public static final field $stable I
 	public static final field Companion Lcom/isycat/editormodule/host/EditorProgram$Companion;
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ltoolkit/ui/EditorColors;JLjava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;ZZLjava/util/List;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ZZZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ltoolkit/ui/EditorColors;JLjava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;ZZLjava/util/List;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ZZZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ltoolkit/ui/EditorColors;JLjava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;ZZLjava/util/List;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ltoolkit/ui/EditorColors;JLjava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;ZZLjava/util/List;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAccent-0d7_KjU ()J
+	public final fun getBarStart ()Lkotlin/jvm/functions/Function4;
 	public final fun getBody ()Lkotlin/jvm/functions/Function3;
 	public final fun getColors ()Ltoolkit/ui/EditorColors;
 	public final fun getDirectories ()Z
@@ -165,6 +167,7 @@ public final class com/isycat/editormodule/host/EditorProgram {
 	public final fun getStartTab ()Z
 	public final fun getStatusBar ()Lkotlin/jvm/functions/Function3;
 	public final fun getTearsOff ()Z
+	public final fun getWorkingOn ()Lkotlin/jvm/functions/Function1;
 }
 
 public final class com/isycat/editormodule/host/EditorProgram$Companion {
@@ -201,6 +204,7 @@ public final class com/isycat/editormodule/host/HostCommandsKt {
 	public static final fun getHOST_COMMANDS ()Ljava/util/Set;
 	public static final fun hostMenu (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lkotlin/jvm/functions/Function0;)Ljava/util/List;
 	public static final fun hostSearchables (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lkotlin/jvm/functions/Function0;)Ljava/util/List;
+	public static final fun hostTitle (Lcom/isycat/editormodule/host/EditorProgram;Lcom/isycat/editormodule/host/HostDocuments;)Ljava/lang/String;
 	public static final fun hostTitle (Lcom/isycat/editormodule/host/EditorProgram;Ltoolkit/files/FilePath;)Ljava/lang/String;
 	public static synthetic fun hostTitle$default (Lcom/isycat/editormodule/host/EditorProgram;Ltoolkit/files/FilePath;ILjava/lang/Object;)Ljava/lang/String;
 	public static final fun perform (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/Command;Lkotlin/jvm/functions/Function0;)Z
@@ -253,6 +257,8 @@ public final class com/isycat/editormodule/host/HostDocks : com/isycat/editormod
 	public static final field KEY Ljava/lang/String;
 	public fun <init> (Ljava/util/List;Lkotlin/jvm/functions/Function0;Ltoolkit/files/Preferences;Lkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Ljava/util/List;Lkotlin/jvm/functions/Function0;Ltoolkit/files/Preferences;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun design (Lcom/isycat/editormodule/extension/EditorDocument;Z)V
+	public final fun designerOf (Lcom/isycat/editormodule/extension/EditorDocument;)Lcom/isycat/editormodule/host/HostPanel;
 	public final fun getPanels ()Ljava/util/List;
 	public final fun keep ()V
 	public synthetic fun visible (Lcom/isycat/editormodule/host/DockPanel;)Z
@@ -281,6 +287,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun frontOf (Ltoolkit/ui/TabWindow;)Lcom/isycat/editormodule/extension/EditorDocument;
 	public final fun getActive ()Ltoolkit/ui/TabWindow;
 	public final fun getAsking ()Ltoolkit/appshell/OpenDocuments$Asking;
+	public final fun getDesignPlace ()Lcom/isycat/editormodule/host/HostPanelPlace;
 	public final fun getDirectoryFiles ()Ljava/util/List;
 	public final fun getDocks ()Lcom/isycat/editormodule/host/HostDocks;
 	public final fun getDocumentContext ()Lcom/isycat/editormodule/host/HostContext;
@@ -296,6 +303,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getNewMakesDocument ()Z
 	public final fun getOpen ()Ltoolkit/appshell/OpenDocuments;
 	public final fun getOpening ()Landroidx/compose/runtime/snapshots/SnapshotStateList;
+	public fun getOwnCommands ()Ljava/util/Set;
 	public final fun getPanelPlace ()Lcom/isycat/editormodule/host/HostPanelPlace;
 	public final fun getPinned ()Ljava/util/List;
 	public final fun getPlatform ()Lcom/isycat/editormodule/host/HostPlatform;
@@ -333,6 +341,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun quit ()V
 	public final fun replace (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public final fun reveal (Ltoolkit/files/FilePath;)V
+	public fun runs (Lcom/isycat/editormodule/Command;)Z
 	public final fun save (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/jvm/functions/Function0;)V
 	public static synthetic fun save$default (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
 	public final fun saveAs (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/jvm/functions/Function0;)V
@@ -416,9 +425,12 @@ public final class com/isycat/editormodule/host/HostPanel : com/isycat/editormod
 
 public final class com/isycat/editormodule/host/HostPanelPlace : com/isycat/editormodule/extension/PanelPlace {
 	public static final field $stable I
-	public fun <init> (Lcom/isycat/editormodule/host/HostDocuments;)V
+	public fun <init> (Lcom/isycat/editormodule/host/HostDocuments;Z)V
+	public synthetic fun <init> (Lcom/isycat/editormodule/host/HostDocuments;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun design (Lcom/isycat/editormodule/extension/EditorDocument;Z)V
 	public fun getDocuments ()Lcom/isycat/editormodule/extension/DocumentContext;
 	public fun getFront ()Lcom/isycat/editormodule/extension/EditorDocument;
+	public fun getInMiddle ()Z
 }
 
 public abstract interface class com/isycat/editormodule/host/HostPlatform {

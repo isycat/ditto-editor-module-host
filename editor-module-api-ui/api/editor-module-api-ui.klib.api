@@ -18,6 +18,7 @@ abstract interface <#A: in com.isycat.editormodule.extension/PanelPlace> com.isy
 
     abstract fun Content(#A, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.extension/EditorPanel.Content|Content(1:0;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     open fun commands(#A): kotlin.collections/List<toolkit.ui/MenuItem> // com.isycat.editormodule.extension/EditorPanel.commands|commands(1:0){}[0]
+    open fun designs(com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.designs|designs(com.isycat.editormodule.extension.EditorDocument){}[0]
     open fun keyActions(#A): kotlin.collections/List<toolkit.appshell.keys/KeyAction> // com.isycat.editormodule.extension/EditorPanel.keyActions|keyActions(1:0){}[0]
     open fun showsBeside(com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.showsBeside|showsBeside(com.isycat.editormodule.extension.EditorDocument){}[0]
     open fun showsBesidePanel(com.isycat.editormodule.extension/EditorPanel<*>): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.showsBesidePanel|showsBesidePanel(com.isycat.editormodule.extension.EditorPanel<*>){}[0]
@@ -81,6 +82,10 @@ abstract interface com.isycat.editormodule.extension/PanelPlace { // com.isycat.
         abstract fun <get-documents>(): com.isycat.editormodule.extension/DocumentContext // com.isycat.editormodule.extension/PanelPlace.documents.<get-documents>|<get-documents>(){}[0]
     open val front // com.isycat.editormodule.extension/PanelPlace.front|{}front[0]
         open fun <get-front>(): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.extension/PanelPlace.front.<get-front>|<get-front>(){}[0]
+    open val inMiddle // com.isycat.editormodule.extension/PanelPlace.inMiddle|{}inMiddle[0]
+        open fun <get-inMiddle>(): kotlin/Boolean // com.isycat.editormodule.extension/PanelPlace.inMiddle.<get-inMiddle>|<get-inMiddle>(){}[0]
+
+    open fun design(com.isycat.editormodule.extension/EditorDocument, kotlin/Boolean) // com.isycat.editormodule.extension/PanelPlace.design|design(com.isycat.editormodule.extension.EditorDocument;kotlin.Boolean){}[0]
 }
 
 abstract interface com.isycat.editormodule.extension/TextDocument : com.isycat.editormodule.extension/EditorDocument, com.isycat.editormodule.extension/TextModel { // com.isycat.editormodule.extension/TextDocument|null[0]

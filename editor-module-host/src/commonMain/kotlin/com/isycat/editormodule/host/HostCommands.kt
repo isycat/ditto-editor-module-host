@@ -22,6 +22,9 @@ import toolkit.ui.SearchResult
  */
 fun hostTitle(program: EditorProgram, workspace: FilePath? = null): String = toolkit.appshell.windowTitle(program.name, workspace?.name)
 
+/** The window's title for [state]: the program's name after what it works on ([EditorProgram.workingOn]). */
+fun hostTitle(program: EditorProgram, state: HostDocuments): String = toolkit.appshell.windowTitle(program.name, program.workingOn(state))
+
 /**
  * A program's menu: New, the program's own entries ([EditorProgram.menu]), Open and the files opened lately, Save, Save
  * as and Close for the document in front, quick search, Preferences, the keyboard shortcuts, and Quit; each with the key
@@ -33,10 +36,12 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
     val directories = recentDirectories(state.recent)
     val recent = state.recent.map { file -> MenuItem(file.name, tip = file.shown, detail = directories[file]) { state.open(file) } }
     return buildList {
-        add(MenuItem(if (state.newMakesDocument) "New file".loc else "New…".loc, keys.label(Command.NEW), Icons.Plus, searchAs = "New".loc) { state.newDocument() })
+        if (Command.NEW in state.ownCommands) add(MenuItem(ownTitle(state, Command.NEW), keys.label(Command.NEW), Icons.Plus) { state.runs(Command.NEW) })
+        else add(MenuItem(if (state.newMakesDocument) "New file".loc else "New…".loc, keys.label(Command.NEW), Icons.Plus, searchAs = "New".loc) { state.newDocument() })
         addAll(program.menu(state))
         add(MenuItem.SEPARATOR)
-        add(MenuItem("Open…".loc, keys.label(Command.OPEN), Icons.Directory) { state.chooseFile() })
+        if (Command.OPEN in state.ownCommands) add(MenuItem(ownTitle(state, Command.OPEN), keys.label(Command.OPEN), Icons.Directory) { state.runs(Command.OPEN) })
+        else add(MenuItem("Open…".loc, keys.label(Command.OPEN), Icons.Directory) { state.chooseFile() })
         add(
             MenuItem(
                 RECENT.loc, enabled = recent.isNotEmpty(), children = recent,
@@ -81,6 +86,10 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
         add(MenuItem("Quit".loc) { state.quit() })
     }
 }
+
+/** [command] as the program words it, in its keymap: "New environment" for New. */
+private fun ownTitle(state: HostDocuments, command: Command): String =
+    (state.settings.keymap.commands.firstOrNull { it == command } ?: command).title.loc
 
 /** A document's tab's right-click menu: showing its file in the file manager, and closing it. */
 fun documentMenu(state: HostDocuments, document: EditorDocument): List<MenuItem> = listOf(
@@ -139,6 +148,7 @@ fun hostSearchables(state: HostDocuments, program: EditorProgram, onSearch: () -
 fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): Boolean {
     val settings = state.settings
     val front = state.front
+    if (command in state.ownCommands) return state.runs(command)
     when (command) {
         // A document with a history of its own (no UndoStack) is asked to undo, as for any command of its own.
         Command.UNDO -> front?.undo?.let { it.undo(); Unit } ?: return front?.perform(command) == true
@@ -165,7 +175,7 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
             // does as a tool window hides, so the next Alt+1 is heard.
             if (hiding) front?.takeKeyboard()
         }
-        else -> return front?.perform(command) == true
+        else -> return state.runs(command) || front?.perform(command) == true
     }
     return true
 }

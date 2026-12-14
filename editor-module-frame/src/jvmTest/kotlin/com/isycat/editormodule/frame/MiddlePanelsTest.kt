@@ -60,11 +60,12 @@ class MiddlePanelsTest {
     private val world = View("WORLD", "World")
     private val game = View("GAME", "Game")
 
-    /** A panel on the right that works on the world, shown beside the world's view alone. */
+    /** A panel on the right's lower half that works on the world, shown beside the world's view alone. */
     private val inspector = object : EditorPanel<PanelPlace> {
         override val id = "INSPECTOR"
         override val title = "Inspector"
         override val icon = toolkit.ui.Icons.File
+        override val side = com.isycat.editormodule.extension.PanelSide.RIGHT_LOWER
         override fun showsBesidePanel(middle: EditorPanel<*>) = middle === world
 
         @Composable
@@ -92,6 +93,7 @@ class MiddlePanelsTest {
     @Test
     fun middlePanelsAreTabsAndShowInPlaceOfTheStart() = runComposeUiTest {
         assertEquals(listOf("WORLD", "GAME"), state.docks.tabs.getValue(Dock.CENTER).map { it.name })
+        assertEquals(listOf("INSPECTOR"), state.docks.tabs.getValue(Dock.RIGHT_LOWER).map { it.name })
         setContent { EditorTheme { Box(Modifier.size(900.dp, 600.dp)) { HostScreen(state, program, null, {}) } } }
         waitForIdle()
         onNodeWithText("World drawn").assertExists()
@@ -130,11 +132,16 @@ class MiddlePanelsTest {
             "notes", "Notes", startTab = false,
             body = { content -> Box(Modifier.testTag("work area")) { content() } },
             statusBar = { toolkit.ui.Label("All saved") },
+            barStart = { toolkit.ui.Label("Built") },
+            workingOn = { "Lantern Hollow" },
         ) { toolkit.ui.Label("Start a note") }
         setContent { EditorTheme { Box(Modifier.size(900.dp, 600.dp)) { HostScreen(state, framed, null, {}) } } }
         waitForIdle()
         onNodeWithText("All saved").assertExists()
+        onNodeWithText("Built").assertExists()
         onNode(hasTestTag("work area") and hasAnyDescendant(hasText("World drawn"))).assertExists()
         onAllNodesWithContentDescription("Start", substring = true).assertCountEquals(0)
+        // Its window's title names what it works on, after its name.
+        kotlin.test.assertEquals(toolkit.appshell.windowTitle("Notes", "Lantern Hollow"), com.isycat.editormodule.host.hostTitle(framed, state))
     }
 }

@@ -337,7 +337,11 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
             Box(Modifier.fillMaxSize()) {
                 when {
                     front == null -> start()
-                    !keptShown -> key(front) { front.Content(Modifier.fillMaxSize()) }
+                    // A document in design shows its designing panel in its place (EditorPanel.designs).
+                    !keptShown -> key(front) {
+                        val designer = state.docks.designerOf(front)
+                        if (designer != null) designer.panel.Content(state.designPlace, Modifier.fillMaxSize()) else front.Content(Modifier.fillMaxSize())
+                    }
                 }
             }
         },
