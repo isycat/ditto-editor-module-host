@@ -24,6 +24,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerButton
@@ -98,19 +102,16 @@ fun StartTabFace(tab: StartTab) {
     Tip(tab.tip) {
         Row(
             Modifier.height(TAB_BAR_HEIGHT - 6.dp)
-                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                .clip(RoundedCornerShape(topStart = TAB_CORNER, topEnd = TAB_CORNER))
                 .background(if (tab.shown) colors.window else if (hover.hovered) colors.hover else Color.Transparent)
                 .hoverable(hover.source)
                 .clickable(hover.source, indication = null, onClick = tab.onClick)
+                .frontEdge(tab.shown, colors.accent)
                 .semantics { contentDescription = tab.tip }
-                .padding(start = 12.dp, end = 12.dp),
+                .padding(horizontal = TAB_INSET),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // The bar marking the tab in front, and the icon, as a document's tab draws them.
-            Box(Modifier.width(2.dp).height(16.dp).background(if (tab.shown) colors.accent else Color.Transparent))
-            Spacer(Modifier.width(7.dp))
             Icon(Icons.Home, size = 14.dp, tint = if (tab.shown) colors.text else colors.textMuted)
-            Spacer(Modifier.width(9.dp))
         }
     }
 }
@@ -156,11 +157,12 @@ fun BarTab(
                         }
                     }
                 }
-                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                .clip(RoundedCornerShape(topStart = TAB_CORNER, topEnd = TAB_CORNER))
                 .background(if (selected) colors.window else if (hover.hovered && hoverLit) colors.hover else Color.Transparent)
                 .hoverable(hover.source)
                 .then(gestures ?: Modifier.clickable(hover.source, indication = null, onClick = onSelect))
-                .padding(start = 12.dp, end = 6.dp),
+                .frontEdge(selected, colors.accent)
+                .padding(start = TAB_INSET, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TabFace(title, icon, selected, preview = preview) {
@@ -177,13 +179,36 @@ fun BarTab(
     }
 }
 
-/** What a tab shows: the bar marking the one in front, its icon and title, and what stands at its end. */
+/** How far a tab's icon stands from its edge. */
+private val TAB_INSET = 12.dp
+
+/** How thick the line on the edge of the tab in front ([frontEdge]) is. */
+private val EDGE = 2.dp
+
+/** How round a tab's top corners are. */
+private val TAB_CORNER = 6.dp
+
+/**
+ * The tab in front ([shown]) marked by a line in the accent on its left edge, from its foot up and round its top corner,
+ * so the mark takes none of the tab's width. Goes after the tab's background, inside its shape.
+ */
+internal fun Modifier.frontEdge(shown: Boolean, accent: Color): Modifier =
+    if (!shown) this else drawWithCache {
+        val stroke = Stroke(EDGE.toPx())
+        val half = stroke.width / 2
+        val corner = TAB_CORNER.toPx()
+        val line = Path().apply {
+            moveTo(half, size.height)
+            lineTo(half, corner)
+            arcTo(Rect(half, half, 2 * corner - half, 2 * corner - half), 180f, 90f, false)
+        }
+        onDrawBehind { drawPath(line, accent, style = stroke) }
+    }
+
+/** What a tab shows: its icon and title, and what stands at its end. */
 @Composable
 fun RowScope.TabFace(title: String, icon: ImageVector, selected: Boolean, preview: Boolean = false, end: @Composable () -> Unit) {
     val colors = Theme.colors
-    // The bar's space stays in every tab, so selecting one moves nothing.
-    Box(Modifier.width(2.dp).height(16.dp).background(if (selected) colors.accent else Color.Transparent))
-    Spacer(Modifier.width(7.dp))
     Icon(icon, size = 14.dp, tint = if (selected) colors.text else colors.textMuted)
     Spacer(Modifier.width(7.dp))
     // A preview tab (the next click on a file replaces it) is named in italics.

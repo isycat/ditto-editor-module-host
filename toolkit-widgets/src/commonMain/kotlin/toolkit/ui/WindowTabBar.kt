@@ -208,6 +208,7 @@ fun WindowTab(
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
                     .background(colors.window)
                     .border(1.dp, colors.border, androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                    .frontEdge(true, colors.accent)
                     .padding(start = 12.dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) { TabFace(title, icon, true) {} }
