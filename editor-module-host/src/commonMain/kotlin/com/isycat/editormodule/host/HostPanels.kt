@@ -19,7 +19,8 @@ class HostPanel(val panel: EditorPanel<PanelPlace>) : DockPanel {
 
 /**
  * Where a program's modules' panels dock in its main window, each first on the side it names, in the order the modules
- * added them; one that shows only beside some documents ([EditorPanel.showsBeside]) shows while one of those is in front.
+ * added them; one that shows only beside some documents ([EditorPanel.showsBeside]) or middle panels
+ * ([EditorPanel.showsBesidePanel]) shows while one of those is in front.
  * Kept in the program's preferences as the program quits, where it has panels, and laid out again as it was left.
  */
 class HostDocks(
@@ -27,12 +28,15 @@ class HostDocks(
     /** The document in front, which panels show beside. */
     private val front: () -> EditorDocument?,
     private val preferences: Preferences?,
+    /** The panel docked in the middle in front while no document is ([HostDocuments.middle]), which panels show beside. */
+    private val middle: () -> HostPanel? = { null },
 ) : Docks<HostPanel>({ name -> panels.firstOrNull { it.name == name } }, defaultsOf(panels)) {
     init {
         if (panels.isNotEmpty()) preferences?.read(KEY)?.let { kept -> runCatching { load(kept) } }
     }
 
-    override fun visible(panel: HostPanel): Boolean = panel.document || (front()?.let(panel.panel::showsBeside) ?: true)
+    override fun visible(panel: HostPanel): Boolean = panel.document ||
+        (front()?.let(panel.panel::showsBeside) ?: middle()?.let { panel.panel.showsBesidePanel(it.panel) } ?: true)
 
     /** Keeps the layout as it stands now in the preferences. */
     fun keep() {

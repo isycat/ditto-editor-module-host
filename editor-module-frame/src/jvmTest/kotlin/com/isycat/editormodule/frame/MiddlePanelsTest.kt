@@ -7,6 +7,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.Log
@@ -54,6 +60,17 @@ class MiddlePanelsTest {
     private val world = View("WORLD", "World")
     private val game = View("GAME", "Game")
 
+    /** A panel on the right that works on the world, shown beside the world's view alone. */
+    private val inspector = object : EditorPanel<PanelPlace> {
+        override val id = "INSPECTOR"
+        override val title = "Inspector"
+        override val icon = toolkit.ui.Icons.File
+        override fun showsBesidePanel(middle: EditorPanel<*>) = middle === world
+
+        @Composable
+        override fun Content(place: PanelPlace, modifier: Modifier) = toolkit.ui.Label("Inspector drawn")
+    }
+
     private inner class Views : EditorExtension {
         override val id = "views"
         override val name = "Views"
@@ -62,6 +79,7 @@ class MiddlePanelsTest {
         override fun install(host: EditorExtensionHost) {
             host.panel(world)
             host.panel(game)
+            host.panel(inspector)
         }
     }
 
@@ -79,10 +97,12 @@ class MiddlePanelsTest {
         onNodeWithText("World drawn").assertExists()
         onNodeWithText("Start a note").assertDoesNotExist()
 
+        onNodeWithText("Inspector drawn").assertExists()
         onNodeWithText("Game").performClick()
         waitForIdle()
         onNodeWithText("Game drawn").assertExists()
         assertSame(game, state.middle?.panel)
+        onNodeWithText("Inspector drawn").assertDoesNotExist()
 
         // A document in front takes the middle; closed, the panel shown before comes back.
         val note = NoteModule.NoteType.new(state.documentContext)
@@ -98,5 +118,23 @@ class MiddlePanelsTest {
         waitForIdle()
         onNodeWithText("Start a note").assertExists()
         assertNull(state.middle)
+    }
+
+    /**
+     * A program whose middle always shows a view of its own has no start tab; what it wraps its work area in wraps the
+     * docks and the middle, and its status bar runs under them, in the main window alone.
+     */
+    @Test
+    fun aProgramWrapsItsWorkAreaAndHasItsStatusBarAndNoStartTab() = runComposeUiTest {
+        val framed = EditorProgram(
+            "notes", "Notes", startTab = false,
+            body = { content -> Box(Modifier.testTag("work area")) { content() } },
+            statusBar = { toolkit.ui.Label("All saved") },
+        ) { toolkit.ui.Label("Start a note") }
+        setContent { EditorTheme { Box(Modifier.size(900.dp, 600.dp)) { HostScreen(state, framed, null, {}) } } }
+        waitForIdle()
+        onNodeWithText("All saved").assertExists()
+        onNode(hasTestTag("work area") and hasAnyDescendant(hasText("World drawn"))).assertExists()
+        onAllNodesWithContentDescription("Start", substring = true).assertCountEquals(0)
     }
 }

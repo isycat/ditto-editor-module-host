@@ -114,7 +114,7 @@ open class HostDocuments(
     })
 
     /** Where the modules' panels dock round the documents in the main window ([HostDocks]). */
-    val docks = HostDocks(extensions.panels.map(::HostPanel), { front }, preferences)
+    val docks = HostDocks(extensions.panels.map(::HostPanel), { front }, preferences) { middle.takeIf { active == null } }
 
     /** Where the modules' panels work: the documents, and the one in front. */
     val panelPlace = HostPanelPlace(this)

@@ -101,7 +101,7 @@ fun HostScreen(
             icon = program.icon,
             iconTint = program.accent,
             // The start, where a new document begins, as New shows it: the first tab, always there, lit while in front.
-            startTab = StartTab(withKeys("Start: a new document, or one to open".loc, Command.NEW, keymap), shown = front == null && (torn != null || state.middle == null)) {
+            startTab = if (!program.startTab) null else StartTab(withKeys("Start: a new document, or one to open".loc, Command.NEW, keymap), shown = front == null && (torn != null || state.middle == null)) {
                 state.active = torn
                 state.showStart()
             },
