@@ -87,9 +87,13 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
     }
 }
 
-/** [command] as the program words it, in its keymap: "New environment" for New. */
+/**
+ * [command] (the host's own) as the program words it: as its own commands do where they word it ([HostDocuments.ownCommands],
+ * "New project" before a project is open), else as its keymap does ("New environment").
+ */
 private fun ownTitle(state: HostDocuments, command: Command): String =
-    (state.settings.keymap.commands.firstOrNull { it == command } ?: command).title.loc
+    (state.ownCommands.firstOrNull { it == command && it.title != command.title }
+        ?: state.settings.keymap.commands.firstOrNull { it == command } ?: command).title.loc
 
 /** A document's tab's right-click menu: showing its file in the file manager, and closing it. */
 fun documentMenu(state: HostDocuments, document: EditorDocument): List<MenuItem> = listOf(

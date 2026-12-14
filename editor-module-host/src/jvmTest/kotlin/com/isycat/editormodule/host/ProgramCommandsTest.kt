@@ -59,4 +59,17 @@ class ProgramCommandsTest {
         row.action()
         assertEquals(2, program.newEnvironments)
     }
+
+    @Test
+    fun aCommandTheProgramWordsItselfIsSaidInItsWordsOverItsKeymaps() {
+        val home = object : HostDocuments(
+            "Notes", HostExtensions.of(emptyList()), Log(), NoDialogs, CoroutineScope(Dispatchers.Unconfined),
+            platform = DesktopHost(Dispatchers.Unconfined),
+        ) {
+            override val ownCommands = setOf(Command.NEW.worded("New project…"), Command.OPEN.worded("Open project…"))
+            override fun runs(command: Command): Boolean = command in ownCommands
+        }
+        val rows = hostMenu(home, EditorProgram("notes", "Notes", start = {}), {}).map { it.label }
+        assertTrue("New project…" in rows && "Open project…" in rows, "$rows")
+    }
 }
