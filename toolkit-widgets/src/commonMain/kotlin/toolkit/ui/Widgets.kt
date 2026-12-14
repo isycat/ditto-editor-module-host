@@ -1357,6 +1357,24 @@ fun runCommand(label: String?, failures: CommandFailures?, action: () -> Unit) {
     }
 }
 
+/** The menu as programs built on a host before 0.22 call it, [opened] one entry: [PopupMenu] with that entry alone. */
+@Deprecated("opened takes the entries' path", level = DeprecationLevel.HIDDEN)
+@Composable
+fun PopupMenu(
+    items: List<MenuItem>,
+    onDismiss: () -> Unit,
+    offset: IntOffset = IntOffset(0, 0),
+    minWidth: Dp = 200.dp,
+    onChosen: () -> Unit = onDismiss,
+    focusable: Boolean = true,
+    below: Boolean = false,
+    at: IntOffset? = null,
+    opened: String? = null,
+    beside: Boolean = false,
+    letters: Boolean = false,
+    tags: String? = null,
+) = PopupMenu(items, onDismiss, offset, minWidth, onChosen, focusable, below, at, listOfNotNull(opened), beside, letters, tags)
+
 /**
  * A popup menu of [items]: a right-click's at [at], the point in the window where it landed, kept inside the window;
  * under its anchor when [below], as a menu bar's or a button's opens; or else at [offset] from the anchor's corner. A
