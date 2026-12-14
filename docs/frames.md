@@ -1,6 +1,6 @@
 # Frames, threads and modules on every platform (IDE-67)
 
-Isabella, 12-08: the host and the frame run on the web (wasm), the JVM and native, on macOS, Linux and Windows, and take
+12-08: the host and the frame run on the web (wasm), the JVM and native, on macOS, Linux and Windows, and take
 editor modules built for any of those. "We don't always have JVM." "I can build a native app and use an editor module
 that is native or jvm ... and deploy app for web." dittoCAD uses this host and deploys to the web.
 

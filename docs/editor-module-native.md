@@ -1,6 +1,6 @@
 # The host and frame as native desktop programs (IDE-64)
 
-Isabella, 12-08: the IDE core, the host and the frame are multiplatform and native. IDE-63 made the module API, the
+12-08: the IDE core, the host and the frame are multiplatform and native. IDE-63 made the module API, the
 host's core and the toolkit build for Kotlin/Native and load native modules (on macOS, where Compose's UI is published
 for native). This file is the design for drawing the host's standard look (`editor-module-frame`) in a Kotlin/Native
 program on Linux, Windows and macOS, the picture identical to the JVM host's.
