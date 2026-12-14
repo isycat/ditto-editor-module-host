@@ -148,8 +148,11 @@ fun EditorWindow(
                 state.searchDismiss = put
                 onDispose { if (state.searchDismiss === put) state.searchDismiss = null }
             }
+            // The text staged for it, taken as it opens.
+            val query = remember { state.searchQuery.also { state.searchQuery = "" } }
             toolkit.ui.QuickSearchLayer(
-                { hostSearchables(state, program, search) }, state.log.failures, scale = searchScale, finds = FINDS.loc,
+                { hostSearchables(state, program, search) + program.searchables(state) }, state.log.failures, query, searchScale,
+                finds = program.searchFinds ?: FINDS.loc,
                 // Where the window's keys come through Compose, quick search's own window sees them first: the program's
                 // keys that act whatever has the keyboard (its own key among them) reach the program from there too.
                 onPreviewKey = { event -> composeKeys && keys.routesFirst(event) },

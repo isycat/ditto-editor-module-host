@@ -158,7 +158,7 @@ fun EditorTheme(content: @Composable () -> Unit) {
         // A window's own theme hears every press in it: one away from a name being typed ends it ([TextFocus.pressed]).
         // The box lays its content out as the window does, one over another at the window's size; a theme within a
         // window adds nothing, so what it holds stays laid out by what holds it.
-        if (enclosing == null) androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { content() }
+        if (enclosing == null) androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { SystemDoubleClickTime(content) }
         else content()
     }
 }

@@ -86,6 +86,9 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
         return perform(state, command, onSearch)
     }
 
+    /** Whether the document in front holds every key pressed in a view of its own ([EditorDocument.holdsKeys]). */
+    fun frontHoldsKeys(): Boolean = state.front?.holdsKeys == true
+
     /** Whether a keys page records the keys pressed ([KeyRecording]): they are its, none the program's. */
     private fun standsAside(): Boolean {
         if (!KeyRecording.active) return false
@@ -102,11 +105,10 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
         // A field being typed in, or about to be (quick search's, a name being given), has the keyboard, not the
         // document behind it. One action that cannot act now leaves its key to the program's commands.
         if (!text.typing) {
-            val front = state.front
             val actions = frontActions()
             // Asked only of a key with scopes of its own: most keys act wherever their tab is in front.
             val on = if (actions.any { it.scopes.isNotEmpty() && pressed in keymap.chords(it) }) {
-                state.extensions.keyScopesOn() + listOfNotNull(KeyScope.DOCUMENT.takeIf { front != null }, KeyScope.EVERYWHERE)
+                state.keyScopesOn()
             } else {
                 emptyList()
             }

@@ -96,6 +96,119 @@ object WindowFrames {
         window.addWindowStateListener { apply() }
     }
 
+    /**
+     * Hides [window], made but not yet shown, from the screen until [showFirst] puts its first frame on it (Windows'
+     * DWMWA_CLOAK, as the host's native windows on Windows are): what was on the screen before (the launcher's card)
+     * stays until the window appears whole, never blank or white. True if it is hidden so. X11 and macOS show a window's
+     * content no earlier than its first frame (an X11 recording at 60 frames a second showed no frame before it), so
+     * there it is shown as it is.
+     */
+    fun cloak(window: Window): Boolean {
+        val function = setAttribute
+        if (function == 0L) return false
+        val hwnd = handleOf(window) ?: return false
+        return setCloaked(hwnd, true, function)
+    }
+
+    private fun setCloaked(hwnd: Long, cloaked: Boolean, function: Long): Boolean = MemoryStack.stackPush().use { stack ->
+        val value = stack.mallocInt(1).put(0, if (cloaked) 1 else 0)
+        JNI.callPPI(hwnd, CLOAK, memAddress(value), Int.SIZE_BYTES, function) == 0
+    }
+
+    /**
+     * Puts [pixels] ([width] by [height] device pixels, BGRA, rows top down: the first frame, drawn and not yet presented)
+     * on [surface], the window's drawing surface, with GDI, then shows [window], hidden since [cloak]. A graphics
+     * card's present into a window shown nowhere may not reach it, or reaches it late, so the window would show blank;
+     * what GDI paints is on it when it appears (the host's native windows do the same, docs/window-start.md). Where
+     * painting fails the window is shown all the same.
+     */
+    fun showFirst(window: Window, surface: java.awt.Component, pixels: java.nio.ByteBuffer, width: Int, height: Int) {
+        runCatching { handleOf(surface)?.let { paint(it, pixels, width, height) } }
+        show(window)
+    }
+
+    /** Shows [window], hidden since [cloak], whether or not it has its first frame, as when it closes before one. */
+    fun show(window: Window) {
+        val function = setAttribute
+        if (function == 0L) return
+        val hwnd = handleOf(window) ?: return
+        gdi?.let { JNI.invokeI(it.dwmFlush) }
+        setCloaked(hwnd, false, function)
+    }
+
+    /** Whether the system has [window] hidden (DWMWA_CLOAKED): for tests of [cloak]. False where there is no such thing. */
+    internal fun hidden(window: Window): Boolean {
+        val get = getAttribute
+        if (get == 0L) return false
+        val hwnd = handleOf(window) ?: return false
+        return MemoryStack.stackPush().use { stack ->
+            val value = stack.callocInt(1)
+            JNI.callPPI(hwnd, CLOAKED, memAddress(value), Int.SIZE_BYTES, get) == 0 && value.get(0) != 0
+        }
+    }
+
+    private val getAttribute: Long by lazy {
+        if (setAttribute == 0L) 0L
+        else runCatching { Library.loadNative(WindowFrames::class.java, "org.lwjgl", "dwmapi").getFunctionAddress("DwmGetWindowAttribute") }.getOrDefault(0L)
+    }
+
+    private const val CLOAKED = 14
+
+    /** The calls [showFirst] paints with, on Windows. */
+    private class Gdi {
+        private val user32 = org.lwjgl.system.windows.WindowsLibrary("user32")
+        private val gdi32 = org.lwjgl.system.windows.WindowsLibrary("gdi32")
+        private val dwmapi = org.lwjgl.system.windows.WindowsLibrary("dwmapi")
+        val getDc = user32.getFunctionAddress("GetDC")
+        val releaseDc = user32.getFunctionAddress("ReleaseDC")
+        val setDiBitsToDevice = gdi32.getFunctionAddress("SetDIBitsToDevice")
+        val gdiFlush = gdi32.getFunctionAddress("GdiFlush")
+        val dwmFlush = dwmapi.getFunctionAddress("DwmFlush")
+        val all = listOf(getDc, releaseDc, setDiBitsToDevice, gdiFlush, dwmFlush)
+    }
+
+    private val gdi: Gdi? by lazy {
+        if (setAttribute == 0L) null else runCatching { Gdi().takeIf { calls -> calls.all.none { it == 0L } } }.getOrNull()
+    }
+
+    /** [pixels] painted on the window [hwnd] at its top left, through SetDIBitsToDevice (twelve arguments: through libffi). */
+    private fun paint(hwnd: Long, pixels: java.nio.ByteBuffer, width: Int, height: Int) {
+        val calls = gdi ?: return
+        val dc = JNI.invokePP(hwnd, calls.getDc)
+        if (dc == 0L) return
+        try {
+            MemoryStack.stackPush().use { stack ->
+                // BITMAPINFO: its header (40 bytes) and one unused colour; a negative height has the first row at the top.
+                val info = stack.calloc(44)
+                info.putInt(0, 40).putInt(4, width).putInt(8, -height).putShort(12, 1).putShort(14, 32)
+                val p = org.lwjgl.system.libffi.LibFFI.ffi_type_pointer
+                val i = org.lwjgl.system.libffi.LibFFI.ffi_type_sint32
+                val types = listOf(p, i, i, i, i, i, i, i, i, p, p, i)
+                val argTypes = stack.mallocPointer(types.size)
+                types.forEach { argTypes.put(it) }
+                argTypes.flip()
+                val cif = org.lwjgl.system.libffi.FFICIF.malloc(stack)
+                if (org.lwjgl.system.libffi.LibFFI.ffi_prep_cif(cif, org.lwjgl.system.libffi.LibFFI.FFI_DEFAULT_ABI, i, argTypes) != org.lwjgl.system.libffi.LibFFI.FFI_OK) return
+                val handles = longArrayOf(dc, MemoryUtil.memAddress(pixels), memAddress(info))
+                val words = listOf<Number>(handles[0], 0, 0, width, height, 0, 0, 0, height, handles[1], handles[2], 0)
+                val values = stack.mallocPointer(words.size)
+                for (word in words) {
+                    val slot = stack.malloc(8, 8)
+                    if (word is Long) slot.putLong(0, word) else slot.putInt(0, word.toInt())
+                    values.put(memAddress(slot))
+                }
+                values.flip()
+                val result = stack.malloc(8, 8)
+                org.lwjgl.system.libffi.LibFFI.ffi_call(cif, calls.setDiBitsToDevice, result, values)
+                JNI.invokeI(calls.gdiFlush)
+            }
+        } finally {
+            JNI.invokePPI(hwnd, dc, calls.releaseDc)
+        }
+    }
+
+    private const val CLOAK = 13
+
     /** Windows 11's corners' radius, in pixels at a scale of one. */
     private const val CORNER_RADIUS = 8.0
 

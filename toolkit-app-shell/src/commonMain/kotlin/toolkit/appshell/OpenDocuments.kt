@@ -132,8 +132,14 @@ class OpenDocuments<D : Any>(
      * Does [then] (quitting, or leaving the workspace) at once where nothing open is unsaved; else once the save prompt has
      * asked about every document unsaved, in one question, and each has been saved or let go.
      */
-    fun whenSaved(then: () -> Unit) {
-        val unsaved = unsaved
+    fun whenSaved(then: () -> Unit) = whenSaved(documents, then)
+
+    /**
+     * Does [then] (as leaving what [of] holds, where the rest stays open) at once where none of [of] is unsaved; else
+     * once the save prompt has asked about those unsaved, in one question, and each has been saved or let go.
+     */
+    fun whenSaved(of: List<D>, then: () -> Unit) {
+        val unsaved = of.filter { it in documents && kind.unsaved(it) }
         if (unsaved.isEmpty()) then() else asking = Asking(unsaved, null, then)
     }
 

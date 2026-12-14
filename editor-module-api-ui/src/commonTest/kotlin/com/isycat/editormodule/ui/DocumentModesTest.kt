@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import toolkit.ui.Icons
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -49,5 +50,19 @@ class DocumentModesTest {
         modes.choose(DocumentMode.Source)
         assertNull(modes.shownView)
         assertEquals(listOf(false), table.told)
+    }
+
+    @Test
+    fun theBarListsSourceTheViewsThatEditSplitThenTheRestUnlessTheModuleOrdersThem() {
+        val live = View("Live", edits = true)
+        val preview = View("Preview", edits = false)
+        assertEquals(
+            listOf(DocumentMode.Source, DocumentMode.View(live), DocumentMode.Split, DocumentMode.View(preview)),
+            DocumentModes(listOf(live, preview)).order,
+        )
+        val table = View("Table", edits = true)
+        val ordered = listOf(DocumentMode.View(table), DocumentMode.Source)
+        assertEquals(ordered, DocumentModes(listOf(table), order = ordered).order)
+        assertFailsWith<IllegalArgumentException> { DocumentModes(listOf(table), order = listOf(DocumentMode.Source)) }
     }
 }

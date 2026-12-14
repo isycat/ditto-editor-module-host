@@ -274,6 +274,29 @@ open class HostDocuments(
     var leftUnsaved: List<DocumentRecovery.Kept> by mutableStateOf(emptyList())
         private set
 
+    /**
+     * Work a program keeps against a crash in its own way, as a document whose work is more than one file, offered back
+     * with [leftUnsaved] in the same place, until opened or let go ([offerLeft]).
+     */
+    class LeftWork(val title: String, val open: () -> Unit, val letGo: () -> Unit)
+
+    /** The program's own left work ([offerLeft]) offered back beside [leftUnsaved]. */
+    var leftOwn: List<LeftWork> by mutableStateOf(emptyList())
+        private set
+
+    /** Offers [work], which the program kept itself against a crash, back with the rest left unsaved. */
+    fun offerLeft(work: LeftWork) {
+        leftOwn = leftOwn + work
+    }
+
+    /** Stops offering [work], as when the program's own work went another way (the document it belongs to left). */
+    fun withdrawLeft(work: LeftWork) {
+        leftOwn = leftOwn - work
+    }
+
+    /** The titles of all the work left unsaved and offered back, the host's then the program's own. */
+    val leftTitles: List<String> get() = leftUnsaved.map { it.title } + leftOwn.map { it.title }
+
     init {
         if (recovery != null) scope.launch {
             leftUnsaved = withContext(opensOn) { runCatching { recovery.left() }.getOrDefault(emptyList()) }
@@ -328,10 +351,13 @@ open class HostDocuments(
     /** Documents opened from work a crashed run left, kept again until saved, though nothing is undone or redone in them yet. */
     private val recovered = IdentitySet<EditorDocument>()
 
-    /** Opens the work [leftUnsaved] offers, each as a document never saved, Save asking where, starting where it was. */
+    /** Opens the work [leftUnsaved] offers (and the program's own, [leftOwn], as it opens it), each as a document never saved, Save asking where, starting where it was. */
     fun openLeftUnsaved() {
         val offered = leftUnsaved
         leftUnsaved = emptyList()
+        val own = leftOwn
+        leftOwn = emptyList()
+        for (work in own) work.open()
         scope.launch {
             // Taken for this run alone: another started at once and offered the same opens only what it took first.
             val kept = recovery?.let { recovery -> withContext(opensOn) { runCatching { recovery.claim(offered) }.getOrDefault(emptyList()) } } ?: offered
@@ -362,10 +388,13 @@ open class HostDocuments(
         }
     }
 
-    /** Lets the work [leftUnsaved] offers go, its files deleted. */
+    /** Lets the work [leftUnsaved] offers go, its files deleted, and the program's own ([leftOwn]). */
     fun letLeftUnsavedGo() {
         val kept = leftUnsaved
         leftUnsaved = emptyList()
+        val own = leftOwn
+        leftOwn = emptyList()
+        for (work in own) work.letGo()
         recovery?.let { recovery -> tidy("the unsaved work let go") { recovery.release(kept) } }
     }
 
@@ -470,6 +499,17 @@ open class HostDocuments(
 
     /** Whether quick search was asked for from a document ([com.isycat.editormodule.extension.DocumentContext.quickSearch]), until its window opens it. */
     var searchAsked: Boolean by androidx.compose.runtime.mutableStateOf(false)
+
+    /**
+     * The key scopes on now, the most particular first: the modules' own on now, the document in front's
+     * ([EditorDocument.keyScope]), then [KeyScope.EVERYWHERE]. What a key acting in scopes of its own runs in. A program
+     * adds its own, as a game editor its tools' while one is chosen.
+     */
+    open fun keyScopesOn(): List<toolkit.appshell.keys.KeyScope> =
+        extensions.keyScopesOn() + listOfNotNull(front?.keyScope) + toolkit.appshell.keys.KeyScope.EVERYWHERE
+
+    /** What quick search opens with typed in its box, as a tour stages a search; taken as it opens. */
+    var searchQuery: String by androidx.compose.runtime.mutableStateOf("")
 
     /**
      * What puts quick search away while a window of the program shows it, set by that window while it does: quick

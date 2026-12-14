@@ -24,6 +24,18 @@ interface EditorDocument : DocumentModel {
      */
     val editedBeside: Boolean get() = false
 
+    /**
+     * The scope its keys act in while it is in front: [toolkit.appshell.keys.KeyScope.DOCUMENT] by default; a game
+     * editor's environment its view's, so the view's keys act there and a document's elsewhere.
+     */
+    val keyScope: toolkit.appshell.keys.KeyScope get() = toolkit.appshell.keys.KeyScope.DOCUMENT
+
+    /**
+     * Whether a view of its own has the keyboard and takes every key pressed there, as a game playing in it does: the
+     * host then runs nothing of its own for them, its commands, quick search's tap and [keyLeft] alike. None by default.
+     */
+    val holdsKeys: Boolean get() = false
+
     /** Its tab's icon; null for the one its host gives its kind of file. */
     val icon: ImageVector? get() = null
 

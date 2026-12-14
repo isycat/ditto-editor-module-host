@@ -115,21 +115,21 @@ fun hostSearchables(state: HostDocuments, program: EditorProgram, onSearch: () -
     val keys = state.settings.keymap
     // The document in front's own actions, ranked a little above the rest.
     state.front?.let { front -> addAll(localSearchables(front.keyActions, keys)) }
-    for (item in hostMenu(state, program, onSearch)) {
-        val label = item.label ?: continue
-        val children = item.children
-        if (children == null) {
-            add(SearchResult((item.searchAs ?: label).removeSuffix("…"), program.name, SearchKind.COMMAND, item.icon, item.shortcut, item.enabled, run = item.action))
-            continue
-        }
-        // A submenu's entries are found by their own names, said to be from it; the files opened
-        // lately are found as files, below.
-        if (label == RECENT.loc) continue
-        for (child in children) {
-            val name = child.searchAs ?: child.label ?: continue
-            add(SearchResult(name.removeSuffix("…"), "${program.name} › $label", SearchKind.COMMAND, child.icon ?: item.icon, enabled = child.enabled, run = child.action))
+    // Each entry by its own name, said to be from the submenus it is in, however deep: "Create cube", from
+    // Entity › Shape. The files opened lately are found as files, below.
+    fun walk(items: List<toolkit.ui.MenuItem>, group: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, top: Boolean) {
+        for (item in items) {
+            val label = item.label ?: continue
+            if (item.header) continue
+            val children = item.children
+            if (children == null) {
+                add(SearchResult((item.searchAs ?: label).removeSuffix("…"), group, SearchKind.COMMAND, item.icon ?: icon, item.shortcut.takeIf { top }, item.enabled, run = item.action))
+            } else if (label != RECENT.loc) {
+                walk(children, "$group › $label", item.icon ?: icon, top = false)
+            }
         }
     }
+    walk(hostMenu(state, program, onSearch), program.name, null, top = true)
     // The commands the program's modules add.
     for (command in state.extensions.commands) add(SearchResult(command.title.loc, program.name, SearchKind.COMMAND, null, run = command.run))
     // The directory's files, as an IDE's quick search finds them.

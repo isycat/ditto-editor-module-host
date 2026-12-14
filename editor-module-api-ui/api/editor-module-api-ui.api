@@ -77,8 +77,10 @@ public abstract interface class com/isycat/editormodule/extension/EditorDocument
 	public abstract fun Content (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 	public fun commands ()Ljava/util/List;
 	public fun getEditedBeside ()Z
+	public fun getHoldsKeys ()Z
 	public fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public fun getKeptComposed ()Z
+	public fun getKeyScope ()Ltoolkit/appshell/keys/KeyScope;
 	public fun getTaskbarGroup ()Ljava/lang/String;
 	public fun keyLeft-ZmokQxo (Ljava/lang/Object;)Z
 	public fun takeKeyboard ()V
@@ -89,9 +91,11 @@ public final class com/isycat/editormodule/extension/EditorDocument$DefaultImpls
 	public static fun commands (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
 	public static fun discard (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public static fun getEditedBeside (Lcom/isycat/editormodule/extension/EditorDocument;)Z
+	public static fun getHoldsKeys (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun getIcon (Lcom/isycat/editormodule/extension/EditorDocument;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static fun getKeptComposed (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun getKeyActions (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
+	public static fun getKeyScope (Lcom/isycat/editormodule/extension/EditorDocument;)Ltoolkit/appshell/keys/KeyScope;
 	public static fun getSavesByItself (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun getTaskbarGroup (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/lang/String;
 	public static fun getTip (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/lang/String;
@@ -196,9 +200,11 @@ public final class com/isycat/editormodule/extension/TextDocument$DefaultImpls {
 	public static fun discard (Lcom/isycat/editormodule/extension/TextDocument;)V
 	public static fun getCaret (Lcom/isycat/editormodule/extension/TextDocument;)I
 	public static fun getEditedBeside (Lcom/isycat/editormodule/extension/TextDocument;)Z
+	public static fun getHoldsKeys (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun getIcon (Lcom/isycat/editormodule/extension/TextDocument;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static fun getKeptComposed (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun getKeyActions (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/util/List;
+	public static fun getKeyScope (Lcom/isycat/editormodule/extension/TextDocument;)Ltoolkit/appshell/keys/KeyScope;
 	public static fun getSavesByItself (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun getTaskbarGroup (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/lang/String;
 	public static fun getTip (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/lang/String;
@@ -255,13 +261,15 @@ public final class com/isycat/editormodule/ui/DocumentMode$View : com/isycat/edi
 
 public final class com/isycat/editormodule/ui/DocumentModes {
 	public static final field $stable I
-	public fun <init> (Ljava/util/List;Lcom/isycat/editormodule/ui/DocumentMode;)V
-	public synthetic fun <init> (Ljava/util/List;Lcom/isycat/editormodule/ui/DocumentMode;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;Lcom/isycat/editormodule/ui/DocumentMode;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Lcom/isycat/editormodule/ui/DocumentMode;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun choose (Lcom/isycat/editormodule/ui/DocumentMode;)V
 	public final fun getMode ()Lcom/isycat/editormodule/ui/DocumentMode;
+	public final fun getOrder ()Ljava/util/List;
 	public final fun getPreview ()Lcom/isycat/editormodule/ui/DocumentView;
 	public final fun getShownView ()Lcom/isycat/editormodule/ui/DocumentView;
 	public final fun getSourceShown ()Z
+	public final fun getSourceTip ()Ljava/lang/String;
 	public final fun getSplitFraction ()F
 	public final fun getViews ()Ljava/util/List;
 	public final fun setSplitFraction (F)V
