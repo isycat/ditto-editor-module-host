@@ -2,6 +2,7 @@ package toolkit.ui.spell
 
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
+import toolkit.files.filePath
 
 /**
  * Installs the checker the system's libraries give, once, where none was chosen before ([SpellChecking.use]): loading a
@@ -26,7 +27,7 @@ fun SpellChecking.learnProject(root: Path, libraries: List<Path> = emptyList()) 
     // Read once the program's first window has drawn: a project's code is up to 64 MB to read (ProjectWords).
     toolkit.ui.FirstPicture.await()
     installSystem()
-    val words = runCatching { ProjectWords.of(key, libraries) }.getOrElse {
+    val words = runCatching { kotlinx.coroutines.runBlocking { ProjectWords.of(key.filePath, libraries.map { it.filePath }) } }.getOrElse {
         // Not read (the directory went, or cannot be listed): read again when it is next asked for.
         projects.remove(key)
         return

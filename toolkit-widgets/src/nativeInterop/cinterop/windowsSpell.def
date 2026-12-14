@@ -1,0 +1,94 @@
+# Windows: the Spell Checking API (spellcheck.h, Windows 8 on), whose header MinGW lacks: its COM objects called
+# through their tables by slot, as spellcheck.h orders them (IUnknown's three first), as the JVM's WindowsSpell does.
+package = toolkit.ui.spell.windows
+linkerOpts = -lole32
+---
+#include <windows.h>
+#include <objbase.h>
+
+typedef HRESULT (__stdcall *toolkit_spell_method)(void *self, ...);
+
+static toolkit_spell_method toolkit_spell_slot(void *object, int slot) { return ((toolkit_spell_method *)(*(void ***)object))[slot]; }
+
+static void toolkit_spell_release(void *object) {
+    if (object != NULL) ((ULONG (__stdcall *)(void *))((*(void ***)object)[2]))(object);
+}
+
+/** Joins COM's multithreaded apartment, once a thread: S_FALSE and RPC_E_CHANGED_MODE leave COM usable as well. */
+static __thread int toolkit_spell_joined = 0;
+static void toolkit_spell_join(void) {
+    if (toolkit_spell_joined) return;
+    CoInitializeEx(NULL, COINIT_MULTITHREADED);
+    toolkit_spell_joined = 1;
+}
+
+/** SpellCheckerFactory and ISpellCheckerFactory. */
+static const GUID toolkit_spell_factory_class = {0x7AB36653, 0x1796, 0x484B, {0xBD, 0xFA, 0xE7, 0x4F, 0x1D, 0xB7, 0xC1, 0xDC}};
+static const GUID toolkit_spell_factory_interface = {0x8E018A9D, 0x2415, 0x4677, {0xBF, 0x08, 0x79, 0x4E, 0xA6, 0x1F, 0x94, 0xBB}};
+
+static void *toolkit_spell_for(void *factory, const wchar_t *language) {
+    BOOL supported = FALSE;
+    void *checker = NULL;
+    // ISpellCheckerFactory::IsSupported (4), CreateSpellChecker (5).
+    if (toolkit_spell_slot(factory, 4)(factory, language, &supported) < 0 || !supported) return NULL;
+    if (toolkit_spell_slot(factory, 5)(factory, language, &checker) < 0) return NULL;
+    return checker;
+}
+
+/** The ISpellChecker for the user's locale, its language alone, or en-US; NULL where the API or a checker is not there. */
+static void *toolkit_spell_open(void) {
+    toolkit_spell_join();
+    void *factory = NULL;
+    if (CoCreateInstance(&toolkit_spell_factory_class, NULL, CLSCTX_INPROC_SERVER, &toolkit_spell_factory_interface, &factory) < 0 || factory == NULL) return NULL;
+    wchar_t locale[LOCALE_NAME_MAX_LENGTH] = L"en-US";
+    if (GetUserDefaultLocaleName(locale, LOCALE_NAME_MAX_LENGTH) <= 0) wcscpy(locale, L"en-US");
+    void *checker = toolkit_spell_for(factory, locale);
+    if (checker == NULL) {
+        wchar_t language[LOCALE_NAME_MAX_LENGTH];
+        wcscpy(language, locale);
+        wchar_t *dash = wcschr(language, L'-');
+        if (dash != NULL) *dash = 0;
+        checker = toolkit_spell_for(factory, language);
+    }
+    if (checker == NULL) checker = toolkit_spell_for(factory, L"en-US");
+    toolkit_spell_release(factory);
+    return checker;
+}
+
+/** 1 where [word] has a spelling error, 0 where it has none or the checker did not answer. */
+static int toolkit_spell_misspelled(void *checker, const wchar_t *word) {
+    toolkit_spell_join();
+    void *errors = NULL;
+    // ISpellChecker::Check (4); IEnumSpellingError::Next (3): S_OK where there is an error.
+    if (toolkit_spell_slot(checker, 4)(checker, word, &errors) < 0 || errors == NULL) return 0;
+    void *error = NULL;
+    int found = toolkit_spell_slot(errors, 3)(errors, &error) == S_OK;
+    if (found) toolkit_spell_release(error);
+    toolkit_spell_release(errors);
+    return found;
+}
+
+/** At most [limit] suggestions for [word] into [into], each to free with CoTaskMemFree: how many. */
+static int toolkit_spell_suggest(void *checker, const wchar_t *word, wchar_t **into, int limit) {
+    toolkit_spell_join();
+    void *strings = NULL;
+    // ISpellChecker::Suggest (5); IEnumString::Next (3).
+    if (toolkit_spell_slot(checker, 5)(checker, word, &strings) < 0 || strings == NULL) return 0;
+    int count = 0;
+    while (count < limit) {
+        wchar_t *one = NULL;
+        ULONG fetched = 0;
+        if (toolkit_spell_slot(strings, 3)(strings, (ULONG)1, &one, &fetched) != S_OK || fetched != 1) break;
+        if (one != NULL) into[count++] = one;
+    }
+    toolkit_spell_release(strings);
+    return count;
+}
+
+static void toolkit_spell_free(wchar_t *text) { CoTaskMemFree(text); }
+
+/** ISpellChecker::Add (6): into the user dictionary every program of theirs shares. */
+static void toolkit_spell_add(void *checker, const wchar_t *word) {
+    toolkit_spell_join();
+    toolkit_spell_slot(checker, 6)(checker, word);
+}

@@ -500,32 +500,12 @@ public final class toolkit/ui/host/X11WindowPixels {
 	public final fun keep (Ljava/awt/Component;)Z
 }
 
-public final class toolkit/ui/spell/DesktopDictionary {
-	public static final field $stable I
-	public fun <init> (Ljava/util/Map;Ljava/lang/String;)V
-	public final fun add (Ljava/lang/String;)V
-	public final fun getAdded ()Ljava/nio/file/Path;
-	public final fun getEnchant ()Ljava/nio/file/Path;
-	public final fun getKde ()Z
-	public final fun getSonnet ()Ljava/nio/file/Path;
-	public final fun words ()Ljava/util/Set;
-}
-
 public final class toolkit/ui/spell/LibrarySpell {
 	public static final field $stable I
 	public static final field INSTANCE Ltoolkit/ui/spell/LibrarySpell;
 	public final fun find (Ljava/util/Map;)Ltoolkit/ui/spell/SpellChecker;
 	public static synthetic fun find$default (Ltoolkit/ui/spell/LibrarySpell;Ljava/util/Map;ILjava/lang/Object;)Ltoolkit/ui/spell/SpellChecker;
 	public final fun languageOf (Ljava/util/Map;)Ljava/lang/String;
-}
-
-public final class toolkit/ui/spell/ProjectWords {
-	public static final field $stable I
-	public static final field INSTANCE Ltoolkit/ui/spell/ProjectWords;
-	public final fun identifiers (Ljava/lang/CharSequence;Ljava/util/Set;)V
-	public final fun of (Ljava/nio/file/Path;Ljava/util/List;)Ljava/util/Set;
-	public static synthetic fun of$default (Ltoolkit/ui/spell/ProjectWords;Ljava/nio/file/Path;Ljava/util/List;ILjava/lang/Object;)Ljava/util/Set;
-	public final fun parts (Ljava/lang/String;Ljava/util/Set;)V
 }
 
 public final class toolkit/ui/spell/SystemSpellingKt {

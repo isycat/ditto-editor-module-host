@@ -13,8 +13,14 @@ kotlin {
     wasmJs { browser() }
     // Native desktops: macOS on Compose's own publication, Linux and Windows on compose-native's (ditto.gradle.ComposeNativeVariants).
     macosArm64()
-    linuxX64()
-    mingwX64()
+    linuxX64 {
+        // Enchant or Hunspell, loaded as the program runs, for the system's spell checking (SystemSpell.linux).
+        compilations.getByName("main").cinterops { create("linuxSpell") { definitionFile.set(file("src/nativeInterop/cinterop/linuxSpell.def")) } }
+    }
+    mingwX64 {
+        // The Windows Spell Checking API, for the system's spell checking (SystemSpell.mingw).
+        compilations.getByName("main").cinterops { create("windowsSpell") { definitionFile.set(file("src/nativeInterop/cinterop/windowsSpell.def")) } }
+    }
     // Linux and Windows on compose-native's window, which reads the wheel itself (DesktopNativeWheel).
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {

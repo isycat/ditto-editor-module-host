@@ -1329,6 +1329,35 @@ public final class toolkit/ui/host/IdlePrefetch : androidx/compose/ui/platform/P
 	public fun scheduleLowPriorityPrefetch (Landroidx/compose/ui/platform/PlatformPrefetchRequest;)V
 }
 
+public final class toolkit/ui/spell/DesktopDictionary {
+	public static final field $stable I
+	public static final field Companion Ltoolkit/ui/spell/DesktopDictionary$Companion;
+	public fun <init> (Ljava/util/Map;Ljava/lang/String;Ltoolkit/files/FileStore;)V
+	public synthetic fun <init> (Ljava/util/Map;Ljava/lang/String;Ltoolkit/files/FileStore;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun add (Ljava/lang/String;)V
+	public final fun getAdded ()Ltoolkit/files/FilePath;
+	public final fun getEnchant ()Ltoolkit/files/FilePath;
+	public final fun getKde ()Z
+	public final fun getSonnet ()Ltoolkit/files/FilePath;
+	public final fun words (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class toolkit/ui/spell/DesktopDictionary$Companion {
+	public final fun getHUNSPELL_DIRECTORIES ()Ljava/util/List;
+	public final fun hunspellDictionary (Ljava/lang/String;Ljava/util/List;Ltoolkit/files/FileStore;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun hunspellDictionary$default (Ltoolkit/ui/spell/DesktopDictionary$Companion;Ljava/lang/String;Ljava/util/List;Ltoolkit/files/FileStore;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun languageOf (Ljava/util/Map;)Ljava/lang/String;
+}
+
+public final class toolkit/ui/spell/ProjectWords {
+	public static final field $stable I
+	public static final field INSTANCE Ltoolkit/ui/spell/ProjectWords;
+	public final fun identifiers (Ljava/lang/CharSequence;Ljava/util/Set;)V
+	public final fun of (Ltoolkit/files/FilePath;Ljava/util/List;Ltoolkit/files/FileStore;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun of$default (Ltoolkit/ui/spell/ProjectWords;Ltoolkit/files/FilePath;Ljava/util/List;Ltoolkit/files/FileStore;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun parts (Ljava/lang/String;Ljava/util/Set;)V
+}
+
 public abstract interface class toolkit/ui/spell/SpellChecker {
 	public abstract fun addToDictionary (Ljava/lang/String;)V
 	public abstract fun getName ()Ljava/lang/String;
