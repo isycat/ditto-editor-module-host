@@ -196,7 +196,7 @@ internal fun HostMenu(state: HostDocuments, items: List<MenuItem>, letters: Bool
     Box {
         IconButton(Icons.Menu, "The menu: new, open, save and close".loc, selected = state.menuOpen, size = 30.dp) { state.menuOpen = !state.menuOpen }
         if (state.menuOpen) {
-            PopupMenu(items, onDismiss = { state.menuOpen = false; state.submenuOpen = null }, below = true, opened = state.submenuOpen, letters = letters, tags = HOST_MENU_TAG)
+            PopupMenu(items, onDismiss = { state.menuOpen = false; state.submenusOpen = emptyList() }, below = true, opened = state.submenusOpen, letters = letters, tags = HOST_MENU_TAG)
         }
     }
 }

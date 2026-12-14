@@ -67,6 +67,18 @@ class HostBarExtrasTest {
     }
 
     @Test
+    fun aMenuOpenedWithAPathShowsEachSubmenuOnTheWayAsATourOpensThem() = runComposeUiTest {
+        val items = listOf(
+            MenuItem("Save") {},
+            MenuItem("Entity", children = listOf(MenuItem("Blockout", children = listOf(MenuItem("Cube") {})), MenuItem("Light") {})),
+        )
+        setContent { EditorTheme { Box(Modifier.size(600.dp, 400.dp)) { PopupMenu(items, onDismiss = {}, opened = listOf("Entity", "Blockout")) } } }
+        waitForIdle()
+        onNodeWithText("Light").assertExists()
+        onNodeWithText("Cube").assertExists()
+    }
+
+    @Test
     fun undosListGoesBackSeveralStepsAtOnceAndRedosForwardAgain() = runComposeUiTest {
         val stack = UndoStack()
         // Read as the bar is drawn, as a document's edits are, so it is drawn again as they change.
