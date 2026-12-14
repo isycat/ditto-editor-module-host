@@ -783,6 +783,7 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
     final fun showStart() // com.isycat.editormodule.host/HostDocuments.showStart|showStart(){}[0]
     final fun tearOff(com.isycat.editormodule.extension/EditorDocument, androidx.compose.ui.unit/IntOffset?) // com.isycat.editormodule.host/HostDocuments.tearOff|tearOff(com.isycat.editormodule.extension.EditorDocument;androidx.compose.ui.unit.IntOffset?){}[0]
     final fun unsaved(com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.unsaved|unsaved(com.isycat.editormodule.extension.EditorDocument){}[0]
+    open fun keyScopesOn(): kotlin.collections/List<toolkit.appshell.keys/KeyScope> // com.isycat.editormodule.host/HostDocuments.keyScopesOn|keyScopesOn(){}[0]
     open fun runs(com.isycat.editormodule/Command): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.runs|runs(com.isycat.editormodule.Command){}[0]
 
     final object Companion { // com.isycat.editormodule.host/HostDocuments.Companion|null[0]

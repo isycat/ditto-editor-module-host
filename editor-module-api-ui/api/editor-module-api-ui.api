@@ -79,6 +79,7 @@ public abstract interface class com/isycat/editormodule/extension/EditorDocument
 	public fun getEditedBeside ()Z
 	public fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public fun getKeptComposed ()Z
+	public fun getKeyScope ()Ltoolkit/appshell/keys/KeyScope;
 	public fun getTaskbarGroup ()Ljava/lang/String;
 	public fun keyLeft-ZmokQxo (Ljava/lang/Object;)Z
 	public fun takeKeyboard ()V
@@ -92,6 +93,7 @@ public final class com/isycat/editormodule/extension/EditorDocument$DefaultImpls
 	public static fun getIcon (Lcom/isycat/editormodule/extension/EditorDocument;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static fun getKeptComposed (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun getKeyActions (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
+	public static fun getKeyScope (Lcom/isycat/editormodule/extension/EditorDocument;)Ltoolkit/appshell/keys/KeyScope;
 	public static fun getSavesByItself (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun getTaskbarGroup (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/lang/String;
 	public static fun getTip (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/lang/String;
@@ -199,6 +201,7 @@ public final class com/isycat/editormodule/extension/TextDocument$DefaultImpls {
 	public static fun getIcon (Lcom/isycat/editormodule/extension/TextDocument;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static fun getKeptComposed (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun getKeyActions (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/util/List;
+	public static fun getKeyScope (Lcom/isycat/editormodule/extension/TextDocument;)Ltoolkit/appshell/keys/KeyScope;
 	public static fun getSavesByItself (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun getTaskbarGroup (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/lang/String;
 	public static fun getTip (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/lang/String;

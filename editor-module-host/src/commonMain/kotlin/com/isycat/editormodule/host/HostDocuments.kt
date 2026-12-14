@@ -471,6 +471,14 @@ open class HostDocuments(
     /** Whether quick search was asked for from a document ([com.isycat.editormodule.extension.DocumentContext.quickSearch]), until its window opens it. */
     var searchAsked: Boolean by androidx.compose.runtime.mutableStateOf(false)
 
+    /**
+     * The key scopes on now, the most particular first: the modules' own on now, the document in front's
+     * ([EditorDocument.keyScope]), then [KeyScope.EVERYWHERE]. What a key acting in scopes of its own runs in. A program
+     * adds its own, as a game editor its tools' while one is chosen.
+     */
+    open fun keyScopesOn(): List<toolkit.appshell.keys.KeyScope> =
+        extensions.keyScopesOn() + listOfNotNull(front?.keyScope) + toolkit.appshell.keys.KeyScope.EVERYWHERE
+
     /** What quick search opens with typed in its box, as a tour stages a search; taken as it opens. */
     var searchQuery: String by androidx.compose.runtime.mutableStateOf("")
 

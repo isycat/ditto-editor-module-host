@@ -24,6 +24,12 @@ interface EditorDocument : DocumentModel {
      */
     val editedBeside: Boolean get() = false
 
+    /**
+     * The scope its keys act in while it is in front: [toolkit.appshell.keys.KeyScope.DOCUMENT] by default; a game
+     * editor's environment its view's, so the view's keys act there and a document's elsewhere.
+     */
+    val keyScope: toolkit.appshell.keys.KeyScope get() = toolkit.appshell.keys.KeyScope.DOCUMENT
+
     /** Its tab's icon; null for the one its host gives its kind of file. */
     val icon: ImageVector? get() = null
 

@@ -332,6 +332,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getWorkspace ()Ltoolkit/files/FilePath;
 	public final fun keep (Ltoolkit/files/FilePath;)V
 	public final fun keepUnsaved ()V
+	public fun keyScopesOn ()Ljava/util/List;
 	public final fun letLeftUnsavedGo ()V
 	public final fun lookForFiles ()V
 	public final fun moveInto (Lcom/isycat/editormodule/extension/EditorDocument;Ltoolkit/ui/TabWindow;I)V

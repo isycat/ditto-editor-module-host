@@ -49,6 +49,8 @@ abstract interface com.isycat.editormodule.extension/EditorDocument : com.isycat
         open fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector? // com.isycat.editormodule.extension/EditorDocument.icon.<get-icon>|<get-icon>(){}[0]
     open val keptComposed // com.isycat.editormodule.extension/EditorDocument.keptComposed|{}keptComposed[0]
         open fun <get-keptComposed>(): kotlin/Boolean // com.isycat.editormodule.extension/EditorDocument.keptComposed.<get-keptComposed>|<get-keptComposed>(){}[0]
+    open val keyScope // com.isycat.editormodule.extension/EditorDocument.keyScope|{}keyScope[0]
+        open fun <get-keyScope>(): toolkit.appshell.keys/KeyScope // com.isycat.editormodule.extension/EditorDocument.keyScope.<get-keyScope>|<get-keyScope>(){}[0]
     open val taskbarGroup // com.isycat.editormodule.extension/EditorDocument.taskbarGroup|{}taskbarGroup[0]
         open fun <get-taskbarGroup>(): kotlin/String? // com.isycat.editormodule.extension/EditorDocument.taskbarGroup.<get-taskbarGroup>|<get-taskbarGroup>(){}[0]
 
