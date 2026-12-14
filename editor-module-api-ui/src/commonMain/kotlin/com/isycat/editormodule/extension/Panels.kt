@@ -17,6 +17,12 @@ interface PanelPlace {
      * null for none.
      */
     val front: EditorDocument? get() = null
+
+    /** Whether the panel shows in the middle, designing the document in front in place of it ([EditorPanel.designs]). */
+    val inMiddle: Boolean get() = false
+
+    /** Shows [document] in design, its designing panel in the middle in its place, or as itself ([EditorPanel.designs]). */
+    fun design(document: EditorDocument, design: Boolean) {}
 }
 
 /**
@@ -43,6 +49,13 @@ interface EditorPanel<in P : PanelPlace> {
      * an inspector of the world beside the world's view, not the game's. True by default.
      */
     fun showsBesidePanel(middle: EditorPanel<*>): Boolean = true
+
+    /**
+     * Whether it designs [document] in the middle in place of what the document shows, as an interface editor its
+     * interface's code: shown there while the document is in design, as it is when it first shows, and in its dock
+     * beside the document while it shows as itself ([PanelPlace.design]). False by default.
+     */
+    fun designs(document: EditorDocument): Boolean = false
 
     /** Its commands, in a menu of its name beside the editor's while it shows, as a document's are (docs/ux-standards.md W7). */
     fun commands(place: P): List<MenuItem> = emptyList()

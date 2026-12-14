@@ -36,7 +36,27 @@ class HostDocks(
     }
 
     override fun visible(panel: HostPanel): Boolean = panel.document ||
-        (front()?.let(panel.panel::showsBeside) ?: middle()?.let { panel.panel.showsBesidePanel(it.panel) } ?: true)
+        (front()?.let { front -> panel.panel.showsBeside(front) && !(designing(front) && panel.panel.designs(front)) }
+            ?: middle()?.let { panel.panel.showsBesidePanel(it.panel) } ?: true)
+
+    /** The documents shown as themselves rather than in design ([HostDocuments.design]). */
+    private val asThemselves = androidx.compose.runtime.mutableStateMapOf<EditorDocument, Boolean>()
+
+    /** The panel designing [document] in the middle in its place ([EditorPanel.designs]), where one does and it is in design. */
+    fun designerOf(document: EditorDocument): HostPanel? =
+        if (asThemselves[document] == true) null else panels.firstOrNull { it.panel.designs(document) }
+
+    private fun designing(document: EditorDocument): Boolean = designerOf(document) != null
+
+    /** Shows [document] in design, its designing panel in the middle, or as itself with that panel docked beside. */
+    fun design(document: EditorDocument, design: Boolean) {
+        if (design) asThemselves.remove(document) else asThemselves[document] = true
+    }
+
+    /** Forgets [document] as it closes. */
+    internal fun closed(document: EditorDocument) {
+        asThemselves.remove(document)
+    }
 
     /** Keeps the layout as it stands now in the preferences. */
     fun keep() {
@@ -50,13 +70,15 @@ class HostDocks(
             Dock.LEFT to panels.filter { it.panel.side == PanelSide.LEFT },
             Dock.CENTER to panels.filter { it.panel.side == PanelSide.MIDDLE },
             Dock.RIGHT to panels.filter { it.panel.side == PanelSide.RIGHT },
+            Dock.RIGHT_LOWER to panels.filter { it.panel.side == PanelSide.RIGHT_LOWER },
             Dock.BOTTOM to panels.filter { it.panel.side == PanelSide.BOTTOM },
         )
     }
 }
 
 /** Where a module's panel works on the host: the program's documents, and the one in front. */
-class HostPanelPlace(private val state: HostDocuments) : PanelPlace {
+class HostPanelPlace(private val state: HostDocuments, override val inMiddle: Boolean = false) : PanelPlace {
     override val documents get() = state.moduleContext
     override val front: EditorDocument? get() = state.front
+    override fun design(document: EditorDocument, design: Boolean) = state.docks.design(document, design)
 }

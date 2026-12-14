@@ -15,7 +15,8 @@ sealed interface ShortcutLine {
 }
 
 /**
- * Where in the main window an extension's panel docks until it is moved: a side, or the middle ([MIDDLE]), among the
+ * Where in the main window an extension's panel docks until it is moved: a side, the right side's lower half
+ * ([RIGHT_LOWER], under what docks on the right, as an inspector under a hierarchy), or the middle ([MIDDLE]), among the
  * documents, as a tab of the window's tab bar, a view the program always has beside its documents.
  */
-enum class PanelSide { LEFT, RIGHT, BOTTOM, MIDDLE }
+enum class PanelSide { LEFT, RIGHT, BOTTOM, MIDDLE, RIGHT_LOWER }

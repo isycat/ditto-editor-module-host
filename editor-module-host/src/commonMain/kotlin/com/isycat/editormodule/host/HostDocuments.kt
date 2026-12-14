@@ -120,6 +120,7 @@ open class HostDocuments(
         override fun closed(document: EditorDocument) {
             recovered -= document
             pinnedDocuments.remove(document)
+            docks.closed(document)
             forgetKept(document)
             locked(typed) { typed.removeAll { it.first === document } }
             runCatching { document.close() }.onFailure { log.warning("${document.title} did not close cleanly: ${it.message}") }
@@ -131,6 +132,9 @@ open class HostDocuments(
 
     /** Where the modules' panels work: the documents, and the one in front. */
     val panelPlace = HostPanelPlace(this)
+
+    /** Where a panel designing the document in front works, in the middle in its place ([EditorPanel.designs]). */
+    val designPlace = HostPanelPlace(this, inMiddle = true)
 
     /** Every document open, whichever window shows it. */
     val documents: androidx.compose.runtime.snapshots.SnapshotStateList<EditorDocument> get() = open.documents

@@ -255,6 +255,8 @@ public final class com/isycat/editormodule/host/HostDocks : com/isycat/editormod
 	public static final field KEY Ljava/lang/String;
 	public fun <init> (Ljava/util/List;Lkotlin/jvm/functions/Function0;Ltoolkit/files/Preferences;Lkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Ljava/util/List;Lkotlin/jvm/functions/Function0;Ltoolkit/files/Preferences;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun design (Lcom/isycat/editormodule/extension/EditorDocument;Z)V
+	public final fun designerOf (Lcom/isycat/editormodule/extension/EditorDocument;)Lcom/isycat/editormodule/host/HostPanel;
 	public final fun getPanels ()Ljava/util/List;
 	public final fun keep ()V
 	public synthetic fun visible (Lcom/isycat/editormodule/host/DockPanel;)Z
@@ -283,6 +285,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun frontOf (Ltoolkit/ui/TabWindow;)Lcom/isycat/editormodule/extension/EditorDocument;
 	public final fun getActive ()Ltoolkit/ui/TabWindow;
 	public final fun getAsking ()Ltoolkit/appshell/OpenDocuments$Asking;
+	public final fun getDesignPlace ()Lcom/isycat/editormodule/host/HostPanelPlace;
 	public final fun getDirectoryFiles ()Ljava/util/List;
 	public final fun getDocks ()Lcom/isycat/editormodule/host/HostDocks;
 	public final fun getDocumentContext ()Lcom/isycat/editormodule/host/HostContext;
@@ -419,9 +422,12 @@ public final class com/isycat/editormodule/host/HostPanel : com/isycat/editormod
 
 public final class com/isycat/editormodule/host/HostPanelPlace : com/isycat/editormodule/extension/PanelPlace {
 	public static final field $stable I
-	public fun <init> (Lcom/isycat/editormodule/host/HostDocuments;)V
+	public fun <init> (Lcom/isycat/editormodule/host/HostDocuments;Z)V
+	public synthetic fun <init> (Lcom/isycat/editormodule/host/HostDocuments;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun design (Lcom/isycat/editormodule/extension/EditorDocument;Z)V
 	public fun getDocuments ()Lcom/isycat/editormodule/extension/DocumentContext;
 	public fun getFront ()Lcom/isycat/editormodule/extension/EditorDocument;
+	public fun getInMiddle ()Z
 }
 
 public abstract interface class com/isycat/editormodule/host/HostPlatform {

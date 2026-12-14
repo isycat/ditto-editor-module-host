@@ -288,6 +288,8 @@ final class com.isycat.editormodule.host/HostDocks : com.isycat.editormodule.hos
     final val panels // com.isycat.editormodule.host/HostDocks.panels|{}panels[0]
         final fun <get-panels>(): kotlin.collections/List<com.isycat.editormodule.host/HostPanel> // com.isycat.editormodule.host/HostDocks.panels.<get-panels>|<get-panels>(){}[0]
 
+    final fun design(com.isycat.editormodule.extension/EditorDocument, kotlin/Boolean) // com.isycat.editormodule.host/HostDocks.design|design(com.isycat.editormodule.extension.EditorDocument;kotlin.Boolean){}[0]
+    final fun designerOf(com.isycat.editormodule.extension/EditorDocument): com.isycat.editormodule.host/HostPanel? // com.isycat.editormodule.host/HostDocks.designerOf|designerOf(com.isycat.editormodule.extension.EditorDocument){}[0]
     final fun keep() // com.isycat.editormodule.host/HostDocks.keep|keep(){}[0]
     final fun visible(com.isycat.editormodule.host/HostPanel): kotlin/Boolean // com.isycat.editormodule.host/HostDocks.visible|visible(com.isycat.editormodule.host.HostPanel){}[0]
 }
@@ -358,12 +360,16 @@ final class com.isycat.editormodule.host/HostPanel : com.isycat.editormodule.hos
 }
 
 final class com.isycat.editormodule.host/HostPanelPlace : com.isycat.editormodule.extension/PanelPlace { // com.isycat.editormodule.host/HostPanelPlace|null[0]
-    constructor <init>(com.isycat.editormodule.host/HostDocuments) // com.isycat.editormodule.host/HostPanelPlace.<init>|<init>(com.isycat.editormodule.host.HostDocuments){}[0]
+    constructor <init>(com.isycat.editormodule.host/HostDocuments, kotlin/Boolean = ...) // com.isycat.editormodule.host/HostPanelPlace.<init>|<init>(com.isycat.editormodule.host.HostDocuments;kotlin.Boolean){}[0]
 
     final val documents // com.isycat.editormodule.host/HostPanelPlace.documents|{}documents[0]
         final fun <get-documents>(): com.isycat.editormodule.extension/DocumentContext // com.isycat.editormodule.host/HostPanelPlace.documents.<get-documents>|<get-documents>(){}[0]
     final val front // com.isycat.editormodule.host/HostPanelPlace.front|{}front[0]
         final fun <get-front>(): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.host/HostPanelPlace.front.<get-front>|<get-front>(){}[0]
+    final val inMiddle // com.isycat.editormodule.host/HostPanelPlace.inMiddle|{}inMiddle[0]
+        final fun <get-inMiddle>(): kotlin/Boolean // com.isycat.editormodule.host/HostPanelPlace.inMiddle.<get-inMiddle>|<get-inMiddle>(){}[0]
+
+    final fun design(com.isycat.editormodule.extension/EditorDocument, kotlin/Boolean) // com.isycat.editormodule.host/HostPanelPlace.design|design(com.isycat.editormodule.extension.EditorDocument;kotlin.Boolean){}[0]
 }
 
 final class com.isycat.editormodule.host/HostRecovery : com.isycat.editormodule.host/DocumentRecovery { // com.isycat.editormodule.host/HostRecovery|null[0]
@@ -633,6 +639,8 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
 
     final val asking // com.isycat.editormodule.host/HostDocuments.asking|{}asking[0]
         final fun <get-asking>(): toolkit.appshell/OpenDocuments.Asking<com.isycat.editormodule.extension/EditorDocument>? // com.isycat.editormodule.host/HostDocuments.asking.<get-asking>|<get-asking>(){}[0]
+    final val designPlace // com.isycat.editormodule.host/HostDocuments.designPlace|{}designPlace[0]
+        final fun <get-designPlace>(): com.isycat.editormodule.host/HostPanelPlace // com.isycat.editormodule.host/HostDocuments.designPlace.<get-designPlace>|<get-designPlace>(){}[0]
     final val docks // com.isycat.editormodule.host/HostDocuments.docks|{}docks[0]
         final fun <get-docks>(): com.isycat.editormodule.host/HostDocks // com.isycat.editormodule.host/HostDocuments.docks.<get-docks>|<get-docks>(){}[0]
     final val documents // com.isycat.editormodule.host/HostDocuments.documents|{}documents[0]

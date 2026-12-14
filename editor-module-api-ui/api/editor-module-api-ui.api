@@ -131,6 +131,7 @@ public final class com/isycat/editormodule/extension/EditorExtensionHost$Default
 public abstract interface class com/isycat/editormodule/extension/EditorPanel {
 	public abstract fun Content (Lcom/isycat/editormodule/extension/PanelPlace;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 	public fun commands (Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
+	public fun designs (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public abstract fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public abstract fun getId ()Ljava/lang/String;
 	public fun getSide ()Lcom/isycat/editormodule/extension/PanelSide;
@@ -142,6 +143,7 @@ public abstract interface class com/isycat/editormodule/extension/EditorPanel {
 
 public final class com/isycat/editormodule/extension/EditorPanel$DefaultImpls {
 	public static fun commands (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
+	public static fun designs (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun getSide (Lcom/isycat/editormodule/extension/EditorPanel;)Lcom/isycat/editormodule/extension/PanelSide;
 	public static fun keyActions (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
 	public static fun showsBeside (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/EditorDocument;)Z
@@ -169,12 +171,16 @@ public final class com/isycat/editormodule/extension/KeyPressesKt {
 }
 
 public abstract interface class com/isycat/editormodule/extension/PanelPlace {
+	public fun design (Lcom/isycat/editormodule/extension/EditorDocument;Z)V
 	public abstract fun getDocuments ()Lcom/isycat/editormodule/extension/DocumentContext;
 	public fun getFront ()Lcom/isycat/editormodule/extension/EditorDocument;
+	public fun getInMiddle ()Z
 }
 
 public final class com/isycat/editormodule/extension/PanelPlace$DefaultImpls {
+	public static fun design (Lcom/isycat/editormodule/extension/PanelPlace;Lcom/isycat/editormodule/extension/EditorDocument;Z)V
 	public static fun getFront (Lcom/isycat/editormodule/extension/PanelPlace;)Lcom/isycat/editormodule/extension/EditorDocument;
+	public static fun getInMiddle (Lcom/isycat/editormodule/extension/PanelPlace;)Z
 }
 
 public abstract interface class com/isycat/editormodule/extension/TextDocument : com/isycat/editormodule/extension/EditorDocument, com/isycat/editormodule/extension/TextModel {
