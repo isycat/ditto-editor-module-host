@@ -216,6 +216,78 @@ public final class com/isycat/editormodule/extension/TextDocument$DefaultImpls {
 	public static fun type (Lcom/isycat/editormodule/extension/TextDocument;IILjava/lang/String;)Z
 }
 
+public final class com/isycat/editormodule/ui/ComposableSingletons$DocumentViewsKt {
+	public static final field INSTANCE Lcom/isycat/editormodule/ui/ComposableSingletons$DocumentViewsKt;
+	public fun <init> ()V
+	public final fun getLambda$1571829168$editor_module_api_ui ()Lkotlin/jvm/functions/Function3;
+}
+
+public abstract interface class com/isycat/editormodule/ui/DocumentMode {
+}
+
+public final class com/isycat/editormodule/ui/DocumentMode$Source : com/isycat/editormodule/ui/DocumentMode {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/isycat/editormodule/ui/DocumentMode$Source;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/ui/DocumentMode$Split : com/isycat/editormodule/ui/DocumentMode {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/isycat/editormodule/ui/DocumentMode$Split;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/ui/DocumentMode$View : com/isycat/editormodule/ui/DocumentMode {
+	public static final field $stable I
+	public fun <init> (Lcom/isycat/editormodule/ui/DocumentView;)V
+	public final fun component1 ()Lcom/isycat/editormodule/ui/DocumentView;
+	public final fun copy (Lcom/isycat/editormodule/ui/DocumentView;)Lcom/isycat/editormodule/ui/DocumentMode$View;
+	public static synthetic fun copy$default (Lcom/isycat/editormodule/ui/DocumentMode$View;Lcom/isycat/editormodule/ui/DocumentView;ILjava/lang/Object;)Lcom/isycat/editormodule/ui/DocumentMode$View;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getView ()Lcom/isycat/editormodule/ui/DocumentView;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/ui/DocumentModes {
+	public static final field $stable I
+	public fun <init> (Ljava/util/List;Lcom/isycat/editormodule/ui/DocumentMode;)V
+	public synthetic fun <init> (Ljava/util/List;Lcom/isycat/editormodule/ui/DocumentMode;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun choose (Lcom/isycat/editormodule/ui/DocumentMode;)V
+	public final fun getMode ()Lcom/isycat/editormodule/ui/DocumentMode;
+	public final fun getPreview ()Lcom/isycat/editormodule/ui/DocumentView;
+	public final fun getShownView ()Lcom/isycat/editormodule/ui/DocumentView;
+	public final fun getSourceShown ()Z
+	public final fun getSplitFraction ()F
+	public final fun getViews ()Ljava/util/List;
+	public final fun setSplitFraction (F)V
+}
+
+public abstract interface class com/isycat/editormodule/ui/DocumentView {
+	public abstract fun Content (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+	public fun Tools (Landroidx/compose/foundation/layout/RowScope;Landroidx/compose/runtime/Composer;I)V
+	public fun getEdits ()Z
+	public abstract fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun getTip ()Ljava/lang/String;
+	public fun shown (Z)V
+}
+
+public final class com/isycat/editormodule/ui/DocumentView$DefaultImpls {
+	public static fun Tools (Lcom/isycat/editormodule/ui/DocumentView;Landroidx/compose/foundation/layout/RowScope;Landroidx/compose/runtime/Composer;I)V
+	public static fun getEdits (Lcom/isycat/editormodule/ui/DocumentView;)Z
+	public static fun shown (Lcom/isycat/editormodule/ui/DocumentView;Z)V
+}
+
+public final class com/isycat/editormodule/ui/DocumentViewsKt {
+	public static final fun DocumentModeBar (Lcom/isycat/editormodule/ui/DocumentModes;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun DocumentModeContent (Lcom/isycat/editormodule/ui/DocumentModes;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/isycat/editormodule/ui/DragAndDropKt {
 	public static final fun dropTarget (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
 	public static final fun getLocalDragAndDrop ()Landroidx/compose/runtime/ProvidableCompositionLocal;

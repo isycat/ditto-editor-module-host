@@ -95,17 +95,90 @@ abstract interface com.isycat.editormodule.extension/TextDocument : com.isycat.e
         open fun <get-taskbarGroup>(): kotlin/String? // com.isycat.editormodule.extension/TextDocument.taskbarGroup.<get-taskbarGroup>|<get-taskbarGroup>(){}[0]
 }
 
+abstract interface com.isycat.editormodule.ui/DocumentView { // com.isycat.editormodule.ui/DocumentView|null[0]
+    abstract val icon // com.isycat.editormodule.ui/DocumentView.icon|{}icon[0]
+        abstract fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector // com.isycat.editormodule.ui/DocumentView.icon.<get-icon>|<get-icon>(){}[0]
+    abstract val name // com.isycat.editormodule.ui/DocumentView.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // com.isycat.editormodule.ui/DocumentView.name.<get-name>|<get-name>(){}[0]
+    abstract val tip // com.isycat.editormodule.ui/DocumentView.tip|{}tip[0]
+        abstract fun <get-tip>(): kotlin/String // com.isycat.editormodule.ui/DocumentView.tip.<get-tip>|<get-tip>(){}[0]
+    open val edits // com.isycat.editormodule.ui/DocumentView.edits|{}edits[0]
+        open fun <get-edits>(): kotlin/Boolean // com.isycat.editormodule.ui/DocumentView.edits.<get-edits>|<get-edits>(){}[0]
+
+    abstract fun Content(androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.ui/DocumentView.Content|Content(androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    open fun (androidx.compose.foundation.layout/RowScope).Tools(androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.ui/DocumentView.Tools|Tools@androidx.compose.foundation.layout.RowScope(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    open fun shown(kotlin/Boolean) // com.isycat.editormodule.ui/DocumentView.shown|shown(kotlin.Boolean){}[0]
+}
+
+sealed interface com.isycat.editormodule.ui/DocumentMode { // com.isycat.editormodule.ui/DocumentMode|null[0]
+    final class View : com.isycat.editormodule.ui/DocumentMode { // com.isycat.editormodule.ui/DocumentMode.View|null[0]
+        constructor <init>(com.isycat.editormodule.ui/DocumentView) // com.isycat.editormodule.ui/DocumentMode.View.<init>|<init>(com.isycat.editormodule.ui.DocumentView){}[0]
+
+        final val view // com.isycat.editormodule.ui/DocumentMode.View.view|{}view[0]
+            final fun <get-view>(): com.isycat.editormodule.ui/DocumentView // com.isycat.editormodule.ui/DocumentMode.View.view.<get-view>|<get-view>(){}[0]
+
+        final fun component1(): com.isycat.editormodule.ui/DocumentView // com.isycat.editormodule.ui/DocumentMode.View.component1|component1(){}[0]
+        final fun copy(com.isycat.editormodule.ui/DocumentView = ...): com.isycat.editormodule.ui/DocumentMode.View // com.isycat.editormodule.ui/DocumentMode.View.copy|copy(com.isycat.editormodule.ui.DocumentView){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.editormodule.ui/DocumentMode.View.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.editormodule.ui/DocumentMode.View.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.editormodule.ui/DocumentMode.View.toString|toString(){}[0]
+    }
+
+    final object Source : com.isycat.editormodule.ui/DocumentMode { // com.isycat.editormodule.ui/DocumentMode.Source|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.editormodule.ui/DocumentMode.Source.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.editormodule.ui/DocumentMode.Source.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.editormodule.ui/DocumentMode.Source.toString|toString(){}[0]
+    }
+
+    final object Split : com.isycat.editormodule.ui/DocumentMode { // com.isycat.editormodule.ui/DocumentMode.Split|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.editormodule.ui/DocumentMode.Split.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.editormodule.ui/DocumentMode.Split.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.editormodule.ui/DocumentMode.Split.toString|toString(){}[0]
+    }
+}
+
+final class com.isycat.editormodule.ui/DocumentModes { // com.isycat.editormodule.ui/DocumentModes|null[0]
+    constructor <init>(kotlin.collections/List<com.isycat.editormodule.ui/DocumentView>, com.isycat.editormodule.ui/DocumentMode = ...) // com.isycat.editormodule.ui/DocumentModes.<init>|<init>(kotlin.collections.List<com.isycat.editormodule.ui.DocumentView>;com.isycat.editormodule.ui.DocumentMode){}[0]
+
+    final val preview // com.isycat.editormodule.ui/DocumentModes.preview|{}preview[0]
+        final fun <get-preview>(): com.isycat.editormodule.ui/DocumentView? // com.isycat.editormodule.ui/DocumentModes.preview.<get-preview>|<get-preview>(){}[0]
+    final val shownView // com.isycat.editormodule.ui/DocumentModes.shownView|{}shownView[0]
+        final fun <get-shownView>(): com.isycat.editormodule.ui/DocumentView? // com.isycat.editormodule.ui/DocumentModes.shownView.<get-shownView>|<get-shownView>(){}[0]
+    final val sourceShown // com.isycat.editormodule.ui/DocumentModes.sourceShown|{}sourceShown[0]
+        final fun <get-sourceShown>(): kotlin/Boolean // com.isycat.editormodule.ui/DocumentModes.sourceShown.<get-sourceShown>|<get-sourceShown>(){}[0]
+    final val views // com.isycat.editormodule.ui/DocumentModes.views|{}views[0]
+        final fun <get-views>(): kotlin.collections/List<com.isycat.editormodule.ui/DocumentView> // com.isycat.editormodule.ui/DocumentModes.views.<get-views>|<get-views>(){}[0]
+
+    final var mode // com.isycat.editormodule.ui/DocumentModes.mode|{}mode[0]
+        final fun <get-mode>(): com.isycat.editormodule.ui/DocumentMode // com.isycat.editormodule.ui/DocumentModes.mode.<get-mode>|<get-mode>(){}[0]
+    final var splitFraction // com.isycat.editormodule.ui/DocumentModes.splitFraction|{}splitFraction[0]
+        final fun <get-splitFraction>(): kotlin/Float // com.isycat.editormodule.ui/DocumentModes.splitFraction.<get-splitFraction>|<get-splitFraction>(){}[0]
+        final fun <set-splitFraction>(kotlin/Float) // com.isycat.editormodule.ui/DocumentModes.splitFraction.<set-splitFraction>|<set-splitFraction>(kotlin.Float){}[0]
+
+    final fun choose(com.isycat.editormodule.ui/DocumentMode) // com.isycat.editormodule.ui/DocumentModes.choose|choose(com.isycat.editormodule.ui.DocumentMode){}[0]
+}
+
 final val com.isycat.editormodule.extension/LocalDocumentShown // com.isycat.editormodule.extension/LocalDocumentShown|{}LocalDocumentShown[0]
     final fun <get-LocalDocumentShown>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Boolean> // com.isycat.editormodule.extension/LocalDocumentShown.<get-LocalDocumentShown>|<get-LocalDocumentShown>(){}[0]
 final val com.isycat.editormodule.ui/CHANNEL_ACCENTS // com.isycat.editormodule.ui/CHANNEL_ACCENTS|{}CHANNEL_ACCENTS[0]
     final fun <get-CHANNEL_ACCENTS>(): kotlin.collections/List<androidx.compose.ui.graphics/Color> // com.isycat.editormodule.ui/CHANNEL_ACCENTS.<get-CHANNEL_ACCENTS>|<get-CHANNEL_ACCENTS>(){}[0]
+final val com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Source$stableprop // com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Source$stableprop|#static{}com_isycat_editormodule_ui_DocumentMode_Source$stableprop[0]
+final val com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Split$stableprop // com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Split$stableprop|#static{}com_isycat_editormodule_ui_DocumentMode_Split$stableprop[0]
+final val com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_View$stableprop // com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_View$stableprop|#static{}com_isycat_editormodule_ui_DocumentMode_View$stableprop[0]
+final val com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentModes$stableprop // com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentModes$stableprop|#static{}com_isycat_editormodule_ui_DocumentModes$stableprop[0]
 
 final fun (com.isycat.editormodule/Command).com.isycat.editormodule.extension/keysIn(com.isycat.editormodule.extension/DocumentContext?): kotlin/String? // com.isycat.editormodule.extension/keysIn|keysIn@com.isycat.editormodule.Command(com.isycat.editormodule.extension.DocumentContext?){}[0]
 final fun (com.isycat.editormodule/Command).com.isycat.editormodule.extension/pressedBy(androidx.compose.ui.input.key/KeyEvent, com.isycat.editormodule.extension/DocumentContext?): kotlin/Boolean // com.isycat.editormodule.extension/pressedBy|pressedBy@com.isycat.editormodule.Command(androidx.compose.ui.input.key.KeyEvent;com.isycat.editormodule.extension.DocumentContext?){}[0]
 final fun (toolkit.appshell.keys/KeyDeclaration).com.isycat.editormodule.extension/keysIn(com.isycat.editormodule.extension/DocumentContext?): kotlin/String? // com.isycat.editormodule.extension/keysIn|keysIn@toolkit.appshell.keys.KeyDeclaration(com.isycat.editormodule.extension.DocumentContext?){}[0]
 final fun (toolkit.appshell.keys/KeyDeclaration).com.isycat.editormodule.extension/pressedBy(androidx.compose.ui.input.key/KeyEvent, com.isycat.editormodule.extension/DocumentContext?): kotlin/Boolean // com.isycat.editormodule.extension/pressedBy|pressedBy@toolkit.appshell.keys.KeyDeclaration(androidx.compose.ui.input.key.KeyEvent;com.isycat.editormodule.extension.DocumentContext?){}[0]
 final fun com.isycat.editormodule.app/appIconPainter(androidx.compose.ui.graphics.vector/ImageVector, androidx.compose.ui.graphics/Color): androidx.compose.ui.graphics.painter/Painter // com.isycat.editormodule.app/appIconPainter|appIconPainter(androidx.compose.ui.graphics.vector.ImageVector;androidx.compose.ui.graphics.Color){}[0]
+final fun com.isycat.editormodule.ui/DocumentModeBar(com.isycat.editormodule.ui/DocumentModes, androidx.compose.ui/Modifier?, kotlin/Function3<androidx.compose.foundation.layout/RowScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.isycat.editormodule.ui/DocumentModeBar|DocumentModeBar(com.isycat.editormodule.ui.DocumentModes;androidx.compose.ui.Modifier?;kotlin.Function3<androidx.compose.foundation.layout.RowScope,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun com.isycat.editormodule.ui/DocumentModeContent(com.isycat.editormodule.ui/DocumentModes, androidx.compose.ui/Modifier?, kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.isycat.editormodule.ui/DocumentModeContent|DocumentModeContent(com.isycat.editormodule.ui.DocumentModes;androidx.compose.ui.Modifier?;kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun com.isycat.editormodule.ui/Hint(kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.ui/Hint|Hint(kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun com.isycat.editormodule.ui/InspectorHeading(kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.ui/InspectorHeading|InspectorHeading(kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun com.isycat.editormodule.ui/Notice(kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.ui/Notice|Notice(kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Source$stableprop_getter(): kotlin/Int // com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Source$stableprop_getter|com_isycat_editormodule_ui_DocumentMode_Source$stableprop_getter(){}[0]
+final fun com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Split$stableprop_getter(): kotlin/Int // com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Split$stableprop_getter|com_isycat_editormodule_ui_DocumentMode_Split$stableprop_getter(){}[0]
+final fun com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_View$stableprop_getter(): kotlin/Int // com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_View$stableprop_getter|com_isycat_editormodule_ui_DocumentMode_View$stableprop_getter(){}[0]
+final fun com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentModes$stableprop_getter(): kotlin/Int // com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentModes$stableprop_getter|com_isycat_editormodule_ui_DocumentModes$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.ui/humanised(kotlin/String): kotlin/String // com.isycat.editormodule.ui/humanised|humanised(kotlin.String){}[0]
