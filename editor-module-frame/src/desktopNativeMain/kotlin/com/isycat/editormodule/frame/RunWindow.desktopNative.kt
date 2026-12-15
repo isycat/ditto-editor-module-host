@@ -11,7 +11,7 @@ import toolkit.ui.useSymbolFont
 
 /** A program's own window, as [runWindow] gives it to what it draws. */
 class OwnWindow internal constructor(
-    /** Closes the window; [runWindow] then returns. */
+    /** Closes the window, on the main thread whatever thread calls it; [runWindow] then returns. */
     val quit: () -> Unit,
     /** Its controls where its caption came off (Windows, [runWindow]'s ownCaption), for a title bar of its own; null where the system keeps its own. */
     val controls: WindowControls?,
