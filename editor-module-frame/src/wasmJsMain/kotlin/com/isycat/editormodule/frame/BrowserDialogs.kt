@@ -1,6 +1,30 @@
 package com.isycat.editormodule.frame
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import toolkit.ui.Icon
+import toolkit.ui.IconButton
+import toolkit.ui.Icons
+import toolkit.ui.Metrics
+import toolkit.ui.Shape
+import toolkit.ui.rememberHover
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -82,6 +106,9 @@ class BrowserDialogs(
     /** Whether a question of a file to open is being asked, which a file from the computer answers. */
     val opening: Boolean get() = asked?.opens == true
 
+    /** Whether files are being dragged over the page, for the place to drop them on to show it. */
+    internal var dropping: Boolean by mutableStateOf(false)
+
     /** Shows the browser's file picker for the question of a file to open, and answers it with the file picked. */
     suspend fun pickFromComputer() {
         val question = asked?.takeIf { it.opens } ?: return
@@ -118,7 +145,7 @@ class BrowserDialogs(
         }
     }
 
-    private companion object {
+    internal companion object {
         val ROOT = FilePath.of("/")
 
         /** [patterns] as a person reads them: `.note, .txt`. */
@@ -127,64 +154,146 @@ class BrowserDialogs(
 }
 
 /**
- * The question [dialogs] is asking, over the page: a path to type, the files to pick it from, and its answer's buttons; a
- * question of a file to open offers the computer's files too, picked in the browser's picker or dropped on the page.
+ * The question [dialogs] is asking, over the page dimmed beneath it, in a frame as the host's other dialogs stand in: its
+ * title and close button on top, its buttons at the foot. A question of a file to open leads with the computer's files:
+ * one place to drop a file on, or to choose one in the browser's picker, naming the types it takes; under it, any files
+ * kept in this browser, each opened by a click. Any other question takes a typed path, or one of the kept files.
  */
 @Composable
 fun BrowserDialogLayer(dialogs: BrowserDialogs) {
     val asked = dialogs.asked ?: return
     val scope = rememberCoroutineScope()
     var typed by remember(asked) { mutableStateOf(asked.start) }
+    val typing = !asked.opens
+    fun cancel() = asked.answer.complete(null)
     fun answer() {
         val text = typed.trim()
         asked.answer.complete(if (text.isEmpty()) null else FilePath.of(if (text.startsWith("/")) text else "/$text"))
     }
-    EditorPopup(onDismissRequest = { asked.answer.complete(null) }, alignment = Alignment.Center, focusable = true) {
-        Column(Modifier.width(460.dp).background(Theme.colors.panel).padding(18.dp)) {
-            Label(asked.title, style = Theme.type.heading)
-            Spacer(Modifier.height(10.dp))
-            if (asked.opens) {
-                Button("Choose a file on this computer".loc, Modifier.fillMaxWidth()) {
-                    scope.launch { dialogs.pickFromComputer() }
-                }
-                Spacer(Modifier.height(6.dp))
-                Label("Or drop one anywhere on the page.".loc, color = Theme.colors.textSecondary)
-                asked.refused?.let { why ->
-                    Spacer(Modifier.height(6.dp))
-                    Label(why, color = Theme.colors.error, maxLines = 3)
-                }
-                Spacer(Modifier.height(14.dp))
-                Label(
-                    if (asked.choices.isEmpty()) "No files are kept in this browser yet.".loc else "Kept in this browser".loc,
-                    color = Theme.colors.textSecondary,
-                )
+    Box(Modifier.fillMaxSize().background(Theme.colors.scrim))
+    EditorPopup(
+        onDismissRequest = ::cancel, alignment = Alignment.Center, focusable = true,
+        onPreviewKeyEvent = { event ->
+            event.type == KeyEventType.KeyDown && when (event.key) {
+                Key.Escape -> true.also { cancel() }
+                Key.Enter, Key.NumPadEnter -> typing && typed.isNotBlank() && true.also { answer() }
+                else -> false
             }
-            if (!asked.opens || asked.choices.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                TextInput(typed, onCommit = { typed = it }, Modifier.fillMaxWidth(), placeholder = "/name".loc, live = true)
+        },
+    ) {
+        Column(
+            Modifier.width(DIALOG_WIDTH).clip(Shape).background(Theme.colors.panel)
+                .border(1.dp, Theme.colors.borderStrong, Shape),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().background(Theme.colors.header).padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Label(asked.title, Modifier.weight(1f), style = Theme.type.heading)
+                IconButton(Icons.Close, "Close".loc, onClick = ::cancel)
             }
-            if (asked.choices.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 280.dp)) {
-                    items(asked.choices) { choice ->
-                        Label(
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+                if (asked.opens) {
+                    DropZone(BrowserDialogs.typesOf(asked.patterns), dialogs.dropping) { scope.launch { dialogs.pickFromComputer() } }
+                    asked.refused?.let { why ->
+                        Spacer(Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Warning, tint = Theme.colors.error, size = 14.dp)
+                            Spacer(Modifier.width(6.dp))
+                            Label(why, color = Theme.colors.error, maxLines = 3)
+                        }
+                    }
+                }
+                if (typing) {
+                    TextInput(typed, onCommit = { typed = it }, Modifier.fillMaxWidth(), placeholder = "/name".loc, live = true)
+                }
+                if (asked.choices.isNotEmpty()) {
+                    Spacer(Modifier.height(if (asked.opens) 16.dp else 10.dp))
+                    if (asked.opens) {
+                        Label("Kept in this browser".loc, style = Theme.type.small, color = Theme.colors.textMuted)
+                        Spacer(Modifier.height(4.dp))
+                    }
+                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = KEPT_HEIGHT)) {
+                        items(asked.choices) { choice ->
                             // Opening, a click on a kept file opens it; otherwise it fills the path, to change or answer with.
-                            choice.text,
-                            Modifier.fillMaxWidth().clickable { if (asked.opens) asked.answer.complete(choice) else typed = choice.text }
-                                .padding(vertical = 4.dp),
-                            color = if (choice.text == typed) Theme.colors.accent else Theme.colors.text,
-                        )
+                            KeptFile(choice.text, chosen = typing && choice.text == typed) {
+                                if (asked.opens) asked.answer.complete(choice) else typed = choice.text
+                            }
+                        }
                     }
                 }
             }
-            Spacer(Modifier.height(14.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Button("Cancel".loc) { asked.answer.complete(null) }
-                if (!asked.opens || asked.choices.isNotEmpty()) {
-                    Spacer(Modifier.width(8.dp))
-                    Button(asked.action, primary = !asked.opens, enabled = typed.isNotBlank()) { answer() }
-                }
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            ) {
+                Button("Cancel".loc, onClick = ::cancel)
+                if (typing) Button(asked.action, primary = true, enabled = typed.isNotBlank(), onClick = ::answer)
             }
         }
     }
 }
+
+/**
+ * Where a file to open is dropped, or chosen by the browser's picker through its button ([pick]); it names the [types]
+ * it takes, and shows in the accent colour while files are dragged over the page ([dropping]).
+ */
+@Composable
+private fun DropZone(types: String, dropping: Boolean, pick: () -> Unit) {
+    val edge = if (dropping) Theme.colors.accent else Theme.colors.borderStrong
+    Column(
+        Modifier.fillMaxWidth().clip(Shape)
+            .background(if (dropping) Theme.colors.selection else Theme.colors.field)
+            .drawBehind {
+                val width = 1.5.dp.toPx()
+                val dash = 6.dp.toPx()
+                drawRoundRect(
+                    edge,
+                    topLeft = Offset(width / 2, width / 2),
+                    size = Size(size.width - width, size.height - width),
+                    cornerRadius = CornerRadius(Metrics.radius.toPx()),
+                    style = Stroke(width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash / 1.5f))),
+                )
+            }
+            .padding(vertical = 22.dp, horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(Icons.Import, tint = if (dropping) Theme.colors.accent else Theme.colors.textSecondary, size = 26.dp)
+        Spacer(Modifier.height(10.dp))
+        Label("Drop a file here".loc, style = Theme.type.heading)
+        Spacer(Modifier.height(4.dp))
+        Label(types, style = Theme.type.small, color = Theme.colors.textMuted)
+        Spacer(Modifier.height(14.dp))
+        Button("Choose a file on this computer".loc, icon = Icons.File, onClick = pick)
+    }
+}
+
+/** One of the files kept in this browser, [chosen] where it is the path typed; a click [choose]s it. */
+@Composable
+private fun KeptFile(name: String, chosen: Boolean, choose: () -> Unit) {
+    val hover = rememberHover()
+    Row(
+        Modifier.fillMaxWidth().height(28.dp).clip(Shape)
+            .background(
+                when {
+                    chosen -> Theme.colors.selection
+                    hover.hovered -> Theme.colors.hover
+                    else -> Color.Transparent
+                },
+            )
+            .hoverable(hover.source)
+            .clickable(hover.source, indication = null, onClick = choose)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.File, size = 14.dp)
+        Spacer(Modifier.width(8.dp))
+        Label(name.removePrefix("/"))
+    }
+}
+
+private val DIALOG_WIDTH = 440.dp
+
+// About eight kept files show before the list scrolls.
+private val KEPT_HEIGHT = 230.dp
