@@ -373,7 +373,7 @@ fun Exec.linuxFront(image: Provider<Directory>, vararg names: String) {
     if (!System.getProperty("os.name").startsWith("Linux")) return
     // A file collection, as a configuration cannot be kept in the configuration cache.
     val tool = project.files(packagingTool(project))
-    inputs.files(tool).withPropertyName("packagingTool")
+    inputs.files(tool).withPropertyName("linuxFrontTool")
     val launchers = names.toList()
     val java = buildJava()
     doLast {
