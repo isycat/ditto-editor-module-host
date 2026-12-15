@@ -768,6 +768,12 @@ public final class toolkit/ui/Metrics {
 	public final fun getToolbarHeight-D9Ej5fM ()F
 }
 
+public final class toolkit/ui/MiddleButtonAutoScrollKt {
+	public static final fun autoScrollSpeed (FF)F
+	public static final fun middleButtonAutoScroll (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/gestures/ScrollableState;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+	public static final fun middleButtonAutoScroll (Landroidx/compose/ui/Modifier;Ljava/lang/Object;Lkotlin/jvm/functions/Function0;ZZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+}
+
 public final class toolkit/ui/PillsKt {
 	public static final fun ColourSwatch-yWKOrZg (JZLjava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NameColourChoice-bWB7cM8 (Ljava/lang/String;Landroidx/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
