@@ -1,0 +1,3 @@
+# Artifacts only a Mac can build. A release built where there is no Mac passes this file to `publication-check.py expected`, and leaves them out
+# (the owner has no Mac runner for publishing, 12-15; 0.26.3 and 0.26.4 went out the same way). The next release built on a Mac offers it again.
+toolkit-crash-macosarm64  # the macOS crash handler's klib needs Apple's toolchain

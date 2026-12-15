@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """All-or-nothing publishing: the checks the Publish workflow runs around the upload (docs/HANDOVER.md, section 5).
 
-  expected <expected-file> <manifest>     the build's publications are exactly the ones the repository promises
+  expected <expected-file> <manifest> [<off-mac-file>]     the build's publications are exactly the ones the repository promises
   absent   <manifest> <repo-url>          no promised artifact has the version yet (the repository refuses a second upload)
   stage    <manifest> <stage-dir>         every promised artifact is staged, whole, with every file its metadata names
   keeps    <manifest> <stage-dir> <repo> <allowed>
@@ -48,8 +48,10 @@ def finish(problems, ok):
     print(ok)
 
 
-def expected(expected_file, manifest):
+def expected(expected_file, manifest, off_mac_file=None):
     want = {l.strip() for l in open(expected_file, encoding="utf-8") if l.strip() and not l.startswith("#")}
+    if off_mac_file:  # artifacts only a Mac builds, left out of a release built where there is none (each with its reason in the file)
+        want -= {l.split("#")[0].strip() for l in open(off_mac_file, encoding="utf-8") if l.split("#")[0].strip()}
     have = {split(c)[1] for c in read_manifest(manifest)}
     problems = [f"promised but not built: {a}" for a in sorted(want - have)]
     problems += [f"built but not promised (add it to {expected_file}): {a}" for a in sorted(have - want)]
@@ -390,6 +392,6 @@ def remote(manifest, stage_dir, repo):
 
 if __name__ == "__main__":
     commands = {"expected": (expected, 2), "absent": (absent, 2), "stage": (stage, 2), "upload": (upload, 3), "remote": (remote, 3), "keeps": (keeps, 4)}
-    if len(sys.argv) < 2 or sys.argv[1] not in commands or len(sys.argv) != commands[sys.argv[1]][1] + 2:
+    if len(sys.argv) < 2 or sys.argv[1] not in commands or len(sys.argv) != commands[sys.argv[1]][1] + 2 and not (sys.argv[1] == "expected" and len(sys.argv) == 5):
         sys.exit(__doc__)
     commands[sys.argv[1]][0](*sys.argv[2:])
