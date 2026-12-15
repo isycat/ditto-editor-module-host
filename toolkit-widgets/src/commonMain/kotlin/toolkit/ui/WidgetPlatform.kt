@@ -30,6 +30,9 @@ interface WidgetPlatform {
     /** The pointer shown over what drags up and down, as the edge between a panel and the one under it. */
     val upDownPointer: PointerIcon
 
+    /** The pointer shown while autoscroll is on ([AutoScrolling]): arrows each way. */
+    val scrollPointer: PointerIcon
+
     /** Whether a popup can draw its shadow, what lies under it showing through round it. */
     val popupShadows: Boolean
 
@@ -62,6 +65,8 @@ object InWindow : WidgetPlatform {
     override val acrossPointer: PointerIcon get() = PointerIcon.Hand
 
     override val upDownPointer: PointerIcon get() = PointerIcon.Hand
+
+    override val scrollPointer: PointerIcon get() = PointerIcon.Hand
 
     /** None: the menus draw no shadow, on a page as on the desktop. */
     override val popupShadows: Boolean get() = false

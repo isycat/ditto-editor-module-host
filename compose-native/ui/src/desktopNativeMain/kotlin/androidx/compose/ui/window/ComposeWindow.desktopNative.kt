@@ -70,6 +70,13 @@ class NativeWindow internal constructor(internal val compose: ComposeNativeWindo
 
     /** Whether the window is still open: not yet closed. */
     val isOpen: Boolean get() = !compose.disposed
+
+    /**
+     * Turns the wheel by [notches] (positive: down, right; fractions of one) at ([x], [y]) in the window's pixels, as
+     * the person's wheel last turned there would, a notch the lines it last scrolled: what is under that point scrolls
+     * at once, unanimated. A program's own turn of it, as autoscroll's.
+     */
+    fun turnWheel(x: Float, y: Float, notches: Offset) = compose.turnWheel(x, y, notches)
 }
 
 /**
@@ -362,8 +369,12 @@ internal class ComposeNativeWindow(
         scene.sendPointerEvent(eventType = type, position = Offset(x, y), keyboardModifiers = modifiers, button = button)
     }
 
+    /** Lines a notch of the person's wheel last scrolled, a page's turn aside: three until it turns. */
+    private var wheelLines = 3
+
     /** A wheel turned by [delta] steps (positive: down, right), each [lines] lines, unless [byPage]. */
     fun wheel(x: Float, y: Float, delta: Offset, modifiers: PointerKeyboardModifiers, lines: Int, byPage: Boolean = false, precise: Boolean = false) {
+        if (!byPage) wheelLines = lines
         scene.sendPointerEvent(
             eventType = PointerEventType.Scroll,
             position = Offset(x, y),
@@ -372,6 +383,10 @@ internal class ComposeNativeWindow(
             nativeEvent = DesktopNativeWheel(scrollAmount = lines, byPage = byPage, precise = precise),
         )
     }
+
+    /** As [NativeWindow.turnWheel]: precise, so what scrolls takes each fraction as it comes. */
+    fun turnWheel(x: Float, y: Float, notches: Offset) =
+        wheel(x, y, notches, PointerKeyboardModifiers(), wheelLines, precise = true)
 
     /** A key pressed or released; [codePoint] the character it types, 0 where none. */
     fun key(key: Key, pressed: Boolean, codePoint: Int, modifiers: PointerKeyboardModifiers) {

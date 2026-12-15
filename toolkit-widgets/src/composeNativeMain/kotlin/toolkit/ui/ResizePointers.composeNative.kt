@@ -8,3 +8,5 @@ import androidx.compose.ui.input.pointer.SystemPointerIcon
 internal actual val acrossPointerIcon: PointerIcon = SystemPointerIcon("ew-resize")
 
 internal actual val upDownPointerIcon: PointerIcon = SystemPointerIcon("ns-resize")
+
+internal actual val scrollPointerIcon: PointerIcon = SystemPointerIcon("all-scroll")

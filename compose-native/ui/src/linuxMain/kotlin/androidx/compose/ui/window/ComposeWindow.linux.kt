@@ -328,6 +328,7 @@ internal class X11SystemWindow(
         "crosshair" -> XC_crosshair
         "ew-resize" -> XC_sb_h_double_arrow
         "ns-resize" -> XC_sb_v_double_arrow
+        "all-scroll" -> XC_fleur
         else -> XC_left_ptr
     }
 

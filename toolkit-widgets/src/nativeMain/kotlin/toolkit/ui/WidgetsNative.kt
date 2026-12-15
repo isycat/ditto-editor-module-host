@@ -17,6 +17,8 @@ private object NativeWidgets : WidgetPlatform by InWindow {
     override val acrossPointer: PointerIcon get() = acrossPointerIcon
 
     override val upDownPointer: PointerIcon get() = upDownPointerIcon
+
+    override val scrollPointer: PointerIcon get() = scrollPointerIcon
 }
 
 /** The pointer over what drags across (left and right arrows). */
@@ -24,6 +26,9 @@ internal expect val acrossPointerIcon: PointerIcon
 
 /** The pointer over what drags up and down. */
 internal expect val upDownPointerIcon: PointerIcon
+
+/** The pointer while autoscroll is on: arrows each way. */
+internal expect val scrollPointerIcon: PointerIcon
 
 /** A native window's scroll deltas are its wheel's notches already, a trackpad's fractions of one, as on the desktop JVM. */
 actual fun PointerEvent.wheelNotches(): Offset {

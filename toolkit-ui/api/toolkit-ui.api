@@ -39,6 +39,7 @@ public final class toolkit/ui/DesktopWidgets : toolkit/ui/WidgetPlatform {
 	public fun Tip-aNKCwJU (JJLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun getAcrossPointer ()Landroidx/compose/ui/input/pointer/PointerIcon;
 	public fun getPopupShadows ()Z
+	public fun getScrollPointer ()Landroidx/compose/ui/input/pointer/PointerIcon;
 	public fun getUpDownPointer ()Landroidx/compose/ui/input/pointer/PointerIcon;
 }
 
