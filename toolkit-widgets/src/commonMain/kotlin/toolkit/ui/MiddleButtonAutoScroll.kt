@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -32,34 +33,52 @@ import kotlin.math.sign
  * first (a tab closing on it) is left to it.
  */
 @Composable
-fun Modifier.middleButtonAutoScroll(state: ScrollableState): Modifier {
+fun Modifier.middleButtonAutoScroll(state: ScrollableState): Modifier =
+    middleButtonAutoScroll(state, { state.canScrollForward || state.canScrollBackward }, vertical = true, horizontal = false) { state.scrollBy(it.y) }
+
+/**
+ * [middleButtonAutoScroll] for a view that scrolls itself, [vertical]ly, [horizontal]ly or both: [canScroll] says
+ * whether its content is longer than it, [scroll] scrolls it by so many pixels (positive: down, right). [key] restarts it.
+ */
+@Composable
+fun Modifier.middleButtonAutoScroll(
+    key: Any?,
+    canScroll: () -> Boolean,
+    vertical: Boolean,
+    horizontal: Boolean,
+    scroll: suspend (Offset) -> Unit,
+): Modifier {
     val scope = rememberCoroutineScope()
     var pointer by remember { mutableStateOf<PointerIcon?>(null) }
     val upDown = widgetPlatform.upDownPointer
+    val across = widgetPlatform.acrossPointer
     return this
         .then(pointer?.let { Modifier.pointerHoverIcon(it, overrideDescendants = true) } ?: Modifier)
-        .pointerInput(state) {
+        .pointerInput(key) {
             awaitPointerEventScope {
                 while (true) {
                     val down = awaitPointerEvent(PointerEventPass.Main)
                     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
                     if (down.type != PointerEventType.Press || down.button != PointerButton.Tertiary) continue
                     val press = down.changes.firstOrNull() ?: continue
-                    if (press.isConsumed || !(state.canScrollForward || state.canScrollBackward)) continue
+                    if (press.isConsumed || !canScroll()) continue
                     press.consume()
                     val anchor = press.position
                     var at = anchor
                     var held = true
                     var draggedWhileHeld = false
-                    pointer = upDown
+                    pointer = if (vertical) upDown else across
                     val scrolling = scope.launch {
                         var last = 0L
                         while (isActive) {
                             val now = withFrameNanos { it }
                             val seconds = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(0.05f)
                             last = now
-                            val speed = autoScrollSpeed(at.y - anchor.y, density)
-                            if (speed != 0f && seconds > 0f) state.scrollBy(speed * seconds)
+                            val speed = Offset(
+                                if (horizontal) autoScrollSpeed(at.x - anchor.x, density) else 0f,
+                                if (vertical) autoScrollSpeed(at.y - anchor.y, density) else 0f,
+                            )
+                            if (speed != Offset.Zero && seconds > 0f) scroll(speed * seconds)
                         }
                     }
                     try {
@@ -75,7 +94,8 @@ fun Modifier.middleButtonAutoScroll(state: ScrollableState): Modifier {
                                 break
                             }
                             at = change.position
-                            val moved = autoScrollSpeed(at.y - anchor.y, density) != 0f
+                            val moved = vertical && autoScrollSpeed(at.y - anchor.y, density) != 0f ||
+                                horizontal && autoScrollSpeed(at.x - anchor.x, density) != 0f
                             draggedWhileHeld = draggedWhileHeld || held && moved
                             @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
                             if (event.type == PointerEventType.Release && event.button == PointerButton.Tertiary) {
