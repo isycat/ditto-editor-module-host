@@ -10,7 +10,7 @@ on:
 
 jobs:
     bridges:
-        # Off while the owner has no Actions minutes: set the repository variable ACTIONS_MINUTES to true to turn every job on.
+        # Windows: off while the owner has no Actions minutes (repository variable ACTIONS_MINUTES = true turns it on).
         if: ${{ vars.ACTIONS_MINUTES == 'true' }}
         runs-on: windows-latest
         permissions:

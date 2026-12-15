@@ -21,8 +21,6 @@ on:
 
 jobs:
     build:
-        # Off while the owner has no Actions minutes: set the repository variable ACTIONS_MINUTES to true to turn every job on.
-        if: ${{ vars.ACTIONS_MINUTES == 'true' }}
         # Every system the modules run on: a bug of one system's code shows only there. A job checks the JVM and its own
         # system's native target (-Pditto.system, the root build.gradle.kts), as the others' jobs check theirs: a job that
         # built every system's target (the macOS runner's 3 cores, 12-10) took 17 to 55 minutes.
@@ -31,16 +29,17 @@ jobs:
             matrix:
                 include:
                     - { os: ubuntu-24.04, system: linux, part: build }
+                    # Windows and macOS are off while the owner has no Actions minutes: restore the commented entries (or set repository variable ACTIONS_MINUTES = true where a job is gated by it).
                     # Windows' JVM tests and its native links and tests run apart, as the macOS ones do (-Pditto.part).
-                    - { os: windows-latest, system: windows, part: jvm, covered: '-Pditto.part=jvm' }
-                    - { os: windows-latest, system: windows, part: native, covered: '-Pditto.part=native' }
-                    - { os: macos-latest, system: macos, part: jvm, covered: '-Pditto.part=jvm -x :editor-module-frame:macosArm64Test -x :editor-module-desktop-app:linkReleaseExecutableMacosArm64' }
-                    - { os: macos-latest, system: macos, part: native, covered: '-Pditto.part=native -x :editor-module-frame:macosArm64Test -x :editor-module-desktop-app:linkReleaseExecutableMacosArm64' }
+                    # - { os: windows-latest, system: windows, part: jvm, covered: '-Pditto.part=jvm' }
+                    # - { os: windows-latest, system: windows, part: native, covered: '-Pditto.part=native' }
+                    # - { os: macos-latest, system: macos, part: jvm, covered: '-Pditto.part=jvm -x :editor-module-frame:macosArm64Test -x :editor-module-desktop-app:linkReleaseExecutableMacosArm64' }
+                    # - { os: macos-latest, system: macos, part: native, covered: '-Pditto.part=native -x :editor-module-frame:macosArm64Test -x :editor-module-desktop-app:linkReleaseExecutableMacosArm64' }
                     # macOS's runner has 3 cores and Kotlin/Native links take 7 minutes each: the two checks that link
                     # their own programs run in jobs of their own, at once, as one job took 17 to 55 minutes; the build job leaves out the
                     # two they cover (the frame's native test, the notes program's release link).
-                    - { os: macos-latest, system: macos, part: picture }
-                    - { os: macos-latest, system: macos, part: start }
+                    # - { os: macos-latest, system: macos, part: picture }
+                    # - { os: macos-latest, system: macos, part: start }
         runs-on: ${{ matrix.os }}
         # "10 mins is heavy, 45 minutes is illegal" (the owner): a run stuck or starved (12-10: a macOS runner of 3 cores
         # took 55 min where another took 17) is stopped and fails, never left to run on.
