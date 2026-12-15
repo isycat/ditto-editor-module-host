@@ -4,10 +4,13 @@ name: notes on Windows, looked into
 # .github/windows-run-id) under the debugger, to see where it stops.
 
 on:
-    workflow_dispatch:
+    push:
+        branches: [ windows-run ]
 
 jobs:
     run:
+        # Windows: off while the owner has no Actions minutes (repository variable ACTIONS_MINUTES = true turns it on).
+        if: ${{ vars.ACTIONS_MINUTES == 'true' }}
         runs-on: windows-latest
         permissions:
             contents: read

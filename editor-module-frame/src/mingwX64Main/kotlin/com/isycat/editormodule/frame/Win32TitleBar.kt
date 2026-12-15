@@ -132,13 +132,23 @@ internal object Win32TitleBar : WindowControls {
      * the button is still down (the move was cancelled with Esc) the real release is still to come.
      */
     private fun releaseAfterMove(window: HWND) {
-        if ((GetAsyncKeyState(VK_LBUTTON).toInt() and 0x8000) != 0) return
-        memScoped {
+        val buttonDown = (GetAsyncKeyState(VK_LBUTTON).toInt() and 0x8000) != 0
+        val client = memScoped {
             val point = alloc<POINT>()
-            if (GetCursorPos(point.ptr) == 0 || ScreenToClient(window, point.ptr) == 0) return@memScoped
-            val at = ((point.y.toLong() and 0xFFFF) shl 16) or (point.x.toLong() and 0xFFFF)
-            PostMessageW(window, WM_LBUTTONUP.toUInt(), 0u, at)
+            if (GetCursorPos(point.ptr) == 0 || ScreenToClient(window, point.ptr) == 0) null else point.x to point.y
         }
+        val at = releaseAt(buttonDown, client?.first, client?.second) ?: return
+        PostMessageW(window, WM_LBUTTONUP.toUInt(), 0u, at)
+    }
+
+    /**
+     * The lParam of the release to give the window after a move loop: null where the button is still down, or the
+     * pointer's client position [x], [y] is unknown; else the position packed as a mouse message holds it (signed
+     * 16-bit halves, y high).
+     */
+    internal fun releaseAt(buttonDown: Boolean, x: Int?, y: Int?): Long? {
+        if (buttonDown || x == null || y == null) return null
+        return ((y.toLong() and 0xFFFF) shl 16) or (x.toLong() and 0xFFFF)
     }
 
     internal fun handle(window: HWND?, message: UINT, wParam: WPARAM, lParam: LPARAM): LRESULT {

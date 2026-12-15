@@ -1,10 +1,24 @@
 name: Build
 
-# macOS only, started by hand (no Actions minutes: nothing runs on a push). Linux builds and tests run in Claude cloud containers (README, "Build and publish"), Windows on the owner's
-# PC; none of them uses GitHub Actions minutes. What only a Mac builds or runs is checked here.
+# Compiles every module and runs the unit and integration tests, as a program taking these modules would build them.
 
 on:
     workflow_dispatch:
+        inputs:
+            repeat:
+                description: 'Runs one test class over and over instead of building (to see how a flake fails), as module:task:class:count, e.g. toolkit-ui:integrationTest:toolkit.ui.host.X11HiddenTest:30'
+                required: false
+                default: ''
+    push:
+        branches: [ dev, main ]
+        paths-ignore:
+            - "**.md"
+            - "LICENSE"
+    pull_request:
+        paths-ignore:
+            - "**.md"
+            - "LICENSE"
+
 jobs:
     build:
         # Every system the modules run on: a bug of one system's code shows only there. A job checks the JVM and its own
@@ -14,13 +28,18 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - { os: macos-latest, system: macos, part: jvm, covered: '-Pditto.part=jvm -x :editor-module-frame:macosArm64Test -x :editor-module-desktop-app:linkReleaseExecutableMacosArm64' }
-                    - { os: macos-latest, system: macos, part: native, covered: '-Pditto.part=native -x :editor-module-frame:macosArm64Test -x :editor-module-desktop-app:linkReleaseExecutableMacosArm64' }
+                    - { os: ubuntu-24.04, system: linux, part: build }
+                    # Windows and macOS are off while the owner has no Actions minutes: restore the commented entries (or set repository variable ACTIONS_MINUTES = true where a job is gated by it).
+                    # Windows' JVM tests and its native links and tests run apart, as the macOS ones do (-Pditto.part).
+                    # - { os: windows-latest, system: windows, part: jvm, covered: '-Pditto.part=jvm' }
+                    # - { os: windows-latest, system: windows, part: native, covered: '-Pditto.part=native' }
+                    # - { os: macos-latest, system: macos, part: jvm, covered: '-Pditto.part=jvm -x :editor-module-frame:macosArm64Test -x :editor-module-desktop-app:linkReleaseExecutableMacosArm64' }
+                    # - { os: macos-latest, system: macos, part: native, covered: '-Pditto.part=native -x :editor-module-frame:macosArm64Test -x :editor-module-desktop-app:linkReleaseExecutableMacosArm64' }
                     # macOS's runner has 3 cores and Kotlin/Native links take 7 minutes each: the two checks that link
                     # their own programs run in jobs of their own, at once, as one job took 17 to 55 minutes; the build job leaves out the
                     # two they cover (the frame's native test, the notes program's release link).
-                    - { os: macos-latest, system: macos, part: picture }
-                    - { os: macos-latest, system: macos, part: start }
+                    # - { os: macos-latest, system: macos, part: picture }
+                    # - { os: macos-latest, system: macos, part: start }
         runs-on: ${{ matrix.os }}
         # "10 mins is heavy, 45 minutes is illegal" (the owner): a run stuck or starved (12-10: a macOS runner of 3 cores
         # took 55 min where another took 17) is stopped and fails, never left to run on.
@@ -42,10 +61,14 @@ jobs:
               with:
                   cache-read-only: ${{ github.ref != 'refs/heads/dev' && github.ref != 'refs/heads/main' }}
 
+            - name: Xvfb and EGL, which the integration tests open and draw their windows with (ditto.gradle.HeadlessDisplay, toolkit.ui.host.Egl)
+              if: runner.os == 'Linux'
+              run: sudo apt-get update && sudo apt-get install -y xvfb libegl1 libegl-mesa0
+
             # The native program's window against the JVM's, pixel for pixel (docs/editor-module-native.md); the pictures
             # also in the log, for a reader that can fetch the run's log but not its artifacts.
             - name: Native window's picture
-              if: matrix.part == 'picture'
+              if: matrix.part == 'picture' && inputs.repeat == ''
               shell: bash
               run: |
                   status=0
@@ -55,14 +78,31 @@ jobs:
 
             # The notes program's start, the JVM's against the native one's.
             - name: Native program's start
-              if: matrix.part == 'start'
+              if: matrix.part == 'start' && inputs.repeat == ''
               shell: bash
               run: .github/scripts/start-times.sh
 
-            - name: Build and test
-              if: matrix.part != 'picture' && matrix.part != 'start'
+            # JVM, wasm and native compiles; the JVM unit tests; on Linux, the tests that open windows too (on Xvfb).
+            - name: One test over and over
+              if: inputs.repeat != '' && matrix.part == 'build'
               shell: bash
-              run: ./gradlew build $-Pditto.system=${{ matrix.system }} ${{ matrix.covered }}
+              run: |
+                  IFS=: read -r module task test count <<< "${{ inputs.repeat }}"
+                  # As the full build loads the machine: every core busy beside the test (a flake of a loaded run shows only so).
+                  for c in $(seq "$(nproc)"); do (while :; do :; done) & done
+                  failed=0
+                  for i in $(seq "$count"); do
+                      if ! ./gradlew -q ":$module:$task" --rerun --tests "$test" > run.log 2>&1; then
+                          failed=$((failed+1)); echo "run $i FAILED"; grep -E "FAILED|AssertionError|expected" run.log | head -5
+                      fi
+                  done
+                  echo "failed $failed of $count"
+                  kill $(jobs -p) 2>/dev/null || true
+
+            - name: Build and test
+              if: inputs.repeat == '' && matrix.part != 'picture' && matrix.part != 'start'
+              shell: bash
+              run: ./gradlew build ${{ runner.os == 'Linux' && 'integrationTest' || '' }} -Pditto.system=${{ matrix.system }} ${{ matrix.covered }}
 
             # The single-file launcher's splash with real windows: shown, handed over, and closed at the first frame;
             # and a window hidden until its first frame is on it.
@@ -77,6 +117,27 @@ jobs:
               if: always() && matrix.part != 'start'
               shell: bash
               run: for f in */build/test-results/*/TEST-*.xml; do sed -n 's/.*<testsuite name="\([^"]*\)" tests="\([0-9]*\)" skipped="\([0-9]*\)" failures="\([0-9]*\)".*/\1 tests=\2 skipped=\3 failures=\4/p' "$f" | head -1; done
+
+            # The browser host app in headless Chromium: its pictures are kept with the run.
+            - name: Browser host app's pictures
+              if: runner.os == 'Linux'
+              shell: bash
+              run: |
+                  ./gradlew :editor-module-browser-app:wasmJsBrowserDistribution
+                  mkdir -p build/browser-shots
+                  (cd editor-module-browser-app/build/dist/wasmJs/productionExecutable && python3 -m http.server 8137 >/dev/null 2>&1 &)
+                  npm install --no-save playwright@1
+                  npx playwright install --with-deps chromium
+                  node .github/scripts/browser-shot.mjs http://localhost:8137/ build/browser-shots
+                  # Also in the log, for a reader that can fetch the run's log but not its artifacts.
+                  for f in build/browser-shots/*.png; do echo "picture-base64 $(basename "$f") $(base64 -w0 "$f")"; done
+
+            - uses: actions/upload-artifact@v4
+              if: runner.os == 'Linux' && always()
+              with:
+                  name: browser-host-pictures
+                  path: build/browser-shots
+                  if-no-files-found: ignore
 
             - name: Failed tests' output
               if: failure()
