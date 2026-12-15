@@ -2,7 +2,7 @@
 
 The owner, 12-14: "we don't ship a browser, that much is for sure". A web page shows in the system's own engine
 (WebView2 on Windows, WKWebView on macOS, WebKit on Linux), in a process of its own, as one of a document's views
-(document-views.md), for every program on the host: dittoCODE's HTML preview (IDE-145), HTML in moonshine's editor.
+(document-views.md), for every program on the host: dittoCODE's HTML preview (IDE-145), HTML in other programs' editors.
 Compose has no web view; the libraries that add one on the desktop bring Chromium (KCEF) and run on the JVM only.
 
 This is the design; nothing below is built yet. Claims marked *measure* are not yet tried here.
@@ -76,4 +76,4 @@ Split asks the page to show a source line's element (IDE-145, through a small sc
    leaves the program running). Linux first, here in the cloud on Mesa; Windows and macOS on their machines.
 2. Windows web view helper (WebView2 + capture), measured against the bar.
 3. Linux web view helper (WPE or WebKitGTK, after measuring both); macOS after measuring `CARenderer`.
-4. dittoCODE's HTML module (IDE-145) uses it; then moonshine's editor.
+4. dittoCODE's HTML module (IDE-145) uses it; then other programs' editors.
