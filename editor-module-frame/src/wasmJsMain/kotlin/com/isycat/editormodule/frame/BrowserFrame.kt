@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -86,6 +87,7 @@ fun BrowserEditor(program: EditorProgram, modules: List<EditorExtension>, settin
         }
         EditorTheme {
             BrowserScreen(state, program)
+            SideEffect { dialogs.dropping = drops.over }
             BrowserDialogLayer(dialogs)
             // An Open being asked says itself that a drop answers it.
             if (drops.over && !dialogs.opening) DropHint("Drop files to open them".loc)
