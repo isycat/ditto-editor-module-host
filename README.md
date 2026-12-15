@@ -271,10 +271,9 @@ release (dittoCODE's `ditto-ide` in a program that embeds it) take the new versi
 
 It authenticates with the repository secret `ISYCAT_REPO_MASTER_TOKEN`.
 
-### Build and publish: Claude cloud, not GitHub Actions minutes
+### Build and publish: Claude cloud, not GitHub Actions
 
-Builds and tests run in Claude cloud containers (`./gradlew build integrationTest`, Linux), and Windows checks on the
-owner's PC. `.github/workflows/build.yml` runs only the macOS jobs, and only when dispatched by hand (no workflow runs on a push, pull request or tag): only a
-Mac builds and runs the macOS targets. Never add a Linux or Windows job, a pull request trigger or a matrix beyond macOS. Publish.yml
-has no Actions gate: run `./gradlew build integrationTest` on the exact commit in the cloud first. The all-or-nothing
-checks (`scripts/publication-check.py`) stay.
+GitHub Actions is off (no minutes, 12-15): every job in `.github/workflows` is gated by the repository variable
+`ACTIONS_MINUTES` (unset: skipped; `true`: all on). No development work, tests or other checks run on GitHub. Builds and
+tests run in Claude cloud containers (`./gradlew build integrationTest`, Linux), Windows checks on the owner's PC. Never
+add a workflow job that is not gated, and never dispatch one.
