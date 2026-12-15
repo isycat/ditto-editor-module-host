@@ -19,7 +19,6 @@ public final class toolkit/ui/AppShellKt {
 
 public final class toolkit/ui/ArrowMark : toolkit/ui/Mark {
 	public static final field $stable I
-	public static final field MIN_HEAD F
 	public synthetic fun <init> (IJJJFLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2-F1C5BW0 ()J
@@ -129,34 +128,34 @@ public final class toolkit/ui/BugReporter {
 public final class toolkit/ui/ComposableSingletons$AppShellKt {
 	public static final field INSTANCE Ltoolkit/ui/ComposableSingletons$AppShellKt;
 	public fun <init> ()V
-	public final fun getLambda$-362946277$toolkit_widgets ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-362946277$com_isycat_toolkit_widgets ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class toolkit/ui/ComposableSingletons$SectionKt {
 	public static final field INSTANCE Ltoolkit/ui/ComposableSingletons$SectionKt;
 	public fun <init> ()V
-	public final fun getLambda$-1191756248$toolkit_widgets ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-1493185071$toolkit_widgets ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1191756248$com_isycat_toolkit_widgets ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1493185071$com_isycat_toolkit_widgets ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class toolkit/ui/ComposableSingletons$TabBarKt {
 	public static final field INSTANCE Ltoolkit/ui/ComposableSingletons$TabBarKt;
 	public fun <init> ()V
-	public final fun getLambda$804553973$toolkit_widgets ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$804553973$com_isycat_toolkit_widgets ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class toolkit/ui/ComposableSingletons$WidgetsKt {
 	public static final field INSTANCE Ltoolkit/ui/ComposableSingletons$WidgetsKt;
 	public fun <init> ()V
-	public final fun getLambda$-1403482561$toolkit_widgets ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-1934577979$toolkit_widgets ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-930922542$toolkit_widgets ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1403482561$com_isycat_toolkit_widgets ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-1934577979$com_isycat_toolkit_widgets ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-930922542$com_isycat_toolkit_widgets ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class toolkit/ui/ComposableSingletons$WindowTabBarKt {
 	public static final field INSTANCE Ltoolkit/ui/ComposableSingletons$WindowTabBarKt;
 	public fun <init> ()V
-	public final fun getLambda$-1878483440$toolkit_widgets ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1878483440$com_isycat_toolkit_widgets ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class toolkit/ui/DialKt {
@@ -176,6 +175,7 @@ public final class toolkit/ui/DrawnLabelsKt {
 
 public final class toolkit/ui/EditorColors {
 	public static final field $stable I
+	public fun <init> ()V
 	public synthetic fun <init> (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAccent-0d7_KjU ()J
@@ -643,7 +643,6 @@ public final class toolkit/ui/MarkupCommand : java/lang/Enum {
 
 public final class toolkit/ui/MarkupDrawing {
 	public static final field $stable I
-	public static final field HIGHLIGHTER_ALPHA F
 	public fun <init> (Lorg/jetbrains/skia/Bitmap;Landroidx/compose/ui/text/TextMeasurer;I)V
 	public final fun close ()V
 	public final fun fitted (Ltoolkit/ui/Mark;)Ltoolkit/ui/Mark;
@@ -1238,7 +1237,7 @@ public final class toolkit/ui/WindowTabBarKt {
 public final class toolkit/ui/graph/ComposableSingletons$GraphCardsKt {
 	public static final field INSTANCE Ltoolkit/ui/graph/ComposableSingletons$GraphCardsKt;
 	public fun <init> ()V
-	public final fun getLambda$1230563650$toolkit_widgets ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1230563650$com_isycat_toolkit_widgets ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class toolkit/ui/graph/GraphCamera {

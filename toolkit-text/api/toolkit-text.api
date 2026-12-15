@@ -1,7 +1,6 @@
 public final class toolkit/text/Catalog : toolkit/text/Language {
 	public static final field $stable I
 	public static final field Companion Ltoolkit/text/Catalog$Companion;
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lcom/isycat/fluent/FluentBundle;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getSize ()I
 	public fun inSentence (Ljava/lang/String;)Ljava/lang/String;
 	public fun plural (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;[Lkotlin/Pair;)Ljava/lang/String;

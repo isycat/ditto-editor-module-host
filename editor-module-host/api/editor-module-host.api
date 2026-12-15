@@ -1,8 +1,8 @@
 public final class com/isycat/editormodule/host/ComposableSingletons$EditorProgramKt {
 	public static final field INSTANCE Lcom/isycat/editormodule/host/ComposableSingletons$EditorProgramKt;
 	public fun <init> ()V
-	public final fun getLambda$2019817044$editor_module_host ()Lkotlin/jvm/functions/Function4;
-	public final fun getLambda$2113242638$editor_module_host ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$2019817044$com_isycat_editor_module_host ()Lkotlin/jvm/functions/Function4;
+	public final fun getLambda$2113242638$com_isycat_editor_module_host ()Lkotlin/jvm/functions/Function3;
 }
 
 public class com/isycat/editormodule/host/DesktopHost : com/isycat/editormodule/host/HostPlatform {
@@ -259,7 +259,6 @@ public final class com/isycat/editormodule/host/HostDialogs$DefaultImpls {
 
 public final class com/isycat/editormodule/host/HostDocks : com/isycat/editormodule/host/Docks {
 	public static final field $stable I
-	public static final field KEY Ljava/lang/String;
 	public fun <init> (Ljava/util/List;Lkotlin/jvm/functions/Function0;Ltoolkit/files/Preferences;Lkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Ljava/util/List;Lkotlin/jvm/functions/Function0;Ltoolkit/files/Preferences;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun design (Lcom/isycat/editormodule/extension/EditorDocument;Z)V
@@ -556,7 +555,6 @@ public final class com/isycat/editormodule/host/OverPanel {
 
 public final class com/isycat/editormodule/host/OverPanels {
 	public static final field $stable I
-	public static final field ORDER Ljava/lang/String;
 	public fun <init> (Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)V
 	public fun <init> (Ljava/util/List;Ltoolkit/files/Preferences;)V
 	public final fun fold (Lcom/isycat/editormodule/host/OverPanel;)V

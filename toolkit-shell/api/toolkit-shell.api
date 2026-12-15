@@ -38,7 +38,6 @@ public final class toolkit/shell/Associations$Companion {
 
 public final class toolkit/shell/ChildProcess {
 	public static final field Companion Ltoolkit/shell/ChildProcess$Companion;
-	public synthetic fun <init> (Ljava/lang/Process;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun close ()V
 	public final fun closeInput ()V
 	public final fun end ()V

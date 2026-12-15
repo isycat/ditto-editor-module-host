@@ -1,33 +1,33 @@
 public final class com/isycat/editormodule/frame/ComposableSingletons$EditorWindowKt {
 	public static final field INSTANCE Lcom/isycat/editormodule/frame/ComposableSingletons$EditorWindowKt;
 	public fun <init> ()V
-	public final fun getLambda$115802734$editor_module_frame ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$115802734$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class com/isycat/editormodule/frame/ComposableSingletons$HostScreenKt {
 	public static final field INSTANCE Lcom/isycat/editormodule/frame/ComposableSingletons$HostScreenKt;
 	public fun <init> ()V
-	public final fun getLambda$1100370905$editor_module_frame ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1100370905$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class com/isycat/editormodule/frame/ComposableSingletons$HostWindowsKt {
 	public static final field INSTANCE Lcom/isycat/editormodule/frame/ComposableSingletons$HostWindowsKt;
 	public fun <init> ()V
-	public final fun getLambda$-848447738$editor_module_frame ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$1356203532$editor_module_frame ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-848447738$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1356203532$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class com/isycat/editormodule/frame/ComposableSingletons$OverPanelsLayoutKt {
 	public static final field INSTANCE Lcom/isycat/editormodule/frame/ComposableSingletons$OverPanelsLayoutKt;
 	public fun <init> ()V
-	public final fun getLambda$1091231691$editor_module_frame ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1091231691$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class com/isycat/editormodule/frame/ComposableSingletons$RunEditorKt {
 	public static final field INSTANCE Lcom/isycat/editormodule/frame/ComposableSingletons$RunEditorKt;
 	public fun <init> ()V
-	public final fun getLambda$-648977024$editor_module_frame ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-697572742$editor_module_frame ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-648977024$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-697572742$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class com/isycat/editormodule/frame/ConsolePanelKt {

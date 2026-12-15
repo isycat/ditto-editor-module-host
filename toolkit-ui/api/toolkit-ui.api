@@ -10,7 +10,7 @@ public final class toolkit/ui/AwtWindowControls : toolkit/ui/WindowControls {
 public final class toolkit/ui/ComposableSingletons$FilePickerKt {
 	public static final field INSTANCE Ltoolkit/ui/ComposableSingletons$FilePickerKt;
 	public fun <init> ()V
-	public final fun getLambda$1967937279$toolkit_ui ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1967937279$com_isycat_toolkit_ui ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class toolkit/ui/CrashNoticeKt {
@@ -142,8 +142,6 @@ public final class toolkit/ui/FileEntry {
 
 public final class toolkit/ui/FilePicker : toolkit/ui/FileDialogs {
 	public static final field $stable I
-	public static final field PAGE I
-	public static final field SLOW_MILLIS J
 	public fun <init> ()V
 	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ltoolkit/shell/SystemPlaces;Lkotlin/jvm/functions/Function0;Ljava/util/Map;)V
 	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ltoolkit/shell/SystemPlaces;Lkotlin/jvm/functions/Function0;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -227,7 +225,6 @@ public final class toolkit/ui/OpeningCard {
 	public static final field Companion Ltoolkit/ui/OpeningCard$Companion;
 	public static final field HEIGHT I
 	public static final field WIDTH I
-	public synthetic fun <init> (Ltoolkit/ui/OpeningCard$Face;Ljava/util/List;Ljava/nio/file/Path;[JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun close ()V
 	public final fun step (Ljava/lang/String;D)V
 	public static synthetic fun step$default (Ltoolkit/ui/OpeningCard;Ljava/lang/String;DILjava/lang/Object;)V
@@ -318,10 +315,12 @@ public final class toolkit/ui/WindowTitleBarsKt {
 }
 
 public abstract interface class toolkit/ui/host/AppDialogScope : androidx/compose/ui/window/WindowScope {
+	public synthetic fun getWindow ()Ljava/awt/Window;
 	public abstract fun getWindow ()Ljavax/swing/JDialog;
 }
 
 public abstract interface class toolkit/ui/host/AppWindowScope : androidx/compose/ui/window/WindowScope {
+	public synthetic fun getWindow ()Ljava/awt/Window;
 	public abstract fun getWindow ()Ljavax/swing/JFrame;
 }
 
@@ -334,7 +333,7 @@ public final class toolkit/ui/host/AppWindowsKt {
 public final class toolkit/ui/host/ComposableSingletons$AppWindowsKt {
 	public static final field INSTANCE Ltoolkit/ui/host/ComposableSingletons$AppWindowsKt;
 	public fun <init> ()V
-	public final fun getLambda$1743643277$toolkit_ui ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1743643277$com_isycat_toolkit_ui ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class toolkit/ui/host/InterfaceDevice {

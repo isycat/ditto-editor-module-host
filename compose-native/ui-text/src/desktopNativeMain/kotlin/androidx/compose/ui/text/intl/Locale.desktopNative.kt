@@ -44,4 +44,4 @@ actual class Locale actual constructor(languageTag: String) {
 // The languages the JVM desktop writes right to left (java.awt.ComponentOrientation.getOrientation).
 private val RIGHT_TO_LEFT = setOf("ar", "fa", "he", "iw", "ji", "ur", "yi")
 
-internal actual fun Locale.isRtl(): Boolean = language in RIGHT_TO_LEFT
+actual fun Locale.isRtl(): Boolean = language in RIGHT_TO_LEFT

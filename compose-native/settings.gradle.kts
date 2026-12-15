@@ -37,7 +37,7 @@ dependencyResolutionManagement {
 }
 
 include(
-    ":ui-util", ":ui-geometry", ":ui-unit", ":ui-graphics", ":ui-text", ":ui-backhandler", ":ui",
+    ":ui-util", ":ui-geometry", ":ui-unit", ":ui-graphics", ":ui-text", ":ui-skiko", ":ui-backhandler", ":ui",
     ":animation-core", ":foundation-layout", ":animation", ":foundation", ":skiko",
 )
 

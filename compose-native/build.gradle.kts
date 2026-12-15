@@ -83,7 +83,7 @@ class Module(
     val replaced: Map<String, List<String>> = emptyMap(),
 )
 
-val collection = "androidx.collection:collection:1.5.0"
+val collection = "androidx.collection:collection:1.6.0"
 val annotation = "androidx.annotation:annotation:1.9.1"
 val runtime = "org.jetbrains.compose.runtime:runtime:$composeVersion"
 val saveable = "org.jetbrains.compose.runtime:runtime-saveable:$composeVersion"
@@ -102,13 +102,18 @@ val modules = mapOf(
     ),
     "ui-graphics" to Module(
         "compose/ui/ui-graphics", api = listOf(annotation, ":ui-unit", skiko),
-        implementation = listOf(collection, runtime, ":ui-util", collectionInternal),
+        implementation = listOf(collection, runtime, ":ui-util", collectionInternal, atomicfu),
     ),
     "ui-text" to Module(
-        "compose/ui/ui-text", api = listOf(":ui-graphics", ":ui-unit", skiko),
+        "compose/ui/ui-text", api = listOf(":ui-graphics", ":ui-unit"),
         implementation = listOf(collection, runtime, saveable, ":ui-util", collectionInternal, atomicfu, coroutines),
         optIns = listOf("androidx.compose.ui.text.ExperimentalTextApi"),
         replaced = mapOf("commonMain" to listOf("androidx/compose/ui/text/platform/Dispatcher.kt")),
+    ),
+    // Compose's Skia side of graphics and text (1.13): what ui-graphics and ui-text draw and lay out with.
+    "ui-skiko" to Module(
+        "compose/ui/ui-skiko", api = listOf(":ui-graphics", ":ui-text", skiko),
+        implementation = listOf(runtime, ":ui-util", atomicfu),
     ),
     "ui-backhandler" to Module(
         "compose/ui/ui-backhandler", api = listOf(runtime, ":ui-util"),
@@ -117,8 +122,8 @@ val modules = mapOf(
     "ui" to Module(
         "compose/ui/ui",
         api = listOf(
-            saveable, ":ui-geometry", ":ui-graphics", ":ui-text", ":ui-unit", ":ui-util", skiko,
-            "androidx.compose.runtime:runtime-retain:1.12.1", "androidx.savedstate:savedstate-compose:1.4.0",
+            saveable, ":ui-geometry", ":ui-graphics", ":ui-text", ":ui-unit", ":ui-util", ":ui-skiko", skiko,
+            "androidx.compose.runtime:runtime-retain:$composeVersion", "androidx.savedstate:savedstate-compose:1.4.0",
             "androidx.lifecycle:lifecycle-runtime-compose:2.11.0",
         ),
         implementation = listOf(
@@ -146,13 +151,13 @@ val modules = mapOf(
     ),
     "foundation" to Module(
         "compose/foundation/foundation", api = listOf(":animation", runtime, ":ui", collection),
-        implementation = listOf(":foundation-layout", ":ui-text", ":ui-util", atomicfu, skiko),
+        implementation = listOf(":foundation-layout", ":ui-text", ":ui-util", ":ui-skiko", atomicfu, skiko, "androidx.graphics:graphics-shapes:1.1.0"),
         optIns = listOf("androidx.compose.foundation.ExperimentalFoundationApi"),
         sharedFromMacos = listOf(
             "Clickable", "Overscroll", "RequestFocusOnClick", "LazyList", "CoreTextField", "TextFieldPointerModifier",
             "TouchMode", "TextFieldCoreModifier", "TextFieldKeyEventHandler", "TextFieldMagnifierNode", "SelectionController",
             "DefaultTextSelectionColors", "SelectionGestures", "SelectionHandles", "Scrollable", "TextFieldScroll", "ContextMenu", "SelectionManager",
-            "TextFieldSelectionManager",
+            "TextFieldSelectionManager", "BasicTextField",
         ).map { "$it.macos.kt" },
     ),
 )
@@ -242,6 +247,8 @@ subprojects {
             common {
                 group("nonAndroid") {
                     group("skiko") {
+                        // What every target but Android and the web shares (Compose 1.13's ui-skiko).
+                        group("nonAndroidExcludingWeb") {
                         group("skikoExcludingWeb") {
                             group("nonJvm") {
                                 group("native") {
@@ -251,6 +258,7 @@ subprojects {
                                     }
                                 }
                             }
+                        }
                         }
                     }
                 }
@@ -276,6 +284,9 @@ subprojects {
         }
         compilerOptions {
             freeCompilerArgs.addAll("-Xexpect-actual-classes", "-Xcontext-parameters")
+            // Compose's sources at the language they are written in (Compose's own build: Kotlin 2.2), by a newer compiler.
+            languageVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_2)
+            apiVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_2)
         }
     }
     tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach { dependsOn(composeSources) }
