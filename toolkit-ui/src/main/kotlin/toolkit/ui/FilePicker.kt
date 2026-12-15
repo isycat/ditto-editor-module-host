@@ -604,7 +604,7 @@ class FilePicker(
         val rows = remember(root) { androidx.compose.runtime.derivedStateOf { treeRows(root, children, open) } }.value
         val list = rememberLazyListState()
         Box(modifier) {
-            LazyColumn(Modifier.fillMaxSize().padding(vertical = 6.dp), state = list) {
+            LazyColumn(Modifier.fillMaxSize().middleButtonAutoScroll(list).padding(vertical = 6.dp), state = list) {
                 itemsIndexed(rows, key = { _, row -> row.first.toString() }) { _, (directory, depth) ->
                     val expanded = open[directory] == true
                     if (expanded && directory !in children) {
@@ -695,7 +695,7 @@ class FilePicker(
             }
             Separator()
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                LazyColumn(Modifier.fillMaxSize(), state = list) {
+                LazyColumn(Modifier.fillMaxSize().middleButtonAutoScroll(list), state = list) {
                     itemsIndexed(rows, key = { _, row -> row.path.toString() }) { index, row ->
                         FileRow(
                             now, row, row.path in browser.selected, index == browser.cursor,
