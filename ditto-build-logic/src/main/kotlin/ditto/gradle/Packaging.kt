@@ -357,6 +357,7 @@ fun Project.singleFileTask(name: String, directory: Provider<Directory>, launche
         inputs.dir(directory).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("directory")
         inputs.property("launcher", launcher)
         inputs.property("product", product)
+        inputs.property("targetOs", Packaging.TARGET_OS)
         splash?.let { inputs.dir(it).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("splash") }
         icon?.let { inputs.file(it).withPathSensitivity(PathSensitivity.NONE).withPropertyName("icon") }
         if (mac) outputs.dir(program.map { it.asFile }) else outputs.file(program)
@@ -366,6 +367,7 @@ fun Project.singleFileTask(name: String, directory: Provider<Directory>, launche
         for (companion in beside) outputs.file(program.map { it.asFile.resolveSibling(companion.substringAfterLast('/')) })
         argumentProviders += CommandLineArgumentProvider {
             listOf("single-file", directory.get().asFile.absolutePath, program.get().asFile.absolutePath, "--launcher", launcher, "--product", product) +
+                (if (Packaging.TARGET_OS != System.getProperty("os.name")) listOf("--system", Packaging.targetPlatform()) else emptyList()) +
                 (splash?.let { listOf("--splash", it.get().asFile.absolutePath) } ?: emptyList()) +
                 (icon?.let { listOf("--icon", it.get().asFile.absolutePath) } ?: emptyList()) + beside.flatMap { listOf("--companion", it) }
         }
