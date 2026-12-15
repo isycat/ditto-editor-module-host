@@ -14,7 +14,7 @@ class ZipEntriesTest {
         val dir = Files.createTempDirectory("zip-entries")
         try {
             val zip = dir.resolve("examples.zip")
-            val names = listOf("feature-tour/", "feature-tour/feature-tour.moonshine", "feature-tour/cells/0.txt", "café/é.txt")
+            val names = listOf("tour/", "tour/tour.project", "tour/cells/0.txt", "café/é.txt")
             ZipOutputStream(Files.newOutputStream(zip)).use { out ->
                 out.setComment("c".repeat(300))
                 for (name in names) {
