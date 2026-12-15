@@ -274,6 +274,6 @@ It authenticates with the repository secret `ISYCAT_REPO_MASTER_TOKEN`.
 ### Build and publish: Claude cloud, not GitHub Actions
 
 GitHub Actions is off (no minutes, 12-15): every job in `.github/workflows` is gated by the repository variable
-`ACTIONS_MINUTES` (unset: skipped; `true`: all on). No development work, tests or other checks run on GitHub. Builds and
+`ACTIONS_MINUTES` (unset: skipped; `true`: all on). Tests and CI are not off, only Actions: builds and
 tests run in Claude cloud containers (`./gradlew build integrationTest`, Linux), Windows checks on the owner's PC. Never
 add a workflow job that is not gated, and never dispatch one.
