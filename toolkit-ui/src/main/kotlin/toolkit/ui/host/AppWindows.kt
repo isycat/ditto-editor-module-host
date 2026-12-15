@@ -60,6 +60,9 @@ interface AppDialogScope : WindowScope {
  */
 fun runApplication(content: @Composable ApplicationScope.() -> Unit) {
     check(!EventQueue.isDispatchThread()) { "an application runs from a thread of its own, not AWT's" }
+    // Compose's Skia implementations of its graphics and text, as Compose's own application registers them: a program
+    // may make graphics before any window exists (a vector painter as a window's icon).
+    androidx.compose.ui.platform.registerSkikoComposeImplementation()
     // The interface's OpenGL context made while the first window's content is composed, so that window does not wait
     // for the graphics driver; once AWT's toolkit has started, so the two never open their connections to the window
     // system at the same time.
