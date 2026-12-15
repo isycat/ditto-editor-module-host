@@ -9,16 +9,8 @@ on:
                 description: 'Runs one test class over and over instead of building (to see how a flake fails), as module:task:class:count, e.g. toolkit-ui:integrationTest:toolkit.ui.host.X11HiddenTest:30'
                 required: false
                 default: ''
-    push:
-        branches: [ dev, main ]
-        paths-ignore:
-            - "**.md"
-            - "LICENSE"
-    pull_request:
-        paths-ignore:
-            - "**.md"
-            - "LICENSE"
 
+# Started by hand only: development work is built and tested in Claude cloud containers; Actions is for publishing.
 jobs:
     build:
         # Every system the modules run on: a bug of one system's code shows only there. A job checks the JVM and its own

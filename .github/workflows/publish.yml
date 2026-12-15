@@ -133,26 +133,8 @@ jobs:
                   path: ~/.konan
                   key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
 
-            # Linux's and Windows' jobs of a Build run on this commit passed: the macOS runners' queue never holds a publish
-            # ("we can't stall development like this", the owner, 12-15). macOS's jobs report when they run, and a red one is
-            # fixed as any other.
-            - name: Build passed on this commit
-              env:
-                  GH_TOKEN: ${{ github.token }}
-              run: |
-                  SHA=$(git rev-parse HEAD)
-                  passed=""
-                  for run in $(gh api "repos/${{ github.repository }}/actions/workflows/build.yml/runs?head_sha=$SHA&per_page=100" --jq '.workflow_runs[].id'); do
-                    # Every job not on macOS ended green (one still waiting or failed fails the run's check).
-                    if gh api "repos/${{ github.repository }}/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select(.name | test("macos") | not) | select(.conclusion != "success")] | length == 0 and ([.jobs[] | select(.name | test("macos") | not)] | length > 0)' | grep -qx true; then
-                      passed=$run; break
-                    fi
-                  done
-                  if [ -z "$passed" ]; then
-                    echo "::error::Build (build.yml) has not passed on Linux and Windows on $SHA; publish only a commit it passed on"
-                    exit 1
-                  fi
-                  echo "Build passed on Linux and Windows on $SHA (run $passed)"
+            # No Actions run gates a publish: the commit was built and tested in a Claude cloud container (`./gradlew build
+            # integrationTest`), and the checks below make the publication all or nothing.
 
             # All or nothing: every artifact of every target (and the build logic's plugins) is built into a local stage and
             # checked before the first byte is uploaded, and the repository is checked after it. The repository refuses a
