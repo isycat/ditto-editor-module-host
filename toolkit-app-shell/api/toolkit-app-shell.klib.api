@@ -185,6 +185,7 @@ final class toolkit.appshell/InterfaceSettings { // toolkit.appshell/InterfaceSe
 }
 
 final class toolkit.appshell/PreferencesPage { // toolkit.appshell/PreferencesPage|null[0]
+    constructor <init>(kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin/String, kotlin/String = ..., kotlin.collections/List<toolkit.appshell/PreferencesPage> = ..., kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // toolkit.appshell/PreferencesPage.<init>|<init>(kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.String;kotlin.String;kotlin.collections.List<toolkit.appshell.PreferencesPage>;kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
     constructor <init>(kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin/String, kotlin/String = ..., kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // toolkit.appshell/PreferencesPage.<init>|<init>(kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.String;kotlin.String;kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
 
     final val content // toolkit.appshell/PreferencesPage.content|{}content[0]
@@ -195,8 +196,12 @@ final class toolkit.appshell/PreferencesPage { // toolkit.appshell/PreferencesPa
         final fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector // toolkit.appshell/PreferencesPage.icon.<get-icon>|<get-icon>(){}[0]
     final val id // toolkit.appshell/PreferencesPage.id|{}id[0]
         final fun <get-id>(): kotlin/String // toolkit.appshell/PreferencesPage.id.<get-id>|<get-id>(){}[0]
+    final val pages // toolkit.appshell/PreferencesPage.pages|{}pages[0]
+        final fun <get-pages>(): kotlin.collections/List<toolkit.appshell/PreferencesPage> // toolkit.appshell/PreferencesPage.pages.<get-pages>|<get-pages>(){}[0]
     final val title // toolkit.appshell/PreferencesPage.title|{}title[0]
         final fun <get-title>(): kotlin/String // toolkit.appshell/PreferencesPage.title.<get-title>|<get-title>(){}[0]
+    final val withPages // toolkit.appshell/PreferencesPage.withPages|{}withPages[0]
+        final fun <get-withPages>(): kotlin.collections/List<toolkit.appshell/PreferencesPage> // toolkit.appshell/PreferencesPage.withPages.<get-withPages>|<get-withPages>(){}[0]
 }
 
 final object toolkit.appshell.keys/PersonKeymap { // toolkit.appshell.keys/PersonKeymap|null[0]

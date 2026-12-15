@@ -16,6 +16,7 @@ import toolkit.ui.Icons
 import toolkit.ui.Label
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -40,5 +41,24 @@ class PreferencesRailTest {
         onNodeWithText("Keyboard").performClick()
         waitForIdle()
         onNodeWithText("Keyboard page").assertExists()
+    }
+
+    @Test
+    fun aPageUnderAnotherStandsUnderItAStepInAndIsFoundByName() = runComposeUiTest {
+        val kotlin = page("Kotlin")
+        val code = PreferencesPage("Code", Icons.Search, "What Code holds", pages = listOf(kotlin)) { Label("Code page") }
+        val pages = listOf(page("General"), code, page("Keyboard"))
+        assertSame(kotlin, preferencesPageNamed(pages, "kotlin"))
+        var shown by mutableStateOf(pages.first())
+        setContent { EditorTheme { PreferencesContent(pages, shown, Modifier.size(820.dp, 600.dp)) { shown = it } } }
+        waitForIdle()
+        val codePlace = onNodeWithText("Code", useUnmergedTree = true).getBoundsInRoot()
+        val kotlinPlace = onNodeWithText("Kotlin", useUnmergedTree = true).getBoundsInRoot()
+        val keyboardPlace = onNodeWithText("Keyboard", useUnmergedTree = true).getBoundsInRoot()
+        assertTrue(kotlinPlace.top >= codePlace.bottom && keyboardPlace.top >= kotlinPlace.bottom, "under Code, above Keyboard: $codePlace $kotlinPlace $keyboardPlace")
+        assertTrue(kotlinPlace.left > codePlace.left, "a step in: $codePlace $kotlinPlace")
+        onNodeWithText("Kotlin").performClick()
+        waitForIdle()
+        onNodeWithText("Kotlin page").assertExists()
     }
 }
