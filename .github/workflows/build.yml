@@ -119,7 +119,7 @@ jobs:
                   ./gradlew -q -Pditto.system=windows :toolkit-single-native:desktopProgram
                   desktop=$(find toolkit-single-native/build/native-desktop -name 'toolkit-desktop.exe' | head -1)
                   ./gradlew --stop
-                  "$desktop" cmd /c gradlew.bat --no-daemon integrationTest -Pditto.system=windows ${{ matrix.covered }}
+                  "$desktop" gradlew.bat --no-daemon integrationTest -Pditto.system=windows ${{ matrix.covered }}
 
             # Each test class's count of tests run and skipped on this system: a test that runs on one system alone
             # (MacSpellTest on macOS) skips elsewhere, and only this says it ran where it should.
