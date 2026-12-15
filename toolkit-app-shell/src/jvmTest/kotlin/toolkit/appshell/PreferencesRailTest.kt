@@ -9,6 +9,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import toolkit.ui.EditorTheme
@@ -60,5 +61,20 @@ class PreferencesRailTest {
         onNodeWithText("Kotlin").performClick()
         waitForIdle()
         onNodeWithText("Kotlin page").assertExists()
+    }
+
+    @Test
+    fun aRailLongerThanTheWindowScrollsToItsLastPage() = runComposeUiTest {
+        val languages = (1..30).map { page("Language $it") }
+        val code = PreferencesPage("Code", Icons.Search, "What Code holds", pages = languages) { Label("Code page") }
+        val pages = listOf(page("General"), code)
+        var shown by mutableStateOf(pages.first())
+        setContent { EditorTheme { PreferencesContent(pages, shown, Modifier.size(820.dp, 400.dp)) { shown = it } } }
+        waitForIdle()
+        onNodeWithText("Language 30").performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithText("Language 30 page").assertExists()
+        val last = onNodeWithText("Language 30", useUnmergedTree = true).getBoundsInRoot()
+        assertTrue(last.bottom.value <= 400f, "scrolled into the window: $last")
     }
 }

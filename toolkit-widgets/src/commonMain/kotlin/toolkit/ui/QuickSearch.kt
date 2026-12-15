@@ -215,7 +215,7 @@ fun QuickSearchPanel(
             if (results.isEmpty()) {
                 Label("Nothing matches “{query}”".loc("query" to state.query.trim()), Modifier.padding(14.dp), color = colors.textMuted)
             } else {
-                LazyColumn(Modifier.fillMaxSize().padding(vertical = 4.dp), state = list) {
+                LazyColumn(Modifier.fillMaxSize().middleButtonAutoScroll(list).padding(vertical = 4.dp), state = list) {
                     itemsIndexed(results) { index, result ->
                         ResultRow(result, state.query, index == state.chosen, onPoint = { state.choose(index) }) { choose(result) }
                     }

@@ -1826,7 +1826,7 @@ fun ScrollColumn(
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     Box(modifier) {
-        androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().verticalScroll(state).then(contentModifier), content = content)
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().middleButtonAutoScroll(state).verticalScroll(state).then(contentModifier), content = content)
         androidx.compose.foundation.VerticalScrollbar(
             androidx.compose.foundation.rememberScrollbarAdapter(state),
             Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 2.dp, horizontal = 1.dp),
