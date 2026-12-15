@@ -273,7 +273,7 @@ It authenticates with the repository secret `ISYCAT_REPO_MASTER_TOKEN`.
 
 ### Build and publish: Claude cloud
 
-GitHub Actions is for publishing only, not for development work, CI or general runs (the owner, 12-15; she also has no
-minutes). `build.yml` runs by hand only. Builds and tests run in Claude cloud containers (`./gradlew build
-integrationTest`, Linux), Windows checks on the owner's PC; run them on the exact commit before a publish (publish.yml
-has no Build-run gate). Its Windows and macOS parts are commented out or gated by `ACTIONS_MINUTES` until minutes exist.
+Actions is for publishing, not development work: never dispatch, re-run or wait on a run; build and test in Claude cloud
+containers (`./gradlew build integrationTest`, Linux) and Windows on the owner's PC. The workflows keep their triggers and
+Linux jobs, which starve while the owner has no minutes (12-15); their Windows and macOS parts are commented out or gated
+by `ACTIONS_MINUTES` (set `true`, restore the entries, if minutes come).
