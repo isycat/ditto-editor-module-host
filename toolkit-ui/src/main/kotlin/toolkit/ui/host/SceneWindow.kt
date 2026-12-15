@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.PlatformDragAndDropManager
 import androidx.compose.ui.platform.PlatformDragAndDropSource
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.platform.registerSkikoComposeImplementation
 import androidx.compose.ui.scene.CanvasLayersComposeScene
 import androidx.compose.ui.scene.ComposeScene
 import androidx.compose.ui.scene.hasInvalidations
@@ -244,6 +245,8 @@ class SceneWindow(
         if (firstWindow) toolkit.ui.StartSteps.mark("first window's surface made")
         val (width, height) = made.deviceSize()
         made.fit(width, height)
+        // Compose's Skia implementations of its graphics and text, as Compose's own windows register them.
+        registerSkikoComposeImplementation()
         val laid = CanvasLayersComposeScene(
             InterfaceFrames.recomposer, Density(scale), LayoutDirection.Ltr, IntSize(made.width, made.height),
             platformContext = platform,

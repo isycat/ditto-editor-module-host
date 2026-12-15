@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.FrameRecomposer
 import androidx.compose.ui.platform.PlatformContext
 import androidx.compose.ui.platform.PlatformPrefetchScheduler
 import androidx.compose.ui.platform.WindowInfoImpl
+import androidx.compose.ui.platform.registerSkikoComposeImplementation
 import androidx.compose.ui.scene.CanvasLayersComposeScene
 import androidx.compose.ui.scene.SingleComposeSceneRenderingScope
 import androidx.compose.ui.unit.Density
@@ -247,6 +248,11 @@ internal class ComposeNativeWindow(
         override fun setPointerIcon(pointerIcon: PointerIcon) = system.setPointerIcon(pointerIcon)
         override val prefetchScheduler = windowPrefetch?.invoke(window) ?: emptyContext.prefetchScheduler
     }
+    init {
+        // Compose's Skia implementations of its graphics and text, as Compose's own windows register them (macOS's).
+        registerSkikoComposeImplementation()
+    }
+
     private val scene = CanvasLayersComposeScene(
         frameRecomposer = frameRecomposer,
         platformContext = platformContext,
