@@ -81,7 +81,7 @@ jobs:
               shell: bash
               run: .github/scripts/start-times.sh
 
-            # JVM, wasm and native compiles; the JVM unit tests; on Linux, the tests that open windows too (on Xvfb).
+            # JVM, wasm and native compiles; the JVM unit tests; the tests that open windows too, on each system (Linux's on Xvfb).
             - name: One test over and over
               if: inputs.repeat != '' && matrix.part == 'build'
               shell: bash
@@ -101,14 +101,7 @@ jobs:
             - name: Build and test
               if: inputs.repeat == '' && matrix.part != 'picture' && matrix.part != 'start'
               shell: bash
-              run: ./gradlew build ${{ runner.os == 'Linux' && 'integrationTest' || '' }} -Pditto.system=${{ matrix.system }} ${{ matrix.covered }}
-
-            # The single-file launcher's splash with real windows: shown, handed over, and closed at the first frame;
-            # and a window hidden until its first frame is on it.
-            - name: Launcher splash and first frame on Windows
-              if: runner.os == 'Windows' && matrix.part == 'jvm'
-              shell: bash
-              run: ./gradlew :toolkit-ui:integrationTest --tests toolkit.ui.LauncherSplashTest --tests toolkit.ui.host.FirstFrameCloakTest
+              run: ./gradlew build ${{ (runner.os == 'Linux' || matrix.part == 'jvm') && 'integrationTest' || '' }} -Pditto.system=${{ matrix.system }} ${{ matrix.covered }}
 
             # Each test class's count of tests run and skipped on this system: a test that runs on one system alone
             # (MacSpellTest on macOS) skips elsewhere, and only this says it ran where it should.
