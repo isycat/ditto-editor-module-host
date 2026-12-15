@@ -146,10 +146,6 @@ fun BarTab(
                     awaitPointerEventScope {
                         while (true) {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
-                            // The press it closes on is its own too, so autoscroll (AutoScrolling) never starts on a tab.
-                            if (event.type == PointerEventType.Press && event.button == PointerButton.Tertiary && close != null) {
-                                event.changes.forEach { change -> change.consume() }
-                            }
                             if (event.type == PointerEventType.Release && event.button == PointerButton.Tertiary) {
                                 close?.let {
                                     event.changes.forEach { change -> change.consume() }

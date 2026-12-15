@@ -12,7 +12,6 @@ import androidx.compose.ui.draganddrop.DragAndDropEvent
 import androidx.compose.ui.draganddrop.DragAndDropTransferAction
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asComposeCanvas
-import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.platform.LocalClipboard
@@ -263,10 +262,8 @@ class SceneWindow(
                 toolkit.ui.LocalGpuWarmUp provides InterfaceFrames.warmUp,
                 // What the interface reads its window from, as in Compose's own windows: drop targets, dialogs' owners.
                 androidx.compose.ui.awt.LocalAwtWindow provides window,
-                toolkit.ui.LocalWindowWheel provides toolkit.ui.WindowWheel(::turnWheel),
-            ) {
-                toolkit.ui.AutoScrolling(content)
-            }
+                content = content,
+            )
         }
         InterfaceFrames.add(this)
         if (window is java.awt.Frame) captureOnRequest()
@@ -457,33 +454,8 @@ class SceneWindow(
         return bitmap
     }
 
-    /** Lines a notch of the person's wheel last scrolled (MouseWheelEvent.scrollAmount): three until it turns. */
-    private var wheelLines = 3
-
-    /**
-     * The wheel turned by [notches] at [at] in the window's pixels by the program, as autoscroll turns it
-     * ([toolkit.ui.WindowWheel]): a wheel event of AWT's as the person's wheel makes one, a notch the lines theirs last
-     * scrolled, its rotation fractions of a notch.
-     */
-    private fun turnWheel(at: Offset, notches: Offset) {
-        val laid = scene ?: return
-        val rotation = if (notches.y != 0f) notches.y else notches.x
-        val x = (at.x / scale).toInt()
-        val y = (at.y / scale).toInt()
-        val screen = runCatching { canvas.locationOnScreen }.getOrNull()
-        val wheel = MouseWheelEvent(
-            canvas, MouseEvent.MOUSE_WHEEL, System.currentTimeMillis(), 0, x, y, x + (screen?.x ?: 0), y + (screen?.y ?: 0),
-            0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, wheelLines, 0, rotation.toDouble(),
-        )
-        laid.sendPointerEvent(
-            eventType = PointerEventType.Scroll, position = at, scrollDelta = notches, timeMillis = wheel.`when`,
-            type = PointerType.Mouse, keyboardModifiers = PointerKeyboardModifiers(), nativeEvent = wheel,
-        )
-    }
-
     private fun pointer(e: MouseEvent) {
         val laid = scene ?: return
-        if (e is MouseWheelEvent && e.scrollType == MouseWheelEvent.WHEEL_UNIT_SCROLL) wheelLines = e.scrollAmount
         held = SceneInput.modifiers(e)
         if (e.id == MouseEvent.MOUSE_PRESSED) canvas.requestFocusInWindow()
         laid.sendPointerEvent(

@@ -187,7 +187,6 @@ internal object Win32 {
             "crosshair" -> IDC_CROSS
             "ew-resize" -> IDC_SIZEWE
             "ns-resize" -> IDC_SIZENS
-            "all-scroll" -> IDC_SIZEALL
             else -> IDC_ARROW
         },
     )

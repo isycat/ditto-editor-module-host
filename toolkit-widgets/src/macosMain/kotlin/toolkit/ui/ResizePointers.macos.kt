@@ -6,5 +6,3 @@ import androidx.compose.ui.input.pointer.PointerIcon
 internal actual val acrossPointerIcon: PointerIcon = PointerIcon.Hand
 
 internal actual val upDownPointerIcon: PointerIcon = PointerIcon.Hand
-
-internal actual val scrollPointerIcon: PointerIcon = PointerIcon.Hand

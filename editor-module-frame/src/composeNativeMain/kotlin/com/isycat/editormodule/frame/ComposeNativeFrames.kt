@@ -61,15 +61,9 @@ internal class ComposeNativeFrames {
                 androidx.compose.runtime.withFrameNanos {}
                 toolkit.shell.LauncherSplash.handOver(window.id.toLong())
             }
-            // Autoscroll turns the window's wheel ([toolkit.ui.AutoScrolling]) over all it draws, its dialogs' layers too.
-            val wheel = androidx.compose.runtime.remember(window) { toolkit.ui.WindowWheel { at, notches -> window.turnWheel(at.x, at.y, notches) } }
-            androidx.compose.runtime.CompositionLocalProvider(toolkit.ui.LocalWindowWheel provides wheel) {
-                toolkit.ui.AutoScrolling {
-                    // Closed on the main thread whatever thread quits: a system destroys a window only on the thread that
-                    // made it, and one closed from another stayed on the screen with no thread taking its events.
-                    content { ui.launch { window.close() } }
-                }
-            }
+            // Closed on the main thread whatever thread quits: a system destroys a window only on the thread that made
+            // it, and one closed from another stayed on the screen with no thread taking its events.
+            content { ui.launch { window.close() } }
         }
         scheduler.request()
         runWindows()

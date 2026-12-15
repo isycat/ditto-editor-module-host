@@ -34,8 +34,6 @@ class DesktopWidgets : WidgetPlatform {
 
     override val upDownPointer: PointerIcon get() = toolkit.ui.host.PointerShapes.of(Cursor.N_RESIZE_CURSOR)
 
-    override val scrollPointer: PointerIcon get() = toolkit.ui.host.PointerShapes.of(Cursor.MOVE_CURSOR)
-
     /** None: the one-window host's menus draw no shadow. */
     override val popupShadows: Boolean get() = false
 
