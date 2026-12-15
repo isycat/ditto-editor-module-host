@@ -208,3 +208,10 @@ untested alt-graph macos
 seam resize-pointers = toolkit-widgets/src/composeNativeMain/kotlin/toolkit/ui/ResizePointers.composeNative.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/ResizePointers.macos.kt
 covers resize-pointers linux windows
 untested resize-pointers macos
+
+# A native run's crash reports (the frame's runEditor): toolkit-crash on Linux and Windows. Not on macOS until a Mac builds
+# the frame: toolkit-crash's macOS library is a cinterop, which Kotlin builds only on a Mac, and the frame's macOS library
+# is built off one (the Linux build compiles every target's), so the frame cannot take it there: its macOS half reports
+# nothing yet (RunCrashes.macos.kt).
+seam run-crashes = editor-module-frame/src/composeNativeMain/kotlin/com/isycat/editormodule/frame/RunCrashes.composeNative.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/RunCrashes.macos.kt
+covers run-crashes linux windows
