@@ -25,6 +25,34 @@ object PinnedJava {
         "macos-x86_64" to Release("x64_mac_hotspot_${VERSION}_$BUILD.tar.gz", "32cd4d2151c91aa00d0fc911edfd05245ed40fa6b1aa894d5f35c928cd67a59d", "Contents/Home"),
     )
 
+    /**
+     * The JDK's modules (`jmods`) of platforms a package is made for from another system (jlink makes a runtime of the
+     * platform whose modules it is given; the run-time image of this machine's Java cannot make another's): each
+     * platform's archive and its SHA-256, which the release lists beside it.
+     */
+    private val jmods = mapOf(
+        "windows-x86_64" to Release("x64_windows_hotspot_${VERSION}_$BUILD.zip", "09a8df20d57da0f4807e219798f0e76c0a24c70dc23595115f8cf26c53fd2727"),
+    )
+
+    /** The directory of [platform]'s `.jmod` files, installing them under [gradleUserHome] if needed; fails where none are pinned. */
+    @Synchronized
+    fun jmodsHome(gradleUserHome: File, platform: String): File {
+        val release = jmods[platform] ?: error("no pinned Java $VERSION modules for $platform")
+        val root = File(gradleUserHome, "caches/ditto/java")
+        val installed = File(root, "$VERSION+$BUILD/jmods-$platform")
+        if (File(installed, "java.base.jmod").isFile) return installed
+        root.mkdirs()
+        FileChannel.open(File(root, ".lock").toPath(), StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { channel ->
+            channel.lock().use {
+                if (File(installed, "java.base.jmod").isFile) return installed
+                val url = "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-$VERSION%2B$BUILD/OpenJDK25U-jmods_${release.asset}"
+                PinnedArchive.install("Java $VERSION modules for $platform", url, release.sha256, installed)
+            }
+        }
+        check(File(installed, "java.base.jmod").isFile) { "Java $VERSION modules for $platform installed without java.base.jmod" }
+        return installed
+    }
+
     fun downloadUrl(platform: String): String? = releases[platform]?.let {
         "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-$VERSION%2B$BUILD/OpenJDK25U-jdk_${it.asset}"
     }
