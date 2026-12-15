@@ -412,6 +412,8 @@ class PackagingPlugin : Plugin<Project> {
             project.tasks.register("packageJars", Sync::class.java) {
                 description = "Gathers the application's jars for the platform it is packaged on, and their notices."
                 dependsOn(install)
+                // The system it is made for: a package for another system (-Dditto.package.os) is another result.
+                inputs.property("targetOs", Packaging.TARGET_OS)
                 from(install.map { it.destinationDir.resolve("lib") }) { exclude(Packaging.otherPlatformNatives()) }
                 from(notices)
                 into(project.layout.buildDirectory.dir("package-jars"))
