@@ -26,8 +26,18 @@ object Packaging {
      */
     val OWN_MODULES = listOf("editor-module-api", "editor-module-host", "editor-module-frame", "editor-module-bridge", "toolkit")
 
-    private val windows = System.getProperty("os.name").startsWith("Windows")
-    private val mac = System.getProperty("os.name").startsWith("Mac")
+    /**
+     * The system the package is for, as an `os.name` value: this machine's, unless `-Dditto.package.os` names another
+     * ("Windows", "Mac OS X", "Linux"), as a package built across systems does (a Windows package from Linux: its natives,
+     * layout and launcher names are the target's). The processor is this machine's.
+     */
+    val TARGET_OS: String = System.getProperty("ditto.package.os") ?: System.getProperty("os.name")
+
+    /** The platform id ([ZigToolchain.platform]) of [TARGET_OS]: `windows-x86_64`, `linux-x86_64`, ... */
+    fun targetPlatform(): String = ZigToolchain.platform().substringAfter('-').let { arch -> "${platformOf(TARGET_OS)}-$arch" }
+
+    private val windows = TARGET_OS.startsWith("Windows")
+    private val mac = TARGET_OS.startsWith("Mac")
 
     /** The single-file program [app] ships as on this platform: `<app>.exe` on Windows, `<app>` elsewhere. */
     fun program(app: String): String = if (windows) "$app.exe" else if (mac) "$app.app" else app
@@ -145,7 +155,7 @@ object Packaging {
      * Patterns for the jars of native libraries for every platform but the one [os] names (LWJGL's natives, Skia's
      * runtimes), which never load there: a Windows package carries no Linux libraries.
      */
-    fun otherPlatformNatives(os: String = System.getProperty("os.name")): List<String> {
+    fun otherPlatformNatives(os: String = TARGET_OS): List<String> {
         val here = platformOf(os)
         return PLATFORMS.filterKeys { it != here }.values.flatten().map { "*-$it*.jar" }
     }
@@ -166,7 +176,7 @@ object Packaging {
      * library fails at once rather than falling back to the slow path unnoticed. None on macOS, whose app bundles
      * jpackage seals: a file added to one breaks its signature, so JNA unpacks there as before.
      */
-    val JNA_OPTIONS: List<String> = if (platformOf(System.getProperty("os.name")) == "macos") emptyList() else listOf("-Djna.boot.library.path=\$APPDIR", "-Djna.nounpack=true")
+    val JNA_OPTIONS: List<String> = if (platformOf(TARGET_OS) == "macos") emptyList() else listOf("-Djna.boot.library.path=\$APPDIR", "-Djna.nounpack=true")
 
     /**
      * The Java options an image's launcher passes, so the native libraries it carries load from its app directory, where
@@ -232,7 +242,7 @@ object Packaging {
      * IDE's notices) stays without them. [from] names the jar each library already in [directory] came from.
      */
     private fun unpackOwnLibraries(directory: java.io.File, from: MutableMap<String, String>) {
-        val platform = ZigToolchain.platform()
+        val platform = targetPlatform()
         for (jar in directory.listFiles { file -> file.isFile && file.name.endsWith(".jar") }.orEmpty().sortedBy { it.name }) {
             val (libraries, rest) = java.util.zip.ZipFile(jar).use { zip ->
                 zip.entries().toList().filter { !PLATFORM_DIRECTORY.matches(it.name) }.partition { OWN_LIBRARIES.matches(it.name) }
@@ -271,7 +281,7 @@ object Packaging {
 
     /** JNA's directory in its jar for the platform this build runs on, as com.sun.jna.Platform.RESOURCE_PREFIX names it. */
     private fun jnaPrefix(): String {
-        val os = when (platformOf(System.getProperty("os.name"))) {
+        val os = when (platformOf(TARGET_OS)) {
             "windows" -> "win32"
             "macos" -> "darwin"
             else -> "linux"
@@ -336,7 +346,7 @@ fun Exec.packagingToolJars(): org.gradle.api.file.FileCollection =
  */
 fun Project.singleFileTask(name: String, directory: Provider<Directory>, launcher: String, program: Provider<RegularFile>, product: String, splash: Provider<Directory>? = null, companions: List<String> = emptyList(), icon: Provider<RegularFile>? = null): TaskProvider<JavaExec> {
     val tool = packagingTool(this)
-    val mac = System.getProperty("os.name").startsWith("Mac")
+    val mac = Packaging.TARGET_OS.startsWith("Mac")
     return tasks.register(name, JavaExec::class.java) {
         description = "Writes the app directory as one program."
         group = "distribution"
@@ -370,7 +380,7 @@ fun Project.singleFileTask(name: String, directory: Provider<Directory>, launche
  * (toolkit.packaging.LinuxFront). Nothing on other platforms.
  */
 fun Exec.linuxFront(image: Provider<Directory>, vararg names: String) {
-    if (!System.getProperty("os.name").startsWith("Linux")) return
+    if (!Packaging.TARGET_OS.startsWith("Linux")) return
     // A file collection, as a configuration cannot be kept in the configuration cache.
     val tool = project.files(packagingTool(project))
     inputs.files(tool).withPropertyName("linuxFrontTool")
