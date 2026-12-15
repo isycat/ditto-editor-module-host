@@ -13,4 +13,4 @@ image"). dittoCODE's design: docs/language-modules.md there (IDE-137).
   `DocumentModeContent` lays out what is chosen; Split's edge is the host's `Splitter`, double-click puts it back at half.
 - A views-only document (an image) draws its view as its content, with no bar.
 - Next, in this row: views drawn by a module's own process into a shared GPU picture, with full-rate frames and raw
-  input (dittoCODE's IDE-137 lists the bar), and the system's web view on it (HOST-WEBVIEW).
+  input (dittoCODE's IDE-137 lists the bar), and the system's web view on it (HOST-WEBVIEW, design in webview.md).
