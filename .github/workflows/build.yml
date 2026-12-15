@@ -101,7 +101,25 @@ jobs:
             - name: Build and test
               if: inputs.repeat == '' && matrix.part != 'picture' && matrix.part != 'start'
               shell: bash
-              run: ./gradlew build ${{ (runner.os == 'Linux' || matrix.part == 'jvm') && 'integrationTest' || '' }} -Pditto.system=${{ matrix.system }} ${{ matrix.covered }}
+              run: ./gradlew build ${{ (runner.os == 'Linux' || (runner.os == 'macOS' && matrix.part == 'jvm')) && 'integrationTest' || '' }} -Pditto.system=${{ matrix.system }} ${{ matrix.covered }}
+
+            # Windows' tests that open windows run as on a PC: the whole Gradle run on a private desktop of its own
+            # (toolkit-desktop, docs: process.md), which no one sees, so a window off the screen is checked as there; and on
+            # Mesa's OpenGL (llvmpipe) beside the JVM, as the runner's graphics driver gives only GDI's OpenGL 1.1, on which
+            # Skia makes no context.
+            - name: Integration tests on Windows
+              if: runner.os == 'Windows' && matrix.part == 'jvm' && inputs.repeat == ''
+              shell: bash
+              run: |
+                  tag=$(curl -sSf https://api.github.com/repos/pal1000/mesa-dist-win/releases/latest | grep -o '"tag_name": *"[^"]*"' | cut -d'"' -f4)
+                  echo "Mesa $tag"
+                  curl -sSfL -o ../mesa.7z "https://github.com/pal1000/mesa-dist-win/releases/download/$tag/mesa3d-$tag-release-msvc.7z"
+                  7z x -y -o../mesa ../mesa.7z > /dev/null
+                  cp ../mesa/x64/*.dll "$JAVA_HOME/bin/"
+                  ./gradlew -q -Pditto.system=windows :toolkit-single-native:desktopProgram
+                  desktop=$(find toolkit-single-native/build/native-desktop -name 'toolkit-desktop.exe' | head -1)
+                  ./gradlew --stop
+                  "$desktop" cmd /c gradlew.bat --no-daemon integrationTest -Pditto.system=windows ${{ matrix.covered }}
 
             # Each test class's count of tests run and skipped on this system: a test that runs on one system alone
             # (MacSpellTest on macOS) skips elsewhere, and only this says it ran where it should.
