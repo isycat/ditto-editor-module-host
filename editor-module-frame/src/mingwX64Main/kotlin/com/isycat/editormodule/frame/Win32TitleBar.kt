@@ -125,6 +125,22 @@ internal object Win32TitleBar : WindowControls {
         }
     }
 
+    /**
+     * The system's move loop took the button's release: the window got the press, and never the release, so the
+     * interface still holds the button down and its next press, the first click of the next double click, reads as no
+     * press at all. The release is given it, from where the pointer is, as the system gives one without a loop; where
+     * the button is still down (the move was cancelled with Esc) the real release is still to come.
+     */
+    private fun releaseAfterMove(window: HWND) {
+        if ((GetAsyncKeyState(VK_LBUTTON).toInt() and 0x8000) != 0) return
+        memScoped {
+            val point = alloc<POINT>()
+            if (GetCursorPos(point.ptr) == 0 || ScreenToClient(window, point.ptr) == 0) return@memScoped
+            val at = ((point.y.toLong() and 0xFFFF) shl 16) or (point.x.toLong() and 0xFFFF)
+            PostMessageW(window, WM_LBUTTONUP.toUInt(), 0u, at)
+        }
+    }
+
     internal fun handle(window: HWND?, message: UINT, wParam: WPARAM, lParam: LPARAM): LRESULT {
         val old = previous
         when (message.toInt()) {
@@ -167,7 +183,9 @@ internal object Win32TitleBar : WindowControls {
                 GetCursorPos(cursor.ptr)
                 val at = ((cursor.y.toLong() and 0xFFFF) shl 16) or (cursor.x.toLong() and 0xFFFF)
                 nativeHeap.free(cursor)
-                return DefWindowProcW(window, WM_NCLBUTTONDOWN.toUInt(), wParam, at)
+                val result = DefWindowProcW(window, WM_NCLBUTTONDOWN.toUInt(), wParam, at)
+                if (window != null) releaseAfterMove(window)
+                return result
             }
         }
         return CallWindowProcW(old, window, message, wParam, lParam)
