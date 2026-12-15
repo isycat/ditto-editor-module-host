@@ -270,5 +270,12 @@ program built on the last release calls is then deliberate: `./gradlew updateKot
 release raises the minor version (0.x: 0.8.0 to 0.9.0), and programs built on both this and a library built on the old
 release (dittoCODE's `ditto-ide` in a program that embeds it) take the new versions together.
 
-It authenticates with the repository secret `ISYCAT_REPO_MASTER_TOKEN`. `.github/workflows/build.yml` builds and tests
-every push to `main` and every pull request.
+It authenticates with the repository secret `ISYCAT_REPO_MASTER_TOKEN`.
+
+### Build and publish: Claude cloud, not GitHub Actions minutes
+
+Builds and tests run in Claude cloud containers (`./gradlew build integrationTest`, Linux), and Windows checks on the
+owner's PC. `.github/workflows/build.yml` runs only the macOS jobs, on pushes to `dev` and `main`: only a Mac builds and
+runs the macOS targets. Never add a Linux or Windows job, a pull request trigger or a matrix beyond macOS. Publish.yml
+has no Actions gate: run `./gradlew build integrationTest` on the exact commit in the cloud first. The all-or-nothing
+checks (`scripts/publication-check.py`) stay.
