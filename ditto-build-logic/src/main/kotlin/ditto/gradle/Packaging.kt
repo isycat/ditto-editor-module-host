@@ -409,6 +409,7 @@ private fun buildJava(): String =
 class PackagingPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         project.plugins.withId("application") {
+            sharedJarNames(project)
             val install = project.tasks.named("installDist", Sync::class.java)
             val notices = project.thirdPartyNotices("thirdPartyNotices", project.files(install.map { it.destinationDir.resolve("lib") }).asFileTree.matching { exclude(Packaging.otherPlatformNatives()) })
             project.tasks.register("packageJars", Sync::class.java) {
@@ -422,6 +423,43 @@ class PackagingPlugin : Plugin<Project> {
                 doLast { Packaging.unpackNativeJars(destinationDir) }
             }
         }
+    }
+}
+
+/**
+ * Gives each runtime jar whose file name another one shares a name of its own, its group's before it, in the
+ * application's distributions and start scripts alike: two libraries may ship jars of one name (Compose 1.13's
+ * org.jetbrains.compose.runtime libraries, published beside AndroidX's own of the same names and versions), and one
+ * directory holds both. The start scripts name the jars as `runtimeJars` lays them out.
+ */
+private fun sharedJarNames(project: Project) {
+    val runtime = project.configurations.named("runtimeClasspath")
+    val artifacts = runtime.flatMap { it.incoming.artifacts.resolvedArtifacts }
+    val names: Provider<Map<String, String>> = artifacts.map { resolved ->
+        val shared = resolved.groupBy { it.file.name }.filterValues { it.size > 1 }.values.flatten()
+        shared.associate { artifact ->
+            val owner = when (val id = artifact.id.componentIdentifier) {
+                is org.gradle.api.artifacts.component.ModuleComponentIdentifier -> id.group
+                is org.gradle.api.artifacts.component.ProjectComponentIdentifier -> id.projectPath.trim(':').replace(':', '.')
+                else -> id.displayName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            }
+            artifact.file.path to "$owner-${artifact.file.name}"
+        }
+    }
+    val jars = project.tasks.register("runtimeJars", Sync::class.java) {
+        description = "Lays out the application's runtime jars as its distributions do, each under its own name."
+        from(runtime)
+        into(project.layout.buildDirectory.dir("runtime-jars"))
+        eachFile { names.get()[file.path]?.let { name = it } }
+    }
+    project.extensions.getByType(org.gradle.api.distribution.DistributionContainer::class.java).named("main") {
+        contents { eachFile { names.get()[file.path]?.let { name = it } } }
+    }
+    project.tasks.named("startScripts", org.gradle.jvm.application.tasks.CreateStartScripts::class.java) {
+        val directory = jars.map { it.destinationDir }
+        val laidOut = artifacts.zip(names) { resolved, renamed -> resolved.map { renamed[it.file.path] ?: it.file.name } }
+        classpath = project.files(project.tasks.named("jar")) +
+            project.files(directory.zip(laidOut) { dir, files -> files.map { dir.resolve(it) } }).builtBy(jars)
     }
 }
 
