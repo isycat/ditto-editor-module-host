@@ -9,6 +9,7 @@ on:
 
 jobs:
     run:
+        if: ${{ vars.ACTIONS_MINUTES == 'true' }}
         runs-on: windows-latest
         permissions:
             contents: read
