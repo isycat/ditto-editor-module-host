@@ -129,6 +129,13 @@ var windowFrames: (() -> Unit)? = null
 @InternalComposeUiApi
 var windowPrefetch: ((NativeWindow) -> PlatformPrefetchScheduler)? = null
 
+/**
+ * The app's id the system groups its windows by and matches to the app's desktop entry: on X11 each window's class
+ * (WM_CLASS, the entry's StartupWMClass), given as the window opens. Set before the first window opens; null gives none.
+ * Windows groups a process's windows by its program, and macOS by its bundle, so neither reads it.
+ */
+var windowsAppId: String? = null
+
 /** Draws each window that wants a frame; whether one drew. */
 fun renderWindows(): Boolean {
     var drew = false
