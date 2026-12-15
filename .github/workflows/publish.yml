@@ -102,6 +102,7 @@ jobs:
                   ./gradlew -p compose-native publishLinuxX64PublicationToIsycatRepository publishMingwX64PublicationToIsycatRepository "-Pditto.skia.windows=$PWD/build/skia-windows"
 
     publish:
+        if: ${{ vars.ACTIONS_MINUTES == 'true' }}
         if: github.event_name != 'workflow_dispatch' || inputs.what != 'compose-native'
         # macOS builds every target in one run: toolkit-text's Kotlin/Native libraries for Windows, Linux and macOS.
         # Tests are not run again here: the commit must already have passed Build (build.yml) on all three systems.
