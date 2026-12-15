@@ -163,6 +163,14 @@ internal class X11SystemWindow(
             XSetWMProtocols(display, id, protocols.ptr, 1)
         }
         setTitle(title)
+        windowsAppId?.let { app ->
+            memScoped {
+                val hint = alloc<XClassHint>()
+                hint.res_name = app.cstr.ptr
+                hint.res_class = app.cstr.ptr
+                XSetClassHint(display, id, hint.ptr)
+            }
+        }
         input = X11.inputMethod?.let { method ->
             XCreateIC(method, XNInputStyle, (XIMPreeditNothing or XIMStatusNothing).toLong(), XNClientWindow, id, XNFocusWindow, id, null)
         }

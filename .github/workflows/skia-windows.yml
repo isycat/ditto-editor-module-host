@@ -5,8 +5,6 @@ name: Skia for Windows native
 
 on:
     workflow_dispatch:
-    push:
-        branches: [ windows-native ]
 
 jobs:
     bridges:

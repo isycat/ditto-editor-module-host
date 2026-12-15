@@ -16,6 +16,7 @@ import androidx.compose.ui.window.windowsWantFrames
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancel
 import toolkit.frames.FrameEnd
 import toolkit.frames.FrameScheduler
@@ -60,7 +61,9 @@ internal class ComposeNativeFrames {
                 androidx.compose.runtime.withFrameNanos {}
                 toolkit.shell.LauncherSplash.handOver(window.id.toLong())
             }
-            content { window.close() }
+            // Closed on the main thread whatever thread quits: a system destroys a window only on the thread that made
+            // it, and one closed from another stayed on the screen with no thread taking its events.
+            content { ui.launch { window.close() } }
         }
         scheduler.request()
         runWindows()

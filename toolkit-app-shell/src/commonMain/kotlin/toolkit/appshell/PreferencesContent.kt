@@ -32,9 +32,9 @@ import toolkit.ui.Theme
 import toolkit.ui.Tip
 import toolkit.ui.rememberHover
 
-/** The page of [pages] that [name] names, by id or title; the first where it names none. */
+/** The page of [pages], or of the pages under them, that [name] names, by id or title; the first where it names none. */
 fun preferencesPageNamed(pages: List<PreferencesPage>, name: String?): PreferencesPage =
-    name?.let { pages.firstOrNull { page -> page.id.equals(it, ignoreCase = true) || page.title.equals(it, ignoreCase = true) } } ?: pages.first()
+    name?.let { pages.flatMap { it.withPages }.firstOrNull { page -> page.id.equals(it, ignoreCase = true) || page.title.equals(it, ignoreCase = true) } } ?: pages.first()
 
 /**
  * What Preferences shows under its title: its [pages] down a rail at the left, as an IDE's settings list their sections,
@@ -49,7 +49,7 @@ fun PreferencesContent(pages: List<PreferencesPage>, shown: PreferencesPage, mod
                 .padding(horizontal = 6.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            for (page in pages) RailPage(page, selected = shown === page) { onShow(page) }
+            for (page in pages) RailPages(page, depth = 0, shown, onShow)
         }
         Separator(vertical = true)
         // The page starts with what it holds; the window's own title names it.
@@ -64,9 +64,16 @@ fun PreferencesContent(pages: List<PreferencesPage>, shown: PreferencesPage, mod
     }
 }
 
+/** [page] in the rail and, a step further in, the pages under it. */
+@Composable
+private fun RailPages(page: PreferencesPage, depth: Int, shown: PreferencesPage, onShow: (PreferencesPage) -> Unit) {
+    RailPage(page, depth, selected = shown === page) { onShow(page) }
+    for (under in page.pages) RailPages(under, depth + 1, shown, onShow)
+}
+
 /** A page in Preferences' rail: its icon and its whole title, lit while [selected] and under the pointer; its description its tip. */
 @Composable
-private fun RailPage(page: PreferencesPage, selected: Boolean, onClick: () -> Unit) {
+private fun RailPage(page: PreferencesPage, depth: Int, selected: Boolean, onClick: () -> Unit) {
     val hover = rememberHover()
     val colors = Theme.colors
     val tint = when {
@@ -82,7 +89,7 @@ private fun RailPage(page: PreferencesPage, selected: Boolean, onClick: () -> Un
                 .clickable(hover.source, indication = null, onClick = onClick)
                 .pointerHoverIcon(PointerIcon.Hand)
                 .semantics { contentDescription = page.title.loc }
-                .padding(horizontal = 10.dp),
+                .padding(start = 10.dp + NEST * depth, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -95,3 +102,6 @@ private fun RailPage(page: PreferencesPage, selected: Boolean, onClick: () -> Un
 /** The least width of Preferences' rail, and the height of a page's place in it. */
 private val RAIL_LEAST = 168.dp
 private val RAIL_ROW = 32.dp
+
+/** How far in a page under another stands, by its depth: an icon's width and the gap after it. */
+private val NEST = 26.dp

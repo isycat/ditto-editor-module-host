@@ -22,12 +22,12 @@ class JvmBeside(launcher: String, private val options: List<String> = emptyList(
 
     private val cfg = "$launcher.cfg"
 
-    // The JVM launcher's .cfg, with the directory the program is in; null where the program carries none.
-    private val launch: Pair<FilePath, JvmLaunch>? by lazy {
+    // The JVM launcher's .cfg, with the layout it was found in; null where the program carries none.
+    private val launch: Pair<Layout, JvmLaunch>? by lazy {
         runBlocking {
-            val root = programDirectory() ?: return@runBlocking null
-            val app = APP_DIRECTORIES.map(root::resolve).firstOrNull { systemFiles.kind(it.resolve(cfg)) == FileKind.FILE } ?: return@runBlocking null
-            root to JvmLaunch.read(systemFiles.read(app.resolve(cfg)).decodeToString(), app = app.text, root = root.text)
+            val program = programDirectory() ?: return@runBlocking null
+            val layout = layouts(launcher).mapNotNull { it(program) }.firstOrNull { systemFiles.kind(it.app.resolve(cfg)) == FileKind.FILE } ?: return@runBlocking null
+            layout to JvmLaunch.read(systemFiles.read(layout.app.resolve(cfg)).decodeToString(), app = layout.app.text, root = layout.root.text)
         }
     }
 
@@ -42,9 +42,12 @@ class JvmBeside(launcher: String, private val options: List<String> = emptyList(
 
     private val started: Carried? by lazy {
         runBlocking {
-            val (root, launch) = launch ?: return@runBlocking null
-            val runtime = RUNTIME_DIRECTORIES.map(root::resolve).firstOrNull { systemFiles.kind(it) == FileKind.DIRECTORY }?.text
-            val told = launch.options + listOf(
+            val (layout, launch) = launch ?: return@runBlocking null
+            val runtime = layout.runtime.takeIf { systemFiles.kind(it) == FileKind.DIRECTORY }?.text
+            // The launcher's own path, as jpackage's launcher names itself to its JVM: what the app's id on the taskbar
+            // (toolkit.shell.AppUserModel, the windows' X11 class on Linux) and its launcher (toolkit.shell.Launcher) come from.
+            val launcherPath = layout.launchers.firstOrNull { systemFiles.kind(it) == FileKind.FILE }
+            val told = launch.options + listOfNotNull(launcherPath?.let { "-Djpackage.app-path=${it.text}" }) + listOf(
                 "-Dtoolkit.product=${Product.id}", "-Dtoolkit.company=${Product.company}",
                 "-D${Product.id}.preferences.home=${Product.home().text}",
             ) + options
@@ -56,10 +59,21 @@ class JvmBeside(launcher: String, private val options: List<String> = emptyList(
     fun <S : Any> service(codec: ServiceCodec<S>, implementation: String): S? =
         started?.let { it.bridge.service(codec, ServicePart.Jvm(it.classPath, implementation)) }
 
+    /**
+     * An image as jpackage lays it out: its root (`$ROOTDIR`), its app directory (`$APPDIR`), its Java runtime's home and
+     * where its launcher may be, in the order looked for ([launcher] on Windows, then Linux, then macOS).
+     */
+    private class Layout(val root: FilePath, val app: FilePath, val runtime: FilePath, val launchers: List<FilePath>)
+
     private companion object {
-        // Where jpackage lays out the app directory and the runtime, on Windows and on Linux.
-        val APP_DIRECTORIES = listOf("app", "lib/app")
-        val RUNTIME_DIRECTORIES = listOf("runtime", "lib/runtime")
+        // Where jpackage lays out the app directory and the runtime, from the directory the program is in: on Windows the
+        // image's root; on Linux the root with lib/ in it; on macOS Contents/MacOS of the bundle, whose Contents is the
+        // root and whose runtime is a bundle of its own (Contents/runtime/Contents/Home).
+        fun layouts(launcher: String): List<(FilePath) -> Layout?> = listOf(
+            { Layout(it, it.resolve("app"), it.resolve("runtime"), listOf(it.resolve("$launcher.exe"))) },
+            { Layout(it, it.resolve("lib/app"), it.resolve("lib/runtime"), listOf(it.resolve("bin/$launcher"))) },
+            { program -> program.parent?.let { Layout(it, it.resolve("app"), it.resolve("runtime/Contents/Home"), listOf(program.resolve(launcher))) } },
+        )
     }
 }
 
