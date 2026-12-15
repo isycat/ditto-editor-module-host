@@ -19,12 +19,12 @@ object ComposeNativeVariants {
     /** The modules compose-native builds, by Compose's group under org.jetbrains.compose. */
     val MODULES = mapOf(
         "ui-util" to "ui", "ui-geometry" to "ui", "ui-unit" to "ui", "ui-graphics" to "ui", "ui-text" to "ui",
-        "ui-backhandler" to "ui", "ui" to "ui", "animation-core" to "animation", "animation" to "animation",
+        "ui-skiko" to "ui", "ui-backhandler" to "ui", "ui" to "ui", "animation-core" to "animation", "animation" to "animation",
         "foundation-layout" to "foundation", "foundation" to "foundation",
     )
 
     /** compose-native's build of each Compose release: its version is `<Compose's version>-<REVISION>` (compose-native/build.gradle.kts). */
-    const val REVISION = 9
+    const val REVISION = 10
 
     /** compose-native's build of skiko for Windows: `<skiko's version>-<SKIKO_REVISION>` (compose-native/skiko), raised apart from [REVISION]. */
     const val SKIKO_REVISION = 1

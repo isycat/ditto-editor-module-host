@@ -18,6 +18,12 @@ int toolkit_crash_install(const char *into, const char *app, const uint8_t *brea
 /* Reads the breadcrumbs from [breadcrumbs] from now on: a run ending cleanly moves them out of its file before removing it. */
 void toolkit_crash_retarget(const uint8_t *breadcrumbs, size_t size);
 
+/*
+ * Says each crash from now on in one line at the end of [file] too, the program's log, as its report is written: what
+ * happened, where, and that its report is in [reports]. The log of a run that crashed then says so itself.
+ */
+void toolkit_crash_tell(const char *file, const char *reports);
+
 /* Writes a report of the process as it is now into [into], for [reason], and goes on: every thread's native stack. */
 int toolkit_crash_report(const char *into, const char *reason);
 

@@ -38,7 +38,6 @@ public final class toolkit/files/FileKind : java/lang/Enum {
 
 public final class toolkit/files/FilePath : java/lang/Comparable {
 	public static final field Companion Ltoolkit/files/FilePath$Companion;
-	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun compareTo (Ljava/lang/Object;)I
 	public fun compareTo (Ltoolkit/files/FilePath;)I
 	public fun equals (Ljava/lang/Object;)Z
@@ -103,7 +102,6 @@ public final class toolkit/files/FileWalksKt {
 
 public final class toolkit/files/GitIgnore {
 	public static final field Companion Ltoolkit/files/GitIgnore$Companion;
-	public synthetic fun <init> (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Lkotlin/jvm/functions/Function1;Ltoolkit/files/FileStore;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getTop ()Ltoolkit/files/FilePath;
 	public final fun ignored (Ltoolkit/files/FilePath;Ljava/lang/Boolean;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun ignored$default (Ltoolkit/files/GitIgnore;Ltoolkit/files/FilePath;Ljava/lang/Boolean;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;

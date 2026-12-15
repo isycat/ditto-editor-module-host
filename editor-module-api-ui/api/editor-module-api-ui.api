@@ -225,7 +225,7 @@ public final class com/isycat/editormodule/extension/TextDocument$DefaultImpls {
 public final class com/isycat/editormodule/ui/ComposableSingletons$DocumentViewsKt {
 	public static final field INSTANCE Lcom/isycat/editormodule/ui/ComposableSingletons$DocumentViewsKt;
 	public fun <init> ()V
-	public final fun getLambda$1571829168$editor_module_api_ui ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1571829168$com_isycat_editor_module_api_ui ()Lkotlin/jvm/functions/Function3;
 }
 
 public abstract interface class com/isycat/editormodule/ui/DocumentMode {

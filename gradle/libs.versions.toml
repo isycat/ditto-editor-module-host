@@ -4,11 +4,11 @@
 [versions]
 # Project Fluent (.ftl) for Kotlin Multiplatform, the catalogs' format (toolkit-text): isycat's, from repo.isycat.com.
 fluent = "0.1.0"
-kotlin = "2.3.20"
+kotlin = "2.4.21"
 lwjgl = "3.3.6"
 kotlinx-serialization = "1.9.0"
-compose = "1.12.2"
-skiko = "0.150.2"
+compose = "1.13.0"
+skiko = "0.156.1"
 kotlinx-coroutines = "1.10.2"
 jna = "5.14.0"
 

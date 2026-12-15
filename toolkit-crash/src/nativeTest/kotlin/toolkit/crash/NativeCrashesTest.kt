@@ -34,6 +34,16 @@ class NativeCrashesTest {
     }
 
     @Test
+    fun aCrashIsSaidInTheProgramsLogToo() {
+        run("null-write")
+        val log = text(root.resolve(CrashChild.LOG))
+        assertTrue(log.startsWith("logged before the crash\n"), log)
+        val said = log.lines()[1]
+        assertTrue(Regex("""\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} ERROR the program crashed: .+ at .+; its report is in .+""").matches(said), said)
+        assertTrue(said.endsWith("its report is in ${root.text}"), said)
+    }
+
+    @Test
     fun aCallIntoNothingIsReportedAsOne() {
         val pid = run("null-call")
         val report = text(root.resolve("running/$pid/report.txt"))
@@ -66,6 +76,7 @@ class NativeCrashesTest {
         run("clean", crashes = false)
         assertEquals(emptyList(), Crashes.gather(root))
         assertEquals(null, kind(root.resolve("running")))
+        assertEquals("logged before the crash\n", text(root.resolve(CrashChild.LOG)))
     }
 
     /** Runs [CrashChild] as [mode] says, reporting into [root]; its process id. */
@@ -95,6 +106,10 @@ class CrashChild {
         val mode = environment(CHILD) ?: return
         val root = FilePath.of(environment(DIRECTORY)!!)
         check(Crashes.install("crash-test", root)) { "the native handler did not install" }
+        // The program's log, open for appending all along, as a program's is.
+        val log = systemFiles.appending(root.resolve(LOG))
+        log.append("logged before the crash\n")
+        Crashes.tell(root.resolve(LOG))
         Crashes.context.trail("opening a file", 4).add("open requested: README.md")
         when (mode) {
             "null-write" -> Crashes.crashOnPurpose(CrashKind.NullWriteOnNativeThread)
@@ -108,6 +123,7 @@ class CrashChild {
     companion object {
         const val CHILD = "TOOLKIT_CRASH_CHILD"
         const val DIRECTORY = "TOOLKIT_CRASH_TEST_DIRECTORY"
+        const val LOG = "program.log"
     }
 }
 

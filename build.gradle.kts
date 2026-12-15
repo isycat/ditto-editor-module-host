@@ -34,7 +34,7 @@ allprojects {
                     linkTaskProvider.configure { enabled = System.getProperty("os.name") == "Linux" }
                     @OptIn(org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeCacheApi::class)
                     disableNativeCache(
-                        org.jetbrains.kotlin.gradle.plugin.mpp.DisableCacheInKotlinVersion.`2_3_20`,
+                        org.jetbrains.kotlin.gradle.plugin.mpp.DisableCacheInKotlinVersion.`2_4_21`,
                         "skiko's linuxX64 klib embeds Skia's static archives, which its compiler cache does not link",
                     )
                 }
@@ -243,12 +243,15 @@ fun Project.publishes(coordinates: ListProperty<String>) {
     val checksAbi = { tasks.matching { it.name == "check" }.configureEach { dependsOn("checkKotlinAbi") } }
     @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
     plugins.withId("org.jetbrains.kotlin.jvm") {
-        (the<KotlinJvmProjectExtension>() as ExtensionAware).extensions.configure<org.jetbrains.kotlin.gradle.dsl.abi.AbiValidationExtension>("abiValidation") { enabled.set(true) }
+        the<KotlinJvmProjectExtension>().abiValidation()
         checksAbi()
     }
     @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
     plugins.withId("org.jetbrains.kotlin.multiplatform") {
-        (the<KotlinMultiplatformExtension>() as ExtensionAware).extensions.configure<org.jetbrains.kotlin.gradle.dsl.abi.AbiValidationMultiplatformExtension>("abiValidation") { enabled.set(true) }
+        // A machine that cannot build a target (macOS's, off a Mac) keeps that target's recorded API as it is.
+        the<KotlinMultiplatformExtension>().abiValidation {
+            keepLocallyUnsupportedTargets.set(true)
+        }
         checksAbi()
     }
     // A Kotlin/JVM or Java module publishes its jar with its sources; a multiplatform one publishes each target itself.

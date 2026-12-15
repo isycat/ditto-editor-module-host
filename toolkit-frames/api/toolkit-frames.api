@@ -5,7 +5,6 @@ public final class toolkit/frames/FrameEnd {
 }
 
 public final class toolkit/frames/FrameScheduler {
-	public static final field STUCK_NANOS J
 	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Ltoolkit/frames/RefreshClock;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
 	public final fun dropIdleWork ()V
 	public final fun getDrawn ()J

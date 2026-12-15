@@ -8,6 +8,7 @@ import kotlinx.coroutines.runBlocking
 import toolkit.crash.handler.toolkit_crash_install
 import toolkit.crash.handler.toolkit_crash_on_purpose
 import toolkit.crash.handler.toolkit_crash_retarget
+import toolkit.crash.handler.toolkit_crash_tell
 import toolkit.files.FileKind
 import toolkit.files.FilePath
 import toolkit.files.NativeFileStore
@@ -59,6 +60,15 @@ actual object Crashes {
             before?.invoke(failure)
         }
         started.native
+    }
+
+    /**
+     * Says each crash of this run in one line at the end of [log] too, the program's log, as the handler writes its report:
+     * what happened, where, and the directory its report is in. A log that stops short then says why. Once installed.
+     */
+    fun tell(log: FilePath): Unit = synchronized(lock) {
+        val started = session ?: return
+        if (started.native) toolkit_crash_tell(log.text, started.root.text)
     }
 
     actual fun ended(): Unit = synchronized(lock) {

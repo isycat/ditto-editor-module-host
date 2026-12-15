@@ -34,12 +34,11 @@ object PinnedJava {
      * lock) and tasks (synchronized: a JVM may hold one lock on a file, so two tasks locking it at once fail).
      */
     @Synchronized
-    fun home(gradleUserHome: File): File {
-        val platform = ZigToolchain.platform()
+    fun home(gradleUserHome: File, platform: String = ZigToolchain.platform()): File {
         val release = releases[platform] ?: error("no pinned Java $VERSION for $platform")
         val root = File(gradleUserHome, "caches/ditto/java")
         val installed = File(root, "$VERSION+$BUILD/$platform")
-        val home = location(gradleUserHome)
+        val home = location(gradleUserHome, platform)
         val java = File(home, if (platform.startsWith("windows")) "bin/java.exe" else "bin/java")
         if (java.isFile) return home
         root.mkdirs()
@@ -55,11 +54,10 @@ object PinnedJava {
     }
 
     /**
-     * Where [home] installs the JDK's home directory under [gradleUserHome], without installing it: for a task's
+     * Where [home] installs the JDK's home directory (of [platform], this machine's unless a package for another system is made: its `jmods` are what jlink makes that system's runtime from) under [gradleUserHome], without installing it: for a task's
      * configuration, whose run installs it first ([home] in a task it depends on).
      */
-    fun location(gradleUserHome: File): File {
-        val platform = ZigToolchain.platform()
+    fun location(gradleUserHome: File, platform: String = ZigToolchain.platform()): File {
         val release = releases[platform] ?: error("no pinned Java $VERSION for $platform")
         val installed = File(gradleUserHome, "caches/ditto/java/$VERSION+$BUILD/$platform")
         return if (release.home.isEmpty()) installed else File(installed, release.home)
