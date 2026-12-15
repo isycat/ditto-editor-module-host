@@ -33,6 +33,7 @@ on:
 
 jobs:
     publish:
+        if: ${{ vars.ACTIONS_MINUTES == 'true' }}
         # macOS builds every target in one run: toolkit-text's Kotlin/Native libraries for Windows, Linux and macOS.
         runs-on: macos-latest
         permissions:
