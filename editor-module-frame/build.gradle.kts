@@ -50,6 +50,8 @@ kotlin {
             implementation(project(":toolkit-frames"))
             // The launcher's splash, put away once the window has drawn (toolkit.shell.LauncherSplash).
             implementation(project(":toolkit-shell"))
+            // A native program's crashes: reported in its product's directory and said in its log (runEditor).
+            implementation(project(":toolkit-crash"))
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

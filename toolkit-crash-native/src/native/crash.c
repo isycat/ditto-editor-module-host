@@ -190,6 +190,9 @@ static void writeContext(Out *out) {
 /* Where the reports go and the program's name, as install was given them. */
 static char directory[4096];
 static char appName[256];
+/* Where a crash is said in one line too, and where its report is said to be (toolkit_crash_tell); empty where nowhere. */
+static char tellFile[4096];
+static char tellReports[4096];
 
 /*
  * Whether a runtime behind the handler handles faults of its own and says so when it cannot (the JVM, which raises
@@ -242,6 +245,22 @@ static void stamp(char *text, size_t size) {
     struct tm t;
     localtime_r(&now, &t);
     strftime(text, size, "%Y-%m-%d %H:%M:%S", &t);
+#endif
+}
+
+/* The time as a log's lines say it (LogFile): `2026-12-08 14:03:07.250`. */
+static void logStamp(char *text, size_t size) {
+#if defined(_WIN32)
+    SYSTEMTIME t;
+    GetLocalTime(&t);
+    snprintf(text, size, "%04d-%02d-%02d %02d:%02d:%02d.%03d", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, t.wMilliseconds);
+#else
+    struct timespec now;
+    clock_gettime(CLOCK_REALTIME, &now);
+    struct tm t;
+    localtime_r(&now.tv_sec, &t);
+    size_t n = strftime(text, size, "%Y-%m-%d %H:%M:%S", &t);
+    if (n > 0) snprintf(text + n, size - n, ".%03ld", (long)(now.tv_nsec / 1000000));
 #endif
 }
 
@@ -674,6 +693,28 @@ static void writeReport(const char *into, const char *what, EXCEPTION_POINTERS *
     writeDump(path, pointers, crashThread);
 }
 
+/* The crash in one line at the end of the program's log (toolkit_crash_tell), which the program has open too: shared both ways. */
+static void tellCrash(EXCEPTION_POINTERS *pointers) {
+    if (tellFile[0] == 0) return;
+    WCHAR wide[4200];
+    if (!MultiByteToWideChar(CP_UTF8, 0, tellFile, -1, wide, 4200)) return;
+    static Out out;
+    out.used = 0;
+    out.file = CreateFileW(wide, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (out.file == INVALID_HANDLE_VALUE) return;
+    char time[64];
+    logStamp(time, sizeof time);
+    EXCEPTION_RECORD *record = pointers->ExceptionRecord;
+    say(&out, "%s ERROR the program crashed: %s (0x%08lX) at ", time, exceptionName(record->ExceptionCode), (unsigned long)record->ExceptionCode);
+    describeAddress(&out, (DWORD64)(ULONG_PTR)record->ExceptionAddress);
+    if (record->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && record->NumberParameters >= 2) {
+        const char *kind = record->ExceptionInformation[0] == 0 ? "reading" : record->ExceptionInformation[0] == 1 ? "writing" : "executing";
+        say(&out, ", %s address 0x%016llx", kind, (unsigned long long)record->ExceptionInformation[1]);
+    }
+    say(&out, "; its report is in %s\n", tellReports);
+    closeOut(&out);
+}
+
 static DWORD WINAPI reporter(LPVOID unused) {
     (void)unused;
     attachReporter();
@@ -683,6 +724,7 @@ static DWORD WINAPI reporter(LPVOID unused) {
         char javaFile[4200];
         if (state == 2) {
             writeReport(directory, crashPointers->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION ? "the process crashed (access violation)" : "the process crashed", crashPointers);
+            tellCrash(crashPointers);
             SetEvent(nativeDone);
             snprintf(javaFile, sizeof javaFile, "%s\\java-threads.txt", directory);
         } else {
@@ -1096,6 +1138,22 @@ static void writeReport(const char *into, const char *what, int crashed) {
     if (out.file >= 0) close(out.file);
 }
 
+/* The crash in one line at the end of the program's log (toolkit_crash_tell), which the program has open too. */
+static void tellCrash(void) {
+    if (tellFile[0] == 0) return;
+    static Out out;
+    out.used = 0;
+    out.file = open(tellFile, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0644);
+    if (out.file < 0) return;
+    char time[64];
+    logStamp(time, sizeof time);
+    say(&out, "%s ERROR the program crashed: %s at ", time, signalName(crashSignal));
+    describeAddress(&out, crashPc);
+    say(&out, ", fault address %p; its report is in %s\n", crashAddress, tellReports);
+    flush(&out);
+    close(out.file);
+}
+
 static void *reporter(void *unused) {
     (void)unused;
     attachReporter();
@@ -1106,6 +1164,7 @@ static void *reporter(void *unused) {
         char javaFile[4200];
         if (state == 2) {
             writeReport(directory, crashSignal == SIGABRT ? "the process aborted" : "the process crashed", 1);
+            tellCrash();
             snprintf(javaFile, sizeof javaFile, "%s/java-threads.txt", directory);
         } else {
             writeReport(requestDirectory, requestReason, 0);
@@ -1446,6 +1505,11 @@ int toolkit_crash_install(const char *into, const char *app, const uint8_t *brea
 }
 
 void toolkit_crash_retarget(const uint8_t *breadcrumbs, size_t size) { adoptBreadcrumbs(breadcrumbs, size); }
+
+void toolkit_crash_tell(const char *file, const char *reports) {
+    snprintf(tellReports, sizeof tellReports, "%s", reports);
+    snprintf(tellFile, sizeof tellFile, "%s", file);
+}
 
 int toolkit_crash_report(const char *into, const char *reason) { return requestReport(into, reason); }
 

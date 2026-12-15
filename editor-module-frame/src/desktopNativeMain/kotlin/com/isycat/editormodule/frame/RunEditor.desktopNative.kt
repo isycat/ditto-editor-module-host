@@ -75,6 +75,7 @@ fun runEditor(
     }
     // The log's oldest runs go on the IO threads, for as long as the program runs.
     val kept = sessionHome(home, program.id, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO))
+    reportCrashes(program.id, kept.log)
     // The system's close goes through the session's Quit, which asks about unsaved work first, as on the JVM.
     var closeAsked: () -> Unit = {}
     NativeDesktop.window(hostTitle(program), SIZE, icon, onCloseRequest = { closeAsked() }) { quit ->
@@ -114,7 +115,20 @@ fun runEditor(
         }
     }
     if (run.timed) NativeDesktop.frames?.let { (frames, drawn) -> println("${program.name}: $frames frames ran, $drawn drew") }
+    // Its window closed as the person (or --quit-after) closed it: the run ended well, and leaves no report.
+    toolkit.crash.Crashes.ended()
     exitProcess(0)
+}
+
+/**
+ * The run's crashes reported for [app] in its product's directory (toolkit.crash.Crashes), as the JVM's programs do,
+ * and each said in one line in its [log] too, so a run's log that stops short says why; the reports earlier runs left
+ * are said there as this run starts.
+ */
+private fun reportCrashes(app: String, log: com.isycat.editormodule.LogWriter?) {
+    if (!toolkit.crash.Crashes.install(app)) return
+    (log as? com.isycat.editormodule.LogFile)?.let { toolkit.crash.Crashes.tell(it.file) }
+    for (report in toolkit.crash.Crashes.gathered()) log?.write(com.isycat.editormodule.Log.Level.WARNING, "an earlier run ended badly: its report is ${report.resolve("report.txt").text}")
 }
 
 /** What [runEditor] was asked to do: the files to open, when to end by itself, and whether to time its start. */
