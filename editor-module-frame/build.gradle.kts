@@ -50,7 +50,10 @@ kotlin {
             implementation(project(":toolkit-frames"))
             // The launcher's splash, put away once the window has drawn (toolkit.shell.LauncherSplash).
             implementation(project(":toolkit-shell"))
-            // A native program's crashes: reported in its product's directory and said in its log (runEditor).
+        }
+        // A native program's crashes: reported in its product's directory and said in its log (RunCrashes). Linux and
+        // Windows only: toolkit-crash's macOS library builds only on a Mac, and this module's macOS one is built off it.
+        getByName("composeNativeMain").dependencies {
             implementation(project(":toolkit-crash"))
         }
         commonTest.dependencies {
