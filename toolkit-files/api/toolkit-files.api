@@ -161,6 +161,10 @@ public final class toolkit/files/Product {
 	public final fun start (Ljava/lang/String;Ljava/lang/String;)V
 }
 
+public final class toolkit/files/SystemEnvironmentKt {
+	public static final fun userHome ()Ltoolkit/files/FilePath;
+}
+
 public final class toolkit/files/SystemFileStore : toolkit/files/FileStore {
 	public fun <init> ()V
 	public fun <init> (Lkotlin/coroutines/CoroutineContext;)V

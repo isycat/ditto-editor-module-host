@@ -47,11 +47,11 @@ internal actual object NativeDesktop {
 
     actual val frames: Pair<Long, Long>? get() = windows.frames
 
-    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) =
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, content: @Composable (quit: () -> Unit) -> Unit) =
         windows.window(title, size, icon, onCloseRequest, opened = { window ->
             val hwnd = window.id.toLong().toCPointer<platform.windows.HWND__>()
             toolkit.ui.SystemFileDialogs.owner = hwnd
-            if (captionOff == null) hwnd?.let { captionOff = Win32TitleBar.install(it) }
+            if (ownCaption && captionOff == null) hwnd?.let { captionOff = Win32TitleBar.install(it) }
         }, content)
 
     private var captionOff: toolkit.ui.WindowControls? = null

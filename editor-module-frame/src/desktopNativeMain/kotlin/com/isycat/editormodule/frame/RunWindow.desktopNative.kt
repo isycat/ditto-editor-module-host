@@ -13,7 +13,7 @@ import toolkit.ui.useSymbolFont
 class OwnWindow internal constructor(
     /** Closes the window; [runWindow] then returns. */
     val quit: () -> Unit,
-    /** Its controls where its caption came off (Windows), for a title bar of its own; null where the system keeps its own. */
+    /** Its controls where its caption came off (Windows, [runWindow]'s ownCaption), for a title bar of its own; null where the system keeps its own. */
     val controls: WindowControls?,
 ) {
     /** Colours the system's frame of the window: [caption] under its edges, with [text] and [border], where it takes colours. */
@@ -36,6 +36,8 @@ fun runWindow(
     size: DpSize,
     icon: Painter?,
     onCloseRequest: ((quit: () -> Unit) -> Unit)? = null,
+    /** Whether it draws its own title bar where the system lets it ([OwnWindow.controls]); the system's stays where not. */
+    ownCaption: Boolean = false,
     content: @Composable (OwnWindow) -> Unit,
 ) {
     // This run claimed from its launcher at once, so a program it starts in turn never takes its splash.
@@ -46,7 +48,7 @@ fun runWindow(
         runCatching { runBlocking { com.isycat.editormodule.host.systemHost.files.read(font) } }.getOrNull()?.let { useSymbolFont(it) }
     }
     var quitting: () -> Unit = {}
-    NativeDesktop.window(title, size, icon, onCloseRequest = { onCloseRequest?.invoke(quitting) ?: quitting() }) { quit ->
+    NativeDesktop.window(title, size, icon, onCloseRequest = { onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption) { quit ->
         quitting = quit
         content(OwnWindow(quit, NativeDesktop.controls))
     }
