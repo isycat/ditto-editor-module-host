@@ -1,5 +1,6 @@
 package com.isycat.editormodule.frame
 
+import toolkit.ui.middleButtonAutoScroll
 import toolkit.text.loc
 import toolkit.ui.Icon
 import toolkit.ui.Icons
@@ -48,7 +49,7 @@ fun HistoryPanel(undo: DocumentHistory, title: String, jumpTo: (Int) -> Unit, mo
     // The current step stays in sight as edits come.
     LaunchedEffect(done.size) { list.scrollToItem(done.size) }
     Box(modifier.fillMaxSize().background(Theme.colors.panel)) {
-        LazyColumn(Modifier.fillMaxSize(), state = list) {
+        LazyColumn(Modifier.fillMaxSize().middleButtonAutoScroll(list), state = list) {
             item {
                 HistoryRow("Opened {file}".loc("file" to title), current = done.isEmpty(), saved = undo.savedAt == 0, undone = false) { jumpTo(0) }
             }

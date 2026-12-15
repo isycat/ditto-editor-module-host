@@ -1,5 +1,6 @@
 package com.isycat.editormodule.frame
 
+import toolkit.ui.middleButtonAutoScroll
 import toolkit.text.loc
 import toolkit.ui.EmptyMessage
 import toolkit.ui.Icon
@@ -108,7 +109,7 @@ fun ConsolePanel(
         Separator()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (shown.isEmpty()) EmptyMessage(if (entries.isEmpty()) "Nothing to report.".loc else "No messages match the filters.".loc, Modifier.fillMaxSize())
-            LazyColumn(Modifier.fillMaxSize(), state = list) {
+            LazyColumn(Modifier.fillMaxSize().middleButtonAutoScroll(list), state = list) {
                 itemsIndexed(shown) { index, entry ->
                     val location = remember(entry) { locate(entry) }
                     EntryRow(entry, index % 2 == 1, isExpanded(entry), location, codeEditor, { location?.let(openCode) }) {
