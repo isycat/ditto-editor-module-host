@@ -2,18 +2,11 @@ name: Publish
 
 # Publishes every module (group com.isycat) to https://repo.isycat.com, as fluent-kotlin and ktox do.
 #
-# Automatic: push a tag release-<version> (release-1.2.0, release-1.2.0-rc1, release-1.3.0-SNAPSHOT).
-# Manual: run the workflow with a version, optionally a commit, and public or private.
+# Manual only (no push or tag trigger): run the workflow with a version, optionally a commit, and public or private.
 # Compose for the native desktops Compose does not publish (compose-native): run it with what = compose-native; the
 # version is compose-native's own (Compose's release and its revision), so the version given is not read.
 
 on:
-    push:
-        tags:
-            - 'release-[0-9]+.[0-9]+.[0-9]+'
-            - 'release-[0-9]+.[0-9]+.[0-9]+[0-9A-Za-z]+'
-            - 'release-[0-9]+.[0-9]+.[0-9]+-SNAPSHOT'
-            - 'release-[0-9]+.[0-9]+.[0-9]+[0-9A-Za-z]+-SNAPSHOT'
     workflow_dispatch:
         inputs:
             version:

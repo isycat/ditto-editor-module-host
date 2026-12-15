@@ -259,7 +259,6 @@ build downloads itself. Java 21.
 
 `.github/workflows/publish.yml` publishes every module to https://repo.isycat.com:
 
-- on a tag `release-x.y.z` (or `release-x.y.z-SNAPSHOT`): version `x.y.z`;
 - by hand (Actions, Publish, Run workflow) with a version, optionally the commit to publish from, and public or
   private (https://repo.isycat.com/private, which needs the token to read).
 
@@ -275,7 +274,7 @@ It authenticates with the repository secret `ISYCAT_REPO_MASTER_TOKEN`.
 ### Build and publish: Claude cloud, not GitHub Actions minutes
 
 Builds and tests run in Claude cloud containers (`./gradlew build integrationTest`, Linux), and Windows checks on the
-owner's PC. `.github/workflows/build.yml` runs only the macOS jobs, on pushes to `dev` and `main`: only a Mac builds and
-runs the macOS targets. Never add a Linux or Windows job, a pull request trigger or a matrix beyond macOS. Publish.yml
+owner's PC. `.github/workflows/build.yml` runs only the macOS jobs, and only when dispatched by hand (no workflow runs on a push, pull request or tag): only a
+Mac builds and runs the macOS targets. Never add a Linux or Windows job, a pull request trigger or a matrix beyond macOS. Publish.yml
 has no Actions gate: run `./gradlew build integrationTest` on the exact commit in the cloud first. The all-or-nothing
 checks (`scripts/publication-check.py`) stay.

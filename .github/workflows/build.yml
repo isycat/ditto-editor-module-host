@@ -1,16 +1,10 @@
 name: Build
 
-# macOS only. Linux builds and tests run in Claude cloud containers (README, "Build and publish"), Windows on the owner's
+# macOS only, started by hand (no Actions minutes: nothing runs on a push). Linux builds and tests run in Claude cloud containers (README, "Build and publish"), Windows on the owner's
 # PC; none of them uses GitHub Actions minutes. What only a Mac builds or runs is checked here.
 
 on:
     workflow_dispatch:
-    push:
-        branches: [ dev, main ]
-        paths-ignore:
-            - "**.md"
-            - "LICENSE"
-
 jobs:
     build:
         # Every system the modules run on: a bug of one system's code shows only there. A job checks the JVM and its own

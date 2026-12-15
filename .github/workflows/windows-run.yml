@@ -4,8 +4,7 @@ name: notes on Windows, looked into
 # .github/windows-run-id) under the debugger, to see where it stops.
 
 on:
-    push:
-        branches: [ windows-run ]
+    workflow_dispatch:
 
 jobs:
     run:
