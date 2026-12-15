@@ -19,6 +19,8 @@ actual val shownSeparator: String get() = NativeFiles.separator
 class NativeFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileStore {
     override suspend fun read(file: FilePath): ByteArray = withContext(on) { NativeFiles.read(file.text) }
 
+    override suspend fun read(file: FilePath, from: Long, length: Int): ByteArray = withContext(on) { NativeFiles.read(file.text, from, length) }
+
     override suspend fun write(file: FilePath, bytes: ByteArray) = withContext(on) {
         file.parent?.let { NativeFiles.makeDirectories(it.text) }
         NativeFiles.writeWhole(file.text, bytes)
@@ -67,6 +69,9 @@ internal expect object NativeFiles {
     fun shown(path: String): String
 
     fun read(path: String): ByteArray
+
+    /** Up to [length] bytes of [path] from byte [from], fewer where it ends first. */
+    fun read(path: String, from: Long, length: Int): ByteArray
 
     /** Writes [bytes] to a sibling ending in [SAVING], then moves it over [path] in one step: a reader sees the old file or the new. */
     fun writeWhole(path: String, bytes: ByteArray)

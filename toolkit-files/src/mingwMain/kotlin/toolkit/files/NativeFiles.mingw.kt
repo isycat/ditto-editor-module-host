@@ -12,6 +12,7 @@ import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.readValue
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.set
 import kotlinx.cinterop.toKString
@@ -86,6 +87,27 @@ internal actual object NativeFiles {
                 at += got.value.toInt()
             }
             if (at == bytes.size) bytes else bytes.copyOf(at)
+        } finally {
+            CloseHandle(file)
+        }
+    }
+
+    actual fun read(path: String, from: Long, length: Int): ByteArray = memScoped {
+        val file = CreateFileW(path, GENERIC_READ.convert(), SHARE_ALL, null, OPEN_EXISTING.convert(), FILE_ATTRIBUTE_NORMAL.convert(), null)
+        if (file == INVALID_HANDLE_VALUE) throw problem(path)
+        try {
+            val start = alloc<LARGE_INTEGER>().apply { QuadPart = from }
+            if (platform.windows.SetFilePointerEx(file, start.readValue(), null, platform.windows.FILE_BEGIN.convert()) == 0) throw problem(path)
+            val bytes = ByteArray(length)
+            var at = 0
+            val got = alloc<DWORDVar>()
+            while (at < length) {
+                val ok = bytes.usePinned { ReadFile(file, it.addressOf(at), (length - at).convert(), got.ptr, null) }
+                if (ok == 0) throw problem(path)
+                if (got.value == 0u) break
+                at += got.value.toInt()
+            }
+            if (at == length) bytes else bytes.copyOf(at)
         } finally {
             CloseHandle(file)
         }

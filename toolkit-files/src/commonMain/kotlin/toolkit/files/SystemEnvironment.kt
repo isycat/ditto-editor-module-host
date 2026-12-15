@@ -5,3 +5,6 @@ internal expect fun systemEnvironment(name: String): String?
 
 /** The person's home directory as the system names it, or null where it does not (a browser). */
 internal expect fun userHomeDirectory(): String?
+
+/** The person's home directory, as the system names it; null where it names none (a browser). */
+fun userHome(): FilePath? = userHomeDirectory()?.takeIf { it.isNotEmpty() }?.let(FilePath::of)

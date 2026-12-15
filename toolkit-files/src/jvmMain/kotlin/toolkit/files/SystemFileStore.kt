@@ -26,6 +26,19 @@ val FilePath.path: Path get() = Path(text)
 class SystemFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileStore {
     override suspend fun read(file: FilePath): ByteArray = io(file) { Files.readAllBytes(file.path) }
 
+    override suspend fun read(file: FilePath, from: Long, length: Int): ByteArray = io(file) {
+        java.nio.channels.FileChannel.open(file.path, StandardOpenOption.READ).use { channel ->
+            val buffer = java.nio.ByteBuffer.allocate(length)
+            var at = from
+            while (buffer.hasRemaining()) {
+                val got = channel.read(buffer, at)
+                if (got <= 0) break
+                at += got
+            }
+            buffer.array().copyOf(buffer.position())
+        }
+    }
+
     override suspend fun write(file: FilePath, bytes: ByteArray) = io(file) { AtomicFiles.write(file.path, bytes) }
 
     override suspend fun kind(path: FilePath): FileKind? = io(path) {

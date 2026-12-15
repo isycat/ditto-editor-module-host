@@ -160,9 +160,10 @@ internal expect object NativeDesktop {
     /**
      * Opens the program's one window titled [title] at [size], wearing [icon] where the system shows windows' icons, drawing [content], and runs the system's event loop on
      * the main thread until the window closes, as [content] calls the quit it is given. The person's asking the system to
-     * close it, or to quit the program, calls [onCloseRequest], which closes it through that quit once it may.
+     * close it, or to quit the program, calls [onCloseRequest], which closes it through that quit once it may. Where
+     * [ownCaption], the window draws its own title bar where the system lets it ([controls]); otherwise the system's stays.
      */
-    fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit)
+    fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean = true, content: @Composable (quit: () -> Unit) -> Unit)
 
     /**
      * The frames the window ran and how many of them drew, where the host's scheduler paces them; null where the

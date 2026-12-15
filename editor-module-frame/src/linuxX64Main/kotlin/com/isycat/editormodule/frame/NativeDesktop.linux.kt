@@ -45,7 +45,7 @@ internal actual object NativeDesktop {
 
     actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) {}
 
-    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) =
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, content: @Composable (quit: () -> Unit) -> Unit) =
         windows.window(title, size, icon, onCloseRequest, opened = { toolkit.ui.SystemFileDialogs.parent = "x11:" + it.id.toString(16) }, content)
 
     private fun procText(path: String): String? {

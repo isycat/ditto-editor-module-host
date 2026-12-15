@@ -9,6 +9,15 @@ interface FileStore {
     suspend fun read(file: FilePath): ByteArray
 
     /**
+     * Up to [length] bytes of the file at [file] from byte [from], fewer where it ends first: a part of a large file
+     * (a zip's directory at its end) without reading the rest. A [FileProblem] as [read].
+     */
+    suspend fun read(file: FilePath, from: Long, length: Int): ByteArray = read(file).let { whole ->
+        val start = from.coerceIn(0, whole.size.toLong()).toInt()
+        whole.copyOfRange(start, minOf(whole.size, start + length))
+    }
+
+    /**
      * Writes [bytes] as the whole of [file], making its directories, so that a reader, or a crash, sees the old file or
      * the new one and nothing between.
      */

@@ -12,6 +12,7 @@ import platform.windows.GetLastError
 import platform.windows.GetProcAddress
 import platform.windows.INVALID_FILE_ATTRIBUTES
 import platform.windows.LoadLibraryW
+import platform.windows.SetDllDirectoryW
 
 // Windows: jvm.dll in the home's bin\server. A java.exe on the path may be an installer's stub with no JVM beside it
 // (Oracle's javapath): the first whose home has one is taken.
@@ -26,6 +27,10 @@ internal actual object JvmLibrary {
     actual fun libraryIn(home: String) = "$home\\bin\\server\\jvm.dll"
 
     actual fun load(library: String, symbol: String): COpaquePointer {
+        // The JVM's own libraries (bin: java.dll, jli.dll, which instrument.dll and the rest load) are found as its
+        // launcher finds them, from beside the program: this program's directory is not the runtime's bin.
+        val bin = library.substringBeforeLast('\\').substringBeforeLast('\\')
+        if (SetDllDirectoryW(bin) == 0) throw ServiceFailure("Could not search $bin for the JVM's libraries", "Windows error ${GetLastError()}")
         val handle = LoadLibraryW(library) ?: throw ServiceFailure("Could not load $library", "Windows error ${GetLastError()}")
         return GetProcAddress(handle, symbol)?.reinterpret() ?: throw ServiceFailure("$library has no $symbol", "Windows error ${GetLastError()}")
     }
