@@ -64,6 +64,23 @@ internal actual object NativeFiles {
         }
     }
 
+    actual fun read(path: String, from: Long, length: Int): ByteArray {
+        val file = fopen(path, "rb") ?: throw problem(path)
+        try {
+            if (platform.posix.fseeko(file, from.convert(), platform.posix.SEEK_SET) != 0) throw problem(path)
+            val bytes = ByteArray(length)
+            var at = 0
+            while (at < length) {
+                val got = bytes.usePinned { fread(it.addressOf(at), 1u, (length - at).toULong().convert(), file) }.toInt()
+                if (got <= 0) break
+                at += got
+            }
+            return if (at == length) bytes else bytes.copyOf(at)
+        } finally {
+            fclose(file)
+        }
+    }
+
     actual fun writeWhole(path: String, bytes: ByteArray) {
         val temporary = path + SAVING
         val file = fopen(temporary, "wb") ?: throw problem(temporary)

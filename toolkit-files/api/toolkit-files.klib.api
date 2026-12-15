@@ -36,6 +36,7 @@ abstract interface toolkit.files/FileStore { // toolkit.files/FileStore|null[0]
     abstract suspend fun size(toolkit.files/FilePath): kotlin/Long? // toolkit.files/FileStore.size|size(toolkit.files.FilePath){}[0]
     abstract suspend fun temporaryDirectory(kotlin/String): toolkit.files/FilePath // toolkit.files/FileStore.temporaryDirectory|temporaryDirectory(kotlin.String){}[0]
     abstract suspend fun write(toolkit.files/FilePath, kotlin/ByteArray) // toolkit.files/FileStore.write|write(toolkit.files.FilePath;kotlin.ByteArray){}[0]
+    open suspend fun read(toolkit.files/FilePath, kotlin/Long, kotlin/Int): kotlin/ByteArray // toolkit.files/FileStore.read|read(toolkit.files.FilePath;kotlin.Long;kotlin.Int){}[0]
 }
 
 final class toolkit.files/FileEntry { // toolkit.files/FileEntry|null[0]
@@ -152,6 +153,11 @@ final object toolkit.files/Product { // toolkit.files/Product|null[0]
     final fun home(): toolkit.files/FilePath // toolkit.files/Product.home|home(){}[0]
 }
 
+final object toolkit.files/ZipEntries { // toolkit.files/ZipEntries|null[0]
+    final fun names(kotlin/ByteArray): kotlin.collections/List<kotlin/String> // toolkit.files/ZipEntries.names|names(kotlin.ByteArray){}[0]
+    final suspend fun names(toolkit.files/FilePath, toolkit.files/FileStore): kotlin.collections/List<kotlin/String> // toolkit.files/ZipEntries.names|names(toolkit.files.FilePath;toolkit.files.FileStore){}[0]
+}
+
 final val toolkit.files/shown // toolkit.files/shown|@toolkit.files.FilePath{}shown[0]
     final fun (toolkit.files/FilePath).<get-shown>(): kotlin/String // toolkit.files/shown.<get-shown>|<get-shown>@toolkit.files.FilePath(){}[0]
 final val toolkit.files/shownSeparator // toolkit.files/shownSeparator|{}shownSeparator[0]
@@ -175,6 +181,7 @@ final class toolkit.files/NativeFileStore : toolkit.files/FileStore { // toolkit
     final suspend fun modified(toolkit.files/FilePath): kotlin/Long? // toolkit.files/NativeFileStore.modified|modified(toolkit.files.FilePath){}[0]
     final suspend fun move(toolkit.files/FilePath, toolkit.files/FilePath) // toolkit.files/NativeFileStore.move|move(toolkit.files.FilePath;toolkit.files.FilePath){}[0]
     final suspend fun read(toolkit.files/FilePath): kotlin/ByteArray // toolkit.files/NativeFileStore.read|read(toolkit.files.FilePath){}[0]
+    final suspend fun read(toolkit.files/FilePath, kotlin/Long, kotlin/Int): kotlin/ByteArray // toolkit.files/NativeFileStore.read|read(toolkit.files.FilePath;kotlin.Long;kotlin.Int){}[0]
     final suspend fun realPath(toolkit.files/FilePath): toolkit.files/FilePath // toolkit.files/NativeFileStore.realPath|realPath(toolkit.files.FilePath){}[0]
     final suspend fun size(toolkit.files/FilePath): kotlin/Long? // toolkit.files/NativeFileStore.size|size(toolkit.files.FilePath){}[0]
     final suspend fun temporaryDirectory(kotlin/String): toolkit.files/FilePath // toolkit.files/NativeFileStore.temporaryDirectory|temporaryDirectory(kotlin.String){}[0]
