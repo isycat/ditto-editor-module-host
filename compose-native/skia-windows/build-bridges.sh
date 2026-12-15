@@ -1,14 +1,31 @@
 #!/usr/bin/env bash
 # Builds skiko's native bridges and Skia into one DLL for Windows x64, with MSVC's ABI (Skia's prebuilt libraries
 # are MSVC's): Kotlin/Native's mingwX64 programs call its C functions, which every Windows compiler calls alike.
-# Run on Windows by build.cmd, which gives it MSVC's environment and Visual Studio's clang-cl, lld-link and llvm-nm.
+# On Windows, build.cmd runs it with MSVC's environment and Visual Studio's clang-cl, lld-link and llvm-nm. On Linux (a
+# cloud container) it cross-compiles with LLVM's own clang-cl, lld-link and llvm-nm (LLVM_BIN, default LLVM 20's) and
+# the MSVC runtime and Windows SDK as xwin splats them (XWIN, default /opt/xwin/sdk:
+# `xwin --accept-license --arch x86_64 splat --output /opt/xwin/sdk`).
 # Argument: the output directory. skiko is the release the host's catalog names; Skia, the build that release takes.
 set -euo pipefail
-# Git Bash leaves arguments as they are: flags that begin with / are not paths.
-export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
-# The directory as Git Bash names it (build.cmd gives it with Windows' backslashes).
-out=$(cygpath -u "$1")
 here=$(cd "$(dirname "$0")" && pwd)
+if command -v cygpath >/dev/null; then
+    # Git Bash leaves arguments as they are: flags that begin with / are not paths.
+    export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
+    # The directory as Git Bash names it (build.cmd gives it with Windows' backslashes).
+    out=$(cygpath -u "$1")
+    export COMPILE="clang-cl.exe" LINKER="lld-link.exe" SYMBOLS="llvm-nm.exe" SYSROOT=""
+    libpaths=()
+    # Windows' own tar (bsdtar) reads zip archives; Git Bash's has no unzip on every runner image.
+    unpack() { "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$1")" -C "$(cygpath -w "$2")"; }
+else
+    out=$(mkdir -p "$1" && cd "$1" && pwd)
+    llvm=${LLVM_BIN:-/usr/lib/llvm-20/bin}
+    xwin=${XWIN:-/opt/xwin/sdk}
+    export COMPILE="$llvm/clang --driver-mode=cl --target=x86_64-pc-windows-msvc" LINKER="$llvm/lld-link" SYMBOLS="$llvm/llvm-nm"
+    export SYSROOT="/imsvc$xwin/crt/include /imsvc$xwin/sdk/include/ucrt /imsvc$xwin/sdk/include/um /imsvc$xwin/sdk/include/shared"
+    libpaths=("/libpath:$xwin/crt/lib/x86_64" "/libpath:$xwin/sdk/lib/um/x86_64" "/libpath:$xwin/sdk/lib/ucrt/x86_64")
+    unpack() { unzip -q "$1" -d "$2"; }
+fi
 version=$(sed -n 's/^skiko *= *"\(.*\)"/\1/p' "$here/../../gradle/libs.versions.toml")
 work="$out/sources"
 rm -rf "$work"
@@ -19,8 +36,7 @@ skia_tag=$(git -C "$work/skiko" show HEAD:skiko/gradle.properties | sed -n 's/^d
 echo "skiko $version, Skia $skia_tag"
 curl -sSfL -o "$work/skia.zip" "https://github.com/JetBrains/skia/releases/download/$skia_tag/Skia-$skia_tag-windows-Release-x64.zip"
 mkdir -p "$work/skia"
-# Windows' own tar (bsdtar) reads zip archives; Git Bash's has no unzip on every runner image.
-"$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$work/skia.zip")" -C "$(cygpath -w "$work/skia")"
+unpack "$work/skia.zip" "$work/skia"
 skiko="$work/skiko/skiko"
 skia="$work/skia"
 mkdir -p "$out/obj"
@@ -43,23 +59,23 @@ includes+=("-I$skiko/src/nativeJsMain/cpp" "-I$skiko/src/commonMain/cpp/common/i
 
 sources=$(find "$skiko/src/commonMain/cpp/common" "$skiko/src/nativeJsMain/cpp" -name '*.cc' -o -name '*.cpp' | sort)
 echo "$(echo "$sources" | wc -l) sources"
-export CL_ARGS="/nologo /c /O2 /std:c++20 /utf-8 /GR- /MT /EHs-c- ${defines[*]} ${includes[*]}"
-echo "$sources" | xargs -P "$(nproc)" -I{} bash -c 'src="{}"; obj="'"$out"'/obj/$(echo "$src" | md5sum | cut -c1-12)-$(basename "${src%.*}").obj"; clang-cl.exe $CL_ARGS "/Fo$obj" "$src" || { echo "FAILED $src"; exit 255; }'
+export COMPILE_ARGS="/nologo /c /O2 /std:c++20 /utf-8 /GR- /MT /EHs-c- $SYSROOT ${defines[*]} ${includes[*]}"
+echo "$sources" | xargs -P "$(nproc)" -I{} bash -c 'src="{}"; obj="'"$out"'/obj/$(echo "$src" | md5sum | cut -c1-12)-$(basename "${src%.*}").obj"; $COMPILE $COMPILE_ARGS "/Fo$obj" -- "$src" || { echo "FAILED $src"; exit 255; }'
 
 # The DLL exports what skiko's Kotlin binds by name (@ExternalSymbolName, @SymbolName) and the bridges define.
 grep -rhoE '@(ExternalSymbolName|SymbolName)\("[^"]+"\)' "$skiko/src/commonMain/kotlin" "$skiko/src/nativeJsMain/kotlin" \
     "$skiko/src/nativeMain/kotlin" | sed -E 's/.*\("([^"]+)"\)/\1/' | sort -u > "$out/wanted.txt"
 libdir=$(ls -d "$skia"/out/Release-windows-x64)
 # ICU's functions skiko calls by name (uloc_*_skiko) are Skia's ICU library's.
-llvm-nm.exe --defined-only --extern-only --format=just-symbols "$out"/obj/*.obj "$libdir/icu.lib" 2>/dev/null | sort -u > "$out/defined.txt"
+$SYMBOLS --defined-only --extern-only --format=just-symbols "$out"/obj/*.obj "$libdir/icu.lib" 2>/dev/null | sort -u > "$out/defined.txt"
 comm -12 "$out/wanted.txt" "$out/defined.txt" > "$out/exported.txt"
 echo "$(wc -l < "$out/wanted.txt") names bound, $(wc -l < "$out/exported.txt") defined by the bridges; bound but not defined:"
 comm -23 "$out/wanted.txt" "$out/defined.txt" | head -50
 { echo "LIBRARY skiko-windows-x64"; echo "EXPORTS"; sed 's/^/    /' "$out/exported.txt"; } > "$out/skiko-windows-x64.def"
 
 skialibs=$(ls "$libdir"/*.lib | grep -v -E 'dawn|graphite|d3d12allocator|spirv_cross')
-lld-link.exe /nologo /DLL /OUT:"$out/skiko-windows-x64.dll" /IMPLIB:"$out/skiko-windows-x64.lib" /DEF:"$out/skiko-windows-x64.def" \
+$LINKER /nologo /DLL "${libpaths[@]}" /OUT:"$out/skiko-windows-x64.dll" /IMPLIB:"$out/skiko-windows-x64.lib" /DEF:"$out/skiko-windows-x64.def" \
     "$out"/obj/*.obj $skialibs opengl32.lib user32.lib gdi32.lib advapi32.lib ole32.lib shell32.lib shlwapi.lib dwmapi.lib \
-    propsys.lib shcore.lib usp10.lib d3d12.lib dxgi.lib d3dcompiler.lib dwrite.lib fontsub.lib
+    propsys.lib shcore.lib usp10.lib d3d12.lib dxgi.lib d3dcompiler.lib dwrite.lib fontsub.lib winmm.lib
 cp "$libdir/icudtl.dat" "$out/"
 ls -la "$out"/*.dll "$out"/*.lib "$out"/*.dat
