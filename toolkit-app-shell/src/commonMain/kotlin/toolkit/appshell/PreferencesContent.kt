@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import toolkit.text.loc
 import toolkit.ui.Icon
 import toolkit.ui.Label
+import toolkit.ui.ScrollColumn
 import toolkit.ui.Separator
 import toolkit.ui.Theme
 import toolkit.ui.Tip
@@ -44,12 +45,14 @@ fun preferencesPageNamed(pages: List<PreferencesPage>, name: String?): Preferenc
 @Composable
 fun PreferencesContent(pages: List<PreferencesPage>, shown: PreferencesPage, modifier: Modifier, onShow: (PreferencesPage) -> Unit) {
     Row(modifier.background(Theme.colors.panel)) {
-        Column(
-            Modifier.width(IntrinsicSize.Max).widthIn(min = RAIL_LEAST).fillMaxHeight().background(Theme.colors.header)
-                .padding(horizontal = 6.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+        // The rail scrolls where its pages run past the window's height (a page per language under Code).
+        ScrollColumn(
+            Modifier.width(IntrinsicSize.Max).widthIn(min = RAIL_LEAST).fillMaxHeight().background(Theme.colors.header),
+            Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
         ) {
-            for (page in pages) RailPages(page, depth = 0, shown, onShow)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                for (page in pages) RailPages(page, depth = 0, shown, onShow)
+            }
         }
         Separator(vertical = true)
         // The page starts with what it holds; the window's own title names it.
