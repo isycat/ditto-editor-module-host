@@ -38,6 +38,8 @@ fun runWindow(
     onCloseRequest: ((quit: () -> Unit) -> Unit)? = null,
     /** Whether it draws its own title bar where the system lets it ([OwnWindow.controls]); the system's stays where not. */
     ownCaption: Boolean = false,
+    /** Whether it opens in the middle of the main screen, where the system lets a program place its window ([NativeDesktop.window]). */
+    centred: Boolean = false,
     content: @Composable (OwnWindow) -> Unit,
 ) {
     // This run claimed from its launcher at once, so a program it starts in turn never takes its splash.
@@ -48,7 +50,7 @@ fun runWindow(
         runCatching { runBlocking { com.isycat.editormodule.host.systemHost.files.read(font) } }.getOrNull()?.let { useSymbolFont(it) }
     }
     var quitting: () -> Unit = {}
-    NativeDesktop.window(title, size, icon, onCloseRequest = { onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption) { quit ->
+    NativeDesktop.window(title, size, icon, onCloseRequest = { onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred) { quit ->
         quitting = quit
         content(OwnWindow(quit, NativeDesktop.controls))
     }
