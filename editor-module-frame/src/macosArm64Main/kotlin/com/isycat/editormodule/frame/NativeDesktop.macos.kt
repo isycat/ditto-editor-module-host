@@ -77,7 +77,8 @@ internal actual object NativeDesktop {
     /** The window's delegate, held here: AppKit holds a window's delegate weakly. */
     private var closeAsks: CloseAsks? = null
 
-    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, content: @Composable (quit: () -> Unit) -> Unit) {
+    /** Compose's macOS window opens centred, [centred] or not. */
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, content: @Composable (quit: () -> Unit) -> Unit) {
         val application = NSApplication.sharedApplication
         application.setActivationPolicy(NSApplicationActivationPolicy.NSApplicationActivationPolicyRegular)
         val delegate = LastWindowEnds(onCloseRequest)
