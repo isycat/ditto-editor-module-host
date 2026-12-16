@@ -55,3 +55,14 @@ fun runWindow(
         content(OwnWindow(quit, NativeDesktop.controls))
     }
 }
+
+/** 0.26.4's [runWindow], kept in the binary for programs built against it. */
+@Deprecated("Kept for programs built against 0.26.4", level = DeprecationLevel.HIDDEN)
+fun runWindow(
+    title: String,
+    size: DpSize,
+    icon: Painter?,
+    onCloseRequest: ((quit: () -> Unit) -> Unit)? = null,
+    ownCaption: Boolean = false,
+    content: @Composable (OwnWindow) -> Unit,
+) = runWindow(title, size, icon, onCloseRequest, ownCaption, centred = false, content)
