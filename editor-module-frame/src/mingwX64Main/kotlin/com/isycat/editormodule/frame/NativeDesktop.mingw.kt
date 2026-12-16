@@ -47,12 +47,27 @@ internal actual object NativeDesktop {
 
     actual val frames: Pair<Long, Long>? get() = windows.frames
 
-    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, content: @Composable (quit: () -> Unit) -> Unit) =
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, content: @Composable (quit: () -> Unit) -> Unit) =
         windows.window(title, size, icon, onCloseRequest, opened = { window ->
             val hwnd = window.id.toLong().toCPointer<platform.windows.HWND__>()
+            // Before it is shown: it stays hidden until its first frame.
+            if (centred) hwnd?.let(::centre)
             toolkit.ui.SystemFileDialogs.owner = hwnd
             if (ownCaption && captionOff == null) hwnd?.let { captionOff = Win32TitleBar.install(it) }
         }, content)
+
+    /** Moves [hwnd] to the middle of the main screen's work area, its taskbar left out, as AWT centres a window. */
+    private fun centre(hwnd: platform.windows.HWND) = memScoped {
+        val area = alloc<platform.windows.RECT>()
+        val outer = alloc<platform.windows.RECT>()
+        if (platform.windows.SystemParametersInfoW(platform.windows.SPI_GETWORKAREA.toUInt(), 0u, area.ptr, 0u) == 0 || platform.windows.GetWindowRect(hwnd, outer.ptr) == 0) return@memScoped
+        val width = outer.right - outer.left
+        val height = outer.bottom - outer.top
+        platform.windows.SetWindowPos(
+            hwnd, null, area.left + (area.right - area.left - width) / 2, area.top + (area.bottom - area.top - height) / 2, 0, 0,
+            (platform.windows.SWP_NOSIZE or platform.windows.SWP_NOZORDER or platform.windows.SWP_NOACTIVATE).toUInt(),
+        )
+    }
 
     private var captionOff: toolkit.ui.WindowControls? = null
 

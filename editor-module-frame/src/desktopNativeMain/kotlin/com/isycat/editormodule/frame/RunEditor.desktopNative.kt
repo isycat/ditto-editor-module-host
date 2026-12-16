@@ -178,8 +178,10 @@ internal expect object NativeDesktop {
      * the main thread until the window closes, as [content] calls the quit it is given. The person's asking the system to
      * close it, or to quit the program, calls [onCloseRequest], which closes it through that quit once it may. Where
      * [ownCaption], the window draws its own title bar where the system lets it ([controls]); otherwise the system's stays.
+     * [centred] opens it in the middle of the main screen where the system lets a program place its window (Windows; macOS
+     * centres every new window, X11's window manager places it).
      */
-    fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean = true, content: @Composable (quit: () -> Unit) -> Unit)
+    fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean = true, centred: Boolean = false, content: @Composable (quit: () -> Unit) -> Unit)
 
     /**
      * The frames the window ran and how many of them drew, where the host's scheduler paces them; null where the
