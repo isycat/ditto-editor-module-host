@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -397,6 +398,15 @@ fun Button(text: String, modifier: Modifier = Modifier, primary: Boolean = false
 }
 
 /**
+ * Whether fields that take no press until they have the keyboard are drawn as their text until it comes ([TextInput]):
+ * false only where a test sets the text field's own drawing beside it, to compare them.
+ */
+internal val LocalFieldsDrawnUntilFocused = androidx.compose.runtime.staticCompositionLocalOf { true }
+
+/** Whether the field drawn within takes no press of its own until it has the keyboard, as a number's ([NumberField]). */
+private val LocalTakesNoPress = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
  * A one-line text field that edits a draft and commits it on Enter or when focus leaves; Escape restores the
  * value. [live] commits on every keystroke instead, for fields such as names where typing should show at once.
  *
@@ -461,6 +471,11 @@ fun TextInput(
     hover: Hover? = null,
 ) {
     require(!secret || links == null && selection == null && !selectOnFocus) { "a secret field is a plain one" }
+    // A field that takes no press of its own until it has the keyboard (a number's: a press on it is a click or a
+    // scrub, never the caret's) is drawn as its text until the keyboard comes, the text field made only then: an
+    // inspector of many numbers composes a text field for none of them as it shows (PERF-35).
+    val drawnUntilFocused = LocalTakesNoPress.current && selectOnFocus && links == null && selection == null && LocalFieldsDrawnUntilFocused.current
+    var engaged by remember { mutableStateOf(!drawnUntilFocused) }
     /** Whether [next] is [before] with a space typed into a field that takes none: the space is handed on, not taken. */
     fun spaced(before: String, next: String): Boolean {
         if (onSpace == null || ' ' in before || ' ' !in next) return false
@@ -489,6 +504,8 @@ fun TextInput(
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val leaving = remember { TextFocus.Leaving({ area }) { focusManager.clearFocus() } }
     val ownFocus = if (autoFocus && focusRequester == null) remember { FocusRequester() } else null
+    val ownRequester = if (drawnUntilFocused && focusRequester == null && ownFocus == null) remember { FocusRequester() } else null
+    val requester = focusRequester ?: ownFocus ?: ownRequester
     if (autoFocus) {
         // Typed in from the moment it shows: the text keys are claimed now, not once the keyboard arrives a frame or
         // more later (after a menu closes and hands the keyboard back), so a quick Ctrl+A selects the name, never the world.
@@ -552,11 +569,12 @@ fun TextInput(
             .then(linkInput)
             .then(pressWatch)
             .hoverable(hover.source)
-            .let { m -> (focusRequester ?: ownFocus)?.let { m.focusRequester(it) } ?: m }
+            .let { m -> requester?.let { m.focusRequester(it) } ?: m }
             .let { if (onLeave != null) it.onGloballyPositioned { at -> area = at.boundsInWindow() } else it }
             .onFocusChanged {
                 if (focused && !it.isFocused && draft != value && !live) commit.value(draft)
                 if (focused && !it.isFocused) leave.value?.invoke()
+                if (drawnUntilFocused && focused && !it.isFocused) engaged = false
                 if (selectOnFocus && !focused && it.isFocused) {
                     picked = picked.copy(selection = androidx.compose.ui.text.TextRange(0, picked.text.length))
                     keepSelected = pressing
@@ -645,8 +663,20 @@ fun TextInput(
         // One done with gives up the keyboard, which commits what was typed and ends it, as leaving does.
         if (leave.value != null) focusManager.clearFocus() else if (draft != value) commit.value(draft)
     })
+    // Drawn as its text, the keyboard's way in kept: it takes the keyboard as the text field would (a click on a number,
+    // Tab) and, as it comes, the text field stands in its place and takes it on.
+    if (drawnUntilFocused) LaunchedEffect(engaged) { if (engaged) requester!!.requestFocus() }
     val field: @Composable (androidx.compose.ui.unit.Dp) -> Unit = { reserve ->
-        if (links != null) {
+        if (!engaged) {
+            Box(
+                (if (control != null) Modifier.fillMaxWidth() else sized).height(Metrics.fieldHeight).hoverable(hover.source)
+                    .focusRequester(requester!!)
+                    .onFocusChanged { if (it.isFocused) engaged = true }
+                    .focusable(),
+            ) {
+                decoration(reserve)({ BasicText(written, style = textStyle, maxLines = 1, softWrap = false) })
+            }
+        } else if (links != null) {
             Box(if (control != null) Modifier.fillMaxWidth() else sized) {
                 BasicTextField(
                     value = picked,
@@ -1038,7 +1068,8 @@ fun NumberField(
         if (accent != null) {
             Box(Modifier.width(3.dp).height(Metrics.fieldHeight).background(accent, RoundedCornerShape(topStart = Metrics.radius, bottomStart = Metrics.radius)))
         }
-        TextInput(
+        // Its presses are the number's (a click or a scrub) until it has the keyboard: drawn as its text till then.
+        androidx.compose.runtime.CompositionLocalProvider(LocalTakesNoPress provides true) { TextInput(
             value = shown,
             onCommit = { text ->
                 val number = parseNumber(text)
@@ -1077,9 +1108,9 @@ fun NumberField(
             // Numbers stand against the unit at the field's right end, so a column of them reads down its digits (V10).
             style = Theme.type.body.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End),
             trailing = unit?.let { { Label(it, style = Theme.type.small, color = colors.textMuted) } },
-            control = trailing?.let { end -> { Box(Modifier.onPlaced { placed[1] = it }) { end() } } },
+            control = trailing?.let { end -> { Box(Modifier.onPlaced { placed[1] = it }) { androidx.compose.runtime.CompositionLocalProvider(LocalTakesNoPress provides false) { end() } } } },
             fill = fill,
-        )
+        ) }
     }
 }
 
