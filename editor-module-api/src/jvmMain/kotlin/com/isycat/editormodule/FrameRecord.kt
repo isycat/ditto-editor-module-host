@@ -13,19 +13,20 @@ import java.util.concurrent.Executors
  * of. Each frame is the time it presented, the processor's time preparing and recording it, the time handing it to
  * the window took (taking a picture to draw into, submitting, presenting: waits on the GPU and on the window's
  * presentation among them), and the GPU's time for its passes. What the interval between two frames holds beyond
- * these is the editor's own: its interface and everything else its thread did. A frame adds to arrays made first and
- * makes nothing.
+ * these is the editor's own: its interface and everything else its thread did. Its arrays start small and double as
+ * frames come until they hold [capacity], a few times in a record's life; a frame otherwise adds to them and makes
+ * nothing. A view that never draws keeps a few kilobytes, not the 2 MB of a full record.
  */
 class FrameRecord(val capacity: Int = CAPACITY) {
     init {
         require(capacity > 0) { "a record of $capacity frames" }
     }
 
-    private val presentedAt = LongArray(capacity)
-    private val cpu = LongArray(capacity)
-    private val handing = LongArray(capacity)
-    private val gpu = FloatArray(capacity)
-    private val rested = BooleanArray(capacity)
+    private var presentedAt = LongArray(minOf(capacity, FIRST))
+    private var cpu = LongArray(presentedAt.size)
+    private var handing = LongArray(presentedAt.size)
+    private var gpu = FloatArray(presentedAt.size)
+    private var rested = BooleanArray(presentedAt.size)
     private var next = 0
 
     /** Frames recorded since it was made, of which the last [capacity] are kept. */
@@ -38,6 +39,7 @@ class FrameRecord(val capacity: Int = CAPACITY) {
      * [resting] where the editor held its views back in the background.
      */
     fun add(nowNanos: Long, cpuNanos: Long, handingNanos: Long, gpuMilliseconds: Double, resting: Boolean) {
+        if (next == presentedAt.size) grow()
         presentedAt[next] = nowNanos
         cpu[next] = cpuNanos
         handing[next] = handingNanos
@@ -47,13 +49,23 @@ class FrameRecord(val capacity: Int = CAPACITY) {
         recorded++
     }
 
+    // Until it first holds [capacity] frames, the frames fill the arrays from the start with none wrapped: they double.
+    private fun grow() {
+        val size = minOf(capacity, presentedAt.size * 2)
+        presentedAt = presentedAt.copyOf(size)
+        cpu = cpu.copyOf(size)
+        handing = handing.copyOf(size)
+        gpu = gpu.copyOf(size)
+        rested = rested.copyOf(size)
+    }
+
     /** A copy of it as it is now, to write elsewhere: a few arrays copied, quick enough for the interface thread. */
     fun copy(): FrameRecord = FrameRecord(capacity).also { copy ->
-        presentedAt.copyInto(copy.presentedAt)
-        cpu.copyInto(copy.cpu)
-        handing.copyInto(copy.handing)
-        gpu.copyInto(copy.gpu)
-        rested.copyInto(copy.rested)
+        copy.presentedAt = presentedAt.copyOf()
+        copy.cpu = cpu.copyOf()
+        copy.handing = handing.copyOf()
+        copy.gpu = gpu.copyOf()
+        copy.rested = rested.copyOf()
         copy.next = next
         copy.recorded = recorded
     }
@@ -88,6 +100,9 @@ class FrameRecord(val capacity: Int = CAPACITY) {
     companion object {
         /** Frames kept: over four minutes at 240 a second, in under 2 MB. */
         const val CAPACITY = 1 shl 16
+
+        /** Frames its arrays first hold: four seconds at 240 a second. */
+        private const val FIRST = 1 shl 10
     }
 }
 
