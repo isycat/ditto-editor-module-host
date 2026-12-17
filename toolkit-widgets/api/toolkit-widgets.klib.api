@@ -245,6 +245,9 @@ final class <#A: kotlin/Any> toolkit.ui/TabWindows { // toolkit.ui/TabWindows|nu
     final var mainFront // toolkit.ui/TabWindows.mainFront|{}mainFront[0]
         final fun <get-mainFront>(): #A? // toolkit.ui/TabWindows.mainFront.<get-mainFront>|<get-mainFront>(){}[0]
         final fun <set-mainFront>(#A?) // toolkit.ui/TabWindows.mainFront.<set-mainFront>|<set-mainFront>(1:0?){}[0]
+    final var mainFrontChanged // toolkit.ui/TabWindows.mainFrontChanged|{}mainFrontChanged[0]
+        final fun <get-mainFrontChanged>(): kotlin/Function1<#A?, kotlin/Unit> // toolkit.ui/TabWindows.mainFrontChanged.<get-mainFrontChanged>|<get-mainFrontChanged>(){}[0]
+        final fun <set-mainFrontChanged>(kotlin/Function1<#A?, kotlin/Unit>) // toolkit.ui/TabWindows.mainFrontChanged.<set-mainFrontChanged>|<set-mainFrontChanged>(kotlin.Function1<1:0?,kotlin.Unit>){}[0]
     final var mainRaised // toolkit.ui/TabWindows.mainRaised|{}mainRaised[0]
         final fun <get-mainRaised>(): kotlin/Int // toolkit.ui/TabWindows.mainRaised.<get-mainRaised>|<get-mainRaised>(){}[0]
 

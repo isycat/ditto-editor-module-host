@@ -1039,6 +1039,7 @@ public final class toolkit/ui/TabWindows {
 	public final fun getActive ()Ltoolkit/ui/TabWindow;
 	public final fun getFront ()Ljava/lang/Object;
 	public final fun getMainFront ()Ljava/lang/Object;
+	public final fun getMainFrontChanged ()Lkotlin/jvm/functions/Function1;
 	public final fun getMainRaised ()I
 	public final fun getWindows ()Landroidx/compose/runtime/snapshots/SnapshotStateList;
 	public final fun itemsIn (Ltoolkit/ui/TabWindow;)Ljava/util/List;
@@ -1047,6 +1048,7 @@ public final class toolkit/ui/TabWindows {
 	public final fun setActive (Ltoolkit/ui/TabWindow;)V
 	public final fun setFront (Ljava/lang/Object;)V
 	public final fun setMainFront (Ljava/lang/Object;)V
+	public final fun setMainFrontChanged (Lkotlin/jvm/functions/Function1;)V
 	public final fun show (Ljava/lang/Object;)V
 	public final fun tearOff-ix4fEsA (Ljava/lang/Object;Landroidx/compose/ui/unit/IntOffset;)V
 	public final fun windowOf (Ljava/lang/Object;)Ltoolkit/ui/TabWindow;

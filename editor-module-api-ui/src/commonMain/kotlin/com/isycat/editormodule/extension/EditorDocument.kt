@@ -47,6 +47,13 @@ interface EditorDocument : DocumentModel {
     val icon: ImageVector? get() = null
 
     /**
+     * The editor it is in, by which the host keeps the panels round it: where they dock, their sizes, the panes hidden
+     * and the windows they float in. Documents of one editor share one layout, whichever file each is; null for its
+     * class's, the editor that made it.
+     */
+    val editor: String? get() = null
+
+    /**
      * The taskbar group a window of the editor showing it alone joins, apart from the editor's own: its Windows app id
      * ([toolkit.shell.AppUserModel]), as a plant's or code's; null for the editor's.
      * An app made of the editor's parts keeps all its windows in its own.
