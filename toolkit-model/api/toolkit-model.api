@@ -329,6 +329,7 @@ public final class toolkit/appshell/keys/Keymap$RemovedScheme {
 
 public final class toolkit/appshell/keys/KeysKt {
 	public static final fun getTEXT_EDITING_CHORDS ()Ljava/util/Set;
+	public static final fun getTypesText (Ltoolkit/appshell/keys/KeyChord;)Z
 }
 
 public final class toolkit/appshell/keys/ProgramCommand : toolkit/appshell/keys/KeyCommand {

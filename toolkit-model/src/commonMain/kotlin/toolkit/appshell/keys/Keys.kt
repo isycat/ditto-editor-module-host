@@ -147,6 +147,27 @@ val TEXT_EDITING_CHORDS: Set<KeyChord> = setOf(
     KeyChord(KeyCodes.DELETE, shift = true), KeyChord(KeyCodes.DELETE), KeyChord(KeyCodes.BACK_SPACE),
     ctrl(KeyCodes.DELETE), ctrl(KeyCodes.BACK_SPACE),
 )
+
+/**
+ * Whether the chord types a character into a text field: a letter, a digit, a space or a punctuation key, alone or with
+ * Shift. While a field is being typed in it is the field's, as [TEXT_EDITING_CHORDS] are, whatever command the keymap
+ * gives it: a space typed into a search field never also runs the command Space runs.
+ */
+val KeyChord.typesText: Boolean
+    get() = then == null && !control && !alt && !macControl && key in TEXT_KEYS
+
+private val TEXT_KEYS: Set<Int> = buildSet {
+    addAll(KeyCodes.A..KeyCodes.Z)
+    addAll(KeyCodes.DIGIT_0..KeyCodes.DIGIT_9)
+    addAll(KeyCodes.NUMPAD_0..KeyCodes.NUMPAD_9)
+    addAll(
+        listOf(
+            KeyCodes.SPACE, KeyCodes.COMMA, KeyCodes.MINUS, KeyCodes.PERIOD, KeyCodes.SLASH, KeyCodes.SEMICOLON, KeyCodes.EQUALS,
+            KeyCodes.OPEN_BRACKET, KeyCodes.BACK_SLASH, KeyCodes.CLOSE_BRACKET, KeyCodes.BACK_QUOTE, KeyCodes.QUOTE,
+            KeyCodes.MULTIPLY, KeyCodes.ADD, KeyCodes.SUBTRACT, KeyCodes.DECIMAL, KeyCodes.DIVIDE,
+        ),
+    )
+}
 /**
  * Where keys act: everywhere, or only while something is so, as in the program's main view, in a document's tab, or
  * with a tool chosen. In a scope the keys win over the same keys bound everywhere, and two commands conflict over keys
