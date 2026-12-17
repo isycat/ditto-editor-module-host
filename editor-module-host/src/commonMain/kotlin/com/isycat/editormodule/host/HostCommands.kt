@@ -166,6 +166,8 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
         Command.QUICK_SEARCH -> state.searchDismiss?.invoke() ?: onSearch()
         Command.PREFERENCES -> state.openPreferences()
         Command.SHORTCUTS -> state.shortcutsOpen = true
+        Command.BACK -> return state.step(back = true)
+        Command.FORWARD -> return state.step(back = false)
         Command.NEXT_TAB -> return state.cycle(1)
         Command.PREVIOUS_TAB -> return state.cycle(-1)
         Command.LARGER_INTERFACE -> settings.stepInterfaceSize(1)

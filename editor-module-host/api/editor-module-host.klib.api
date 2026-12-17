@@ -787,6 +787,7 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
     final fun show(com.isycat.editormodule.extension/EditorDocument, com.isycat.editormodule.extension/FileDocumentType) // com.isycat.editormodule.host/HostDocuments.show|show(com.isycat.editormodule.extension.EditorDocument;com.isycat.editormodule.extension.FileDocumentType){}[0]
     final fun showPanel(com.isycat.editormodule.host/HostPanel) // com.isycat.editormodule.host/HostDocuments.showPanel|showPanel(com.isycat.editormodule.host.HostPanel){}[0]
     final fun showStart() // com.isycat.editormodule.host/HostDocuments.showStart|showStart(){}[0]
+    final fun step(kotlin/Boolean): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.step|step(kotlin.Boolean){}[0]
     final fun tearOff(com.isycat.editormodule.extension/EditorDocument, androidx.compose.ui.unit/IntOffset?) // com.isycat.editormodule.host/HostDocuments.tearOff|tearOff(com.isycat.editormodule.extension.EditorDocument;androidx.compose.ui.unit.IntOffset?){}[0]
     final fun unsaved(com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.unsaved|unsaved(com.isycat.editormodule.extension.EditorDocument){}[0]
     final fun withdrawLeft(com.isycat.editormodule.host/HostDocuments.LeftWork) // com.isycat.editormodule.host/HostDocuments.withdrawLeft|withdrawLeft(com.isycat.editormodule.host.HostDocuments.LeftWork){}[0]

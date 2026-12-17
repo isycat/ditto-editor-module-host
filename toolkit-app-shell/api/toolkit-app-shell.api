@@ -96,8 +96,11 @@ public final class toolkit/appshell/OpenDocuments {
 	public final fun getAsking ()Ltoolkit/appshell/OpenDocuments$Asking;
 	public final fun getDocuments ()Landroidx/compose/runtime/snapshots/SnapshotStateList;
 	public final fun getFront ()Ljava/lang/Object;
+	public final fun getHistory ()Ltoolkit/appshell/TabHistory;
 	public final fun getUnsaved ()Ljava/util/List;
 	public final fun getWindows ()Ltoolkit/ui/TabWindows;
+	public final fun goBack ()Z
+	public final fun goForward ()Z
 	public final fun moveInto (Ljava/lang/Object;Ltoolkit/ui/TabWindow;I)V
 	public final fun saveAsked ()V
 	public final fun setActive (Ltoolkit/ui/TabWindow;)V
@@ -154,6 +157,22 @@ public final class toolkit/appshell/SavePromptBodyKt {
 public final class toolkit/appshell/SavePromptKt {
 	public static final fun SavePrompt (Ljava/util/List;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 	public static final fun SavePrompt (Ltoolkit/appshell/OpenDocuments;Ltoolkit/ui/TabWindow;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class toolkit/appshell/TabHistory {
+	public static final field $stable I
+	public static final field Companion Ltoolkit/appshell/TabHistory$Companion;
+	public static final field LIMIT I
+	public fun <init> ()V
+	public final fun back ()Ljava/lang/Object;
+	public final fun closed (Ljava/lang/Object;)V
+	public final fun forward ()Ljava/lang/Object;
+	public final fun getCanGoBack ()Z
+	public final fun getCanGoForward ()Z
+	public final fun visited (Ljava/lang/Object;)V
+}
+
+public final class toolkit/appshell/TabHistory$Companion {
 }
 
 public final class toolkit/appshell/jobs/Job {

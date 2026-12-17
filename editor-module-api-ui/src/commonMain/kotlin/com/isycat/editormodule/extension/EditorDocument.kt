@@ -36,6 +36,13 @@ interface EditorDocument : DocumentModel {
      */
     val holdsKeys: Boolean get() = false
 
+    /**
+     * What Back and Forward step through in it while it has the keys: its selection as it was chosen, a code editor's
+     * caret as it jumped, within what it holds and never opening another document. Null for none: Back and Forward then
+     * step through the window's tabs as they were turned to.
+     */
+    val backForward: toolkit.ui.BackForward? get() = null
+
     /** Its tab's icon; null for the one its host gives its kind of file. */
     val icon: ImageVector? get() = null
 

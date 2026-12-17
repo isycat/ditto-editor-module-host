@@ -60,6 +60,14 @@ class Command(
         val SAVE = Command("save", "Save", "Saves the document in front", FILES, listOf(ctrl(KeyCodes.S)))
         val SAVE_AS = Command("save-as", "Save as…", "Saves the document in front under another name", FILES, listOf(ctrlShift(KeyCodes.S)))
 
+        /**
+         * Back and Forward, the keys' and the mouse's side buttons': a step through what the person works in (the
+         * panel they work in, as a file browser, else the selection of the document in front), else through the tabs
+         * as they were turned to; never opening anything.
+         */
+        val BACK = Command("back", "Back", "Steps back: the selection as it was, the directory before, else the tab turned to before", WINDOW, listOf(KeyChord(KeyCodes.LEFT, alt = true)), listOf(ctrl(KeyCodes.OPEN_BRACKET)))
+        val FORWARD = Command("forward", "Forward", "Steps forward again where Back stepped", WINDOW, listOf(KeyChord(KeyCodes.RIGHT, alt = true)), listOf(ctrl(KeyCodes.CLOSE_BRACKET)))
+
         val QUICK_SEARCH = of(WindowCommands.QUICK_SEARCH)
         val NEXT_TAB = of(WindowCommands.NEXT_TAB)
         val CLOSE_TAB = of(WindowCommands.CLOSE_TAB)
@@ -80,7 +88,7 @@ class Command(
         val STANDARD: List<Command> = listOf(
             UNDO, REDO, CUT, COPY, PASTE, DUPLICATE, DELETE, SELECT_ALL, RENAME, FRAME,
             NEW, OPEN, SAVE, SAVE_AS,
-            QUICK_SEARCH, NEXT_TAB, CLOSE_TAB, PREVIOUS_TAB, PREFERENCES, SHORTCUTS, LARGER_INTERFACE, SMALLER_INTERFACE, INTERFACE_AS_SET,
+            QUICK_SEARCH, BACK, FORWARD, NEXT_TAB, CLOSE_TAB, PREVIOUS_TAB, PREFERENCES, SHORTCUTS, LARGER_INTERFACE, SMALLER_INTERFACE, INTERFACE_AS_SET,
         )
     }
 }
