@@ -5,7 +5,7 @@
 // starts the app from there with this program's arguments, standard handles and working directory, and ends with its exit
 // code: the app's Java runs in a second run of this program (java.h), from the directory's launcher's .cfg, so the app's
 // windows are this program's on the taskbar; a native program's directory has its library (`<name>.dll`) as its launcher,
-// which runs in a second run of this program the same way (program.h). A directory is unpacked beside its final place, checked against its key, and renamed into place whole, so a run
+// which runs in a second run of this program the same way (program.h). A directory is unpacked where it runs and checked against its key, and its file `.unpacked` is written last, so a run
 // never starts a half-written one. Other versions of the same app are removed once nothing runs from them.
 //
 // The carried data, at the end of the file:
@@ -1332,21 +1332,33 @@ static int start(void) {
     if (!LockFileEx(lock, LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, &whole)) fail(L"The launcher could not take this app's lock in the directory beside it.");
 
     ULONGLONG unpacking = 0, unpacked = 0;
-    if (GetFileAttributesW(launcher) == INVALID_FILE_ATTRIBUTES) {
-        unpacking = now();
-        wchar_t *partial = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
-        _snwprintf(partial, PATH_MAX_W, L"%ls.%lu.partial", directory, GetCurrentProcessId());
-        removeTree(partial);
-        // A directory of this name with no launcher in it is what a stopped removal left: it goes first.
-        removeTree(directory);
-        unpack(file, offset, size, key, partial);
-        if (!MoveFileExW(partial, directory, 0)) {
-            removeTree(partial);
-            fail(L"The launcher could not move this app into place once it was unpacked.");
+    // The app is unpacked where it runs, with no rename of the finished directory (a scanner or indexer reading its files
+    // can fail a rename of thousands of them at the last step, as Windows said "There are no more files" once in 11 smoke
+    // runs, 12-17): the file `.unpacked` in it, written after everything else, says it is whole.
+    wchar_t *whole_ = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    _snwprintf(whole_, PATH_MAX_W, L"%ls\\.unpacked", directory);
+    if (GetFileAttributesW(whole_) == INVALID_FILE_ATTRIBUTES) {
+        // A run from a directory with a launcher and no mark, made by a launcher before the mark: whole, never removed under it.
+        HANDLE held = GetFileAttributesW(launcher) != INVALID_FILE_ATTRIBUTES ? marker(directory, 1) : INVALID_HANDLE_VALUE;
+        int running = GetFileAttributesW(launcher) != INVALID_FILE_ATTRIBUTES && held == NULL;
+        if (held != NULL && held != INVALID_HANDLE_VALUE) dropMarker(held);
+        if (!running) {
+            unpacking = now();
+            // A directory of this name with no mark is what a stopped unpack or removal left: it goes first.
+            removeTree(directory);
+            unpack(file, offset, size, key, directory);
+            HANDLE mark = CreateFileW(whole_, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+            if (mark == INVALID_HANDLE_VALUE) {
+                DWORD why = GetLastError();
+                removeTree(directory);
+                SetLastError(why);
+                fail(L"The launcher could not mark this app as unpacked.");
+            }
+            CloseHandle(mark);
+            unpacked = now();
         }
-        HeapFree(GetProcessHeap(), 0, partial);
-        unpacked = now();
     }
+    HeapFree(GetProcessHeap(), 0, whole_);
     CloseHandle(file);
     if (ownPath != NULL && GetFileAttributesW(ownPath) == INVALID_FILE_ATTRIBUTES) fail(L"The app beside this program has no launcher for it.");
     // Marked as running from its directory until the app ends (when this program ends, Windows lets the lock go).
