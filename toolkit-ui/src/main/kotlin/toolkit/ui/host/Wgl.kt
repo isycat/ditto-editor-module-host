@@ -20,23 +20,40 @@ import toolkit.lwjgl.SharedPictures
  * [Egl].
  */
 internal class Wgl : GlContext.System {
-    private val pixelFormat: Int
-    private val context: Long
+    /** The pixel format every window's device context takes, chosen as the context is made: declared before [context], whose initializer sets it. */
+    private var pixelFormat = 0
 
-    init {
-        // A popup of the system's STATIC class, never shown: a device context for WGL to choose the format on and make
-        // the context with, gone once it has.
+    private val context: Long = onHidden { dc ->
+        pixelFormat = MemoryStack.stackPush().use { stack -> GDI32.ChoosePixelFormat(null, dc, descriptor(stack)) }
+        check(pixelFormat != 0) { "no pixel format for the interface's surfaces" }
+        setFormat(dc)
+        WGL.wglCreateContext(null, dc).also { check(it != 0L) { "no OpenGL context for the interface" } }
+    }
+
+    override val handle: Long get() = context
+
+    override fun <T> currentAlone(work: () -> T): T? = onHidden { dc ->
+        setFormat(dc)
+        check(WGL.wglMakeCurrent(null, dc, context)) { "the interface's OpenGL context could not be made current" }
+        try {
+            work()
+        } finally {
+            WGL.wglMakeCurrent(null, 0L, 0L)
+        }
+    }
+
+    /**
+     * Runs [work] on the device context of a popup of the system's STATIC class, never shown, gone after: a device
+     * context for WGL to choose the format on, make the context with and make it current on before any window.
+     */
+    private fun <T> onHidden(work: (Long) -> T): T {
         val window = User32.CreateWindowEx(null, 0, "STATIC", "", User32.WS_POPUP, 0, 0, 1, 1, 0L, 0L, WinBase.GetModuleHandle(null, null as CharSequence?), 0L)
         check(window != 0L) { "no window to make the interface's OpenGL context on" }
         try {
             val dc = User32.GetDC(window)
             check(dc != 0L) { "no device context to make the interface's OpenGL context on" }
             try {
-                pixelFormat = MemoryStack.stackPush().use { stack -> GDI32.ChoosePixelFormat(null, dc, descriptor(stack)) }
-                check(pixelFormat != 0) { "no pixel format for the interface's surfaces" }
-                setFormat(dc)
-                context = WGL.wglCreateContext(null, dc)
-                check(context != 0L) { "no OpenGL context for the interface" }
+                return work(dc)
             } finally {
                 User32.ReleaseDC(window, dc)
             }
