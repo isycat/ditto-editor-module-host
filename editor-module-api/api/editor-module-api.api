@@ -254,6 +254,7 @@ public abstract interface class com/isycat/editormodule/extension/DocumentModel 
 	public abstract fun getUndo ()Ltoolkit/ui/model/DocumentHistory;
 	public fun getUntitled ()Z
 	public fun getViews ()Ljava/util/List;
+	public fun keptCopy ()Lcom/isycat/editormodule/extension/DocumentSnapshot;
 	public fun perform (Lcom/isycat/editormodule/Command;)Z
 	public fun saveAndWait (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun saveAndWait (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -270,6 +271,7 @@ public final class com/isycat/editormodule/extension/DocumentModel$DefaultImpls 
 	public static fun getTip (Lcom/isycat/editormodule/extension/DocumentModel;)Ljava/lang/String;
 	public static fun getUntitled (Lcom/isycat/editormodule/extension/DocumentModel;)Z
 	public static fun getViews (Lcom/isycat/editormodule/extension/DocumentModel;)Ljava/util/List;
+	public static fun keptCopy (Lcom/isycat/editormodule/extension/DocumentModel;)Lcom/isycat/editormodule/extension/DocumentSnapshot;
 	public static fun perform (Lcom/isycat/editormodule/extension/DocumentModel;Lcom/isycat/editormodule/Command;)Z
 	public static fun saveAndWait (Lcom/isycat/editormodule/extension/DocumentModel;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun saveAndWait (Lcom/isycat/editormodule/extension/DocumentModel;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -441,6 +443,7 @@ public final class com/isycat/editormodule/extension/TextModel$DefaultImpls {
 	public static fun getTip (Lcom/isycat/editormodule/extension/TextModel;)Ljava/lang/String;
 	public static fun getUntitled (Lcom/isycat/editormodule/extension/TextModel;)Z
 	public static fun getViews (Lcom/isycat/editormodule/extension/TextModel;)Ljava/util/List;
+	public static fun keptCopy (Lcom/isycat/editormodule/extension/TextModel;)Lcom/isycat/editormodule/extension/DocumentSnapshot;
 	public static fun perform (Lcom/isycat/editormodule/extension/TextModel;Lcom/isycat/editormodule/Command;)Z
 	public static fun saveAndWait (Lcom/isycat/editormodule/extension/TextModel;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun saveAndWait (Lcom/isycat/editormodule/extension/TextModel;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
