@@ -27,14 +27,6 @@ interface DocumentModel : AutoCloseable, DocumentSaving {
      */
     fun snapshot(): DocumentSnapshot? = null
 
-    /**
-     * Its unsaved work as kept against a crash, taken now, on the interface's thread: by default what Save writes
-     * ([snapshot]). A document that writes its own file ([snapshot] null) and whose work is more than that file (other
-     * files it saves beside it) gives a form of its own here, which its type's
-     * [com.isycat.editormodule.extension.FileDocumentType.recover] opens again. Null for one that keeps none.
-     */
-    fun keptCopy(): DocumentSnapshot? = snapshot()
-
     /** Its tab's title, as the file's name. */
     override val title: String
 
