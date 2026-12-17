@@ -50,8 +50,22 @@ class TabWindows<T : Any>(
     /** The window in use, the one last turned to; null for the main one. */
     var active: TabWindow<T>? by mutableStateOf(null)
 
-    /** The main window's document in front; null shows the app's start. */
-    var mainFront: T? by mutableStateOf(null)
+    /** The main window's document in front; null shows the app's start. Each change is told [mainFrontChanged] as it is made. */
+    var mainFront: T?
+        get() = mainFrontState
+        set(value) {
+            if (mainFrontState === value) return
+            mainFrontState = value
+            mainFrontChanged(value)
+        }
+
+    private var mainFrontState: T? by mutableStateOf(null)
+
+    /**
+     * Told each new document in front of the main window, as it comes, in the same change: what lays out round it (the
+     * host's panels, by the editor in front) follows it with no frame between.
+     */
+    var mainFrontChanged: (T?) -> Unit = {}
 
     /** How many times the main window has been asked to come before the app's others, as a document of it is brought forward. */
     var mainRaised by mutableIntStateOf(0)

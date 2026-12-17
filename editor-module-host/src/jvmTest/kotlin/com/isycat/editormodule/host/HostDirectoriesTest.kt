@@ -4,6 +4,7 @@ import toolkit.files.FilePath
 import com.isycat.editormodule.sample.NoteModule
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.Log
 import com.isycat.editormodule.extension.EditorExtension
 import com.isycat.editormodule.extension.EditorExtensionHost
@@ -126,6 +127,48 @@ class HostDirectoriesTest {
         documents.docks.keep()
         val again = documents()
         assertEquals(Dock.RIGHT, again.docks.dockOf(again.docks.panels.single()))
+    }
+
+    private open class Plain(override val title: String, override val editor: String? = null) : com.isycat.editormodule.extension.EditorDocument {
+        override val file: FilePath? = null
+        override val dirty = false
+        override val undo = toolkit.ui.model.UndoStack()
+        override suspend fun saveAndWait(): com.isycat.editormodule.extension.SaveOutcome = com.isycat.editormodule.extension.SaveOutcome.Saved
+        override fun perform(command: com.isycat.editormodule.Command): Boolean = false
+
+        @Composable
+        override fun Content(modifier: Modifier) {}
+    }
+
+    private class Drawing(title: String) : Plain(title)
+
+    @Test
+    fun eachEditorKeepsItsOwnLayoutAndTheTabsStayTheWindows() {
+        val documents = documents()
+        val panel = documents.docks.panels.single()
+        val code = Plain("Main.kt", editor = "code")
+        val moreCode = Plain("Other.kt", editor = "code")
+        val drawing = Drawing("Sky.drawing")
+        documents.show(code)
+        documents.docks.moveTo(panel, Dock.RIGHT)
+        documents.docks.rightWidth = 500.dp
+        documents.show(drawing)
+        assertEquals(Dock.LEFT, documents.docks.dockOf(panel), "another editor's layout starts as the default")
+        documents.docks.showPane(Pane.LEFT, false)
+        documents.show(moreCode)
+        assertEquals(Dock.RIGHT, documents.docks.dockOf(panel), "a document of the same editor shares its layout")
+        assertEquals(500.dp, documents.docks.rightWidth)
+        assertTrue(Pane.LEFT !in documents.docks.hidden, "what each hides is its own")
+        assertEquals<List<Any>>(listOf(code, drawing, moreCode), documents.documents.toList(), "the tabs are the window's, whichever is in front")
+        documents.docks.keep()
+
+        val again = documents()
+        val drawn = Drawing("Sky.drawing")
+        again.show(drawn)
+        assertTrue(Pane.LEFT in again.docks.hidden, "kept for the next run, by editor")
+        again.show(Plain("Main.kt", editor = "code"))
+        assertEquals(Dock.RIGHT, again.docks.dockOf(again.docks.panels.single()))
+        assertEquals(500.dp, again.docks.rightWidth)
     }
 
     @Test

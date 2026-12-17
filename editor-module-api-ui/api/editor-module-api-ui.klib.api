@@ -47,6 +47,8 @@ abstract interface com.isycat.editormodule.extension/EditorDocument : com.isycat
         open fun <get-backForward>(): toolkit.ui/BackForward? // com.isycat.editormodule.extension/EditorDocument.backForward.<get-backForward>|<get-backForward>(){}[0]
     open val editedBeside // com.isycat.editormodule.extension/EditorDocument.editedBeside|{}editedBeside[0]
         open fun <get-editedBeside>(): kotlin/Boolean // com.isycat.editormodule.extension/EditorDocument.editedBeside.<get-editedBeside>|<get-editedBeside>(){}[0]
+    open val editor // com.isycat.editormodule.extension/EditorDocument.editor|{}editor[0]
+        open fun <get-editor>(): kotlin/String? // com.isycat.editormodule.extension/EditorDocument.editor.<get-editor>|<get-editor>(){}[0]
     open val holdsKeys // com.isycat.editormodule.extension/EditorDocument.holdsKeys|{}holdsKeys[0]
         open fun <get-holdsKeys>(): kotlin/Boolean // com.isycat.editormodule.extension/EditorDocument.holdsKeys.<get-holdsKeys>|<get-holdsKeys>(){}[0]
     open val icon // com.isycat.editormodule.extension/EditorDocument.icon|{}icon[0]
