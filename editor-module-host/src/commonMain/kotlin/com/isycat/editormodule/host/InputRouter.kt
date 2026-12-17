@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import toolkit.appshell.keys.tapOf
 import toolkit.appshell.keys.KeyScope
 import toolkit.appshell.keys.TEXT_EDITING_CHORDS
+import toolkit.appshell.keys.typesText
 import toolkit.appshell.keys.chordOf
 import toolkit.ui.TextFocus
 import kotlin.time.TimeSource
@@ -131,7 +132,7 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
     /** [pressed] where nothing in the interface has the keyboard: every step at once. Whether it was taken. */
     fun only(pressed: KeyChord): Boolean = first(pressed) || last(pressed)
 
-    private fun typed(pressed: KeyChord): Boolean = text.typing && pressed in TEXT_EDITING_CHORDS
+    private fun typed(pressed: KeyChord): Boolean = text.typing && (pressed in TEXT_EDITING_CHORDS || pressed.typesText)
 
     /**
      * [event] through Compose, before what has the keyboard sees it: a modifier key's double tap ([tapped]), else a key
