@@ -10,6 +10,7 @@ import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.toKString
 import platform.posix.sysconf
 import platform.posix._SC_CLK_TCK
@@ -46,8 +47,24 @@ internal actual object NativeDesktop {
     actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) {}
 
     /** [centred] or not, the window manager places a new window: X11 takes a program's place for it only as a hint. */
-    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, content: @Composable (quit: () -> Unit) -> Unit) =
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, content: @Composable (quit: () -> Unit) -> Unit) {
+        androidx.compose.ui.window.windowsAppId = androidx.compose.ui.window.windowsAppId ?: appId()
         windows.window(title, size, icon, onCloseRequest, opened = { toolkit.ui.SystemFileDialogs.parent = "x11:" + it.id.toString(16) }, content)
+    }
+
+    /**
+     * The app's id, which its windows' X11 class is and its desktop entry's StartupWMClass names: the product's company
+     * and the program people start it by, its single file where one started it (`TOOLKIT_SINGLE_FILE`), else this
+     * program, lower case, as the JVM's windows take it (toolkit.shell.AppUserModel.forLauncher), so both group as one.
+     */
+    private fun appId(): String? {
+        val program = platform.posix.getenv("TOOLKIT_SINGLE_FILE")?.toKString()?.let(FilePath::of) ?: memScoped {
+            val buffer = allocArray<ByteVar>(PATH_MAX)
+            val length = platform.posix.readlink("/proc/self/exe", buffer, (PATH_MAX - 1).convert())
+            if (length <= 0) null else FilePath.of(buffer.readBytes(length.toInt()).decodeToString())
+        } ?: return null
+        return "${toolkit.files.Product.company}.${program.name.lowercase()}"
+    }
 
     private fun procText(path: String): String? {
         val file = platform.posix.fopen(path, "r") ?: return null
