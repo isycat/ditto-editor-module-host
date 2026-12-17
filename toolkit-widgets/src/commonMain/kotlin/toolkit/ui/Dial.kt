@@ -221,14 +221,14 @@ fun DialField(
  * no number a dial can hold: words, or "NaN" and "Infinity", which read as numbers yet are none.
  */
 fun typedValue(written: String, unit: String?, percent: Boolean): Double? {
-    val text = written.trim().removeSuffix(unit.orEmpty()).trim().replace(',', '.')
+    val text = written.trim().removeSuffix(unit.orEmpty()).trim().replace(toolkit.text.Languages.current.decimal, '.').replace(',', '.')
     if (percent && text.endsWith("%")) return text.removeSuffix("%").trim().toDoubleOrNull()?.takeIf { it.isFinite() }?.div(100)
     val number = text.toDoubleOrNull()?.takeIf { it.isFinite() } ?: return null
     return if (percent && number in 2.0..100.0) number / 100 else number
 }
 
-/** [value] written as it is typed: as a whole number where it is one, else to at most three places. */
+/** [value] written as it is typed: as a whole number where it is one, else to at most three places, with the language's decimal mark. */
 private fun numberText(value: Double): String =
     if (value == kotlin.math.round(value) && kotlin.math.abs(value) < 1e12) value.toLong().toString()
-    else threePlaces(value).trimEnd('0').trimEnd('.')
+    else threePlaces(value).trimEnd('0').trimEnd('.').replace('.', toolkit.text.Languages.current.decimal)
 

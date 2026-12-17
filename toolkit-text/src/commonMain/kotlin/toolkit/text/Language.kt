@@ -8,6 +8,7 @@ import com.isycat.fluent.FluentBundle
 import com.isycat.fluent.FluentError
 import com.isycat.fluent.FluentFormatter
 import com.isycat.fluent.FluentPattern
+import com.isycat.fluent.BakedLocale
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
@@ -32,6 +33,9 @@ abstract class Language(val code: String, val name: String) {
      * first word is all capitals ("UV"); a language whose nouns keep their capitals (German) keeps it as it is.
      */
     open fun inSentence(text: String): String = lowerFirst(text)
+
+    /** The mark between a number's whole part and its fraction as this language writes it (CLDR's): "0.5", "0,5" in German. */
+    open val decimal: Char get() = '.'
 
     override fun toString() = "$name ($code)"
 
@@ -74,6 +78,9 @@ class Catalog private constructor(code: String, name: String, private val bundle
     }
 
     override fun inSentence(text: String): String = if (keepsCapitals) text else lowerFirst(text)
+
+    // As CLDR writes one and a half in this language: the mark between its digits.
+    override val decimal: Char = StringBuilder().also { BakedLocale(code).number(it, 1.5) }.first { !it.isDigit() }
 
     /** One formatting's formatter and arguments, kept for the next: one thread at a time takes it, any other makes its own. */
     private class Formatting(val formatter: FluentFormatter, val arguments: FluentArgs)
