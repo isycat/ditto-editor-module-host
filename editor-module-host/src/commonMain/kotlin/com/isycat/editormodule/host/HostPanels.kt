@@ -21,7 +21,10 @@ class HostPanel(val panel: EditorPanel<PanelPlace>) : DockPanel {
  * Where a program's modules' panels dock in its main window, each first on the side it names, in the order the modules
  * added them; one that shows only beside some documents ([EditorPanel.showsBeside]) or middle panels
  * ([EditorPanel.showsBesidePanel]) shows while one of those is in front.
- * Kept in the program's preferences as the program quits, where it has panels, and laid out again as it was left.
+ * Each editor ([EditorDocument.editor]) keeps a layout of its own, which the panels follow as one of its documents comes
+ * in front of the main window: where they dock, their sizes, the panes hidden and the windows they float in; the
+ * documents' tabs are the window's, whichever is in front. Kept in the program's preferences as the program quits, where
+ * it has panels, and laid out again as each was left.
  */
 class HostDocks(
     val panels: List<HostPanel>,
@@ -31,8 +34,44 @@ class HostDocks(
     /** The panel docked in the middle in front while no document is ([HostDocuments.middle]), which panels show beside. */
     private val middle: () -> HostPanel? = { null },
 ) : Docks<HostPanel>({ name -> panels.firstOrNull { it.name == name } }, defaultsOf(panels)) {
+    /** Each editor's layout as [save] wrote it, by editor ([EditorDocument.editor]), but the one in use. */
+    private val layouts = HashMap<String, String>()
+
+    /** The editor whose layout the panels are in now: [START] while no document is in front. */
+    internal var editor: String = START
+        private set
+
     init {
-        if (panels.isNotEmpty()) preferences?.read(KEY)?.let { kept -> runCatching { load(kept) } }
+        if (panels.isNotEmpty()) preferences?.read(KEY)?.let { kept -> runCatching { read(kept) } }
+        layouts.remove(START)?.let { runCatching { load(it) } }
+    }
+
+    /** The editors' layouts, as [keep] wrote them: each `editor <name>` line, then that editor's layout ([save]). */
+    private fun read(kept: String) {
+        var name: String? = null
+        val lines = StringBuilder()
+        fun end() {
+            name?.let { layouts[it] = lines.toString() }
+            lines.clear()
+        }
+        for (line in kept.lines()) {
+            if (line.startsWith(EDITOR)) {
+                end()
+                name = line.removePrefix(EDITOR)
+            } else lines.append(line).append('\n')
+        }
+        end()
+    }
+
+    /**
+     * Lays the panels out as [editor] left them, its first time by default, keeping the layout of the one before; the
+     * documents' tabs stay as they are ([layBeside]).
+     */
+    internal fun follow(editor: String) {
+        if (editor == this.editor) return
+        layouts[this.editor] = save()
+        this.editor = editor
+        layBeside(layouts.remove(editor))
     }
 
     override fun visible(panel: HostPanel): Boolean = panel.document ||
@@ -58,15 +97,24 @@ class HostDocks(
         asThemselves.remove(document)
     }
 
-    /** Keeps the layout as it stands now in the preferences. */
+    /** Keeps every editor's layout, the one in use as it stands now, in the preferences. */
     fun keep() {
-        if (panels.isNotEmpty()) preferences?.write(KEY, save())
+        if (panels.isEmpty()) return
+        val all = layouts + (editor to save())
+        preferences?.write(KEY, buildString { for ((name, layout) in all) append(EDITOR).append(name).append('\n').append(layout) })
     }
 
-    private companion object {
-        const val KEY = "docks"
+    internal companion object {
+        private const val KEY = "docks"
+        private const val EDITOR = "editor "
 
-        fun defaultsOf(panels: List<HostPanel>): List<Pair<Dock, List<HostPanel>>> = listOf(
+        /** The editor named while no document is in front of the main window: the program's start, or a panel in the middle. */
+        const val START = "start"
+
+        /** The editor [document] is in: its own name for it ([EditorDocument.editor]), else its class's. */
+        fun editorOf(document: EditorDocument): String = document.editor ?: document::class.simpleName ?: "document"
+
+        private fun defaultsOf(panels: List<HostPanel>): List<Pair<Dock, List<HostPanel>>> = listOf(
             Dock.LEFT to panels.filter { it.panel.side == PanelSide.LEFT },
             Dock.CENTER to panels.filter { it.panel.side == PanelSide.MIDDLE },
             Dock.RIGHT to panels.filter { it.panel.side == PanelSide.RIGHT },

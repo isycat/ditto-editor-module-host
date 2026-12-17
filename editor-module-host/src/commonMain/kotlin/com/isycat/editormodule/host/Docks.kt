@@ -250,6 +250,26 @@ open class Docks<P : DockPanel>(
         bottomSplit = DEFAULT_SPLIT
     }
 
+    /**
+     * Lays the panels beside the documents out as [text] ([save]) has them, or by default where null: the docks, sizes,
+     * splits, hidden panes and floating panels. The documents' own tabs in the middle, and those floating, stay as they are.
+     */
+    internal fun layBeside(text: String?) {
+        val documents = tabs.getValue(Dock.CENTER).toList()
+        val front = active[Dock.CENTER]
+        val floating = detached.filter { it.document }.map { Triple(it, floatingAt[it], homeIndex[it]) }
+        if (text == null) layDefaults() else load(text)
+        for (panel in documents + floating.map { it.first }) remove(panel)
+        tabs.getValue(Dock.CENTER) += documents
+        if (front != null && front in documents) active[Dock.CENTER] = front else active.remove(Dock.CENTER)
+        for ((panel, at, index) in floating) {
+            detached += panel
+            home[panel] = Dock.CENTER
+            if (index != null) homeIndex[panel] = index
+            if (at != null) floatingAt[panel] = at
+        }
+    }
+
     /** The layout as text: its version, one line per dock, then the floating panels, the sizes and the splits. */
     fun save(): String = buildString {
         append("layout ").append(VERSION).append('\n')
