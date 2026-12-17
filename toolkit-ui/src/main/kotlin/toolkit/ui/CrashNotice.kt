@@ -39,6 +39,9 @@ fun CrashNotice(program: String, time: LocalDateTime, summary: String, directory
         onCloseRequest = onClose,
         title = "{program} crashed".loc("program" to program),
         resizable = false,
+        // It says what happened and blocks nothing: the window it opens over still works, and closes the program as asked
+        // (a modal notice left a close request, the window's own or the system's, unanswered: 12-16).
+        modal = false,
         state = androidx.compose.ui.window.rememberDialogState(position = OffScreen.dialogPosition, size = scaled(DpSize(560.dp, 270.dp))),
         onPreviewKeyEvent = { event ->
             when {
