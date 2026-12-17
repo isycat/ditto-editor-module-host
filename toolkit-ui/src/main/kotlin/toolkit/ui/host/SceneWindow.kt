@@ -244,6 +244,7 @@ class SceneWindow(
         if (firstWindow) toolkit.ui.StartSteps.mark("first window's surface made")
         val (width, height) = made.deviceSize()
         made.fit(width, height)
+        if (firstWindow) toolkit.ui.StartSteps.mark("first window's surface fitted")
         val laid = CanvasLayersComposeScene(
             InterfaceFrames.recomposer, Density(scale), LayoutDirection.Ltr, IntSize(made.width, made.height),
             platformContext = platform,
@@ -265,12 +266,14 @@ class SceneWindow(
                 content = content,
             )
         }
+        if (firstWindow) toolkit.ui.StartSteps.mark("first window composed")
         InterfaceFrames.add(this)
         if (window is java.awt.Frame) captureOnRequest()
         cloaked = toolkit.ui.WindowFrames.cloak(window)
         // A window whose first frame never comes (its content failing as it is first composed) is shown all the same.
         if (cloaked) javax.swing.Timer(FIRST_FRAME_MOST_MS) { showUncloaked() }.apply { isRepeats = false }.start()
         window.isVisible = true
+        if (firstWindow) toolkit.ui.StartSteps.mark("first window made visible")
     }
 
     /** Shows the window hidden until its first frame, without one. */
@@ -359,6 +362,7 @@ class SceneWindow(
         if (!canDraw) return false
         if (!dirty && !laid.hasInvalidations()) return false
         dirty = false
+        if (firstWindow && frames == 0L) toolkit.ui.StartSteps.mark("first frame started")
         made.makeCurrent()
         // Laid out at the surface's size, from the one device-pixel size the system reports.
         val (width, height) = made.deviceSize()
