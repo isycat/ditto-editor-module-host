@@ -55,6 +55,30 @@ class InputRouterTest {
     }
 
     @Test
+    fun aKeyThatTypesTextIsTheFieldsWhileOneIsTypedIn() = runTest {
+        val space = KeyChord(KeyCodes.SPACE)
+        val typed = KeyDeclaration("test.typed", "Typed", "Acts on Space", KeyContext("test.lines", "Lines"), listOf(space))
+        var acted = 0
+        val module = LineModule("test.space", read = { context, at -> context.files.read(at).decodeToString() }, write = { _, _, _ -> }) {
+            listOf(KeyAction(typed) { acted++ })
+        }
+        val host = MemoryHost()
+        val file = FilePath.of("/notes/space.line")
+        host.files.files[file] = "first".encodeToByteArray()
+        val documents = HostDocuments("Lines", HostExtensions.of(listOf(module)), Log(), NoDialogs, CoroutineScope(Dispatchers.Unconfined), platform = host)
+        documents.open(file)
+        val keys = InputRouter(documents, TextFocus()) {}
+        keys.text.entered(Any())
+        for (chord in listOf(space, KeyChord(KeyCodes.W), KeyChord(KeyCodes.W, shift = true), KeyChord(KeyCodes.DIGIT_1), KeyChord(KeyCodes.PERIOD))) {
+            assertFalse(keys.only(chord), "$chord types into the field")
+        }
+        assertEquals(0, acted, "Space typed a space, and ran nothing")
+        val nothingTyped = InputRouter(documents, TextFocus()) {}
+        assertTrue(nothingTyped.only(space), "with no field typed in, Space runs its key")
+        assertEquals(1, acted)
+    }
+
+    @Test
     fun beforeWhatHasTheKeyboardOnlyTheProgramsOwnCommandsAreTaken() = runTest {
         val documents = documents()
         val keys = InputRouter(documents, TextFocus()) {}

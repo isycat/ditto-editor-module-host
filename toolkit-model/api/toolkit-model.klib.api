@@ -687,6 +687,8 @@ final val toolkit.appshell.keys/toolkit_appshell_keys_Keymap$stableprop // toolk
 final val toolkit.appshell.keys/toolkit_appshell_keys_Keymap_RemovedScheme$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_Keymap_RemovedScheme$stableprop|#static{}toolkit_appshell_keys_Keymap_RemovedScheme$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_ProgramCommand$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_ProgramCommand$stableprop|#static{}toolkit_appshell_keys_ProgramCommand$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_WindowCommands$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_WindowCommands$stableprop|#static{}toolkit_appshell_keys_WindowCommands$stableprop[0]
+final val toolkit.appshell.keys/typesText // toolkit.appshell.keys/typesText|@toolkit.appshell.keys.KeyChord{}typesText[0]
+    final fun (toolkit.appshell.keys/KeyChord).<get-typesText>(): kotlin/Boolean // toolkit.appshell.keys/typesText.<get-typesText>|<get-typesText>@toolkit.appshell.keys.KeyChord(){}[0]
 final val toolkit.ui.model/toolkit_ui_model_CompositeEdit$stableprop // toolkit.ui.model/toolkit_ui_model_CompositeEdit$stableprop|#static{}toolkit_ui_model_CompositeEdit$stableprop[0]
 final val toolkit.ui.model/toolkit_ui_model_NamedEdit$stableprop // toolkit.ui.model/toolkit_ui_model_NamedEdit$stableprop|#static{}toolkit_ui_model_NamedEdit$stableprop[0]
 final val toolkit.ui.model/toolkit_ui_model_SharedStep$stableprop // toolkit.ui.model/toolkit_ui_model_SharedStep$stableprop|#static{}toolkit_ui_model_SharedStep$stableprop[0]
