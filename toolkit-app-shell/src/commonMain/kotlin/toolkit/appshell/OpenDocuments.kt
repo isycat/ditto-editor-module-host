@@ -53,11 +53,15 @@ class OpenDocuments<D : Any>(
             windows.active = value
         }
 
+    /** The tabs the person turned to, for Back and Forward ([goBack], [goForward]). */
+    val history = TabHistory<D>()
+
     /** The document showing in the window in use ([active]), or null for none (a program's start). */
     var front: D?
         get() = windows.front
         set(value) {
             windows.front = value
+            if (value != null) history.visited(value)
         }
 
     /** The document showing in [window], the main one for null. */
@@ -73,6 +77,7 @@ class OpenDocuments<D : Any>(
             windows.opened(document)
         }
         windows.show(document)
+        history.visited(document)
     }
 
     /** Moves [document] out of its window into a window of its own, opening at [at] on the screen, in use and showing it. */
@@ -99,6 +104,12 @@ class OpenDocuments<D : Any>(
         if (shown.isEmpty() || (shown.size == 1 && at != null)) return null
         return shown[((at ?: if (step > 0) -1 else 0) + step).mod(shown.size)]
     }
+
+    /** Brings forward the tab turned to before the one in front ([history]), open still; false with none. */
+    fun goBack(): Boolean = history.back()?.also { windows.show(it) } != null
+
+    /** Brings forward the tab [goBack] left; false with none. */
+    fun goForward(): Boolean = history.forward()?.also { windows.show(it) } != null
 
     /** Brings forward the tab [step] along ([along]); false with no other tab to bring. */
     fun cycle(step: Int): Boolean = along(step)?.also(::show) != null
@@ -174,6 +185,9 @@ class OpenDocuments<D : Any>(
         if (index < 0) return
         windows.closing(document)
         documents.removeAt(index)
+        history.closed(document)
+        // The tab that came forward in its place is where the person now is.
+        front?.let(history::visited)
         kind.closed(document)
     }
 }

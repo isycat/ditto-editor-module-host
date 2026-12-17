@@ -497,6 +497,23 @@ open class HostDocuments(
      */
     fun cycle(step: Int): Boolean = open.cycle(step).also { if (it) problem = null }
 
+    /**
+     * Back ([back]) or Forward, from the keys or the mouse's side buttons, in one order in every program: the panel the
+     * person works in that steps of its own ([toolkit.ui.BackForwardFocus], as a file browser) while the document in
+     * front does not have the keys, else the document in front's own ([EditorDocument.backForward], its selection), else
+     * the tabs as they were turned to ([OpenDocuments.history]). Nothing is ever opened: every step lands on what is open.
+     * Whether a step was taken.
+     */
+    fun step(back: Boolean): Boolean {
+        val panel = toolkit.ui.BackForwardFocus.panel
+        if (!frontTakesKeys && panel != null) {
+            if (panel.step(back)) return true
+        } else if (front?.backForward?.step(back) == true) {
+            return true
+        }
+        return (if (back) open.goBack() else open.goForward()).also { if (it) problem = null }
+    }
+
     /** Whether quick search was asked for from a document ([com.isycat.editormodule.extension.DocumentContext.quickSearch]), until its window opens it. */
     var searchAsked: Boolean by androidx.compose.runtime.mutableStateOf(false)
 

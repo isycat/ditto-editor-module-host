@@ -50,6 +50,29 @@ public final class toolkit/ui/ArrowMark : toolkit/ui/Mark {
 	public synthetic fun widened (F)Ltoolkit/ui/Mark;
 }
 
+public abstract interface class toolkit/ui/BackForward {
+	public abstract fun back ()Z
+	public abstract fun forward ()Z
+	public fun step (Z)Z
+}
+
+public final class toolkit/ui/BackForward$DefaultImpls {
+	public static fun step (Ltoolkit/ui/BackForward;Z)Z
+}
+
+public final class toolkit/ui/BackForwardFocus {
+	public static final field $stable I
+	public static final field INSTANCE Ltoolkit/ui/BackForwardFocus;
+	public final fun getPanel ()Ltoolkit/ui/BackForward;
+	public final fun left (Ltoolkit/ui/BackForward;)V
+	public final fun letGo ()V
+	public final fun take (Ltoolkit/ui/BackForward;)V
+}
+
+public final class toolkit/ui/BackForwardKt {
+	public static final fun backForward (Landroidx/compose/ui/Modifier;Ltoolkit/ui/BackForward;)Landroidx/compose/ui/Modifier;
+}
+
 public final class toolkit/ui/BoxMark : toolkit/ui/Mark {
 	public static final field $stable I
 	public static final field Companion Ltoolkit/ui/BoxMark$Companion;
@@ -888,6 +911,16 @@ public final class toolkit/ui/SearchResult {
 
 public final class toolkit/ui/SectionKt {
 	public static final fun Section (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class toolkit/ui/SelectionHistory : toolkit/ui/BackForward {
+	public static final field $stable I
+	public fun <init> (Lkotlin/jvm/functions/Function1;ILkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;ILkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun back ()Z
+	public final fun chosen (Ljava/lang/Object;)V
+	public fun forward ()Z
+	public fun step (Z)Z
 }
 
 public abstract interface class toolkit/ui/ShellDocument {

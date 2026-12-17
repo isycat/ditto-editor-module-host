@@ -149,6 +149,12 @@ abstract interface toolkit.ui.spell/SpellChecker { // toolkit.ui.spell/SpellChec
     abstract fun suggestions(kotlin/String, kotlin/Int = ...): kotlin.collections/List<kotlin/String> // toolkit.ui.spell/SpellChecker.suggestions|suggestions(kotlin.String;kotlin.Int){}[0]
 }
 
+abstract interface toolkit.ui/BackForward { // toolkit.ui/BackForward|null[0]
+    abstract fun back(): kotlin/Boolean // toolkit.ui/BackForward.back|back(){}[0]
+    abstract fun forward(): kotlin/Boolean // toolkit.ui/BackForward.forward|forward(){}[0]
+    open fun step(kotlin/Boolean): kotlin/Boolean // toolkit.ui/BackForward.step|step(kotlin.Boolean){}[0]
+}
+
 abstract interface toolkit.ui/MarkupKeys { // toolkit.ui/MarkupKeys|null[0]
     abstract fun command(toolkit.ui/MarkupChord): toolkit.ui/MarkupCommand? // toolkit.ui/MarkupKeys.command|command(toolkit.ui.MarkupChord){}[0]
     abstract fun label(toolkit.ui/MarkupCommand): kotlin/String? // toolkit.ui/MarkupKeys.label|label(toolkit.ui.MarkupCommand){}[0]
@@ -251,6 +257,14 @@ final class <#A: kotlin/Any> toolkit.ui/TabWindows { // toolkit.ui/TabWindows|nu
     final fun show(#A) // toolkit.ui/TabWindows.show|show(1:0){}[0]
     final fun tearOff(#A, androidx.compose.ui.unit/IntOffset?) // toolkit.ui/TabWindows.tearOff|tearOff(1:0;androidx.compose.ui.unit.IntOffset?){}[0]
     final fun windowOf(#A): toolkit.ui/TabWindow<#A>? // toolkit.ui/TabWindows.windowOf|windowOf(1:0){}[0]
+}
+
+final class <#A: kotlin/Any?> toolkit.ui/SelectionHistory : toolkit.ui/BackForward { // toolkit.ui/SelectionHistory|null[0]
+    constructor <init>(kotlin/Function1<#A, kotlin/Boolean> = ..., kotlin/Int = ..., kotlin/Function1<#A, kotlin/Unit>) // toolkit.ui/SelectionHistory.<init>|<init>(kotlin.Function1<1:0,kotlin.Boolean>;kotlin.Int;kotlin.Function1<1:0,kotlin.Unit>){}[0]
+
+    final fun back(): kotlin/Boolean // toolkit.ui/SelectionHistory.back|back(){}[0]
+    final fun chosen(#A) // toolkit.ui/SelectionHistory.chosen|chosen(1:0){}[0]
+    final fun forward(): kotlin/Boolean // toolkit.ui/SelectionHistory.forward|forward(){}[0]
 }
 
 final class <#A: toolkit.ui/ShellDocument> toolkit.ui/ShellState { // toolkit.ui/ShellState|null[0]
@@ -1167,6 +1181,15 @@ final object toolkit.ui.spell/SpellWords { // toolkit.ui.spell/SpellWords|null[0
     final fun find(kotlin/CharSequence, kotlin.collections/List<kotlin.ranges/IntRange> = ...): kotlin.collections/List<toolkit.ui.spell/SpellWord> // toolkit.ui.spell/SpellWords.find|find(kotlin.CharSequence;kotlin.collections.List<kotlin.ranges.IntRange>){}[0]
 }
 
+final object toolkit.ui/BackForwardFocus { // toolkit.ui/BackForwardFocus|null[0]
+    final var panel // toolkit.ui/BackForwardFocus.panel|{}panel[0]
+        final fun <get-panel>(): toolkit.ui/BackForward? // toolkit.ui/BackForwardFocus.panel.<get-panel>|<get-panel>(){}[0]
+
+    final fun left(toolkit.ui/BackForward) // toolkit.ui/BackForwardFocus.left|left(toolkit.ui.BackForward){}[0]
+    final fun letGo() // toolkit.ui/BackForwardFocus.letGo|letGo(){}[0]
+    final fun take(toolkit.ui/BackForward) // toolkit.ui/BackForwardFocus.take|take(toolkit.ui.BackForward){}[0]
+}
+
 final object toolkit.ui/Icons { // toolkit.ui/Icons|null[0]
     final val AddChild // toolkit.ui/Icons.AddChild|{}AddChild[0]
         final fun <get-AddChild>(): androidx.compose.ui.graphics.vector/ImageVector // toolkit.ui/Icons.AddChild.<get-AddChild>|<get-AddChild>(){}[0]
@@ -1675,6 +1698,7 @@ final val toolkit.ui/WINDOW_GLYPH // toolkit.ui/WINDOW_GLYPH|{}WINDOW_GLYPH[0]
 final val toolkit.ui/isAltGraph // toolkit.ui/isAltGraph|@androidx.compose.ui.input.key.KeyEvent{}isAltGraph[0]
     final fun (androidx.compose.ui.input.key/KeyEvent).<get-isAltGraph>(): kotlin/Boolean // toolkit.ui/isAltGraph.<get-isAltGraph>|<get-isAltGraph>@androidx.compose.ui.input.key.KeyEvent(){}[0]
 final val toolkit.ui/toolkit_ui_ArrowMark$stableprop // toolkit.ui/toolkit_ui_ArrowMark$stableprop|#static{}toolkit_ui_ArrowMark$stableprop[0]
+final val toolkit.ui/toolkit_ui_BackForwardFocus$stableprop // toolkit.ui/toolkit_ui_BackForwardFocus$stableprop|#static{}toolkit_ui_BackForwardFocus$stableprop[0]
 final val toolkit.ui/toolkit_ui_BoxMark$stableprop // toolkit.ui/toolkit_ui_BoxMark$stableprop|#static{}toolkit_ui_BoxMark$stableprop[0]
 final val toolkit.ui/toolkit_ui_BugDraft$stableprop // toolkit.ui/toolkit_ui_BugDraft$stableprop|#static{}toolkit_ui_BugDraft$stableprop[0]
 final val toolkit.ui/toolkit_ui_BugNote$stableprop // toolkit.ui/toolkit_ui_BugNote$stableprop|#static{}toolkit_ui_BugNote$stableprop[0]
@@ -1711,6 +1735,7 @@ final val toolkit.ui/toolkit_ui_RootOnScreen$stableprop // toolkit.ui/toolkit_ui
 final val toolkit.ui/toolkit_ui_RowReset$stableprop // toolkit.ui/toolkit_ui_RowReset$stableprop|#static{}toolkit_ui_RowReset$stableprop[0]
 final val toolkit.ui/toolkit_ui_SearchBar$stableprop // toolkit.ui/toolkit_ui_SearchBar$stableprop|#static{}toolkit_ui_SearchBar$stableprop[0]
 final val toolkit.ui/toolkit_ui_SearchResult$stableprop // toolkit.ui/toolkit_ui_SearchResult$stableprop|#static{}toolkit_ui_SearchResult$stableprop[0]
+final val toolkit.ui/toolkit_ui_SelectionHistory$stableprop // toolkit.ui/toolkit_ui_SelectionHistory$stableprop|#static{}toolkit_ui_SelectionHistory$stableprop[0]
 final val toolkit.ui/toolkit_ui_ShellState$stableprop // toolkit.ui/toolkit_ui_ShellState$stableprop|#static{}toolkit_ui_ShellState$stableprop[0]
 final val toolkit.ui/toolkit_ui_StartTab$stableprop // toolkit.ui/toolkit_ui_StartTab$stableprop|#static{}toolkit_ui_StartTab$stableprop[0]
 final val toolkit.ui/toolkit_ui_TabLetGo$stableprop // toolkit.ui/toolkit_ui_TabLetGo$stableprop|#static{}toolkit_ui_TabLetGo$stableprop[0]
@@ -1740,6 +1765,7 @@ final fun (androidx.compose.ui.graphics.drawscope/DrawScope).toolkit.ui.graph/pi
 final fun (androidx.compose.ui.graphics.drawscope/DrawScope).toolkit.ui.spell/squiggle(androidx.compose.ui.graphics/Color, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float) // toolkit.ui.spell/squiggle|squiggle@androidx.compose.ui.graphics.drawscope.DrawScope(androidx.compose.ui.graphics.Color;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
 final fun (androidx.compose.ui.input.pointer/PointerEvent).toolkit.ui/wheelLines(kotlin/Float, kotlin/Float): kotlin/Float // toolkit.ui/wheelLines|wheelLines@androidx.compose.ui.input.pointer.PointerEvent(kotlin.Float;kotlin.Float){}[0]
 final fun (androidx.compose.ui.input.pointer/PointerEvent).toolkit.ui/wheelNotches(): androidx.compose.ui.geometry/Offset // toolkit.ui/wheelNotches|wheelNotches@androidx.compose.ui.input.pointer.PointerEvent(){}[0]
+final fun (androidx.compose.ui/Modifier).toolkit.ui/backForward(toolkit.ui/BackForward): androidx.compose.ui/Modifier // toolkit.ui/backForward|backForward@androidx.compose.ui.Modifier(toolkit.ui.BackForward){}[0]
 final fun (androidx.compose.ui/Modifier).toolkit.ui/ctrlClick(kotlin/Function0<kotlin/Unit>?): androidx.compose.ui/Modifier // toolkit.ui/ctrlClick|ctrlClick@androidx.compose.ui.Modifier(kotlin.Function0<kotlin.Unit>?){}[0]
 final fun (androidx.compose.ui/Modifier).toolkit.ui/middleButtonAutoScroll(androidx.compose.foundation.gestures/ScrollableState, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui/Modifier // toolkit.ui/middleButtonAutoScroll|middleButtonAutoScroll@androidx.compose.ui.Modifier(androidx.compose.foundation.gestures.ScrollableState;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun (androidx.compose.ui/Modifier).toolkit.ui/middleButtonAutoScroll(kotlin/Any?, kotlin/Function0<kotlin/Boolean>, kotlin/Boolean, kotlin/Boolean, kotlin.coroutines/SuspendFunction1<androidx.compose.ui.geometry/Offset, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui/Modifier // toolkit.ui/middleButtonAutoScroll|middleButtonAutoScroll@androidx.compose.ui.Modifier(kotlin.Any?;kotlin.Function0<kotlin.Boolean>;kotlin.Boolean;kotlin.Boolean;kotlin.coroutines.SuspendFunction1<androidx.compose.ui.geometry.Offset,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
@@ -1849,6 +1875,7 @@ final fun toolkit.ui/scaled(androidx.compose.ui.unit/DpSize, androidx.compose.ru
 final fun toolkit.ui/search(kotlin.collections/List<toolkit.ui/SearchResult>, kotlin/String, kotlin/Int = ...): kotlin.collections/List<toolkit.ui/SearchResult> // toolkit.ui/search|search(kotlin.collections.List<toolkit.ui.SearchResult>;kotlin.String;kotlin.Int){}[0]
 final fun toolkit.ui/submenuPosition(androidx.compose.ui.unit/IntRect, androidx.compose.ui.unit/IntSize, androidx.compose.ui.unit/IntSize, kotlin/Int = ...): androidx.compose.ui.unit/IntOffset // toolkit.ui/submenuPosition|submenuPosition(androidx.compose.ui.unit.IntRect;androidx.compose.ui.unit.IntSize;androidx.compose.ui.unit.IntSize;kotlin.Int){}[0]
 final fun toolkit.ui/toolkit_ui_ArrowMark$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_ArrowMark$stableprop_getter|toolkit_ui_ArrowMark$stableprop_getter(){}[0]
+final fun toolkit.ui/toolkit_ui_BackForwardFocus$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_BackForwardFocus$stableprop_getter|toolkit_ui_BackForwardFocus$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_BoxMark$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_BoxMark$stableprop_getter|toolkit_ui_BoxMark$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_BugDraft$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_BugDraft$stableprop_getter|toolkit_ui_BugDraft$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_BugNote$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_BugNote$stableprop_getter|toolkit_ui_BugNote$stableprop_getter(){}[0]
@@ -1885,6 +1912,7 @@ final fun toolkit.ui/toolkit_ui_RootOnScreen$stableprop_getter(): kotlin/Int // 
 final fun toolkit.ui/toolkit_ui_RowReset$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_RowReset$stableprop_getter|toolkit_ui_RowReset$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_SearchBar$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_SearchBar$stableprop_getter|toolkit_ui_SearchBar$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_SearchResult$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_SearchResult$stableprop_getter|toolkit_ui_SearchResult$stableprop_getter(){}[0]
+final fun toolkit.ui/toolkit_ui_SelectionHistory$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_SelectionHistory$stableprop_getter|toolkit_ui_SelectionHistory$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_ShellState$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_ShellState$stableprop_getter|toolkit_ui_ShellState$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_StartTab$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_StartTab$stableprop_getter|toolkit_ui_StartTab$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_TabLetGo$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_TabLetGo$stableprop_getter|toolkit_ui_TabLetGo$stableprop_getter(){}[0]

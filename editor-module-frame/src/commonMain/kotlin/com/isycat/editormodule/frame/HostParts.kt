@@ -364,6 +364,8 @@ internal fun Modifier.pressesGiveKeys(state: HostDocuments, toFront: Boolean): M
         while (true) {
             if (awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).type == androidx.compose.ui.input.pointer.PointerEventType.Press) {
                 state.keysToFront = toFront
+                // A press anywhere lets the panel stepping Back and Forward go, before the panel pressed in takes them.
+                if (!toFront) toolkit.ui.BackForwardFocus.letGo()
             }
         }
     }
