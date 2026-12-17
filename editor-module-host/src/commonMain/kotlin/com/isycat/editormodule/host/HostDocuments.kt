@@ -499,14 +499,15 @@ open class HostDocuments(
 
     /**
      * Back ([back]) or Forward, from the keys or the mouse's side buttons, in one order in every program: the panel the
-     * person works in that steps of its own ([toolkit.ui.BackForwardFocus], as a file browser) while the document in
-     * front does not have the keys, else the document in front's own ([EditorDocument.backForward], its selection), else
+     * person last pressed in that steps of its own ([toolkit.ui.BackForwardFocus], as a file browser; a press in the
+     * document in front ends that), else the document in front's own ([EditorDocument.backForward], its selection), else
      * the tabs as they were turned to ([OpenDocuments.history]). Nothing is ever opened: every step lands on what is open.
      * Whether a step was taken.
      */
     fun step(back: Boolean): Boolean {
         val panel = toolkit.ui.BackForwardFocus.panel
-        if (!frontTakesKeys && panel != null) {
+        // Pressed in last ([keysToFront] false), even beside a document its panels edit too ([EditorDocument.editedBeside]).
+        if (!keysToFront && panel != null) {
             if (panel.step(back)) return true
         } else if (front?.backForward?.step(back) == true) {
             return true
