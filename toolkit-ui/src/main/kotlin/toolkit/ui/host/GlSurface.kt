@@ -25,7 +25,7 @@ import org.lwjgl.system.Platform
  * The system's side, the context and each window's drawable, is [Wgl] on Windows and [Egl] on Linux; everything above
  * it is the same OpenGL on both.
  */
-internal class GlContext private constructor(private val system: System, firstWindow: NativeWindow.Native) {
+internal class GlContext private constructor(private val system: System, firstWindow: NativeWindow.Native, ready: Ready?) {
     /**
      * The system's half of the context: made on a first window, it makes a [Drawable] of each window and makes the
      * context current on one.
@@ -45,7 +45,23 @@ internal class GlContext private constructor(private val system: System, firstWi
 
         /** Skia's context on this one, made current: Skia finds OpenGL's functions as this system gives them. */
         fun skia(): DirectContext = DirectContext.makeGL()
+
+        /** The context itself, as the system names it: another once it was made again ([Egl], for a first window in another visual). */
+        val handle: Long
+
+        /** Runs [work] with the context current on no window of the program's, letting go of it after; null where the system cannot. */
+        fun <T> currentAlone(work: () -> T): T?
     }
+
+    /**
+     * What making the context current the first time takes, done on [prepare]'s thread before any window: OpenGL's
+     * functions looked up, the sharing found and Skia's context made. On a first opening the graphics driver's first
+     * steps there take 130 ms (Windows, measured), which the first window then does not wait for on AWT's event thread.
+     */
+    private class Ready(val handle: Long, val capabilities: GLCapabilities, val transport: SharedPictures.Transport?, val skia: DirectContext)
+
+    /** The system's half of the context, made by [prepare], and what it readied on it. */
+    private class Prepared(val system: System, val ready: Ready?)
 
     /** A window the context draws on. */
     interface Drawable : AutoCloseable {
@@ -70,10 +86,14 @@ internal class GlContext private constructor(private val system: System, firstWi
 
     init {
         system.makeCurrent(first)
-        capabilities = GL.createCapabilities()
+        // Readied on this context, not on one made again for the first window, which the readied Skia's is gone with.
+        val readied = ready?.takeIf { it.handle == system.handle }
+        if (ready != null && readied == null) ready.skia.apply { abandon(); close() }
+        capabilities = readied?.capabilities ?: GL.createCapabilities()
+        GL.setCapabilities(capabilities)
         found = capabilities
-        skia = system.skia()
-        transport = system.sharing(capabilities)
+        transport = readied?.transport ?: system.sharing(capabilities)
+        skia = readied?.skia ?: system.skia()
         InterfaceDevice.found(
             if (transport != null) {
                 MemoryStack.stackPush().use { stack ->
@@ -110,7 +130,7 @@ internal class GlContext private constructor(private val system: System, firstWi
         private var made: GlContext? = null
 
         /** The system's half of the context, being made off AWT's event thread before any window ([prepare]). */
-        @Volatile private var preparing: java.util.concurrent.CompletableFuture<System>? = null
+        @Volatile private var preparing: java.util.concurrent.CompletableFuture<Prepared>? = null
 
         /** The application's context, once a window has made it: current whenever the interface draws. */
         val current: GlContext? get() = made
@@ -118,16 +138,28 @@ internal class GlContext private constructor(private val system: System, firstWi
         /**
          * Starts making the system's half of the context on a thread of its own, as a program starts and before any
          * window, so the first window does not wait on the event thread for the graphics driver to load and the context
-         * to be made (50 to 110 ms on Linux). The first window takes it, waiting for it where it is not done; where it
-         * failed, that window makes it itself, failing as it would have. Nothing where the interface draws through Metal.
+         * to be made (50 to 110 ms on Linux), nor for its first steps current ([Ready]). The first window takes it,
+         * waiting for it where it is not done; where it failed, that window makes it itself, failing as it would have;
+         * where only readying it failed, that window readies it. Nothing where the interface draws through Metal.
          */
         fun prepare() {
             if (Platform.get() != Platform.WINDOWS && Platform.get() != Platform.LINUX || preparing != null || made != null) return
-            val future = java.util.concurrent.CompletableFuture<System>()
+            val future = java.util.concurrent.CompletableFuture<Prepared>()
             preparing = future
             Thread.ofPlatform().daemon().name("interface OpenGL context").start {
-                runCatching { system(null) }.fold(future::complete, future::completeExceptionally)
+                runCatching {
+                    val system = system(null)
+                    Prepared(system, runCatching { system.currentAlone { ready(system) } }.getOrNull())
+                }.fold(future::complete, future::completeExceptionally)
             }
+        }
+
+        /** [system]'s context readied, current here: its functions on this thread let go of after. */
+        private fun ready(system: System): Ready = try {
+            val capabilities = GL.createCapabilities()
+            Ready(system.handle, capabilities, system.sharing(capabilities), system.skia())
+        } finally {
+            GL.setCapabilities(null)
         }
 
         /** The application's context and [window]'s drawable on it: the context is made on that window when there is none yet. */
@@ -135,7 +167,7 @@ internal class GlContext private constructor(private val system: System, firstWi
             made?.let { return it to it.system.drawable(window) }
             val prepared = preparing?.let { runCatching { it.join() }.getOrNull() }
             preparing = null
-            val context = GlContext(prepared ?: system(window), window)
+            val context = GlContext(prepared?.system ?: system(window), window, prepared?.ready)
             made = context
             return context to context.first
         }

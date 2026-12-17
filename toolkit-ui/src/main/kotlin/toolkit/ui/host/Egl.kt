@@ -27,7 +27,9 @@ import org.lwjgl.egl.EGL10.eglGetError
 import org.lwjgl.egl.EGL10.eglGetProcAddress
 import org.lwjgl.egl.EGL10.eglInitialize
 import org.lwjgl.egl.EGL10.eglMakeCurrent
+import org.lwjgl.egl.EGL10.eglQueryString
 import org.lwjgl.egl.EGL10.eglSwapBuffers
+import org.lwjgl.egl.EGL10.EGL_EXTENSIONS
 import org.lwjgl.egl.EGL11.eglSwapInterval
 import org.lwjgl.egl.EGL14.EGL_OPENGL_BIT
 import org.lwjgl.egl.EGL12.EGL_RENDERABLE_TYPE
@@ -234,6 +236,19 @@ internal class Egl(
             return true
         } finally {
             DynamicLinkLoader.dlclose(library)
+        }
+    }
+
+    override val handle: Long get() = context
+
+    /** Current with no surface, where the display offers EGL_KHR_surfaceless_context (Mesa and NVIDIA's drivers do). */
+    override fun <T> currentAlone(work: () -> T): T? {
+        if (context == EGL_NO_CONTEXT || eglQueryString(display, EGL_EXTENSIONS)?.split(' ')?.contains("EGL_KHR_surfaceless_context") != true) return null
+        if (!eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, context)) return null
+        try {
+            return work()
+        } finally {
+            eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT)
         }
     }
 
