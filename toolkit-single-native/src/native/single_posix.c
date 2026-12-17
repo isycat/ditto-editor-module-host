@@ -3,7 +3,7 @@
 // the app ships as one file (toolkit.packaging.SingleFile writes it). The first run unpacks the directory beside this
 // program, into apps/<name>-<key> in its own directory (never the account's data directory), and every
 // run starts the launcher there with this program's arguments, standard streams and working directory, and ends with its
-// exit code. A directory is unpacked beside its final place, checked against its key, and renamed into place whole, so a
+// exit code. A directory is unpacked where it runs and checked against its key, and its file `.unpacked` is written last, so a
 // run never starts a half-written one. Other versions of the same app are removed once nothing runs from them.
 //
 // The carried data is single.c's, at version 6: each file's entry has its permissions (u32, the mode's lower 12 bits)
@@ -1273,23 +1273,39 @@ int main(int argc, char **argv) {
     if (flock(lock, LOCK_EX) != 0) fail("The launcher could not take this app's lock in the directory beside it.");
 
     uint64_t unpacking = 0, unpacked = 0;
-    if (access(launcher, X_OK) != 0) {
-        unpacking = now();
-        char *partial = (char *)allocate(PATH_MAX);
-        snprintf(partial, PATH_MAX, "%s.%ld.partial", directory, (long)getpid());
-        removeTree(partial);
-        // A directory of this name with no launcher in it is what a stopped removal left: it goes first.
-        removeTree(directory);
-        unpack(file, offset, size, key, partial);
-        if (rename(partial, directory) != 0) {
-            int why = errno;
-            removeTree(partial);
-            errno = why;
-            fail("The launcher could not move this app into place once it was unpacked.");
+    // The app is unpacked where it runs, with no rename of the finished directory (the Windows launcher's rename of it
+    // failed once in 11 smoke runs, 12-17): the file `.unpacked` in it, written after everything else, says it is whole.
+    char *wholeMark = (char *)allocate(PATH_MAX);
+    snprintf(wholeMark, PATH_MAX, "%s/.unpacked", directory);
+    if (access(wholeMark, F_OK) != 0) {
+        // A run from a directory with a launcher and no mark, made by a launcher before the mark: whole, never removed under it.
+        int built = access(launcher, X_OK) == 0;
+        int held = built ? marker(directory, 1) : -1;
+        int running = built && held < 0;
+        if (held >= 0) {
+            char *running_ = (char *)allocate(PATH_MAX);
+            snprintf(running_, PATH_MAX, "%s.running", directory);
+            unlink(running_);
+            free(running_);
+            close(held);
         }
-        free(partial);
-        unpacked = now();
+        if (!running) {
+            unpacking = now();
+            // A directory of this name with no mark is what a stopped unpack or removal left: it goes first.
+            removeTree(directory);
+            unpack(file, offset, size, key, directory);
+            int mark = open(wholeMark, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644);
+            if (mark < 0) {
+                int why = errno;
+                removeTree(directory);
+                errno = why;
+                fail("The launcher could not mark this app as unpacked.");
+            }
+            close(mark);
+            unpacked = now();
+        }
     }
+    free(wholeMark);
     if (ownPath != NULL && access(ownPath, X_OK) != 0) fail("The app beside this program has no launcher for it.");
     // Marked as running from its directory until the app ends: held by this program, which waits for it.
     if (marker(directory, 0) < 0) fail("The launcher could not mark this app as running in the directory beside it.");

@@ -47,7 +47,32 @@ class SingleFileUnpackTest {
             assertEquals(Files.getPosixFilePermissions(file), Files.getPosixFilePermissions(copy), "$file")
             assertEquals(Files.getLastModifiedTime(file), Files.getLastModifiedTime(copy), "$file")
         }
-        assertEquals(files.size, Files.walk(unpacked).use { all -> all.filter { it.isRegularFile() }.count() }.toInt())
+        // Its files and the launcher's mark that it is whole, written after them (no rename of the finished directory).
+        assertTrue(Files.isRegularFile(unpacked.resolve(".unpacked")), "the mark that it is whole")
+        assertEquals(files.size + 1, Files.walk(unpacked).use { all -> all.filter { it.isRegularFile() }.count() }.toInt())
+    }
+
+    @Test
+    fun aDirectoryWithoutTheMarkIsUnpackedAgain() {
+        if (!linux) return
+        val program = single(app())
+        fun run(): String {
+            val run = ProcessBuilder(program.toString()).redirectErrorStream(true).start()
+            val said = run.inputStream.bufferedReader().readText()
+            assertTrue(run.waitFor(60, TimeUnit.SECONDS))
+            assertEquals(0, run.exitValue(), said)
+            return said
+        }
+        run()
+        val apps = scratch.resolve("out/apps")
+        val unpacked = Files.list(apps).use { all -> all.filter { it.fileName.toString().startsWith("probe-") && Files.isDirectory(it) }.toList() }.single()
+        // A run stopped after some of its files: no mark, and a file that is not the app's among them.
+        Files.delete(unpacked.resolve(".unpacked"))
+        val stray = unpacked.resolve("stray")
+        Files.writeString(stray, "left by a stopped unpack")
+        assertEquals("ran\n", run())
+        assertTrue(Files.isRegularFile(unpacked.resolve(".unpacked")), "marked again")
+        assertTrue(!Files.exists(stray), "what a stopped unpack left is gone")
     }
 
     @Test
