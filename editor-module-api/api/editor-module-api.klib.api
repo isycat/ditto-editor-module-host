@@ -326,6 +326,8 @@ final class com.isycat.editormodule/Command : toolkit.appshell.keys/KeyCommand {
         final const val WINDOW // com.isycat.editormodule/Command.Companion.WINDOW|{}WINDOW[0]
             final fun <get-WINDOW>(): kotlin/String // com.isycat.editormodule/Command.Companion.WINDOW.<get-WINDOW>|<get-WINDOW>(){}[0]
 
+        final val BACK // com.isycat.editormodule/Command.Companion.BACK|{}BACK[0]
+            final fun <get-BACK>(): com.isycat.editormodule/Command // com.isycat.editormodule/Command.Companion.BACK.<get-BACK>|<get-BACK>(){}[0]
         final val CLOSE_TAB // com.isycat.editormodule/Command.Companion.CLOSE_TAB|{}CLOSE_TAB[0]
             final fun <get-CLOSE_TAB>(): com.isycat.editormodule/Command // com.isycat.editormodule/Command.Companion.CLOSE_TAB.<get-CLOSE_TAB>|<get-CLOSE_TAB>(){}[0]
         final val COPY // com.isycat.editormodule/Command.Companion.COPY|{}COPY[0]
@@ -336,6 +338,8 @@ final class com.isycat.editormodule/Command : toolkit.appshell.keys/KeyCommand {
             final fun <get-DELETE>(): com.isycat.editormodule/Command // com.isycat.editormodule/Command.Companion.DELETE.<get-DELETE>|<get-DELETE>(){}[0]
         final val DUPLICATE // com.isycat.editormodule/Command.Companion.DUPLICATE|{}DUPLICATE[0]
             final fun <get-DUPLICATE>(): com.isycat.editormodule/Command // com.isycat.editormodule/Command.Companion.DUPLICATE.<get-DUPLICATE>|<get-DUPLICATE>(){}[0]
+        final val FORWARD // com.isycat.editormodule/Command.Companion.FORWARD|{}FORWARD[0]
+            final fun <get-FORWARD>(): com.isycat.editormodule/Command // com.isycat.editormodule/Command.Companion.FORWARD.<get-FORWARD>|<get-FORWARD>(){}[0]
         final val FRAME // com.isycat.editormodule/Command.Companion.FRAME|{}FRAME[0]
             final fun <get-FRAME>(): com.isycat.editormodule/Command // com.isycat.editormodule/Command.Companion.FRAME.<get-FRAME>|<get-FRAME>(){}[0]
         final val INTERFACE_AS_SET // com.isycat.editormodule/Command.Companion.INTERFACE_AS_SET|{}INTERFACE_AS_SET[0]

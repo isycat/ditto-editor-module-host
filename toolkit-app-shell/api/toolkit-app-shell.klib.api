@@ -30,6 +30,8 @@ final class <#A: kotlin/Any> toolkit.appshell/OpenDocuments { // toolkit.appshel
 
     final val documents // toolkit.appshell/OpenDocuments.documents|{}documents[0]
         final fun <get-documents>(): androidx.compose.runtime.snapshots/SnapshotStateList<#A> // toolkit.appshell/OpenDocuments.documents.<get-documents>|<get-documents>(){}[0]
+    final val history // toolkit.appshell/OpenDocuments.history|{}history[0]
+        final fun <get-history>(): toolkit.appshell/TabHistory<#A> // toolkit.appshell/OpenDocuments.history.<get-history>|<get-history>(){}[0]
     final val unsaved // toolkit.appshell/OpenDocuments.unsaved|{}unsaved[0]
         final fun <get-unsaved>(): kotlin.collections/List<#A> // toolkit.appshell/OpenDocuments.unsaved.<get-unsaved>|<get-unsaved>(){}[0]
     final val windows // toolkit.appshell/OpenDocuments.windows|{}windows[0]
@@ -53,6 +55,8 @@ final class <#A: kotlin/Any> toolkit.appshell/OpenDocuments { // toolkit.appshel
     final fun documentsIn(toolkit.ui/TabWindow<#A>?): kotlin.collections/List<#A> // toolkit.appshell/OpenDocuments.documentsIn|documentsIn(toolkit.ui.TabWindow<1:0>?){}[0]
     final fun drop(#A) // toolkit.appshell/OpenDocuments.drop|drop(1:0){}[0]
     final fun frontOf(toolkit.ui/TabWindow<#A>?): #A? // toolkit.appshell/OpenDocuments.frontOf|frontOf(toolkit.ui.TabWindow<1:0>?){}[0]
+    final fun goBack(): kotlin/Boolean // toolkit.appshell/OpenDocuments.goBack|goBack(){}[0]
+    final fun goForward(): kotlin/Boolean // toolkit.appshell/OpenDocuments.goForward|goForward(){}[0]
     final fun moveInto(#A, toolkit.ui/TabWindow<#A>?, kotlin/Int) // toolkit.appshell/OpenDocuments.moveInto|moveInto(1:0;toolkit.ui.TabWindow<1:0>?;kotlin.Int){}[0]
     final fun saveAsked() // toolkit.appshell/OpenDocuments.saveAsked|saveAsked(){}[0]
     final fun show(#A) // toolkit.appshell/OpenDocuments.show|show(1:0){}[0]
@@ -71,6 +75,25 @@ final class <#A: kotlin/Any> toolkit.appshell/OpenDocuments { // toolkit.appshel
             final fun <get-over>(): toolkit.ui/TabWindow<#A1>? // toolkit.appshell/OpenDocuments.Asking.over.<get-over>|<get-over>(){}[0]
         final val then // toolkit.appshell/OpenDocuments.Asking.then|{}then[0]
             final fun <get-then>(): kotlin/Function0<kotlin/Unit> // toolkit.appshell/OpenDocuments.Asking.then.<get-then>|<get-then>(){}[0]
+    }
+}
+
+final class <#A: kotlin/Any> toolkit.appshell/TabHistory { // toolkit.appshell/TabHistory|null[0]
+    constructor <init>() // toolkit.appshell/TabHistory.<init>|<init>(){}[0]
+
+    final val canGoBack // toolkit.appshell/TabHistory.canGoBack|{}canGoBack[0]
+        final fun <get-canGoBack>(): kotlin/Boolean // toolkit.appshell/TabHistory.canGoBack.<get-canGoBack>|<get-canGoBack>(){}[0]
+    final val canGoForward // toolkit.appshell/TabHistory.canGoForward|{}canGoForward[0]
+        final fun <get-canGoForward>(): kotlin/Boolean // toolkit.appshell/TabHistory.canGoForward.<get-canGoForward>|<get-canGoForward>(){}[0]
+
+    final fun back(): #A? // toolkit.appshell/TabHistory.back|back(){}[0]
+    final fun closed(#A) // toolkit.appshell/TabHistory.closed|closed(1:0){}[0]
+    final fun forward(): #A? // toolkit.appshell/TabHistory.forward|forward(){}[0]
+    final fun visited(#A) // toolkit.appshell/TabHistory.visited|visited(1:0){}[0]
+
+    final object Companion { // toolkit.appshell/TabHistory.Companion|null[0]
+        final const val LIMIT // toolkit.appshell/TabHistory.Companion.LIMIT|{}LIMIT[0]
+            final fun <get-LIMIT>(): kotlin/Int // toolkit.appshell/TabHistory.Companion.LIMIT.<get-LIMIT>|<get-LIMIT>(){}[0]
     }
 }
 
@@ -240,6 +263,7 @@ final val toolkit.appshell/toolkit_appshell_InterfaceSettings$stableprop // tool
 final val toolkit.appshell/toolkit_appshell_OpenDocuments$stableprop // toolkit.appshell/toolkit_appshell_OpenDocuments$stableprop|#static{}toolkit_appshell_OpenDocuments$stableprop[0]
 final val toolkit.appshell/toolkit_appshell_OpenDocuments_Asking$stableprop // toolkit.appshell/toolkit_appshell_OpenDocuments_Asking$stableprop|#static{}toolkit_appshell_OpenDocuments_Asking$stableprop[0]
 final val toolkit.appshell/toolkit_appshell_PreferencesPage$stableprop // toolkit.appshell/toolkit_appshell_PreferencesPage$stableprop|#static{}toolkit_appshell_PreferencesPage$stableprop[0]
+final val toolkit.appshell/toolkit_appshell_TabHistory$stableprop // toolkit.appshell/toolkit_appshell_TabHistory$stableprop|#static{}toolkit_appshell_TabHistory$stableprop[0]
 final val toolkit.ui/toolkit_ui_AutoSave$stableprop // toolkit.ui/toolkit_ui_AutoSave$stableprop|#static{}toolkit_ui_AutoSave$stableprop[0]
 
 final fun toolkit.appshell.keys/KeySchemeBar(toolkit.appshell.keys/Keymap<*>, kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.appshell.keys/KeySchemeBar|KeySchemeBar(toolkit.appshell.keys.Keymap<*>;kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
@@ -262,5 +286,6 @@ final fun toolkit.appshell/toolkit_appshell_InterfaceSettings$stableprop_getter(
 final fun toolkit.appshell/toolkit_appshell_OpenDocuments$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_OpenDocuments$stableprop_getter|toolkit_appshell_OpenDocuments$stableprop_getter(){}[0]
 final fun toolkit.appshell/toolkit_appshell_OpenDocuments_Asking$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_OpenDocuments_Asking$stableprop_getter|toolkit_appshell_OpenDocuments_Asking$stableprop_getter(){}[0]
 final fun toolkit.appshell/toolkit_appshell_PreferencesPage$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_PreferencesPage$stableprop_getter|toolkit_appshell_PreferencesPage$stableprop_getter(){}[0]
+final fun toolkit.appshell/toolkit_appshell_TabHistory$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_TabHistory$stableprop_getter|toolkit_appshell_TabHistory$stableprop_getter(){}[0]
 final fun toolkit.appshell/windowTitle(kotlin/String, kotlin/String? = ...): kotlin/String // toolkit.appshell/windowTitle|windowTitle(kotlin.String;kotlin.String?){}[0]
 final fun toolkit.ui/toolkit_ui_AutoSave$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_AutoSave$stableprop_getter|toolkit_ui_AutoSave$stableprop_getter(){}[0]
