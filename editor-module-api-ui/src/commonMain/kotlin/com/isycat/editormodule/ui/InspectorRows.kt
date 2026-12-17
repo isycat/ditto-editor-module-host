@@ -58,13 +58,25 @@ fun Hint(text: String) {
 /** The accents of a vector's fields, x, y, z and w, as every editor colours them. */
 val CHANNEL_ACCENTS: List<Color> = listOf(Color(0xFFE5534B), Color(0xFF57AB5A), Color(0xFF539BF5), Color(0xFF9BA3AD))
 
-/** A shader identifier as a reader names it: "baseColor" and "base_color" are "Base color", "color1" is "Color 1". */
+/**
+ * A shader identifier as a reader names it: "baseColor" and "base_color" are "Base color", "color1" is "Color 1",
+ * "Color1SaturationOffset" is "Color 1 saturation offset", "RVTContrast" is "RVT contrast" and "CB3AsEmissiveNoiseMask_"
+ * is "CB 3 as emissive noise mask": words split where case or digits change, acronyms kept as they are written.
+ */
 fun humanised(identifier: String): String {
     val words = identifier
         .replace('_', ' ')
         .replace(Regex("([a-z])([A-Z])"), "$1 $2")
+        .replace(Regex("([A-Z]+)([A-Z][a-z])"), "$1 $2")
         .replace(Regex("([A-Za-z])([0-9])"), "$1 $2")
+        .replace(Regex("([0-9])([A-Za-z])"), "$1 $2")
         .trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
     if (words.isEmpty()) return identifier
-    return words.mapIndexed { i, word -> if (i == 0) word.replaceFirstChar(Char::uppercase) else word.lowercase() }.joinToString(" ")
+    return words.mapIndexed { i, word ->
+        when {
+            word.length > 1 && word.all { it.isUpperCase() || it.isDigit() } -> word
+            i == 0 -> word.replaceFirstChar(Char::uppercase)
+            else -> word.lowercase()
+        }
+    }.joinToString(" ")
 }
