@@ -38,9 +38,17 @@ object SingleFile {
 
     /**
      * The format's version: each file carries its modified time to the nanosecond, which the JVM's class cache checks the
-     * jars by, on Linux its permissions too, and its bytes as a zstd frame where that is smaller ([compressed]).
+     * jars by, on Linux its permissions too, and its bytes in blocks of [BLOCK] bytes, each a zstd frame where that is
+     * smaller ([compressed]), which the launcher writes side by side.
      */
-    private fun version(@Suppress("UNUSED_PARAMETER") system: PackageSystem) = 7
+    private fun version(@Suppress("UNUSED_PARAMETER") system: PackageSystem) = 8
+
+    /**
+     * The bytes of each block a file is carried in, the last holding what is left (the launchers' BLOCK): the blocks of
+     * a large file are unpacked side by side, so no one file keeps a thread writing alone at the end (a 178 MB class
+     * cache did, half the unpack's time).
+     */
+    internal const val BLOCK = 8 shl 20
 
     /** The largest file held whole to compress: a larger one goes as it is. */
     private const val LARGEST_HELD = 1L shl 30
@@ -81,6 +89,13 @@ object SingleFile {
     }
 
     private const val US_ENGLISH = 1033
+
+    /** [bytes] as the file carries them: in blocks of [BLOCK] bytes, each [compressed] where that is smaller, side by side. */
+    internal fun blocks(bytes: ByteArray): List<ByteArray> =
+        java.util.stream.IntStream.range(0, (bytes.size + BLOCK - 1) / BLOCK).parallel().mapToObj { block ->
+            val part = bytes.copyOfRange(block * BLOCK, minOf(bytes.size, (block + 1) * BLOCK))
+            compressed(part) ?: part
+        }.toList()
     private const val RT_ICON = 3
     private const val RT_GROUP_ICON = 14
     private const val RT_VERSION = 16
@@ -152,15 +167,15 @@ object SingleFile {
                 val pool = java.util.concurrent.Executors.newFixedThreadPool(threads)
                 try {
                     // A file too large to hold goes as it is, read as it is written (null here).
-                    val ahead = java.util.ArrayDeque<java.util.concurrent.Future<Pair<ByteArray, ByteArray?>?>>()
-                    fun read(path: String, size: Long) = pool.submit<Pair<ByteArray, ByteArray?>?> {
+                    val ahead = java.util.ArrayDeque<java.util.concurrent.Future<Pair<Long, List<ByteArray>>?>>()
+                    fun read(path: String, size: Long) = pool.submit<Pair<Long, List<ByteArray>>?> {
                         val file = directory.resolve(path)
                         // A launcher's options in the app directory (`app/` on Windows, `lib/app/` on Linux), with the app's own added.
                         val options = path.endsWith(".cfg") && path.substringBeforeLast('/') == (if (linux) "lib/app" else "app")
                         when {
-                            options -> withAppOptions(Files.readString(file), app, product).toByteArray(Charsets.UTF_8).let { it to compressed(it) }
+                            options -> withAppOptions(Files.readString(file), app, product).toByteArray(Charsets.UTF_8).let { it.size.toLong() to blocks(it) }
                             size > LARGEST_HELD -> null
-                            else -> Files.readAllBytes(file).let { it to compressed(it) }
+                            else -> Files.readAllBytes(file).let { it.size.toLong() to blocks(it) }
                         }
                     }
                     val sizes = LongArray(files.size)
@@ -185,10 +200,17 @@ object SingleFile {
                         // Its modified time, in nanoseconds since 1970 (UTC), whole, so the class cache made against it holds: on
                         // Windows the JVM checks a jar by its 100 ns ticks, and in milliseconds no unpacked jar matched (0 classes from the cache).
                         put(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(Files.getLastModifiedTime(file).to(TimeUnit.NANOSECONDS)).array())
-                        // Its length, then the length it is carried in: the same where it goes as it is, else its zstd frame's.
+                        // Its length, then the length each block is carried in: the block's where it goes as it is, else its
+                        // zstd frame's; then the blocks.
+                        fun lengths(length: Long, carried: (Int) -> Long) {
+                            val blocks = ((length + BLOCK - 1) / BLOCK).toInt()
+                            val head = ByteBuffer.allocate(8 + 8 * blocks).order(ByteOrder.LITTLE_ENDIAN).putLong(length)
+                            for (block in 0 until blocks) head.putLong(carried(block))
+                            put(head.array())
+                        }
                         if (read == null) {
                             val length = sizes[index]
-                            put(ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN).putLong(length).putLong(length).array())
+                            lengths(length) { block -> minOf(BLOCK.toLong(), length - block.toLong() * BLOCK) }
                             val buffer = ByteArray(1 shl 20)
                             var left = length
                             Files.newInputStream(file).use { input ->
@@ -201,10 +223,9 @@ object SingleFile {
                             }
                             continue
                         }
-                        val (bytes, frame) = read
-                        val carried = frame ?: bytes
-                        put(ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN).putLong(bytes.size.toLong()).putLong(carried.size.toLong()).array())
-                        put(carried)
+                        val (length, blocks) = read
+                        lengths(length) { blocks[it].size.toLong() }
+                        for (block in blocks) put(block)
                     }
                 } finally {
                     pool.shutdownNow()

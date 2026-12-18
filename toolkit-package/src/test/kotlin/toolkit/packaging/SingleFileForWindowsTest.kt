@@ -32,6 +32,10 @@ class SingleFileForWindowsTest {
         // The directory's launcher: a Windows program, whose resources the single program takes on.
         Files.write(directory.resolve("app.exe"), stub)
         Files.writeString(directory.resolve("app/app.cfg"), "[Application]\n")
+        // A file of three blocks: two that compress, then one that does not, shorter, as a file's last block is.
+        val random = java.util.Random(7)
+        val large = ByteArray(2 * SingleFile.BLOCK + 12345) { if (it < 2 * SingleFile.BLOCK) (it % 13).toByte() else random.nextInt().toByte() }
+        Files.write(directory.resolve("app/large.bin"), large)
         // A time finer than a millisecond, as NTFS keeps it and the JVM's class cache checks it on Windows.
         Files.setLastModifiedTime(directory.resolve("app.exe"), FileTime.from(Instant.ofEpochSecond(1_700_000_000, 123_456_700)))
         val out = scratch.resolve("app-single.exe")
@@ -45,11 +49,11 @@ class SingleFileForWindowsTest {
         val offset = trailer.long
         val size = trailer.long
         trailer.position(trailer.position() + 32)
-        assertEquals(7, trailer.int, "not the format the launchers read")
+        assertEquals(8, trailer.int, "not the format the launchers read")
         assertEquals(program.size - 64L, offset + size, "the directory does not end at the trailer")
 
-        // The launcher's name, then each file by name, modified time, length and the length it is carried in (a zstd
-        // frame where that is smaller), as the launcher unpacks them.
+        // The launcher's name, then each file by name, modified time, length, the length each block of it is carried in (a
+        // zstd frame where that is smaller), and the blocks, as the launcher unpacks them.
         val body = ByteBuffer.wrap(program, offset.toInt(), size.toInt()).order(ByteOrder.LITTLE_ENDIAN)
         fun name() = String(ByteArray(body.short.toInt() and 0xFFFF).also { body.get(it) }, Charsets.UTF_8)
         assertEquals("app.exe", name())
@@ -58,11 +62,19 @@ class SingleFileForWindowsTest {
                 val name = name()
                 assertEquals(Files.getLastModifiedTime(directory.resolve(name)).to(TimeUnit.NANOSECONDS), body.long, "$name's modified time, in nanoseconds")
                 val length = body.long.toInt()
-                val carried = ByteArray(body.long.toInt()).also { body.get(it) }
-                put(name, if (carried.size == length) carried else com.github.luben.zstd.Zstd.decompress(carried, length))
+                val blocks = (length + SingleFile.BLOCK - 1) / SingleFile.BLOCK
+                val carried = IntArray(blocks) { body.long.toInt() }
+                val bytes = java.io.ByteArrayOutputStream()
+                for ((block, size) in carried.withIndex()) {
+                    val part = minOf(SingleFile.BLOCK, length - block * SingleFile.BLOCK)
+                    val stored = ByteArray(size).also { body.get(it) }
+                    bytes.write(if (size == part) stored else com.github.luben.zstd.Zstd.decompress(stored, part))
+                }
+                put(name, bytes.toByteArray())
             }
         }
-        assertEquals(listOf("app.exe", "app/app.cfg"), files.keys.toList())
+        assertEquals(listOf("app.exe", "app/app.cfg", "app/large.bin"), files.keys.toList())
+        assertContentEquals(large, files["app/large.bin"])
         // The launcher's options keep the app's temporary files, crash logs and heap dumps beside the program.
         assertEquals(
             "[Application]\n[JavaOptions]\njava-options=-Dapp.apps=\$ROOTDIR/..\njava-options=-Djava.io.tmpdir=\$ROOTDIR/../temp/app\njava-options=-XX:ErrorFile=\$ROOTDIR/../launches/app/hs_err_pid%p.log\n" +
@@ -129,7 +141,7 @@ class SingleFileForWindowsTest {
         assertEquals("MSSINGLC", String(ByteArray(8).also { trailer.get(it) }, Charsets.US_ASCII))
         val name = trailer.short.toInt()
         val launcher = trailer.short.toInt()
-        assertEquals(7, trailer.int, "the format the launchers read")
+        assertEquals(8, trailer.int, "the format the launchers read")
         assertEquals("app.exeapp-cli.exe", String(program, program.size - 16 - name - launcher, name + launcher, Charsets.UTF_8), "the app beside it, then its launcher in the app's directory")
         assertTrue(program.size < 2 shl 20, "it carries no app: ${program.size} bytes")
     }
