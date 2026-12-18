@@ -211,7 +211,11 @@ private fun AppWindowScope.HostFrame(
     }
     // Its keys, title bar and background from the start; what it holds once it is [laidOut].
     if (laidOut) {
-        CompositionLocalProvider(toolkit.ui.LocalCommandFailures provides state.log.failures, toolkit.ui.LocalTextFocus provides keys.text) {
+        val canvas = toolkit.ui.host.LocalSceneWindow.current?.canvas
+        val parent = remember(canvas) {
+            { if (canvas != null && canvas.isDisplayable) com.sun.jna.Native.getComponentID(canvas) else 0L }
+        }
+        CompositionLocalProvider(LocalEditorParent provides parent, toolkit.ui.LocalCommandFailures provides state.log.failures, toolkit.ui.LocalTextFocus provides keys.text) {
         around {
             EditorTheme {
                 TitleBar(Theme.colors.header)

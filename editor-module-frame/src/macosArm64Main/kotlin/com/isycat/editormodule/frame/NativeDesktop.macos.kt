@@ -13,6 +13,7 @@ import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.objcPtr
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.set
 import kotlinx.cinterop.sizeOf
@@ -95,7 +96,8 @@ internal actual object NativeDesktop {
                 window.delegate = closing
                 onDispose { window.delegate = null }
             }
-            content(quit)
+            val parent = androidx.compose.runtime.remember(window) { { window.contentView?.objcPtr()?.toLong() ?: 0L } }
+            androidx.compose.runtime.CompositionLocalProvider(LocalEditorParent provides parent) { content(quit) }
         }
         application.activateIgnoringOtherApps(true)
         application.run()
