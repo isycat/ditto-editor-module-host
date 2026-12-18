@@ -19,6 +19,9 @@ kotlin {
             api(project(":editor-module-api"))
             api(libs.kotlinx.coroutines.core)
         }
+        jvmMain.dependencies {
+            implementation(libs.jna.platform)
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
@@ -40,3 +43,20 @@ tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
 }
 
 fun javaLauncher() = project.extensions.getByType<JavaToolchainService>().launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) }
+
+// A JVM test calls the service exported by this system's Kotlin/Native test compilation.
+kotlin.targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget>().configureEach {
+    if (konanTarget == org.jetbrains.kotlin.konan.target.HostManager.host) {
+        val tests = compilations.getByName("test")
+        binaries.sharedLib("bridgeProbe", listOf(org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType.DEBUG)) {
+            compilation = tests
+            val library = outputFile
+            val link = linkTaskProvider
+            tasks.named<Test>("jvmTest") {
+                dependsOn(link)
+                inputs.file(library)
+                systemProperty("bridge.probe", library.absolutePath)
+            }
+        }
+    }
+}

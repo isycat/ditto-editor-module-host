@@ -47,4 +47,22 @@ class CodecTest {
         assertEquals(listOf(1, 2), read.list { int() })
         assertTrue(read.atEnd)
     }
+
+    @Test
+    fun nativeCallsRoundTripAndReportFailures() = runTest {
+        val client = nativeClient(CountingCodec) { nativeReply(CountingCodec, counting, it) }
+        assertEquals(listOf("one", "四"), client.words("one 四"))
+        val failure = kotlin.test.assertFailsWith<com.isycat.editormodule.services.ServiceFailure> { client.fail("failed") }
+        assertEquals("failed", failure.message)
+    }
+
+    @Test
+    fun nativeCallsCheckTheServiceVersionBeforeDispatch() = runTest {
+        val other = object : com.isycat.editormodule.services.ServiceCodec<Counting> by CountingCodec {
+            override val version = CountingCodec.version + 1
+        }
+        val client = nativeClient(other) { nativeReply(CountingCodec, counting, it) }
+        val failure = kotlin.test.assertFailsWith<com.isycat.editormodule.services.ServiceFailure> { client.words("one") }
+        kotlin.test.assertTrue(failure.message.orEmpty().contains("was asked for"))
+    }
 }

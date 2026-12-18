@@ -14,8 +14,11 @@ import com.isycat.editormodule.services.ServicePart
 class ModuleBridge(private val javaHome: String? = null, private val options: List<String> = emptyList()) {
     /** [codec]'s service, its calls carried to [part]. */
     fun <S : Any> service(codec: ServiceCodec<S>, part: ServicePart): S = when (part) {
+        is ServicePart.Native -> nativePart(codec, part)
         is ServicePart.Jvm -> jvmPart(codec, part, javaHome, options)
     }
 }
 
 internal expect fun <S : Any> jvmPart(codec: ServiceCodec<S>, part: ServicePart.Jvm, javaHome: String?, options: List<String>): S
+
+internal expect fun <S : Any> nativePart(codec: ServiceCodec<S>, part: ServicePart.Native): S

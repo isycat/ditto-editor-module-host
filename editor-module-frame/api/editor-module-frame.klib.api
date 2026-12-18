@@ -130,6 +130,119 @@ final fun com.isycat.editormodule.frame/rememberHostSearch(com.isycat.editormodu
 final fun com.isycat.editormodule.frame/shortcutGroups(kotlin.collections/List<com.isycat.editormodule.frame/ShortcutGroup>, kotlin.collections/Map<kotlin/String, kotlin.collections/List<com.isycat.editormodule.extension/ShortcutLine>>): kotlin.collections/List<com.isycat.editormodule.frame/ShortcutGroup> // com.isycat.editormodule.frame/shortcutGroups|shortcutGroups(kotlin.collections.List<com.isycat.editormodule.frame.ShortcutGroup>;kotlin.collections.Map<kotlin.String,kotlin.collections.List<com.isycat.editormodule.extension.ShortcutLine>>){}[0]
 
 // Targets: [native]
+final enum class com.isycat.editormodule.frame/DocumentAction : kotlin/Enum<com.isycat.editormodule.frame/DocumentAction> { // com.isycat.editormodule.frame/DocumentAction|null[0]
+    enum entry DISCARD // com.isycat.editormodule.frame/DocumentAction.DISCARD|null[0]
+    enum entry FOCUS // com.isycat.editormodule.frame/DocumentAction.FOCUS|null[0]
+    enum entry JUMP // com.isycat.editormodule.frame/DocumentAction.JUMP|null[0]
+    enum entry REDO // com.isycat.editormodule.frame/DocumentAction.REDO|null[0]
+    enum entry SAVE // com.isycat.editormodule.frame/DocumentAction.SAVE|null[0]
+    enum entry UNDO // com.isycat.editormodule.frame/DocumentAction.UNDO|null[0]
+
+    final val entries // com.isycat.editormodule.frame/DocumentAction.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.isycat.editormodule.frame/DocumentAction> // com.isycat.editormodule.frame/DocumentAction.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.isycat.editormodule.frame/DocumentAction // com.isycat.editormodule.frame/DocumentAction.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.isycat.editormodule.frame/DocumentAction> // com.isycat.editormodule.frame/DocumentAction.values|values#static(){}[0]
+}
+
+// Targets: [native]
+abstract fun interface com.isycat.editormodule.frame/EditorSurface { // com.isycat.editormodule.frame/EditorSurface|null[0]
+    abstract fun place(com.isycat.editormodule.frame/EditorBounds?) // com.isycat.editormodule.frame/EditorSurface.place|place(com.isycat.editormodule.frame.EditorBounds?){}[0]
+}
+
+// Targets: [native]
+abstract interface com.isycat.editormodule.frame/DocumentService { // com.isycat.editormodule.frame/DocumentService|null[0]
+    abstract suspend fun act(kotlin/Long, com.isycat.editormodule.frame/DocumentAction, kotlin/Int = ...): kotlin/String? // com.isycat.editormodule.frame/DocumentService.act|act(kotlin.Long;com.isycat.editormodule.frame.DocumentAction;kotlin.Int){}[0]
+    abstract suspend fun close(kotlin/Long) // com.isycat.editormodule.frame/DocumentService.close|close(kotlin.Long){}[0]
+    abstract suspend fun open(kotlin/String, kotlin/String?): kotlin/Long // com.isycat.editormodule.frame/DocumentService.open|open(kotlin.String;kotlin.String?){}[0]
+    abstract suspend fun place(kotlin/Long, com.isycat.editormodule.frame/EditorBounds?) // com.isycat.editormodule.frame/DocumentService.place|place(kotlin.Long;com.isycat.editormodule.frame.EditorBounds?){}[0]
+    abstract suspend fun state(kotlin/Long, kotlin/Boolean): com.isycat.editormodule.frame/DocumentState // com.isycat.editormodule.frame/DocumentService.state|state(kotlin.Long;kotlin.Boolean){}[0]
+}
+
+// Targets: [native]
+final class com.isycat.editormodule.frame/DocumentState { // com.isycat.editormodule.frame/DocumentState|null[0]
+    constructor <init>(kotlin/String, kotlin/Boolean, kotlin/Int, kotlin.collections/List<kotlin/String>, kotlin.collections/List<kotlin/String>, kotlin/String, kotlin/String) // com.isycat.editormodule.frame/DocumentState.<init>|<init>(kotlin.String;kotlin.Boolean;kotlin.Int;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.String;kotlin.String){}[0]
+
+    final val dirty // com.isycat.editormodule.frame/DocumentState.dirty|{}dirty[0]
+        final fun <get-dirty>(): kotlin/Boolean // com.isycat.editormodule.frame/DocumentState.dirty.<get-dirty>|<get-dirty>(){}[0]
+    final val future // com.isycat.editormodule.frame/DocumentState.future|{}future[0]
+        final fun <get-future>(): kotlin.collections/List<kotlin/String> // com.isycat.editormodule.frame/DocumentState.future.<get-future>|<get-future>(){}[0]
+    final val history // com.isycat.editormodule.frame/DocumentState.history|{}history[0]
+        final fun <get-history>(): kotlin.collections/List<kotlin/String> // com.isycat.editormodule.frame/DocumentState.history.<get-history>|<get-history>(){}[0]
+    final val redoLabel // com.isycat.editormodule.frame/DocumentState.redoLabel|{}redoLabel[0]
+        final fun <get-redoLabel>(): kotlin/String // com.isycat.editormodule.frame/DocumentState.redoLabel.<get-redoLabel>|<get-redoLabel>(){}[0]
+    final val savedAt // com.isycat.editormodule.frame/DocumentState.savedAt|{}savedAt[0]
+        final fun <get-savedAt>(): kotlin/Int // com.isycat.editormodule.frame/DocumentState.savedAt.<get-savedAt>|<get-savedAt>(){}[0]
+    final val title // com.isycat.editormodule.frame/DocumentState.title|{}title[0]
+        final fun <get-title>(): kotlin/String // com.isycat.editormodule.frame/DocumentState.title.<get-title>|<get-title>(){}[0]
+    final val undoLabel // com.isycat.editormodule.frame/DocumentState.undoLabel|{}undoLabel[0]
+        final fun <get-undoLabel>(): kotlin/String // com.isycat.editormodule.frame/DocumentState.undoLabel.<get-undoLabel>|<get-undoLabel>(){}[0]
+
+    final fun component1(): kotlin/String // com.isycat.editormodule.frame/DocumentState.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // com.isycat.editormodule.frame/DocumentState.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // com.isycat.editormodule.frame/DocumentState.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<kotlin/String> // com.isycat.editormodule.frame/DocumentState.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<kotlin/String> // com.isycat.editormodule.frame/DocumentState.component5|component5(){}[0]
+    final fun component6(): kotlin/String // com.isycat.editormodule.frame/DocumentState.component6|component6(){}[0]
+    final fun component7(): kotlin/String // com.isycat.editormodule.frame/DocumentState.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Boolean = ..., kotlin/Int = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/String = ..., kotlin/String = ...): com.isycat.editormodule.frame/DocumentState // com.isycat.editormodule.frame/DocumentState.copy|copy(kotlin.String;kotlin.Boolean;kotlin.Int;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.editormodule.frame/DocumentState.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.editormodule.frame/DocumentState.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.editormodule.frame/DocumentState.toString|toString(){}[0]
+}
+
+// Targets: [native]
+final class com.isycat.editormodule.frame/EditorBounds { // com.isycat.editormodule.frame/EditorBounds|null[0]
+    constructor <init>(kotlin/Long, kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Float) // com.isycat.editormodule.frame/EditorBounds.<init>|<init>(kotlin.Long;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Float){}[0]
+
+    final val density // com.isycat.editormodule.frame/EditorBounds.density|{}density[0]
+        final fun <get-density>(): kotlin/Float // com.isycat.editormodule.frame/EditorBounds.density.<get-density>|<get-density>(){}[0]
+    final val height // com.isycat.editormodule.frame/EditorBounds.height|{}height[0]
+        final fun <get-height>(): kotlin/Int // com.isycat.editormodule.frame/EditorBounds.height.<get-height>|<get-height>(){}[0]
+    final val parent // com.isycat.editormodule.frame/EditorBounds.parent|{}parent[0]
+        final fun <get-parent>(): kotlin/Long // com.isycat.editormodule.frame/EditorBounds.parent.<get-parent>|<get-parent>(){}[0]
+    final val width // com.isycat.editormodule.frame/EditorBounds.width|{}width[0]
+        final fun <get-width>(): kotlin/Int // com.isycat.editormodule.frame/EditorBounds.width.<get-width>|<get-width>(){}[0]
+    final val x // com.isycat.editormodule.frame/EditorBounds.x|{}x[0]
+        final fun <get-x>(): kotlin/Int // com.isycat.editormodule.frame/EditorBounds.x.<get-x>|<get-x>(){}[0]
+    final val y // com.isycat.editormodule.frame/EditorBounds.y|{}y[0]
+        final fun <get-y>(): kotlin/Int // com.isycat.editormodule.frame/EditorBounds.y.<get-y>|<get-y>(){}[0]
+
+    final fun component1(): kotlin/Long // com.isycat.editormodule.frame/EditorBounds.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // com.isycat.editormodule.frame/EditorBounds.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // com.isycat.editormodule.frame/EditorBounds.component3|component3(){}[0]
+    final fun component4(): kotlin/Int // com.isycat.editormodule.frame/EditorBounds.component4|component4(){}[0]
+    final fun component5(): kotlin/Int // com.isycat.editormodule.frame/EditorBounds.component5|component5(){}[0]
+    final fun component6(): kotlin/Float // com.isycat.editormodule.frame/EditorBounds.component6|component6(){}[0]
+    final fun copy(kotlin/Long = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Float = ...): com.isycat.editormodule.frame/EditorBounds // com.isycat.editormodule.frame/EditorBounds.copy|copy(kotlin.Long;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Float){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.editormodule.frame/EditorBounds.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.editormodule.frame/EditorBounds.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.editormodule.frame/EditorBounds.toString|toString(){}[0]
+}
+
+// Targets: [native]
+final class com.isycat.editormodule.frame/EmbeddedDocument : com.isycat.editormodule.extension/EditorDocument { // com.isycat.editormodule.frame/EmbeddedDocument|null[0]
+    final val dirty // com.isycat.editormodule.frame/EmbeddedDocument.dirty|{}dirty[0]
+        final fun <get-dirty>(): kotlin/Boolean // com.isycat.editormodule.frame/EmbeddedDocument.dirty.<get-dirty>|<get-dirty>(){}[0]
+    final val file // com.isycat.editormodule.frame/EmbeddedDocument.file|{}file[0]
+        final fun <get-file>(): toolkit.files/FilePath // com.isycat.editormodule.frame/EmbeddedDocument.file.<get-file>|<get-file>(){}[0]
+    final val title // com.isycat.editormodule.frame/EmbeddedDocument.title|{}title[0]
+        final fun <get-title>(): kotlin/String // com.isycat.editormodule.frame/EmbeddedDocument.title.<get-title>|<get-title>(){}[0]
+    final val undo // com.isycat.editormodule.frame/EmbeddedDocument.undo|{}undo[0]
+        final fun <get-undo>(): toolkit.ui.model/DocumentHistory // com.isycat.editormodule.frame/EmbeddedDocument.undo.<get-undo>|<get-undo>(){}[0]
+
+    final fun Content(androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.frame/EmbeddedDocument.Content|Content(androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun close() // com.isycat.editormodule.frame/EmbeddedDocument.close|close(){}[0]
+    final fun discard() // com.isycat.editormodule.frame/EmbeddedDocument.discard|discard(){}[0]
+    final fun takeKeyboard() // com.isycat.editormodule.frame/EmbeddedDocument.takeKeyboard|takeKeyboard(){}[0]
+    final suspend fun saveAndWait(): com.isycat.editormodule.extension/SaveOutcome // com.isycat.editormodule.frame/EmbeddedDocument.saveAndWait|saveAndWait(){}[0]
+
+    final object Companion { // com.isycat.editormodule.frame/EmbeddedDocument.Companion|null[0]
+        final suspend fun open(com.isycat.editormodule.frame/DocumentService, toolkit.files/FilePath, toolkit.files/FilePath?, kotlinx.coroutines/CoroutineScope, kotlin/Function1<kotlin/Throwable, kotlin/Unit>): com.isycat.editormodule.frame/EmbeddedDocument // com.isycat.editormodule.frame/EmbeddedDocument.Companion.open|open(com.isycat.editormodule.frame.DocumentService;toolkit.files.FilePath;toolkit.files.FilePath?;kotlinx.coroutines.CoroutineScope;kotlin.Function1<kotlin.Throwable,kotlin.Unit>){}[0]
+    }
+}
+
+// Targets: [native]
 final class com.isycat.editormodule.frame/OwnWindow { // com.isycat.editormodule.frame/OwnWindow|null[0]
     final val controls // com.isycat.editormodule.frame/OwnWindow.controls|{}controls[0]
         final fun <get-controls>(): toolkit.ui/WindowControls? // com.isycat.editormodule.frame/OwnWindow.controls.<get-controls>|<get-controls>(){}[0]
@@ -141,6 +254,17 @@ final class com.isycat.editormodule.frame/OwnWindow { // com.isycat.editormodule
 }
 
 // Targets: [native]
+final object com.isycat.editormodule.frame/DocumentServiceCodec : com.isycat.editormodule.services/ServiceCodec<com.isycat.editormodule.frame/DocumentService> { // com.isycat.editormodule.frame/DocumentServiceCodec|null[0]
+    final val id // com.isycat.editormodule.frame/DocumentServiceCodec.id|{}id[0]
+        final fun <get-id>(): kotlin/String // com.isycat.editormodule.frame/DocumentServiceCodec.id.<get-id>|<get-id>(){}[0]
+    final val version // com.isycat.editormodule.frame/DocumentServiceCodec.version|{}version[0]
+        final fun <get-version>(): kotlin/Int // com.isycat.editormodule.frame/DocumentServiceCodec.version.<get-version>|<get-version>(){}[0]
+
+    final fun client(com.isycat.editormodule.services/ServiceCalls): com.isycat.editormodule.frame/DocumentService // com.isycat.editormodule.frame/DocumentServiceCodec.client|client(com.isycat.editormodule.services.ServiceCalls){}[0]
+    final suspend fun dispatch(com.isycat.editormodule.frame/DocumentService, kotlin/Int, com.isycat.editormodule.services/MessageReader, com.isycat.editormodule.services/MessageWriter) // com.isycat.editormodule.frame/DocumentServiceCodec.dispatch|dispatch(com.isycat.editormodule.frame.DocumentService;kotlin.Int;com.isycat.editormodule.services.MessageReader;com.isycat.editormodule.services.MessageWriter){}[0]
+}
+
+// Targets: [native]
 final object com.isycat.editormodule.frame/SystemDialogs : com.isycat.editormodule.host/HostDialogs { // com.isycat.editormodule.frame/SystemDialogs|null[0]
     final suspend fun chooseDirectory(kotlin/String, toolkit.files/FilePath?): toolkit.files/FilePath? // com.isycat.editormodule.frame/SystemDialogs.chooseDirectory|chooseDirectory(kotlin.String;toolkit.files.FilePath?){}[0]
     final suspend fun openFile(kotlin/String, toolkit.files/FilePath?, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/SystemDialogs.openFile|openFile(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
@@ -148,10 +272,37 @@ final object com.isycat.editormodule.frame/SystemDialogs : com.isycat.editormodu
 }
 
 // Targets: [native]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_DocumentServiceCodec$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_DocumentServiceCodec$stableprop|#static{}com_isycat_editormodule_frame_DocumentServiceCodec$stableprop[0]
+
+// Targets: [native]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_DocumentState$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_DocumentState$stableprop|#static{}com_isycat_editormodule_frame_DocumentState$stableprop[0]
+
+// Targets: [native]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_EditorBounds$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_EditorBounds$stableprop|#static{}com_isycat_editormodule_frame_EditorBounds$stableprop[0]
+
+// Targets: [native]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedDocument$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedDocument$stableprop|#static{}com_isycat_editormodule_frame_EmbeddedDocument$stableprop[0]
+
+// Targets: [native]
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$stableprop|#static{}com_isycat_editormodule_frame_OwnWindow$stableprop[0]
 
 // Targets: [native]
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDialogs$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDialogs$stableprop|#static{}com_isycat_editormodule_frame_SystemDialogs$stableprop[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/EmbeddedEditor(com.isycat.editormodule.frame/EditorSurface, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.isycat.editormodule.frame/EmbeddedEditor|EmbeddedEditor(com.isycat.editormodule.frame.EditorSurface;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_DocumentServiceCodec$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_DocumentServiceCodec$stableprop_getter|com_isycat_editormodule_frame_DocumentServiceCodec$stableprop_getter(){}[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_DocumentState$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_DocumentState$stableprop_getter|com_isycat_editormodule_frame_DocumentState$stableprop_getter(){}[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_EditorBounds$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_EditorBounds$stableprop_getter|com_isycat_editormodule_frame_EditorBounds$stableprop_getter(){}[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedDocument$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedDocument$stableprop_getter|com_isycat_editormodule_frame_EmbeddedDocument$stableprop_getter(){}[0]
 
 // Targets: [native]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$stableprop_getter|com_isycat_editormodule_frame_OwnWindow$stableprop_getter(){}[0]
