@@ -169,6 +169,9 @@ class SingleFileUnpackTest {
         Files.writeString(directory.resolve("lib/deep/text.txt"), (0 until 200_000).joinToString("\n") { "line $it of the text" })
         // One whose frame's last output fills the launcher's 1 MiB chunk exactly.
         Files.write(directory.resolve("lib/deep/whole.bin"), ByteArray(2 shl 20) { (it % 7).toByte() })
+        // One of three blocks, written side by side: two carried compressed, the shorter last as it is.
+        val random = Random(11)
+        Files.write(directory.resolve("lib/blocks.bin"), ByteArray(2 * SingleFile.BLOCK + 70_001) { if (it < 2 * SingleFile.BLOCK) (it % 11).toByte() else random.nextInt().toByte() })
         Files.write(directory.resolve("lib/empty"), ByteArray(0))
         Files.setLastModifiedTime(directory.resolve("lib/large.bin"), FileTime.fromMillis(1_700_000_000_123L))
         return directory

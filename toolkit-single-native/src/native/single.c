@@ -10,7 +10,9 @@
 //
 // The carried data, at the end of the file:
 //   payload: u16 n, the launcher's path in the directory (UTF-8, n bytes); then per file: u16 n, its path (UTF-8, '/'
-//            between names), i64 its modified time (nanoseconds since 1970, UTC), u64 size, its bytes
+//            between names), i64 its modified time (nanoseconds since 1970, UTC), u64 its length, a u64 for each
+//            block of it (BLOCK bytes, the last what is left) of the bytes the block is carried in, then the blocks: each
+//            a zstd frame of its bytes where carried in fewer, else its bytes as they are
 //   trailer (64 bytes): "MSSINGLE", u64 payload offset, u64 payload size, the key (32 lowercase hex characters: the
 //            first 16 bytes of the payload's SHA-256), u32 version, u32 the size of the splash block (0 for none)
 //   splash block, just before the payload, where the trailer gives it a size: the app's opening card as it first shows
@@ -57,10 +59,12 @@
 #include "zstd/zstd.h"
 
 #define TRAILER 64
-#define VERSION 7
+#define VERSION 8
 #define COMPANION_TRAILER 16
 #define PATH_MAX_W 32768
 #define CHUNK (1 << 20)
+// The bytes of each block a file is carried in: the last block of a file holds what is left.
+#define BLOCK ((uint64_t)8 << 20)
 
 /** The splash's window while it shows, and the event set once it shows or cannot: a failure puts it away before it says why. */
 static volatile HWND splashWindow = NULL;
@@ -210,6 +214,9 @@ static struct { ULONGLONG listed, written, hashed; } steps;
  * writing and closing files, and when the largest file was done. */
 static struct { volatile LONG64 create, read, decode, write, close; ULONGLONG largest; } spent;
 
+/** The payload's largest file, by its index in the files listed, whose end the start report gives. */
+static LONG largestEntry = -1;
+
 static DWORD WINAPI digestThread(LPVOID argument) {
     Digest *d = (Digest *)argument;
     BCRYPT_ALG_HANDLE sha = NULL;
@@ -235,33 +242,65 @@ static DWORD WINAPI digestThread(LPVOID argument) {
 }
 
 /**
- * A file of the payload to write: where it goes, where its bytes are in this program's file, how many it has and how many
- * it is [stored] in (fewer where it is a zstd frame of them), and its time.
+ * A file of the payload to write: where it goes and its time, and, where it is carried in more than one block, the file
+ * this program made for it ([out]) and how many of its blocks are [written].
  */
 typedef struct {
     wchar_t *path;
-    uint64_t at, length, stored;
     FILETIME modified;
+    HANDLE out;
+    uint64_t blocks;
+    volatile LONG64 written;
 } Entry;
 
-/** The files of the payload, written by [Writers] threads side by side, each taking the next file not yet taken. */
+/**
+ * A block of a file to write: its [length] bytes at [offset] in the file, carried in [stored] bytes at [at] in this
+ * program's file, a zstd frame of them where fewer. A file of one block, or none, is one piece written whole.
+ */
+typedef struct {
+    LONG entry;
+    uint64_t at, stored, offset, length;
+} Piece;
+
+/** The files' blocks, written by [Writers] threads side by side, each taking the next block not yet taken. */
 typedef struct {
     HANDLE self;
     Entry *entries;
+    Piece *pieces;
     LONG count;
     volatile LONG next;
     // The first failure: 1, the file ends early; 2, a file could not be written (with Windows' [code]).
     volatile LONG failed;
     DWORD code;
+    // A large file's blocks are written in their order, each once the one before it is ([turn]).
+    SRWLOCK order;
+    CONDITION_VARIABLE turn;
 } Writers;
 
+/** Largest first, so no thread is left writing a large file alone at the end; a file's blocks in their order. */
 static int byLength(const void *a, const void *b) {
-    uint64_t x = ((const Entry *)a)->length, y = ((const Entry *)b)->length;
-    return x < y ? 1 : x > y ? -1 : 0;
+    const Piece *x = (const Piece *)a, *y = (const Piece *)b;
+    if (x->length != y->length) return x->length < y->length ? 1 : -1;
+    if (x->entry != y->entry) return x->entry < y->entry ? -1 : 1;
+    return x->offset < y->offset ? -1 : x->offset > y->offset;
 }
 
 static void failing(Writers *w, LONG why, DWORD code) {
+    AcquireSRWLockExclusive(&w->order);
     if (InterlockedCompareExchange(&w->failed, why, 0) == 0) w->code = code;
+    ReleaseSRWLockExclusive(&w->order);
+    // A writer waiting on a block before its own stops too.
+    WakeAllConditionVariable(&w->turn);
+}
+
+/** [size] bytes of [from] written at the end of [out]: 1, or 0 with Windows' error. */
+static int writeOut(HANDLE out, const unsigned char *from, uint64_t size) {
+    for (uint64_t done = 0; done < size;) {
+        DWORD part = size - done < CHUNK ? (DWORD)(size - done) : CHUNK, written = 0;
+        if (!WriteFile(out, from + done, part, &written, NULL) || written != part) return 0;
+        done += part;
+    }
+    return 1;
 }
 
 static DWORD WINAPI writeThread(LPVOID argument) {
@@ -269,75 +308,74 @@ static DWORD WINAPI writeThread(LPVOID argument) {
     // Its own handle on the very file the digest reads (not opened again by name, which another file may have taken):
     // reads on one synchronous handle wait on each other.
     HANDLE self = ReOpenFile(w->self, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, FILE_FLAG_SEQUENTIAL_SCAN);
-    unsigned char *buffer = (unsigned char *)VirtualAlloc(NULL, 2 * CHUNK, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
-    unsigned char *made = buffer == NULL ? NULL : buffer + CHUNK;
+    // A block as carried, and as made: decompressed whole, then written.
+    unsigned char *carried = (unsigned char *)VirtualAlloc(NULL, 2 * BLOCK, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    unsigned char *made = carried == NULL ? NULL : carried + BLOCK;
     ZSTD_DCtx *zstd = ZSTD_createDCtx();
-    if (self == INVALID_HANDLE_VALUE || buffer == NULL || zstd == NULL) failing(w, 2, GetLastError());
+    if (self == INVALID_HANDLE_VALUE || carried == NULL || zstd == NULL) failing(w, 2, GetLastError());
     ULONGLONG create = 0, read = 0, decode = 0, write = 0, close = 0, t;
     for (LONG i; w->failed == 0 && (i = InterlockedIncrement(&w->next) - 1) < w->count;) {
-        Entry *e = &w->entries[i];
+        Piece *p = &w->pieces[i];
+        Entry *e = &w->entries[p->entry];
         t = now();
-        HANDLE out = CreateFileW(e->path, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
-        create += now() - t;
-        if (out == INVALID_HANDLE_VALUE) {
-            failing(w, 2, GetLastError());
+        int got = readAt(self, p->at, carried, (DWORD)p->stored);
+        read += now() - t;
+        if (!got) {
+            failing(w, 1, 0);
             break;
         }
-        if (e->stored == e->length) {
-            for (uint64_t at = e->at, left = e->length; left > 0 && w->failed == 0;) {
-                DWORD part = left < CHUNK ? (DWORD)left : CHUNK;
-                DWORD written = 0;
-                t = now();
-                int got = readAt(self, at, buffer, part);
-                read += now() - t;
-                t = now();
-                if (!got) failing(w, 1, 0);
-                else if (!WriteFile(out, buffer, part, &written, NULL) || written != part) failing(w, 2, GetLastError());
-                write += now() - t;
-                at += part;
-                left -= part;
+        const unsigned char *bytes = carried;
+        if (p->stored != p->length) {
+            t = now();
+            size_t n = ZSTD_decompressDCtx(zstd, made, BLOCK, carried, (size_t)p->stored);
+            decode += now() - t;
+            if (ZSTD_isError(n) || n != p->length) {
+                failing(w, 1, 0);
+                break;
             }
-        } else {
-            // A zstd frame of the file's bytes: read, decompressed and written a chunk at a time; damaged where it does not
-            // end with the frame, or makes more or fewer bytes than the file has.
-            ZSTD_DCtx_reset(zstd, ZSTD_reset_session_only);
-            uint64_t total = 0;
-            size_t last = 1;
-            for (uint64_t at = e->at, left = e->stored; left > 0 && w->failed == 0;) {
-                DWORD part = left < CHUNK ? (DWORD)left : CHUNK;
-                t = now();
-                int got = readAt(self, at, buffer, part);
-                read += now() - t;
-                if (!got) {
-                    failing(w, 1, 0);
-                    break;
-                }
-                at += part;
-                left -= part;
-                ZSTD_inBuffer in = {buffer, part, 0};
-                ZSTD_outBuffer to;
-                do {
-                    to = (ZSTD_outBuffer){made, CHUNK, 0};
-                    t = now();
-                    last = ZSTD_decompressStream(zstd, &to, &in);
-                    decode += now() - t;
-                    DWORD written = 0;
-                    t = now();
-                    if (ZSTD_isError(last) || total + to.pos > e->length) failing(w, 1, 0);
-                    else if (to.pos > 0 && (!WriteFile(out, made, (DWORD)to.pos, &written, NULL) || written != to.pos)) failing(w, 2, GetLastError());
-                    write += now() - t;
-                    total += to.pos;
-                } while (w->failed == 0 && (in.pos < in.size || (last != 0 && to.pos == to.size)));
-            }
-            if (w->failed == 0 && (last != 0 || total != e->length)) failing(w, 1, 0);
+            bytes = made;
         }
-        // The file's own modified time, which the class archive made against it checks.
+        if (e->blocks <= 1) {
+            t = now();
+            HANDLE out = CreateFileW(e->path, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+            create += now() - t;
+            if (out == INVALID_HANDLE_VALUE) {
+                failing(w, 2, GetLastError());
+                break;
+            }
+            // The file's own modified time, which the class archive made against it checks.
+            t = now();
+            if (!writeOut(out, bytes, p->length) || !SetFileTime(out, NULL, NULL, &e->modified)) failing(w, 2, GetLastError());
+            write += now() - t;
+            t = now();
+            CloseHandle(out);
+            ULONGLONG done = now();
+            close += done - t;
+            if (p->entry == largestEntry) spent.largest = done;
+            continue;
+        }
+        // A block of a large file: written once the blocks before it are, so the file grows from its start (NTFS fills
+        // what a write skips with zeros first).
+        uint64_t block = p->offset / BLOCK;
+        AcquireSRWLockExclusive(&w->order);
+        while (w->failed == 0 && (uint64_t)e->written != block) SleepConditionVariableSRW(&w->turn, &w->order, INFINITE, 0);
+        ReleaseSRWLockExclusive(&w->order);
+        if (w->failed != 0) break;
+        int last = block + 1 == e->blocks;
         t = now();
-        if (w->failed == 0 && !SetFileTime(out, NULL, NULL, &e->modified)) failing(w, 2, GetLastError());
-        CloseHandle(out);
-        ULONGLONG done = now();
-        close += done - t;
-        if (i == 0) spent.largest = done;
+        if (!writeOut(e->out, bytes, p->length) || (last && !SetFileTime(e->out, NULL, NULL, &e->modified))) failing(w, 2, GetLastError());
+        write += now() - t;
+        if (last) {
+            t = now();
+            CloseHandle(e->out);
+            close += now() - t;
+            e->out = NULL;
+        }
+        AcquireSRWLockExclusive(&w->order);
+        e->written++;
+        ReleaseSRWLockExclusive(&w->order);
+        WakeAllConditionVariable(&w->turn);
+        if (last && p->entry == largestEntry) spent.largest = now();
     }
     InterlockedAdd64(&spent.create, (LONG64)create);
     InterlockedAdd64(&spent.read, (LONG64)read);
@@ -345,9 +383,23 @@ static DWORD WINAPI writeThread(LPVOID argument) {
     InterlockedAdd64(&spent.write, (LONG64)write);
     InterlockedAdd64(&spent.close, (LONG64)close);
     if (zstd != NULL) ZSTD_freeDCtx(zstd);
-    if (buffer != NULL) VirtualFree(buffer, 0, MEM_RELEASE);
+    if (carried != NULL) VirtualFree(carried, 0, MEM_RELEASE);
     if (self != INVALID_HANDLE_VALUE) CloseHandle(self);
     return 0;
+}
+
+/** Closes the files of more blocks than one that a failure left open, before what was unpacked is removed. */
+static void closeAll(Entry *entries, LONG count) {
+    for (LONG i = 0; i < count; i++) {
+        if (entries[i].out != NULL) CloseHandle(entries[i].out);
+        entries[i].out = NULL;
+    }
+}
+
+/** [damaged], with the files listed so far closed first: Windows removes no file a handle holds open. */
+static void refused(Entry *entries, LONG count, const wchar_t *partial, const wchar_t *why) {
+    closeAll(entries, count);
+    damaged(partial, why);
 }
 
 /**
@@ -356,8 +408,10 @@ static DWORD WINAPI writeThread(LPVOID argument) {
  * way is refused, and nothing of it is left behind. The files are written side by side, largest first, by a thread for
  * each processor up to 8: each file written waits on the disk and on what Windows does as a file closes (its antivirus
  * scan), which one writer pays file after file (a copy of the payload with 8 writers took 2.8 times less than with one).
- * A file carried as a zstd frame (where that was smaller as the payload was written) is decompressed as it is written.
- * The digest is worked out on a thread of its own as the files are written, over the same bytes as they are carried.
+ * Each file is carried in blocks of BLOCK bytes, each a zstd frame where that was smaller as the payload was written,
+ * decompressed as it is written; the blocks of a large file are decompressed side by side too, so no one file keeps a
+ * thread writing alone at the end (a 178 MB class cache did, half the unpack's time). The digest is worked out on a
+ * thread of its own as the files are written, over the same bytes as they are carried.
  */
 static void unpack(HANDLE file, uint64_t offset, uint64_t size, const wchar_t *key, const wchar_t *into) {
     if (!CreateDirectoryW(into, NULL)) fail(L"The launcher could not make the directory it unpacks this app into.");
@@ -365,46 +419,89 @@ static void unpack(HANDLE file, uint64_t offset, uint64_t size, const wchar_t *k
     HANDLE hashing = CreateThread(NULL, 0, digestThread, &digest, 0, NULL);
     char *name = (char *)allocate(65536);
     wchar_t *path = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
-    LONG room = 1024, count = 0;
+    LONG room = 1024, count = 0, pieceRoom = 1024, pieces = 0;
+    uint64_t largest = 0;
     Entry *entries = (Entry *)allocate(room * sizeof(Entry));
+    Piece *piece = (Piece *)allocate(pieceRoom * sizeof(Piece));
+    uint64_t storedRoom = 64;
+    unsigned char *stored = (unsigned char *)allocate(storedRoom * 8);
     uint64_t at = offset, end = offset + size;
-    unsigned char head[26];
+    unsigned char head[18];
     if (!readAt(file, at, head, 2) || !readAt(file, at + 2, name, u16(head))) damaged(into, L"This app's file is damaged: it ends early.");
     at += 2 + u16(head);
-    // The files and their directories, in the payload's order: the directories made here, before any file is written.
+    // The files and their directories, in the payload's order: the directories made here, before any file is written,
+    // and a file of more blocks than one made too, for its blocks' writers to write into.
     while (at < end) {
-        if (end - at < 26 || !readAt(file, at, head, 2)) damaged(into, L"This app's file is damaged: it ends early.");
+        if (end - at < 18 || !readAt(file, at, head, 2)) refused(entries, count, into, L"This app's file is damaged: it ends early.");
         uint16_t n = u16(head);
-        if (n > end - at - 26 || !readAt(file, at + 2, name, n) || !readAt(file, at + 2 + n, head + 2, 24)) damaged(into, L"This app's file is damaged: it ends early.");
+        if (n > end - at - 18 || !readAt(file, at + 2, name, n) || !readAt(file, at + 2 + n, head + 2, 16)) refused(entries, count, into, L"This app's file is damaged: it ends early.");
         // Nanoseconds since 1970 as Windows' 100 ns ticks since 1601: whole, as the JVM's class cache checks a jar by
         // the very ticks it was made against (HotSpot's os::stat on Windows), and a millisecond less never matches.
         uint64_t ticks = (uint64_t)((int64_t)u64(head + 2) / 100 + 116444736000000000LL);
-        uint64_t length = u64(head + 10), stored = u64(head + 18);
-        at += 2 + n + 24;
-        if (stored > end - at || (stored == 0) != (length == 0)) damaged(into, L"This app's file is damaged: a file in it runs past its end.");
-        if (!under(into, name, n, path)) damaged(into, L"This app's file is damaged: it names a file outside its directory.");
+        uint64_t length = u64(head + 10);
+        at += 2 + n + 16;
+        uint64_t blocks = length / BLOCK + (length % BLOCK != 0);
+        if (blocks > (end - at) / 8 || blocks * 8 > 0xFFFFFFFFu) refused(entries, count, into, L"This app's file is damaged: a file in it runs past its end.");
+        if (blocks > storedRoom) {
+            storedRoom = blocks;
+            unsigned char *more = (unsigned char *)HeapReAlloc(GetProcessHeap(), 0, stored, (SIZE_T)(storedRoom * 8));
+            if (more == NULL) refused(entries, count, into, L"The launcher ran out of memory unpacking this app.");
+            stored = more;
+        }
+        if (blocks > 0 && !readAt(file, at, stored, (DWORD)(blocks * 8))) refused(entries, count, into, L"This app's file is damaged: it ends early.");
+        at += blocks * 8;
+        if (!under(into, name, n, path)) refused(entries, count, into, L"This app's file is damaged: it names a file outside its directory.");
         parents(path);
         if (count == room) {
             room *= 2;
-            entries = (Entry *)HeapReAlloc(GetProcessHeap(), 0, entries, room * sizeof(Entry));
-            if (entries == NULL) damaged(into, L"The launcher ran out of memory unpacking this app.");
+            Entry *more = (Entry *)HeapReAlloc(GetProcessHeap(), 0, entries, room * sizeof(Entry));
+            if (more == NULL) refused(entries, count, into, L"The launcher ran out of memory unpacking this app.");
+            entries = more;
         }
         size_t chars = wcslen(path) + 1;
         Entry *e = &entries[count++];
+        e->out = NULL;
         e->path = (wchar_t *)HeapAlloc(GetProcessHeap(), 0, chars * sizeof(wchar_t));
-        if (e->path == NULL) damaged(into, L"The launcher ran out of memory unpacking this app.");
+        if (e->path == NULL) refused(entries, count, into, L"The launcher ran out of memory unpacking this app.");
         memcpy(e->path, path, chars * sizeof(wchar_t));
-        e->at = at;
-        e->length = length;
-        e->stored = stored;
         e->modified.dwLowDateTime = (DWORD)ticks;
         e->modified.dwHighDateTime = (DWORD)(ticks >> 32);
-        at += stored;
+        e->blocks = blocks;
+        e->written = 0;
+        if (largestEntry < 0 || length > largest) {
+            largestEntry = count - 1;
+            largest = length;
+        }
+        if (blocks > 1) {
+            e->out = CreateFileW(e->path, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+            if (e->out == INVALID_HANDLE_VALUE) {
+                DWORD code = GetLastError();
+                e->out = NULL;
+                closeAll(entries, count);
+                removeTree(into);
+                SetLastError(code);
+                fail(L"The launcher could not write a file of this app where it unpacks it: is the disk full?");
+            }
+        }
+        // Each block, or the empty file's one piece; a block carried in as many bytes as it has goes as it is.
+        for (uint64_t b = 0; b < (blocks == 0 ? 1 : blocks); b++) {
+            uint64_t part = blocks == 0 ? 0 : b + 1 < blocks ? BLOCK : length - b * BLOCK;
+            uint64_t carried = blocks == 0 ? 0 : u64(stored + 8 * b);
+            if (carried > end - at || (carried == 0) != (part == 0) || carried > part) refused(entries, count, into, L"This app's file is damaged: a file in it runs past its end.");
+            if (pieces == pieceRoom) {
+                pieceRoom *= 2;
+                Piece *more = (Piece *)HeapReAlloc(GetProcessHeap(), 0, piece, pieceRoom * sizeof(Piece));
+                if (more == NULL) refused(entries, count, into, L"The launcher ran out of memory unpacking this app.");
+                piece = more;
+            }
+            piece[pieces++] = (Piece){count - 1, at, carried, b * BLOCK, part};
+            at += carried;
+        }
     }
-    // Largest first, so no thread is left writing a large file alone at the end.
-    qsort(entries, (size_t)count, sizeof(Entry), byLength);
+    // Largest first, so no thread is left writing a large file alone at the end; a large file's blocks side by side.
+    qsort(piece, (size_t)pieces, sizeof(Piece), byLength);
     steps.listed = now();
-    Writers writers = {file, entries, count, 0, 0, 0};
+    Writers writers = {file, entries, piece, pieces, 0, 0, 0, SRWLOCK_INIT, CONDITION_VARIABLE_INIT};
     SYSTEM_INFO system;
     GetSystemInfo(&system);
     DWORD threads = system.dwNumberOfProcessors < 1 ? 1 : system.dwNumberOfProcessors > 8 ? 8 : system.dwNumberOfProcessors;
@@ -424,6 +521,7 @@ static void unpack(HANDLE file, uint64_t offset, uint64_t size, const wchar_t *k
     } else {
         digestThread(&digest);
     }
+    closeAll(entries, count);
     if (writers.failed == 1) damaged(into, L"This app's file is damaged: it ends early.");
     if (writers.failed != 0) {
         removeTree(into);
@@ -437,6 +535,8 @@ static void unpack(HANDLE file, uint64_t offset, uint64_t size, const wchar_t *k
     }
     for (LONG i = 0; i < count; i++) HeapFree(GetProcessHeap(), 0, entries[i].path);
     HeapFree(GetProcessHeap(), 0, entries);
+    HeapFree(GetProcessHeap(), 0, piece);
+    HeapFree(GetProcessHeap(), 0, stored);
     HeapFree(GetProcessHeap(), 0, name);
     HeapFree(GetProcessHeap(), 0, path);
 }
