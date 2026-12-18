@@ -7,17 +7,13 @@ plugins {
     kotlin("plugin.compose")
 }
 
-// Common code, for modules and hosts on the JVM, natively and in a browser; the desktop's drag and drop and app icons
+// Common code, for modules and hosts on the JVM and in a browser; the desktop's drag and drop and app icons
 // are the JVM's.
 kotlin {
     jvmToolchain(21)
     jvm()
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs { browser() }
-    // Native desktops: macOS on Compose's own publication, Linux and Windows on compose-native's (ditto.gradle.ComposeNativeVariants).
-    macosArm64()
-    linuxX64()
-    mingwX64()
 
     sourceSets {
         commonMain.dependencies {

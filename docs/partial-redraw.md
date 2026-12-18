@@ -68,8 +68,8 @@ graphics layer"), and every `invalidate()` of an owner layer (`GraphicsLayerOwne
 through a re-record of its `GraphicsLayer`. So the layers alone see every change; the picture-identity check (below)
 is what proves it.
 
-On the JVM and in the browser, `ui-graphics` is built from Compose's sources at the release in use, as compose-native
-already builds it for Linux and Windows, and substituted for JetBrains' artifact; the rest of Compose stays JetBrains'.
+Compose is taken only as JetBrains publishes it (docs/editor-module-native.md): `ui-graphics` is never built from its
+sources here, so this needs the layer tree's damage from Compose's published API or an upstream change.
 
 ## What step 1's implementation found (12-10)
 

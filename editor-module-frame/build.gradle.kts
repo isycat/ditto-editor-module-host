@@ -8,53 +8,16 @@ plugins {
 }
 
 // The docks, the console and history panels and the window's body are common code; the desktop's windows are the
-// JVM's, a browser page's frame its own (docs/multiplatform.md, landing 6), a native program's Compose's own window
-// (docs/editor-module-native.md).
+// JVM's, a browser page's frame its own (docs/multiplatform.md, landing 6). Compose is JetBrains' published one alone,
+// which has no native Linux or Windows window, so no native desktop program draws on it (docs/editor-module-native.md).
 kotlin {
     jvmToolchain(21)
     jvm()
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs { browser() }
-    // Native desktops: macOS on Compose's own publication, Linux and Windows on compose-native's (ditto.gradle.ComposeNativeVariants).
-    macosArm64()
-    linuxX64()
-    mingwX64()
-    // The desktop's programs, the JVM's and the native ones: their tests draw the window to compare its pictures.
-    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
-    applyDefaultHierarchyTemplate {
-        common {
-            group("desktop") {
-                withJvm()
-                group("desktopNative") {
-                    withMacosArm64()
-                    // Linux and Windows on compose-native's window, one code for both.
-                    group("composeNative") {
-                        withLinuxX64()
-                        withMingwX64()
-                    }
-                }
-            }
-        }
-    }
-
     sourceSets {
         commonMain.dependencies {
             api(project(":editor-module-host"))
-        }
-        // The system's own file dialogs, which a desktop program's documents are opened and saved through.
-        getByName("desktopMain").dependencies {
-            implementation(project(":toolkit-dialogs"))
-        }
-        // The native programs' own window loops pace their frames by the host's scheduler.
-        getByName("desktopNativeMain").dependencies {
-            implementation(project(":toolkit-frames"))
-            // The launcher's splash, put away once the window has drawn (toolkit.shell.LauncherSplash).
-            implementation(project(":toolkit-shell"))
-        }
-        // A native program's crashes: reported in its product's directory and said in its log (RunCrashes). Linux and
-        // Windows only: toolkit-crash's macOS library builds only on a Mac, and this module's macOS one is built off it.
-        getByName("composeNativeMain").dependencies {
-            implementation(project(":toolkit-crash"))
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
@@ -65,6 +28,8 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
         }
         jvmMain.dependencies {
+            // The system's own file dialogs, which a desktop program's documents are opened and saved through.
+            implementation(project(":toolkit-dialogs"))
             implementation(libs.jna.platform)
             implementation(libs.kotlinx.coroutines.swing)
         }
@@ -86,34 +51,3 @@ tasks.named<Test>("integrationTest") {
     }
     jvmArgs("--add-exports=java.desktop/$desktop=ALL-UNNAMED")
 }
-
-// Each desktop target's test draws the window (HostScreenPictureTest) into the build's pictures; nativePicture checks
-// that the native program's are the JVM's pixel for pixel, on the system the build runs on.
-val pictures = layout.buildDirectory.dir("pictures").get().asFile
-val symbols = rootProject.file("toolkit-widgets/src/commonMain/resources/fonts/toolkit-symbols.ttf")
-tasks.withType<Test>().configureEach { environment("FRAME_PICTURES", pictures) }
-tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().configureEach {
-    environment("FRAME_PICTURES", pictures.path)
-    environment("TOOLKIT_SYMBOLS", symbols.path)
-}
-
-tasks.register("nativePicture") {
-    description = "Checks that the native program draws the window as the JVM's does, pixel for pixel."
-    val os = System.getProperty("os.name")
-    dependsOn("jvmTest", if (os.startsWith("Mac")) "macosArm64Test" else if (os.startsWith("Windows")) "mingwX64Test" else "linuxX64Test")
-    // The files themselves, not the script's values, kept with the task for the configuration cache.
-    val jvmPicture = pictures.resolve("host-screen-jvm.rgba")
-    val nativePicture = pictures.resolve("host-screen-native.rgba")
-    doLast {
-        val jvm = jvmPicture.readBytes()
-        val native = nativePicture.readBytes()
-        val differing = if (jvm.size != native.size) -1 else jvm.indices.count { jvm[it] != native[it] }
-        if (differing != 0) throw GradleException("The native window's picture differs from the JVM's: ${if (differing < 0) "sizes" else "$differing bytes"} (build/pictures)")
-        logger.lifecycle("The native window draws as the JVM's: ${jvm.size / 4} pixels the same")
-    }
-}
-
-// compose-native publishes each native desktop's library alone: Compose's common metadata stays JetBrains', which has no
-// Linux or Windows window. So the code shared by Linux and Windows on compose-native's window (composeNativeMain)
-// compiles into each system's library, as compose-native's own shared code does, never as metadata of its own.
-tasks.matching { it.name == "compileComposeNativeMainKotlinMetadata" }.configureEach { enabled = false }

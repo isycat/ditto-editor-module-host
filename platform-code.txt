@@ -29,10 +29,6 @@ untested composition macos
 seam window-title-bar = toolkit-ui/src/main/kotlin/toolkit/ui/WindowTitleBars.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Frame.kt
 # macOS keeps its own title bar, the tab bar under it, its appearance dark or light as the interface's (WindowFrames).
 untested window-title-bar macos
-# The native frame's: Windows' caption comes off (Win32TitleBar); on Linux and macOS the system keeps its own title bar,
-# the tab bar under it (NativeDesktop.linux.kt, NativeDesktop.macos.kt), Linux's own still to come as the JVM host's X11Frame.
-seam native-title-bar = editor-module-frame/src/mingwX64Main/kotlin/com/isycat/editormodule/frame/Win32TitleBar.kt
-covers native-title-bar linux macos
 seam window-shapes = toolkit-ui/src/main/kotlin/toolkit/ui/WindowFrames.kt toolkit-lwjgl/src/main/kotlin/toolkit/lwjgl/AwtHandles.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Shape.kt
 # On macOS windows show through where they draw nothing, so none is cut; its frames are rounded by the system.
 untested window-shapes macos
@@ -142,38 +138,7 @@ untested native-child-process macos
 # The web read natively: WinHTTP on Windows, NSURLSession on macOS, libcurl loaded as the program runs on Linux.
 seam native-web = toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Web.linux.kt toolkit-shell/src/appleMain/kotlin/toolkit/shell/Web.apple.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/Web.mingw.kt
 untested native-web macos
-# The system's spell checker natively: the Windows Spell Checking API, NSSpellChecker on macOS, Enchant or Hunspell on Linux.
-seam native-spell = toolkit-widgets/src/linuxMain/kotlin/toolkit/ui/spell/SystemSpell.linux.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/spell/SystemSpell.macos.kt toolkit-widgets/src/mingwMain/kotlin/toolkit/ui/spell/SystemSpell.mingw.kt
 untested native-processes windows macos
-# The interface's language: in a native program macOS's NSLocale, Linux's LANGUAGE/LC_* settings and Windows' user
-# languages; on the JVM, Java's Locale, which reads the system's (Catalogs.jvm.kt, plain Java).
-seam system-language = toolkit-app-shell/src/appleMain/kotlin/toolkit/appshell/LanguageApple.kt toolkit-app-shell/src/linuxMain/kotlin/toolkit/appshell/LanguageLinux.kt toolkit-app-shell/src/mingwMain/kotlin/toolkit/appshell/LanguageWindows.kt toolkit-app-shell/src/jvmMain/kotlin/toolkit/appshell/Catalogs.jvm.kt
-
-# Compose for native desktops (compose-native/, IDE-64): the Linux (X11, GLX, xcb Present) and Windows (Win32, WGL,
-# DWM) halves this build adds under the common window (ComposeWindow.desktopNative.kt). macOS is Compose's own
-# upstream macOS source, which this build takes as it is (sharedFromMacos) and which the macOS runner draws
-# (nativePicture): no API call of it is in this repository to see.
-seam compose-native-window = compose-native/ui/src/linuxMain/kotlin/androidx/compose/ui/window/ComposeWindow.linux.kt compose-native/ui/src/linuxMain/kotlin/androidx/compose/ui/window/X11Present.kt compose-native/ui/src/mingwMain/kotlin/androidx/compose/ui/window/ComposeWindow.mingw.kt compose-native/ui/src/mingwMain/klib.manifest compose-native/ui-graphics/src/linuxMain/klib.manifest
-covers compose-native-window macos
-seam compose-native-keys = compose-native/ui/src/linuxMain/kotlin/androidx/compose/ui/input/key/X11Keys.linux.kt compose-native/ui/src/mingwMain/kotlin/androidx/compose/ui/input/key/Win32Keys.mingw.kt compose-native/foundation/src/linuxMain/kotlin/androidx/compose/foundation/text/KeyMapping.linux.kt compose-native/foundation/src/mingwMain/kotlin/androidx/compose/foundation/text/KeyMapping.mingw.kt
-covers compose-native-keys macos
-seam compose-native-clipboard = compose-native/ui/src/linuxMain/kotlin/androidx/compose/ui/platform/X11Clipboard.linux.kt compose-native/ui/src/mingwMain/kotlin/androidx/compose/ui/platform/Win32Clipboard.mingw.kt
-covers compose-native-clipboard macos
-seam compose-native-scrolling = compose-native/foundation/src/linuxMain/kotlin/androidx/compose/foundation/gestures/Scrolling.linux.kt compose-native/foundation/src/mingwMain/kotlin/androidx/compose/foundation/gestures/Scrolling.mingw.kt
-covers compose-native-scrolling macos
-seam compose-native-locale = compose-native/ui-text/src/linuxMain/kotlin/androidx/compose/ui/text/intl/SystemLocale.linux.kt compose-native/ui-text/src/mingwMain/kotlin/androidx/compose/ui/text/intl/SystemLocale.mingw.kt
-covers compose-native-locale macos
-# Skia for Windows: skiko's Windows half, which skiko does not publish for mingw; Linux and macOS are skiko's own.
-seam compose-native-skiko = compose-native/skiko/src/mingwX64Main/kotlin/org/jetbrains/skiko/SkiaLayer.mingw.kt compose-native/skiko/src/mingwX64Main/kotlin/org/jetbrains/skiko/Resources.mingw.kt
-covers compose-native-skiko linux macos
-# The frame as a native program (runEditor): its window and loop, file dialogs (Win32's common item dialog, the
-# desktop portal over GDBus on Linux, NSOpenPanel on macOS), its directory and clock. The portal's dialogs have not
-# run yet: no machine at hand had a portal (the cloud has none).
-seam native-desktop = editor-module-frame/src/mingwX64Main/kotlin/com/isycat/editormodule/frame/NativeDesktop.mingw.kt editor-module-frame/src/linuxX64Main/kotlin/com/isycat/editormodule/frame/NativeDesktop.linux.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/NativeDesktop.macos.kt
-
-# The system's own file dialogs natively: xdg-desktop-portal over GIO on Linux, the Common Item Dialogs on Windows, AppKit's panels on macOS.
-seam native-file-dialogs = toolkit-dialogs/src/linuxX64Main/kotlin/toolkit/ui/SystemFileDialogs.linux.kt toolkit-dialogs/src/mingwX64Main/kotlin/toolkit/ui/SystemFileDialogs.mingw.kt toolkit-dialogs/src/mingwX64Main/klib.manifest toolkit-dialogs/src/macosArm64Main/kotlin/toolkit/ui/SystemFileDialogs.macos.kt
-
 # A native program's own libraries, loaded with no JNI: POSIX's dlopen on Linux and macOS, LoadLibraryExW on Windows.
 seam native-libraries = toolkit-libraries/src/posixMain/kotlin/toolkit/libraries/NativeLibrary.posix.kt toolkit-libraries/src/mingwMain/kotlin/toolkit/libraries/NativeLibrary.mingw.kt
 
@@ -186,32 +151,3 @@ seam native-launcher-splash = toolkit-shell/src/linuxMain/kotlin/toolkit/shell/L
 # A module's JVM part in a native host (docs/module-bridge.md): the Java a terminal would run and its JVM library loaded.
 seam jvm-in-process = editor-module-bridge/src/linuxMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.linux.kt editor-module-bridge/src/appleMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.apple.kt editor-module-bridge/src/mingwMain/kotlin/com/isycat/editormodule/bridge/JvmLibrary.mingw.kt
 
-# Lines a wheel notch scrolls (wheelLines), as the system's setting has it: AWT's MouseWheelEvent on the JVM, the native
-# window's own reading of it on Linux and Windows (compose-native's DesktopNativeWheel), one line a notch on macOS as AWT has it.
-# The time allowed between a double click's clicks (systemDoubleClickMillis), as the system's setting has it: AWT's desktop
-# property on the JVM, Windows' GetDoubleClickTime, macOS's NSEvent.doubleClickInterval; Linux native the desktop's own (GNOME's gsettings, KDE's kdeglobals, GTK's settings.ini), 400 ms where it sets none; the browser a default.
-seam double-click-time = toolkit-widgets/src/jvmMain/kotlin/toolkit/ui/DoubleClickTime.jvm.kt toolkit-widgets/src/mingwMain/kotlin/toolkit/ui/DoubleClickTime.mingw.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/DoubleClickTime.macos.kt toolkit-widgets/src/linuxMain/kotlin/toolkit/ui/DoubleClickTime.linux.kt
-untested double-click-time macos
-
-seam wheel-lines = toolkit-widgets/src/composeNativeMain/kotlin/toolkit/ui/WheelLines.composeNative.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/WheelLines.macos.kt
-covers wheel-lines linux windows
-untested wheel-lines macos
-
-# Whether AltGr was held (isAltGraph): AWT's isAltGraphDown on the JVM, the native window's own reading of it on Linux and
-# Windows (compose-native's isAltGraphPressed), never on macOS, which has no AltGr.
-seam alt-graph = toolkit-widgets/src/composeNativeMain/kotlin/toolkit/ui/AltGraph.composeNative.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/AltGraph.macos.kt
-covers alt-graph linux windows
-untested alt-graph macos
-
-# The pointers over what drags across and up and down (splitters, dials): compose-native's window draws the system's size
-# cursors on Linux and Windows; Compose's own native window has none, so the hand.
-seam resize-pointers = toolkit-widgets/src/composeNativeMain/kotlin/toolkit/ui/ResizePointers.composeNative.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/ResizePointers.macos.kt
-covers resize-pointers linux windows
-untested resize-pointers macos
-
-# A native run's crash reports (the frame's runEditor): toolkit-crash on Linux and Windows. Not on macOS until a Mac builds
-# the frame: toolkit-crash's macOS library is a cinterop, which Kotlin builds only on a Mac, and the frame's macOS library
-# is built off one (the Linux build compiles every target's), so the frame cannot take it there: its macOS half reports
-# nothing yet (RunCrashes.macos.kt).
-seam run-crashes = editor-module-frame/src/composeNativeMain/kotlin/com/isycat/editormodule/frame/RunCrashes.composeNative.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/RunCrashes.macos.kt
-covers run-crashes linux windows

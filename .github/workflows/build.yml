@@ -33,13 +33,8 @@ jobs:
                     # Windows' JVM tests and its native links and tests run apart, as the macOS ones do (-Pditto.part).
                     # - { os: windows-latest, system: windows, part: jvm, covered: '-Pditto.part=jvm' }
                     # - { os: windows-latest, system: windows, part: native, covered: '-Pditto.part=native' }
-                    # - { os: macos-latest, system: macos, part: jvm, covered: '-Pditto.part=jvm -x :editor-module-frame:macosArm64Test -x :editor-module-desktop-app:linkReleaseExecutableMacosArm64' }
-                    # - { os: macos-latest, system: macos, part: native, covered: '-Pditto.part=native -x :editor-module-frame:macosArm64Test -x :editor-module-desktop-app:linkReleaseExecutableMacosArm64' }
-                    # macOS's runner has 3 cores and Kotlin/Native links take 7 minutes each: the two checks that link
-                    # their own programs run in jobs of their own, at once, as one job took 17 to 55 minutes; the build job leaves out the
-                    # two they cover (the frame's native test, the notes program's release link).
-                    # - { os: macos-latest, system: macos, part: picture }
-                    # - { os: macos-latest, system: macos, part: start }
+                    # - { os: macos-latest, system: macos, part: jvm, covered: '-Pditto.part=jvm' }
+                    # - { os: macos-latest, system: macos, part: native, covered: '-Pditto.part=native' }
         runs-on: ${{ matrix.os }}
         # "10 mins is heavy, 45 minutes is illegal" (the owner): a run stuck or starved (12-10: a macOS runner of 3 cores
         # took 55 min where another took 17) is stopped and fails, never left to run on.
@@ -64,23 +59,6 @@ jobs:
             - name: Xvfb and EGL, which the integration tests open and draw their windows with (ditto.gradle.HeadlessDisplay, toolkit.ui.host.Egl)
               if: runner.os == 'Linux'
               run: sudo apt-get update && sudo apt-get install -y xvfb libegl1 libegl-mesa0
-
-            # The native program's window against the JVM's, pixel for pixel (docs/editor-module-native.md); the pictures
-            # also in the log, for a reader that can fetch the run's log but not its artifacts.
-            - name: Native window's picture
-              if: matrix.part == 'picture' && inputs.repeat == ''
-              shell: bash
-              run: |
-                  status=0
-                  ./gradlew -Pditto.system=macos :editor-module-frame:nativePicture || status=$?
-                  for f in editor-module-frame/build/pictures/*.png; do echo "picture-base64 $(basename "$f") $(base64 -i "$f" | tr -d '\n')"; done
-                  exit $status
-
-            # The notes program's start, the JVM's against the native one's.
-            - name: Native program's start
-              if: matrix.part == 'start' && inputs.repeat == ''
-              shell: bash
-              run: .github/scripts/start-times.sh
 
             # JVM, wasm and native compiles; the JVM unit tests; on Linux, the tests that open windows too (on Xvfb).
             - name: One test over and over

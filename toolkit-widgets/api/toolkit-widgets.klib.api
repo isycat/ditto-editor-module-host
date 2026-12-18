@@ -1,6 +1,5 @@
 // Klib ABI Dump
-// Targets: [linuxX64, macosArm64, mingwX64, wasmJs]
-// Alias: native => [linuxX64, macosArm64, mingwX64]
+// Targets: [wasmJs]
 // Rendering settings:
 // - Signature version: 2
 // - Show manifest properties: true
@@ -1576,6 +1575,18 @@ final object toolkit.ui/Theme { // toolkit.ui/Theme|null[0]
         final fun <get-type>(androidx.compose.runtime/Composer?, kotlin/Int): toolkit.ui/EditorType // toolkit.ui/Theme.type.<get-type>|<get-type>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
+final object toolkit.ui/WebBytes { // toolkit.ui/WebBytes|null[0]
+    final fun ofSize(kotlin/Int): org.khronos.webgl/Int8Array // toolkit.ui/WebBytes.ofSize|ofSize(kotlin.Int){}[0]
+    final fun put(kotlin/ByteArray, kotlin/Int, org.khronos.webgl/Int8Array, kotlin/Int, kotlin/Int) // toolkit.ui/WebBytes.put|put(kotlin.ByteArray;kotlin.Int;org.khronos.webgl.Int8Array;kotlin.Int;kotlin.Int){}[0]
+    final fun take(org.khronos.webgl/Int8Array, kotlin/Int, kotlin/ByteArray, kotlin/Int, kotlin/Int) // toolkit.ui/WebBytes.take|take(org.khronos.webgl.Int8Array;kotlin.Int;kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+    final fun toKotlin(org.khronos.webgl/Int8Array): kotlin/ByteArray // toolkit.ui/WebBytes.toKotlin|toKotlin(org.khronos.webgl.Int8Array){}[0]
+    final fun toPage(kotlin/ByteArray): org.khronos.webgl/Int8Array // toolkit.ui/WebBytes.toPage|toPage(kotlin.ByteArray){}[0]
+    final suspend fun kotlin(org.khronos.webgl/Int8Array): kotlin/ByteArray // toolkit.ui/WebBytes.kotlin|kotlin(org.khronos.webgl.Int8Array){}[0]
+    final suspend fun page(kotlin/ByteArray): org.khronos.webgl/Int8Array // toolkit.ui/WebBytes.page|page(kotlin.ByteArray){}[0]
+    final suspend fun pieces(org.khronos.webgl/Int8Array, kotlin/Int): kotlin/Array<kotlin/ByteArray> // toolkit.ui/WebBytes.pieces|pieces(org.khronos.webgl.Int8Array;kotlin.Int){}[0]
+    final suspend fun rested(kotlin.time/TimeSource.Monotonic.ValueTimeMark): kotlin.time/TimeSource.Monotonic.ValueTimeMark // toolkit.ui/WebBytes.rested|rested(kotlin.time.TimeSource.Monotonic.ValueTimeMark){}[0]
+}
+
 final object toolkit.ui/WheelDeltas { // toolkit.ui/WheelDeltas|null[0]
     final const val LEGACY_PER_NOTCH // toolkit.ui/WheelDeltas.LEGACY_PER_NOTCH|{}LEGACY_PER_NOTCH[0]
         final fun <get-LEGACY_PER_NOTCH>(): kotlin/Double // toolkit.ui/WheelDeltas.LEGACY_PER_NOTCH.<get-LEGACY_PER_NOTCH>|<get-LEGACY_PER_NOTCH>(){}[0]
@@ -1724,6 +1735,7 @@ final val toolkit.ui/toolkit_ui_TextLink$stableprop // toolkit.ui/toolkit_ui_Tex
 final val toolkit.ui/toolkit_ui_TextLinks$stableprop // toolkit.ui/toolkit_ui_TextLinks$stableprop|#static{}toolkit_ui_TextLinks$stableprop[0]
 final val toolkit.ui/toolkit_ui_TextMark$stableprop // toolkit.ui/toolkit_ui_TextMark$stableprop|#static{}toolkit_ui_TextMark$stableprop[0]
 final val toolkit.ui/toolkit_ui_Theme$stableprop // toolkit.ui/toolkit_ui_Theme$stableprop|#static{}toolkit_ui_Theme$stableprop[0]
+final val toolkit.ui/toolkit_ui_WebBytes$stableprop // toolkit.ui/toolkit_ui_WebBytes$stableprop|#static{}toolkit_ui_WebBytes$stableprop[0]
 final val toolkit.ui/toolkit_ui_WheelDeltas$stableprop // toolkit.ui/toolkit_ui_WheelDeltas$stableprop|#static{}toolkit_ui_WheelDeltas$stableprop[0]
 final val toolkit.ui/toolkit_ui_WindowPlace$stableprop // toolkit.ui/toolkit_ui_WindowPlace$stableprop|#static{}toolkit_ui_WindowPlace$stableprop[0]
 final val toolkit.ui/widgetPlatform // toolkit.ui/widgetPlatform|{}widgetPlatform[0]
@@ -1847,6 +1859,7 @@ final fun toolkit.ui/rollSeed(kotlin/Int, kotlin.ranges/IntRange = ..., kotlin.r
 final fun toolkit.ui/runCommand(kotlin/String?, toolkit.ui/CommandFailures?, kotlin/Function0<kotlin/Unit>) // toolkit.ui/runCommand|runCommand(kotlin.String?;toolkit.ui.CommandFailures?;kotlin.Function0<kotlin.Unit>){}[0]
 final fun toolkit.ui/scaled(androidx.compose.ui.unit/DpSize, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui.unit/DpSize // toolkit.ui/scaled|scaled(androidx.compose.ui.unit.DpSize;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun toolkit.ui/search(kotlin.collections/List<toolkit.ui/SearchResult>, kotlin/String, kotlin/Int = ...): kotlin.collections/List<toolkit.ui/SearchResult> // toolkit.ui/search|search(kotlin.collections.List<toolkit.ui.SearchResult>;kotlin.String;kotlin.Int){}[0]
+final fun toolkit.ui/showWebApp(kotlin/String, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // toolkit.ui/showWebApp|showWebApp(kotlin.String;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
 final fun toolkit.ui/submenuPosition(androidx.compose.ui.unit/IntRect, androidx.compose.ui.unit/IntSize, androidx.compose.ui.unit/IntSize, kotlin/Int = ...): androidx.compose.ui.unit/IntOffset // toolkit.ui/submenuPosition|submenuPosition(androidx.compose.ui.unit.IntRect;androidx.compose.ui.unit.IntSize;androidx.compose.ui.unit.IntSize;kotlin.Int){}[0]
 final fun toolkit.ui/toolkit_ui_ArrowMark$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_ArrowMark$stableprop_getter|toolkit_ui_ArrowMark$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_BoxMark$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_BoxMark$stableprop_getter|toolkit_ui_BoxMark$stableprop_getter(){}[0]
@@ -1898,6 +1911,7 @@ final fun toolkit.ui/toolkit_ui_TextLink$stableprop_getter(): kotlin/Int // tool
 final fun toolkit.ui/toolkit_ui_TextLinks$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_TextLinks$stableprop_getter|toolkit_ui_TextLinks$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_TextMark$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_TextMark$stableprop_getter|toolkit_ui_TextMark$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_Theme$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_Theme$stableprop_getter|toolkit_ui_Theme$stableprop_getter(){}[0]
+final fun toolkit.ui/toolkit_ui_WebBytes$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_WebBytes$stableprop_getter|toolkit_ui_WebBytes$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_WheelDeltas$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_WheelDeltas$stableprop_getter|toolkit_ui_WheelDeltas$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_WindowPlace$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_WindowPlace$stableprop_getter|toolkit_ui_WindowPlace$stableprop_getter(){}[0]
 final fun toolkit.ui/typedValue(kotlin/String, kotlin/String?, kotlin/Boolean): kotlin/Double? // toolkit.ui/typedValue|typedValue(kotlin.String;kotlin.String?;kotlin.Boolean){}[0]
@@ -1905,34 +1919,3 @@ final fun toolkit.ui/windowDensity(androidx.compose.runtime/Composer?, kotlin/In
 final fun toolkit.ui/withCommands(kotlin.collections/List<toolkit.ui/MenuItem>, toolkit.ui/ShellDocument?): kotlin.collections/List<toolkit.ui/MenuItem> // toolkit.ui/withCommands|withCommands(kotlin.collections.List<toolkit.ui.MenuItem>;toolkit.ui.ShellDocument?){}[0]
 final suspend fun (androidx.compose.ui.input.pointer/AwaitPointerEventScope).toolkit.ui.graph/panCamera(toolkit.ui.graph/GraphCamera, androidx.compose.ui.input.pointer/PointerId, kotlin/Float): kotlin/Boolean // toolkit.ui.graph/panCamera|panCamera@androidx.compose.ui.input.pointer.AwaitPointerEventScope(toolkit.ui.graph.GraphCamera;androidx.compose.ui.input.pointer.PointerId;kotlin.Float){}[0]
 final suspend fun (androidx.compose.ui.input.pointer/AwaitPointerEventScope).toolkit.ui/awaitPress(kotlin/Boolean = ..., androidx.compose.ui.input.pointer/PointerEventPass = ...): kotlin/Pair<androidx.compose.ui.input.pointer/PointerEvent, androidx.compose.ui.input.pointer/PointerInputChange> // toolkit.ui/awaitPress|awaitPress@androidx.compose.ui.input.pointer.AwaitPointerEventScope(kotlin.Boolean;androidx.compose.ui.input.pointer.PointerEventPass){}[0]
-
-// Targets: [native]
-final fun (toolkit.ui.spell/SpellChecking).toolkit.ui.spell/installSystem() // toolkit.ui.spell/installSystem|installSystem@toolkit.ui.spell.SpellChecking(){}[0]
-
-// Targets: [native]
-final fun toolkit.ui/useSymbolFont(kotlin/ByteArray) // toolkit.ui/useSymbolFont|useSymbolFont(kotlin.ByteArray){}[0]
-
-// Targets: [native]
-final suspend fun (toolkit.ui.spell/SpellChecking).toolkit.ui.spell/learnProject(toolkit.files/FilePath, kotlin.collections/List<toolkit.files/FilePath> = ...) // toolkit.ui.spell/learnProject|learnProject@toolkit.ui.spell.SpellChecking(toolkit.files.FilePath;kotlin.collections.List<toolkit.files.FilePath>){}[0]
-
-// Targets: [wasmJs]
-final object toolkit.ui/WebBytes { // toolkit.ui/WebBytes|null[0]
-    final fun ofSize(kotlin/Int): org.khronos.webgl/Int8Array // toolkit.ui/WebBytes.ofSize|ofSize(kotlin.Int){}[0]
-    final fun put(kotlin/ByteArray, kotlin/Int, org.khronos.webgl/Int8Array, kotlin/Int, kotlin/Int) // toolkit.ui/WebBytes.put|put(kotlin.ByteArray;kotlin.Int;org.khronos.webgl.Int8Array;kotlin.Int;kotlin.Int){}[0]
-    final fun take(org.khronos.webgl/Int8Array, kotlin/Int, kotlin/ByteArray, kotlin/Int, kotlin/Int) // toolkit.ui/WebBytes.take|take(org.khronos.webgl.Int8Array;kotlin.Int;kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
-    final fun toKotlin(org.khronos.webgl/Int8Array): kotlin/ByteArray // toolkit.ui/WebBytes.toKotlin|toKotlin(org.khronos.webgl.Int8Array){}[0]
-    final fun toPage(kotlin/ByteArray): org.khronos.webgl/Int8Array // toolkit.ui/WebBytes.toPage|toPage(kotlin.ByteArray){}[0]
-    final suspend fun kotlin(org.khronos.webgl/Int8Array): kotlin/ByteArray // toolkit.ui/WebBytes.kotlin|kotlin(org.khronos.webgl.Int8Array){}[0]
-    final suspend fun page(kotlin/ByteArray): org.khronos.webgl/Int8Array // toolkit.ui/WebBytes.page|page(kotlin.ByteArray){}[0]
-    final suspend fun pieces(org.khronos.webgl/Int8Array, kotlin/Int): kotlin/Array<kotlin/ByteArray> // toolkit.ui/WebBytes.pieces|pieces(org.khronos.webgl.Int8Array;kotlin.Int){}[0]
-    final suspend fun rested(kotlin.time/TimeSource.Monotonic.ValueTimeMark): kotlin.time/TimeSource.Monotonic.ValueTimeMark // toolkit.ui/WebBytes.rested|rested(kotlin.time.TimeSource.Monotonic.ValueTimeMark){}[0]
-}
-
-// Targets: [wasmJs]
-final val toolkit.ui/toolkit_ui_WebBytes$stableprop // toolkit.ui/toolkit_ui_WebBytes$stableprop|#static{}toolkit_ui_WebBytes$stableprop[0]
-
-// Targets: [wasmJs]
-final fun toolkit.ui/showWebApp(kotlin/String, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // toolkit.ui/showWebApp|showWebApp(kotlin.String;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
-
-// Targets: [wasmJs]
-final fun toolkit.ui/toolkit_ui_WebBytes$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_WebBytes$stableprop_getter|toolkit_ui_WebBytes$stableprop_getter(){}[0]

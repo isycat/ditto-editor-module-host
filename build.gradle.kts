@@ -14,10 +14,6 @@ plugins {
 val ISYCAT_REPOSITORY = "https://repo.isycat.com"
 
 allprojects {
-    // Compose for the native desktops Compose does not publish (compose-native).
-    ditto.gradle.ComposeNativeVariants.apply(this)
-    // Skia's Windows DLL beside each Windows program and test (ditto.gradle.SkiaWindowsRuntime).
-    ditto.gradle.SkiaWindowsRuntime.apply(this)
     // The Linux desktop's libraries, which Kotlin/Native's sysroot lacks, for linuxX64 bindings and programs.
     ditto.gradle.LinuxLibraries.apply(this)
     // As many Kotlin/Native links at once as the heap holds: more ran it out (ditto.gradle.NativeLinks).

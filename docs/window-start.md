@@ -19,7 +19,7 @@ The OpenGL driver is most of it. The driver loads its own libraries and checks t
 `imagehlp`) in every new process. Direct3D is no faster here: `D3D11CreateDevice` 190-204 ms, `D3D12CreateDevice`
 215-305 ms, against 136-191 ms for OpenGL in the same test program.
 
-## What compose-native does about it (revision 8)
+## What the native window did about it (compose-native revision 8, removed 12-18: docs/editor-module-native.md)
 
 - The window is cloaked (`DWMWA_CLOAK`) until its first frame is on it (revision 5). An OpenGL swap into a window
   that is cloaked doesn't reach it in time: on the person's desktop the window showed grey at every start. So the first

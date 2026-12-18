@@ -14,10 +14,6 @@ kotlin {
     jvm()
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs { browser() }
-    // Native desktops: macOS on Compose's own publication, Linux and Windows on compose-native's (ditto.gradle.ComposeNativeVariants).
-    macosArm64()
-    linuxX64()
-    mingwX64()
 
     sourceSets {
         commonMain.dependencies {
@@ -30,11 +26,6 @@ kotlin {
             // A module to run on it.
             implementation(project(":editor-module-sample"))
             implementation(libs.kotlinx.coroutines.test)
-        }
-        nativeMain.dependencies {
-            // The file manager and documents directory, each system's own (toolkit.shell.Outside).
-            implementation(project(":toolkit-shell"))
-            implementation(libs.atomicfu)
         }
         jvmTest.dependencies {
             // Its window's screen drawn headless, as the person sees it.

@@ -1,5 +1,9 @@
 # File dialogs, crash reports, native libraries, links and AltGr in a native program (HOST-NATIVE-SERVICES)
 
+12-18: the native programs' windows (compose-native) are removed, as Compose is taken only as JetBrains publishes it
+(docs/editor-module-native.md). What below is of their windows, key events, icons and clipboard is history; the native
+services with no window (files, processes, the web, libraries, crash run files) stand.
+
 dittoCODE becomes a Kotlin/Native program on the host's native frame (dittoCODE IDE-NATIVE-START). Three toolkit
 modules it stands on were JVM only: `toolkit-ui`'s `FileDialogs` (`java.nio.file.Path`, LWJGL's nativefiledialog),
 `toolkit-crash` (a JNI handler built with Zig) and `toolkit-libraries` (a loader for `System.load`). This file is the

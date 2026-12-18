@@ -1,2 +1,0 @@
-# Windows' libraries the dialogs call beyond Kotlin/Native's own (SystemFileDialogs.mingw.kt): COM's (ole32) and the shell's.
-linkerOpts = -lole32 -lshell32
