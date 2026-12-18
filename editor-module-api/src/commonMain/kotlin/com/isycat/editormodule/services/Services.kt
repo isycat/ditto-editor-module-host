@@ -33,6 +33,9 @@ suspend inline fun <T> ServiceCalls.call(method: Int, write: MessageWriter.() ->
 
 /** Where a service's implementation lives. */
 sealed interface ServicePart {
+    /** A trusted native library and the exported service entry point it provides to a JVM host. */
+    data class Native(val library: String, val entry: String) : ServicePart
+
     /**
      * In a JVM: the module's jars ([classPath], with Kotlin's standard library and the host's editor-module-api) and the
      * class that implements the service, made by its constructor with no arguments. A JVM host loads it beside the

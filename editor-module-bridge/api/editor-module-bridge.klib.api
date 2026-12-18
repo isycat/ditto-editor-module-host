@@ -14,6 +14,13 @@ final class com.isycat.editormodule.bridge/ModuleBridge { // com.isycat.editormo
 }
 
 // Targets: [native]
+final class <#A: kotlin/Any> com.isycat.editormodule.bridge/NativeEndpoint { // com.isycat.editormodule.bridge/NativeEndpoint|null[0]
+    constructor <init>(com.isycat.editormodule.services/ServiceCodec<#A>, #A) // com.isycat.editormodule.bridge/NativeEndpoint.<init>|<init>(com.isycat.editormodule.services.ServiceCodec<1:0>;1:0){}[0]
+
+    final fun call(kotlinx.cinterop/CPointer<kotlinx.cinterop/ByteVarOf<kotlin/Byte>>, kotlin/Int, kotlinx.cinterop/CPointer<kotlinx.cinterop/CFunction<kotlin/Function2<kotlinx.cinterop/CPointer<kotlinx.cinterop/ByteVarOf<kotlin/Byte>>, kotlin/Int, kotlin/Unit>>>) // com.isycat.editormodule.bridge/NativeEndpoint.call|call(kotlinx.cinterop.CPointer<kotlinx.cinterop.ByteVarOf<kotlin.Byte>>;kotlin.Int;kotlinx.cinterop.CPointer<kotlinx.cinterop.CFunction<kotlin.Function2<kotlinx.cinterop.CPointer<kotlinx.cinterop.ByteVarOf<kotlin.Byte>>,kotlin.Int,kotlin.Unit>>>){}[0]
+}
+
+// Targets: [native]
 final class com.isycat.editormodule.bridge/JvmBeside { // com.isycat.editormodule.bridge/JvmBeside|null[0]
     constructor <init>(kotlin/String, kotlin.collections/List<kotlin/String> = ...) // com.isycat.editormodule.bridge/JvmBeside.<init>|<init>(kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
 
