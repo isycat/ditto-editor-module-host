@@ -212,6 +212,22 @@ sealed interface com.isycat.editormodule.services/ServicePart { // com.isycat.ed
         final fun hashCode(): kotlin/Int // com.isycat.editormodule.services/ServicePart.Jvm.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.isycat.editormodule.services/ServicePart.Jvm.toString|toString(){}[0]
     }
+
+    final class Native : com.isycat.editormodule.services/ServicePart { // com.isycat.editormodule.services/ServicePart.Native|null[0]
+        constructor <init>(kotlin/String, kotlin/String) // com.isycat.editormodule.services/ServicePart.Native.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+        final val entry // com.isycat.editormodule.services/ServicePart.Native.entry|{}entry[0]
+            final fun <get-entry>(): kotlin/String // com.isycat.editormodule.services/ServicePart.Native.entry.<get-entry>|<get-entry>(){}[0]
+        final val library // com.isycat.editormodule.services/ServicePart.Native.library|{}library[0]
+            final fun <get-library>(): kotlin/String // com.isycat.editormodule.services/ServicePart.Native.library.<get-library>|<get-library>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.editormodule.services/ServicePart.Native.component1|component1(){}[0]
+        final fun component2(): kotlin/String // com.isycat.editormodule.services/ServicePart.Native.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/String = ...): com.isycat.editormodule.services/ServicePart.Native // com.isycat.editormodule.services/ServicePart.Native.copy|copy(kotlin.String;kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.editormodule.services/ServicePart.Native.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.editormodule.services/ServicePart.Native.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.editormodule.services/ServicePart.Native.toString|toString(){}[0]
+    }
 }
 
 final class com.isycat.editormodule.extension/ExtensionCommand { // com.isycat.editormodule.extension/ExtensionCommand|null[0]

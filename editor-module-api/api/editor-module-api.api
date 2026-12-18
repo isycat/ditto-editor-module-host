@@ -515,6 +515,19 @@ public final class com/isycat/editormodule/services/ServicePart$Jvm : com/isycat
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/isycat/editormodule/services/ServicePart$Native : com/isycat/editormodule/services/ServicePart {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/isycat/editormodule/services/ServicePart$Native;
+	public static synthetic fun copy$default (Lcom/isycat/editormodule/services/ServicePart$Native;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/editormodule/services/ServicePart$Native;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEntry ()Ljava/lang/String;
+	public final fun getLibrary ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/isycat/editormodule/services/ServicesKt {
 	public static final fun call (Lcom/isycat/editormodule/services/ServiceCalls;ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }

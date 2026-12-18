@@ -63,7 +63,10 @@ internal class ComposeNativeFrames {
             }
             // Closed on the main thread whatever thread quits: a system destroys a window only on the thread that made
             // it, and one closed from another stayed on the screen with no thread taking its events.
-            content { ui.launch { window.close() } }
+            val parent = androidx.compose.runtime.remember(window) { { window.id.toLong() } }
+            androidx.compose.runtime.CompositionLocalProvider(LocalEditorParent provides parent) {
+                content { ui.launch { window.close() } }
+            }
         }
         scheduler.request()
         runWindows()

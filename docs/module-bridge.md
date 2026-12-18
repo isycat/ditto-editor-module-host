@@ -37,7 +37,7 @@ The Kotlin compiler's own start (its classes, its first analysis) dominates eith
   - native host, JVM part: the JVM started inside the process on first use (as measured), the module's jars on its
     class path, a `BridgeServer` (jvmMain) that finds the service's implementation and dispatches; calls on a JVM
     thread of the bridge's, never the interface's;
-  - JVM host, native part: the library loaded with the FFM API (Java 22+) or JNI;
+  - JVM host, native part: the library loaded on demand through JNA;
   - JVM host, JVM part, and native host, native part: the call made directly, no bytes.
 - **Checked.** The API version as each module installs (`EditorModuleApi`), and the service's own version in its
   messages, so a part built against another version says so instead of misreading a call.
@@ -78,4 +78,25 @@ The native host's code editor using it is the next step: today the native frame 
     (`JvmLibrary`, the seam `jvm-in-process`: JAVA_HOME, else the first `java` on the path with a JVM beside it; on
     macOS also the newest in /Library/Java/JavaVirtualMachines).
   - Browser: a JVM part refuses, naming the service.
-- Native and JVM parts of other kinds (`ServicePart.Native`, a server for the browser) come with their first module.
+- A JVM host can call a native service through `ServicePart.Native(library, entry)`. A browser cannot load a
+  desktop library. A native host links the same service implementation directly.
+
+## Calling a native service from the JVM
+
+Give `ModuleBridge.service` the common codec, an absolute path to the trusted library and its exported
+entry point. The first call loads the library. Each call runs on the IO dispatcher. One function serves
+one service and checks its id and version before dispatch. The native implementation owns its state and
+must handle concurrent calls. A synchronous native call runs to completion even if its caller cancels.
+
+The entry takes request bytes, their length and a callback that copies the result. The request belongs
+to the caller and the reply to the library. Each pointer lives only during the call that supplies it.
+See `NativeProbe.kt` for the Kotlin/Native export and `NativePartTest.kt` for the JVM caller. The test
+loads the library built from this machine's native test compilation.
+
+```c
+typedef void (*Receive)(const unsigned char *data, int size);
+void editor_bridge_test(const unsigned char *data, int size, Receive receive);
+```
+
+This interface carries service data. A document still needs a view in the host, with its input, focus,
+save and undo routed to the document that owns them.

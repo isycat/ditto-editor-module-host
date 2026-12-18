@@ -59,6 +59,10 @@ kotlin {
         wasmJsTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)
         }
+        jvmMain.dependencies {
+            implementation(libs.jna.platform)
+            implementation(libs.kotlinx.coroutines.swing)
+        }
         jvmTest.dependencies {
             // Its window's screen drawn headless, as the person sees it.
             implementation(libs.compose.ui.test)
@@ -68,6 +72,15 @@ kotlin {
 }
 
 ditto.gradle.WasmSkiko.add(project, libs.versions.skiko.get())
+
+tasks.named<Test>("integrationTest") {
+    val desktop = when {
+        System.getProperty("os.name").startsWith("Windows") -> "sun.awt.windows"
+        System.getProperty("os.name").startsWith("Mac") -> "sun.lwawt.macosx"
+        else -> "sun.awt.X11"
+    }
+    jvmArgs("--add-exports=java.desktop/$desktop=ALL-UNNAMED")
+}
 
 // Each desktop target's test draws the window (HostScreenPictureTest) into the build's pictures; nativePicture checks
 // that the native program's are the JVM's pixel for pixel, on the system the build runs on.
