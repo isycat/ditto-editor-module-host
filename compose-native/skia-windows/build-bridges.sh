@@ -11,9 +11,36 @@ here=$(cd "$(dirname "$0")" && pwd)
 if command -v cygpath >/dev/null; then
     # Git Bash leaves arguments as they are: flags that begin with / are not paths.
     export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
-    # The directory as Git Bash names it (build.cmd gives it with Windows' backslashes).
-    out=$(cygpath -u "$1")
-    export COMPILE="clang-cl.exe" LINKER="lld-link.exe" SYMBOLS="llvm-nm.exe" SYSROOT=""
+    # Mixed paths (D:/...) work in Git Bash and every native Windows tool (curl, tar, clang, link, llvm-nm) alike.
+    out=$(cygpath -m "$1")
+    konan_deps=$(cygpath -m "${USERPROFILE:-$HOME}/.konan/dependencies")
+    if command -v clang-cl.exe >/dev/null 2>&1; then
+        export COMPILE="clang-cl.exe"
+    else
+        konan_clang=$(ls -1 "$konan_deps"/llvm-*-windows-*/bin/clang.exe 2>/dev/null | sort -V | tail -1)
+        [ -n "$konan_clang" ] || { echo "clang-cl.exe not found and no Konan LLVM clang.exe under $konan_deps" >&2; exit 1; }
+        export COMPILE="$konan_clang --driver-mode=cl --target=x86_64-pc-windows-msvc"
+    fi
+    if command -v lld-link.exe >/dev/null 2>&1; then
+        export LINKER="lld-link.exe"
+    else
+        konan_lld=$(ls -1 "$konan_deps"/llvm-*-windows-*/bin/lld.exe 2>/dev/null | sort -V | tail -1)
+        if [ -n "$konan_lld" ]; then
+            export LINKER="$konan_lld -flavor link"
+        else
+            msvc_link=$(cygpath -m "${VCToolsInstallDir}bin/Hostx64/x64/link.exe")
+            [ -x "$msvc_link" ] || { echo "No lld-link.exe, Konan lld.exe, or MSVC link.exe found" >&2; exit 1; }
+            export LINKER="$msvc_link"
+        fi
+    fi
+    if command -v llvm-nm.exe >/dev/null 2>&1; then
+        export SYMBOLS="llvm-nm.exe"
+    else
+        konan_nm=$(ls -1 "$konan_deps"/*/bin/llvm-nm.exe 2>/dev/null | sort -V | tail -1)
+        [ -n "$konan_nm" ] || { echo "llvm-nm.exe not found in PATH or under $konan_deps" >&2; exit 1; }
+        export SYMBOLS="$konan_nm"
+    fi
+    export SYSROOT=""
     libpaths=()
     # Windows' own tar (bsdtar) reads zip archives; Git Bash's has no unzip on every runner image.
     unpack() { "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$1")" -C "$(cygpath -w "$2")"; }
@@ -60,14 +87,14 @@ includes+=("-I$skiko/src/nativeJsMain/cpp" "-I$skiko/src/commonMain/cpp/common/i
 sources=$(find "$skiko/src/commonMain/cpp/common" "$skiko/src/nativeJsMain/cpp" -name '*.cc' -o -name '*.cpp' | sort)
 echo "$(echo "$sources" | wc -l) sources"
 export COMPILE_ARGS="/nologo /c /O2 /std:c++20 /utf-8 /GR- /MT /EHs-c- $SYSROOT ${defines[*]} ${includes[*]}"
-echo "$sources" | xargs -P "$(nproc)" -I{} bash -c 'src="{}"; obj="'"$out"'/obj/$(echo "$src" | md5sum | cut -c1-12)-$(basename "${src%.*}").obj"; $COMPILE $COMPILE_ARGS "/Fo$obj" -- "$src" || { echo "FAILED $src"; exit 255; }'
+echo "$sources" | xargs -P "${BUILD_JOBS:-$(nproc)}" -I{} bash -c 'src="{}"; obj="'"$out"'/obj/$(echo "$src" | md5sum | cut -c1-12)-$(basename "${src%.*}").obj"; $COMPILE $COMPILE_ARGS "/Fo$obj" -- "$src" || { echo "FAILED $src"; exit 255; }'
 
 # The DLL exports what skiko's Kotlin binds by name (@ExternalSymbolName, @SymbolName) and the bridges define.
 grep -rhoE '@(ExternalSymbolName|SymbolName)\("[^"]+"\)' "$skiko/src/commonMain/kotlin" "$skiko/src/nativeJsMain/kotlin" \
     "$skiko/src/nativeMain/kotlin" | sed -E 's/.*\("([^"]+)"\)/\1/' | sort -u > "$out/wanted.txt"
 libdir=$(ls -d "$skia"/out/Release-windows-x64)
 # ICU's functions skiko calls by name (uloc_*_skiko) are Skia's ICU library's.
-$SYMBOLS --defined-only --extern-only --format=just-symbols "$out"/obj/*.obj "$libdir/icu.lib" 2>/dev/null | sort -u > "$out/defined.txt"
+$SYMBOLS --defined-only --extern-only -P "$out"/obj/*.obj "$libdir/icu.lib" 2>/dev/null | awk 'NF >= 2 && $2 ~ /^[A-Za-z]$/ { print $1 }' | sort -u > "$out/defined.txt"
 comm -12 "$out/wanted.txt" "$out/defined.txt" > "$out/exported.txt"
 echo "$(wc -l < "$out/wanted.txt") names bound, $(wc -l < "$out/exported.txt") defined by the bridges; bound but not defined:"
 comm -23 "$out/wanted.txt" "$out/defined.txt" | head -50

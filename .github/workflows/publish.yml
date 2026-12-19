@@ -75,7 +75,7 @@ jobs:
     compose-native:
         needs: skia-windows
         # Kotlin/Native builds Linux from Linux; Windows (mingwX64) cross-compiles there too, against the DLL's import library.
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-slim
         permissions:
             contents: read
         steps:
