@@ -28,7 +28,9 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - { os: ubuntu-slim, system: linux, part: build }
+                    # A 4-core runner: ubuntu-slim (1 vCPU, 5 GB, jobs stopped at 15 min) cannot build this (14 min on 4 cores), has no
+                    # browser for the wasm tests, and its kernel reads as WSL to karma-firefox-launcher, which then fails to load (12-19).
+                    - { os: ubuntu-24.04, system: linux, part: build }
                     # Windows and macOS are off while the owner has no Actions minutes: restore the commented entries (or set repository variable ACTIONS_MINUTES = true where a job is gated by it).
                     # Windows' JVM tests and its native links and tests run apart, as the macOS ones do (-Pditto.part).
                     # - { os: windows-latest, system: windows, part: jvm, covered: '-Pditto.part=jvm' }
