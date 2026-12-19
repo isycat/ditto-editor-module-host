@@ -412,6 +412,14 @@ final class toolkit.appshell.jobs/Tracked { // toolkit.appshell.jobs/Tracked|nul
 }
 
 // Targets: [native]
+final const val toolkit.appshell.jobs/JOBS_LIST_TAG // toolkit.appshell.jobs/JOBS_LIST_TAG|{}JOBS_LIST_TAG[0]
+    final fun <get-JOBS_LIST_TAG>(): kotlin/String // toolkit.appshell.jobs/JOBS_LIST_TAG.<get-JOBS_LIST_TAG>|<get-JOBS_LIST_TAG>(){}[0]
+
+// Targets: [native]
+final const val toolkit.appshell.jobs/JOBS_SIGN_TAG // toolkit.appshell.jobs/JOBS_SIGN_TAG|{}JOBS_SIGN_TAG[0]
+    final fun <get-JOBS_SIGN_TAG>(): kotlin/String // toolkit.appshell.jobs/JOBS_SIGN_TAG.<get-JOBS_SIGN_TAG>|<get-JOBS_SIGN_TAG>(){}[0]
+
+// Targets: [native]
 final val toolkit.appshell.jobs/toolkit_appshell_jobs_Job$stableprop // toolkit.appshell.jobs/toolkit_appshell_jobs_Job$stableprop|#static{}toolkit_appshell_jobs_Job$stableprop[0]
 
 // Targets: [native]
@@ -425,6 +433,15 @@ final val toolkit.appshell.jobs/toolkit_appshell_jobs_Jobs$stableprop // toolkit
 
 // Targets: [native]
 final val toolkit.appshell.jobs/toolkit_appshell_jobs_Tracked$stableprop // toolkit.appshell.jobs/toolkit_appshell_jobs_Tracked$stableprop|#static{}toolkit_appshell_jobs_Tracked$stableprop[0]
+
+// Targets: [native]
+final fun toolkit.appshell.jobs/JobsList(toolkit.appshell.jobs/Jobs?, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.appshell.jobs/JobsList|JobsList(toolkit.appshell.jobs.Jobs?;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+
+// Targets: [native]
+final fun toolkit.appshell.jobs/JobsSign(toolkit.appshell.jobs/Jobs?, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.appshell.jobs/JobsSign|JobsSign(toolkit.appshell.jobs.Jobs?;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+
+// Targets: [native]
+final fun toolkit.appshell.jobs/duration(kotlin/Long): kotlin/String // toolkit.appshell.jobs/duration|duration(kotlin.Long){}[0]
 
 // Targets: [native]
 final fun toolkit.appshell.jobs/toolkit_appshell_jobs_Job$stableprop_getter(): kotlin/Int // toolkit.appshell.jobs/toolkit_appshell_jobs_Job$stableprop_getter|toolkit_appshell_jobs_Job$stableprop_getter(){}[0]
