@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 class AppUserModelTest {
     @Test
     fun anAppsIdIsTheCompanyAndItsLaunchersName() {
-        assertEquals("isycat.moonshine", AppUserModel.forLauncher("""D:\w\moonshine-engine\build\package\moonshine\moonshine.exe""", "isycat"))
+        assertEquals("isycat.moonshine", AppUserModel.forLauncher("""C:\Apps\moonshine\moonshine.exe""", "isycat"))
         assertEquals("isycat.moonshine-plants", AppUserModel.forLauncher("""C:\Users\a\AppData\Local\moonshine\apps\moonshine-plants-52f7\moonshine-plants.exe""", "isycat"))
         assertEquals("isycat.moonshine-ide", AppUserModel.forLauncher("""C:\Apps\Moonshine-IDE.exe""", "isycat"))
         // Linux's jpackage launchers, in bin and with no extension.
