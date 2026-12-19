@@ -1,6 +1,6 @@
 # Modules with a part in another runtime (ModuleBridge)
 
-Fable's review (D, form 2): a module's interface is common code and runs in the host; its heavy part (a JVM-only
+A module's interface is common code and runs in the host; its heavy part (a JVM-only
 compiler, a native-only solver) stays in its own runtime behind a service the declarations API names. The host's
 `ModuleBridge` starts that runtime and carries the calls. First case: a native host using dittoCODE's Kotlin analysis,
 which needs the JVM.

@@ -1,6 +1,6 @@
 # The module API split: declarations and content
 
-Fable's review (D, step 8) splits the editor module API in two, so that what a module declares can run in another
+The editor module API is split in two, so that what a module declares can run in another
 runtime than the host and compile for every target, Linux and Windows native included, with no Compose interface.
 
 ## Modules

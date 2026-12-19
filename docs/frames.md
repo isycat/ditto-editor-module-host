@@ -6,7 +6,7 @@ that is native or jvm ... and deploy app for web." dittoCAD uses this host and d
 
 So the rules for frames and threads are common code, with no JVM, AWT or browser in them, and each platform gives only
 a thin adapter. The JVM is one platform among four, not the design the others copy. This file is the design and its
-decisions; the review it acts on is Fable's (/mnt/project-files/ide/frame-scheduling/review.md).
+decisions and architecture review.
 
 ## What went wrong (12-08)
 
@@ -89,7 +89,7 @@ The API stays identical for module authors whichever kind they build; what diffe
 2. **Another runtime.** A module whose part (or whole) is built for another runtime than the host's: a JVM-only module
    in a native host, a native-only one in a JVM host. Two ways are on the table, and the choice is made by a prototype
    and its measured cost (landing 9), not before:
-   - **A bridge in the host's process** (Fable's `ModuleBridge`): the API splits into declarations (data and `suspend`
+   - **A bridge in the host's process** (`ModuleBridge`): the API splits into declarations (data and `suspend`
      calls, no Compose: document types, commands, keys, documents, services) and content (Compose, always in the
      host's runtime). A module's interface is common code in the host; its JVM-only or native-only part runs in its
      own runtime in the same process, a JVM started through JNI's invocation interface or a native library a JVM
@@ -136,6 +136,6 @@ someone else's runs there through case 2.
 7. Done (0503145): one log store on every target: `FileStore.appending` (the JVM's and the C library's write each line
    through before it returns; Windows' `WriteFile` with no buffer of ours; the origin's files in order as the browser
    can) under a common `LogFile`, a file a run named by `systemRuns`.
-8. Next, in Fable's order (review.md): one common `EditorFrame`; a `WindowSystem` seam (AWT, X11, Win32, AppKit, the
+8. Next steps: one common `EditorFrame`; a `WindowSystem` seam (AWT, X11, Win32, AppKit, the
    browser canvas) with Windows native; the API split into declarations and content; the bridge for another runtime,
    prototyped and measured first (case 2); `toolkit-ui` split.
