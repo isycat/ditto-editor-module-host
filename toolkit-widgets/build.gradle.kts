@@ -84,3 +84,39 @@ tasks.withType<Test>().configureEach {
 // Linux or Windows window. So the code shared by Linux and Windows on compose-native's window (composeNativeMain)
 // compiles into each system's library, as compose-native's own shared code does, never as metadata of its own.
 tasks.matching { it.name == "compileComposeNativeMainKotlinMetadata" }.configureEach { enabled = false }
+
+/**
+ * Writes Icons.named, each icon by its name in Icons.kt (`Cloud` for Icons.Cloud), for a program that names an icon in
+ * text, as an engine plugin knowing no Compose does: read from the declarations themselves, so the names never fall
+ * out of step with the icons, and found with no reflection, which native and the page have none of.
+ */
+abstract class IconNames : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val icons: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun write() {
+        val names = Regex("^    val ([A-Z][A-Za-z0-9]*) =", RegexOption.MULTILINE).findAll(icons.get().asFile.readText()).map { it.groupValues[1] }.toList()
+        val file = output.get().asFile.resolve("toolkit/ui/IconNames.kt")
+        file.parentFile.mkdirs()
+        file.writeText(buildString {
+            append("// Written by toolkit-widgets' iconNames task from Icons.kt.\npackage toolkit.ui\n\n")
+            append("import androidx.compose.ui.graphics.vector.ImageVector\n\n")
+            append("private val iconsByName: Map<String, ImageVector> by lazy {\n    mapOf(\n")
+            for (name in names) append("        \"").append(name).append("\" to Icons.").append(name).append(",\n")
+            append("    )\n}\n\n")
+            append("/** The icon called [name] in [Icons] (`Cloud` for [Icons.Cloud]), or null for a name it has none of. */\n")
+            append("fun Icons.named(name: String): ImageVector? = iconsByName[name]\n")
+        })
+    }
+}
+
+val iconNames by tasks.registering(IconNames::class) {
+    icons.set(layout.projectDirectory.file("src/commonMain/kotlin/toolkit/ui/Icons.kt"))
+    output.set(layout.buildDirectory.dir("generated/iconNames"))
+}
+kotlin.sourceSets.commonMain { kotlin.srcDir(iconNames.flatMap { it.output }) }
