@@ -1,5 +1,6 @@
 package toolkit.appshell.jobs
 
+import toolkit.files.filePath
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.test.captureToImage
@@ -43,7 +44,7 @@ class JobsTest {
         halfway.complete(Unit)
         gate.await()
         Files.writeString(staged.resolve("second.txt"), "second")
-        return JobResult("Made ${into.name}", output = into)
+        return JobResult("Made ${into.name}", output = into.filePath)
     }
 
     @Test

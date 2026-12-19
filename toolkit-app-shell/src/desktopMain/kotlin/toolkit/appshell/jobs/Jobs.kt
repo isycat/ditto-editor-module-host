@@ -19,12 +19,13 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.nio.channels.FileChannel
-import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.StandardCopyOption
-import java.nio.file.StandardOpenOption
 import toolkit.text.SourceText
+import toolkit.files.FilePath
+import androidx.compose.runtime.snapshots.Snapshot
+import kotlin.concurrent.Volatile
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
+import kotlinx.coroutines.IO
 
 /**
  * Every job of a program that runs longer than about a second (import, bake, compile, build, export, index), in one
@@ -68,7 +69,7 @@ class Jobs(
         source: JobSource = JobSource.PERSON,
         work: suspend JobContext.() -> JobResult?,
     ): Job {
-        val job = Job(name, target, source, System.currentTimeMillis(), scope)
+        val job = Job(name, target, source, nowMillis(), scope)
         // Its run before, ended, gives way to it: the list has one row for each job, its latest run.
         jobs.removeAll { it.state != JobState.RUNNING && it.name == name && it.target == target }
         jobs += job
@@ -223,7 +224,7 @@ enum class JobState { RUNNING, DONE, FAILED, CANCELLED }
  * What a job came to: a line saying so, what it made ([output], shown in its directory), and its [log], where it kept
  * one. A failure's [summary] says why.
  */
-class JobResult(val summary: String, val output: Path? = null, val log: List<String> = emptyList())
+class JobResult(val summary: String, val output: FilePath? = null, val log: List<String> = emptyList())
 
 /** One job of the list: what it does ([name]), on what ([target]), who started it, and how far it has come. */
 class Job internal constructor(
@@ -240,14 +241,16 @@ class Job internal constructor(
     private var stoppingNow = false
 
     /** Its work begins, unless [stopping] came first. */
-    internal fun begin(): Boolean = synchronized(this) {
+    private val turns = SynchronizedObject()
+
+    internal fun begin(): Boolean = synchronized(turns) {
         if (stoppingNow) return false
         began = true
         true
     }
 
     /** It is stopping: whether its work began, and so has [stopped] to wait for. */
-    internal fun stopping(): Boolean = synchronized(this) {
+    internal fun stopping(): Boolean = synchronized(turns) {
         stoppingNow = true
         began
     }
@@ -307,16 +310,17 @@ class Job internal constructor(
         this.state = state
         this.result = result
         cancelling = false
-        endedAt = System.currentTimeMillis()
+        endedAt = nowMillis()
     }
 
     /** How long it has run, or ran, in milliseconds, as of [now]. */
-    fun elapsed(now: Long = System.currentTimeMillis()): Long = (endedAt ?: now) - startedAt
+    fun elapsed(now: Long = nowMillis()): Long = (endedAt ?: now) - startedAt
 }
 
 /** What a job's work reports through: its progress and steps, and the directories it makes its output in. */
 class JobContext internal constructor(private val job: Job) {
     private val undos = ArrayList<() -> Unit>()
+    private val undosHeld = SynchronizedObject()
 
     /**
      * Has [action] undo something the job did in place, where it does not end done: cancelled or failed, the job's
@@ -324,11 +328,11 @@ class JobContext internal constructor(private val job: Job) {
      * is deleted again, for one.
      */
     fun onUndo(action: () -> Unit) {
-        synchronized(undos) { undos += action }
+        synchronized(undosHeld) { undos += action }
     }
 
     internal fun undo() {
-        val all = synchronized(undos) { undos.toList().asReversed().also { undos.clear() } }
+        val all = synchronized(undosHeld) { undos.toList().asReversed().also { undos.clear() } }
         for (action in all) runCatching(action)
         dropStaged()
     }
@@ -345,7 +349,8 @@ class JobContext internal constructor(private val job: Job) {
 
     /** Says how far the job is ([fraction] 0 to 1, or null where not known) and, where given, the [step] it is on. */
     fun progress(fraction: Float?, step: String? = null) {
-        java.awt.EventQueue.invokeLater {
+        // In one snapshot, as the list draws it whole: from the work's thread, as the interface's draws.
+        Snapshot.withMutableSnapshot {
             job.progress = fraction?.coerceIn(0f, 1f)
             if (step != null && step != job.step) {
                 job.step = step
@@ -354,114 +359,24 @@ class JobContext internal constructor(private val job: Job) {
         }
     }
 
-    /**
-     * Where a job makes one output aside: [made] in a directory of its own ([directory], `.job-*`) on the same disk as
-     * [destination], which the job holds locked while it runs, so another program sweeping stale ones leaves it. As
-     * the job finishes, [made] goes in [destination]'s place, or, where not [whole], each thing in it into [destination].
-     */
-    private class Staged(val directory: Path, val destination: Path, val whole: Boolean) {
-        val made: Path = Files.createDirectory(directory.resolve("made"))
-        private val lock = FileChannel.open(directory.resolve(LOCK), StandardOpenOption.CREATE, StandardOpenOption.WRITE)
+    /** Where the job makes its output aside, to put in place as it finishes ([stage]); none where it makes none. */
+    internal var stages: JobStages? = null
 
-        init {
-            lock.tryLock() ?: throw IllegalStateException("$directory is in use")
-        }
+    internal fun keepStaged() = stages?.keep()
 
-        /** Each thing made, and where it goes. */
-        fun moves(): List<Pair<Path, Path>> = if (whole) listOf(made to destination)
-        else Files.list(made).use { it.toList() }.map { it to destination.resolve(it.fileName.toString()) }
-
-        fun release() = lock.close()
-    }
-
-    private val staged = ArrayList<Staged>()
-
-    /**
-     * A new empty directory for the job to make [destination] in. As the job finishes, it takes [destination]'s place
-     * (what was there before goes); where the job fails or is cancelled it is removed and [destination] is left as it
-     * was. Nothing half-made is ever at [destination].
-     */
-    fun stage(destination: Path): Path {
-        val target = destination.toAbsolutePath().normalize()
-        return staged(target.parent, target, whole = true)
-    }
-
-    /**
-     * A new empty directory for the job to make things in that go into [directory], which may hold others (a directory of
-     * builds): as the job finishes, each thing made takes the place of the one of its name in [directory]. Where the job
-     * fails or is cancelled, the things made are removed and [directory] is left as it was.
-     */
-    fun stageInto(directory: Path): Path {
-        val target = directory.toAbsolutePath().normalize()
-        // Inside the directory, so each thing moves into place on the same disk, whole, as one rename.
-        return staged(target, target, whole = false)
-    }
-
-    private fun staged(beside: Path, destination: Path, whole: Boolean): Path {
-        Files.createDirectories(beside)
-        sweep(beside)
-        val stage = Staged(Files.createTempDirectory(beside, PREFIX), destination, whole)
-        synchronized(staged) { staged += stage }
-        return stage.made
-    }
-
-    /**
-     * Puts everything made in place, or nothing: each destination moves aside first, then each thing made in; where a
-     * move fails, those done are undone, what was there goes back, and the failure is the job's.
-     */
-    internal fun keepStaged() = synchronized(staged) {
-        val asides = ArrayList<Pair<Path, Path>>()
-        val placed = ArrayList<Pair<Path, Path>>()
-        try {
-            for (stage in staged) {
-                val aside = Files.createDirectory(stage.directory.resolve("aside"))
-                for ((_, destination) in stage.moves()) {
-                    if (!Files.exists(destination)) continue
-                    val moved = aside.resolve(destination.fileName.toString())
-                    Files.move(destination, moved, StandardCopyOption.ATOMIC_MOVE)
-                    asides += destination to moved
-                }
-            }
-            for (stage in staged) for ((made, destination) in stage.moves()) {
-                Files.move(made, destination, StandardCopyOption.ATOMIC_MOVE)
-                placed += made to destination
-            }
-        } catch (failure: Exception) {
-            for ((made, destination) in placed.asReversed()) runCatching { Files.move(destination, made, StandardCopyOption.ATOMIC_MOVE) }
-            for ((destination, moved) in asides.asReversed()) runCatching { Files.move(moved, destination, StandardCopyOption.ATOMIC_MOVE) }
-            throw failure
-        }
-        for (stage in staged) {
-            stage.release()
-            stage.directory.toFile().deleteRecursively()
-        }
-        staged.clear()
-    }
-
-    internal fun dropStaged() = synchronized(staged) {
-        for (stage in staged) {
-            stage.release()
-            stage.directory.toFile().deleteRecursively()
-        }
-        staged.clear()
-    }
-
-    private companion object {
-        const val PREFIX = ".job-"
-        const val LOCK = "job.lock"
-
-        /**
-         * Removes the staging directories in [directory] that no job holds: those of a program that stopped mid-job, which
-         * nothing else would remove.
-         */
-        fun sweep(directory: Path) {
-            val stale = Files.list(directory).use { entries -> entries.filter { it.fileName.toString().startsWith(PREFIX) && Files.isDirectory(it) }.toList() }
-            for (left in stale) {
-                val free = runCatching {
-                    FileChannel.open(left.resolve(LOCK), StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { it.tryLock()?.also { lock -> lock.release() } != null }
-                }.getOrDefault(false)
-                if (free) left.toFile().deleteRecursively()
-            }
-        }
-    }
+    internal fun dropStaged() = stages?.drop()
 }
+
+/**
+ * The directories a job makes its output in aside ([stage]): put in place, all or nothing, as the job finishes
+ * ([keep]), or removed where it does not ([drop]).
+ */
+internal interface JobStages {
+    fun keep()
+
+    fun drop()
+}
+
+/** Now, milliseconds since 1970 began (UTC), as jobs say when they started and ended. */
+@OptIn(kotlin.time.ExperimentalTime::class)
+internal fun nowMillis(): Long = kotlin.time.Clock.System.now().toEpochMilliseconds()

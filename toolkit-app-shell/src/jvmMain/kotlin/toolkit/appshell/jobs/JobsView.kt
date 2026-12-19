@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import toolkit.text.loc
+import toolkit.files.path
 import toolkit.ui.Button
 import toolkit.ui.EditorPopup
 import toolkit.ui.Icon
@@ -158,7 +159,7 @@ private fun JobRow(jobs: Jobs, job: Job, now: Long) {
                 said, Modifier.weight(1f), style = Theme.type.small, maxLines = 2,
                 color = if (job.state == JobState.FAILED) colors.error else colors.textMuted,
             )
-            job.result?.output?.let { output -> Button("Show".loc, icon = Icons.Directory) { toolkit.shell.Outside.reveal(output) } }
+            job.result?.output?.let { output -> Button("Show".loc, icon = Icons.Directory) { toolkit.shell.Outside.reveal(output.path) } }
         }
     }
 }
