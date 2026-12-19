@@ -1,5 +1,6 @@
 // Klib ABI Dump
 // Targets: [linuxX64, macosArm64, mingwX64, wasmJs]
+// Alias: native => [linuxX64, macosArm64, mingwX64]
 // Rendering settings:
 // - Signature version: 2
 // - Show manifest properties: true
@@ -289,3 +290,153 @@ final fun toolkit.appshell/toolkit_appshell_PreferencesPage$stableprop_getter():
 final fun toolkit.appshell/toolkit_appshell_TabHistory$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_TabHistory$stableprop_getter|toolkit_appshell_TabHistory$stableprop_getter(){}[0]
 final fun toolkit.appshell/windowTitle(kotlin/String, kotlin/String? = ...): kotlin/String // toolkit.appshell/windowTitle|windowTitle(kotlin.String;kotlin.String?){}[0]
 final fun toolkit.ui/toolkit_ui_AutoSave$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_AutoSave$stableprop_getter|toolkit_ui_AutoSave$stableprop_getter(){}[0]
+
+// Targets: [native]
+final enum class toolkit.appshell.jobs/JobSource : kotlin/Enum<toolkit.appshell.jobs/JobSource> { // toolkit.appshell.jobs/JobSource|null[0]
+    enum entry AGENT // toolkit.appshell.jobs/JobSource.AGENT|null[0]
+    enum entry COMMAND_LINE // toolkit.appshell.jobs/JobSource.COMMAND_LINE|null[0]
+    enum entry PERSON // toolkit.appshell.jobs/JobSource.PERSON|null[0]
+
+    final val entries // toolkit.appshell.jobs/JobSource.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<toolkit.appshell.jobs/JobSource> // toolkit.appshell.jobs/JobSource.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val title // toolkit.appshell.jobs/JobSource.title|{}title[0]
+        final fun <get-title>(): kotlin/String // toolkit.appshell.jobs/JobSource.title.<get-title>|<get-title>(){}[0]
+
+    final fun valueOf(kotlin/String): toolkit.appshell.jobs/JobSource // toolkit.appshell.jobs/JobSource.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<toolkit.appshell.jobs/JobSource> // toolkit.appshell.jobs/JobSource.values|values#static(){}[0]
+}
+
+// Targets: [native]
+final enum class toolkit.appshell.jobs/JobState : kotlin/Enum<toolkit.appshell.jobs/JobState> { // toolkit.appshell.jobs/JobState|null[0]
+    enum entry CANCELLED // toolkit.appshell.jobs/JobState.CANCELLED|null[0]
+    enum entry DONE // toolkit.appshell.jobs/JobState.DONE|null[0]
+    enum entry FAILED // toolkit.appshell.jobs/JobState.FAILED|null[0]
+    enum entry RUNNING // toolkit.appshell.jobs/JobState.RUNNING|null[0]
+
+    final val entries // toolkit.appshell.jobs/JobState.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<toolkit.appshell.jobs/JobState> // toolkit.appshell.jobs/JobState.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): toolkit.appshell.jobs/JobState // toolkit.appshell.jobs/JobState.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<toolkit.appshell.jobs/JobState> // toolkit.appshell.jobs/JobState.values|values#static(){}[0]
+}
+
+// Targets: [native]
+final class toolkit.appshell.jobs/Job { // toolkit.appshell.jobs/Job|null[0]
+    final val log // toolkit.appshell.jobs/Job.log|{}log[0]
+        final fun <get-log>(): androidx.compose.runtime.snapshots/SnapshotStateList<kotlin/String> // toolkit.appshell.jobs/Job.log.<get-log>|<get-log>(){}[0]
+    final val name // toolkit.appshell.jobs/Job.name|{}name[0]
+        final fun <get-name>(): kotlin/String // toolkit.appshell.jobs/Job.name.<get-name>|<get-name>(){}[0]
+    final val source // toolkit.appshell.jobs/Job.source|{}source[0]
+        final fun <get-source>(): toolkit.appshell.jobs/JobSource // toolkit.appshell.jobs/Job.source.<get-source>|<get-source>(){}[0]
+    final val startedAt // toolkit.appshell.jobs/Job.startedAt|{}startedAt[0]
+        final fun <get-startedAt>(): kotlin/Long // toolkit.appshell.jobs/Job.startedAt.<get-startedAt>|<get-startedAt>(){}[0]
+    final val target // toolkit.appshell.jobs/Job.target|{}target[0]
+        final fun <get-target>(): kotlin/String? // toolkit.appshell.jobs/Job.target.<get-target>|<get-target>(){}[0]
+
+    final var cancelling // toolkit.appshell.jobs/Job.cancelling|{}cancelling[0]
+        final fun <get-cancelling>(): kotlin/Boolean // toolkit.appshell.jobs/Job.cancelling.<get-cancelling>|<get-cancelling>(){}[0]
+    final var endedAt // toolkit.appshell.jobs/Job.endedAt|{}endedAt[0]
+        final fun <get-endedAt>(): kotlin/Long? // toolkit.appshell.jobs/Job.endedAt.<get-endedAt>|<get-endedAt>(){}[0]
+    final var progress // toolkit.appshell.jobs/Job.progress|{}progress[0]
+        final fun <get-progress>(): kotlin/Float? // toolkit.appshell.jobs/Job.progress.<get-progress>|<get-progress>(){}[0]
+    final var result // toolkit.appshell.jobs/Job.result|{}result[0]
+        final fun <get-result>(): toolkit.appshell.jobs/JobResult? // toolkit.appshell.jobs/Job.result.<get-result>|<get-result>(){}[0]
+    final var shown // toolkit.appshell.jobs/Job.shown|{}shown[0]
+        final fun <get-shown>(): kotlin/Boolean // toolkit.appshell.jobs/Job.shown.<get-shown>|<get-shown>(){}[0]
+    final var state // toolkit.appshell.jobs/Job.state|{}state[0]
+        final fun <get-state>(): toolkit.appshell.jobs/JobState // toolkit.appshell.jobs/Job.state.<get-state>|<get-state>(){}[0]
+    final var step // toolkit.appshell.jobs/Job.step|{}step[0]
+        final fun <get-step>(): kotlin/String? // toolkit.appshell.jobs/Job.step.<get-step>|<get-step>(){}[0]
+
+    final fun cancel() // toolkit.appshell.jobs/Job.cancel|cancel(){}[0]
+    final fun elapsed(kotlin/Long = ...): kotlin/Long // toolkit.appshell.jobs/Job.elapsed|elapsed(kotlin.Long){}[0]
+    final suspend fun awaitEnd() // toolkit.appshell.jobs/Job.awaitEnd|awaitEnd(){}[0]
+}
+
+// Targets: [native]
+final class toolkit.appshell.jobs/JobContext { // toolkit.appshell.jobs/JobContext|null[0]
+    final val isCancelled // toolkit.appshell.jobs/JobContext.isCancelled|{}isCancelled[0]
+        final fun <get-isCancelled>(): kotlin/Boolean // toolkit.appshell.jobs/JobContext.isCancelled.<get-isCancelled>|<get-isCancelled>(){}[0]
+
+    final var leaves // toolkit.appshell.jobs/JobContext.leaves|{}leaves[0]
+        final fun <get-leaves>(): kotlin/String? // toolkit.appshell.jobs/JobContext.leaves.<get-leaves>|<get-leaves>(){}[0]
+        final fun <set-leaves>(kotlin/String?) // toolkit.appshell.jobs/JobContext.leaves.<set-leaves>|<set-leaves>(kotlin.String?){}[0]
+
+    final fun onUndo(kotlin/Function0<kotlin/Unit>) // toolkit.appshell.jobs/JobContext.onUndo|onUndo(kotlin.Function0<kotlin.Unit>){}[0]
+    final fun progress(kotlin/Float?, kotlin/String? = ...) // toolkit.appshell.jobs/JobContext.progress|progress(kotlin.Float?;kotlin.String?){}[0]
+}
+
+// Targets: [native]
+final class toolkit.appshell.jobs/JobResult { // toolkit.appshell.jobs/JobResult|null[0]
+    constructor <init>(kotlin/String, toolkit.files/FilePath? = ..., kotlin.collections/List<kotlin/String> = ...) // toolkit.appshell.jobs/JobResult.<init>|<init>(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>){}[0]
+
+    final val log // toolkit.appshell.jobs/JobResult.log|{}log[0]
+        final fun <get-log>(): kotlin.collections/List<kotlin/String> // toolkit.appshell.jobs/JobResult.log.<get-log>|<get-log>(){}[0]
+    final val output // toolkit.appshell.jobs/JobResult.output|{}output[0]
+        final fun <get-output>(): toolkit.files/FilePath? // toolkit.appshell.jobs/JobResult.output.<get-output>|<get-output>(){}[0]
+    final val summary // toolkit.appshell.jobs/JobResult.summary|{}summary[0]
+        final fun <get-summary>(): kotlin/String // toolkit.appshell.jobs/JobResult.summary.<get-summary>|<get-summary>(){}[0]
+}
+
+// Targets: [native]
+final class toolkit.appshell.jobs/Jobs { // toolkit.appshell.jobs/Jobs|null[0]
+    constructor <init>(kotlin/Long = ..., kotlinx.coroutines/CoroutineDispatcher? = ...) // toolkit.appshell.jobs/Jobs.<init>|<init>(kotlin.Long;kotlinx.coroutines.CoroutineDispatcher?){}[0]
+
+    final val all // toolkit.appshell.jobs/Jobs.all|{}all[0]
+        final fun <get-all>(): kotlin.collections/List<toolkit.appshell.jobs/Job> // toolkit.appshell.jobs/Jobs.all.<get-all>|<get-all>(){}[0]
+    final val running // toolkit.appshell.jobs/Jobs.running|{}running[0]
+        final fun <get-running>(): kotlin.collections/List<toolkit.appshell.jobs/Job> // toolkit.appshell.jobs/Jobs.running.<get-running>|<get-running>(){}[0]
+
+    final fun dismiss(toolkit.appshell.jobs/Job) // toolkit.appshell.jobs/Jobs.dismiss|dismiss(toolkit.appshell.jobs.Job){}[0]
+    final fun dismissEnded() // toolkit.appshell.jobs/Jobs.dismissEnded|dismissEnded(){}[0]
+    final fun start(kotlin/String, kotlin/String?, kotlinx.coroutines/CoroutineScope, toolkit.appshell.jobs/JobSource = ..., kotlin.coroutines/SuspendFunction1<toolkit.appshell.jobs/JobContext, toolkit.appshell.jobs/JobResult?>): toolkit.appshell.jobs/Job // toolkit.appshell.jobs/Jobs.start|start(kotlin.String;kotlin.String?;kotlinx.coroutines.CoroutineScope;toolkit.appshell.jobs.JobSource;kotlin.coroutines.SuspendFunction1<toolkit.appshell.jobs.JobContext,toolkit.appshell.jobs.JobResult?>){}[0]
+    final fun stop(kotlinx.coroutines/CoroutineScope, kotlin/Long = ...) // toolkit.appshell.jobs/Jobs.stop|stop(kotlinx.coroutines.CoroutineScope;kotlin.Long){}[0]
+    final fun track(kotlin/String, kotlin/String?, kotlinx.coroutines/CoroutineScope, toolkit.appshell.jobs/JobSource = ..., kotlin/String? = ..., kotlin/Function0<kotlin/Unit>): toolkit.appshell.jobs/Tracked // toolkit.appshell.jobs/Jobs.track|track(kotlin.String;kotlin.String?;kotlinx.coroutines.CoroutineScope;toolkit.appshell.jobs.JobSource;kotlin.String?;kotlin.Function0<kotlin.Unit>){}[0]
+
+    final object Companion { // toolkit.appshell.jobs/Jobs.Companion|null[0]
+        final val program // toolkit.appshell.jobs/Jobs.Companion.program|{}program[0]
+            final fun <get-program>(): toolkit.appshell.jobs/Jobs // toolkit.appshell.jobs/Jobs.Companion.program.<get-program>|<get-program>(){}[0]
+    }
+}
+
+// Targets: [native]
+final class toolkit.appshell.jobs/Tracked { // toolkit.appshell.jobs/Tracked|null[0]
+    final val stopping // toolkit.appshell.jobs/Tracked.stopping|{}stopping[0]
+        final fun <get-stopping>(): kotlin/Boolean // toolkit.appshell.jobs/Tracked.stopping.<get-stopping>|<get-stopping>(){}[0]
+
+    final var cancelled // toolkit.appshell.jobs/Tracked.cancelled|{}cancelled[0]
+        final fun <get-cancelled>(): kotlin/Boolean // toolkit.appshell.jobs/Tracked.cancelled.<get-cancelled>|<get-cancelled>(){}[0]
+
+    final fun done(toolkit.appshell.jobs/JobResult?) // toolkit.appshell.jobs/Tracked.done|done(toolkit.appshell.jobs.JobResult?){}[0]
+    final fun failed(kotlin/String) // toolkit.appshell.jobs/Tracked.failed|failed(kotlin.String){}[0]
+}
+
+// Targets: [native]
+final val toolkit.appshell.jobs/toolkit_appshell_jobs_Job$stableprop // toolkit.appshell.jobs/toolkit_appshell_jobs_Job$stableprop|#static{}toolkit_appshell_jobs_Job$stableprop[0]
+
+// Targets: [native]
+final val toolkit.appshell.jobs/toolkit_appshell_jobs_JobContext$stableprop // toolkit.appshell.jobs/toolkit_appshell_jobs_JobContext$stableprop|#static{}toolkit_appshell_jobs_JobContext$stableprop[0]
+
+// Targets: [native]
+final val toolkit.appshell.jobs/toolkit_appshell_jobs_JobResult$stableprop // toolkit.appshell.jobs/toolkit_appshell_jobs_JobResult$stableprop|#static{}toolkit_appshell_jobs_JobResult$stableprop[0]
+
+// Targets: [native]
+final val toolkit.appshell.jobs/toolkit_appshell_jobs_Jobs$stableprop // toolkit.appshell.jobs/toolkit_appshell_jobs_Jobs$stableprop|#static{}toolkit_appshell_jobs_Jobs$stableprop[0]
+
+// Targets: [native]
+final val toolkit.appshell.jobs/toolkit_appshell_jobs_Tracked$stableprop // toolkit.appshell.jobs/toolkit_appshell_jobs_Tracked$stableprop|#static{}toolkit_appshell_jobs_Tracked$stableprop[0]
+
+// Targets: [native]
+final fun toolkit.appshell.jobs/toolkit_appshell_jobs_Job$stableprop_getter(): kotlin/Int // toolkit.appshell.jobs/toolkit_appshell_jobs_Job$stableprop_getter|toolkit_appshell_jobs_Job$stableprop_getter(){}[0]
+
+// Targets: [native]
+final fun toolkit.appshell.jobs/toolkit_appshell_jobs_JobContext$stableprop_getter(): kotlin/Int // toolkit.appshell.jobs/toolkit_appshell_jobs_JobContext$stableprop_getter|toolkit_appshell_jobs_JobContext$stableprop_getter(){}[0]
+
+// Targets: [native]
+final fun toolkit.appshell.jobs/toolkit_appshell_jobs_JobResult$stableprop_getter(): kotlin/Int // toolkit.appshell.jobs/toolkit_appshell_jobs_JobResult$stableprop_getter|toolkit_appshell_jobs_JobResult$stableprop_getter(){}[0]
+
+// Targets: [native]
+final fun toolkit.appshell.jobs/toolkit_appshell_jobs_Jobs$stableprop_getter(): kotlin/Int // toolkit.appshell.jobs/toolkit_appshell_jobs_Jobs$stableprop_getter|toolkit_appshell_jobs_Jobs$stableprop_getter(){}[0]
+
+// Targets: [native]
+final fun toolkit.appshell.jobs/toolkit_appshell_jobs_Tracked$stableprop_getter(): kotlin/Int // toolkit.appshell.jobs/toolkit_appshell_jobs_Tracked$stableprop_getter|toolkit_appshell_jobs_Tracked$stableprop_getter(){}[0]

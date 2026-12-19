@@ -19,7 +19,26 @@ kotlin {
     linuxX64()
     mingwX64()
 
+    // The desktops (the JVM's and the native ones) share the jobs list, which a page has not: a program closing waits
+    // for its jobs to stop (Jobs.stop).
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("desktop") {
+                withJvm()
+                group("native") {
+                    withMacosArm64()
+                    withLinuxX64()
+                    withMingwX64()
+                }
+            }
+        }
+    }
+
     sourceSets {
+        getByName("desktopMain").dependencies {
+            implementation(libs.atomicfu)
+        }
         commonMain.dependencies {
             // The widgets' models every program shares: its tab windows.
             api(project(":toolkit-widgets"))
