@@ -173,8 +173,10 @@ public final class com/isycat/editormodule/frame/EmbeddedDocument : com/isycat/e
 	public fun close ()V
 	public fun commands ()Ljava/util/List;
 	public fun discard ()V
+	public fun getBackForward ()Ltoolkit/ui/BackForward;
 	public fun getDirty ()Z
 	public fun getEditedBeside ()Z
+	public fun getEditor ()Ljava/lang/String;
 	public fun getFile ()Ltoolkit/files/FilePath;
 	public fun getHoldsKeys ()Z
 	public fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
