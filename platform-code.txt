@@ -186,6 +186,12 @@ seam alt-graph = toolkit-widgets/src/composeNativeMain/kotlin/toolkit/ui/AltGrap
 covers alt-graph linux windows
 untested alt-graph macos
 
+# The system clipboard as plain text outside Compose's text fields: compose-native's window host's on Linux (an X11
+# selection) and Windows, AppKit's general pasteboard on macOS; on the JVM, AWT's (SystemClipboard.jvm.kt, plain Java).
+seam system-clipboard = toolkit-widgets/src/composeNativeMain/kotlin/toolkit/ui/SystemClipboard.composeNative.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/SystemClipboard.macos.kt
+covers system-clipboard linux windows
+untested system-clipboard macos
+
 # The pointers over what drags across and up and down (splitters, dials): compose-native's window draws the system's size
 # cursors on Linux and Windows; Compose's own native window has none, so the hand.
 seam resize-pointers = toolkit-widgets/src/composeNativeMain/kotlin/toolkit/ui/ResizePointers.composeNative.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/ResizePointers.macos.kt
