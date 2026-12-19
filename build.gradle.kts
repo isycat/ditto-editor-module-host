@@ -60,8 +60,10 @@ allprojects {
             val part = providers.gradleProperty("ditto.part").orNull
             val ofOwn = own.any { name.startsWith(it) || name.endsWith(it.replaceFirstChar(Char::uppercase)) } && (name.contains("Test") || name.startsWith("link"))
             // Their classes are built still: a native test starts a JVM from them (the bridge's).
-            val ofJvm = name == "test" || name == "jvmTest"
-            val apart = (part == "jvm" && ofOwn) || (part == "native" && ofJvm)
+            // :editor-module-bridge:jvmTest loads the host's native bridgeProbe shared library, so it runs with `native`.
+            val bridgeProbe = path == ":editor-module-bridge:jvmTest"
+            val ofJvm = (name == "test" || name == "jvmTest") && !bridgeProbe
+            val apart = (part == "jvm" && (ofOwn || bridgeProbe)) || (part == "native" && ofJvm)
             if (skipped || abi || apart) onlyIf("another job checks this") { false }
         }
     }
