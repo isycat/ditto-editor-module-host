@@ -357,15 +357,21 @@ class SceneWindow(
         surface?.makeCurrent()
     }
 
-    /** Lays out and draws the window where it changed, and hands the picture to the compositor; true if it did. */
-    internal fun render(): Boolean {
+    /** Whether [layOut] laid the window out this frame, for [draw] to draw it. */
+    private var laidThisFrame = false
+
+    /**
+     * Lays the window out where it changed, at its surface's size; true if it did, and [draw] then draws it. Called again
+     * in a frame whose layout changed what the composition shows ([InterfaceFrames]), it lays out what that changed.
+     */
+    internal fun layOut(): Boolean {
         val made = surface ?: return false
         val laid = scene ?: return false
         // Hidden or on the taskbar: nothing shows what it would draw; it draws as it shows again.
         if (!canDraw) return false
-        if (!dirty && !laid.hasInvalidations()) return false
+        if (!dirty && !laid.hasInvalidations()) return laidThisFrame
         dirty = false
-        if (firstWindow && frames == 0L) toolkit.ui.StartSteps.mark("first frame started")
+        if (firstWindow && frames == 0L && !laidThisFrame) toolkit.ui.StartSteps.mark("first frame started")
         made.makeCurrent()
         // Laid out at the surface's size, from the one device-pixel size the system reports.
         val (width, height) = made.deviceSize()
@@ -374,8 +380,19 @@ class SceneWindow(
             sized(made.width, made.height)
         }
         laid.measureAndLayout()
+        if (firstWindow && frames == 0L && !laidThisFrame) toolkit.ui.StartSteps.mark("first frame laid out")
+        laidThisFrame = true
+        return true
+    }
+
+    /** Draws the window [layOut] laid out this frame, and hands the picture to the compositor; true if it did. */
+    internal fun draw(): Boolean {
+        if (!laidThisFrame) return false
+        laidThisFrame = false
+        val made = surface ?: return false
+        val laid = scene ?: return false
+        made.makeCurrent()
         val timedFrame = firstWindow && frames == 0L
-        if (timedFrame) toolkit.ui.StartSteps.mark("first frame laid out")
         for (drawing in InterfaceFrames.warmUp.take()) {
             val size = androidx.compose.ui.geometry.Size(drawing.size.width.toFloat(), drawing.size.height.toFloat())
             made.offscreen(

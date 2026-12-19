@@ -20,6 +20,9 @@ internal object InterfaceFrames {
     /** The composition every window's scene composes in, and the clock its animations and frame waits run on. */
     val recomposer: FrameRecomposer by lazy { FrameRecomposer(Dispatchers.Swing, ::request) }
 
+    /** [recomposer]'s own: its pending work is the composition's and its effects' frame waits, not its loop's tasks. */
+    private val composer: androidx.compose.runtime.Recomposer by lazy { recomposer.compositionContext as androidx.compose.runtime.Recomposer }
+
     /** The windows shown, in the order they were. On AWT's event thread. */
     private val windows = ArrayList<SceneWindow>()
 
@@ -171,9 +174,30 @@ internal object InterfaceFrames {
                 fail(failure)
                 return toolkit.frames.FrameEnd(drew = false, again = false)
             }
+            // Whether the composition is settled for this frame: nothing to recompose and no effect waiting on a frame (an
+            // animation running leaves one, for the next frame).
+            val settled = !composer.hasPendingWork
             // After the frame's composition, as views drawn in it have drawn their pictures.
             for (watcher in watchers.toTypedArray()) watcher.frameStarts()
-            for (window in windows.toTypedArray()) presented = window.render() or presented
+            val shown = windows.toTypedArray()
+            var laid = false
+            for (window in shown) laid = window.layOut() or laid
+            // State that layout wrote (a popup shows once its anchor is placed, Compose 1.13's Popup) is composed and laid
+            // out again before anything draws, so what it changes shows in this frame and not the next. A frame whose
+            // layout writes nothing pays one apply of the global snapshot; one with an animation running, nothing.
+            if (laid && settled) {
+                androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+                if (composer.hasPendingWork) {
+                    try {
+                        recomposer.performFrame(nanos)
+                    } catch (failure: Throwable) {
+                        fail(failure)
+                        return toolkit.frames.FrameEnd(drew = false, again = false)
+                    }
+                    for (window in shown) window.layOut()
+                }
+            }
+            for (window in shown) presented = window.draw() or presented
             if (ending.isNotEmpty() && windows.isNotEmpty()) {
                 if (!presented) windows.first().makeCurrent()
                 runEnding()
