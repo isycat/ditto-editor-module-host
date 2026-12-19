@@ -85,23 +85,23 @@ public final class com/isycat/editormodule/FrameRecord {
 public final class com/isycat/editormodule/FrameRecord$Companion {
 }
 
+public final class com/isycat/editormodule/FrameRecord$Saved {
+	public fun <init> ()V
+	public final fun getAt ()J
+	public final fun getFrames ()J
+	public final fun setAt (J)V
+	public final fun setFrames (J)V
+}
+
 public final class com/isycat/editormodule/FrameRecords {
 	public static final field INSTANCE Lcom/isycat/editormodule/FrameRecords;
 	public static final field KEPT I
 	public static final field SAVE_EVERY_NANOS J
 	public final fun file (Ljava/nio/file/Path;Ljava/lang/String;)Ljava/nio/file/Path;
 	public final fun flush ()V
-	public final fun save (Ljava/nio/file/Path;Ljava/lang/String;Lcom/isycat/editormodule/FrameRecord;Lcom/isycat/editormodule/FrameRecords$Saved;J)V
-	public static synthetic fun save$default (Lcom/isycat/editormodule/FrameRecords;Ljava/nio/file/Path;Ljava/lang/String;Lcom/isycat/editormodule/FrameRecord;Lcom/isycat/editormodule/FrameRecords$Saved;JILjava/lang/Object;)V
-	public final fun saveIfDue (Ljava/nio/file/Path;JLjava/lang/String;Lcom/isycat/editormodule/FrameRecord;Lcom/isycat/editormodule/FrameRecords$Saved;)V
-}
-
-public final class com/isycat/editormodule/FrameRecords$Saved {
-	public fun <init> ()V
-	public final fun getAt ()J
-	public final fun getFrames ()J
-	public final fun setAt (J)V
-	public final fun setFrames (J)V
+	public final fun save (Ljava/nio/file/Path;Ljava/lang/String;Lcom/isycat/editormodule/FrameRecord;Lcom/isycat/editormodule/FrameRecord$Saved;J)V
+	public static synthetic fun save$default (Lcom/isycat/editormodule/FrameRecords;Ljava/nio/file/Path;Ljava/lang/String;Lcom/isycat/editormodule/FrameRecord;Lcom/isycat/editormodule/FrameRecord$Saved;JILjava/lang/Object;)V
+	public final fun saveIfDue (Ljava/nio/file/Path;JLjava/lang/String;Lcom/isycat/editormodule/FrameRecord;Lcom/isycat/editormodule/FrameRecord$Saved;)V
 }
 
 public final class com/isycat/editormodule/Log {
@@ -175,7 +175,7 @@ public final class com/isycat/editormodule/ViewStats {
 	public final fun getPassNames ()Ljava/util/List;
 	public final fun getPassTimes ()[D
 	public final fun getRecord ()Lcom/isycat/editormodule/FrameRecord;
-	public final fun getRecordSaved ()Lcom/isycat/editormodule/FrameRecords$Saved;
+	public final fun getRecordSaved ()Lcom/isycat/editormodule/FrameRecord$Saved;
 	public final fun getShown ()Lcom/isycat/editormodule/ViewStats$Readout;
 	public final fun presented (JJJJJ)V
 	public static synthetic fun presented$default (Lcom/isycat/editormodule/ViewStats;JJJJJILjava/lang/Object;)V
