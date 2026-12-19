@@ -82,6 +82,19 @@ actual object Disk {
 
     actual fun realPath(path: FilePath): FilePath = io(path) { path.path.toRealPath().filePath }
 
+    actual fun sha256(file: FilePath): String = io(file) {
+        val sha = Sha256()
+        Files.newInputStream(file.path).use { input ->
+            val buffer = ByteArray(1 shl 16)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                sha.update(buffer, 0, count)
+            }
+        }
+        hexOf(sha.digest())
+    }
+
     private fun <T> io(path: FilePath, work: () -> T): T = try {
         work()
     } catch (missing: NoSuchFileException) {

@@ -76,6 +76,20 @@ actual object Disk {
     actual fun modified(path: FilePath): Long? = NativeFiles.modified(path.text)
 
     actual fun realPath(path: FilePath): FilePath = FilePath.of(NativeFiles.realPath(path.text))
+
+    actual fun sha256(file: FilePath): String {
+        val sha = Sha256()
+        var at = 0L
+        while (true) {
+            val piece = NativeFiles.read(file.text, at, PIECE)
+            sha.update(piece)
+            at += piece.size
+            if (piece.size < PIECE) break
+        }
+        return hexOf(sha.digest())
+    }
+
+    private const val PIECE = 1 shl 16
 }
 
 /** A file or directory as the system lists it: its name in its directory, its kind, size in bytes and last change in ms since 1970. */
