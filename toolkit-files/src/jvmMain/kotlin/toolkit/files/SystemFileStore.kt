@@ -23,10 +23,11 @@ val FilePath.path: Path get() = Path(text)
  * The computer's own files, through java.nio, written whole with [AtomicFiles]. Calls wait while the work runs [on]
  * that context: Java's IO threads, or a host's own (its tests' runs at once).
  */
-class SystemFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileStore {
-    override suspend fun read(file: FilePath): ByteArray = io(file) { Files.readAllBytes(file.path) }
+/** The computer's own files through java.nio, written whole with [AtomicFiles] ([Disk]). */
+actual object Disk {
+    actual fun read(file: FilePath): ByteArray = io(file) { Files.readAllBytes(file.path) }
 
-    override suspend fun read(file: FilePath, from: Long, length: Int): ByteArray = io(file) {
+    actual fun read(file: FilePath, from: Long, length: Int): ByteArray = io(file) {
         java.nio.channels.FileChannel.open(file.path, StandardOpenOption.READ).use { channel ->
             val buffer = java.nio.ByteBuffer.allocate(length)
             var at = from
@@ -39,9 +40,9 @@ class SystemFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileS
         }
     }
 
-    override suspend fun write(file: FilePath, bytes: ByteArray) = io(file) { AtomicFiles.write(file.path, bytes) }
+    actual fun write(file: FilePath, bytes: ByteArray) = io(file) { AtomicFiles.write(file.path, bytes) }
 
-    override suspend fun kind(path: FilePath): FileKind? = io(path) {
+    actual fun kind(path: FilePath): FileKind? = io(path) {
         val file = path.path
         when {
             Files.isDirectory(file) -> FileKind.DIRECTORY
@@ -50,7 +51,7 @@ class SystemFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileS
         }
     }
 
-    override suspend fun entries(directory: FilePath): List<FileEntry> = io(directory) {
+    actual fun entries(directory: FilePath): List<FileEntry> = io(directory) {
         Files.newDirectoryStream(directory.path).use { listing ->
             listing.mapNotNull { child ->
                 val attributes = runCatching { child.readAttributes<BasicFileAttributes>() }.getOrNull() ?: return@mapNotNull null
@@ -64,22 +65,58 @@ class SystemFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileS
         }
     }
 
-    override suspend fun makeDirectories(directory: FilePath) = io(directory) { Files.createDirectories(directory.path); Unit }
+    actual fun makeDirectories(directory: FilePath) = io(directory) { Files.createDirectories(directory.path); Unit }
 
-    override suspend fun delete(path: FilePath) = io(path) { Files.deleteIfExists(path.path); Unit }
+    actual fun delete(path: FilePath) = io(path) { Files.deleteIfExists(path.path); Unit }
 
-    override suspend fun move(from: FilePath, to: FilePath) = io(from) {
+    actual fun move(from: FilePath, to: FilePath) = io(from) {
         Files.move(from.path, to.path, java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
         Unit
     }
 
-    override suspend fun size(file: FilePath): Long? = io(file) { if (Files.isRegularFile(file.path)) Files.size(file.path) else null }
+    actual fun size(file: FilePath): Long? = io(file) { if (Files.isRegularFile(file.path)) Files.size(file.path) else null }
 
-    override suspend fun modified(path: FilePath): Long? = io(path) {
+    actual fun modified(path: FilePath): Long? = io(path) {
         if (Files.exists(path.path)) Files.getLastModifiedTime(path.path).toMillis() else null
     }
 
-    override suspend fun realPath(path: FilePath): FilePath = io(path) { path.path.toRealPath().filePath }
+    actual fun realPath(path: FilePath): FilePath = io(path) { path.path.toRealPath().filePath }
+
+    private fun <T> io(path: FilePath, work: () -> T): T = try {
+        work()
+    } catch (missing: NoSuchFileException) {
+        throw FileProblem("There is no $path", missing)
+    } catch (failure: IOException) {
+        throw FileProblem("$path can't be read or written: ${failure.message ?: failure::class.simpleName}", failure)
+    }
+}
+
+/**
+ * The computer's own files, through java.nio, written whole with [AtomicFiles]: [Disk]'s calls, waited for while they run [on]
+ * that context: Java's IO threads, or a host's own (its tests' runs at once).
+ */
+class SystemFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileStore {
+    override suspend fun read(file: FilePath): ByteArray = withContext(on) { Disk.read(file) }
+
+    override suspend fun read(file: FilePath, from: Long, length: Int): ByteArray = withContext(on) { Disk.read(file, from, length) }
+
+    override suspend fun write(file: FilePath, bytes: ByteArray) = withContext(on) { Disk.write(file, bytes) }
+
+    override suspend fun kind(path: FilePath): FileKind? = withContext(on) { Disk.kind(path) }
+
+    override suspend fun entries(directory: FilePath): List<FileEntry> = withContext(on) { Disk.entries(directory) }
+
+    override suspend fun makeDirectories(directory: FilePath) = withContext(on) { Disk.makeDirectories(directory) }
+
+    override suspend fun delete(path: FilePath) = withContext(on) { Disk.delete(path) }
+
+    override suspend fun move(from: FilePath, to: FilePath) = withContext(on) { Disk.move(from, to) }
+
+    override suspend fun size(file: FilePath): Long? = withContext(on) { Disk.size(file) }
+
+    override suspend fun modified(path: FilePath): Long? = withContext(on) { Disk.modified(path) }
+
+    override suspend fun realPath(path: FilePath): FilePath = withContext(on) { Disk.realPath(path) }
 
     override suspend fun temporaryDirectory(prefix: String): FilePath = io(FilePath.of(System.getProperty("java.io.tmpdir").orEmpty())) {
         Files.createTempDirectory(prefix).toRealPath().filePath
