@@ -24,10 +24,10 @@ object ComposeNativeVariants {
     )
 
     /** compose-kmp's build of each Compose release: its version is `<Compose's version>-<REVISION>`. */
-    const val REVISION = 10
+    const val REVISION = 11
 
     /** compose-kmp's build of skiko for Windows: `<skiko's version>-<SKIKO_REVISION>`, raised apart from [REVISION]. */
-    const val SKIKO_REVISION = 1
+    const val SKIKO_REVISION = 2
 
     /** Native targets compose-kmp publishes, by the name Kotlin gives their target attribute. */
     val TARGETS = mapOf("linuxX64" to "linux_x64", "mingwX64" to "mingw_x64")
