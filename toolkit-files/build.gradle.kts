@@ -18,10 +18,14 @@ kotlin {
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
         common {
-            group("native") {
-                group("posix") {
-                    group("apple") { withApple() }
-                    group("linux") { withLinux() }
+            // What has the computer's disk to call waiting (Disk): the JVM and every native system, not a browser.
+            group("disk") {
+                withJvm()
+                group("native") {
+                    group("posix") {
+                        group("apple") { withApple() }
+                        group("linux") { withLinux() }
+                    }
                 }
             }
         }

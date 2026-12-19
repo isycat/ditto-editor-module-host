@@ -17,32 +17,27 @@ actual val shownSeparator: String get() = NativeFiles.separator
  * threads, or a host's own (its tests' runs at once).
  */
 class NativeFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileStore {
-    override suspend fun read(file: FilePath): ByteArray = withContext(on) { NativeFiles.read(file.text) }
+    override suspend fun read(file: FilePath): ByteArray = withContext(on) { Disk.read(file) }
 
-    override suspend fun read(file: FilePath, from: Long, length: Int): ByteArray = withContext(on) { NativeFiles.read(file.text, from, length) }
+    override suspend fun read(file: FilePath, from: Long, length: Int): ByteArray = withContext(on) { Disk.read(file, from, length) }
 
-    override suspend fun write(file: FilePath, bytes: ByteArray) = withContext(on) {
-        file.parent?.let { NativeFiles.makeDirectories(it.text) }
-        NativeFiles.writeWhole(file.text, bytes)
-    }
+    override suspend fun write(file: FilePath, bytes: ByteArray) = withContext(on) { Disk.write(file, bytes) }
 
-    override suspend fun kind(path: FilePath): FileKind? = withContext(on) { NativeFiles.kind(path.text) }
+    override suspend fun kind(path: FilePath): FileKind? = withContext(on) { Disk.kind(path) }
 
-    override suspend fun entries(directory: FilePath): List<FileEntry> = withContext(on) {
-        NativeFiles.entries(directory.text).map { FileEntry(directory.resolve(it.name), it.kind, it.size, it.modified) }
-    }
+    override suspend fun entries(directory: FilePath): List<FileEntry> = withContext(on) { Disk.entries(directory) }
 
-    override suspend fun makeDirectories(directory: FilePath) = withContext(on) { NativeFiles.makeDirectories(directory.text) }
+    override suspend fun makeDirectories(directory: FilePath) = withContext(on) { Disk.makeDirectories(directory) }
 
-    override suspend fun delete(path: FilePath) = withContext(on) { NativeFiles.delete(path.text) }
+    override suspend fun delete(path: FilePath) = withContext(on) { Disk.delete(path) }
 
-    override suspend fun move(from: FilePath, to: FilePath) = withContext(on) { NativeFiles.move(from.text, to.text) }
+    override suspend fun move(from: FilePath, to: FilePath) = withContext(on) { Disk.move(from, to) }
 
-    override suspend fun size(file: FilePath): Long? = withContext(on) { NativeFiles.size(file.text) }
+    override suspend fun size(file: FilePath): Long? = withContext(on) { Disk.size(file) }
 
-    override suspend fun modified(path: FilePath): Long? = withContext(on) { NativeFiles.modified(path.text) }
+    override suspend fun modified(path: FilePath): Long? = withContext(on) { Disk.modified(path) }
 
-    override suspend fun realPath(path: FilePath): FilePath = withContext(on) { FilePath.of(NativeFiles.realPath(path.text)) }
+    override suspend fun realPath(path: FilePath): FilePath = withContext(on) { Disk.realPath(path) }
 
     // Named as the system finally names it: Windows' temporary path may be 8.3 (RUNNER~1), macOS's /var is a link.
     override suspend fun temporaryDirectory(prefix: String): FilePath =
@@ -52,6 +47,35 @@ class NativeFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileS
         file.parent?.let { NativeFiles.makeDirectories(it.text) }
         return NativeFiles.appending(file.text)
     }
+}
+
+/** The computer's own files through the system's C library ([NativeFiles]), each written whole beside and moved over the old. */
+actual object Disk {
+    actual fun read(file: FilePath): ByteArray = NativeFiles.read(file.text)
+
+    actual fun read(file: FilePath, from: Long, length: Int): ByteArray = NativeFiles.read(file.text, from, length)
+
+    actual fun write(file: FilePath, bytes: ByteArray) {
+        file.parent?.let { NativeFiles.makeDirectories(it.text) }
+        NativeFiles.writeWhole(file.text, bytes)
+    }
+
+    actual fun kind(path: FilePath): FileKind? = NativeFiles.kind(path.text)
+
+    actual fun entries(directory: FilePath): List<FileEntry> =
+        NativeFiles.entries(directory.text).map { FileEntry(directory.resolve(it.name), it.kind, it.size, it.modified) }
+
+    actual fun makeDirectories(directory: FilePath) = NativeFiles.makeDirectories(directory.text)
+
+    actual fun delete(path: FilePath) = NativeFiles.delete(path.text)
+
+    actual fun move(from: FilePath, to: FilePath) = NativeFiles.move(from.text, to.text)
+
+    actual fun size(file: FilePath): Long? = NativeFiles.size(file.text)
+
+    actual fun modified(path: FilePath): Long? = NativeFiles.modified(path.text)
+
+    actual fun realPath(path: FilePath): FilePath = FilePath.of(NativeFiles.realPath(path.text))
 }
 
 /** A file or directory as the system lists it: its name in its directory, its kind, size in bytes and last change in ms since 1970. */

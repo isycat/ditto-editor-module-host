@@ -189,6 +189,21 @@ final class toolkit.files/NativeFileStore : toolkit.files/FileStore { // toolkit
     final suspend fun write(toolkit.files/FilePath, kotlin/ByteArray) // toolkit.files/NativeFileStore.write|write(toolkit.files.FilePath;kotlin.ByteArray){}[0]
 }
 
+// Targets: [native]
+final object toolkit.files/Disk { // toolkit.files/Disk|null[0]
+    final fun delete(toolkit.files/FilePath) // toolkit.files/Disk.delete|delete(toolkit.files.FilePath){}[0]
+    final fun entries(toolkit.files/FilePath): kotlin.collections/List<toolkit.files/FileEntry> // toolkit.files/Disk.entries|entries(toolkit.files.FilePath){}[0]
+    final fun kind(toolkit.files/FilePath): toolkit.files/FileKind? // toolkit.files/Disk.kind|kind(toolkit.files.FilePath){}[0]
+    final fun makeDirectories(toolkit.files/FilePath) // toolkit.files/Disk.makeDirectories|makeDirectories(toolkit.files.FilePath){}[0]
+    final fun modified(toolkit.files/FilePath): kotlin/Long? // toolkit.files/Disk.modified|modified(toolkit.files.FilePath){}[0]
+    final fun move(toolkit.files/FilePath, toolkit.files/FilePath) // toolkit.files/Disk.move|move(toolkit.files.FilePath;toolkit.files.FilePath){}[0]
+    final fun read(toolkit.files/FilePath): kotlin/ByteArray // toolkit.files/Disk.read|read(toolkit.files.FilePath){}[0]
+    final fun read(toolkit.files/FilePath, kotlin/Long, kotlin/Int): kotlin/ByteArray // toolkit.files/Disk.read|read(toolkit.files.FilePath;kotlin.Long;kotlin.Int){}[0]
+    final fun realPath(toolkit.files/FilePath): toolkit.files/FilePath // toolkit.files/Disk.realPath|realPath(toolkit.files.FilePath){}[0]
+    final fun size(toolkit.files/FilePath): kotlin/Long? // toolkit.files/Disk.size|size(toolkit.files.FilePath){}[0]
+    final fun write(toolkit.files/FilePath, kotlin/ByteArray) // toolkit.files/Disk.write|write(toolkit.files.FilePath;kotlin.ByteArray){}[0]
+}
+
 // Targets: [wasmJs]
 final object toolkit.files/BrowserFileStore : toolkit.files/FileStore { // toolkit.files/BrowserFileStore|null[0]
     final fun appending(toolkit.files/FilePath): toolkit.files/Appending // toolkit.files/BrowserFileStore.appending|appending(toolkit.files.FilePath){}[0]
