@@ -20,7 +20,11 @@
 seam interface-gpu = toolkit-ui/src/main/kotlin/toolkit/ui/host/NativeWindow.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/Wgl.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/Egl.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MetalSurface.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/Objc.kt toolkit-lwjgl/src/main/kotlin/toolkit/lwjgl/ObjcBlock.kt toolkit-lwjgl/src/main/kotlin/toolkit/lwjgl/Xlib.kt
 untested interface-gpu macos
 # macOS: views' pictures come as Metal objects and are copied on the GPU for Skia to draw (MetalSharedView.kt).
-seam view-pictures = toolkit-ui/src/main/kotlin/toolkit/ui/host/SharedView.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MetalSharedView.kt
+# Native Linux and Windows: compose-native's window imports them into its OpenGL context by file descriptors or Windows
+# handles (SharingGl, GL_EXT_memory_object/semaphore); Compose has no native macOS window of compose-native's, so a
+# macOS program shows views on the JVM's Metal half. The native halves have run up to reading the device only: a GPU
+# with GL_EXT_semaphore_fd or _win32 must show a picture through them once.
+seam view-pictures = toolkit-ui/src/main/kotlin/toolkit/ui/host/SharedView.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MetalSharedView.kt toolkit-widgets/src/composeNativeMain/kotlin/toolkit/ui/host/SharingGl.kt toolkit-widgets/src/linuxX64Main/kotlin/toolkit/ui/host/SharingGl.linux.kt toolkit-widgets/src/mingwX64Main/kotlin/toolkit/ui/host/SharingGl.mingw.kt
 untested view-pictures macos
 seam composition = toolkit-ui/src/main/kotlin/toolkit/ui/host/InterfaceFrames.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Vblank.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MacRefreshes.kt
 untested composition macos

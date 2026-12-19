@@ -57,6 +57,10 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
+        // The views another graphics API draws, which the native window shows (SharedView).
+        getByName("composeNativeMain").dependencies {
+            api(project(":toolkit-pictures"))
+        }
         // Skia's native code, for the tests that set text as the desktop does.
         jvmTest.dependencies {
             // The bug report's card driven headless, keys and drags as a person gives them, its work on AWT's thread (BugReportLayerTest).
