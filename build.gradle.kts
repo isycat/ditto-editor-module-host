@@ -337,4 +337,22 @@ val productFree by tasks.registering(ditto.gradle.ProductFree::class) {
     passed.set(layout.buildDirectory.file("product-free/passed.txt"))
 }
 
-tasks.named("check") { dependsOn(platformCode, outsidePrograms, productFree) }
+/**
+ * Code Linux and Windows native compile never names `Dispatchers.Main`, which kotlinx.coroutines lacks on those two
+ * systems (ditto.gradle.NativeMainDispatcherCheck). Part of `check`.
+ */
+val nativeMainDispatcher by tasks.registering(ditto.gradle.NativeMainDispatcherCheck::class) {
+    description = "Checks that code Linux and Windows native compile never names Dispatchers.Main."
+    group = "verification"
+    root.set(layout.projectDirectory)
+    buildScripts.from(fileTree(layout.projectDirectory) { include("**/build.gradle.kts"); exclude(*notSources) })
+    sources.from(
+        fileTree(layout.projectDirectory) {
+            ditto.gradle.NativeMainDispatcherCheck.SOURCE_SETS.forEach { include("**/src/$it/**/*.kt") }
+            exclude(*notSources)
+        },
+    )
+    report.set(layout.buildDirectory.file("reports/native-main-dispatcher.txt"))
+}
+
+tasks.named("check") { dependsOn(platformCode, outsidePrograms, productFree, nativeMainDispatcher) }
