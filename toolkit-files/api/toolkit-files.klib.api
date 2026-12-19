@@ -241,6 +241,7 @@ final object toolkit.files/Disk { // toolkit.files/Disk|null[0]
     final fun sha256(toolkit.files/FilePath): kotlin/String // toolkit.files/Disk.sha256|sha256(toolkit.files.FilePath){}[0]
     final fun size(toolkit.files/FilePath): kotlin/Long? // toolkit.files/Disk.size|size(toolkit.files.FilePath){}[0]
     final fun stat(toolkit.files/FilePath): toolkit.files/FileStat? // toolkit.files/Disk.stat|stat(toolkit.files.FilePath){}[0]
+    final fun temporaryDirectory(kotlin/String): toolkit.files/FilePath // toolkit.files/Disk.temporaryDirectory|temporaryDirectory(kotlin.String){}[0]
     final fun write(toolkit.files/FilePath, kotlin/ByteArray) // toolkit.files/Disk.write|write(toolkit.files.FilePath;kotlin.ByteArray){}[0]
 }
 

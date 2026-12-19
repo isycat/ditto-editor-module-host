@@ -29,6 +29,7 @@ public final class toolkit/files/Disk {
 	public final fun sha256 (Ltoolkit/files/FilePath;)Ljava/lang/String;
 	public final fun size (Ltoolkit/files/FilePath;)Ljava/lang/Long;
 	public final fun stat (Ltoolkit/files/FilePath;)Ltoolkit/files/FileStat;
+	public final fun temporaryDirectory (Ljava/lang/String;)Ltoolkit/files/FilePath;
 	public final fun write (Ltoolkit/files/FilePath;[B)V
 }
 

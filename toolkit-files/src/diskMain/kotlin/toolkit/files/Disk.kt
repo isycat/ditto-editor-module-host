@@ -40,6 +40,9 @@ expect object Disk {
     /** [path] absolute with every link followed. */
     fun realPath(path: FilePath): FilePath
 
+    /** A new empty directory among the system's temporary files, its name starting [prefix], as a real path. */
+    fun temporaryDirectory(prefix: String): FilePath
+
     /** What is at [path] as the system records it, a link not followed; null where nothing is there. */
     fun stat(path: FilePath): FileStat?
 
