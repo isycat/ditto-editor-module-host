@@ -13,6 +13,7 @@ public final class toolkit/files/AtomicFiles {
 
 public final class toolkit/files/Disk {
 	public static final field INSTANCE Ltoolkit/files/Disk;
+	public final fun copy (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;)V
 	public final fun delete (Ltoolkit/files/FilePath;)V
 	public final fun entries (Ltoolkit/files/FilePath;)Ljava/util/List;
 	public final fun kind (Ltoolkit/files/FilePath;)Ltoolkit/files/FileKind;
@@ -28,6 +29,10 @@ public final class toolkit/files/Disk {
 	public final fun size (Ltoolkit/files/FilePath;)Ljava/lang/Long;
 	public final fun stat (Ltoolkit/files/FilePath;)Ltoolkit/files/FileStat;
 	public final fun write (Ltoolkit/files/FilePath;[B)V
+}
+
+public final class toolkit/files/DiskKt {
+	public static final field SAVING Ljava/lang/String;
 }
 
 public final class toolkit/files/FileEntry {

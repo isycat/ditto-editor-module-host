@@ -129,6 +129,20 @@ actual object Disk {
         hexOf(sha.digest())
     }
 
+    actual fun copy(from: FilePath, to: FilePath) = io(from) {
+        val target = to.path
+        target.parent?.let { Files.createDirectories(it) }
+        val temporary = target.resolveSibling(target.fileName.toString() + SAVING)
+        try {
+            Files.copy(from.path, temporary, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        } catch (failure: java.io.IOException) {
+            Files.deleteIfExists(temporary)
+            throw failure
+        }
+        // Deletes the temporary where it fails.
+        AtomicFiles.replace(temporary, target)
+    }
+
     private fun <T> io(path: FilePath, work: () -> T): T = try {
         work()
     } catch (missing: NoSuchFileException) {

@@ -96,6 +96,11 @@ actual object Disk {
         return hexOf(sha.digest())
     }
 
+    actual fun copy(from: FilePath, to: FilePath) {
+        to.parent?.let { NativeFiles.makeDirectories(it.text) }
+        NativeFiles.copy(from.text, to.text)
+    }
+
     private const val PIECE = 1 shl 16
 }
 
@@ -157,6 +162,9 @@ internal expect object NativeFiles {
     /** What [directory] holds, by name, each as [stat] says it; one gone while listed left out. */
     fun listed(directory: String): List<Pair<String, NativeStat>>
 
+    /** Copies [from] into a sibling of [to] ending in [SAVING], then moves it over [to] in one step ([Disk.copy]). */
+    fun copy(from: String, to: String)
+
     /** Whether [a] and [b] are one file, links followed ([Disk.sameFile]); [FileProblem] where either is not there. */
     fun sameFile(a: String, b: String): Boolean
 
@@ -166,6 +174,3 @@ internal expect object NativeFiles {
     /** The person's home directory, as the system names it: HOME on Linux and macOS, USERPROFILE on Windows. */
     fun userHome(): String?
 }
-
-/** The suffix of a file being written; it exists only until the write lands. */
-internal const val SAVING = ".saving"

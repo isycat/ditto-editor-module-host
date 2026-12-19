@@ -37,6 +37,16 @@ class DiskTest {
         assertNull(Disk.stat(dir.resolve("none/deeper")))
         assertTrue(Disk.sameFile(large, dir.resolve("a/../large.bin")))
         assertTrue(!Disk.sameFile(large, file))
+        // Copied whole into a new directory, and over a file already there, nothing left beside it.
+        val copy = dir.resolve("copies/large.bin")
+        Disk.copy(large, copy)
+        assertContentEquals(bytes, Disk.read(copy))
+        Disk.copy(file, copy)
+        assertContentEquals(byteArrayOf(1, 2, 3, 4, 5), Disk.read(copy))
+        assertEquals(listOf("large.bin"), Disk.entries(dir.resolve("copies")).map { it.path.name })
+        assertFailsWith<FileProblem> { Disk.copy(dir.resolve("none"), copy) }
+        Disk.delete(copy)
+        Disk.delete(dir.resolve("copies"))
         Disk.delete(large)
         // Written again, it is replaced whole, and nothing is left beside it.
         Disk.write(file, byteArrayOf(9))
