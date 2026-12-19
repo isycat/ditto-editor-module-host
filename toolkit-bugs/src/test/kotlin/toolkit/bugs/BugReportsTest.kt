@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 class BugReportsTest {
     private val root: Path = Files.createTempDirectory("bug-reports")
     private val reports = BugReports(root)
-    private val source = BugSource("plants", "abc1234", "moonshine plants") { "D:/w/plants/birch.plant" }
+    private val source = BugSource("plants", "abc1234", "moonshine plants") { "/workspace/plants/birch.plant" }
     private val at = OffsetDateTime.of(2026, 11, 16, 19, 24, 0, 123_000_000, ZoneOffset.UTC)
 
     private fun file(description: String = "The bark seam shows\nat the second bough", time: OffsetDateTime = at) = reports.file(
@@ -49,7 +49,7 @@ class BugReportsTest {
         assertEquals(report, read)
         assertEquals("plants", read.app)
         assertEquals("abc1234", read.version)
-        assertEquals("D:/w/plants/birch.plant", read.project)
+        assertEquals("/workspace/plants/birch.plant", read.project)
         assertEquals(PixelArea(100, 50, 640, 360), read.crop)
         assertEquals(BugStatus.NEW, read.status)
         assertEquals("The bark seam shows", read.title)
