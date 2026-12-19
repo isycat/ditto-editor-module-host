@@ -5,7 +5,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 /**
  * The Kotlin/Native targets of every module game code uses, so a project set to the native runtime builds the same game
  * code for them (docs/native-runtime.md): Windows x64, Linux x64 and macOS on Apple silicon, as moonshine runs on all
- * three systems alike (AGENTS.md, "Platforms"). Not Intel Macs: Compose's runtime, which the interface is built on,
+ * three systems alike. Not Intel Macs: Compose's runtime, which the interface is built on,
  * publishes no library for them.
  *
  * The default development build compiles none of them: everyBuildTests and the editor's install run on the JVM. The heavy
