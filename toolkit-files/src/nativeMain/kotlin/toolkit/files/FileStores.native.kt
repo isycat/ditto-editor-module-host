@@ -77,6 +77,13 @@ actual object Disk {
 
     actual fun realPath(path: FilePath): FilePath = FilePath.of(NativeFiles.realPath(path.text))
 
+    actual fun stat(path: FilePath): FileStat? = NativeFiles.stat(path.text)?.let { FileStat(path, it.kind, it.size, it.modifiedNanos) }
+
+    actual fun list(directory: FilePath): List<FileStat> =
+        NativeFiles.listed(directory.text).map { (name, stat) -> FileStat(directory.resolve(name), stat.kind, stat.size, stat.modifiedNanos) }
+
+    actual fun sameFile(a: FilePath, b: FilePath): Boolean = NativeFiles.sameFile(a.text, b.text)
+
     actual fun sha256(file: FilePath): String {
         val sha = Sha256()
         var at = 0L
@@ -91,6 +98,9 @@ actual object Disk {
 
     private const val PIECE = 1 shl 16
 }
+
+/** What [NativeFiles.stat] says of a file: its kind (null for a link or other), size in bytes and last change in ns since 1970. */
+internal class NativeStat(val kind: FileKind?, val size: Long, val modifiedNanos: Long)
 
 /** A file or directory as the system lists it: its name in its directory, its kind, size in bytes and last change in ms since 1970. */
 internal class NativeEntry(val name: String, val kind: FileKind, val size: Long, val modified: Long)
@@ -140,6 +150,15 @@ internal expect object NativeFiles {
 
     /** [path] opened to be written at its end, each append handed to the system before it returns ([FileStore.appending]). */
     fun appending(path: String): Appending
+
+    /** [path] as the system records it, a link not followed; null where nothing is there ([Disk.stat]). */
+    fun stat(path: String): NativeStat?
+
+    /** What [directory] holds, by name, each as [stat] says it; one gone while listed left out. */
+    fun listed(directory: String): List<Pair<String, NativeStat>>
+
+    /** Whether [a] and [b] are one file, links followed ([Disk.sameFile]); [FileProblem] where either is not there. */
+    fun sameFile(a: String, b: String): Boolean
 
     /** The environment variable [name], or null. */
     fun environment(name: String): String?

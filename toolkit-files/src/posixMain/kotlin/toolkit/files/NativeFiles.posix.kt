@@ -197,6 +197,51 @@ internal actual object NativeFiles {
         }
     }
 
+    actual fun stat(path: String): NativeStat? = memScoped {
+        val info = alloc<stat>()
+        if (platform.posix.lstat(path, info.ptr) != 0) {
+            if (errno == ENOENT || errno == platform.posix.ENOTDIR) return null
+            throw problem(path)
+        }
+        statOf(info)
+    }
+
+    actual fun listed(directory: String): List<Pair<String, NativeStat>> {
+        val listing = opendir(directory) ?: throw problem(directory)
+        try {
+            val out = ArrayList<Pair<String, NativeStat>>()
+            while (true) {
+                val entry = readdir(listing) ?: break
+                val name = entry.pointed.d_name.toKString()
+                if (name == "." || name == "..") continue
+                memScoped {
+                    val info = alloc<stat>()
+                    if (platform.posix.lstat("$directory/$name", info.ptr) == 0) out += name to statOf(info)
+                }
+            }
+            return out
+        } finally {
+            closedir(listing)
+        }
+    }
+
+    actual fun sameFile(a: String, b: String): Boolean = memScoped {
+        val first = alloc<stat>()
+        val second = alloc<stat>()
+        if (stat(a, first.ptr) != 0) throw problem(a)
+        if (stat(b, second.ptr) != 0) throw problem(b)
+        first.st_dev == second.st_dev && first.st_ino == second.st_ino
+    }
+
+    private fun statOf(info: stat): NativeStat {
+        val kind = when (typeOf(info)) {
+            platform.posix.S_IFREG -> FileKind.FILE
+            platform.posix.S_IFDIR -> FileKind.DIRECTORY
+            else -> null
+        }
+        return NativeStat(kind, if (kind == FileKind.FILE) sizeOf(info) else 0L, modifiedNanos(info))
+    }
+
     actual fun environment(name: String): String? = getenv(name)?.toKString()
 
     actual fun userHome(): String? = environment("HOME")
@@ -218,6 +263,12 @@ internal expect fun setPermissions(path: String, bits: Int)
 
 /** When the file [info] describes last changed, in ms since 1970: each POSIX system names the field its own way. */
 internal expect fun modifiedMillis(info: stat): Long
+
+/** When the file [info] describes last changed, in ns since 1970. */
+internal expect fun modifiedNanos(info: stat): Long
+
+/** [info]'s file type bits (`st_mode & S_IFMT`), as S_IFREG, S_IFDIR or S_IFLNK. */
+internal expect fun typeOf(info: stat): Int
 
 /** Whether [info] is a directory's: `st_mode`, 16 bits on macOS and 32 on Linux. */
 internal expect fun isDirectory(info: stat): Boolean

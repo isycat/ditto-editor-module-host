@@ -29,7 +29,10 @@ import platform.windows.DeleteFileW
 import platform.windows.ERROR_ALREADY_EXISTS
 import platform.windows.ERROR_FILE_NOT_FOUND
 import platform.windows.ERROR_PATH_NOT_FOUND
+import platform.windows.BY_HANDLE_FILE_INFORMATION
 import platform.windows.FILE_ATTRIBUTE_DIRECTORY
+import platform.windows.FILE_ATTRIBUTE_REPARSE_POINT
+import platform.windows.GetFileInformationByHandle
 import platform.windows.FILE_ATTRIBUTE_NORMAL
 import platform.windows.FILE_SHARE_DELETE
 import platform.windows.FILE_SHARE_READ
@@ -290,6 +293,63 @@ internal actual object NativeFiles {
                 file?.let { CloseHandle(it) }
                 file = null
             }
+        }
+    }
+
+    actual fun stat(path: String): NativeStat? = memScoped {
+        val found = alloc<WIN32_FIND_DATAW>()
+        val search = FindFirstFileW(path, found.ptr)
+        if (search == INVALID_HANDLE_VALUE) {
+            val code = GetLastError()
+            if (code == ERROR_FILE_NOT_FOUND.convert<UInt>() || code == ERROR_PATH_NOT_FOUND.convert<UInt>()) return null
+            throw problem(path)
+        }
+        FindClose(search)
+        statOf(found)
+    }
+
+    actual fun listed(directory: String): List<Pair<String, NativeStat>> = memScoped {
+        val found = alloc<WIN32_FIND_DATAW>()
+        val search = FindFirstFileW("$directory/*", found.ptr)
+        if (search == INVALID_HANDLE_VALUE) throw problem(directory)
+        val out = ArrayList<Pair<String, NativeStat>>()
+        try {
+            do {
+                val name = found.cFileName.toKString()
+                if (name == "." || name == "..") continue
+                out += name to statOf(found)
+            } while (FindNextFileW(search, found.ptr) != 0)
+        } finally {
+            FindClose(search)
+        }
+        out
+    }
+
+    /** A link (a reparse point: symbolic link or junction) is neither a file nor a directory here, as the JVM's NOFOLLOW_LINKS reads it. */
+    private fun statOf(found: WIN32_FIND_DATAW): NativeStat {
+        val attributes = found.dwFileAttributes
+        val kind = when {
+            attributes and FILE_ATTRIBUTE_REPARSE_POINT.convert() != 0u -> null
+            attributes and FILE_ATTRIBUTE_DIRECTORY.convert() != 0u -> FileKind.DIRECTORY
+            else -> FileKind.FILE
+        }
+        val size = if (kind == FileKind.FILE) (found.nFileSizeHigh.toLong() shl 32) or found.nFileSizeLow.toLong() else 0L
+        val ticks = (found.ftLastWriteTime.dwHighDateTime.toLong() shl 32) or found.ftLastWriteTime.dwLowDateTime.toLong()
+        return NativeStat(kind, size, (ticks - EPOCH_MILLIS * 10_000) * 100)
+    }
+
+    actual fun sameFile(a: String, b: String): Boolean = identity(a) == identity(b)
+
+    /** The volume and file index naming [path]'s file, links followed: two names of one file have the same. */
+    private fun identity(path: String): Triple<UInt, UInt, UInt> = memScoped {
+        val opened = CreateFileW(path, 0u, SHARE_ALL, null, OPEN_EXISTING.convert(), BACKUP_SEMANTICS, null)
+        if (opened == INVALID_HANDLE_VALUE) throw problem(path)
+        try {
+            val info = alloc<BY_HANDLE_FILE_INFORMATION>()
+            if (GetFileInformationByHandle(opened, info.ptr) == 0) throw problem(path)
+            Triple(info.dwVolumeSerialNumber, info.nFileIndexHigh, info.nFileIndexLow)
+        } finally {
+            CloseHandle(opened)
         }
     }
 
