@@ -39,7 +39,6 @@ on:
 
 jobs:
     publish:
-        if: ${{ vars.ACTIONS_MINUTES == 'true' }}
         # macOS builds every target in one run: toolkit-text's Kotlin/Native libraries for Windows, Linux and macOS.
         # Tests are not run again here: the commit must already have passed Build (build.yml) on all three systems.
         runs-on: macos-latest
