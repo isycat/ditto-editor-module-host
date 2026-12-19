@@ -114,6 +114,17 @@ final class toolkit.files/GitIgnore { // toolkit.files/GitIgnore|null[0]
     }
 }
 
+final class toolkit.files/Sha256 { // toolkit.files/Sha256|null[0]
+    constructor <init>() // toolkit.files/Sha256.<init>|<init>(){}[0]
+
+    final fun digest(): kotlin/ByteArray // toolkit.files/Sha256.digest|digest(){}[0]
+    final fun update(kotlin/ByteArray, kotlin/Int = ..., kotlin/Int = ...) // toolkit.files/Sha256.update|update(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+
+    final object Companion { // toolkit.files/Sha256.Companion|null[0]
+        final fun hex(kotlin/ByteArray): kotlin/String // toolkit.files/Sha256.Companion.hex|hex(kotlin.ByteArray){}[0]
+    }
+}
+
 open class toolkit.files/Preferences { // toolkit.files/Preferences|null[0]
     final fun read(kotlin/String): kotlin/String? // toolkit.files/Preferences.read|read(kotlin.String){}[0]
     final fun write(kotlin/String, kotlin/String) // toolkit.files/Preferences.write|write(kotlin.String;kotlin.String){}[0]
@@ -165,6 +176,7 @@ final val toolkit.files/shownSeparator // toolkit.files/shownSeparator|{}shownSe
 final val toolkit.files/systemFiles // toolkit.files/systemFiles|{}systemFiles[0]
     final fun <get-systemFiles>(): toolkit.files/FileStore // toolkit.files/systemFiles.<get-systemFiles>|<get-systemFiles>(){}[0]
 
+final fun toolkit.files/hexOf(kotlin/ByteArray): kotlin/String // toolkit.files/hexOf|hexOf(kotlin.ByteArray){}[0]
 final fun toolkit.files/programDirectory(): toolkit.files/FilePath? // toolkit.files/programDirectory|programDirectory(){}[0]
 final fun toolkit.files/userHome(): toolkit.files/FilePath? // toolkit.files/userHome|userHome(){}[0]
 final suspend fun (toolkit.files/FileStore).toolkit.files/copy(toolkit.files/FilePath, toolkit.files/FilePath) // toolkit.files/copy|copy@toolkit.files.FileStore(toolkit.files.FilePath;toolkit.files.FilePath){}[0]
@@ -200,6 +212,7 @@ final object toolkit.files/Disk { // toolkit.files/Disk|null[0]
     final fun read(toolkit.files/FilePath): kotlin/ByteArray // toolkit.files/Disk.read|read(toolkit.files.FilePath){}[0]
     final fun read(toolkit.files/FilePath, kotlin/Long, kotlin/Int): kotlin/ByteArray // toolkit.files/Disk.read|read(toolkit.files.FilePath;kotlin.Long;kotlin.Int){}[0]
     final fun realPath(toolkit.files/FilePath): toolkit.files/FilePath // toolkit.files/Disk.realPath|realPath(toolkit.files.FilePath){}[0]
+    final fun sha256(toolkit.files/FilePath): kotlin/String // toolkit.files/Disk.sha256|sha256(toolkit.files.FilePath){}[0]
     final fun size(toolkit.files/FilePath): kotlin/Long? // toolkit.files/Disk.size|size(toolkit.files.FilePath){}[0]
     final fun write(toolkit.files/FilePath, kotlin/ByteArray) // toolkit.files/Disk.write|write(toolkit.files.FilePath;kotlin.ByteArray){}[0]
 }

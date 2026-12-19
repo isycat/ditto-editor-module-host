@@ -22,6 +22,11 @@ class DiskTest {
         assertEquals(FileKind.DIRECTORY, Disk.kind(dir.resolve("a")))
         assertEquals(5L, Disk.size(file))
         assertTrue((Disk.modified(file) ?: 0) > 0)
+        val large = dir.resolve("large.bin")
+        val bytes = ByteArray(200_001) { (it * 7).toByte() }
+        Disk.write(large, bytes)
+        assertEquals(Sha256.hex(bytes), Disk.sha256(large))
+        Disk.delete(large)
         // Written again, it is replaced whole, and nothing is left beside it.
         Disk.write(file, byteArrayOf(9))
         assertEquals(listOf("file.bin"), Disk.entries(dir.resolve("a/b")).map { it.path.name })

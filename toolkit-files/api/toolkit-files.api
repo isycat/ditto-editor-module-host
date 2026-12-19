@@ -22,6 +22,7 @@ public final class toolkit/files/Disk {
 	public final fun read (Ltoolkit/files/FilePath;)[B
 	public final fun read (Ltoolkit/files/FilePath;JI)[B
 	public final fun realPath (Ltoolkit/files/FilePath;)Ltoolkit/files/FilePath;
+	public final fun sha256 (Ltoolkit/files/FilePath;)Ljava/lang/String;
 	public final fun size (Ltoolkit/files/FilePath;)Ljava/lang/Long;
 	public final fun write (Ltoolkit/files/FilePath;[B)V
 }
@@ -172,6 +173,22 @@ public final class toolkit/files/Product {
 	public final fun home ()Ljava/nio/file/Path;
 	public final fun property (Ljava/lang/String;)Ljava/lang/String;
 	public final fun start (Ljava/lang/String;Ljava/lang/String;)V
+}
+
+public final class toolkit/files/Sha256 {
+	public static final field Companion Ltoolkit/files/Sha256$Companion;
+	public fun <init> ()V
+	public final fun digest ()[B
+	public final fun update ([BII)V
+	public static synthetic fun update$default (Ltoolkit/files/Sha256;[BIIILjava/lang/Object;)V
+}
+
+public final class toolkit/files/Sha256$Companion {
+	public final fun hex ([B)Ljava/lang/String;
+}
+
+public final class toolkit/files/Sha256Kt {
+	public static final fun hexOf ([B)Ljava/lang/String;
 }
 
 public final class toolkit/files/SystemEnvironmentKt {

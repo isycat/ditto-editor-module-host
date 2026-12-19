@@ -36,4 +36,7 @@ expect object Disk {
 
     /** [path] absolute with every link followed. */
     fun realPath(path: FilePath): FilePath
+
+    /** The SHA-256 of the file at [file], as lowercase hex, read in pieces. */
+    fun sha256(file: FilePath): String
 }
