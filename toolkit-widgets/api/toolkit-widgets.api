@@ -5,6 +5,8 @@ public final class toolkit/appshell/keys/ComposeKeysKt {
 
 public final class toolkit/appshell/keys/ComposeKeys_jvmKt {
 	public static final fun getCode-YVgTNJs (J)I
+	public static final fun keyOf (IZ)J
+	public static synthetic fun keyOf$default (IZILjava/lang/Object;)J
 }
 
 public final class toolkit/ui/AltGraph_jvmKt {

@@ -15,6 +15,12 @@ import toolkit.ui.isAltGraph
 expect val Key.code: Int
 
 /**
+ * Compose's key of the [KeyCodes] [code], the one on the right of the keyboard where [right] and there is one (Shift,
+ * Ctrl, Alt, Meta), as a window's own key events name it: [code]'s inverse. [Key.Unknown] for a code no key has.
+ */
+expect fun keyOf(code: Int, right: Boolean = false): Key
+
+/**
  * The chord the key [event] presses, by the same key codes the window's shortcuts read, or null for a modifier alone;
  * on macOS Cmd as Ctrl and Control apart ([KeyChord.pressed]). With AltGr held ([isAltGraph]) the Ctrl and Alt the
  * system reports with it are AltGr's, which types a character, so a chord bound to Ctrl+Alt never takes it.
@@ -38,6 +44,12 @@ fun tapOf(taps: DoubleTaps, event: KeyEvent, at: Long): KeyChord? {
     val held = listOf(KeyCodes.SHIFT to event.isShiftPressed, KeyCodes.CONTROL to event.isCtrlPressed, KeyCodes.ALT to event.isAltPressed, KeyCodes.META to event.isMetaPressed)
     return taps.key(code, down, held.filter { it.second }.mapTo(HashSet()) { it.first }, at)
 }
+
+/** [KEY_CODES] the other way, each code's key on the left where there are two; and the right ones apart. */
+internal val CODE_KEYS: Map<Int, Key> by lazy { KEY_CODES.entries.filter { it.key !in RIGHT_KEYS.values }.associate { it.value to it.key } }
+internal val RIGHT_KEYS: Map<Int, Key> = mapOf(
+    KeyCodes.SHIFT to Key.ShiftRight, KeyCodes.CONTROL to Key.CtrlRight, KeyCodes.ALT to Key.AltRight, KeyCodes.META to Key.MetaRight,
+)
 
 /** Compose's keys by their [KeyCodes] codes, for a platform whose key events carry no Java code (a browser's). */
 internal val KEY_CODES: Map<Key, Int> = mapOf(
