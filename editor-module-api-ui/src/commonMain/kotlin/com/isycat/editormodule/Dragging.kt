@@ -1,6 +1,6 @@
 package com.isycat.editormodule
 
-import java.awt.Point
+import androidx.compose.ui.unit.IntOffset
 
 /** What can be dragged across an editor to drop somewhere: each module and layer says its own (an asset, a part). */
 interface Dragged {
@@ -10,10 +10,10 @@ interface Dragged {
 
 /** Somewhere on screen that takes things dragged across the editor. */
 interface EditorDropTarget {
-    /** Whether the screen [point] lies on this target. */
-    fun contains(point: Point): Boolean
+    /** Whether the screen [point], in the screen's units, lies on this target. */
+    fun contains(point: IntOffset): Boolean
     fun accepts(what: Dragged): Boolean
-    fun drop(what: Dragged, point: Point)
+    fun drop(what: Dragged, point: IntOffset)
 
     /** What dropping [what] here does, as the dragged thing says beside the pointer: "Add under Carrier". */
     fun describe(what: Dragged): String? = null

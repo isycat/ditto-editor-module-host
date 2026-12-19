@@ -17,7 +17,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -30,12 +29,9 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import com.isycat.editormodule.Dragged
 import com.isycat.editormodule.EditorDropTarget
-import java.awt.Point
-
-/** What is dragged across the editor the composition shows in, and where it may drop; null outside an editor. */
-val LocalDragAndDrop = staticCompositionLocalOf<com.isycat.editormodule.DragAndDrop?> { null }
 
 /**
  * Makes this element a place to drop what is dragged across the editor, while it is on
@@ -63,18 +59,18 @@ fun Modifier.dropTarget(accepts: (Dragged) -> Boolean, describe: ((Dragged) -> S
             var root: LayoutCoordinates? = null
 
             /** Screen [point] in its root's pixels, or null while it is not laid out on a showing window. */
-            fun local(point: Point): Offset? {
+            fun local(point: IntOffset): Offset? {
                 val root = root?.takeIf { it.isAttached } ?: return null
                 if (!window.isShowing || bounds.isEmpty) return null
                 // The pointer is in screen units; Compose lays out in pixels.
                 return root.screenToLocal(Offset(point.x * density, point.y * density))
             }
 
-            override fun contains(point: Point): Boolean = local(point)?.let(bounds::contains) == true
+            override fun contains(point: IntOffset): Boolean = local(point)?.let(bounds::contains) == true
 
             override fun accepts(what: Dragged) = accept.value(what)
 
-            override fun drop(what: Dragged, point: Point) {
+            override fun drop(what: Dragged, point: IntOffset) {
                 val at = local(point) ?: return
                 drop.value(what, Offset((at.x - bounds.left) / bounds.width, (at.y - bounds.top) / bounds.height))
             }
