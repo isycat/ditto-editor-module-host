@@ -2,7 +2,11 @@
 
 package toolkit.files
 
+import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.convert
+import kotlinx.cinterop.get
+import kotlinx.cinterop.memScoped
+import platform.posix.timeval
 import platform.posix.S_IFDIR
 import platform.posix.S_IFMT
 import platform.posix.mkdir
@@ -26,3 +30,12 @@ internal actual fun sizeOf(info: stat): Long = info.st_size
 
 /** rwxr-xr-x, less what the person's umask takes. */
 internal actual fun makeDirectory(path: String): Int = mkdir(path, 0b111_101_101u)
+
+internal actual fun setTimes(path: String, millis: Long): Int = memScoped {
+    val times = allocArray<timeval>(2)
+    for (k in 0..1) {
+        times[k].tv_sec = millis / 1000
+        times[k].tv_usec = (millis % 1000 * 1000).convert()
+    }
+    platform.posix.utimes(path, times)
+}

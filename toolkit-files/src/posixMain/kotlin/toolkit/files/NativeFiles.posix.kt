@@ -5,8 +5,6 @@ package toolkit.files
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.alloc
-import kotlinx.cinterop.get
-import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.cstr
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.pointed
@@ -204,13 +202,8 @@ internal actual object NativeFiles {
         if (stat(path, info.ptr) != 0) null else modifiedMillis(info)
     }
 
-    actual fun setModified(path: String, millis: Long) = memScoped {
-        val times = allocArray<platform.posix.timeval>(2)
-        for (k in 0..1) {
-            times[k].tv_sec = (millis / 1000).convert()
-            times[k].tv_usec = (millis % 1000 * 1000).convert()
-        }
-        if (platform.posix.utimes(path, times) != 0) throw problem(path)
+    actual fun setModified(path: String, millis: Long) {
+        if (setTimes(path, millis) != 0) throw problem(path)
     }
 
     actual fun realPath(path: String): String {
@@ -327,3 +320,6 @@ internal expect fun sizeOf(info: stat): Long
 
 /** `mkdir` of [path], readable by all and writable by its owner (0755): 0 where made. `mode_t` is each system's width. */
 internal expect fun makeDirectory(path: String): Int
+
+/** Sets when [path] last changed and was last read to [millis], ms since 1970 (utimes); 0 where it did, as utimes returns. */
+internal expect fun setTimes(path: String, millis: Long): Int
