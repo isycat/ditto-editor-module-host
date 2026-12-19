@@ -88,6 +88,10 @@ actual object Disk {
 
     actual fun realPath(path: FilePath): FilePath = io(path) { path.path.toRealPath().filePath }
 
+    actual fun temporaryDirectory(prefix: String): FilePath = io(FilePath.of(System.getProperty("java.io.tmpdir").orEmpty())) {
+        Files.createTempDirectory(prefix).toRealPath().filePath
+    }
+
     actual fun stat(path: FilePath): FileStat? = try {
         statOf(path, Files.readAttributes(path.path, BasicFileAttributes::class.java, java.nio.file.LinkOption.NOFOLLOW_LINKS))
     } catch (_: NoSuchFileException) {
@@ -185,9 +189,7 @@ class SystemFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileS
 
     override suspend fun realPath(path: FilePath): FilePath = withContext(on) { Disk.realPath(path) }
 
-    override suspend fun temporaryDirectory(prefix: String): FilePath = io(FilePath.of(System.getProperty("java.io.tmpdir").orEmpty())) {
-        Files.createTempDirectory(prefix).toRealPath().filePath
-    }
+    override suspend fun temporaryDirectory(prefix: String): FilePath = withContext(on) { Disk.temporaryDirectory(prefix) }
 
     override fun appending(file: FilePath): Appending {
         val writer = try {

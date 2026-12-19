@@ -41,7 +41,7 @@ class NativeFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileS
 
     // Named as the system finally names it: Windows' temporary path may be 8.3 (RUNNER~1), macOS's /var is a link.
     override suspend fun temporaryDirectory(prefix: String): FilePath =
-        withContext(on) { FilePath.of(NativeFiles.realPath(NativeFiles.temporaryDirectory(prefix))) }
+        withContext(on) { Disk.temporaryDirectory(prefix) }
 
     override fun appending(file: FilePath): Appending {
         file.parent?.let { NativeFiles.makeDirectories(it.text) }
@@ -78,6 +78,8 @@ actual object Disk {
     actual fun setModified(path: FilePath, millis: Long) = NativeFiles.setModified(path.text, millis)
 
     actual fun realPath(path: FilePath): FilePath = FilePath.of(NativeFiles.realPath(path.text))
+
+    actual fun temporaryDirectory(prefix: String): FilePath = FilePath.of(NativeFiles.realPath(NativeFiles.temporaryDirectory(prefix)))
 
     actual fun stat(path: FilePath): FileStat? = NativeFiles.stat(path.text)?.let { FileStat(path, it.kind, it.size, it.modifiedNanos) }
 

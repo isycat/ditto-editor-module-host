@@ -12,7 +12,11 @@ import kotlin.test.assertTrue
 class DiskTest {
     @Test
     fun writesReadsListsMovesAndDeletes() = runTest {
-        val dir = Disk.realPath(systemFiles.temporaryDirectory("disk-test"))
+        val dir = Disk.temporaryDirectory("disk-test")
+        // A new empty directory, as a real path, whose name starts as asked.
+        assertEquals(dir, Disk.realPath(dir))
+        assertTrue(dir.name.startsWith("disk-test"))
+        assertEquals(emptyList(), Disk.list(dir))
         val file = dir.resolve("a/b/file.bin")
         Disk.write(file, byteArrayOf(1, 2, 3, 4, 5))
         assertContentEquals(byteArrayOf(1, 2, 3, 4, 5), Disk.read(file))
