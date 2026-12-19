@@ -313,6 +313,10 @@ public final class toolkit/ui/Hover {
 	public final fun getSource ()Landroidx/compose/foundation/interaction/MutableInteractionSource;
 }
 
+public final class toolkit/ui/IconNamesKt {
+	public static final fun named (Ltoolkit/ui/Icons;Ljava/lang/String;)Landroidx/compose/ui/graphics/vector/ImageVector;
+}
+
 public final class toolkit/ui/Icons {
 	public static final field $stable I
 	public static final field INSTANCE Ltoolkit/ui/Icons;
