@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.awt.LocalAwtWindow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -43,7 +42,7 @@ import com.isycat.editormodule.EditorDropTarget
 @Composable
 fun Modifier.dropTarget(accepts: (Dragged) -> Boolean, describe: ((Dragged) -> String?)? = null, onDrop: (Dragged, Offset) -> Unit): Modifier {
     val session = LocalDragAndDrop.current ?: return this
-    val window = LocalAwtWindow.current ?: return this
+    val showing = windowShowing() ?: return this
     val density = windowDensity().density
     val accept = rememberUpdatedState(accepts)
     val drop = rememberUpdatedState(onDrop)
@@ -61,7 +60,7 @@ fun Modifier.dropTarget(accepts: (Dragged) -> Boolean, describe: ((Dragged) -> S
             /** Screen [point] in its root's pixels, or null while it is not laid out on a showing window. */
             fun local(point: IntOffset): Offset? {
                 val root = root?.takeIf { it.isAttached } ?: return null
-                if (!window.isShowing || bounds.isEmpty) return null
+                if (!showing() || bounds.isEmpty) return null
                 // The pointer is in screen units; Compose lays out in pixels.
                 return root.screenToLocal(Offset(point.x * density, point.y * density))
             }
@@ -97,3 +96,10 @@ fun Modifier.dropTarget(accepts: (Dragged) -> Boolean, describe: ((Dragged) -> S
         drawRect(edge, topLeft = androidx.compose.ui.geometry.Offset(width / 2, width / 2), size = androidx.compose.ui.geometry.Size(size.width - width, size.height - width), style = Stroke(width))
     }
 }
+
+/**
+ * Whether the window the composition shows in is on screen now, asked as a drag moves; null outside a window, where
+ * nothing is a drop target.
+ */
+@Composable
+internal expect fun windowShowing(): (() -> Boolean)?
