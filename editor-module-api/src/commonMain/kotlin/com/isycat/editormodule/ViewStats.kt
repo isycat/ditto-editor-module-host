@@ -70,9 +70,9 @@ class ViewStats(val parts: List<Part>, private val windowNanos: Long = WINDOW_NA
      */
     val passTimes = DoubleArray(passNames.size) { Double.NaN }
 
-    /** Its last frames, one by one, always kept ([FrameRecord]), and when they were last saved ([FrameRecords]). */
+    /** Its last frames, one by one, always kept ([FrameRecord]), and when they were last saved. */
     val record = FrameRecord()
-    val recordSaved = FrameRecords.Saved()
+    val recordSaved = FrameRecord.Saved()
     private var resting = false
 
     private val passSums = DoubleArray(passNames.size)

@@ -1,12 +1,5 @@
 package com.isycat.editormodule
 
-import java.nio.file.Files
-import java.nio.file.Path
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-import java.util.concurrent.Executors
-
 /**
  * A view's last [capacity] presented frames, always kept and cheap to keep, so how frames went on a real machine as
  * the person used it can be read afterwards: the frame rate they saw, its drops, and what each dropped frame was made
@@ -90,11 +83,17 @@ class FrameRecord(val capacity: Int = CAPACITY) {
             val own = cpu[i] / 1e6
             val hand = handing[i] / 1e6
             text.append(recorded - kept + k + 1).append(',')
-            text.append(String.format(Locale.ROOT, "%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,", (at - start) / 1e6, interval, own, hand, interval - own - hand, gpu[i]))
+            for (value in doubleArrayOf((at - start) / 1e6, interval, own, hand, interval - own - hand, gpu[i].toDouble())) text.thousandths(value).append(',')
             text.append(if (rested[i]) '1' else '0').append('\n')
             before = at
         }
         return text.toString()
+    }
+
+    /** When a record was last saved, and how many frames it had recorded then. */
+    class Saved {
+        var at = 0L
+        var frames = 0L
     }
 
     companion object {
@@ -106,67 +105,14 @@ class FrameRecord(val capacity: Int = CAPACITY) {
     }
 }
 
-/**
- * The saving of the editor's views' frame records ([FrameRecord]), in the directory the program showing them names: each
- * view's record goes to a file of its own for this run of the editor, written again every [SAVE_EVERY_NANOS] while it draws and as the editor closes,
- * off the interface thread, so the file holds the last few minutes however the editor ends. The newest [KEPT] files are
- * kept and older ones removed.
- */
-object FrameRecords {
-    /** Saves are written one after another on a thread of their own. */
-    private val writer = Executors.newSingleThreadExecutor { task -> Thread(task, "frame records").apply { isDaemon = true } }
-
-    private val started: String = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
-
-    /** The file [name]'s record goes to in this run of the editor, in [directory], which the program showing the views names. */
-    fun file(directory: Path, name: String): Path = directory.resolve("$started-$name.csv")
-
-    /** Saves [record] as [name]'s, off this thread, when [SAVE_EVERY_NANOS] have passed since [savedAt] and it has new frames. */
-    fun saveIfDue(directory: Path, nowNanos: Long, name: String, record: FrameRecord, saved: Saved) {
-        if (record.recorded == saved.frames || nowNanos - saved.at < SAVE_EVERY_NANOS) return
-        save(directory, name, record, saved, nowNanos)
-    }
-
-    /** Saves [record] as [name]'s, off this thread, if it has frames since it was last saved. */
-    fun save(directory: Path, name: String, record: FrameRecord, saved: Saved, nowNanos: Long = System.nanoTime()) {
-        if (record.recorded == saved.frames) return
-        saved.at = nowNanos
-        saved.frames = record.recorded
-        val copy = record.copy()
-        val target = file(directory, name)
-        writer.execute { write(target, copy.csv()) }
-    }
-
-    /** Waits for the saves under way to be written, as the editor closes. */
-    fun flush() {
-        writer.submit {}.get()
-    }
-
-    private fun write(target: Path, text: String) {
-        try {
-            val directory = Files.createDirectories(target.parent)
-            val written = Files.createTempFile(directory, ".frames", ".csv")
-            Files.writeString(written, text)
-            Files.move(written, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
-            Files.list(directory).use { files ->
-                files.filter { it.fileName.toString().endsWith(".csv") && !it.fileName.toString().startsWith(".") }
-                    .sorted(Comparator.comparing<Path, String> { it.fileName.toString() }.reversed())
-                    .skip(KEPT.toLong()).forEach { Files.deleteIfExists(it) }
-            }
-        } catch (failure: java.io.IOException) {
-            System.err.println("The frame record ${target.fileName} was not saved: ${failure.message}")
-        }
-    }
-
-    /** When a view's record was last saved, and how many frames it had recorded then. */
-    class Saved {
-        var at = 0L
-        var frames = 0L
-    }
-
-    /** How often a drawing view's record is saved: every half a minute. */
-    const val SAVE_EVERY_NANOS = 30_000_000_000L
-
-    /** Records kept: the newest, by the time their editor started. */
-    const val KEPT = 40
+/** Appends [value] with three decimals, rounded half up, as Java's "%.3f" writes it; NaN and infinities by name. */
+private fun StringBuilder.thousandths(value: Double): StringBuilder {
+    if (!value.isFinite()) return append(value.toString())
+    val thousandths = kotlin.math.floor(kotlin.math.abs(value) * 1000.0 + 0.5).toLong()
+    if (value.toRawBits() < 0L) append('-')
+    append(thousandths / 1000).append('.')
+    val rest = (thousandths % 1000).toInt()
+    if (rest < 100) append('0')
+    if (rest < 10) append('0')
+    return append(rest)
 }
