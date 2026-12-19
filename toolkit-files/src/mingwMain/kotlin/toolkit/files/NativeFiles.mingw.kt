@@ -21,6 +21,7 @@ import kotlinx.cinterop.value
 import kotlinx.cinterop.wcstr
 import platform.posix._wgetenv
 import platform.windows.CloseHandle
+import platform.windows.CopyFileW
 import platform.windows.CREATE_ALWAYS
 import platform.windows.CreateDirectoryW
 import platform.windows.CreateFileW
@@ -212,6 +213,20 @@ internal actual object NativeFiles {
             FileKind.FILE -> DeleteFileW(path)
         }
         if (ok == 0) throw problem(path)
+    }
+
+    actual fun copy(from: String, to: String) {
+        val temporary = to + SAVING
+        if (CopyFileW(from, temporary, 0) == 0) {
+            val failure = problem(from)
+            DeleteFileW(temporary)
+            throw failure
+        }
+        if (MoveFileExW(temporary, to, (MOVEFILE_REPLACE_EXISTING or MOVEFILE_WRITE_THROUGH).convert()) == 0) {
+            val failure = problem(to)
+            DeleteFileW(temporary)
+            throw failure
+        }
     }
 
     actual fun move(from: String, to: String) {

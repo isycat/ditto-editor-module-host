@@ -48,7 +48,16 @@ expect object Disk {
 
     /** The SHA-256 of the file at [file], as lowercase hex, read in pieces. */
     fun sha256(file: FilePath): String
+
+    /**
+     * Copies the file at [from] to [to] in pieces, into a sibling of [to] ending in [SAVING] first, then moved over it in
+     * one step, its directories made on the way: a reader of [to] sees the old file or the whole copy.
+     */
+    fun copy(from: FilePath, to: FilePath)
 }
+
+/** The suffix of a file [Disk] is writing beside the one it replaces; it exists only until the write lands. */
+const val SAVING = ".saving"
 
 /**
  * A file or directory as the system records it ([Disk.stat]): [kind] null for a link, which is not followed, or anything

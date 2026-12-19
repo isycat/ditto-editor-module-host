@@ -102,6 +102,44 @@ internal actual object NativeFiles {
         }
     }
 
+    actual fun copy(from: String, to: String) {
+        val temporary = to + SAVING
+        val source = fopen(from, "rb") ?: throw problem(from)
+        try {
+            val target = fopen(temporary, "wb") ?: throw problem(temporary)
+            var failure: FileProblem? = null
+            try {
+                val chunk = ByteArray(CHUNK)
+                chunk.usePinned { pinned ->
+                    while (true) {
+                        val got = fread(pinned.addressOf(0), 1u, CHUNK.toULong().convert(), source).toInt()
+                        if (got > 0 && fwrite(pinned.addressOf(0), 1u, got.toULong().convert(), target).toInt() != got) {
+                            failure = FileProblem("$to can't be written: the disk is full or the file went")
+                            break
+                        }
+                        if (got < CHUNK) {
+                            if (platform.posix.ferror(source) != 0) failure = FileProblem("$from can't be read")
+                            break
+                        }
+                    }
+                }
+            } finally {
+                if (fclose(target) != 0 && failure == null) failure = problem(temporary)
+            }
+            failure?.let {
+                remove(temporary)
+                throw it
+            }
+        } finally {
+            fclose(source)
+        }
+        if (rename(temporary, to) != 0) {
+            val failure = problem(to)
+            remove(temporary)
+            throw failure
+        }
+    }
+
     // The permission bits (rwx, setuid, setgid, sticky) of [from], put on [to]; nothing where [from] is not there yet.
     private fun keepPermissions(from: String, to: String) = memScoped {
         val info = alloc<stat>()
