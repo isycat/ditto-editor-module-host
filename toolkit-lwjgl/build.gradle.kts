@@ -11,6 +11,8 @@ val lwjglNatives = listOf("natives-windows", "natives-linux", "natives-macos", "
 
 dependencies {
     api(libs.lwjgl.core)
+    // The pictures a view shares with the interface (SharedPictures), which the interface's OpenGL imports through LWJGL.
+    api(project(":toolkit-pictures"))
     // AWT's native interface, which gives an AWT window's native handle (AwtHandles).
     implementation(libs.lwjgl.jawt)
     for (natives in lwjglNatives) runtimeOnly("org.lwjgl:lwjgl:${libs.versions.lwjgl.get()}:$natives")

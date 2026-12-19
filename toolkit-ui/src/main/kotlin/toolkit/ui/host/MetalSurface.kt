@@ -49,7 +49,7 @@ internal class MetalDevice private constructor() {
         skia = DirectContext.makeMetal(device, queue)
         // Views' pictures come as Metal objects of this device, named by its registry ID ([MetalPicturesNode]).
         val registry = Objc.integer(device, "registryID")
-        InterfaceDevice.found(toolkit.lwjgl.SharedPictures.Device(ByteArray(8) { (registry ushr (8 * it)).toByte() }, ByteArray(0)))
+        InterfaceDevice.found(toolkit.pictures.SharedPictures.Device(ByteArray(8) { (registry ushr (8 * it)).toByte() }, ByteArray(0)))
     }
 
     companion object {

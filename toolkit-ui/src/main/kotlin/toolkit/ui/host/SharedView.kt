@@ -22,7 +22,7 @@ import org.lwjgl.opengl.EXTSemaphoreFD
 import org.lwjgl.opengl.EXTSemaphoreWin32
 import org.lwjgl.opengl.GL11
 import org.lwjgl.system.MemoryStack
-import toolkit.lwjgl.SharedPictures
+import toolkit.pictures.SharedPictures
 
 /**
  * Shows the pictures another graphics API draws on the interface's device ([SharedPictures]), a view's Vulkan frames,

@@ -13,7 +13,7 @@ import org.jetbrains.skia.Image
 import org.jetbrains.skia.Surface
 import org.jetbrains.skia.SurfaceColorFormat
 import org.jetbrains.skia.SurfaceOrigin
-import toolkit.lwjgl.SharedPictures
+import toolkit.pictures.SharedPictures
 import toolkit.ui.host.Objc.id
 import toolkit.ui.host.Objc.long
 

@@ -37,6 +37,12 @@ toolkit-bugs-linuxx64
 toolkit-bugs-macosarm64
 toolkit-bugs-mingwx64
 toolkit-bugs-wasm-js
+toolkit-pictures
+toolkit-pictures-jvm
+toolkit-pictures-linuxx64
+toolkit-pictures-macosarm64
+toolkit-pictures-mingwx64
+toolkit-pictures-wasm-js
 toolkit-files
 toolkit-files-jvm
 toolkit-files-linuxx64

@@ -1,4 +1,4 @@
-package toolkit.lwjgl
+package toolkit.pictures
 
 /**
  * Pictures one graphics API draws on a device for another on the same device to show, shared by the platform's own
@@ -62,13 +62,8 @@ interface SharedPictures {
         METAL;
 
         companion object {
-            /** This platform's transport. */
-            val native: Transport? = when (org.lwjgl.system.Platform.get()) {
-                org.lwjgl.system.Platform.WINDOWS -> WIN32_HANDLE
-                org.lwjgl.system.Platform.LINUX -> FILE_DESCRIPTOR
-                org.lwjgl.system.Platform.MACOSX -> METAL
-                else -> null
-            }
+            /** This platform's transport; null where pictures pass between no two APIs (a page). */
+            val native: Transport? get() = nativeTransport
         }
     }
 
@@ -79,3 +74,6 @@ interface SharedPictures {
      */
     class Device(val uuid: ByteArray, val driver: ByteArray)
 }
+
+/** The transport of the system the program runs on ([SharedPictures.Transport.native]). */
+internal expect val nativeTransport: SharedPictures.Transport?
