@@ -9,27 +9,27 @@ import javax.inject.Inject
 
 /**
  * Compose for the native desktops Compose does not publish (Linux, Windows), as variants of Compose's own
- * modules: each module compose-native builds (compose-native/build.gradle.kts) gets a linuxX64 variant whose one
+ * modules: each module compose-kmp builds (https://github.com/isycat/compose-kmp) gets a linuxX64 variant whose one
  * dependency is that build's publication for the target, com.isycat.compose:<module>-linuxx64 at
  * `<Compose's version>-<REVISION>`. Compose's coordinates stay the
  * only ones a build names, so its common code sees one Compose on every target, and a target resolves Compose's own
  * libraries where they are published and ours where they are not.
  */
 object ComposeNativeVariants {
-    /** The modules compose-native builds, by Compose's group under org.jetbrains.compose. */
+    /** The modules compose-kmp builds, by Compose's group under org.jetbrains.compose. */
     val MODULES = mapOf(
         "ui-util" to "ui", "ui-geometry" to "ui", "ui-unit" to "ui", "ui-graphics" to "ui", "ui-text" to "ui",
         "ui-skiko" to "ui", "ui-backhandler" to "ui", "ui" to "ui", "animation-core" to "animation", "animation" to "animation",
         "foundation-layout" to "foundation", "foundation" to "foundation",
     )
 
-    /** compose-native's build of each Compose release: its version is `<Compose's version>-<REVISION>` (compose-native/build.gradle.kts). */
+    /** compose-kmp's build of each Compose release: its version is `<Compose's version>-<REVISION>`. */
     const val REVISION = 10
 
-    /** compose-native's build of skiko for Windows: `<skiko's version>-<SKIKO_REVISION>` (compose-native/skiko), raised apart from [REVISION]. */
+    /** compose-kmp's build of skiko for Windows: `<skiko's version>-<SKIKO_REVISION>`, raised apart from [REVISION]. */
     const val SKIKO_REVISION = 1
 
-    /** Native targets compose-native publishes, by the name Kotlin gives their target attribute. */
+    /** Native targets compose-kmp publishes, by the name Kotlin gives their target attribute. */
     val TARGETS = mapOf("linuxX64" to "linux_x64", "mingwX64" to "mingw_x64")
 
     /** Adds the variants to [project]'s dependencies, once however many times it is asked (the root build and com.isycat.native). */

@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
-# Moves the host to the latest stable Compose Multiplatform release and the skiko release it takes, and checks that
-# compose-native (Compose's own sources at that release, plus our Linux and Windows platform layer) still builds and
-# draws as the JVM does. Run from the host's root: bash scripts/compose-bump.sh [version]
-# With no version, the newest stable release on Maven Central (no alpha, beta, rc or dev). It changes
-# gradle/libs.versions.toml only. Where Compose added or split a module (1.13's ui-skiko), the linuxX64 compile fails
-# naming what it lacks, and compose-native's module table (compose-native/build.gradle.kts) changes by hand.
+# Moves the host (and sibling ../compose-kmp if present) to the latest stable Compose Multiplatform release
+# and the skiko release it takes. Run from the host's root: bash scripts/compose-bump.sh [version]
+# With no version, picks the newest stable release on Maven Central (no alpha, beta, rc or dev).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Google's mirror of Maven Central: Central itself answers 429 to busy cloud addresses.
@@ -25,7 +22,10 @@ echo "Compose $current -> $compose, skiko $(sed -n 's/^skiko *= *"\(.*\)"/\1/p' 
 
 sed -i "s/^compose *= *\".*\"/compose = \"$compose\"/; s/^skiko *= *\".*\"/skiko = \"$skiko\"/" "$catalog"
 
-# Linux builds here; Windows needs the Skia DLL for this skiko (compose-native/skia-windows, -Pditto.skia.windows).
-./gradlew -p compose-native compileKotlinLinuxX64
-./gradlew -p compose-native publishLinuxX64PublicationToMavenLocal
-echo "Compose $compose builds for linuxX64 (in Maven local). Next: the Windows DLL for skiko $skiko, the publish (publish.yml what=compose-native), then :editor-module-frame:nativePicture on each system."
+if [ -d "../compose-kmp" ]; then
+    sed -i "s/^compose *= *\".*\"/compose = \"$compose\"/; s/^skiko *= *\".*\"/skiko = \"$skiko\"/" "../compose-kmp/gradle/libs.versions.toml"
+    (cd "../compose-kmp" && ./gradlew compileKotlinLinuxX64 publishLinuxX64PublicationToMavenLocal)
+    echo "Updated ../compose-kmp and built linuxX64 (in Maven local). Push ../compose-kmp to publish linuxX64 + mingwX64."
+else
+    echo "Updated $catalog. Bump and publish https://github.com/isycat/compose-kmp for Compose $compose / skiko $skiko."
+fi
