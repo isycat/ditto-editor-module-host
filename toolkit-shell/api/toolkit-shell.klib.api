@@ -16,6 +16,8 @@ abstract interface toolkit.shell/FileOpener { // toolkit.shell/FileOpener|null[0
         abstract fun <get-name>(): kotlin/String // toolkit.shell/FileOpener.name.<get-name>|<get-name>(){}[0]
     open val categories // toolkit.shell/FileOpener.categories|{}categories[0]
         open fun <get-categories>(): kotlin.collections/List<kotlin/String> // toolkit.shell/FileOpener.categories.<get-categories>|<get-categories>(){}[0]
+    open val hasThumbnails // toolkit.shell/FileOpener.hasThumbnails|{}hasThumbnails[0]
+        open fun <get-hasThumbnails>(): kotlin/Boolean // toolkit.shell/FileOpener.hasThumbnails.<get-hasThumbnails>|<get-hasThumbnails>(){}[0]
     open val takesDefault // toolkit.shell/FileOpener.takesDefault|{}takesDefault[0]
         open fun <get-takesDefault>(): kotlin/Boolean // toolkit.shell/FileOpener.takesDefault.<get-takesDefault>|<get-takesDefault>(){}[0]
 }
@@ -41,6 +43,7 @@ final class toolkit.shell/ChildProcess { // toolkit.shell/ChildProcess|null[0]
 
 final class toolkit.shell/FileType { // toolkit.shell/FileType|null[0]
     constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/Boolean = ...) // toolkit.shell/FileType.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.Boolean){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/Boolean = ..., kotlin/Boolean = ...) // toolkit.shell/FileType.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.Boolean;kotlin.Boolean){}[0]
 
     final val declares // toolkit.shell/FileType.declares|{}declares[0]
         final fun <get-declares>(): kotlin/Boolean // toolkit.shell/FileType.declares.<get-declares>|<get-declares>(){}[0]
@@ -52,6 +55,8 @@ final class toolkit.shell/FileType { // toolkit.shell/FileType|null[0]
         final fun <get-identifier>(): kotlin/String // toolkit.shell/FileType.identifier.<get-identifier>|<get-identifier>(){}[0]
     final val mimeType // toolkit.shell/FileType.mimeType|{}mimeType[0]
         final fun <get-mimeType>(): kotlin/String // toolkit.shell/FileType.mimeType.<get-mimeType>|<get-mimeType>(){}[0]
+    final val thumbnail // toolkit.shell/FileType.thumbnail|{}thumbnail[0]
+        final fun <get-thumbnail>(): kotlin/Boolean // toolkit.shell/FileType.thumbnail.<get-thumbnail>|<get-thumbnail>(){}[0]
 }
 
 final object toolkit.shell/OwnProcesses { // toolkit.shell/OwnProcesses|null[0]

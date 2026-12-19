@@ -90,19 +90,41 @@ interface Registry {
  * among the extension's openers (its OpenWithProgids), the extension's own class and content type left as they are. The
  * shell is told the associations changed once something was written.
  */
-class WindowsAssociations(private val registry: Registry, private val changed: () -> Unit = ::shellAssociationsChanged) {
+class WindowsAssociations(
+    private val registry: Registry,
+    private val thumbnailerDll: () -> Path? = ::installWindowsThumbnailerDll,
+    private val changed: () -> Unit = ::shellAssociationsChanged,
+) {
+    constructor(registry: Registry, changed: () -> Unit) : this(registry, ::installWindowsThumbnailerDll, changed)
     /** What the registry holds for [app] started by [launcher]. */
-    fun wanted(app: FileOpener, launcher: Path): List<RegistryValue> = app.fileTypes.flatMap { type ->
-        val progId = progId(app, type)
-        val extension = ".${type.extension}"
-        listOfNotNull(
-            RegistryValue(extension, null, progId).takeIf { app.takesDefault },
-            RegistryValue(extension, "Content Type", type.mimeType).takeIf { app.takesDefault },
-            RegistryValue("$extension\\OpenWithProgids", progId, ""),
-            RegistryValue(progId, null, type.description),
-            RegistryValue("$progId\\DefaultIcon", null, "\"$launcher\",0"),
-            RegistryValue("$progId\\shell\\open\\command", null, "\"$launcher\" \"%1\""),
-        )
+    fun wanted(app: FileOpener, launcher: Path): List<RegistryValue> {
+        val docIcon = documentIconOf(launcher)
+        val defaultIconValue = "\"${docIcon ?: launcher}\",0"
+        val entries = ArrayList<RegistryValue>()
+        val thumbTypes = app.fileTypes.filter { it.thumbnail }
+        val dll = if (thumbTypes.isNotEmpty()) thumbnailerDll() else null
+        if (dll != null) {
+            entries += RegistryValue("CLSID\\$THUMBNAIL_CLSID", null, "ditto Thumbnail Provider")
+            entries += RegistryValue("CLSID\\$THUMBNAIL_CLSID\\InprocServer32", null, dll.toString())
+            entries += RegistryValue("CLSID\\$THUMBNAIL_CLSID\\InprocServer32", "ThreadingModel", "Apartment")
+        }
+        for (type in app.fileTypes) {
+            val progId = progId(app, type)
+            val extension = ".${type.extension}"
+            if (app.takesDefault) {
+                entries += RegistryValue(extension, null, progId)
+                entries += RegistryValue(extension, "Content Type", type.mimeType)
+            }
+            entries += RegistryValue("$extension\\OpenWithProgids", progId, "")
+            entries += RegistryValue(progId, null, type.description)
+            entries += RegistryValue("$progId\\DefaultIcon", null, defaultIconValue)
+            entries += RegistryValue("$progId\\shell\\open\\command", null, "\"$launcher\" \"%1\"")
+            if (type.thumbnail && dll != null) {
+                entries += RegistryValue("$progId\\ThumbnailCommand", null, "\"$launcher\" --thumbnail \"%1\" \"%2\" %3")
+                entries += RegistryValue("$extension\\ShellEx\\$THUMBNAIL_SHELLEX", null, THUMBNAIL_CLSID)
+            }
+        }
+        return entries
     }
 
     /**
@@ -131,7 +153,45 @@ class WindowsAssociations(private val registry: Registry, private val changed: (
     }
 
     companion object {
+        /** COM CLSID of `toolkit-thumbnailer.dll` (`thumbnailer_win.c`). */
+        const val THUMBNAIL_CLSID = "{D1770A01-7468-4D62-9A50-697379636174}"
+
+        /** ShellEx IID for Windows `IThumbnailProvider`. */
+        const val THUMBNAIL_SHELLEX = "{e357fccd-a995-4576-b01f-234630154e96}"
+
+        private const val THUMBNAILER_RESOURCE = "/toolkit/single/native/windows-x86_64/toolkit-thumbnailer.dll"
+
         fun progId(app: FileOpener, type: FileType) = "${Product.id}.${app.id}.${type.extension}"
+
+        /**
+         * Document icon `.ico` placed beside [launcher] (`<stem>-doc.ico` or `document-icon.ico`), or null when none
+         * ships beside the launcher.
+         */
+        fun documentIconOf(launcher: Path): Path? {
+            val dir = launcher.parent ?: return null
+            val stem = launcher.fileName?.toString()?.substringBeforeLast('.') ?: return null
+            val candidates = listOf("$stem-doc.ico", "${stem.lowercase()}-doc.ico", "${Product.id}-doc.ico", "document-icon.ico").distinct()
+            return candidates.asSequence()
+                .map { dir.resolve(it) }
+                .firstOrNull { Files.isRegularFile(it) }
+        }
+
+        /**
+         * Extracts `toolkit-thumbnailer.dll` from the classpath into `%LOCALAPPDATA%\ditto\shell\toolkit-thumbnailer.dll`
+         * so Explorer's COM surrogate can load it per-user with no admin privileges. Returns null if not bundled.
+         */
+        fun installWindowsThumbnailerDll(): Path? {
+            val bytes = FileAssociations::class.java.getResourceAsStream(THUMBNAILER_RESOURCE)?.use { it.readBytes() } ?: return null
+            val base = System.getenv("LOCALAPPDATA")?.takeIf { it.isNotBlank() }?.let(Path::of)
+                ?: Path.of(System.getProperty("user.home"), "AppData", "Local")
+            val target = base.resolve("ditto").resolve("shell").resolve("toolkit-thumbnailer.dll")
+            if (Files.isRegularFile(target) && runCatching { Files.readAllBytes(target).contentEquals(bytes) }.getOrDefault(false)) {
+                return target
+            }
+            Files.createDirectories(target.parent)
+            runCatching { Files.write(target, bytes) }
+            return target.takeIf { Files.isRegularFile(it) }
+        }
 
         /**
          * Whether [now], as the registry holds it, means what [wanted] says: a command or an icon naming the same program
@@ -140,11 +200,15 @@ class WindowsAssociations(private val registry: Registry, private val changed: (
         internal fun holds(now: String?, wanted: RegistryValue): Boolean {
             if (now == null) return false
             return when {
-                wanted.key.endsWith("\\shell\\open\\command", ignoreCase = true) || wanted.key.endsWith("\\DefaultIcon", ignoreCase = true) -> {
+                wanted.key.endsWith("\\shell\\open\\command", ignoreCase = true) ||
+                    wanted.key.endsWith("\\DefaultIcon", ignoreCase = true) ||
+                    wanted.key.endsWith("\\ThumbnailCommand", ignoreCase = true) -> {
                     val (program, rest) = split(now) ?: return false
                     val (wantedProgram, wantedRest) = split(wanted.data) ?: return false
                     samePath(program, wantedProgram) && rest == wantedRest
                 }
+                wanted.key.endsWith("\\InprocServer32", ignoreCase = true) && wanted.name == null ->
+                    samePath(now.trim().trim('"'), wanted.data.trim().trim('"'))
                 wanted.name == "Content Type" -> now.equals(wanted.data, ignoreCase = true)
                 else -> now == wanted.data
             }
@@ -253,9 +317,15 @@ class WindowsRegistry(
  * the types the app declares ([FileType.declares]) go in the database; a program that takes no default
  * ([FileOpener.takesDefault]) is only offered for its types, by its desktop entry, and xdg-mime is never asked.
  */
-class LinuxAssociations(private val data: Path, private val run: CommandRunner) {
+class LinuxAssociations(
+    private val data: Path,
+    private val run: CommandRunner,
+    private val thumbnailerHelper: () -> Path? = { installLinuxThumbnailer(data) },
+) {
+    constructor(data: Path, run: CommandRunner) : this(data, run, { installLinuxThumbnailer(data) })
     private fun mimeFile(app: FileOpener) = data.resolve("mime").resolve("packages").resolve("${Product.id}-${app.id}.xml")
     private fun desktopPath(app: FileOpener) = data.resolve("applications").resolve(desktopEntry(app))
+    private fun thumbnailerPath(app: FileOpener) = data.resolve("thumbnailers").resolve(thumbnailerEntry(app))
 
     /** The opener xdg-mime names for [mimeType], or the empty text for none. */
     private fun defaultFor(mimeType: String) =
@@ -264,6 +334,9 @@ class LinuxAssociations(private val data: Path, private val run: CommandRunner) 
     /** Where the app's icon goes among the person's icons, as the icon theme's fallback (hicolor) keeps one [size] pixels square. */
     private fun iconPath(app: FileOpener, size: Int) = data.resolve("icons/hicolor/${size}x$size/apps").resolve("${iconName(app)}.png")
 
+    /** Where the app's document icon goes among the person's MIME icons in the hicolor theme. */
+    private fun mimeIconPath(app: FileOpener, size: Int) = data.resolve("icons/hicolor/${size}x$size/mimetypes").resolve("${documentIconName(app)}.png")
+
     /** The app's icon as installed, by the name its desktop entry gives it; null where none is. */
     private fun installedIcon(app: FileOpener, launcher: Path): String? {
         val picture = iconOf(launcher) ?: return null
@@ -271,10 +344,21 @@ class LinuxAssociations(private val data: Path, private val run: CommandRunner) 
         return iconName(app).takeIf { iconPath(app, size).exists() }
     }
 
+    /** The app's document icon name when installed in the hicolor theme; null when none ships beside [launcher]. */
+    private fun installedDocIcon(app: FileOpener, launcher: Path): String? {
+        if (documentIconOf(launcher) == null) return null
+        return documentIconName(app).takeIf { mimeIconPath(app, 64).exists() }
+    }
+
     /** Whether [app] started by [launcher] is the opener of all its types already: its files as written, and the default of each. */
-    fun associated(app: FileOpener, launcher: Path): Boolean =
-        (declared(app).isEmpty() || holds(mimeFile(app), mimeInfo(app))) && holds(desktopPath(app), desktopFile(app, launcher, installedIcon(app, launcher))) &&
+    fun associated(app: FileOpener, launcher: Path): Boolean {
+        val docIcon = installedDocIcon(app, launcher)
+        val thumbOk = !app.hasThumbnails || holds(thumbnailerPath(app), thumbnailerFile(app, launcher, thumbnailerHelper()))
+        return (declared(app).isEmpty() || holds(mimeFile(app), mimeInfo(app, docIcon))) &&
+            holds(desktopPath(app), desktopFile(app, launcher, installedIcon(app, launcher))) &&
+            thumbOk &&
             (!app.takesDefault || mimeTypes(app).all { defaultFor(it) == desktopEntry(app) })
+    }
 
     /**
      * Makes [app] started by [launcher] the opener of its types; what it changed, a line each. The person's own choice of
@@ -282,8 +366,27 @@ class LinuxAssociations(private val data: Path, private val run: CommandRunner) 
      */
     fun ensure(app: FileOpener, launcher: Path, take: Boolean = false): List<String> {
         val said = ArrayList<String>()
+        var docIconsChanged = false
+        // Install folded-page document MIME icons across hicolor sizes when `<name>-doc.png` ships beside the launcher.
+        documentIconOf(launcher)?.let { docPng ->
+            val src = runCatching { javax.imageio.ImageIO.read(docPng.toFile()) }.getOrNull()
+            if (src != null) {
+                for (size in DocumentIcons.LINUX_SIZES) {
+                    val scaled = AppIcons.scaled(src, size)
+                    val bytes = java.io.ByteArrayOutputStream().also { javax.imageio.ImageIO.write(scaled, "png", it) }.toByteArray()
+                    val installed = mimeIconPath(app, size)
+                    if (!installed.exists() || !Files.readAllBytes(installed).contentEquals(bytes)) {
+                        Files.createDirectories(installed.parent)
+                        Files.write(installed, bytes)
+                        said += "Wrote $installed"
+                        docIconsChanged = true
+                    }
+                }
+            }
+        }
+        val docIcon = installedDocIcon(app, launcher)
         val mime = mimeFile(app)
-        if (declared(app).isNotEmpty() && write(mime, mimeInfo(app))) {
+        if (declared(app).isNotEmpty() && write(mime, mimeInfo(app, docIcon))) {
             said += "Wrote $mime"
             run.run(listOf("update-mime-database", data.resolve("mime").toString()))
         }
@@ -298,6 +401,16 @@ class LinuxAssociations(private val data: Path, private val run: CommandRunner) 
                     Files.write(installed, bytes)
                     said += "Wrote $installed"
                 }
+            }
+        }
+        if (docIconsChanged) {
+            run.run(listOf("gtk-update-icon-cache", "-f", "-t", data.resolve("icons/hicolor").toString()))
+        }
+        if (app.hasThumbnails) {
+            val helper = thumbnailerHelper()
+            val thumb = thumbnailerPath(app)
+            if (write(thumb, thumbnailerFile(app, launcher, helper))) {
+                said += "Wrote $thumb"
             }
         }
         val entry = desktopEntry(app)
@@ -328,27 +441,49 @@ class LinuxAssociations(private val data: Path, private val run: CommandRunner) 
     companion object {
         fun desktopEntry(app: FileOpener) = "${Product.id}-${app.id}.desktop"
 
+        fun thumbnailerEntry(app: FileOpener) = "${Product.id}-${app.id}.thumbnailer"
+
         /** The app's MIME types, each once, though several of its types share one. */
         private fun mimeTypes(app: FileOpener) = app.fileTypes.map { it.mimeType }.distinct()
+
+        /** The app's MIME types that request generated preview thumbnails. */
+        private fun thumbnailMimeTypes(app: FileOpener) = app.fileTypes.filter { it.thumbnail }.map { it.mimeType }.distinct()
 
         /** The types the app names to the system itself ([FileType.declares]). */
         private fun declared(app: FileOpener) = app.fileTypes.filter { it.declares }
 
-        /** The app's own types for the shared MIME database: each its type, what it is, and its files' patterns. */
-        fun mimeInfo(app: FileOpener): String = buildString {
+        /** The app's own types for the shared MIME database: each its type, what it is, optional [docIcon], and its files' patterns. */
+        fun mimeInfo(app: FileOpener, docIcon: String? = null): String = buildString {
             append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
             append("<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n")
             for ((mimeType, types) in declared(app).groupBy { it.mimeType }) {
                 append("  <mime-type type=\"").append(xml(mimeType)).append("\">\n")
                 append("    <comment>").append(xml(types.first().description)).append("</comment>\n")
+                if (docIcon != null) append("    <icon name=\"").append(xml(docIcon)).append("\"/>\n")
                 for (type in types) append("    <glob pattern=\"*.").append(xml(type.extension)).append("\"/>\n")
                 append("  </mime-type>\n")
             }
             append("</mime-info>\n")
         }
 
+        /** The freedesktop `.thumbnailer` entry for [app]'s thumbnail-enabled MIME types. */
+        fun thumbnailerFile(app: FileOpener, launcher: Path, helper: Path? = null): String = buildString {
+            append("[Thumbnailer Entry]\n")
+            if (helper != null) {
+                append("TryExec=").append(helper.toString()).append('\n')
+                append("Exec=").append(exec(helper.toString())).append(' ').append(exec(launcher.toString())).append(" %i %o %s\n")
+            } else {
+                append("TryExec=").append(launcher.toString()).append('\n')
+                append("Exec=").append(exec(launcher.toString())).append(" --thumbnail %i %o %s\n")
+            }
+            append("MimeType=").append(thumbnailMimeTypes(app).joinToString("") { "$it;" }).append('\n')
+        }
+
         /** The name the app's icon goes by among the person's icons. */
         fun iconName(app: FileOpener) = "${Product.id}-${app.id}"
+
+        /** The hicolor MIME icon name for [app]'s folded-page document icon. */
+        fun documentIconName(app: FileOpener) = "${Product.id}-${app.id}-document"
 
         /**
          * The picture the app's launcher shows: jpackage keeps a Linux launcher's beside its directory, `lib/<launcher>.png`,
@@ -360,6 +495,46 @@ class LinuxAssociations(private val data: Path, private val run: CommandRunner) 
                 .filterNotNull()
                 .mapNotNull { it.parent?.parent?.resolve("lib")?.resolve("${it.fileName}.png") }
                 .firstOrNull { it.exists() }
+
+        /**
+         * The folded-page document icon PNG shipped beside [launcher] (`<name>-doc.png` or `lib/<name>-doc.png`),
+         * or null when none ships beside the launcher.
+         */
+        fun documentIconOf(launcher: Path): Path? =
+            sequenceOf(launcher, System.getProperty("jpackage.app-path")?.let { Path.of(it) })
+                .filterNotNull()
+                .flatMap { path ->
+                    val name = path.fileName?.toString()
+                    if (name == null) emptySequence()
+                    else {
+                        val names = listOf("$name-doc.png", "${name.lowercase()}-doc.png", "${Product.id}-doc.png", "document-icon.png").distinct()
+                        names.asSequence().flatMap { file ->
+                            sequenceOf(
+                                path.parent?.resolve(file),
+                                path.parent?.parent?.resolve("lib")?.resolve(file),
+                            )
+                        }
+                    }
+                }
+                .filterNotNull()
+                .firstOrNull { it.exists() }
+
+        /** Extracts the bundled Linux `toolkit-thumbnailer` helper into `<data>/ditto/toolkit-thumbnailer`, or null if absent. */
+        fun installLinuxThumbnailer(data: Path): Path? {
+            val arch = when (val a = System.getProperty("os.arch").orEmpty().lowercase()) {
+                "aarch64", "arm64" -> "aarch64"
+                else -> "x86_64"
+            }
+            val resource = "/toolkit/single/native/linux-$arch/toolkit-thumbnailer"
+            val bytes = FileAssociations::class.java.getResourceAsStream(resource)?.use { it.readBytes() } ?: return null
+            val target = data.resolve("ditto").resolve("toolkit-thumbnailer")
+            if (!target.exists() || !runCatching { Files.readAllBytes(target).contentEquals(bytes) }.getOrDefault(false)) {
+                Files.createDirectories(target.parent)
+                Files.write(target, bytes)
+                target.toFile().setExecutable(true)
+            }
+            return target
+        }
 
         /** The app's desktop entry: its name, its launcher given the file opened, its [icon] by name, and its types. */
         fun desktopFile(app: FileOpener, launcher: Path, icon: String? = null): String {
@@ -398,14 +573,26 @@ class MacAssociations(private val stamp: Path, private val run: CommandRunner) {
         if (stamp.exists() && stamp.readText() == now) return emptyList()
         val result = run.run(listOf(LSREGISTER, "-f", bundle.toString())) ?: return emptyList()
         if (result.exit != 0) return listOf("lsregister failed (exit ${result.exit}): ${result.output.trim()}")
+        val said = ArrayList<String>()
+        said += "Registered $bundle with LaunchServices"
+        val plugins = bundle.resolve("Contents").resolve("PlugIns")
+        if (plugins.isDirectory()) {
+            Files.list(plugins).use { stream ->
+                stream.filter { it.fileName.toString().endsWith(".appex") && it.isDirectory() }.forEach { appex ->
+                    val plug = run.run(listOf(PLUGINKIT, "-a", appex.toString()))
+                    if (plug != null && plug.exit == 0) said += "Registered Quick Look extension $appex"
+                }
+            }
+        }
         Files.createDirectories(stamp.parent)
         stamp.writeText(now)
-        return listOf("Registered $bundle with LaunchServices")
+        return said
     }
 
     companion object {
         const val STAMP = "launch-services-stamp"
         const val LSREGISTER = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+        const val PLUGINKIT = "/usr/bin/pluginkit"
 
         private fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     }

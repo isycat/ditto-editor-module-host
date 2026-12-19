@@ -157,6 +157,45 @@ val macKeeper by tasks.registering(ditto.gradle.ZigMacProgram::class) {
     ditto.gradle.ZigToolchain.platform().let { host -> platform.set(if (host.startsWith("macos")) host else "macos-aarch64") }
 }
 
+/*
+ * Windows COM IThumbnailProvider DLL (src/native/thumbnailer_win.c): per-user (HKCU) shell thumbnail handler for ditto
+ * apps, built on every host with the pinned Zig.
+ */
+val windowsThumbnailer by tasks.registering(ditto.gradle.ZigLibrary::class) {
+    description = "Compiles the Windows COM IThumbnailProvider DLL with the pinned Zig."
+    sources.from("src/native/thumbnailer_win.c", "src/native/thumbnailer_win.def")
+    library.set("$product-thumbnailer")
+    resourcePath.set("toolkit/single/native")
+    platform.set("windows-x86_64")
+    flags.set(listOf("-Wall", "-Wextra", "-Werror", "-lole32", "-loleaut32", "-lwindowscodecs", "-lgdi32", "-ladvapi32", "-lbcrypt", "-lshlwapi", "-lkernel32"))
+    output.set(layout.buildDirectory.dir("native-windows-thumbnailer"))
+    gradleUserHome.set(gradle.gradleUserHomeDir)
+}
+
+/*
+ * Linux freedesktop thumbnailer helper (src/native/thumbnailer_posix.c): fast embedded/cache PNG extractor with
+ * `--thumbnail` fallback, built on every host with the pinned Zig.
+ */
+val linuxThumbnailer by tasks.registering(ditto.gradle.ZigLinuxProgram::class) {
+    description = "Compiles the Linux freedesktop thumbnailer helper with the pinned Zig."
+    sources.from("src/native/thumbnailer_posix.c")
+    program.set("$product-thumbnailer")
+    resourcePath.set("toolkit/single/native")
+    flags.set(listOf("-Wall", "-Wextra", "-Werror"))
+    libraries.set(emptyList())
+    output.set(layout.buildDirectory.dir("native-linux-thumbnailer"))
+    gradleUserHome.set(gradle.gradleUserHomeDir)
+    ditto.gradle.ZigToolchain.platform().let { host -> platform.set(if (host.startsWith("linux")) host else "linux-x86_64") }
+}
+
+/* macOS Quick Look QLThumbnailProvider Objective-C source bundled in the jar so macOS packaging compiles the .appex. */
+val macThumbnailerSource by tasks.registering(Copy::class) {
+    from("src/native/thumbnailer_mac.m") {
+        into("toolkit/single/native/macos")
+    }
+    into(layout.buildDirectory.dir("native-mac-thumbnailer"))
+}
+
 /** The programs an app exported for another system carries for its own tools: Windows' launcher and Linux's front. */
 val playerNatives by configurations.creating {
     isCanBeConsumed = true
@@ -174,4 +213,7 @@ sourceSets.main {
     resources.srcDir(macFront)
     resources.srcDir(linuxKeeper)
     resources.srcDir(macKeeper)
+    resources.srcDir(windowsThumbnailer)
+    resources.srcDir(linuxThumbnailer)
+    resources.srcDir(macThumbnailerSource)
 }

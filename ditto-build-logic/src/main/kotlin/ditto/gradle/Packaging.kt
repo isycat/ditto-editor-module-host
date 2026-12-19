@@ -97,14 +97,19 @@ object Packaging {
      * as a document type it edits whose handler rank is Alternate, so Finder lists it under Open With and never makes it
      * a file's default. Nothing on other platforms, nor where the bundle already says so.
      */
-    fun declareOpens(image: java.io.File, table: String) {
+    fun declareOpens(image: java.io.File, table: String, docIconIcns: java.io.File? = null) {
         if (!mac) return
+        val iconName = docIconIcns?.takeIf { it.isFile }?.let { icns ->
+            val resources = image.resolve("Contents/Resources").apply { mkdirs() }
+            icns.copyTo(resources.resolve(icns.name), overwrite = true)
+            icns.nameWithoutExtension
+        }
         val plist = image.resolve("Contents/Info.plist")
-        plist.writeText(openedTypes(plist.readText(), table))
+        plist.writeText(openedTypes(plist.readText(), table, iconName))
     }
 
     /** [plist] declaring [table]'s files ([declareOpens]) in place of any document types it declared. */
-    fun openedTypes(plist: String, table: String): String {
+    fun openedTypes(plist: String, table: String, docIconName: String? = null): String {
         val rows = table.lines().map { it.substringBefore('#').trimEnd() }.filter { it.isNotBlank() }.map { it.split('\t') }
         val document = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply {
             // jpackage's plist names Apple's DTD, which is never fetched.
@@ -124,6 +129,9 @@ object Packaging {
                 appendChild(element("key", "CFBundleTypeName")); appendChild(element("string", description))
                 appendChild(element("key", "CFBundleTypeRole")); appendChild(element("string", "Editor"))
                 appendChild(element("key", "LSHandlerRank")); appendChild(element("string", "Alternate"))
+                if (docIconName != null) {
+                    appendChild(element("key", "CFBundleTypeIconFile")); appendChild(element("string", docIconName))
+                }
                 appendChild(element("key", "CFBundleTypeExtensions")); appendChild(element("array").apply { extension.forEach { appendChild(element("string", it)) } })
             })
         }
@@ -135,6 +143,208 @@ object Packaging {
             document.doctype?.let { setOutputProperty(javax.xml.transform.OutputKeys.DOCTYPE_PUBLIC, it.publicId); setOutputProperty(javax.xml.transform.OutputKeys.DOCTYPE_SYSTEM, it.systemId) }
         }.transform(javax.xml.transform.dom.DOMSource(document), javax.xml.transform.stream.StreamResult(out))
         return out.toString()
+    }
+
+    /**
+     * One document type a macOS bundle declares in its `Info.plist`: [extension] (no dot), human [description],
+     * [mimeType], uniform type [identifier] (e.g. `com.isycat.dittocad.document`), whether the app [owns] the type
+     * (`LSHandlerRank = Owner` + `UTExportedTypeDeclarations` vs `Alternate`), and whether Finder Quick Look should
+     * invoke the bundled thumbnail extension ([thumbnail]).
+     */
+    data class MacDocumentType(
+        val extension: String,
+        val description: String,
+        val mimeType: String,
+        val identifier: String,
+        val owns: Boolean = true,
+        val thumbnail: Boolean = false,
+        val conformsTo: List<String> = listOf("public.data"),
+    )
+
+    /**
+     * Declares [types] in the macOS bundle [image]'s `Contents/Info.plist`, copies [docIconIcns] (the light
+     * folded-page `.icns`) into `Contents/Resources/` and wires `CFBundleTypeIconFile` / `UTTypeIconFile`, and
+     * (when running on macOS and any type has [MacDocumentType.thumbnail]) compiles and embeds the Quick Look
+     * thumbnail extension (`Contents/PlugIns/<appName>Thumbnailer.appex`) from [thumbnailerSource].
+     * Call [resign] after this so the bundle and `.appex` share a valid ad-hoc signature.
+     */
+    fun declareDocumentTypes(
+        image: java.io.File,
+        types: List<MacDocumentType>,
+        docIconIcns: java.io.File? = null,
+        bundleId: String? = null,
+        appName: String = image.name.removeSuffix(".app"),
+        thumbnailerSource: java.io.File? = null,
+    ) {
+        if (!mac || types.isEmpty()) return
+        val iconName = docIconIcns?.takeIf { it.isFile }?.let { icns ->
+            val resources = image.resolve("Contents/Resources").apply { mkdirs() }
+            val dest = resources.resolve(icns.name)
+            icns.copyTo(dest, overwrite = true)
+            icns.nameWithoutExtension
+        }
+        val plist = image.resolve("Contents/Info.plist")
+        plist.writeText(documentTypesPlist(plist.readText(), types, iconName))
+
+        val thumbUtis = types.filter { it.thumbnail }.map { it.identifier }.distinct()
+        if (thumbUtis.isNotEmpty() && bundleId != null && thumbnailerSource != null && thumbnailerSource.isFile) {
+            bundleMacThumbnailer(image, bundleId, appName, thumbUtis, thumbnailerSource)
+        }
+    }
+
+    /** Rewrites `CFBundleDocumentTypes` and `UTExportedTypeDeclarations` in [plist] for [types] and optional [docIconName]. */
+    fun documentTypesPlist(plist: String, types: List<MacDocumentType>, docIconName: String? = null): String {
+        val document = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply {
+            setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
+        }.newDocumentBuilder().parse(org.xml.sax.InputSource(java.io.StringReader(plist)))
+        val dict = (0 until document.documentElement.childNodes.length).map { document.documentElement.childNodes.item(it) }
+            .filterIsInstance<org.w3c.dom.Element>().first { it.tagName == "dict" }
+        fun element(tag: String, text: String? = null) = document.createElement(tag).also { if (text != null) it.textContent = text }
+        fun removeKey(name: String) {
+            val kids = (0 until dict.childNodes.length).map { dict.childNodes.item(it) }.filterIsInstance<org.w3c.dom.Element>()
+            kids.indexOfFirst { it.tagName == "key" && it.textContent == name }.takeIf { it >= 0 }?.let { at ->
+                dict.removeChild(kids[at + 1])
+                dict.removeChild(kids[at])
+            }
+        }
+        removeKey("CFBundleDocumentTypes")
+        removeKey("UTExportedTypeDeclarations")
+
+        val docTypesArray = element("array")
+        for ((uti, group) in types.groupBy { it.identifier }) {
+            val first = group.first()
+            docTypesArray.appendChild(element("dict").apply {
+                appendChild(element("key", "CFBundleTypeName")); appendChild(element("string", first.description))
+                appendChild(element("key", "CFBundleTypeRole")); appendChild(element("string", "Editor"))
+                appendChild(element("key", "LSHandlerRank")); appendChild(element("string", if (first.owns) "Owner" else "Alternate"))
+                if (docIconName != null) {
+                    appendChild(element("key", "CFBundleTypeIconFile")); appendChild(element("string", docIconName))
+                }
+                appendChild(element("key", "LSItemContentTypes")); appendChild(element("array").apply { appendChild(element("string", uti)) })
+                appendChild(element("key", "CFBundleTypeExtensions")); appendChild(element("array").apply {
+                    group.map { it.extension }.distinct().forEach { appendChild(element("string", it)) }
+                })
+            })
+        }
+        dict.appendChild(element("key", "CFBundleDocumentTypes"))
+        dict.appendChild(docTypesArray)
+
+        val owned = types.filter { it.owns }.groupBy { it.identifier }
+        if (owned.isNotEmpty()) {
+            val exported = element("array")
+            for ((uti, group) in owned) {
+                val first = group.first()
+                exported.appendChild(element("dict").apply {
+                    appendChild(element("key", "UTTypeIdentifier")); appendChild(element("string", uti))
+                    appendChild(element("key", "UTTypeDescription")); appendChild(element("string", first.description))
+                    if (docIconName != null) {
+                        appendChild(element("key", "UTTypeIconFile")); appendChild(element("string", docIconName))
+                    }
+                    appendChild(element("key", "UTTypeConformsTo")); appendChild(element("array").apply {
+                        first.conformsTo.forEach { appendChild(element("string", it)) }
+                    })
+                    appendChild(element("key", "UTTypeTagSpecification")); appendChild(element("dict").apply {
+                        appendChild(element("key", "public.filename-extension")); appendChild(element("array").apply {
+                            group.map { it.extension }.distinct().forEach { appendChild(element("string", it)) }
+                        })
+                        appendChild(element("key", "public.mime-type")); appendChild(element("string", first.mimeType))
+                    })
+                })
+            }
+            dict.appendChild(element("key", "UTExportedTypeDeclarations"))
+            dict.appendChild(exported)
+        }
+
+        val out = java.io.StringWriter()
+        javax.xml.transform.TransformerFactory.newInstance().newTransformer().apply {
+            setOutputProperty(javax.xml.transform.OutputKeys.INDENT, "yes")
+            document.doctype?.let { setOutputProperty(javax.xml.transform.OutputKeys.DOCTYPE_PUBLIC, it.publicId); setOutputProperty(javax.xml.transform.OutputKeys.DOCTYPE_SYSTEM, it.systemId) }
+        }.transform(javax.xml.transform.dom.DOMSource(document), javax.xml.transform.stream.StreamResult(out))
+        return out.toString()
+    }
+
+    /** Extracts `toolkit/single/native/macos/thumbnailer_mac.m` from `toolkit-single-native` among [jars] into [destDir]. */
+    fun extractMacThumbnailerSource(jars: Iterable<java.io.File>, destDir: java.io.File): java.io.File? {
+        val resource = "toolkit/single/native/macos/thumbnailer_mac.m"
+        for (jar in jars) {
+            if (!jar.isFile || !jar.name.endsWith(".jar")) continue
+            java.util.zip.ZipFile(jar).use { zip ->
+                val entry = zip.getEntry(resource) ?: return@use
+                val out = destDir.apply { mkdirs() }.resolve("thumbnailer_mac.m")
+                zip.getInputStream(entry).use { input -> out.outputStream().use { input.copyTo(it) } }
+                return out
+            }
+        }
+        return null
+    }
+
+    /** Compiles [source] (`thumbnailer_mac.m`) into `Contents/PlugIns/<appName>Thumbnailer.appex` inside [image] on macOS. */
+    fun bundleMacThumbnailer(
+        image: java.io.File,
+        bundleId: String,
+        appName: String,
+        thumbnailUtis: List<String>,
+        source: java.io.File,
+    ) {
+        if (!mac || thumbnailUtis.isEmpty()) return
+        val name = "${appName}Thumbnailer"
+        val appex = image.resolve("Contents/PlugIns/$name.appex")
+        val macOsDir = appex.resolve("Contents/MacOS").apply { mkdirs() }
+        val bin = macOsDir.resolve(name)
+        val cmd = listOf(
+            "xcrun", "clang", "-fobjc-arc", "-O2", "-e", "_NSExtensionMain",
+            "-framework", "Foundation", "-framework", "QuickLookThumbnailing",
+            "-framework", "ImageIO", "-framework", "CoreGraphics",
+            source.absolutePath, "-o", bin.absolutePath,
+        )
+        val proc = ProcessBuilder(cmd).redirectErrorStream(true).start()
+        val log = proc.inputStream.bufferedReader().readText()
+        check(proc.waitFor() == 0) { "macOS Quick Look thumbnailer compile failed:\n$log" }
+        val utiXml = thumbnailUtis.joinToString("\n") { "                <string>$it</string>" }
+        appex.resolve("Contents/Info.plist").writeText(
+            """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+            <plist version="1.0">
+            <dict>
+                <key>CFBundleDevelopmentRegion</key>
+                <string>en</string>
+                <key>CFBundleDisplayName</key>
+                <string>$appName Thumbnails</string>
+                <key>CFBundleExecutable</key>
+                <string>$name</string>
+                <key>CFBundleIdentifier</key>
+                <string>$bundleId.thumbnailer</string>
+                <key>CFBundleInfoDictionaryVersion</key>
+                <string>6.0</string>
+                <key>CFBundleName</key>
+                <string>$name</string>
+                <key>CFBundlePackageType</key>
+                <string>XPC!</string>
+                <key>CFBundleShortVersionString</key>
+                <string>1.0</string>
+                <key>CFBundleVersion</key>
+                <string>1</string>
+                <key>NSExtension</key>
+                <dict>
+                    <key>NSExtensionAttributes</key>
+                    <dict>
+                        <key>QLSupportedContentTypes</key>
+                        <array>
+            $utiXml
+                        </array>
+                        <key>QLThumbnailMinimumDimension</key>
+                        <integer>0</integer>
+                    </dict>
+                    <key>NSExtensionPointIdentifier</key>
+                    <string>com.apple.quicklook.thumbnail</string>
+                    <key>NSExtensionPrincipalClass</key>
+                    <string>DittoThumbnailProvider</string>
+                </dict>
+            </dict>
+            </plist>
+            """.trimIndent() + "\n",
+        )
     }
 
     /** The platforms the libraries a program takes ship native code for, as their jars name them. */

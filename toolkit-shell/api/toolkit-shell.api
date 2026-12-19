@@ -70,6 +70,23 @@ public final class toolkit/shell/Commands : toolkit/shell/CommandRunner {
 	public fun run (Ljava/util/List;)Ltoolkit/shell/CommandResult;
 }
 
+public final class toolkit/shell/DocumentIcons {
+	public static final field DEFAULT_MARK_SCALE D
+	public static final field INSTANCE Ltoolkit/shell/DocumentIcons;
+	public final fun getICO_SIZES ()Ljava/util/List;
+	public final fun getLINUX_SIZES ()Ljava/util/List;
+	public final fun icns (Ljava/awt/image/BufferedImage;D)[B
+	public static synthetic fun icns$default (Ltoolkit/shell/DocumentIcons;Ljava/awt/image/BufferedImage;DILjava/lang/Object;)[B
+	public final fun ico (Ljava/awt/image/BufferedImage;D)[B
+	public static synthetic fun ico$default (Ltoolkit/shell/DocumentIcons;Ljava/awt/image/BufferedImage;DILjava/lang/Object;)[B
+	public final fun png (Ljava/awt/image/BufferedImage;ID)[B
+	public static synthetic fun png$default (Ltoolkit/shell/DocumentIcons;Ljava/awt/image/BufferedImage;IDILjava/lang/Object;)[B
+	public final fun render (Ljava/awt/image/BufferedImage;ID)Ljava/awt/image/BufferedImage;
+	public static synthetic fun render$default (Ltoolkit/shell/DocumentIcons;Ljava/awt/image/BufferedImage;IDILjava/lang/Object;)Ljava/awt/image/BufferedImage;
+	public final fun writeAll (Ljava/awt/image/BufferedImage;Ljava/nio/file/Path;Ljava/lang/String;D)V
+	public static synthetic fun writeAll$default (Ltoolkit/shell/DocumentIcons;Ljava/awt/image/BufferedImage;Ljava/nio/file/Path;Ljava/lang/String;DILjava/lang/Object;)V
+}
+
 public final class toolkit/shell/FileAssociations {
 	public static final field INSTANCE Ltoolkit/shell/FileAssociations;
 	public final fun ensure (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;)Ljava/util/List;
@@ -79,6 +96,7 @@ public final class toolkit/shell/FileAssociations {
 public abstract interface class toolkit/shell/FileOpener {
 	public fun getCategories ()Ljava/util/List;
 	public abstract fun getFileTypes ()Ljava/util/List;
+	public fun getHasThumbnails ()Z
 	public abstract fun getId ()Ljava/lang/String;
 	public abstract fun getName ()Ljava/lang/String;
 	public fun getTakesDefault ()Z
@@ -86,17 +104,21 @@ public abstract interface class toolkit/shell/FileOpener {
 
 public final class toolkit/shell/FileOpener$DefaultImpls {
 	public static fun getCategories (Ltoolkit/shell/FileOpener;)Ljava/util/List;
+	public static fun getHasThumbnails (Ltoolkit/shell/FileOpener;)Z
 	public static fun getTakesDefault (Ltoolkit/shell/FileOpener;)Z
 }
 
 public final class toolkit/shell/FileType {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZ)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getDeclares ()Z
 	public final fun getDescription ()Ljava/lang/String;
 	public final fun getExtension ()Ljava/lang/String;
 	public final fun getIdentifier ()Ljava/lang/String;
 	public final fun getMimeType ()Ljava/lang/String;
+	public final fun getThumbnail ()Z
 }
 
 public final class toolkit/shell/Launcher {
@@ -121,6 +143,8 @@ public final class toolkit/shell/LauncherSplash {
 public final class toolkit/shell/LinuxAssociations {
 	public static final field Companion Ltoolkit/shell/LinuxAssociations$Companion;
 	public fun <init> (Ljava/nio/file/Path;Ltoolkit/shell/CommandRunner;)V
+	public fun <init> (Ljava/nio/file/Path;Ltoolkit/shell/CommandRunner;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/nio/file/Path;Ltoolkit/shell/CommandRunner;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun associated (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;)Z
 	public final fun ensure (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;Z)Ljava/util/List;
 	public static synthetic fun ensure$default (Ltoolkit/shell/LinuxAssociations;Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;ZILjava/lang/Object;)Ljava/util/List;
@@ -130,9 +154,16 @@ public final class toolkit/shell/LinuxAssociations$Companion {
 	public final fun desktopEntry (Ltoolkit/shell/FileOpener;)Ljava/lang/String;
 	public final fun desktopFile (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;Ljava/lang/String;)Ljava/lang/String;
 	public static synthetic fun desktopFile$default (Ltoolkit/shell/LinuxAssociations$Companion;Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun documentIconName (Ltoolkit/shell/FileOpener;)Ljava/lang/String;
+	public final fun documentIconOf (Ljava/nio/file/Path;)Ljava/nio/file/Path;
 	public final fun iconName (Ltoolkit/shell/FileOpener;)Ljava/lang/String;
 	public final fun iconOf (Ljava/nio/file/Path;)Ljava/nio/file/Path;
-	public final fun mimeInfo (Ltoolkit/shell/FileOpener;)Ljava/lang/String;
+	public final fun installLinuxThumbnailer (Ljava/nio/file/Path;)Ljava/nio/file/Path;
+	public final fun mimeInfo (Ltoolkit/shell/FileOpener;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun mimeInfo$default (Ltoolkit/shell/LinuxAssociations$Companion;Ltoolkit/shell/FileOpener;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun thumbnailerEntry (Ltoolkit/shell/FileOpener;)Ljava/lang/String;
+	public final fun thumbnailerFile (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;Ljava/nio/file/Path;)Ljava/lang/String;
+	public static synthetic fun thumbnailerFile$default (Ltoolkit/shell/LinuxAssociations$Companion;Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;Ljava/nio/file/Path;ILjava/lang/Object;)Ljava/lang/String;
 }
 
 public final class toolkit/shell/LinuxPlaces : toolkit/shell/SystemPlaces {
@@ -146,6 +177,7 @@ public final class toolkit/shell/LinuxPlaces : toolkit/shell/SystemPlaces {
 public final class toolkit/shell/MacAssociations {
 	public static final field Companion Ltoolkit/shell/MacAssociations$Companion;
 	public static final field LSREGISTER Ljava/lang/String;
+	public static final field PLUGINKIT Ljava/lang/String;
 	public static final field STAMP Ljava/lang/String;
 	public fun <init> (Ljava/nio/file/Path;Ltoolkit/shell/CommandRunner;)V
 	public final fun ensure (Ljava/nio/file/Path;)Ljava/util/List;
@@ -263,6 +295,19 @@ public final class toolkit/shell/SystemPlaces$Companion {
 	public final fun getCurrent ()Ltoolkit/shell/SystemPlaces;
 }
 
+public final class toolkit/shell/ThumbnailCache {
+	public static final field INSTANCE Ltoolkit/shell/ThumbnailCache;
+	public final fun canonicalKeyPath (Ljava/nio/file/Path;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun canonicalKeyPath$default (Ltoolkit/shell/ThumbnailCache;Ljava/nio/file/Path;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun directory (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;)Ljava/nio/file/Path;
+	public static synthetic fun directory$default (Ltoolkit/shell/ThumbnailCache;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;ILjava/lang/Object;)Ljava/nio/file/Path;
+	public final fun entryFor (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;)Ljava/nio/file/Path;
+	public static synthetic fun entryFor$default (Ltoolkit/shell/ThumbnailCache;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;ILjava/lang/Object;)Ljava/nio/file/Path;
+	public final fun key (Ljava/lang/String;JJ)Ljava/lang/String;
+	public final fun put (Ljava/nio/file/Path;[BLjava/nio/file/Path;Ljava/lang/String;)Ljava/nio/file/Path;
+	public static synthetic fun put$default (Ltoolkit/shell/ThumbnailCache;Ljava/nio/file/Path;[BLjava/nio/file/Path;Ljava/lang/String;ILjava/lang/Object;)Ljava/nio/file/Path;
+}
+
 public final class toolkit/shell/Web {
 	public static final field INSTANCE Ltoolkit/shell/Web;
 	public final fun get (Ljava/lang/String;I)[B
@@ -271,14 +316,19 @@ public final class toolkit/shell/Web {
 
 public final class toolkit/shell/WindowsAssociations {
 	public static final field Companion Ltoolkit/shell/WindowsAssociations$Companion;
+	public static final field THUMBNAIL_CLSID Ljava/lang/String;
+	public static final field THUMBNAIL_SHELLEX Ljava/lang/String;
 	public fun <init> (Ltoolkit/shell/Registry;Lkotlin/jvm/functions/Function0;)V
-	public synthetic fun <init> (Ltoolkit/shell/Registry;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ltoolkit/shell/Registry;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ltoolkit/shell/Registry;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun associated (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;)Z
 	public final fun ensure (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;)Ljava/util/List;
 	public final fun wanted (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;)Ljava/util/List;
 }
 
 public final class toolkit/shell/WindowsAssociations$Companion {
+	public final fun documentIconOf (Ljava/nio/file/Path;)Ljava/nio/file/Path;
+	public final fun installWindowsThumbnailerDll ()Ljava/nio/file/Path;
 	public final fun progId (Ltoolkit/shell/FileOpener;Ltoolkit/shell/FileType;)Ljava/lang/String;
 	public final fun shellAssociationsChanged ()V
 }
