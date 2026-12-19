@@ -136,6 +136,8 @@ val modules = mapOf(
         ),
         optIns = listOf("androidx.compose.ui.ExperimentalComposeUiApi", "androidx.compose.ui.InternalComposeUiApi"),
         replaced = mapOf("nonJvmMain" to listOf("androidx/compose/ui/Actuals.nonJvm.kt")),
+        // Compose's macOS keys are plain Kotlin: every native desktop names its keys with them.
+        sharedFromMacos = listOf("Key.macos.kt"),
     ),
     "animation-core" to Module(
         "compose/animation/animation-core", api = listOf(coroutines),

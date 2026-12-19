@@ -16,14 +16,14 @@ import java.nio.file.StandardCopyOption
 /**
  * The Linux desktop's libraries for Kotlin/Native's linuxX64 (X11, XCB, GLX, fontconfig, GLib's GIO), which its own
  * sysroot does not carry: it holds glibc 2.19 and zlib alone. Their headers and shared libraries come from Ubuntu
- * 14.04's packages, pinned by SHA-256, the release whose glibc is the sysroot's, so a program links against them cleanly
+ * 14.04's packages (fontconfig 18.04's, below), pinned by SHA-256, the release whose glibc is the sysroot's, so a program links against them cleanly
  * and runs on every Linux desktop since, which loads its own copies by their names (libX11.so.6, libGL.so.1, ...).
  * Unpacked once per machine beside Kotlin/Native's own dependencies, by the first build that compiles or links for
  * linuxX64, on any system that builds for it.
  */
 object LinuxLibraries {
     /** Raised whenever [PACKAGES] changes, so a machine unpacks the new set beside the old. */
-    private const val SET = "ubuntu-14.04-1"
+    private const val SET = "ubuntu-14.04-2"
     private const val ARCHIVE = "http://archive.ubuntu.com/ubuntu/"
     private const val TASK = "linuxLibraries"
 
@@ -44,8 +44,10 @@ object LinuxLibraries {
         "pool/main/m/mesa/mesa-common-dev_10.1.0-4ubuntu5_amd64.deb" to "316f5eb3dd92d76fff49d016a4ef4222fbb9f52a0192e40f34eb19b4c4f4781f",
         "pool/main/m/mesa/libgl1-mesa-glx_10.1.0-4ubuntu5_amd64.deb" to "1a72cbd7d6af9a534e8a525da7f35f0f09fa1f4b44fe66951ec266500e1a46ce",
         "pool/main/m/mesa/libgl1-mesa-dev_10.1.0-4ubuntu5_amd64.deb" to "b5063a01aa7ddab7b7743559016f53860ee6c129096501e5cb922e4772b75956",
-        "pool/main/f/fontconfig/libfontconfig1_2.11.0-0ubuntu4_amd64.deb" to "1e30a4b4957569397824bdd71097b879aaba7ed135d9b9470242069eb8fbad2f",
-        "pool/main/f/fontconfig/libfontconfig1-dev_2.11.0-0ubuntu4_amd64.deb" to "dd57ac07a2f470f1390b340df420b1fe45ac56d34e3b699a47de2a2507b1c19a",
+        // fontconfig from 18.04 (2.12.6, dists/bionic): Skia from skiko 0.156 calls FcPatternGetWithBinding (2.12.5);
+        // it needs glibc 2.14 at most, so it links against the sysroot's 2.19.
+        "pool/main/f/fontconfig/libfontconfig1_2.12.6-0ubuntu2_amd64.deb" to "647bb8f09e751a39d488b0260db6015ce1118c56114cc771dd5bf907180f0c80",
+        "pool/main/f/fontconfig/libfontconfig1-dev_2.12.6-0ubuntu2_amd64.deb" to "ce4d63624128b06eef6ea0f2d04f0baa1cba22d7325fcbcce48ce5cbe2533b1a",
         "pool/main/f/freetype/libfreetype6_2.5.2-1ubuntu2_amd64.deb" to "5d93857c89e97e6a735e75bfdb5e880a071076ddfa87839920e70ac8ae22460f",
         "pool/main/e/expat/libexpat1_2.1.0-4ubuntu1_amd64.deb" to "f2afcc23ec364cd9df7aaaa1ecd73a1dae9c0b05c404fda05eb55756da8bfadb",
         "pool/main/g/glib2.0/libglib2.0-0_2.40.0-2_amd64.deb" to "46643eac9c42c58a91395f1ab186315e20f0da3b71bfac75a631de7c11123e6f",
