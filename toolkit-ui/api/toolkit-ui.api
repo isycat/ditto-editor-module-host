@@ -400,6 +400,10 @@ public final class toolkit/ui/host/PrivateDesktop {
 	public final fun startThere ([Ljava/lang/String;)Ljava/lang/Integer;
 }
 
+public final class toolkit/ui/host/SceneInputKt {
+	public static final fun composeKeyEvent (Ljava/awt/event/KeyEvent;)Ljava/lang/Object;
+}
+
 public final class toolkit/ui/host/SceneWindow : java/lang/AutoCloseable {
 	public static final field $stable I
 	public static final field Companion Ltoolkit/ui/host/SceneWindow$Companion;

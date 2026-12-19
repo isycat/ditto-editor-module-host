@@ -73,24 +73,28 @@ internal object SceneInput {
 
     private fun locked(key: Int) = runCatching { Toolkit.getDefaultToolkit().getLockingKeyState(key) }.getOrDefault(false)
 
-    /**
-     * A key as Compose names it: a key AWT places nowhere stands where most keys do, and the character a key makes
-     * travels with its press as well as with its typed event, as text fields read it.
-     */
-    fun key(e: KeyEvent): androidx.compose.ui.input.key.KeyEvent {
-        val location = if (e.keyLocation == KeyEvent.KEY_LOCATION_UNKNOWN) KeyEvent.KEY_LOCATION_STANDARD else e.keyLocation
-        val type = when (e.id) {
-            KeyEvent.KEY_PRESSED -> KeyEventType.KeyDown
-            KeyEvent.KEY_RELEASED -> KeyEventType.KeyUp
-            else -> KeyEventType.Unknown
-        }
-        return androidx.compose.ui.input.key.KeyEvent(
-            Key(e.keyCode, location), type, e.keyChar.code,
-            isCtrlPressed = e.isControlDown, isMetaPressed = e.isMetaDown, isAltPressed = e.isAltDown, isShiftPressed = e.isShiftDown,
-            nativeEvent = e,
-        )
-    }
+    /** A key as Compose names it ([composeKeyEvent]). */
+    fun key(e: KeyEvent): androidx.compose.ui.input.key.KeyEvent = composeKeyEvent(e)
 
     /** The AWT cursor [icon] stands for: Compose's own shapes and the toolkit's ([PointerShapes]); else the arrow. */
     fun cursor(icon: PointerIcon): Cursor = PointerShapes.cursorOf(icon)
+}
+
+/**
+ * An AWT key event as Compose's key event, for what hears AWT's keys and hands them to Compose's key handling: a key
+ * AWT places nowhere stands where most keys do, the character a key makes travels with its press as well as with its
+ * typed event, as text fields read it, and the AWT event goes with it ([androidx.compose.ui.awt.awtEventOrNull]).
+ */
+fun composeKeyEvent(e: KeyEvent): androidx.compose.ui.input.key.KeyEvent {
+    val location = if (e.keyLocation == KeyEvent.KEY_LOCATION_UNKNOWN) KeyEvent.KEY_LOCATION_STANDARD else e.keyLocation
+    val type = when (e.id) {
+        KeyEvent.KEY_PRESSED -> KeyEventType.KeyDown
+        KeyEvent.KEY_RELEASED -> KeyEventType.KeyUp
+        else -> KeyEventType.Unknown
+    }
+    return androidx.compose.ui.input.key.KeyEvent(
+        Key(e.keyCode, location), type, e.keyChar.code,
+        isCtrlPressed = e.isControlDown, isMetaPressed = e.isMetaDown, isAltPressed = e.isAltDown, isShiftPressed = e.isShiftDown,
+        nativeEvent = e,
+    )
 }

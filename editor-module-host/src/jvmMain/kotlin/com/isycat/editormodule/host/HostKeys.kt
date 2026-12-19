@@ -28,7 +28,7 @@ fun hostKey(router: InputRouter, key: KeyEvent, interfaceHasKeys: Boolean): Bool
         if (router.tapped(code, key.id == KeyEvent.KEY_PRESSED, held.filter { it.second }.mapTo(HashSet()) { it.first }, key.`when`)) return true
     }
     val heard = key.id == KeyEvent.KEY_PRESSED || key.id == KeyEvent.KEY_RELEASED
-    if (!interfaceHasKeys && heard && router.left(androidx.compose.ui.input.key.KeyEvent(key))) return true
+    if (!interfaceHasKeys && heard && router.left(toolkit.ui.host.composeKeyEvent(key))) return true
     if (key.id != KeyEvent.KEY_PRESSED) return false
     val pressed = toolkit.appshell.keys.KeyChord.of(key) ?: return false
     return if (interfaceHasKeys) router.first(pressed) else router.only(pressed)
