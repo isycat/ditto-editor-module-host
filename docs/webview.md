@@ -1,8 +1,8 @@
-# The system's web view (HOST-WEBVIEW)
+# The system's web view
 
-The owner, 12-14: "we don't ship a browser, that much is for sure". A web page shows in the system's own engine
+Rather than shipping an embedded browser, web pages are rendered in the system's own engine
 (WebView2 on Windows, WKWebView on macOS, WebKit on Linux), in a process of its own, as one of a document's views
-(document-views.md), for every program on the host: dittoCODE's HTML preview (IDE-145), HTML in other programs' editors.
+(document-views.md), for every program on the host (such as HTML preview in dittoCODE and other editors).
 Compose has no web view; the libraries that add one on the desktop bring Chromium (KCEF) and run on the JVM only.
 
 This is the design; nothing below is built yet. Claims marked *measure* are not yet tried here.

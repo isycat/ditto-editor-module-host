@@ -270,10 +270,3 @@ release raises the minor version (0.x: 0.8.0 to 0.9.0), and programs built on bo
 release (dittoCODE's `ditto-ide` in a program that embeds it) take the new versions together.
 
 It authenticates with the repository secret `ISYCAT_REPO_MASTER_TOKEN`.
-
-### Build and publish: Claude cloud
-
-Actions is for publishing, not development work: never dispatch, re-run or wait on a run; build and test in Claude cloud
-containers (`./gradlew build integrationTest`, Linux) and Windows on the owner's PC. The workflows keep their triggers and
-Linux jobs, which starve while the owner has no minutes (12-15); their Windows and macOS parts are commented out or gated
-by `ACTIONS_MINUTES` (set `true`, restore the entries, if minutes come).

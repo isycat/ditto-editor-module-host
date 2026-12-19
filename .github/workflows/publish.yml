@@ -65,9 +65,8 @@ jobs:
                   path: ~/.konan
                   key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
 
-            # Linux's and Windows' jobs of a Build run on this commit passed: the macOS runners' queue never holds a publish
-            # ("we can't stall development like this", the owner, 12-15). macOS's jobs report when they run, and a red one is
-            # fixed as any other.
+            # Linux's and Windows' jobs of a Build run on this commit passed: macOS runner queues do not block publishing.
+            # macOS jobs still report when they run, and failures are fixed as any other.
             - name: Build passed on this commit
               env:
                   GH_TOKEN: ${{ github.token }}

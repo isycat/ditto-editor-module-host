@@ -82,7 +82,7 @@ class TabLetGo(val key: Any, val screen: IntOffset?, val inWindow: Offset)
 /**
  * A window's row of tabs as they are dragged, the same in the editor, its apps and the IDE. Along the bar the tab
  * dragged follows the pointer and the others slide aside as it passes half of each, its place changing as it does
- * ([onMove]), as the owner's compose-lib title bar does; pulled [TEAR_OFF] off the bar it lifts away, drawn under the
+ * ([onMove]), as compose-lib's title bar does; pulled [TEAR_OFF] off the bar it lifts away, drawn under the
  * pointer, and let go it goes to another window's bar of the same [family] under the pointer ([onReceive] there), or
  * to what [onLetGo] does, as a window of its own; brought back onto the bar it drops in again.
  */
