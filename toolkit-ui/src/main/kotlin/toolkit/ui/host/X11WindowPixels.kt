@@ -40,7 +40,18 @@ object X11WindowPixels {
         val free = f(x11, "XFree", INT, POINTER)
     }
 
-    private class Connection(val calls: Calls, val display: Long)
+    private class Connection(val calls: Calls, val display: Long) {
+        /** The top-level windows redirected through this connection, each once. */
+        val redirected = HashSet<Long>()
+
+        /** Has the server keep [top]'s pixels, where this connection has not yet. Under the connection's lock. */
+        fun redirect(top: Long) {
+            if (!redirected.add(top)) return
+            // Automatic: the server still shows it where a screen does; a compositor's own redirection takes nothing from it.
+            calls.redirect.call(display, top, REDIRECT_AUTOMATIC)
+            calls.sync.call(display, 0L)
+        }
+    }
 
     private val connection: Connection? by lazy {
         if (!System.getProperty("os.name").orEmpty().startsWith("Linux") || System.getenv("DISPLAY").isNullOrEmpty()) return@lazy null
@@ -66,10 +77,7 @@ object X11WindowPixels {
         val connection = connection ?: return false
         val handle = runCatching { NativeWindow.of(component) }.getOrNull()?.takeIf { it != 0L } ?: return false
         return synchronized(connection) {
-            val top = topLevel(connection, handle)
-            // Automatic: the server still shows it where a screen does; a compositor's own redirection takes nothing from it.
-            connection.calls.redirect.call(connection.display, top, REDIRECT_AUTOMATIC)
-            connection.calls.sync.call(connection.display, 0L)
+            connection.redirect(topLevel(connection, handle))
             true
         }
     }
@@ -85,6 +93,9 @@ object X11WindowPixels {
         val display = connection.display
         synchronized(connection) {
             val top = topLevel(connection, handle)
+            // Kept as it stood before a window manager put it in a frame of its own: the frame, now the top-level window
+            // and what the window's bounds span (its decorations too), is kept from here on.
+            connection.redirect(top)
             val pixmap = calls.namePixmap.call(display, top)
             check(pixmap != 0L) { "the window's pixels are not kept" }
             try {
