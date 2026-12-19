@@ -969,6 +969,13 @@ public final class toolkit/ui/StartTab {
 	public final fun getTip ()Ljava/lang/String;
 }
 
+public final class toolkit/ui/SystemClipboard {
+	public static final field $stable I
+	public static final field INSTANCE Ltoolkit/ui/SystemClipboard;
+	public final fun put (Ljava/lang/String;)V
+	public final fun text ()Ljava/lang/String;
+}
+
 public final class toolkit/ui/TabBarKt {
 	public static final fun BarTab (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZLjava/lang/String;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;ZZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
 	public static final fun ProblemBar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/vector/ImageVector;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V

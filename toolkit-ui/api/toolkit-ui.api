@@ -288,13 +288,6 @@ public final class toolkit/ui/SwingPainting {
 	public final fun tiled ()V
 }
 
-public final class toolkit/ui/SystemClipboard {
-	public static final field $stable I
-	public static final field INSTANCE Ltoolkit/ui/SystemClipboard;
-	public final fun put (Ljava/lang/String;)V
-	public final fun text ()Ljava/lang/String;
-}
-
 public final class toolkit/ui/WindowFrames {
 	public static final field $stable I
 	public static final field INSTANCE Ltoolkit/ui/WindowFrames;

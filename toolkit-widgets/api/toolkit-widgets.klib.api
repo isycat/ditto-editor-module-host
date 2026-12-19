@@ -1938,7 +1938,19 @@ final suspend fun (androidx.compose.ui.input.pointer/AwaitPointerEventScope).too
 final suspend fun (androidx.compose.ui.input.pointer/AwaitPointerEventScope).toolkit.ui/awaitPress(kotlin/Boolean = ..., androidx.compose.ui.input.pointer/PointerEventPass = ...): kotlin/Pair<androidx.compose.ui.input.pointer/PointerEvent, androidx.compose.ui.input.pointer/PointerInputChange> // toolkit.ui/awaitPress|awaitPress@androidx.compose.ui.input.pointer.AwaitPointerEventScope(kotlin.Boolean;androidx.compose.ui.input.pointer.PointerEventPass){}[0]
 
 // Targets: [native]
+final object toolkit.ui/SystemClipboard { // toolkit.ui/SystemClipboard|null[0]
+    final fun put(kotlin/String) // toolkit.ui/SystemClipboard.put|put(kotlin.String){}[0]
+    final fun text(): kotlin/String? // toolkit.ui/SystemClipboard.text|text(){}[0]
+}
+
+// Targets: [native]
+final val toolkit.ui/toolkit_ui_SystemClipboard$stableprop // toolkit.ui/toolkit_ui_SystemClipboard$stableprop|#static{}toolkit_ui_SystemClipboard$stableprop[0]
+
+// Targets: [native]
 final fun (toolkit.ui.spell/SpellChecking).toolkit.ui.spell/installSystem() // toolkit.ui.spell/installSystem|installSystem@toolkit.ui.spell.SpellChecking(){}[0]
+
+// Targets: [native]
+final fun toolkit.ui/toolkit_ui_SystemClipboard$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_SystemClipboard$stableprop_getter|toolkit_ui_SystemClipboard$stableprop_getter(){}[0]
 
 // Targets: [native]
 final fun toolkit.ui/useSymbolFont(kotlin/ByteArray) // toolkit.ui/useSymbolFont|useSymbolFont(kotlin.ByteArray){}[0]

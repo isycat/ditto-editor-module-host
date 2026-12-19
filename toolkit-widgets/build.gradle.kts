@@ -21,14 +21,18 @@ kotlin {
         // The Windows Spell Checking API, for the system's spell checking (SystemSpell.mingw).
         compilations.getByName("main").cinterops { create("windowsSpell") { definitionFile.set(file("src/nativeInterop/cinterop/windowsSpell.def")) } }
     }
-    // Linux and Windows on compose-native's window, which reads the wheel itself (DesktopNativeWheel).
+    // The desktops (the JVM's and the native ones) share what a page has not, as the system's clipboard read at once
+    // (SystemClipboard). Linux and Windows on compose-native's window, which reads the wheel itself (DesktopNativeWheel).
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
         common {
-            group("native") {
-                group("composeNative") {
-                    withLinuxX64()
-                    withMingwX64()
+            group("desktop") {
+                withJvm()
+                group("native") {
+                    group("composeNative") {
+                        withLinuxX64()
+                        withMingwX64()
+                    }
                 }
             }
         }

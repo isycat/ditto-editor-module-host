@@ -228,16 +228,6 @@ private fun TipLayer(offset: DpOffset, content: @Composable () -> Unit) {
     }
 }
 
-/** The system's clipboard, as text. Another program can hold it a moment, so a read finds nothing and a write is lost. */
-object SystemClipboard {
-    fun text(): String? = runCatching {
-        java.awt.Toolkit.getDefaultToolkit().systemClipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) as String
-    }.getOrNull()
-
-    fun put(text: String) {
-        runCatching { java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(text), null) }
-    }
-}
 /** [shape]'s outlines as polygons of whole pixels, x and y by turns, its curves cut into straight runs a quarter pixel close. */
 fun outlinesOf(shape: java.awt.Shape): List<IntArray> {
     val outlines = ArrayList<IntArray>()
