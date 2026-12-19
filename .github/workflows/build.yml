@@ -116,7 +116,7 @@ jobs:
             - name: Tests run and skipped
               if: always() && matrix.part != 'start'
               shell: bash
-              run: for f in */build/test-results/*/TEST-*.xml; do sed -n 's/.*<testsuite name="\([^"]*\)" tests="\([0-9]*\)" skipped="\([0-9]*\)" failures="\([0-9]*\)".*/\1 tests=\2 skipped=\3 failures=\4/p' "$f" | head -1; done
+              run: shopt -s nullglob; for f in */build/test-results/*/TEST-*.xml; do sed -n 's/.*<testsuite name="\([^"]*\)" tests="\([0-9]*\)" skipped="\([0-9]*\)" failures="\([0-9]*\)".*/\1 tests=\2 skipped=\3 failures=\4/p' "$f" | head -1; done
 
             # The browser host app in headless Chromium: its pictures are kept with the run.
             - name: Browser host app's pictures
@@ -142,4 +142,4 @@ jobs:
             - name: Failed tests' output
               if: failure()
               shell: bash
-              run: for f in */build/test-results/*/*.xml; do grep -q "<failure" "$f" && sed -n '/<system-out>/,$p' "$f" | head -400; done; cat */build/crashes/* 2>/dev/null | head -200
+              run: shopt -s nullglob; for f in */build/test-results/*/*.xml; do grep -q "<failure" "$f" && sed -n '/<system-out>/,$p' "$f" | head -400; done; cat */build/crashes/* 2>/dev/null | head -200 || true
