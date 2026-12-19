@@ -10,9 +10,9 @@ public abstract interface class com/isycat/editormodule/Dragged {
 
 public abstract interface class com/isycat/editormodule/EditorDropTarget {
 	public abstract fun accepts (Lcom/isycat/editormodule/Dragged;)Z
-	public abstract fun contains (Ljava/awt/Point;)Z
+	public abstract fun contains--gyyYBs (J)Z
 	public fun describe (Lcom/isycat/editormodule/Dragged;)Ljava/lang/String;
-	public abstract fun drop (Lcom/isycat/editormodule/Dragged;Ljava/awt/Point;)V
+	public abstract fun drop-I_oMVgE (Lcom/isycat/editormodule/Dragged;J)V
 }
 
 public final class com/isycat/editormodule/EditorDropTarget$DefaultImpls {
@@ -304,7 +304,6 @@ public final class com/isycat/editormodule/ui/DocumentViewsKt {
 
 public final class com/isycat/editormodule/ui/DragAndDropKt {
 	public static final fun dropTarget (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
-	public static final fun getLocalDragAndDrop ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class com/isycat/editormodule/ui/InspectorRowsKt {
@@ -313,5 +312,9 @@ public final class com/isycat/editormodule/ui/InspectorRowsKt {
 	public static final fun Notice (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)V
 	public static final fun getCHANNEL_ACCENTS ()Ljava/util/List;
 	public static final fun humanised (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/ui/LocalDragAndDropKt {
+	public static final fun getLocalDragAndDrop ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 

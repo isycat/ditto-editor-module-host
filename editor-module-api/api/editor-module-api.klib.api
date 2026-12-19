@@ -383,6 +383,36 @@ final class com.isycat.editormodule/Command : toolkit.appshell.keys/KeyCommand {
     }
 }
 
+final class com.isycat.editormodule/FrameRecord { // com.isycat.editormodule/FrameRecord|null[0]
+    constructor <init>(kotlin/Int = ...) // com.isycat.editormodule/FrameRecord.<init>|<init>(kotlin.Int){}[0]
+
+    final val capacity // com.isycat.editormodule/FrameRecord.capacity|{}capacity[0]
+        final fun <get-capacity>(): kotlin/Int // com.isycat.editormodule/FrameRecord.capacity.<get-capacity>|<get-capacity>(){}[0]
+
+    final var recorded // com.isycat.editormodule/FrameRecord.recorded|{}recorded[0]
+        final fun <get-recorded>(): kotlin/Long // com.isycat.editormodule/FrameRecord.recorded.<get-recorded>|<get-recorded>(){}[0]
+
+    final fun add(kotlin/Long, kotlin/Long, kotlin/Long, kotlin/Double, kotlin/Boolean) // com.isycat.editormodule/FrameRecord.add|add(kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Double;kotlin.Boolean){}[0]
+    final fun copy(): com.isycat.editormodule/FrameRecord // com.isycat.editormodule/FrameRecord.copy|copy(){}[0]
+    final fun csv(): kotlin/String // com.isycat.editormodule/FrameRecord.csv|csv(){}[0]
+
+    final class Saved { // com.isycat.editormodule/FrameRecord.Saved|null[0]
+        constructor <init>() // com.isycat.editormodule/FrameRecord.Saved.<init>|<init>(){}[0]
+
+        final var at // com.isycat.editormodule/FrameRecord.Saved.at|{}at[0]
+            final fun <get-at>(): kotlin/Long // com.isycat.editormodule/FrameRecord.Saved.at.<get-at>|<get-at>(){}[0]
+            final fun <set-at>(kotlin/Long) // com.isycat.editormodule/FrameRecord.Saved.at.<set-at>|<set-at>(kotlin.Long){}[0]
+        final var frames // com.isycat.editormodule/FrameRecord.Saved.frames|{}frames[0]
+            final fun <get-frames>(): kotlin/Long // com.isycat.editormodule/FrameRecord.Saved.frames.<get-frames>|<get-frames>(){}[0]
+            final fun <set-frames>(kotlin/Long) // com.isycat.editormodule/FrameRecord.Saved.frames.<set-frames>|<set-frames>(kotlin.Long){}[0]
+    }
+
+    final object Companion { // com.isycat.editormodule/FrameRecord.Companion|null[0]
+        final const val CAPACITY // com.isycat.editormodule/FrameRecord.Companion.CAPACITY|{}CAPACITY[0]
+            final fun <get-CAPACITY>(): kotlin/Int // com.isycat.editormodule/FrameRecord.Companion.CAPACITY.<get-CAPACITY>|<get-CAPACITY>(){}[0]
+    }
+}
+
 final class com.isycat.editormodule/Log { // com.isycat.editormodule/Log|null[0]
     constructor <init>(kotlin/Int = ..., com.isycat.editormodule/LogWriter? = ...) // com.isycat.editormodule/Log.<init>|<init>(kotlin.Int;com.isycat.editormodule.LogWriter?){}[0]
 
@@ -442,6 +472,96 @@ final class com.isycat.editormodule/LogFile : com.isycat.editormodule/LogWriter 
     final fun write(kotlin/Long, com.isycat.editormodule/Log.Level, kotlin/String, kotlin/String? = ...) // com.isycat.editormodule/LogFile.write|write(kotlin.Long;com.isycat.editormodule.Log.Level;kotlin.String;kotlin.String?){}[0]
 }
 
+final class com.isycat.editormodule/ViewStats { // com.isycat.editormodule/ViewStats|null[0]
+    constructor <init>(kotlin.collections/List<com.isycat.editormodule/ViewStats.Part>, kotlin/Long = ...) // com.isycat.editormodule/ViewStats.<init>|<init>(kotlin.collections.List<com.isycat.editormodule.ViewStats.Part>;kotlin.Long){}[0]
+
+    final val budgets // com.isycat.editormodule/ViewStats.budgets|{}budgets[0]
+        final fun <get-budgets>(): kotlin/DoubleArray // com.isycat.editormodule/ViewStats.budgets.<get-budgets>|<get-budgets>(){}[0]
+    final val parts // com.isycat.editormodule/ViewStats.parts|{}parts[0]
+        final fun <get-parts>(): kotlin.collections/List<com.isycat.editormodule/ViewStats.Part> // com.isycat.editormodule/ViewStats.parts.<get-parts>|<get-parts>(){}[0]
+    final val passNames // com.isycat.editormodule/ViewStats.passNames|{}passNames[0]
+        final fun <get-passNames>(): kotlin.collections/List<kotlin/String> // com.isycat.editormodule/ViewStats.passNames.<get-passNames>|<get-passNames>(){}[0]
+    final val passTimes // com.isycat.editormodule/ViewStats.passTimes|{}passTimes[0]
+        final fun <get-passTimes>(): kotlin/DoubleArray // com.isycat.editormodule/ViewStats.passTimes.<get-passTimes>|<get-passTimes>(){}[0]
+    final val record // com.isycat.editormodule/ViewStats.record|{}record[0]
+        final fun <get-record>(): com.isycat.editormodule/FrameRecord // com.isycat.editormodule/ViewStats.record.<get-record>|<get-record>(){}[0]
+    final val recordSaved // com.isycat.editormodule/ViewStats.recordSaved|{}recordSaved[0]
+        final fun <get-recordSaved>(): com.isycat.editormodule/FrameRecord.Saved // com.isycat.editormodule/ViewStats.recordSaved.<get-recordSaved>|<get-recordSaved>(){}[0]
+
+    final var shown // com.isycat.editormodule/ViewStats.shown|{}shown[0]
+        final fun <get-shown>(): com.isycat.editormodule/ViewStats.Readout? // com.isycat.editormodule/ViewStats.shown.<get-shown>|<get-shown>(){}[0]
+
+    final fun presented(kotlin/Long, kotlin/Long, kotlin/Long, kotlin/Long, kotlin/Long = ...) // com.isycat.editormodule/ViewStats.presented|presented(kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long){}[0]
+    final fun tick(kotlin/Long, kotlin/Boolean = ...) // com.isycat.editormodule/ViewStats.tick|tick(kotlin.Long;kotlin.Boolean){}[0]
+
+    final class Over { // com.isycat.editormodule/ViewStats.Over|null[0]
+        constructor <init>(kotlin/String, kotlin/Double, kotlin/Double) // com.isycat.editormodule/ViewStats.Over.<init>|<init>(kotlin.String;kotlin.Double;kotlin.Double){}[0]
+
+        final val budget // com.isycat.editormodule/ViewStats.Over.budget|{}budget[0]
+            final fun <get-budget>(): kotlin/Double // com.isycat.editormodule/ViewStats.Over.budget.<get-budget>|<get-budget>(){}[0]
+        final val milliseconds // com.isycat.editormodule/ViewStats.Over.milliseconds|{}milliseconds[0]
+            final fun <get-milliseconds>(): kotlin/Double // com.isycat.editormodule/ViewStats.Over.milliseconds.<get-milliseconds>|<get-milliseconds>(){}[0]
+        final val name // com.isycat.editormodule/ViewStats.Over.name|{}name[0]
+            final fun <get-name>(): kotlin/String // com.isycat.editormodule/ViewStats.Over.name.<get-name>|<get-name>(){}[0]
+    }
+
+    final class Part { // com.isycat.editormodule/ViewStats.Part|null[0]
+        constructor <init>(kotlin/String, kotlin/Boolean = ..., kotlin/Boolean = ...) // com.isycat.editormodule/ViewStats.Part.<init>|<init>(kotlin.String;kotlin.Boolean;kotlin.Boolean){}[0]
+
+        final val counted // com.isycat.editormodule/ViewStats.Part.counted|{}counted[0]
+            final fun <get-counted>(): kotlin/Boolean // com.isycat.editormodule/ViewStats.Part.counted.<get-counted>|<get-counted>(){}[0]
+        final val gpu // com.isycat.editormodule/ViewStats.Part.gpu|{}gpu[0]
+            final fun <get-gpu>(): kotlin/Boolean // com.isycat.editormodule/ViewStats.Part.gpu.<get-gpu>|<get-gpu>(){}[0]
+        final val name // com.isycat.editormodule/ViewStats.Part.name|{}name[0]
+            final fun <get-name>(): kotlin/String // com.isycat.editormodule/ViewStats.Part.name.<get-name>|<get-name>(){}[0]
+    }
+
+    final class Pass { // com.isycat.editormodule/ViewStats.Pass|null[0]
+        constructor <init>(kotlin/String, kotlin/Double) // com.isycat.editormodule/ViewStats.Pass.<init>|<init>(kotlin.String;kotlin.Double){}[0]
+
+        final val milliseconds // com.isycat.editormodule/ViewStats.Pass.milliseconds|{}milliseconds[0]
+            final fun <get-milliseconds>(): kotlin/Double // com.isycat.editormodule/ViewStats.Pass.milliseconds.<get-milliseconds>|<get-milliseconds>(){}[0]
+        final val name // com.isycat.editormodule/ViewStats.Pass.name|{}name[0]
+            final fun <get-name>(): kotlin/String // com.isycat.editormodule/ViewStats.Pass.name.<get-name>|<get-name>(){}[0]
+    }
+
+    final class Readout { // com.isycat.editormodule/ViewStats.Readout|null[0]
+        constructor <init>(kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Long, kotlin/Long, kotlin.collections/List<com.isycat.editormodule/ViewStats.Pass>, kotlin/Boolean = ..., kotlin.collections/List<com.isycat.editormodule/ViewStats.Over> = ...) // com.isycat.editormodule/ViewStats.Readout.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Long;kotlin.Long;kotlin.collections.List<com.isycat.editormodule.ViewStats.Pass>;kotlin.Boolean;kotlin.collections.List<com.isycat.editormodule.ViewStats.Over>){}[0]
+
+        final val cpuMilliseconds // com.isycat.editormodule/ViewStats.Readout.cpuMilliseconds|{}cpuMilliseconds[0]
+            final fun <get-cpuMilliseconds>(): kotlin/Double // com.isycat.editormodule/ViewStats.Readout.cpuMilliseconds.<get-cpuMilliseconds>|<get-cpuMilliseconds>(){}[0]
+        final val draws // com.isycat.editormodule/ViewStats.Readout.draws|{}draws[0]
+            final fun <get-draws>(): kotlin/Long // com.isycat.editormodule/ViewStats.Readout.draws.<get-draws>|<get-draws>(){}[0]
+        final val frameMilliseconds // com.isycat.editormodule/ViewStats.Readout.frameMilliseconds|{}frameMilliseconds[0]
+            final fun <get-frameMilliseconds>(): kotlin/Double // com.isycat.editormodule/ViewStats.Readout.frameMilliseconds.<get-frameMilliseconds>|<get-frameMilliseconds>(){}[0]
+        final val framesPerSecond // com.isycat.editormodule/ViewStats.Readout.framesPerSecond|{}framesPerSecond[0]
+            final fun <get-framesPerSecond>(): kotlin/Double // com.isycat.editormodule/ViewStats.Readout.framesPerSecond.<get-framesPerSecond>|<get-framesPerSecond>(){}[0]
+        final val gpuMilliseconds // com.isycat.editormodule/ViewStats.Readout.gpuMilliseconds|{}gpuMilliseconds[0]
+            final fun <get-gpuMilliseconds>(): kotlin/Double // com.isycat.editormodule/ViewStats.Readout.gpuMilliseconds.<get-gpuMilliseconds>|<get-gpuMilliseconds>(){}[0]
+        final val idle // com.isycat.editormodule/ViewStats.Readout.idle|{}idle[0]
+            final fun <get-idle>(): kotlin/Boolean // com.isycat.editormodule/ViewStats.Readout.idle.<get-idle>|<get-idle>(){}[0]
+        final val longestMilliseconds // com.isycat.editormodule/ViewStats.Readout.longestMilliseconds|{}longestMilliseconds[0]
+            final fun <get-longestMilliseconds>(): kotlin/Double // com.isycat.editormodule/ViewStats.Readout.longestMilliseconds.<get-longestMilliseconds>|<get-longestMilliseconds>(){}[0]
+        final val overBudget // com.isycat.editormodule/ViewStats.Readout.overBudget|{}overBudget[0]
+            final fun <get-overBudget>(): kotlin.collections/List<com.isycat.editormodule/ViewStats.Over> // com.isycat.editormodule/ViewStats.Readout.overBudget.<get-overBudget>|<get-overBudget>(){}[0]
+        final val passes // com.isycat.editormodule/ViewStats.Readout.passes|{}passes[0]
+            final fun <get-passes>(): kotlin.collections/List<com.isycat.editormodule/ViewStats.Pass> // com.isycat.editormodule/ViewStats.Readout.passes.<get-passes>|<get-passes>(){}[0]
+        final val rested // com.isycat.editormodule/ViewStats.Readout.rested|{}rested[0]
+            final fun <get-rested>(): kotlin/Boolean // com.isycat.editormodule/ViewStats.Readout.rested.<get-rested>|<get-rested>(){}[0]
+        final val shortestMilliseconds // com.isycat.editormodule/ViewStats.Readout.shortestMilliseconds|{}shortestMilliseconds[0]
+            final fun <get-shortestMilliseconds>(): kotlin/Double // com.isycat.editormodule/ViewStats.Readout.shortestMilliseconds.<get-shortestMilliseconds>|<get-shortestMilliseconds>(){}[0]
+        final val triangles // com.isycat.editormodule/ViewStats.Readout.triangles|{}triangles[0]
+            final fun <get-triangles>(): kotlin/Long // com.isycat.editormodule/ViewStats.Readout.triangles.<get-triangles>|<get-triangles>(){}[0]
+    }
+
+    final object Companion { // com.isycat.editormodule/ViewStats.Companion|null[0]
+        final const val TOP_PASSES // com.isycat.editormodule/ViewStats.Companion.TOP_PASSES|{}TOP_PASSES[0]
+            final fun <get-TOP_PASSES>(): kotlin/Int // com.isycat.editormodule/ViewStats.Companion.TOP_PASSES.<get-TOP_PASSES>|<get-TOP_PASSES>(){}[0]
+        final const val WINDOW_NANOS // com.isycat.editormodule/ViewStats.Companion.WINDOW_NANOS|{}WINDOW_NANOS[0]
+            final fun <get-WINDOW_NANOS>(): kotlin/Long // com.isycat.editormodule/ViewStats.Companion.WINDOW_NANOS.<get-WINDOW_NANOS>|<get-WINDOW_NANOS>(){}[0]
+    }
+}
+
 final object com.isycat.editormodule.extension/EditorModuleApi { // com.isycat.editormodule.extension/EditorModuleApi|null[0]
     final const val VERSION // com.isycat.editormodule.extension/EditorModuleApi.VERSION|{}VERSION[0]
         final fun <get-VERSION>(): kotlin/String // com.isycat.editormodule.extension/EditorModuleApi.VERSION.<get-VERSION>|<get-VERSION>(){}[0]
@@ -451,6 +571,8 @@ final object com.isycat.editormodule.extension/EditorModuleApi { // com.isycat.e
 
 final const val com.isycat.editormodule.app/SHOW_IN_FILE_MANAGER // com.isycat.editormodule.app/SHOW_IN_FILE_MANAGER|{}SHOW_IN_FILE_MANAGER[0]
     final fun <get-SHOW_IN_FILE_MANAGER>(): kotlin/String // com.isycat.editormodule.app/SHOW_IN_FILE_MANAGER.<get-SHOW_IN_FILE_MANAGER>|<get-SHOW_IN_FILE_MANAGER>(){}[0]
+final const val com.isycat.editormodule/BACKGROUND_FRAMES_PER_SECOND // com.isycat.editormodule/BACKGROUND_FRAMES_PER_SECOND|{}BACKGROUND_FRAMES_PER_SECOND[0]
+    final fun <get-BACKGROUND_FRAMES_PER_SECOND>(): kotlin/Int // com.isycat.editormodule/BACKGROUND_FRAMES_PER_SECOND.<get-BACKGROUND_FRAMES_PER_SECOND>|<get-BACKGROUND_FRAMES_PER_SECOND>(){}[0]
 
 final fun com.isycat.editormodule/contentHash(kotlin/ByteArray): kotlin/String // com.isycat.editormodule/contentHash|contentHash(kotlin.ByteArray){}[0]
 final suspend fun (com.isycat.editormodule.extension/DocumentModel).com.isycat.editormodule.extension/saveToItsFile(toolkit.files/FileStore): com.isycat.editormodule.extension/SaveOutcome // com.isycat.editormodule.extension/saveToItsFile|saveToItsFile@com.isycat.editormodule.extension.DocumentModel(toolkit.files.FileStore){}[0]

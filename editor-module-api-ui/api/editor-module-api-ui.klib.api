@@ -118,6 +118,27 @@ abstract interface com.isycat.editormodule.ui/DocumentView { // com.isycat.edito
     open fun shown(kotlin/Boolean) // com.isycat.editormodule.ui/DocumentView.shown|shown(kotlin.Boolean){}[0]
 }
 
+abstract interface com.isycat.editormodule/DragAndDrop { // com.isycat.editormodule/DragAndDrop|null[0]
+    abstract val dragged // com.isycat.editormodule/DragAndDrop.dragged|{}dragged[0]
+        abstract fun <get-dragged>(): com.isycat.editormodule/Dragged? // com.isycat.editormodule/DragAndDrop.dragged.<get-dragged>|<get-dragged>(){}[0]
+    abstract val dropTargetUnderDrag // com.isycat.editormodule/DragAndDrop.dropTargetUnderDrag|{}dropTargetUnderDrag[0]
+        abstract fun <get-dropTargetUnderDrag>(): com.isycat.editormodule/EditorDropTarget? // com.isycat.editormodule/DragAndDrop.dropTargetUnderDrag.<get-dropTargetUnderDrag>|<get-dropTargetUnderDrag>(){}[0]
+    abstract val dropTargets // com.isycat.editormodule/DragAndDrop.dropTargets|{}dropTargets[0]
+        abstract fun <get-dropTargets>(): kotlin.collections/MutableList<com.isycat.editormodule/EditorDropTarget> // com.isycat.editormodule/DragAndDrop.dropTargets.<get-dropTargets>|<get-dropTargets>(){}[0]
+}
+
+abstract interface com.isycat.editormodule/Dragged { // com.isycat.editormodule/Dragged|null[0]
+    abstract val name // com.isycat.editormodule/Dragged.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // com.isycat.editormodule/Dragged.name.<get-name>|<get-name>(){}[0]
+}
+
+abstract interface com.isycat.editormodule/EditorDropTarget { // com.isycat.editormodule/EditorDropTarget|null[0]
+    abstract fun accepts(com.isycat.editormodule/Dragged): kotlin/Boolean // com.isycat.editormodule/EditorDropTarget.accepts|accepts(com.isycat.editormodule.Dragged){}[0]
+    abstract fun contains(androidx.compose.ui.unit/IntOffset): kotlin/Boolean // com.isycat.editormodule/EditorDropTarget.contains|contains(androidx.compose.ui.unit.IntOffset){}[0]
+    abstract fun drop(com.isycat.editormodule/Dragged, androidx.compose.ui.unit/IntOffset) // com.isycat.editormodule/EditorDropTarget.drop|drop(com.isycat.editormodule.Dragged;androidx.compose.ui.unit.IntOffset){}[0]
+    open fun describe(com.isycat.editormodule/Dragged): kotlin/String? // com.isycat.editormodule/EditorDropTarget.describe|describe(com.isycat.editormodule.Dragged){}[0]
+}
+
 sealed interface com.isycat.editormodule.ui/DocumentMode { // com.isycat.editormodule.ui/DocumentMode|null[0]
     final class View : com.isycat.editormodule.ui/DocumentMode { // com.isycat.editormodule.ui/DocumentMode.View|null[0]
         constructor <init>(com.isycat.editormodule.ui/DocumentView) // com.isycat.editormodule.ui/DocumentMode.View.<init>|<init>(com.isycat.editormodule.ui.DocumentView){}[0]
@@ -174,6 +195,8 @@ final val com.isycat.editormodule.extension/LocalDocumentShown // com.isycat.edi
     final fun <get-LocalDocumentShown>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Boolean> // com.isycat.editormodule.extension/LocalDocumentShown.<get-LocalDocumentShown>|<get-LocalDocumentShown>(){}[0]
 final val com.isycat.editormodule.ui/CHANNEL_ACCENTS // com.isycat.editormodule.ui/CHANNEL_ACCENTS|{}CHANNEL_ACCENTS[0]
     final fun <get-CHANNEL_ACCENTS>(): kotlin.collections/List<androidx.compose.ui.graphics/Color> // com.isycat.editormodule.ui/CHANNEL_ACCENTS.<get-CHANNEL_ACCENTS>|<get-CHANNEL_ACCENTS>(){}[0]
+final val com.isycat.editormodule.ui/LocalDragAndDrop // com.isycat.editormodule.ui/LocalDragAndDrop|{}LocalDragAndDrop[0]
+    final fun <get-LocalDragAndDrop>(): androidx.compose.runtime/ProvidableCompositionLocal<com.isycat.editormodule/DragAndDrop?> // com.isycat.editormodule.ui/LocalDragAndDrop.<get-LocalDragAndDrop>|<get-LocalDragAndDrop>(){}[0]
 final val com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Source$stableprop // com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Source$stableprop|#static{}com_isycat_editormodule_ui_DocumentMode_Source$stableprop[0]
 final val com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Split$stableprop // com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Split$stableprop|#static{}com_isycat_editormodule_ui_DocumentMode_Split$stableprop[0]
 final val com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_View$stableprop // com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_View$stableprop|#static{}com_isycat_editormodule_ui_DocumentMode_View$stableprop[0]
