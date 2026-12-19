@@ -87,5 +87,11 @@ enum class FileKind { FILE, DIRECTORY }
 /** A file or directory a [FileStore] lists: its [size] in bytes (0 for a directory) and when it last changed, in ms since 1970. */
 data class FileEntry(val path: FilePath, val kind: FileKind, val size: Long, val modified: Long)
 
-/** A file that could not be read or written: [message] says which and why. */
-class FileProblem(message: String, cause: Throwable? = null) : Exception(message, cause)
+/**
+ * A file that could not be read or written: [message] says which and why. On the JVM it is an IOException, so code that
+ * catches the JVM's file failures catches it too, whichever API read the file.
+ */
+class FileProblem(message: String, cause: Throwable? = null) : InputOutputProblem(message, cause)
+
+/** What fails reading or writing: java.io.IOException on the JVM, an exception of its own elsewhere. */
+expect open class InputOutputProblem(message: String?, cause: Throwable?) : Exception

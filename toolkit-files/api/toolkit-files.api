@@ -81,7 +81,7 @@ public final class toolkit/files/FilePath$Companion {
 	public final fun of (Ljava/lang/String;)Ltoolkit/files/FilePath;
 }
 
-public final class toolkit/files/FileProblem : java/lang/Exception {
+public final class toolkit/files/FileProblem : java/io/IOException {
 	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 }

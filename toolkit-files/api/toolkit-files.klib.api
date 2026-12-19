@@ -94,7 +94,7 @@ final class toolkit.files/FilePath : kotlin/Comparable<toolkit.files/FilePath> {
     }
 }
 
-final class toolkit.files/FileProblem : kotlin/Exception { // toolkit.files/FileProblem|null[0]
+final class toolkit.files/FileProblem : toolkit.files/InputOutputProblem { // toolkit.files/FileProblem|null[0]
     constructor <init>(kotlin/String, kotlin/Throwable? = ...) // toolkit.files/FileProblem.<init>|<init>(kotlin.String;kotlin.Throwable?){}[0]
 }
 
@@ -123,6 +123,10 @@ final class toolkit.files/Sha256 { // toolkit.files/Sha256|null[0]
     final object Companion { // toolkit.files/Sha256.Companion|null[0]
         final fun hex(kotlin/ByteArray): kotlin/String // toolkit.files/Sha256.Companion.hex|hex(kotlin.ByteArray){}[0]
     }
+}
+
+open class toolkit.files/InputOutputProblem : kotlin/Exception { // toolkit.files/InputOutputProblem|null[0]
+    constructor <init>(kotlin/String?, kotlin/Throwable?) // toolkit.files/InputOutputProblem.<init>|<init>(kotlin.String?;kotlin.Throwable?){}[0]
 }
 
 open class toolkit.files/Preferences { // toolkit.files/Preferences|null[0]
