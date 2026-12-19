@@ -1960,6 +1960,24 @@ final fun toolkit.ui/useSymbolFont(kotlin/ByteArray) // toolkit.ui/useSymbolFont
 // Targets: [native]
 final suspend fun (toolkit.ui.spell/SpellChecking).toolkit.ui.spell/learnProject(toolkit.files/FilePath, kotlin.collections/List<toolkit.files/FilePath> = ...) // toolkit.ui.spell/learnProject|learnProject@toolkit.ui.spell.SpellChecking(toolkit.files.FilePath;kotlin.collections.List<toolkit.files.FilePath>){}[0]
 
+// Targets: [linuxX64, mingwX64]
+final object toolkit.ui.host/InterfaceDevice { // toolkit.ui.host/InterfaceDevice|null[0]
+    final val sharing // toolkit.ui.host/InterfaceDevice.sharing|{}sharing[0]
+        final fun <get-sharing>(): kotlinx.coroutines/Deferred<toolkit.pictures/SharedPictures.Device?> // toolkit.ui.host/InterfaceDevice.sharing.<get-sharing>|<get-sharing>(){}[0]
+}
+
+// Targets: [linuxX64, mingwX64]
+final val toolkit.ui.host/toolkit_ui_host_InterfaceDevice$stableprop // toolkit.ui.host/toolkit_ui_host_InterfaceDevice$stableprop|#static{}toolkit_ui_host_InterfaceDevice$stableprop[0]
+
+// Targets: [linuxX64, mingwX64]
+final fun toolkit.ui.host/SharedView(toolkit.pictures/SharedPictures, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.ui.host/SharedView|SharedView(toolkit.pictures.SharedPictures;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+
+// Targets: [linuxX64, mingwX64]
+final fun toolkit.ui.host/showNewerPictures() // toolkit.ui.host/showNewerPictures|showNewerPictures(){}[0]
+
+// Targets: [linuxX64, mingwX64]
+final fun toolkit.ui.host/toolkit_ui_host_InterfaceDevice$stableprop_getter(): kotlin/Int // toolkit.ui.host/toolkit_ui_host_InterfaceDevice$stableprop_getter|toolkit_ui_host_InterfaceDevice$stableprop_getter(){}[0]
+
 // Targets: [wasmJs]
 final object toolkit.ui/WebBytes { // toolkit.ui/WebBytes|null[0]
     final fun ofSize(kotlin/Int): org.khronos.webgl/Int8Array // toolkit.ui/WebBytes.ofSize|ofSize(kotlin.Int){}[0]
