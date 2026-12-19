@@ -10,4 +10,15 @@ class ComposeKeysTest {
     fun theTableIsJavas() {
         for ((key, code) in KEY_CODES) assertEquals(key.nativeKeyCode, code, key.toString())
     }
+
+    @Test
+    fun eachCodesKeyIsTheOneItNames() {
+        for ((key, code) in KEY_CODES) {
+            val right = key in RIGHT_KEYS.values
+            assertEquals(key, keyOf(code, right), key.toString())
+        }
+        assertEquals(code(keyOf(KeyCodes.SHIFT)), KeyCodes.SHIFT)
+    }
+
+    private fun code(key: androidx.compose.ui.input.key.Key) = key.code
 }
