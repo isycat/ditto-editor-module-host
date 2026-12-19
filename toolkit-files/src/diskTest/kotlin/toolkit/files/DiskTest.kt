@@ -22,6 +22,9 @@ class DiskTest {
         assertEquals(FileKind.DIRECTORY, Disk.kind(dir.resolve("a")))
         assertEquals(5L, Disk.size(file))
         assertTrue((Disk.modified(file) ?: 0) > 0)
+        // Set to a moment of the caller's, to the millisecond, as a cache marks a file it read.
+        Disk.setModified(file, 1_700_000_000_123)
+        assertEquals(1_700_000_000_123, Disk.modified(file))
         val large = dir.resolve("large.bin")
         val bytes = ByteArray(200_001) { (it * 7).toByte() }
         Disk.write(large, bytes)

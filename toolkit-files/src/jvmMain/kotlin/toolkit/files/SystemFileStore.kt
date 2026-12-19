@@ -80,6 +80,12 @@ actual object Disk {
         if (Files.exists(path.path)) Files.getLastModifiedTime(path.path).toMillis() else null
     }
 
+    actual fun setModified(path: FilePath, millis: Long) = io(path) {
+        val time = java.nio.file.attribute.FileTime.fromMillis(millis)
+        Files.getFileAttributeView(path.path, java.nio.file.attribute.BasicFileAttributeView::class.java).setTimes(time, time, null)
+        Unit
+    }
+
     actual fun realPath(path: FilePath): FilePath = io(path) { path.path.toRealPath().filePath }
 
     actual fun stat(path: FilePath): FileStat? = try {

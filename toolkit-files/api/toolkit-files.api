@@ -25,6 +25,7 @@ public final class toolkit/files/Disk {
 	public final fun read (Ltoolkit/files/FilePath;JI)[B
 	public final fun realPath (Ltoolkit/files/FilePath;)Ltoolkit/files/FilePath;
 	public final fun sameFile (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;)Z
+	public final fun setModified (Ltoolkit/files/FilePath;J)V
 	public final fun sha256 (Ltoolkit/files/FilePath;)Ljava/lang/String;
 	public final fun size (Ltoolkit/files/FilePath;)Ljava/lang/Long;
 	public final fun stat (Ltoolkit/files/FilePath;)Ltoolkit/files/FileStat;

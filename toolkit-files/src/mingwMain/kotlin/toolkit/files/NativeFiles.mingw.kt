@@ -233,6 +233,20 @@ internal actual object NativeFiles {
         if (MoveFileExW(from, to, (MOVEFILE_REPLACE_EXISTING or MOVEFILE_WRITE_THROUGH).convert()) == 0) throw problem(from)
     }
 
+    actual fun setModified(path: String, millis: Long) = memScoped {
+        val file = CreateFileW(path, platform.windows.FILE_WRITE_ATTRIBUTES.convert(), SHARE_ALL, null, OPEN_EXISTING.convert(), platform.windows.FILE_FLAG_BACKUP_SEMANTICS.convert(), null)
+        if (file == INVALID_HANDLE_VALUE) throw problem(path)
+        try {
+            val ticks = (millis + EPOCH_MILLIS) * 10_000
+            val time = alloc<platform.windows.FILETIME>()
+            time.dwLowDateTime = (ticks and 0xFFFFFFFFL).convert()
+            time.dwHighDateTime = (ticks ushr 32).convert()
+            if (platform.windows.SetFileTime(file, null, time.ptr, time.ptr) == 0) throw problem(path)
+        } finally {
+            CloseHandle(file)
+        }
+    }
+
     actual fun size(path: String): Long? = memScoped {
         val found = alloc<WIN32_FIND_DATAW>()
         val search = FindFirstFileW(path, found.ptr)

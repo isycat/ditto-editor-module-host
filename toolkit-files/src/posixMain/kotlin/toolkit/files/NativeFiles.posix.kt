@@ -5,6 +5,8 @@ package toolkit.files
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.get
+import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.cstr
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.pointed
@@ -200,6 +202,15 @@ internal actual object NativeFiles {
     actual fun modified(path: String): Long? = memScoped {
         val info = alloc<stat>()
         if (stat(path, info.ptr) != 0) null else modifiedMillis(info)
+    }
+
+    actual fun setModified(path: String, millis: Long) = memScoped {
+        val times = allocArray<platform.posix.timeval>(2)
+        for (k in 0..1) {
+            times[k].tv_sec = (millis / 1000).convert()
+            times[k].tv_usec = (millis % 1000 * 1000).convert()
+        }
+        if (platform.posix.utimes(path, times) != 0) throw problem(path)
     }
 
     actual fun realPath(path: String): String {

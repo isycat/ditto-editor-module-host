@@ -34,6 +34,9 @@ expect object Disk {
     /** When [path] last changed, in ms since 1970; null where nothing is there. */
     fun modified(path: FilePath): Long?
 
+    /** Sets when [path] last changed, and was last read, to [millis], ms since 1970, as a cache marks what it read lately. */
+    fun setModified(path: FilePath, millis: Long)
+
     /** [path] absolute with every link followed. */
     fun realPath(path: FilePath): FilePath
 

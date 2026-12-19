@@ -75,6 +75,8 @@ actual object Disk {
 
     actual fun modified(path: FilePath): Long? = NativeFiles.modified(path.text)
 
+    actual fun setModified(path: FilePath, millis: Long) = NativeFiles.setModified(path.text, millis)
+
     actual fun realPath(path: FilePath): FilePath = FilePath.of(NativeFiles.realPath(path.text))
 
     actual fun stat(path: FilePath): FileStat? = NativeFiles.stat(path.text)?.let { FileStat(path, it.kind, it.size, it.modifiedNanos) }
@@ -146,6 +148,9 @@ internal expect object NativeFiles {
 
     /** When [path] last changed, in ms since 1970; null where nothing is there. */
     fun modified(path: String): Long?
+
+    /** Sets when [path] last changed, and was last read, to [millis], ms since 1970. */
+    fun setModified(path: String, millis: Long)
 
     /** [path] absolute with every link followed, `/`-separated; [FileProblem] where nothing is there. */
     fun realPath(path: String): String
