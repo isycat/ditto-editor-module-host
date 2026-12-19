@@ -5,7 +5,7 @@ import kotlin.test.assertTrue
 
 /**
  * A thread's processor time counts its running alone: time spent asleep counts nothing, and spinning costs the time
- * that passes at most. Nothing here loads the machine on purpose: tests run on Isabella's PC while she works.
+ * that passes at most. Nothing here loads the machine on purpose so tests stay lightweight during local dev.
  */
 class ThreadCpuTest {
     @Test
