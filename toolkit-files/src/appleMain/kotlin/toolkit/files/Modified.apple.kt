@@ -10,6 +10,10 @@ import platform.posix.stat
 
 internal actual fun modifiedMillis(info: stat): Long = info.st_mtimespec.tv_sec * 1000 + info.st_mtimespec.tv_nsec / 1_000_000
 
+internal actual fun modifiedNanos(info: stat): Long = info.st_mtimespec.tv_sec * 1_000_000_000 + info.st_mtimespec.tv_nsec
+
+internal actual fun typeOf(info: stat): Int = info.st_mode.toInt() and S_IFMT
+
 internal actual fun isDirectory(info: stat): Boolean = info.st_mode.toInt() and S_IFMT == S_IFDIR
 
 internal actual fun permissionsOf(info: stat): Int = info.st_mode.toInt() and 4095

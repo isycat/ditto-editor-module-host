@@ -82,6 +82,40 @@ actual object Disk {
 
     actual fun realPath(path: FilePath): FilePath = io(path) { path.path.toRealPath().filePath }
 
+    actual fun stat(path: FilePath): FileStat? = try {
+        statOf(path, Files.readAttributes(path.path, BasicFileAttributes::class.java, java.nio.file.LinkOption.NOFOLLOW_LINKS))
+    } catch (_: NoSuchFileException) {
+        null
+    } catch (failure: IOException) {
+        throw FileProblem("$path can't be read: ${failure.message ?: failure::class.simpleName}", failure)
+    }
+
+    actual fun list(directory: FilePath): List<FileStat> = io(directory) {
+        Files.newDirectoryStream(directory.path).use { listing ->
+            listing.mapNotNull { child ->
+                val attributes = try {
+                    Files.readAttributes(child, BasicFileAttributes::class.java, java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                } catch (_: NoSuchFileException) {
+                    return@mapNotNull null
+                }
+                statOf(directory.resolve(child.fileName.toString()), attributes)
+            }
+        }
+    }
+
+    actual fun sameFile(a: FilePath, b: FilePath): Boolean = io(a) { Files.isSameFile(a.path, b.path) }
+
+    private fun statOf(path: FilePath, attributes: BasicFileAttributes) = FileStat(
+        path,
+        when {
+            attributes.isRegularFile -> FileKind.FILE
+            attributes.isDirectory -> FileKind.DIRECTORY
+            else -> null
+        },
+        if (attributes.isRegularFile) attributes.size() else 0L,
+        attributes.lastModifiedTime().to(java.util.concurrent.TimeUnit.NANOSECONDS),
+    )
+
     actual fun sha256(file: FilePath): String = io(file) {
         val sha = Sha256()
         Files.newInputStream(file.path).use { input ->

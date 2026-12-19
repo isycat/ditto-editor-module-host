@@ -26,6 +26,17 @@ class DiskTest {
         val bytes = ByteArray(200_001) { (it * 7).toByte() }
         Disk.write(large, bytes)
         assertEquals(Sha256.hex(bytes), Disk.sha256(large))
+        val stat = checkNotNull(Disk.stat(large))
+        assertEquals(FileKind.FILE, stat.kind)
+        assertEquals(200_001L, stat.size)
+        // As finely as the system keeps it, and the same moment as the coarser call says.
+        assertEquals(Disk.modified(large), stat.modifiedNanos / 1_000_000)
+        assertEquals(listOf(stat), Disk.list(dir).filter { it.path.name == "large.bin" })
+        assertEquals(FileKind.DIRECTORY, Disk.stat(dir.resolve("a"))?.kind)
+        assertNull(Disk.stat(dir.resolve("none")))
+        assertNull(Disk.stat(dir.resolve("none/deeper")))
+        assertTrue(Disk.sameFile(large, dir.resolve("a/../large.bin")))
+        assertTrue(!Disk.sameFile(large, file))
         Disk.delete(large)
         // Written again, it is replaced whole, and nothing is left beside it.
         Disk.write(file, byteArrayOf(9))

@@ -37,6 +37,26 @@ expect object Disk {
     /** [path] absolute with every link followed. */
     fun realPath(path: FilePath): FilePath
 
+    /** What is at [path] as the system records it, a link not followed; null where nothing is there. */
+    fun stat(path: FilePath): FileStat?
+
+    /** What [directory] holds, each as [stat] says it; an entry gone while listed is left out. */
+    fun list(directory: FilePath): List<FileStat>
+
+    /** Whether [a] and [b] are one file, links followed: one under two spellings on a system that ignores case. */
+    fun sameFile(a: FilePath, b: FilePath): Boolean
+
     /** The SHA-256 of the file at [file], as lowercase hex, read in pieces. */
     fun sha256(file: FilePath): String
+}
+
+/**
+ * A file or directory as the system records it ([Disk.stat]): [kind] null for a link, which is not followed, or anything
+ * else that is neither; its [size] in bytes (0 for a directory) and its last change in ns since 1970, as finely as the
+ * system keeps it (Windows: 100 ns).
+ */
+class FileStat(val path: FilePath, val kind: FileKind?, val size: Long, val modifiedNanos: Long) {
+    override fun equals(other: Any?) = other is FileStat && other.path == path && other.kind == kind && other.size == size && other.modifiedNanos == modifiedNanos
+    override fun hashCode() = path.hashCode() * 31 + modifiedNanos.hashCode()
+    override fun toString() = "$path ($kind, $size bytes, modified $modifiedNanos ns)"
 }
