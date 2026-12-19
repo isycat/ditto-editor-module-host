@@ -438,7 +438,7 @@ public final class toolkit/ui/host/SceneWindowKt {
 }
 
 public final class toolkit/ui/host/SharedViewKt {
-	public static final fun SharedView (Ltoolkit/lwjgl/SharedPictures;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun SharedView (Ltoolkit/pictures/SharedPictures;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun showNewerPictures ()V
 }
 

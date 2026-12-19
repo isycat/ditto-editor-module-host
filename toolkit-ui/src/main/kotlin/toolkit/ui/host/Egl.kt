@@ -1,7 +1,7 @@
 package toolkit.ui.host
 
 import toolkit.lwjgl.NativeFunction
-import toolkit.lwjgl.SharedPictures
+import toolkit.pictures.SharedPictures
 import org.lwjgl.egl.EGL
 import org.lwjgl.egl.EGL10.EGL_ALPHA_SIZE
 import org.lwjgl.egl.EGL10.EGL_BAD_ACCESS

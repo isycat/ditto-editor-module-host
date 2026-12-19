@@ -1,6 +1,6 @@
 package toolkit.ui.host
 
-import toolkit.lwjgl.SharedPictures
+import toolkit.pictures.SharedPictures
 import org.jetbrains.skia.BackendRenderTarget
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType

@@ -10,7 +10,7 @@ import org.lwjgl.system.windows.PIXELFORMATDESCRIPTOR
 import org.lwjgl.system.windows.RECT
 import org.lwjgl.system.windows.User32
 import org.lwjgl.system.windows.WinBase
-import toolkit.lwjgl.SharedPictures
+import toolkit.pictures.SharedPictures
 
 /**
  * The interface's OpenGL context on Windows, through WGL: made on a device context of its own, in a pixel format every

@@ -4,7 +4,7 @@ import java.util.concurrent.CompletableFuture
 
 /** The graphics card the interface draws on, as other graphics APIs name it, to share pictures with it ([SharedView]). */
 object InterfaceDevice {
-    private val device = CompletableFuture<toolkit.lwjgl.SharedPictures.Device?>()
+    private val device = CompletableFuture<toolkit.pictures.SharedPictures.Device?>()
 
     /**
      * The device the interface's OpenGL context draws on, once the first window has made it; null where the context
@@ -12,9 +12,9 @@ object InterfaceDevice {
      * Windows, GL_EXT_memory_object_fd and GL_EXT_semaphore_fd on Linux. On macOS, the interface's Metal device, by its
      * registry ID, which takes views' pictures as Metal objects.
      */
-    val sharing: CompletableFuture<toolkit.lwjgl.SharedPictures.Device?> get() = device
+    val sharing: CompletableFuture<toolkit.pictures.SharedPictures.Device?> get() = device
 
-    internal fun found(found: toolkit.lwjgl.SharedPictures.Device?) {
+    internal fun found(found: toolkit.pictures.SharedPictures.Device?) {
         device.complete(found)
     }
 }

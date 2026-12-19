@@ -1,0 +1,68 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.isycat:toolkit-pictures>
+abstract interface toolkit.pictures/SharedPictures { // toolkit.pictures/SharedPictures|null[0]
+    abstract val finished // toolkit.pictures/SharedPictures.finished|{}finished[0]
+        abstract fun <get-finished>(): kotlin/Long // toolkit.pictures/SharedPictures.finished.<get-finished>|<get-finished>(){}[0]
+
+    abstract fun release(toolkit.pictures/SharedPictures.Picture) // toolkit.pictures/SharedPictures.release|release(toolkit.pictures.SharedPictures.Picture){}[0]
+    abstract fun resize(kotlin/Int, kotlin/Int) // toolkit.pictures/SharedPictures.resize|resize(kotlin.Int;kotlin.Int){}[0]
+    abstract fun takeNewer(): toolkit.pictures/SharedPictures.Picture? // toolkit.pictures/SharedPictures.takeNewer|takeNewer(){}[0]
+
+    final enum class Transport : kotlin/Enum<toolkit.pictures/SharedPictures.Transport> { // toolkit.pictures/SharedPictures.Transport|null[0]
+        enum entry FILE_DESCRIPTOR // toolkit.pictures/SharedPictures.Transport.FILE_DESCRIPTOR|null[0]
+        enum entry METAL // toolkit.pictures/SharedPictures.Transport.METAL|null[0]
+        enum entry WIN32_HANDLE // toolkit.pictures/SharedPictures.Transport.WIN32_HANDLE|null[0]
+
+        final val entries // toolkit.pictures/SharedPictures.Transport.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<toolkit.pictures/SharedPictures.Transport> // toolkit.pictures/SharedPictures.Transport.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): toolkit.pictures/SharedPictures.Transport // toolkit.pictures/SharedPictures.Transport.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<toolkit.pictures/SharedPictures.Transport> // toolkit.pictures/SharedPictures.Transport.values|values#static(){}[0]
+
+        final object Companion { // toolkit.pictures/SharedPictures.Transport.Companion|null[0]
+            final val native // toolkit.pictures/SharedPictures.Transport.Companion.native|{}native[0]
+                final fun <get-native>(): toolkit.pictures/SharedPictures.Transport? // toolkit.pictures/SharedPictures.Transport.Companion.native.<get-native>|<get-native>(){}[0]
+        }
+    }
+
+    abstract interface Picture { // toolkit.pictures/SharedPictures.Picture|null[0]
+        abstract val height // toolkit.pictures/SharedPictures.Picture.height|{}height[0]
+            abstract fun <get-height>(): kotlin/Int // toolkit.pictures/SharedPictures.Picture.height.<get-height>|<get-height>(){}[0]
+        abstract val memorySize // toolkit.pictures/SharedPictures.Picture.memorySize|{}memorySize[0]
+            abstract fun <get-memorySize>(): kotlin/Long // toolkit.pictures/SharedPictures.Picture.memorySize.<get-memorySize>|<get-memorySize>(){}[0]
+        abstract val retired // toolkit.pictures/SharedPictures.Picture.retired|{}retired[0]
+            abstract fun <get-retired>(): kotlin/Boolean // toolkit.pictures/SharedPictures.Picture.retired.<get-retired>|<get-retired>(){}[0]
+        abstract val width // toolkit.pictures/SharedPictures.Picture.width|{}width[0]
+            abstract fun <get-width>(): kotlin/Int // toolkit.pictures/SharedPictures.Picture.width.<get-width>|<get-width>(){}[0]
+        open val sequence // toolkit.pictures/SharedPictures.Picture.sequence|{}sequence[0]
+            open fun <get-sequence>(): kotlin/Long // toolkit.pictures/SharedPictures.Picture.sequence.<get-sequence>|<get-sequence>(){}[0]
+
+        abstract fun takeHandles(): toolkit.pictures/SharedPictures.Handles // toolkit.pictures/SharedPictures.Picture.takeHandles|takeHandles(){}[0]
+    }
+
+    final class Device { // toolkit.pictures/SharedPictures.Device|null[0]
+        constructor <init>(kotlin/ByteArray, kotlin/ByteArray) // toolkit.pictures/SharedPictures.Device.<init>|<init>(kotlin.ByteArray;kotlin.ByteArray){}[0]
+
+        final val driver // toolkit.pictures/SharedPictures.Device.driver|{}driver[0]
+            final fun <get-driver>(): kotlin/ByteArray // toolkit.pictures/SharedPictures.Device.driver.<get-driver>|<get-driver>(){}[0]
+        final val uuid // toolkit.pictures/SharedPictures.Device.uuid|{}uuid[0]
+            final fun <get-uuid>(): kotlin/ByteArray // toolkit.pictures/SharedPictures.Device.uuid.<get-uuid>|<get-uuid>(){}[0]
+    }
+
+    final class Handles { // toolkit.pictures/SharedPictures.Handles|null[0]
+        constructor <init>(kotlin/Long, kotlin/Long, kotlin/Long) // toolkit.pictures/SharedPictures.Handles.<init>|<init>(kotlin.Long;kotlin.Long;kotlin.Long){}[0]
+
+        final val done // toolkit.pictures/SharedPictures.Handles.done|{}done[0]
+            final fun <get-done>(): kotlin/Long // toolkit.pictures/SharedPictures.Handles.done.<get-done>|<get-done>(){}[0]
+        final val memory // toolkit.pictures/SharedPictures.Handles.memory|{}memory[0]
+            final fun <get-memory>(): kotlin/Long // toolkit.pictures/SharedPictures.Handles.memory.<get-memory>|<get-memory>(){}[0]
+        final val ready // toolkit.pictures/SharedPictures.Handles.ready|{}ready[0]
+            final fun <get-ready>(): kotlin/Long // toolkit.pictures/SharedPictures.Handles.ready.<get-ready>|<get-ready>(){}[0]
+    }
+}

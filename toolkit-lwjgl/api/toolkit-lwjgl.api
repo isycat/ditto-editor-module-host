@@ -59,53 +59,6 @@ public final class toolkit/lwjgl/ObjcBlock {
 	public final fun global (JLjava/lang/String;)J
 }
 
-public abstract interface class toolkit/lwjgl/SharedPictures {
-	public abstract fun getFinished ()J
-	public abstract fun release (Ltoolkit/lwjgl/SharedPictures$Picture;)V
-	public abstract fun resize (II)V
-	public abstract fun takeNewer ()Ltoolkit/lwjgl/SharedPictures$Picture;
-}
-
-public final class toolkit/lwjgl/SharedPictures$Device {
-	public fun <init> ([B[B)V
-	public final fun getDriver ()[B
-	public final fun getUuid ()[B
-}
-
-public final class toolkit/lwjgl/SharedPictures$Handles {
-	public fun <init> (JJJ)V
-	public final fun getDone ()J
-	public final fun getMemory ()J
-	public final fun getReady ()J
-}
-
-public abstract interface class toolkit/lwjgl/SharedPictures$Picture {
-	public abstract fun getHeight ()I
-	public abstract fun getMemorySize ()J
-	public abstract fun getRetired ()Z
-	public fun getSequence ()J
-	public abstract fun getWidth ()I
-	public abstract fun takeHandles ()Ltoolkit/lwjgl/SharedPictures$Handles;
-}
-
-public final class toolkit/lwjgl/SharedPictures$Picture$DefaultImpls {
-	public static fun getSequence (Ltoolkit/lwjgl/SharedPictures$Picture;)J
-}
-
-public final class toolkit/lwjgl/SharedPictures$Transport : java/lang/Enum {
-	public static final field Companion Ltoolkit/lwjgl/SharedPictures$Transport$Companion;
-	public static final field FILE_DESCRIPTOR Ltoolkit/lwjgl/SharedPictures$Transport;
-	public static final field METAL Ltoolkit/lwjgl/SharedPictures$Transport;
-	public static final field WIN32_HANDLE Ltoolkit/lwjgl/SharedPictures$Transport;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ltoolkit/lwjgl/SharedPictures$Transport;
-	public static fun values ()[Ltoolkit/lwjgl/SharedPictures$Transport;
-}
-
-public final class toolkit/lwjgl/SharedPictures$Transport$Companion {
-	public final fun getNative ()Ltoolkit/lwjgl/SharedPictures$Transport;
-}
-
 public final class toolkit/lwjgl/ThreadCpu {
 	public static final field INSTANCE Ltoolkit/lwjgl/ThreadCpu;
 	public final fun getCyclesPerNano ()D
