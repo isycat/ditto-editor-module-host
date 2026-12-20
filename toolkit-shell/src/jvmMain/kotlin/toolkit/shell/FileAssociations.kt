@@ -105,6 +105,7 @@ class WindowsAssociations(
         val dll = if (thumbTypes.isNotEmpty()) thumbnailerDll() else null
         if (dll != null) {
             entries += RegistryValue("CLSID\\$THUMBNAIL_CLSID", null, "ditto Thumbnail Provider")
+            entries += RegistryValue("CLSID\\$THUMBNAIL_CLSID", "DisableProcessIsolation", "dword:00000001")
             entries += RegistryValue("CLSID\\$THUMBNAIL_CLSID\\InprocServer32", null, dll.toString())
             entries += RegistryValue("CLSID\\$THUMBNAIL_CLSID\\InprocServer32", "ThreadingModel", "Apartment")
         }
@@ -265,7 +266,11 @@ class WindowsRegistry(
     private val reg = System.getenv("SystemRoot")?.let { Path.of(it, "System32", "reg.exe").toString() } ?: "reg.exe"
 
     override fun read(key: String, name: String?): String? = try {
-        Advapi32Util.registryGetValue(WinReg.HKEY_CURRENT_USER, "$root\\$key", name ?: "") as? String
+        when (val raw = Advapi32Util.registryGetValue(WinReg.HKEY_CURRENT_USER, "$root\\$key", name ?: "")) {
+            is String -> raw
+            is Int -> "dword:%08x".format(raw)
+            else -> null
+        }
     } catch (e: Win32Exception) {
         if (e.errorCode == W32Errors.ERROR_FILE_NOT_FOUND) null else throw e
     }
@@ -301,7 +306,8 @@ class WindowsRegistry(
             for ((key, inKey) in values.groupBy { it.key }) {
                 append("\r\n[HKEY_CURRENT_USER\\").append(root).append("\\").append(key).append("]\r\n")
                 for (value in inKey) {
-                    append(if (value.name == null) "@" else quoted(value.name)).append('=').append(quoted(value.data)).append("\r\n")
+                    val rhs = if (value.data.startsWith("dword:")) value.data else quoted(value.data)
+                    append(if (value.name == null) "@" else quoted(value.name)).append('=').append(rhs).append("\r\n")
                 }
             }
         }
