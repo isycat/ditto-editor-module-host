@@ -112,6 +112,8 @@ class EditorProgram(
     val searchFinds: String? = null,
     /** What runs along the main window's foot, under its work area: what the program is doing, and where; none where null. */
     val statusBar: (@Composable (HostDocuments) -> Unit)? = null,
+    /** Optional styled label shown beside the icon in the window's title bar; falls back to [workingOn] or [hostTitle] when null. */
+    val titleBar: (@Composable (HostDocuments) -> androidx.compose.ui.text.AnnotatedString?)? = null,
     /** What shows with no document open: what starts one, and what opens one. */
     val start: @Composable (HostDocuments) -> Unit,
 ) {

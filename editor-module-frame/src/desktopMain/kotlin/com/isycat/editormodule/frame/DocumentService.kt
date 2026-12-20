@@ -13,9 +13,22 @@ interface DocumentService {
     suspend fun state(handle: Long, awaitChange: Boolean): DocumentState
     suspend fun act(handle: Long, action: DocumentAction, depth: Int = 0): String?
     suspend fun close(handle: Long)
+    /** Awaits the next key chord forwarded to the host from the embedded surface, or null when closed. */
+    suspend fun nextKey(handle: Long): EmbeddedKey? = null
 }
 
 enum class DocumentAction { FOCUS, UNDO, REDO, JUMP, SAVE, DISCARD }
+
+/** A key chord forwarded from an embedded surface to the host's [com.isycat.editormodule.host.InputRouter]. */
+data class EmbeddedKey(
+    val key: Int,
+    val control: Boolean = false,
+    val shift: Boolean = false,
+    val alt: Boolean = false,
+    val macControl: Boolean = false,
+    val preview: Boolean = false,
+    val doubleTap: Boolean = false,
+)
 
 data class DocumentState(
     val title: String, val dirty: Boolean, val savedAt: Int,
@@ -51,6 +64,10 @@ object DocumentServiceCodec : ServiceCodec<DocumentService> {
             calls.call(3, { long(handle); string(action.name); int(depth) }) { if (boolean()) string() else null }
 
         override suspend fun close(handle: Long) = calls.call(4, { long(handle) }) {}
+
+        override suspend fun nextKey(handle: Long) = calls.call(5, { long(handle) }) {
+            if (boolean()) EmbeddedKey(int(), boolean(), boolean(), boolean(), boolean(), boolean(), boolean()) else null
+        }
     }
 
     override suspend fun dispatch(service: DocumentService, method: Int, request: MessageReader, reply: MessageWriter) {
@@ -76,6 +93,19 @@ object DocumentServiceCodec : ServiceCodec<DocumentService> {
                     if (failure != null) reply.string(failure)
                 }
                 4 -> service.close(long())
+                5 -> {
+                    val key = service.nextKey(long())
+                    reply.boolean(key != null)
+                    if (key != null) with(reply) {
+                        int(key.key)
+                        boolean(key.control)
+                        boolean(key.shift)
+                        boolean(key.alt)
+                        boolean(key.macControl)
+                        boolean(key.preview)
+                        boolean(key.doubleTap)
+                    }
+                }
                 else -> error("Unknown document method $method")
             }
         }

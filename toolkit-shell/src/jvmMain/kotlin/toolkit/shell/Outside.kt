@@ -74,7 +74,11 @@ object Outside {
      * Services, which starts what it opens itself. False where the system cannot.
      */
     private fun openApart(target: String): Boolean = when {
-        windows -> runCatching { startApart(listOf("rundll32.exe", "shell32.dll,ShellExec_RunDLL", target), null) }.isSuccess
+        windows -> {
+            val isLink = target.contains("://") || target.startsWith("mailto:")
+            val arg = if (isLink) target.replace(" ", "%20").replace("\"", "%22") else target
+            runCatching { startApart(listOf("rundll32.exe", "shell32.dll,ShellExec_RunDLL", arg), null) }.isSuccess
+        }
         linux -> runCatching { startApart(listOf("xdg-open", target), null) }.isSuccess
         else -> Desktop.isDesktopSupported() && runCatching {
             if (target.contains("://") || target.startsWith("mailto:")) Desktop.getDesktop().browse(URI(target)) else Desktop.getDesktop().open(java.io.File(target))

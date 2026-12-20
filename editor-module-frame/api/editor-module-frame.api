@@ -71,6 +71,7 @@ public abstract interface class com/isycat/editormodule/frame/DocumentService {
 	public abstract fun act (JLcom/isycat/editormodule/frame/DocumentAction;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun act$default (Lcom/isycat/editormodule/frame/DocumentService;JLcom/isycat/editormodule/frame/DocumentAction;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun close (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun nextKey (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun open (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun place (JLcom/isycat/editormodule/frame/EditorBounds;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun state (JZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -78,6 +79,7 @@ public abstract interface class com/isycat/editormodule/frame/DocumentService {
 
 public final class com/isycat/editormodule/frame/DocumentService$DefaultImpls {
 	public static synthetic fun act$default (Lcom/isycat/editormodule/frame/DocumentService;JLcom/isycat/editormodule/frame/DocumentAction;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun nextKey (Lcom/isycat/editormodule/frame/DocumentService;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class com/isycat/editormodule/frame/DocumentServiceCodec : com/isycat/editormodule/services/ServiceCodec {
@@ -204,6 +206,31 @@ public final class com/isycat/editormodule/frame/EmbeddedDocument$Companion {
 	public final fun open (Lcom/isycat/editormodule/frame/DocumentService;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class com/isycat/editormodule/frame/EmbeddedKey {
+	public static final field $stable I
+	public fun <init> (IZZZZZZ)V
+	public synthetic fun <init> (IZZZZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Z
+	public final fun copy (IZZZZZZ)Lcom/isycat/editormodule/frame/EmbeddedKey;
+	public static synthetic fun copy$default (Lcom/isycat/editormodule/frame/EmbeddedKey;IZZZZZZILjava/lang/Object;)Lcom/isycat/editormodule/frame/EmbeddedKey;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlt ()Z
+	public final fun getControl ()Z
+	public final fun getDoubleTap ()Z
+	public final fun getKey ()I
+	public final fun getMacControl ()Z
+	public final fun getPreview ()Z
+	public final fun getShift ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/isycat/editormodule/frame/FinderFiles {
 	public static final field $stable I
 	public static final field INSTANCE Lcom/isycat/editormodule/frame/FinderFiles;
@@ -259,6 +286,8 @@ public abstract class com/isycat/editormodule/frame/JvmDocumentService : com/isy
 	protected fun Content (Lcom/isycat/editormodule/extension/EditorDocument;Landroidx/compose/runtime/Composer;I)V
 	public fun act (JLcom/isycat/editormodule/frame/DocumentAction;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun close (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	protected final fun forwardKey (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/frame/EmbeddedKey;)V
+	public fun nextKey (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun open (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun place (JLcom/isycat/editormodule/frame/EditorBounds;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	protected abstract fun read (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

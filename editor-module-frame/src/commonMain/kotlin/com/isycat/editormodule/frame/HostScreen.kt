@@ -77,8 +77,9 @@ fun HostScreen(
             .pressesGiveKeys(state, toFront = false)
             .let { if (keys != null) it.routesKeys(keys) else it },
     ) {
+        val barTitle = program.titleBar?.invoke(state) ?: androidx.compose.ui.text.AnnotatedString(program.workingOn(state) ?: hostTitle(program))
         WindowTabBar(
-            controls, program.workingOn(state) ?: hostTitle(program), settings.wideWindowButtons,
+            controls, barTitle, settings.wideWindowButtons,
             menu = { HostMenu(state, hostMenu(state, program, onSearch), letters = program.menuLetters) },
             tabs = {
                 // The panels docked in the middle, the program's own views beside its documents, first.

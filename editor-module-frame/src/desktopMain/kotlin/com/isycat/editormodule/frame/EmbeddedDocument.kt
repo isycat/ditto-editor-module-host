@@ -94,15 +94,34 @@ class EmbeddedDocument private constructor(
 
     @Composable
     override fun Content(modifier: Modifier) {
+        val onKey = androidx.compose.runtime.rememberUpdatedState(LocalEmbeddedKeyHandler.current)
         EmbeddedEditor(surface, modifier)
-        if (LocalDocumentShown.current) LaunchedEffect(this) {
-            try {
-                current = service.state(handle, false)
-                while (true) current = service.state(handle, true)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (problem: Exception) {
-                failed(problem)
+        if (LocalDocumentShown.current) {
+            LaunchedEffect(this) {
+                try {
+                    current = service.state(handle, false)
+                    while (true) current = service.state(handle, true)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (problem: Exception) {
+                    failed(problem)
+                }
+            }
+            LaunchedEffect(this) {
+                try {
+                    while (true) {
+                        val key = service.nextKey(handle) ?: break
+                        val chord = if (key.doubleTap) toolkit.appshell.keys.KeyChord.doubleTap(key.key)
+                        else toolkit.appshell.keys.KeyChord(
+                            key.key, control = key.control, shift = key.shift, alt = key.alt, macControl = key.macControl,
+                        )
+                        onKey.value(chord, key.preview)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (problem: Exception) {
+                    failed(problem)
+                }
             }
         }
     }

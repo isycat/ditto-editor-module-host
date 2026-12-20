@@ -6,7 +6,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.sun.jna.Native
+import com.sun.jna.Pointer
 import com.sun.jna.platform.unix.X11
+import com.sun.jna.platform.win32.User32
+import com.sun.jna.platform.win32.WinDef
+import com.sun.jna.platform.win32.WinUser
 import java.awt.image.BufferedImage
 import java.awt.Canvas
 import java.awt.EventQueue
@@ -32,17 +36,38 @@ class JvmEditorSurfaceTest {
             val child = awt { editor.place(area); checkNotNull(editor.window) }
             val picture = drawn(child)
             assertEquals(0xffff0000.toInt(), picture.getRGB(20, 20))
+            assertChildPlaced(parent.handle, child, 42, 30, 360, 240)
             awt {
                 editor.place(null)
                 assertFalse(child.window.isVisible)
-                editor.place(area.copy(width = 450))
+                editor.place(area.copy(x = 120, y = 44, width = 450))
                 assertTrue(child.window.isVisible)
                 assertTrue(child === editor.window)
             }
             val resized = drawn(child)
             assertTrue(resized.width > picture.width)
+            assertChildPlaced(parent.handle, child, 120, 44, 450, 240)
         } finally {
             awt { try { editor.close() } finally { parent.close() } }
+        }
+    }
+
+    /** Verifies the child window's native position inside the parent client area (not stripped to 0,0) and parent clipping. */
+    private fun assertChildPlaced(parentHandle: Long, child: SceneWindow, x: Int, y: Int, width: Int, height: Int) {
+        if (!System.getProperty("os.name").orEmpty().startsWith("Windows")) return
+        awt {
+            val parentHwnd = WinDef.HWND(Pointer(parentHandle))
+            val childHwnd = WinDef.HWND(Pointer(Native.getComponentID(child.window)))
+            val parentRect = WinDef.RECT()
+            val childRect = WinDef.RECT()
+            assertTrue(User32.INSTANCE.GetWindowRect(parentHwnd, parentRect))
+            assertTrue(User32.INSTANCE.GetWindowRect(childHwnd, childRect))
+            assertEquals(x, childRect.left - parentRect.left, "child x inside parent")
+            assertEquals(y, childRect.top - parentRect.top, "child y inside parent")
+            assertEquals(width, childRect.right - childRect.left, "child width")
+            assertEquals(height, childRect.bottom - childRect.top, "child height")
+            val parentStyle = User32.INSTANCE.GetWindowLong(parentHwnd, WinUser.GWL_STYLE)
+            assertTrue(parentStyle and WinUser.WS_CLIPCHILDREN != 0, "parent HWND must have WS_CLIPCHILDREN")
         }
     }
 

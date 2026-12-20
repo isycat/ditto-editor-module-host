@@ -37,14 +37,20 @@ internal class Placement(private val surface: EditorSurface) {
     }
 }
 
-/** Position the embedded editor only while its tab is visible and its region is nonempty. */
+/** Position the embedded editor only while its tab is visible, unobscured by a host overlay, and nonempty. */
 @Composable
 fun EmbeddedEditor(surface: EditorSurface, modifier: Modifier = Modifier) {
     val parent = LocalEditorParent.current
-    val shown = LocalDocumentShown.current
+    val shown = LocalDocumentShown.current && !LocalEmbeddedObscured.current
+    val focusHost = LocalHostFocus.current
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     val placement = remember(surface, parent, shown) { Placement(surface) }
-    DisposableEffect(placement) { onDispose { placement.update(null) } }
+    DisposableEffect(placement) {
+        onDispose {
+            placement.update(null)
+            if (shown) focusHost()
+        }
+    }
     if (!shown) return
     Box(modifier.onGloballyPositioned { coordinates ->
         val at = coordinates.boundsInWindow()

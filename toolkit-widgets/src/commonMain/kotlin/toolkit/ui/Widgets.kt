@@ -128,6 +128,17 @@ fun Label(
     else BasicText(signed, modifier, style.copy(color = color), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
 
+@Composable
+fun Label(
+    text: androidx.compose.ui.text.AnnotatedString,
+    modifier: Modifier = Modifier,
+    style: TextStyle = Theme.type.body,
+    color: Color = Theme.colors.text,
+    maxLines: Int = 1,
+) {
+    BasicText(text, modifier, style.copy(color = color), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+}
+
 /** Remembers whether the pointer is over the element this modifier goes on. */
 class Hover {
     val source = MutableInteractionSource()

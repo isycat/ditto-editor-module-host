@@ -18,7 +18,7 @@ internal actual fun showInFileManager(path: String): Boolean {
 
 /** A link or a file opened as Finder opens it: NSWorkspace's `openURL`, the application the system has for its kind. */
 internal actual fun openForPerson(target: String, isLink: Boolean): Boolean {
-    val url = (if (isLink) NSURL.URLWithString(target) else NSURL.fileURLWithPath(target)) ?: return false
+    val url = (if (isLink) NSURL.URLWithString(target.replace(" ", "%20")) else NSURL.fileURLWithPath(target)) ?: return false
     return NSWorkspace.sharedWorkspace.openURL(url)
 }
 

@@ -47,6 +47,8 @@ class DocumentServiceTest {
                 assertEquals(path, file)
                 return document
             }
+
+            fun emit(key: EmbeddedKey) = forwardKey(document, key)
         }
         val client = DocumentServiceCodec.client(ServiceCalls { method, request ->
             val reply = MessageWriter()
@@ -66,10 +68,14 @@ class DocumentServiceTest {
                 assertEquals("Change", tab.undo.redo()?.name)
                 assertTrue(tab.saveAndWait() is SaveOutcome.NotSaved)
                 assertTrue(tab.dirty)
+                val forwarded = EmbeddedKey(key = 'W'.code, control = true, preview = true)
+                server.emit(forwarded)
+                assertEquals(forwarded, client.nextKey(1L))
             } finally {
                 tab.close()
             }
             closed.await()
+            assertEquals(null, client.nextKey(1L))
         }
     }
 }

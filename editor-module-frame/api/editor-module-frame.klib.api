@@ -157,6 +157,7 @@ abstract interface com.isycat.editormodule.frame/DocumentService { // com.isycat
     abstract suspend fun open(kotlin/String, kotlin/String?): kotlin/Long // com.isycat.editormodule.frame/DocumentService.open|open(kotlin.String;kotlin.String?){}[0]
     abstract suspend fun place(kotlin/Long, com.isycat.editormodule.frame/EditorBounds?) // com.isycat.editormodule.frame/DocumentService.place|place(kotlin.Long;com.isycat.editormodule.frame.EditorBounds?){}[0]
     abstract suspend fun state(kotlin/Long, kotlin/Boolean): com.isycat.editormodule.frame/DocumentState // com.isycat.editormodule.frame/DocumentService.state|state(kotlin.Long;kotlin.Boolean){}[0]
+    open suspend fun nextKey(kotlin/Long): com.isycat.editormodule.frame/EmbeddedKey? // com.isycat.editormodule.frame/DocumentService.nextKey|nextKey(kotlin.Long){}[0]
 }
 
 // Targets: [native]
@@ -243,6 +244,38 @@ final class com.isycat.editormodule.frame/EmbeddedDocument : com.isycat.editormo
 }
 
 // Targets: [native]
+final class com.isycat.editormodule.frame/EmbeddedKey { // com.isycat.editormodule.frame/EmbeddedKey|null[0]
+    constructor <init>(kotlin/Int, kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ...) // com.isycat.editormodule.frame/EmbeddedKey.<init>|<init>(kotlin.Int;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val alt // com.isycat.editormodule.frame/EmbeddedKey.alt|{}alt[0]
+        final fun <get-alt>(): kotlin/Boolean // com.isycat.editormodule.frame/EmbeddedKey.alt.<get-alt>|<get-alt>(){}[0]
+    final val control // com.isycat.editormodule.frame/EmbeddedKey.control|{}control[0]
+        final fun <get-control>(): kotlin/Boolean // com.isycat.editormodule.frame/EmbeddedKey.control.<get-control>|<get-control>(){}[0]
+    final val doubleTap // com.isycat.editormodule.frame/EmbeddedKey.doubleTap|{}doubleTap[0]
+        final fun <get-doubleTap>(): kotlin/Boolean // com.isycat.editormodule.frame/EmbeddedKey.doubleTap.<get-doubleTap>|<get-doubleTap>(){}[0]
+    final val key // com.isycat.editormodule.frame/EmbeddedKey.key|{}key[0]
+        final fun <get-key>(): kotlin/Int // com.isycat.editormodule.frame/EmbeddedKey.key.<get-key>|<get-key>(){}[0]
+    final val macControl // com.isycat.editormodule.frame/EmbeddedKey.macControl|{}macControl[0]
+        final fun <get-macControl>(): kotlin/Boolean // com.isycat.editormodule.frame/EmbeddedKey.macControl.<get-macControl>|<get-macControl>(){}[0]
+    final val preview // com.isycat.editormodule.frame/EmbeddedKey.preview|{}preview[0]
+        final fun <get-preview>(): kotlin/Boolean // com.isycat.editormodule.frame/EmbeddedKey.preview.<get-preview>|<get-preview>(){}[0]
+    final val shift // com.isycat.editormodule.frame/EmbeddedKey.shift|{}shift[0]
+        final fun <get-shift>(): kotlin/Boolean // com.isycat.editormodule.frame/EmbeddedKey.shift.<get-shift>|<get-shift>(){}[0]
+
+    final fun component1(): kotlin/Int // com.isycat.editormodule.frame/EmbeddedKey.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // com.isycat.editormodule.frame/EmbeddedKey.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // com.isycat.editormodule.frame/EmbeddedKey.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // com.isycat.editormodule.frame/EmbeddedKey.component4|component4(){}[0]
+    final fun component5(): kotlin/Boolean // com.isycat.editormodule.frame/EmbeddedKey.component5|component5(){}[0]
+    final fun component6(): kotlin/Boolean // com.isycat.editormodule.frame/EmbeddedKey.component6|component6(){}[0]
+    final fun component7(): kotlin/Boolean // com.isycat.editormodule.frame/EmbeddedKey.component7|component7(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): com.isycat.editormodule.frame/EmbeddedKey // com.isycat.editormodule.frame/EmbeddedKey.copy|copy(kotlin.Int;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.editormodule.frame/EmbeddedKey.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.editormodule.frame/EmbeddedKey.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.editormodule.frame/EmbeddedKey.toString|toString(){}[0]
+}
+
+// Targets: [native]
 final class com.isycat.editormodule.frame/OwnWindow { // com.isycat.editormodule.frame/OwnWindow|null[0]
     final val controls // com.isycat.editormodule.frame/OwnWindow.controls|{}controls[0]
         final fun <get-controls>(): toolkit.ui/WindowControls? // com.isycat.editormodule.frame/OwnWindow.controls.<get-controls>|<get-controls>(){}[0]
@@ -284,6 +317,9 @@ final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_EditorBoun
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedDocument$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedDocument$stableprop|#static{}com_isycat_editormodule_frame_EmbeddedDocument$stableprop[0]
 
 // Targets: [native]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedKey$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedKey$stableprop|#static{}com_isycat_editormodule_frame_EmbeddedKey$stableprop[0]
+
+// Targets: [native]
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$stableprop|#static{}com_isycat_editormodule_frame_OwnWindow$stableprop[0]
 
 // Targets: [native]
@@ -303,6 +339,9 @@ final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_EditorBoun
 
 // Targets: [native]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedDocument$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedDocument$stableprop_getter|com_isycat_editormodule_frame_EmbeddedDocument$stableprop_getter(){}[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedKey$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedKey$stableprop_getter|com_isycat_editormodule_frame_EmbeddedKey$stableprop_getter(){}[0]
 
 // Targets: [native]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$stableprop_getter|com_isycat_editormodule_frame_OwnWindow$stableprop_getter(){}[0]

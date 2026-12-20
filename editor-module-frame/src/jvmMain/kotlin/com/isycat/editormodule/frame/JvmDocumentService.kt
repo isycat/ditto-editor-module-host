@@ -8,6 +8,7 @@ import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.extension.SaveOutcome
 import com.isycat.editormodule.extension.saveToItsFile
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.swing.Swing
 import kotlinx.coroutines.withContext
@@ -25,6 +26,7 @@ abstract class JvmDocumentService : DocumentService {
 
     private inner class Opened(val document: EditorDocument) {
         val surface = JvmEditorSurface { Content(document) }
+        val keys = Channel<EmbeddedKey>(Channel.UNLIMITED)
         var sent: DocumentState? = null
         fun current(): DocumentState {
             val undo = document.undo
@@ -36,6 +38,11 @@ abstract class JvmDocumentService : DocumentService {
 
     private val documents = mutableMapOf<Long, Opened>()
     private var next = 0L
+
+    /** Forwards a host key chord pressed in [document]'s embedded view back to the host window. */
+    protected fun forwardKey(document: EditorDocument, key: EmbeddedKey) {
+        documents.values.firstOrNull { it.document === document }?.keys?.trySend(key)
+    }
 
     override suspend fun open(file: String, directory: String?): Long {
         val document = read(FilePath.of(file), directory?.let(FilePath::of))
@@ -58,6 +65,11 @@ abstract class JvmDocumentService : DocumentService {
         now
     }
 
+    override suspend fun nextKey(handle: Long): EmbeddedKey? {
+        val channel = withContext(Dispatchers.Swing) { documents[handle]?.keys } ?: return null
+        return channel.receiveCatching().getOrNull()
+    }
+
     override suspend fun act(handle: Long, action: DocumentAction, depth: Int): String? = withContext(Dispatchers.Swing) {
         val opened = documents.getValue(handle)
         val document = opened.document
@@ -77,6 +89,7 @@ abstract class JvmDocumentService : DocumentService {
 
     override suspend fun close(handle: Long) = withContext(Dispatchers.Swing) {
         val opened = documents.remove(handle) ?: return@withContext
+        opened.keys.close()
         try {
             opened.surface.close()
         } finally {

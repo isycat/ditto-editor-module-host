@@ -171,6 +171,10 @@ internal object Win32TitleBar : WindowControls {
                 if (result != HTCLIENT.toLong()) return result
                 return (topEdge(window, lParam) ?: HTCLIENT).toLong()
             }
+            WM_LBUTTONDOWN, WM_RBUTTONDOWN, WM_MBUTTONDOWN, WM_XBUTTONDOWN -> if (window != null && GetFocus() != window) {
+                // Reclaim Win32 keyboard focus from any embedded child HWND when clicking the host window's own chrome.
+                SetFocus(window)
+            }
             WM_SIZE -> if (wParam.toInt() != SIZE_MINIMIZED) maximised = wParam.toInt() == SIZE_MAXIMIZED
             // The system does nothing with a maximise or restore while the window holds the pointer, as it does from a
             // press until its release: a double-click's second press asks during its press, so it runs after it.

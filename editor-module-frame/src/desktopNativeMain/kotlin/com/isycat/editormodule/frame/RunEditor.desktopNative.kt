@@ -103,7 +103,7 @@ fun runEditor(
             }
         }
         // Its own icon beside its name in its bar, as the JVM frame's (none where it names none), and its own colours.
-        CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), toolkit.ui.LocalAppIcon provides titleBarIcon, *programColors(program)) {
+        CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), toolkit.ui.LocalAppIcon provides titleBarIcon, LocalHostFocus provides { NativeDesktop.focusWindow() }, *programColors(program)) {
             EditorTheme {
                 val text = checkNotNull(toolkit.ui.LocalTextFocus.current)
                 val keys = remember(state, text) { InputRouter(state, text, search) }
@@ -199,6 +199,9 @@ internal expect object NativeDesktop {
 
     /** Colours the system's frame of the window: [caption] under its edges, with [text] and [border], where it takes colours. */
     fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color)
+
+    /** Returns keyboard focus to the host window (for example after an embedded child surface hides or closes). */
+    fun focusWindow()
 }
 
 /** The size the window opens at, as the JVM host's the first time. */

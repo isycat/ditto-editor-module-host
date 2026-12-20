@@ -133,7 +133,34 @@ fun EditorWindow(
     onPreviewKey: (KeyEvent) -> Boolean = { false },
     banner: @Composable () -> Unit = {},
 ) {
-    CompositionLocalProvider(toolkit.ui.LocalCommandFailures provides state.log.failures, toolkit.ui.LocalTextFocus provides keys.text, LocalFrameWindows provides windows) {
+    val focusHost = LocalHostFocus.current
+    val overlayOpen = (searching && state.active === torn) ||
+        (torn == null && (state.preferencesOpen || state.shortcutsOpen)) ||
+        state.open.asking?.over === torn ||
+        state.menuOpen
+    val embeddedKey: (toolkit.appshell.keys.KeyChord, Boolean) -> Unit = { chord, preview ->
+        val beforeFront = state.front
+        val beforeOverlay = overlayOpen
+        val handled = if (preview) keys.first(chord) else keys.only(chord)
+        val afterOverlay = (searching && state.active === torn) ||
+            (torn == null && (state.preferencesOpen || state.shortcutsOpen)) ||
+            state.open.asking?.over === torn ||
+            state.menuOpen
+        val command = state.settings.keymap.command(chord)
+        val keepsFocus = command == com.isycat.editormodule.Command.SAVE ||
+            command == com.isycat.editormodule.Command.UNDO ||
+            command == com.isycat.editormodule.Command.REDO
+        if (handled && (!keepsFocus || state.front !== beforeFront || (!beforeOverlay && afterOverlay))) {
+            focusHost()
+        }
+    }
+    CompositionLocalProvider(
+        toolkit.ui.LocalCommandFailures provides state.log.failures,
+        toolkit.ui.LocalTextFocus provides keys.text,
+        LocalFrameWindows provides windows,
+        LocalEmbeddedObscured provides (windows === LayerWindows && overlayOpen),
+        LocalEmbeddedKeyHandler provides embeddedKey,
+    ) {
         HostScreen(
             state, program, controls, search, searching, torn, onPreviewKey,
             keys = keys.takeIf { composeKeys }, banner = banner, tearsOff = tearsOffIn(windows, program),

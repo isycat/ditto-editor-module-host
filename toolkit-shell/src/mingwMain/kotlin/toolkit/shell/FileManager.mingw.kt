@@ -26,11 +26,20 @@ internal actual fun showInFileManager(path: String): Boolean {
 /**
  * A link or a file opened as Explorer opens it: ShellExecute's `open` (shell32's ShellExec_RunDLL), the program the
  * system has for the link's or file's kind, run apart from the program's processes ([startApart]): what it opens is the
- * person's and outlives the program. A link's quotes are written as a link writes them (`%22`).
+ * person's and outlives the program. Links are passed unquoted with spaces and quotes percent-encoded, as Windows'
+ * `ShellExec_RunDLL` / `ShellExecuteW` rejects quoted URLs.
  */
-internal actual fun openForPerson(target: String, isLink: Boolean): Boolean {
-    val written = if (isLink) target.replace("\"", "%22") else target.replace('/', '\\')
-    return startApart("rundll32.exe shell32.dll,ShellExec_RunDLL \"$written\"")
+internal actual fun openForPerson(target: String, isLink: Boolean): Boolean =
+    startApart(openCommand(target, isLink))
+
+internal fun openCommand(target: String, isLink: Boolean): String {
+    if (isLink) {
+        val encoded = target.replace(" ", "%20").replace("\"", "%22")
+        return "rundll32.exe shell32.dll,ShellExec_RunDLL $encoded"
+    }
+    val path = target.replace('/', '\\')
+    return if (path.any { it == ' ' || it == '\t' }) "rundll32.exe shell32.dll,ShellExec_RunDLL \"$path\""
+    else "rundll32.exe shell32.dll,ShellExec_RunDLL $path"
 }
 
 private fun isDirectory(path: String): Boolean {

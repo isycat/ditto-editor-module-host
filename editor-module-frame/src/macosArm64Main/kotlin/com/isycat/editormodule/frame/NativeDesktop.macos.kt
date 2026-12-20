@@ -75,6 +75,12 @@ internal actual object NativeDesktop {
 
     actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) {}
 
+    private var mainWindow: NSWindow? = null
+
+    actual fun focusWindow() {
+        mainWindow?.makeKeyWindow()
+    }
+
     /** The window's delegate, held here: AppKit holds a window's delegate weakly. */
     private var closeAsks: CloseAsks? = null
 
@@ -94,8 +100,12 @@ internal actual object NativeDesktop {
         // macOS shows no window's icon: the Dock shows the app's bundle's, as for the JVM host's windows. So no [icon].
         Window(title, size) {
             DisposableEffect(window) {
+                mainWindow = window
                 window.delegate = closing
-                onDispose { window.delegate = null }
+                onDispose {
+                    if (mainWindow === window) mainWindow = null
+                    window.delegate = null
+                }
             }
             val parent = androidx.compose.runtime.remember(window) { { window.contentView?.objcPtr()?.toLong() ?: 0L } }
             androidx.compose.runtime.CompositionLocalProvider(LocalEditorParent provides parent) { content(quit) }

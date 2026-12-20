@@ -45,6 +45,8 @@ internal actual object NativeDesktop {
 
     actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) {}
 
+    actual fun focusWindow() {}
+
     /** [centred] or not, the window manager places a new window: X11 takes a program's place for it only as a hint. */
     actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, content: @Composable (quit: () -> Unit) -> Unit) =
         windows.window(title, size, icon, onCloseRequest, opened = { toolkit.ui.SystemFileDialogs.parent = "x11:" + it.id.toString(16) }, content)

@@ -1214,6 +1214,7 @@ public final class toolkit/ui/WidgetsKt {
 	public static final fun HoverTip-ILWXrKs (Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;JJZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun IconButton-jKyUOgM (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZZLandroidx/compose/ui/graphics/Color;FFLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 	public static final fun KeepChoiceInView (Landroidx/compose/foundation/lazy/LazyListState;Ltoolkit/ui/ListChoice;Landroidx/compose/runtime/Composer;I)V
+	public static final fun Label-uDo3WH8 (Landroidx/compose/ui/text/AnnotatedString;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JILandroidx/compose/runtime/Composer;II)V
 	public static final fun Label-uDo3WH8 (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JILandroidx/compose/runtime/Composer;II)V
 	public static final fun LabelledIconButton-s1Sihoo (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZZLandroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 	public static final fun ListScrollbar (Landroidx/compose/foundation/layout/BoxScope;Landroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/runtime/Composer;I)V
@@ -1273,6 +1274,7 @@ public final class toolkit/ui/WindowPlace {
 public final class toolkit/ui/WindowTabBarKt {
 	public static final fun WindowButtons-rAjV9yQ (Ltoolkit/ui/WindowControls;FLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 	public static final fun WindowTab (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZLjava/lang/String;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Ltoolkit/ui/TabStrip;Ljava/lang/Object;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
+	public static final fun WindowTabBar-SPO2TK8 (Ltoolkit/ui/WindowControls;Landroidx/compose/ui/text/AnnotatedString;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/ui/graphics/vector/ImageVector;JLtoolkit/ui/StartTab;Ltoolkit/ui/TabStrip;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
 	public static final fun WindowTabBar-SPO2TK8 (Ltoolkit/ui/WindowControls;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/ui/graphics/vector/ImageVector;JLtoolkit/ui/StartTab;Ltoolkit/ui/TabStrip;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
 	public static final fun getLocalAppIcon ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getWIDE_WINDOW_BUTTON ()F

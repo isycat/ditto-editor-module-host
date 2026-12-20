@@ -212,3 +212,8 @@ covers run-crashes linux windows
 # SharedPictures.Transport.native): file descriptors on Linux, Windows handles, Metal objects on macOS; constants, no call.
 seam picture-transport = toolkit-pictures/src/linuxMain/kotlin/toolkit/pictures/Transport.linux.kt toolkit-pictures/src/mingwMain/kotlin/toolkit/pictures/Transport.mingw.kt toolkit-pictures/src/macosMain/kotlin/toolkit/pictures/Transport.macos.kt
 untested picture-transport windows macos
+
+# Embedded JVM editor surface placement inside a native parent window: Win32 SetWindowPos on Windows, JNA X11
+# XMoveResizeWindow on Linux, and AWT bounds on CViewEmbeddedFrame on macOS.
+covers editor-module-frame/src/jvmMain/kotlin/com/isycat/editormodule/frame/JvmEditorSurface.kt linux
+untested editor-module-frame/src/jvmMain/kotlin/com/isycat/editormodule/frame/JvmEditorSurface.kt macos

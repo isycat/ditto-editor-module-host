@@ -76,6 +76,28 @@ fun WindowTabBar(
     /** The [tabs]' drags ([TabStrip]), where they drag. */
     strip: TabStrip? = null,
     onClose: () -> Unit,
+) = WindowTabBar(
+    controls, androidx.compose.ui.text.AnnotatedString(title), wideButtons, menu, tabs, actions,
+    icon, iconTint, startTab, strip, onClose,
+)
+
+@Composable
+fun WindowTabBar(
+    controls: WindowControls?,
+    title: androidx.compose.ui.text.AnnotatedString,
+    wideButtons: Boolean,
+    menu: @Composable () -> Unit,
+    tabs: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+    /** What stands beside the [title] in place of the program's icon ([LocalAppIcon]), in the accent, as an app's own icon. */
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    /** The colour [icon] is drawn in: the interface's accent unless the app has its own. */
+    iconTint: Color = Theme.colors.accent,
+    /** The app's start as its first tab, always there; none without it. */
+    startTab: StartTab? = null,
+    /** The [tabs]' drags ([TabStrip]), where they drag. */
+    strip: TabStrip? = null,
+    onClose: () -> Unit,
 ) {
     TabBar(
         menu, tabs, actions,

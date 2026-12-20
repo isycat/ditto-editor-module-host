@@ -13,9 +13,16 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.toCPointer
 import kotlinx.cinterop.toKString
 import platform.windows.FILETIME
+import platform.windows.GWL_STYLE
 import platform.windows.GetCurrentProcess
+import platform.windows.GetFocus
 import platform.windows.GetProcessTimes
 import platform.windows.GetSystemTimeAsFileTime
+import platform.windows.GetWindowLongPtrW
+import platform.windows.HWND
+import platform.windows.SetFocus
+import platform.windows.SetWindowLongPtrW
+import platform.windows.WS_CLIPCHILDREN
 import platform.windows.WCHARVar
 import platform.windows.GetCurrentDirectoryW
 import toolkit.files.FilePath
@@ -47,14 +54,28 @@ internal actual object NativeDesktop {
 
     actual val frames: Pair<Long, Long>? get() = windows.frames
 
+    private var mainHwnd: HWND? = null
+
     actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, content: @Composable (quit: () -> Unit) -> Unit) =
         windows.window(title, size, icon, onCloseRequest, opened = { window ->
             val hwnd = window.id.toLong().toCPointer<platform.windows.HWND__>()
+            mainHwnd = hwnd
+            // Clip child HWNDs (embedded JVM editors) so the parent's OpenGL swaps never paint over them and flicker.
+            hwnd?.let { handle ->
+                val style = GetWindowLongPtrW(handle, GWL_STYLE)
+                if (style and WS_CLIPCHILDREN.toLong() == 0L) {
+                    SetWindowLongPtrW(handle, GWL_STYLE, style or WS_CLIPCHILDREN.toLong())
+                }
+            }
             // Before it is shown: it stays hidden until its first frame.
             if (centred) hwnd?.let(::centre)
             toolkit.ui.SystemFileDialogs.owner = hwnd
             if (ownCaption && captionOff == null) hwnd?.let { captionOff = Win32TitleBar.install(it) }
         }, content)
+
+    actual fun focusWindow() {
+        mainHwnd?.let { if (GetFocus() != it) SetFocus(it) }
+    }
 
     /** Moves [hwnd] to the middle of the main screen's work area, its taskbar left out, as AWT centres a window. */
     private fun centre(hwnd: platform.windows.HWND) = memScoped {
