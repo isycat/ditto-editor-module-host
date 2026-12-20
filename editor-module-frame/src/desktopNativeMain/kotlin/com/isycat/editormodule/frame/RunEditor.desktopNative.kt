@@ -73,6 +73,8 @@ fun runEditor(
     icon: Painter? = program.icon?.let { com.isycat.editormodule.app.appIconPainter(it, program.accent) },
     /** Optional borderless mark drawn in the top-left title bar (`LocalAppIcon`); defaults to [icon] when omitted. */
     titleBarIcon: Painter? = icon,
+    /** The offer to open the program's files when they are double-clicked (or under Open with), shown in a bar across the top of the window; none where it is never made. */
+    fileTypes: toolkit.appshell.FileTypesOffer? = null,
 ): Nothing {
     // This run claimed from its launcher at once, so a program it starts in turn never takes its splash.
     toolkit.shell.LauncherSplash.launched
@@ -110,6 +112,7 @@ fun runEditor(
                 quit()
             }
         }
+        fileTypes?.let { offer -> LaunchedEffect(offer) { offer.look() } }
         // Its own icon beside its name in its bar, as the JVM frame's (none where it names none), and its own colours.
         CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), toolkit.ui.LocalAppIcon provides titleBarIcon, LocalHostFocus provides { NativeDesktop.focusWindow() }, *programColors(program)) {
             EditorTheme {
@@ -145,6 +148,7 @@ fun runEditor(
                     onSearched = { searching = false },
                     controls = NativeDesktop.controls,
                     onPreviewKey = { reporter.key(it) },
+                    banner = { fileTypes?.let { offer -> toolkit.appshell.FileTypesBar(offer) { lines -> lines.forEach(state.log::info) } } },
                 )
                 BugReportLayer(reporter)
             }

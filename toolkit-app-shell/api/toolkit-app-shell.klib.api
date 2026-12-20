@@ -457,3 +457,9 @@ final fun toolkit.appshell.jobs/toolkit_appshell_jobs_Jobs$stableprop_getter(): 
 
 // Targets: [native]
 final fun toolkit.appshell.jobs/toolkit_appshell_jobs_Tracked$stableprop_getter(): kotlin/Int // toolkit.appshell.jobs/toolkit_appshell_jobs_Tracked$stableprop_getter|toolkit_appshell_jobs_Tracked$stableprop_getter(){}[0]
+
+// Targets: [native]
+final fun toolkit.appshell/nativeFileTypesSystem(): toolkit.appshell/FileTypesSystem? // toolkit.appshell/nativeFileTypesSystem|nativeFileTypesSystem(){}[0]
+
+// Targets: [native]
+final fun toolkit.appshell/nativeLauncherFile(): toolkit.files/FilePath? // toolkit.appshell/nativeLauncherFile|nativeLauncherFile(){}[0]

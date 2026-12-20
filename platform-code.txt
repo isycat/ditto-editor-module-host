@@ -152,6 +152,10 @@ untested native-processes windows macos
 # languages; on the JVM, Java's Locale, which reads the system's (Catalogs.jvm.kt, plain Java).
 seam system-language = toolkit-app-shell/src/appleMain/kotlin/toolkit/appshell/LanguageApple.kt toolkit-app-shell/src/linuxMain/kotlin/toolkit/appshell/LanguageLinux.kt toolkit-app-shell/src/mingwMain/kotlin/toolkit/appshell/LanguageWindows.kt toolkit-app-shell/src/jvmMain/kotlin/toolkit/appshell/Catalogs.jvm.kt
 
+# Native file-type associations (FileTypesOffer): Windows HKCU\Software\Classes (Advapi32/Shell32), Linux XDG MIME/desktop files, macOS LaunchServices bundle registration.
+seam native-file-types = toolkit-app-shell/src/mingwMain/kotlin/toolkit/appshell/FileTypesWindows.kt toolkit-app-shell/src/linuxMain/kotlin/toolkit/appshell/FileTypesLinux.kt toolkit-app-shell/src/appleMain/kotlin/toolkit/appshell/FileTypesMac.kt
+untested native-file-types linux macos
+
 # The frame as a native program (runEditor): its window and loop, file dialogs (Win32's common item dialog, the
 # desktop portal over GDBus on Linux, NSOpenPanel on macOS), its directory and clock. The portal's dialogs have not
 # run yet: no machine at hand had a portal (the cloud has none).
