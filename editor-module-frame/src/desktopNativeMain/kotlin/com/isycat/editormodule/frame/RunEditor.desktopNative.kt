@@ -63,6 +63,8 @@ fun runEditor(
     makeDocuments: (EditorSession) -> HostDocuments = { session -> session.standardDocuments() },
     /** What the system shows for its window: the program's [EditorProgram.icon] in its accent, or a painter of its own (a mark that is no vector); none where both are none. */
     icon: Painter? = program.icon?.let { com.isycat.editormodule.app.appIconPainter(it, program.accent) },
+    /** Optional borderless mark drawn in the top-left title bar (`LocalAppIcon`); defaults to [icon] when omitted. */
+    titleBarIcon: Painter? = icon,
 ): Nothing {
     // This run claimed from its launcher at once, so a program it starts in turn never takes its splash.
     toolkit.shell.LauncherSplash.launched
@@ -101,7 +103,7 @@ fun runEditor(
             }
         }
         // Its own icon beside its name in its bar, as the JVM frame's (none where it names none), and its own colours.
-        CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), toolkit.ui.LocalAppIcon provides icon, *programColors(program)) {
+        CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), toolkit.ui.LocalAppIcon provides titleBarIcon, *programColors(program)) {
             EditorTheme {
                 val text = checkNotNull(toolkit.ui.LocalTextFocus.current)
                 val keys = remember(state, text) { InputRouter(state, text, search) }

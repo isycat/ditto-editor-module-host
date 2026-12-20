@@ -74,7 +74,7 @@ jobs:
                   passed=""
                   for run in $(gh api "repos/${{ github.repository }}/actions/workflows/build.yml/runs?head_sha=$SHA&per_page=100" --jq '.workflow_runs[].id'); do
                     # Every job not on macOS ended green (one still waiting or failed fails the run's check).
-                    if gh api "repos/${{ github.repository }}/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select(.name | test("macos") | not) | select(.conclusion != "success")] | length == 0 and ([.jobs[] | select(.name | test("macos") | not)] | length > 0)' | grep -qx true; then
+                    if gh api "repos/${{ github.repository }}/actions/runs/$run/jobs?per_page=100" --jq '.jobs | map(select(.name | test("macos") | not)) | length > 0 and all(.conclusion == "success")' | grep -qx true; then
                       passed=$run; break
                     fi
                   done
