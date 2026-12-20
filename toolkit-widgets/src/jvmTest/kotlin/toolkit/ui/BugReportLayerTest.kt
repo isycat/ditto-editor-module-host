@@ -78,7 +78,39 @@ class BugReportLayerTest {
         assertEquals("/projects/witchy", filed.project)
         assertEquals(PixelArea(0, 0, PICTURE_WIDTH, PICTURE_HEIGHT), filed.crop)
         assertTrue(store.directory(filed.id).resolve(BugReports.SCREENSHOT).exists())
-        onNodeWithText("Bug report filed").assertExists()
+        assertTrue(note.text.contains(note.directory!!), note.text)
+        onNodeWithText("Bug report saved in ${note.directory}").assertExists()
+    }
+
+    @Test
+    fun saveReportAndSubmitReportButtonsBothWork() = runComposeUiTest {
+        var submittedDesc: String? = null
+        var submittedApp: String? = null
+        val submitReporter = BugReporter(
+            CoroutineScope(Dispatchers.Swing),
+            capture = { picture() },
+            filer = { store.filer },
+            source = { BugReports.source },
+            submitter = {
+                toolkit.bugs.BugSubmitter { description, source, _, _, _, _, _, _ ->
+                    submittedDesc = description
+                    submittedApp = source.app
+                    "https://dittospace.isy.cat/report/test123"
+                }
+            },
+        )
+        setContent { BugReportLayer(submitReporter) }
+        java.awt.EventQueue.invokeAndWait(submitReporter::start)
+        settle()
+        waitUntil { submitReporter.draft != null }
+        onNodeWithText("Save report").assertExists()
+        onNodeWithText("Submit report").assertExists()
+        onNode(hasSetTextAction()).performTextInput("Submit me to dittoSPACE")
+        onNodeWithText("Submit report").performClick()
+        waitUntil(timeoutMillis = 5_000) { settle(); submitReporter.note?.text == "Bug report opened in your browser" }
+        assertEquals("Submit me to dittoSPACE", submittedDesc)
+        assertEquals("editor", submittedApp)
+        assertEquals(emptyList(), store.list(), "Submit does not write a local copy")
     }
 
     @Test

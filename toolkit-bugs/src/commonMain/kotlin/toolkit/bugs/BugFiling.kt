@@ -29,8 +29,8 @@ class BugSource(
 )
 
 /**
- * Where the F12 card files a report: the desktop's [BugReports] on this machine, or a test's. It writes the report whole
- * and says where it is kept, as the person reads it (a directory's path), which the card's note offers to show.
+ * Where the F12 card files a report locally: the desktop's [BugReports] on this machine, or a test's. It writes the
+ * report whole and says where it is kept, as the person reads it (a directory's path), which the card's note shows.
  */
 fun interface BugFiler {
     fun file(
@@ -43,4 +43,32 @@ fun interface BugFiler {
         original: ByteArray?,
         marks: List<BugMark>,
     ): String
+}
+
+/**
+ * Where the F12 card submits a report online (such as dittoSPACE): stages the report and opens it in the person's
+ * default browser for review and submission. Returns the URL opened.
+ */
+fun interface BugSubmitter {
+    fun submit(
+        description: String,
+        source: BugSource,
+        window: PixelArea,
+        crop: PixelArea,
+        full: ByteArray,
+        screenshot: ByteArray,
+        original: ByteArray?,
+        marks: List<BugMark>,
+    ): String
+}
+
+/**
+ * Shared bug-report source registration across JVM and native desktop programs.
+ * Set once as the program starts (or automatically by the host frame from the program descriptor).
+ */
+object BugFiling {
+    /** Where reports filed from this program say they came from; null disables F12. */
+    var source: BugSource?
+        get() = bugFilingSource()
+        set(value) = setBugFilingSource(value)
 }

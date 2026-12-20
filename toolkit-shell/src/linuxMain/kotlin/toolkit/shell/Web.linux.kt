@@ -2,13 +2,17 @@
 
 package toolkit.shell
 
+import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.readBytes
+import kotlinx.cinterop.usePinned
 import toolkit.shell.curl.toolkit_web_body
 import toolkit.shell.curl.toolkit_web_free
 import toolkit.shell.curl.toolkit_web_get
+import toolkit.shell.curl.toolkit_web_post
 
 /** Linux: libcurl, loaded as it is first asked for (src/nativeInterop/cinterop/curl.def); nothing where the system has none. */
 actual object Web {
@@ -22,6 +26,26 @@ actual object Web {
             if (status != 200L) null else body.data?.readBytes(body.length.toInt()) ?: ByteArray(0)
         } finally {
             toolkit_web_free(body.ptr)
+        }
+    }
+
+    actual fun post(url: String, contentType: String, body: ByteArray, timeoutMillis: Int): WebResponse? = memScoped {
+        val responseBody = alloc<toolkit_web_body>()
+        responseBody.data = null
+        responseBody.length = 0u
+        responseBody.failed = 0
+        try {
+            val status = if (body.isNotEmpty()) {
+                body.usePinned {
+                    toolkit_web_post(url, contentType, it.addressOf(0), body.size.convert(), timeoutMillis.toLong(), responseBody.ptr)
+                }
+            } else {
+                toolkit_web_post(url, contentType, null, 0u, timeoutMillis.toLong(), responseBody.ptr)
+            }
+            if (status <= 0L) null
+            else WebResponse(status.toInt(), responseBody.data?.readBytes(responseBody.length.toInt()) ?: ByteArray(0))
+        } finally {
+            toolkit_web_free(responseBody.ptr)
         }
     }
 }

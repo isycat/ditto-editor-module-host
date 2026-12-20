@@ -173,8 +173,9 @@ class BugReports(val root: Path = defaultRoot()) {
          * What the reports filed from this program say they came from, set as it starts: a program that sets none files
          * none, and F12 is its own (the standalone IDE's goes to a definition).
          */
-        @Volatile
-        var source: BugSource? = null
+        var source: BugSource?
+            get() = BugFiling.source
+            set(value) { BugFiling.source = value }
 
         /**
          * Where this machine's reports are kept: the product's `bugReports.directory` property where set

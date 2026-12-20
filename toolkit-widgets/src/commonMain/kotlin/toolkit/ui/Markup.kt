@@ -181,7 +181,10 @@ class Markup(val width: Int, val height: Int) {
                 commit("Delete text".loc)
                 selected = null
             }
-            else -> commit(if (editingNew) "Add text".loc else "Edit text".loc)
+            else -> {
+                commit(if (editingNew) "Add text".loc else "Edit text".loc)
+                if (selected == id) selected = null
+            }
         }
     }
 

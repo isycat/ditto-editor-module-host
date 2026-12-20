@@ -6,11 +6,16 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import platform.Foundation.NSData
 import platform.Foundation.NSHTTPURLResponse
+import platform.Foundation.NSMutableURLRequest
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLRequest
 import platform.Foundation.NSURLRequestUseProtocolCachePolicy
 import platform.Foundation.NSURLSession
+import platform.Foundation.create
 import platform.Foundation.dataTaskWithRequest
+import platform.Foundation.setHTTPBody
+import platform.Foundation.setHTTPMethod
+import platform.Foundation.setValue
 import platform.darwin.DISPATCH_TIME_FOREVER
 import platform.darwin.dispatch_semaphore_create
 import platform.darwin.dispatch_semaphore_signal
@@ -30,6 +35,31 @@ actual object Web {
         }.resume()
         dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER)
         return body
+    }
+
+    actual fun post(url: String, contentType: String, body: ByteArray, timeoutMillis: Int): WebResponse? {
+        val address = NSURL.URLWithString(url) ?: return null
+        val request = NSMutableURLRequest.requestWithURL(address, NSURLRequestUseProtocolCachePolicy, timeoutMillis / 1000.0)
+        request.setHTTPMethod("POST")
+        request.setValue(contentType, forHTTPHeaderField = "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField = "Accept")
+        val payload = if (body.isNotEmpty()) {
+            body.usePinned { NSData.create(bytes = it.addressOf(0), length = body.size.toULong()) }
+        } else {
+            NSData()
+        }
+        request.setHTTPBody(payload)
+        val done = dispatch_semaphore_create(0)
+        var result: WebResponse? = null
+        NSURLSession.sharedSession.dataTaskWithRequest(request) { data: NSData?, response, error ->
+            val http = response as? NSHTTPURLResponse
+            if (error == null && http != null) {
+                result = WebResponse(http.statusCode.toInt(), data?.toByteArray() ?: ByteArray(0))
+            }
+            dispatch_semaphore_signal(done)
+        }.resume()
+        dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER)
+        return result
     }
 
     private fun NSData.toByteArray(): ByteArray {

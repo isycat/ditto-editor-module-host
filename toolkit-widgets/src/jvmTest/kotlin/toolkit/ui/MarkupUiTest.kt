@@ -125,7 +125,7 @@ class MarkupUiTest {
         key(Key.R)
         drag(Offset(0.2f, 0.2f), Offset(0.4f, 0.5f))
         val drawn = assertIs<BoxMark>(draft.markup.marks.single())
-        assertEquals(drawn.id, draft.markup.selected, "a mark just drawn is picked")
+        assertNull(draft.markup.selected, "a mark just drawn is not selected until actively picked")
         // With select, a drag on its edge moves it.
         key(Key.V)
         drag(Offset(0.2f, 0.35f), Offset(0.3f, 0.45f))

@@ -21,6 +21,12 @@ class WebTest {
                 when (it.requestURI.path) {
                     "/maven-metadata.xml" -> { it.sendResponseHeaders(200, metadata.size.toLong()); it.responseBody.write(metadata) }
                     "/moved.xml" -> { it.responseHeaders.add("Location", "/maven-metadata.xml"); it.sendResponseHeaders(302, -1) }
+                    "/echo" -> {
+                        val body = it.requestBody.readBytes()
+                        val reply = "${it.requestMethod}:${it.requestHeaders.getFirst("Content-Type")}:${body.decodeToString()}".encodeToByteArray()
+                        it.sendResponseHeaders(201, reply.size.toLong())
+                        it.responseBody.write(reply)
+                    }
                     else -> it.sendResponseHeaders(404, -1)
                 }
             }
@@ -31,6 +37,9 @@ class WebTest {
             assertContentEquals(metadata, Web.get("$address/maven-metadata.xml"))
             assertContentEquals(metadata, Web.get("$address/moved.xml"))
             assertNull(Web.get("$address/no-such-file.xml"))
+            val posted = Web.post("$address/echo", "application/json", """{"ok":true}""".encodeToByteArray())
+            kotlin.test.assertEquals(201, posted?.status)
+            kotlin.test.assertEquals("""POST:application/json:{"ok":true}""", posted?.body?.decodeToString())
         } finally {
             server.stop(0)
         }

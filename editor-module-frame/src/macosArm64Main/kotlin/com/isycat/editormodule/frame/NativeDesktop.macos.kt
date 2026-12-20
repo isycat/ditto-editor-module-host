@@ -37,7 +37,30 @@ import platform.posix.gettimeofday
 import platform.posix.size_tVar
 import platform.posix.timeval
 import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.readValue
 import kotlinx.cinterop.toKString
+import kotlinx.cinterop.usePinned
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorType
+import org.jetbrains.skia.ImageInfo
+import platform.CoreGraphics.CGBitmapContextCreate
+import platform.CoreGraphics.CGColorSpaceCreateDeviceRGB
+import platform.CoreGraphics.CGColorSpaceRelease
+import platform.CoreGraphics.CGContextDrawImage
+import platform.CoreGraphics.CGContextRelease
+import platform.CoreGraphics.CGImageAlphaInfo
+import platform.CoreGraphics.CGImageGetHeight
+import platform.CoreGraphics.CGImageGetWidth
+import platform.CoreGraphics.CGImageRelease
+import platform.CoreGraphics.CGRectMake
+import platform.CoreGraphics.CGRectNull
+import platform.CoreGraphics.CGWindowListCreateImage
+import platform.CoreGraphics.kCGBitmapByteOrder32Little
+import platform.CoreGraphics.kCGWindowImageBestResolution
+import platform.CoreGraphics.kCGWindowImageBoundsIgnoreFraming
+import platform.CoreGraphics.kCGWindowListOptionIncludingWindow
 import platform.posix.PATH_MAX
 import platform.posix.getcwd
 import toolkit.files.FilePath
@@ -79,6 +102,53 @@ internal actual object NativeDesktop {
 
     actual fun focusWindow() {
         mainWindow?.makeKeyWindow()
+    }
+
+    actual fun captureWindow(): Bitmap {
+        val window = mainWindow ?: error("the window is not open yet")
+        val number = window.windowNumber.toUInt()
+        val cgImage = CGWindowListCreateImage(
+            CGRectNull.readValue(),
+            kCGWindowListOptionIncludingWindow,
+            number,
+            kCGWindowImageBoundsIgnoreFraming or kCGWindowImageBestResolution,
+        ) ?: error("the window server gave no picture of window $number")
+        try {
+            val width = CGImageGetWidth(cgImage).toInt()
+            val height = CGImageGetHeight(cgImage).toInt()
+            check(width > 0 && height > 0) { "the window picture is ${width}x$height" }
+            val pixels = ByteArray(width * height * 4)
+            val colorSpace = CGColorSpaceCreateDeviceRGB() ?: error("CGColorSpaceCreateDeviceRGB failed")
+            try {
+                val bitmapInfo = kCGBitmapByteOrder32Little or CGImageAlphaInfo.kCGImageAlphaPremultipliedFirst.value
+                pixels.usePinned { pinned ->
+                    val ctx = CGBitmapContextCreate(
+                        pinned.addressOf(0),
+                        width.convert(),
+                        height.convert(),
+                        8u,
+                        (width * 4).convert(),
+                        colorSpace,
+                        bitmapInfo,
+                    ) ?: error("CGBitmapContextCreate failed")
+                    try {
+                        CGContextDrawImage(ctx, CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble()), cgImage)
+                    } finally {
+                        CGContextRelease(ctx)
+                    }
+                }
+            } finally {
+                CGColorSpaceRelease(colorSpace)
+            }
+            val bitmap = Bitmap()
+            val imageInfo = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.PREMUL)
+            bitmap.allocPixels(imageInfo)
+            bitmap.installPixels(imageInfo, pixels, width * 4)
+            bitmap.setImmutable()
+            return bitmap
+        } finally {
+            CGImageRelease(cgImage)
+        }
     }
 
     /** The window's delegate, held here: AppKit holds a window's delegate weakly. */

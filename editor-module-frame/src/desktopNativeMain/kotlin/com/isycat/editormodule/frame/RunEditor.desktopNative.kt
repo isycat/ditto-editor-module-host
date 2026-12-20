@@ -27,9 +27,17 @@ import com.isycat.editormodule.host.hostTitle
 import com.isycat.editormodule.host.systemHost
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.runBlocking
+import toolkit.bugs.BugFiling
+import toolkit.bugs.BugSource
+import toolkit.bugs.defaultBugFiler
+import toolkit.bugs.defaultBugSubmitter
 import toolkit.files.FilePath
 import toolkit.files.programDirectory
 import toolkit.files.Product
+import toolkit.files.shown
+import toolkit.shell.Outside
+import toolkit.ui.BugReportLayer
+import toolkit.ui.BugReporter
 import toolkit.ui.EditorTheme
 import toolkit.ui.LocalInterfaceSize
 import toolkit.ui.useSymbolFont
@@ -112,7 +120,33 @@ fun runEditor(
                 // as a page's, in the order the JVM window's take; what opens over it, as layers of its one window.
                 val colors = toolkit.ui.Theme.colors
                 androidx.compose.runtime.SideEffect { NativeDesktop.colourFrame(colors.header, colors.text, colors.border) }
-                EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search, searching, onSearched = { searching = false }, controls = NativeDesktop.controls)
+                remember(program, state) {
+                    if (BugFiling.source == null) {
+                        BugFiling.source = BugSource(
+                            app = program.id,
+                            version = "native",
+                            name = program.name,
+                            project = { state.front?.file?.shown },
+                        )
+                    }
+                }
+                val reporter = remember(scope) {
+                    BugReporter(
+                        scope = scope,
+                        capture = { NativeDesktop.captureWindow() },
+                        filer = { defaultBugFiler() ?: error("local bug reports are not supported on this platform") },
+                        source = { BugFiling.source },
+                        reveal = { directory -> Outside.reveal(FilePath.of(directory)) },
+                        submitter = { defaultBugSubmitter() },
+                    )
+                }
+                EditorWindow(
+                    state, program, LayerWindows, keys, composeKeys = true, search, searching,
+                    onSearched = { searching = false },
+                    controls = NativeDesktop.controls,
+                    onPreviewKey = { reporter.key(it) },
+                )
+                BugReportLayer(reporter)
             }
         }
     }
@@ -202,6 +236,9 @@ internal expect object NativeDesktop {
 
     /** Returns keyboard focus to the host window (for example after an embedded child surface hides or closes). */
     fun focusWindow()
+
+    /** Captures the entire window's current rendered pixels (including dialogs, settings, and child viewports) as a Skia Bitmap. */
+    fun captureWindow(): org.jetbrains.skia.Bitmap
 }
 
 /** The size the window opens at, as the JVM host's the first time. */

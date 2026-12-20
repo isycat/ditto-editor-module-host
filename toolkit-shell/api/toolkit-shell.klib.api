@@ -59,12 +59,22 @@ final class toolkit.shell/FileType { // toolkit.shell/FileType|null[0]
         final fun <get-thumbnail>(): kotlin/Boolean // toolkit.shell/FileType.thumbnail.<get-thumbnail>|<get-thumbnail>(){}[0]
 }
 
+final class toolkit.shell/WebResponse { // toolkit.shell/WebResponse|null[0]
+    constructor <init>(kotlin/Int, kotlin/ByteArray) // toolkit.shell/WebResponse.<init>|<init>(kotlin.Int;kotlin.ByteArray){}[0]
+
+    final val body // toolkit.shell/WebResponse.body|{}body[0]
+        final fun <get-body>(): kotlin/ByteArray // toolkit.shell/WebResponse.body.<get-body>|<get-body>(){}[0]
+    final val status // toolkit.shell/WebResponse.status|{}status[0]
+        final fun <get-status>(): kotlin/Int // toolkit.shell/WebResponse.status.<get-status>|<get-status>(){}[0]
+}
+
 final object toolkit.shell/OwnProcesses { // toolkit.shell/OwnProcesses|null[0]
     final fun contain() // toolkit.shell/OwnProcesses.contain|contain(){}[0]
 }
 
 final object toolkit.shell/Web { // toolkit.shell/Web|null[0]
     final fun get(kotlin/String, kotlin/Int = ...): kotlin/ByteArray? // toolkit.shell/Web.get|get(kotlin.String;kotlin.Int){}[0]
+    final fun post(kotlin/String, kotlin/String, kotlin/ByteArray, kotlin/Int = ...): toolkit.shell/WebResponse? // toolkit.shell/Web.post|post(kotlin.String;kotlin.String;kotlin.ByteArray;kotlin.Int){}[0]
 }
 
 final const val toolkit.shell/APP_ICON_FILL // toolkit.shell/APP_ICON_FILL|{}APP_ICON_FILL[0]

@@ -532,7 +532,7 @@ final class toolkit.ui/BugNote { // toolkit.ui/BugNote|null[0]
 }
 
 final class toolkit.ui/BugReporter { // toolkit.ui/BugReporter|null[0]
-    constructor <init>(kotlinx.coroutines/CoroutineScope, kotlin.coroutines/SuspendFunction0<org.jetbrains.skia/Bitmap>, kotlin/Function0<toolkit.bugs/BugFiler>, kotlin/Function0<toolkit.bugs/BugSource?>, kotlin/Function1<kotlin/String, kotlin/Unit>? = ..., kotlin/Function0<toolkit.ui.spell/SpellChecker?> = ...) // toolkit.ui/BugReporter.<init>|<init>(kotlinx.coroutines.CoroutineScope;kotlin.coroutines.SuspendFunction0<org.jetbrains.skia.Bitmap>;kotlin.Function0<toolkit.bugs.BugFiler>;kotlin.Function0<toolkit.bugs.BugSource?>;kotlin.Function1<kotlin.String,kotlin.Unit>?;kotlin.Function0<toolkit.ui.spell.SpellChecker?>){}[0]
+    constructor <init>(kotlinx.coroutines/CoroutineScope, kotlin.coroutines/SuspendFunction0<org.jetbrains.skia/Bitmap>, kotlin/Function0<toolkit.bugs/BugFiler>, kotlin/Function0<toolkit.bugs/BugSource?>, kotlin/Function1<kotlin/String, kotlin/Unit>? = ..., kotlin/Function0<toolkit.ui.spell/SpellChecker?> = ..., kotlin/Function0<toolkit.bugs/BugSubmitter>? = ...) // toolkit.ui/BugReporter.<init>|<init>(kotlinx.coroutines.CoroutineScope;kotlin.coroutines.SuspendFunction0<org.jetbrains.skia.Bitmap>;kotlin.Function0<toolkit.bugs.BugFiler>;kotlin.Function0<toolkit.bugs.BugSource?>;kotlin.Function1<kotlin.String,kotlin.Unit>?;kotlin.Function0<toolkit.ui.spell.SpellChecker?>;kotlin.Function0<toolkit.bugs.BugSubmitter>?){}[0]
 
     final val style // toolkit.ui/BugReporter.style|{}style[0]
         final fun <get-style>(): toolkit.ui/MarkupStyle // toolkit.ui/BugReporter.style.<get-style>|<get-style>(){}[0]
@@ -547,6 +547,7 @@ final class toolkit.ui/BugReporter { // toolkit.ui/BugReporter|null[0]
     final fun file(toolkit.ui/BugDraft) // toolkit.ui/BugReporter.file|file(toolkit.ui.BugDraft){}[0]
     final fun key(androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // toolkit.ui/BugReporter.key|key(androidx.compose.ui.input.key.KeyEvent){}[0]
     final fun start() // toolkit.ui/BugReporter.start|start(){}[0]
+    final fun submit(toolkit.ui/BugDraft) // toolkit.ui/BugReporter.submit|submit(toolkit.ui.BugDraft){}[0]
 }
 
 final class toolkit.ui/DrawnLabels { // toolkit.ui/DrawnLabels|null[0]

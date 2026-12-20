@@ -17,12 +17,17 @@ typedef int (*toolkit_curl_perform)(void *);
 typedef int (*toolkit_curl_getinfo)(void *, int, ...);
 typedef void (*toolkit_curl_cleanup)(void *);
 
+typedef void *(*toolkit_curl_slist_append)(void *, const char *);
+typedef void (*toolkit_curl_slist_free)(void *);
+
 static struct {
     toolkit_curl_init init;
     toolkit_curl_setopt setopt;
     toolkit_curl_perform perform;
     toolkit_curl_getinfo getinfo;
     toolkit_curl_cleanup cleanup;
+    toolkit_curl_slist_append slist_append;
+    toolkit_curl_slist_free slist_free;
 } toolkit_curl;
 static pthread_once_t toolkit_curl_once = PTHREAD_ONCE_INIT;
 
@@ -36,6 +41,8 @@ static void toolkit_curl_load(void) {
     toolkit_curl.perform = (toolkit_curl_perform)dlsym(library, "curl_easy_perform");
     toolkit_curl.getinfo = (toolkit_curl_getinfo)dlsym(library, "curl_easy_getinfo");
     toolkit_curl.cleanup = (toolkit_curl_cleanup)dlsym(library, "curl_easy_cleanup");
+    toolkit_curl.slist_append = (toolkit_curl_slist_append)dlsym(library, "curl_slist_append");
+    toolkit_curl.slist_free = (toolkit_curl_slist_free)dlsym(library, "curl_slist_free_all");
     // CURL_GLOBAL_DEFAULT (SSL | WIN32), once, as curl asks before any thread uses it.
     if (global == NULL || global(3) != 0) toolkit_curl.init = NULL;
 }
@@ -69,6 +76,46 @@ static long toolkit_web_get(const char *url, long timeoutMillis, toolkit_web_bod
     toolkit_curl.setopt(handle, 10102, "");
     // CURLINFO_RESPONSE_CODE.
     if (toolkit_curl.perform(handle) == 0 && !body->failed) toolkit_curl.getinfo(handle, 0x200002, &status);
+    toolkit_curl.cleanup(handle);
+    return status;
+}
+
+/** POSTs [payload] ([payloadLen] bytes) with [contentType] to [url], within [timeoutMillis]: its HTTP status, 0 on error. */
+static long toolkit_web_post(const char *url, const char *contentType, const void *payload, size_t payloadLen, long timeoutMillis, toolkit_web_body *body) {
+    pthread_once(&toolkit_curl_once, toolkit_curl_load);
+    if (toolkit_curl.init == NULL || toolkit_curl.setopt == NULL || toolkit_curl.perform == NULL || toolkit_curl.getinfo == NULL || toolkit_curl.cleanup == NULL) return 0;
+    void *handle = toolkit_curl.init();
+    if (handle == NULL) return 0;
+    long status = 0;
+    void *headers = NULL;
+    if (toolkit_curl.slist_append != NULL) {
+        if (contentType != NULL && contentType[0] != '\0') {
+            size_t hdrLen = strlen("Content-Type: ") + strlen(contentType) + 1;
+            char *hdr = (char *)malloc(hdrLen);
+            if (hdr != NULL) {
+                strcpy(hdr, "Content-Type: ");
+                strcat(hdr, contentType);
+                headers = toolkit_curl.slist_append(headers, hdr);
+                free(hdr);
+            }
+        }
+        headers = toolkit_curl.slist_append(headers, "Accept: application/json");
+    }
+    // CURLOPT_URL, FOLLOWLOCATION, TIMEOUT_MS, CONNECTTIMEOUT_MS, NOSIGNAL, WRITEFUNCTION, WRITEDATA, ACCEPT_ENCODING, POST, POSTFIELDS, POSTFIELDSIZE, HTTPHEADER.
+    toolkit_curl.setopt(handle, 10002, url);
+    toolkit_curl.setopt(handle, 52, 1L);
+    toolkit_curl.setopt(handle, 155, timeoutMillis);
+    toolkit_curl.setopt(handle, 156, timeoutMillis < 10000 ? timeoutMillis : 10000L);
+    toolkit_curl.setopt(handle, 99, 1L);
+    toolkit_curl.setopt(handle, 20011, toolkit_web_take);
+    toolkit_curl.setopt(handle, 10001, (void *)body);
+    toolkit_curl.setopt(handle, 10102, "");
+    toolkit_curl.setopt(handle, 47, 1L);
+    toolkit_curl.setopt(handle, 10015, payload != NULL ? payload : "");
+    toolkit_curl.setopt(handle, 60, (long)payloadLen);
+    if (headers != NULL) toolkit_curl.setopt(handle, 10023, headers);
+    if (toolkit_curl.perform(handle) == 0 && !body->failed) toolkit_curl.getinfo(handle, 0x200002, &status);
+    if (headers != NULL && toolkit_curl.slist_free != NULL) toolkit_curl.slist_free(headers);
     toolkit_curl.cleanup(handle);
     return status;
 }

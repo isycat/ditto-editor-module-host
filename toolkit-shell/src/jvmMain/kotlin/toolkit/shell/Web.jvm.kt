@@ -14,4 +14,15 @@ actual object Web {
         val request = HttpRequest.newBuilder(URI(url)).timeout(Duration.ofMillis(timeoutMillis.toLong())).GET().build()
         client.send(request, HttpResponse.BodyHandlers.ofByteArray()).takeIf { it.statusCode() == 200 }?.body()
     }.getOrNull()
+
+    actual fun post(url: String, contentType: String, body: ByteArray, timeoutMillis: Int): WebResponse? = runCatching {
+        val request = HttpRequest.newBuilder(URI(url))
+            .timeout(Duration.ofMillis(timeoutMillis.toLong()))
+            .header("Content-Type", contentType)
+            .header("Accept", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofByteArray(body))
+            .build()
+        val response = client.send(request, HttpResponse.BodyHandlers.ofByteArray())
+        WebResponse(response.statusCode(), response.body())
+    }.getOrNull()
 }

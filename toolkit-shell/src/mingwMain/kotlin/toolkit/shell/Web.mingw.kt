@@ -36,7 +36,12 @@ private const val ACCESS_TYPE_AUTOMATIC_PROXY: UInt = 4u
 
 /** Windows: WinHTTP, through the system's proxy settings; it follows redirects itself. */
 actual object Web {
-    actual fun get(url: String, timeoutMillis: Int): ByteArray? = memScoped {
+    actual fun get(url: String, timeoutMillis: Int): ByteArray? = send("GET", url, null, null, timeoutMillis)?.takeIf { it.status == 200 }?.body
+
+    actual fun post(url: String, contentType: String, body: ByteArray, timeoutMillis: Int): WebResponse? =
+        send("POST", url, contentType, body, timeoutMillis)
+
+    private fun send(method: String, url: String, contentType: String?, payload: ByteArray?, timeoutMillis: Int): WebResponse? = memScoped {
         // The address's parts, as WinHTTP reads them out of it.
         val parts = alloc<URL_COMPONENTS>()
         parts.dwStructSize = sizeOf<URL_COMPONENTS>().convert()
@@ -53,16 +58,27 @@ actual object Web {
             val connection = WinHttpConnect(session, host, parts.nPort, 0u) ?: return@memScoped null
             try {
                 val secure = parts.nScheme.toInt() == INTERNET_SCHEME_HTTPS.toInt()
-                val request = WinHttpOpenRequest(connection, "GET", path, null, null, null, if (secure) WINHTTP_FLAG_SECURE.convert() else 0u)
+                val request = WinHttpOpenRequest(connection, method, path, null, null, null, if (secure) WINHTTP_FLAG_SECURE.convert() else 0u)
                     ?: return@memScoped null
                 try {
-                    if (WinHttpSendRequest(request, null, 0u, null, 0u, 0u, 0u) == 0) return@memScoped null
+                    val headers = contentType?.let { "Content-Type: $it\r\nAccept: application/json\r\n" }
+                    val sent = if (payload != null && payload.isNotEmpty()) {
+                        payload.usePinned {
+                            WinHttpSendRequest(
+                                request, headers, (headers?.length ?: 0).convert(),
+                                it.addressOf(0), payload.size.convert(), payload.size.convert(), 0u,
+                            )
+                        }
+                    } else {
+                        WinHttpSendRequest(request, headers, (headers?.length ?: 0).convert(), null, 0u, 0u, 0u)
+                    }
+                    if (sent == 0) return@memScoped null
                     if (WinHttpReceiveResponse(request, null) == 0) return@memScoped null
                     val status = alloc<DWORDVar>()
                     val size = alloc<DWORDVar>().apply { value = 4u }
                     if (WinHttpQueryHeaders(request, (WINHTTP_QUERY_STATUS_CODE or WINHTTP_QUERY_FLAG_NUMBER).convert(), null, status.ptr, size.ptr, null) == 0) return@memScoped null
-                    if (status.value != 200u) return@memScoped null
-                    read(request)
+                    val responseBody = read(request) ?: return@memScoped null
+                    WebResponse(status.value.toInt(), responseBody)
                 } finally {
                     WinHttpCloseHandle(request)
                 }

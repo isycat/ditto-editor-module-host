@@ -2,6 +2,12 @@ public abstract interface class toolkit/bugs/BugFiler {
 	public abstract fun file (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;)Ljava/lang/String;
 }
 
+public final class toolkit/bugs/BugFiling {
+	public static final field INSTANCE Ltoolkit/bugs/BugFiling;
+	public final fun getSource ()Ltoolkit/bugs/BugSource;
+	public final fun setSource (Ltoolkit/bugs/BugSource;)V
+}
+
 public final class toolkit/bugs/BugMark {
 	public fun <init> (Ljava/lang/String;Ltoolkit/bugs/PixelArea;Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Ltoolkit/bugs/PixelArea;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -16,6 +22,10 @@ public final class toolkit/bugs/BugMark {
 	public final fun getText ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class toolkit/bugs/BugPlatform_jvmKt {
+	public static final fun defaultBugFiler ()Ltoolkit/bugs/BugFiler;
 }
 
 public final class toolkit/bugs/BugReport {
@@ -129,6 +139,10 @@ public final class toolkit/bugs/BugStatus$Companion {
 	public final fun of (Ljava/lang/String;)Ltoolkit/bugs/BugStatus;
 }
 
+public abstract interface class toolkit/bugs/BugSubmitter {
+	public abstract fun submit (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;)Ljava/lang/String;
+}
+
 public final class toolkit/bugs/BugsCli {
 	public static final field Companion Ltoolkit/bugs/BugsCli$Companion;
 	public fun <init> (Lkotlin/jvm/functions/Function1;)V
@@ -137,6 +151,24 @@ public final class toolkit/bugs/BugsCli {
 
 public final class toolkit/bugs/BugsCli$Companion {
 	public final fun getUSAGE ()Ljava/util/List;
+}
+
+public final class toolkit/bugs/DittoSpaceBugSubmitter : toolkit/bugs/BugSubmitter {
+	public static final field Companion Ltoolkit/bugs/DittoSpaceBugSubmitter$Companion;
+	public static final field DEFAULT_URL Ljava/lang/String;
+	public static final field ENV_URL Ljava/lang/String;
+	public fun <init> ()V
+	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun submit (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;)Ljava/lang/String;
+}
+
+public final class toolkit/bugs/DittoSpaceBugSubmitter$Companion {
+	public final fun resolveDittoSpaceUrl ()Ljava/lang/String;
+}
+
+public final class toolkit/bugs/DittoSpaceBugSubmitterKt {
+	public static final fun defaultBugSubmitter ()Ltoolkit/bugs/BugSubmitter;
 }
 
 public final class toolkit/bugs/PixelArea {

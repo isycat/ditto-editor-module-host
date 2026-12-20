@@ -149,19 +149,8 @@ fun AppWindow(
     val undecorated = undecorated || (ownTitleBar && toolkit.ui.CustomTitleBar.undecorates)
     val frame = remember { JFrame().also { TaskbarEntry.follow(it, taskbarGroup) } }
     val scope = remember { object : AppWindowScope { override val window: JFrame = frame } }
-    // F12 files a bug report of what the window shows, read back from its own surface.
-    // Its work runs on the interface's thread (AWT's), which this composition is on, and ends with the window.
-    val reporting = rememberCoroutineScope()
-    val reporter = remember {
-        toolkit.ui.BugReporter(
-            reporting,
-            capture = { checkNotNull(SceneWindow.of(frame)) { "the window is not drawn yet" }.capturePixels().await() },
-            filer = { toolkit.bugs.BugReports().filer },
-            source = { toolkit.bugs.BugReports.source },
-            reveal = { directory -> toolkit.shell.Outside.reveal(java.nio.file.Path.of(directory)) },
-            spelling = toolkit.ui.spell.SystemSpell::find,
-        )
-    }
+    // F12 files or submits a bug report of what the window shows, read back from its own surface.
+    val reporter = rememberWindowBugReporter(frame)
     val host = hosted(frame, scope, fileDialogs, content, layer = { toolkit.ui.BugReportLayer(reporter) })
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
@@ -199,7 +188,9 @@ fun AppDialog(
     val owner = LocalSceneWindow.current?.window
     val dialog = remember { JDialog(owner, if (modal) java.awt.Dialog.ModalityType.DOCUMENT_MODAL else java.awt.Dialog.ModalityType.MODELESS) }
     val scope = remember { object : AppDialogScope { override val window: JDialog = dialog } }
-    val host = hosted(dialog, scope, null, content)
+    // F12 works inside dialogs (Preferences, Shortcuts, Save prompt) too, capturing the dialog window whole.
+    val reporter = rememberWindowBugReporter(dialog)
+    val host = hosted(dialog, scope, null, content, layer = { toolkit.ui.BugReportLayer(reporter) })
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     SideEffect {
@@ -209,10 +200,27 @@ fun AppDialog(
         dialog.isResizable = resizable
         dialog.focusableWindowState = focusable
         host.onCloseRequest = onCloseRequest
-        host.onPreviewKeyEvent = onPreviewKeyEvent
+        host.onPreviewKeyEvent = { reporter.key(it) || onPreviewKeyEvent(it) }
         host.onKeyEvent = onKeyEvent
     }
     Placed(host, dialog, state.size, state.position, visible, null)
+}
+
+/** Bug reporter wired for any desktop window or dialog ([AppWindow], [AppDialog]), supporting both Save and Submit to dittoSPACE. */
+@Composable
+private fun rememberWindowBugReporter(window: java.awt.Window): toolkit.ui.BugReporter {
+    val reporting = rememberCoroutineScope()
+    return remember(window) {
+        toolkit.ui.BugReporter(
+            reporting,
+            capture = { checkNotNull(SceneWindow.of(window)) { "the window is not drawn yet" }.capturePixels().await() },
+            filer = { toolkit.bugs.BugReports().filer },
+            source = { toolkit.bugs.BugReports.source },
+            reveal = { directory -> toolkit.shell.Outside.reveal(java.nio.file.Path.of(directory)) },
+            spelling = toolkit.ui.spell.SystemSpell::find,
+            submitter = { toolkit.bugs.defaultBugSubmitter() },
+        )
+    }
 }
 
 /**

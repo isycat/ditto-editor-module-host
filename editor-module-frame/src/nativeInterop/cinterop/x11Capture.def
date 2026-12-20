@@ -1,0 +1,122 @@
+# Linux: X11 window pixel capture via libX11.so.6, loaded dynamically at runtime so systems without X11 still link/start.
+package = com.isycat.editormodule.frame.x11
+linkerOpts = -ldl
+---
+#include <dlfcn.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+    unsigned char *bgra;
+    int width;
+    int height;
+} toolkit_x11_capture;
+
+typedef struct {
+    int width, height;
+    int xoffset;
+    int format;
+    char *data;
+    int byte_order;
+    int bitmap_unit;
+    int bitmap_bit_order;
+    int bitmap_pad;
+    int depth;
+    int bytes_per_line;
+    int bits_per_pixel;
+    unsigned long red_mask;
+    unsigned long green_mask;
+    unsigned long blue_mask;
+    void *obdata;
+    struct {
+        void *create_image;
+        int (*destroy_image)(void *);
+        unsigned long (*get_pixel)(void *, int, int);
+        int (*put_pixel)(void *, int, int, unsigned long);
+        void *sub_image;
+        int (*add_pixel)(void *, long);
+    } f;
+} toolkit_ximage;
+
+typedef struct {
+    int x, y;
+    int width, height;
+    int border_width;
+    int depth;
+    void *visual;
+    unsigned long root;
+    int c_class;
+    int bit_gravity;
+    int win_gravity;
+    int backing_store;
+    unsigned long backing_planes;
+    unsigned long backing_pixel;
+    int save_under;
+    unsigned long colormap;
+    int map_installed;
+    int map_state;
+    long all_event_masks;
+    long your_event_mask;
+    long do_not_propagate_mask;
+    int override_redirect;
+    void *screen;
+} toolkit_xwin_attrs;
+
+typedef void *(*fn_XOpenDisplay)(const char *);
+typedef int (*fn_XCloseDisplay)(void *);
+typedef int (*fn_XGetWindowAttributes)(void *, unsigned long, toolkit_xwin_attrs *);
+typedef toolkit_ximage *(*fn_XGetImage)(void *, unsigned long, int, int, unsigned int, unsigned int, unsigned long, int);
+
+static int toolkit_x11_capture_window(unsigned long windowId, toolkit_x11_capture *out) {
+    out->bgra = NULL;
+    out->width = 0;
+    out->height = 0;
+    if (windowId == 0) return 0;
+    void *lib = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
+    if (lib == NULL) lib = dlopen("libX11.so", RTLD_NOW | RTLD_LOCAL);
+    if (lib == NULL) return 0;
+    fn_XOpenDisplay openDisplay = (fn_XOpenDisplay)dlsym(lib, "XOpenDisplay");
+    fn_XCloseDisplay closeDisplay = (fn_XCloseDisplay)dlsym(lib, "XCloseDisplay");
+    fn_XGetWindowAttributes getAttrs = (fn_XGetWindowAttributes)dlsym(lib, "XGetWindowAttributes");
+    fn_XGetImage getImage = (fn_XGetImage)dlsym(lib, "XGetImage");
+    if (openDisplay == NULL || closeDisplay == NULL || getAttrs == NULL || getImage == NULL) return 0;
+
+    void *display = openDisplay(NULL);
+    if (display == NULL) return 0;
+    int ok = 0;
+    toolkit_xwin_attrs attrs;
+    memset(&attrs, 0, sizeof(attrs));
+    if (getAttrs(display, windowId, &attrs) != 0 && attrs.width > 0 && attrs.height > 0) {
+        // ZPixmap = 2, AllPlanes = ~0UL
+        toolkit_ximage *img = getImage(display, windowId, 0, 0, (unsigned int)attrs.width, (unsigned int)attrs.height, ~0UL, 2);
+        if (img != NULL && img->data != NULL && img->bits_per_pixel == 32) {
+            size_t total = (size_t)attrs.width * (size_t)attrs.height * 4;
+            unsigned char *buf = (unsigned char *)malloc(total);
+            if (buf != NULL) {
+                for (int y = 0; y < attrs.height; y++) {
+                    const unsigned char *src = (const unsigned char *)img->data + (size_t)y * (size_t)img->bytes_per_line;
+                    unsigned char *dst = buf + (size_t)y * (size_t)attrs.width * 4;
+                    memcpy(dst, src, (size_t)attrs.width * 4);
+                    for (int x = 0; x < attrs.width; x++) {
+                        dst[x * 4 + 3] = 0xFF;
+                    }
+                }
+                out->bgra = buf;
+                out->width = attrs.width;
+                out->height = attrs.height;
+                ok = 1;
+            }
+            if (img->f.destroy_image != NULL) img->f.destroy_image(img);
+        }
+    }
+    closeDisplay(display);
+    return ok;
+}
+
+static void toolkit_x11_capture_free(toolkit_x11_capture *out) {
+    free(out->bgra);
+    out->bgra = NULL;
+    out->width = 0;
+    out->height = 0;
+}

@@ -312,6 +312,14 @@ public final class toolkit/shell/Web {
 	public static final field INSTANCE Ltoolkit/shell/Web;
 	public final fun get (Ljava/lang/String;I)[B
 	public static synthetic fun get$default (Ltoolkit/shell/Web;Ljava/lang/String;IILjava/lang/Object;)[B
+	public final fun post (Ljava/lang/String;Ljava/lang/String;[BI)Ltoolkit/shell/WebResponse;
+	public static synthetic fun post$default (Ltoolkit/shell/Web;Ljava/lang/String;Ljava/lang/String;[BIILjava/lang/Object;)Ltoolkit/shell/WebResponse;
+}
+
+public final class toolkit/shell/WebResponse {
+	public fun <init> (I[B)V
+	public final fun getBody ()[B
+	public final fun getStatus ()I
 }
 
 public final class toolkit/shell/WindowsAssociations {

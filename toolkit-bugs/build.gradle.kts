@@ -15,10 +15,14 @@ kotlin {
     mingwX64()
 
     sourceSets {
-        jvmMain.dependencies {
-            // Each report's files written whole, so a listing never reads half of one.
+        commonMain.dependencies {
+            // Each report's files written whole, and submitted through the shell's HTTP client and browser opener.
             implementation(project(":toolkit-files"))
+            implementation(project(":toolkit-shell"))
             implementation(libs.kotlinx.serialization.json)
+        }
+        nativeMain.dependencies {
+            implementation(libs.kotlinx.coroutines.core)
         }
         jvmTest.dependencies {
             implementation(kotlin("test"))

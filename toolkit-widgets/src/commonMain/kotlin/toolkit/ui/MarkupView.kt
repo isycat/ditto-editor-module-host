@@ -165,11 +165,11 @@ private fun Bar() {
     Spacer(Modifier.width(6.dp))
 }
 
-/** Chooses [tool]: a text being typed is finished, and the pick kept only where the tool can change it. */
+/** Chooses [tool]: a text being typed is finished, and any selection is cleared unless switching to Select. */
 internal fun choose(markup: Markup, style: MarkupStyle, tool: MarkupTool) {
     markup.finishText()
     style.tool = tool
-    if (tool == MarkupTool.CROP) markup.selected = null
+    if (tool != MarkupTool.SELECT) markup.selected = null
 }
 
 /** Which width step [mark] is drawn at, the nearest of the three. */
@@ -264,14 +264,17 @@ internal fun MarkupPicture(draft: BugDraft, drawing: MarkupDrawing, style: Marku
                                     is MarkGesture.Draw -> {
                                         val drawn = gesture.extend(markup.marks.firstOrNull { it.id == gesture.id }, to, square, style, pixelsPerDp)
                                         markup.live(withMark(markup, drawn))
-                                        markup.selected = gesture.id
                                     }
                                     MarkGesture.None -> Unit
                                 }
                             }
                             val moved = awaitTouchSlopOrCancellation(down.id) { change, _ ->
                                 markup.begin()
-                                if (gesture is MarkGesture.Move) markup.selected = gesture.mark.id
+                                when (gesture) {
+                                    is MarkGesture.Move -> markup.selected = gesture.mark.id
+                                    is MarkGesture.Draw -> markup.selected = null
+                                    else -> Unit
+                                }
                                 follow(change)
                             }
                             if (moved == null) {

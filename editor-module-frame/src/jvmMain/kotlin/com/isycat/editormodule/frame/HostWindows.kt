@@ -99,6 +99,16 @@ fun HostWindows(
     var searching by remember { mutableStateOf(false) }
     val search = rememberHostSearch(state, program) { searching = true }
     val windows = remember(icon) { AwtWindows(icon) }
+    remember(program, state) {
+        if (toolkit.bugs.BugFiling.source == null) {
+            toolkit.bugs.BugFiling.source = toolkit.bugs.BugSource(
+                app = program.id,
+                version = "desktop",
+                name = program.name,
+                project = { state.front?.file?.text },
+            )
+        }
+    }
     // Each window's keys, routed with its own text field's.
     val mainKeys = remember(state) { InputRouter(state, toolkit.ui.TextFocus(), search) }
     CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), *programColors(program)) {

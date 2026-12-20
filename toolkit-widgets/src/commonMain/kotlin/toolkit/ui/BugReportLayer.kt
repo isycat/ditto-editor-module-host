@@ -83,6 +83,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import toolkit.bugs.BugFiler
 import toolkit.bugs.BugSource
+import toolkit.bugs.BugSubmitter
 import toolkit.bugs.PixelArea
 import kotlin.math.abs
 import kotlin.math.max
@@ -108,6 +109,8 @@ class BugReporter(
     internal val reveal: ((String) -> Unit)? = null,
     /** The system's spell checker, looked for as the card first shows where none was chosen ([SpellChecking.useFirst]). */
     private val spelling: () -> SpellChecker? = { null },
+    /** Sends a report online (such as dittoSPACE via the default browser); null where online submission is disabled. */
+    private val submitter: (() -> BugSubmitter)? = null,
 ) {
     /** The markup's tool, colour and width, kept from one report of the window to the next. */
     val style = MarkupStyle()
@@ -169,11 +172,27 @@ class BugReporter(
         draft = null
     }
 
+    /** Whether online submission (such as dittoSPACE via the default browser) is available. */
+    internal val canSubmit: Boolean get() = submitter != null
+
     /**
-     * Files [open] as it stands: the card goes at once, and the report is written on a thread of its own, the note
-     * saying so once it is.
+     * Saves [open] locally as it stands: the card goes at once, and the report is written on a thread of its own,
+     * the note saying where it was saved once it is.
      */
     fun file(open: BugDraft) {
+        sendDraft(open, submitOnline = false)
+    }
+
+    /**
+     * Submits [open] online (via [submitter]) and opens it in the system's default browser: the card goes at once,
+     * and the report is staged and opened on a thread of its own.
+     */
+    fun submit(open: BugDraft) {
+        if (submitter == null) return
+        sendDraft(open, submitOnline = true)
+    }
+
+    private fun sendDraft(open: BugDraft, submitOnline: Boolean) {
         if (open.description.isBlank() || draft !== open) return
         open.markup.finishText()
         draft = null
@@ -188,6 +207,9 @@ class BugReporter(
         val original = if (marked == null || hiding.isEmpty()) null else open.drawing?.flatten(hiding)
         val noted = marks.map { it.note(open.picture.width, open.picture.height) }
         open.hold()
+        if (submitOnline) {
+            note = BugNote(true, "Opening bug report in your browser…".loc)
+        }
         scope.launch {
             // Written to its end even where the window closes or the program quits meanwhile ([filing]).
             val result = filing {
@@ -197,13 +219,19 @@ class BugReporter(
                     val part = org.jetbrains.skia.Bitmap()
                     try {
                         check(shown.extractSubset(part, org.jetbrains.skia.IRect.makeLTRB(crop.left, crop.top, crop.right, crop.bottom))) { "the crop is outside the picture" }
-                        filer().file(
-                            description, source,
-                            window = PixelArea(0, 0, open.picture.width, open.picture.height),
-                            crop = PixelArea(crop.left, crop.top, crop.width, crop.height),
-                            full = full, screenshot = png(part),
-                            original = marked?.let { png(original ?: open.picture) }, marks = noted,
-                        )
+                        val windowArea = PixelArea(0, 0, open.picture.width, open.picture.height)
+                        val cropArea = PixelArea(crop.left, crop.top, crop.width, crop.height)
+                        val shotPng = png(part)
+                        val originalPng = marked?.let { png(original ?: open.picture) }
+                        if (submitOnline) {
+                            checkNotNull(submitter)().submit(
+                                description, source, windowArea, cropArea, full, shotPng, originalPng, noted,
+                            )
+                        } else {
+                            filer().file(
+                                description, source, windowArea, cropArea, full, shotPng, originalPng, noted,
+                            )
+                        }
                     } finally {
                         part.close()
                     }
@@ -212,7 +240,17 @@ class BugReporter(
             marked?.close()
             original?.close()
             open.release()
-            note = result.fold({ BugNote(true, "Bug report filed".loc, it) }, { BugNote(false, "The bug report could not be saved: {why}".loc("why" to it.message)) })
+            note = if (submitOnline) {
+                result.fold(
+                    { BugNote(true, "Bug report opened in your browser".loc) },
+                    { BugNote(false, "The bug report could not be submitted: {why}".loc("why" to it.message)) },
+                )
+            } else {
+                result.fold(
+                    { BugNote(true, "Bug report saved in {directory}".loc("directory" to it), it) },
+                    { BugNote(false, "The bug report could not be saved: {why}".loc("why" to it.message)) },
+                )
+            }
         }
     }
 
@@ -295,7 +333,14 @@ class BugNote(val filed: Boolean, val text: String, val directory: String? = nul
 @Composable
 fun BugReportLayer(reporter: BugReporter) {
     DisposableEffect(reporter) { onDispose(reporter::close) }
-    reporter.draft?.let { draft -> BugReportCard(draft, reporter.style, draft.source.name, onFile = { reporter.file(draft) }, onCancel = reporter::cancel) }
+    reporter.draft?.let { draft ->
+        BugReportCard(
+            draft, reporter.style, draft.source.name,
+            onFile = { reporter.file(draft) },
+            onSubmit = if (reporter.canSubmit) ({ reporter.submit(draft) }) else null,
+            onCancel = reporter::cancel,
+        )
+    }
     reporter.note?.let { note ->
         LaunchedEffect(note) {
             kotlinx.coroutines.delay(if (note.filed) NOTE_MILLIS else NOTE_MILLIS * 2)
@@ -305,12 +350,20 @@ fun BugReportLayer(reporter: BugReporter) {
     }
 }
 
-/** The card: the picture to mark up and crop, what went wrong, and File or Cancel; Enter files, Shift+Enter starts a new line, Escape cancels. */
+/** The card: the picture to mark up and crop, what went wrong, and Save report / Submit report / Cancel. */
 @Composable
-private fun BugReportCard(draft: BugDraft, style: MarkupStyle, appName: String, onFile: () -> Unit, onCancel: () -> Unit) {
+private fun BugReportCard(
+    draft: BugDraft,
+    style: MarkupStyle,
+    appName: String,
+    onFile: () -> Unit,
+    onSubmit: (() -> Unit)?,
+    onCancel: () -> Unit,
+) {
     // The card's hold on the picture, let go once nothing draws it.
     DisposableEffect(draft) { onDispose { draft.release() } }
     val file by rememberUpdatedState(onFile)
+    val submit by rememberUpdatedState(onSubmit)
     val cancel by rememberUpdatedState(onCancel)
     // The picture's keyboard focus, where its tools' keys are heard; it takes the keyboard back as a text mark is ended.
     val focus = remember { FocusRequester() }
@@ -328,7 +381,7 @@ private fun BugReportCard(draft: BugDraft, style: MarkupStyle, appName: String, 
             event.key == Key.Escape && draft.markup.gestureOpen -> true.also { draft.markup.abandon() }
             event.key == Key.Escape && draft.markup.selected != null -> true.also { draft.markup.selected = null }
             event.key == Key.Escape -> true.also { cancel() }
-            (event.key == Key.Enter || event.key == Key.NumPadEnter) && !event.isShiftPressed -> true.also { file() }
+            (event.key == Key.Enter || event.key == Key.NumPadEnter) && !event.isShiftPressed -> true.also { (submit ?: file)() }
             else -> false
         }
     }
@@ -344,7 +397,11 @@ private fun BugReportCard(draft: BugDraft, style: MarkupStyle, appName: String, 
                     Spacer(Modifier.width(8.dp))
                     Label("Report a bug".loc, style = Theme.type.heading)
                     Spacer(Modifier.width(8.dp))
-                    Label("in {program}, kept on this computer".loc("program" to appName), color = colors.textMuted)
+                    Label(
+                        if (onSubmit != null) "in {program}".loc("program" to appName)
+                        else "in {program}, kept on this computer".loc("program" to appName),
+                        color = colors.textMuted,
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 val resolver = LocalFontFamilyResolver.current
@@ -375,11 +432,19 @@ private fun BugReportCard(draft: BugDraft, style: MarkupStyle, appName: String, 
                 DescriptionField(draft)
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Label("Enter files it  ·  Shift+Enter starts a new line  ·  Esc cancels".loc, color = colors.textMuted, style = Theme.type.small)
+                    Label(
+                        if (onSubmit != null) "Enter submits it  ·  Shift+Enter starts a new line  ·  Esc cancels".loc
+                        else "Enter saves it  ·  Shift+Enter starts a new line  ·  Esc cancels".loc,
+                        color = colors.textMuted, style = Theme.type.small,
+                    )
                     Spacer(Modifier.weight(1f))
                     Button("Cancel".loc, onClick = onCancel)
                     Spacer(Modifier.width(8.dp))
-                    Button("File report".loc, primary = true, enabled = draft.description.isNotBlank(), onClick = onFile)
+                    Button("Save report".loc, primary = onSubmit == null, enabled = draft.description.isNotBlank(), onClick = onFile)
+                    if (onSubmit != null) {
+                        Spacer(Modifier.width(8.dp))
+                        Button("Submit report".loc, primary = true, enabled = draft.description.isNotBlank(), onClick = onSubmit)
+                    }
                 }
             }
         }

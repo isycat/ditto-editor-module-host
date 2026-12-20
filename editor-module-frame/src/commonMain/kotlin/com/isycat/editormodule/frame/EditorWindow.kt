@@ -190,12 +190,12 @@ fun EditorWindow(
             val pages = hostPreferencesPages(state, program)
             // Asked for another page while open, as a document's link to its keys does, it shows that one.
             var shown by remember(state.preferencesAsked) { mutableStateOf(toolkit.appshell.preferencesPageNamed(pages, state.preferencesFirst)) }
-            windows.Dialog("Preferences".loc, DpSize(820.dp, 600.dp), Theme.colors.header, resizable = true, onClose = { state.preferencesOpen = false }, onPreviewKey = { false }) { modifier ->
+            windows.Dialog("Preferences".loc, DpSize(820.dp, 600.dp), Theme.colors.header, resizable = true, onClose = { state.preferencesOpen = false }, onPreviewKey = onPreviewKey) { modifier ->
                 toolkit.appshell.PreferencesContent(pages, shown, modifier) { shown = it }
             }
         }
         if (torn == null && state.shortcutsOpen) {
-            windows.Dialog("Keyboard shortcuts".loc, DpSize(560.dp, 640.dp), Theme.colors.panel, resizable = true, onClose = { state.shortcutsOpen = false }, onPreviewKey = { false }) { modifier ->
+            windows.Dialog("Keyboard shortcuts".loc, DpSize(560.dp, 640.dp), Theme.colors.panel, resizable = true, onClose = { state.shortcutsOpen = false }, onPreviewKey = onPreviewKey) { modifier ->
                 ShortcutsContent(state.settings.keymap, shortcutGroups(HOST_SHORTCUTS, state.extensions.shortcuts), modifier)
             }
         }
@@ -204,7 +204,7 @@ fun EditorWindow(
             windows.Dialog(
                 "Unsaved changes".loc, DpSize(460.dp, if (names.size == 1) 180.dp else 230.dp), Theme.colors.panel, resizable = false, onClose = state.open::cancelAsked,
                 onPreviewKey = { event ->
-                    when {
+                    onPreviewKey(event) || when {
                         event.type != KeyEventType.KeyDown -> false
                         event.key == Key.Enter || event.key == Key.NumPadEnter -> true.also { state.open.saveAsked() }
                         event.key == Key.Escape -> true.also { state.open.cancelAsked() }

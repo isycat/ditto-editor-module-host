@@ -10,6 +10,10 @@ abstract fun interface toolkit.bugs/BugFiler { // toolkit.bugs/BugFiler|null[0]
     abstract fun file(kotlin/String, toolkit.bugs/BugSource, toolkit.bugs/PixelArea, toolkit.bugs/PixelArea, kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?, kotlin.collections/List<toolkit.bugs/BugMark>): kotlin/String // toolkit.bugs/BugFiler.file|file(kotlin.String;toolkit.bugs.BugSource;toolkit.bugs.PixelArea;toolkit.bugs.PixelArea;kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?;kotlin.collections.List<toolkit.bugs.BugMark>){}[0]
 }
 
+abstract fun interface toolkit.bugs/BugSubmitter { // toolkit.bugs/BugSubmitter|null[0]
+    abstract fun submit(kotlin/String, toolkit.bugs/BugSource, toolkit.bugs/PixelArea, toolkit.bugs/PixelArea, kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?, kotlin.collections/List<toolkit.bugs/BugMark>): kotlin/String // toolkit.bugs/BugSubmitter.submit|submit(kotlin.String;toolkit.bugs.BugSource;toolkit.bugs.PixelArea;toolkit.bugs.PixelArea;kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?;kotlin.collections.List<toolkit.bugs.BugMark>){}[0]
+}
+
 final class toolkit.bugs/BugMark { // toolkit.bugs/BugMark|null[0]
     constructor <init>(kotlin/String, toolkit.bugs/PixelArea, kotlin/String? = ...) // toolkit.bugs/BugMark.<init>|<init>(kotlin.String;toolkit.bugs.PixelArea;kotlin.String?){}[0]
 
@@ -44,6 +48,21 @@ final class toolkit.bugs/BugSource { // toolkit.bugs/BugSource|null[0]
         final fun <get-version>(): kotlin/String // toolkit.bugs/BugSource.version.<get-version>|<get-version>(){}[0]
 }
 
+final class toolkit.bugs/DittoSpaceBugSubmitter : toolkit.bugs/BugSubmitter { // toolkit.bugs/DittoSpaceBugSubmitter|null[0]
+    constructor <init>(kotlin/Function0<kotlin/String> = ..., kotlin/Function3<kotlin/String, kotlin/String, kotlin/ByteArray, toolkit.shell/WebResponse?> = ..., kotlin/Function1<kotlin/String, kotlin/Boolean> = ...) // toolkit.bugs/DittoSpaceBugSubmitter.<init>|<init>(kotlin.Function0<kotlin.String>;kotlin.Function3<kotlin.String,kotlin.String,kotlin.ByteArray,toolkit.shell.WebResponse?>;kotlin.Function1<kotlin.String,kotlin.Boolean>){}[0]
+
+    final fun submit(kotlin/String, toolkit.bugs/BugSource, toolkit.bugs/PixelArea, toolkit.bugs/PixelArea, kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?, kotlin.collections/List<toolkit.bugs/BugMark>): kotlin/String // toolkit.bugs/DittoSpaceBugSubmitter.submit|submit(kotlin.String;toolkit.bugs.BugSource;toolkit.bugs.PixelArea;toolkit.bugs.PixelArea;kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?;kotlin.collections.List<toolkit.bugs.BugMark>){}[0]
+
+    final object Companion { // toolkit.bugs/DittoSpaceBugSubmitter.Companion|null[0]
+        final const val DEFAULT_URL // toolkit.bugs/DittoSpaceBugSubmitter.Companion.DEFAULT_URL|{}DEFAULT_URL[0]
+            final fun <get-DEFAULT_URL>(): kotlin/String // toolkit.bugs/DittoSpaceBugSubmitter.Companion.DEFAULT_URL.<get-DEFAULT_URL>|<get-DEFAULT_URL>(){}[0]
+        final const val ENV_URL // toolkit.bugs/DittoSpaceBugSubmitter.Companion.ENV_URL|{}ENV_URL[0]
+            final fun <get-ENV_URL>(): kotlin/String // toolkit.bugs/DittoSpaceBugSubmitter.Companion.ENV_URL.<get-ENV_URL>|<get-ENV_URL>(){}[0]
+
+        final fun resolveDittoSpaceUrl(): kotlin/String // toolkit.bugs/DittoSpaceBugSubmitter.Companion.resolveDittoSpaceUrl|resolveDittoSpaceUrl(){}[0]
+    }
+}
+
 final class toolkit.bugs/PixelArea { // toolkit.bugs/PixelArea|null[0]
     constructor <init>(kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Int) // toolkit.bugs/PixelArea.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
 
@@ -65,3 +84,12 @@ final class toolkit.bugs/PixelArea { // toolkit.bugs/PixelArea|null[0]
     final fun hashCode(): kotlin/Int // toolkit.bugs/PixelArea.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // toolkit.bugs/PixelArea.toString|toString(){}[0]
 }
+
+final object toolkit.bugs/BugFiling { // toolkit.bugs/BugFiling|null[0]
+    final var source // toolkit.bugs/BugFiling.source|{}source[0]
+        final fun <get-source>(): toolkit.bugs/BugSource? // toolkit.bugs/BugFiling.source.<get-source>|<get-source>(){}[0]
+        final fun <set-source>(toolkit.bugs/BugSource?) // toolkit.bugs/BugFiling.source.<set-source>|<set-source>(toolkit.bugs.BugSource?){}[0]
+}
+
+final fun toolkit.bugs/defaultBugFiler(): toolkit.bugs/BugFiler? // toolkit.bugs/defaultBugFiler|defaultBugFiler(){}[0]
+final fun toolkit.bugs/defaultBugSubmitter(): toolkit.bugs/BugSubmitter // toolkit.bugs/defaultBugSubmitter|defaultBugSubmitter(){}[0]

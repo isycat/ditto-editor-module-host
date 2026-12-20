@@ -136,8 +136,8 @@ public final class toolkit/ui/BugReportLayerKt {
 
 public final class toolkit/ui/BugReporter {
 	public static final field $stable I
-	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)V
-	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun cancel ()V
 	public final fun close ()V
 	public final fun file (Ltoolkit/ui/BugDraft;)V
@@ -146,6 +146,7 @@ public final class toolkit/ui/BugReporter {
 	public final fun getStyle ()Ltoolkit/ui/MarkupStyle;
 	public final fun key-ZmokQxo (Ljava/lang/Object;)Z
 	public final fun start ()V
+	public final fun submit (Ltoolkit/ui/BugDraft;)V
 }
 
 public final class toolkit/ui/ComposableSingletons$AppShellKt {

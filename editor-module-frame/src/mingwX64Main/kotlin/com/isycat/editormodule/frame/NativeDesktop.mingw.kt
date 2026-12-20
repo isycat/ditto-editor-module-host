@@ -6,25 +6,48 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import com.isycat.editormodule.host.HostDialogs
+import kotlinx.cinterop.CPointerVar
+import kotlinx.cinterop.COpaquePointerVar
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.allocArray
+import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.readBytes
+import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.toCPointer
 import kotlinx.cinterop.toKString
+import kotlinx.cinterop.value
+import platform.windows.BI_RGB
+import platform.windows.BITMAPINFO
+import platform.windows.CreateCompatibleDC
+import platform.windows.CreateDIBSection
+import platform.windows.DIB_RGB_COLORS
+import platform.windows.DeleteDC
+import platform.windows.DeleteObject
 import platform.windows.FILETIME
 import platform.windows.GWL_STYLE
+import platform.windows.GetClientRect
 import platform.windows.GetCurrentProcess
+import platform.windows.GetDC
 import platform.windows.GetFocus
 import platform.windows.GetProcessTimes
 import platform.windows.GetSystemTimeAsFileTime
 import platform.windows.GetWindowLongPtrW
 import platform.windows.HWND
+import platform.windows.PrintWindow
+import platform.windows.RECT
+import platform.windows.ReleaseDC
+import platform.windows.SelectObject
 import platform.windows.SetFocus
 import platform.windows.SetWindowLongPtrW
 import platform.windows.WS_CLIPCHILDREN
 import platform.windows.WCHARVar
 import platform.windows.GetCurrentDirectoryW
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorType
+import org.jetbrains.skia.ImageInfo
 import toolkit.files.FilePath
 
 /** Windows: a Win32 window drawn with OpenGL (compose-native's Window), the Common Item Dialogs, and the process's own record. */
@@ -75,6 +98,56 @@ internal actual object NativeDesktop {
 
     actual fun focusWindow() {
         mainHwnd?.let { if (GetFocus() != it) SetFocus(it) }
+    }
+
+    actual fun captureWindow(): Bitmap = memScoped {
+        val hwnd = mainHwnd ?: error("the window is not open yet")
+        val rect = alloc<RECT>()
+        check(GetClientRect(hwnd, rect.ptr) != 0) { "could not read window size" }
+        val width = rect.right - rect.left
+        val height = rect.bottom - rect.top
+        check(width > 0 && height > 0) { "the window is ${width}x$height" }
+
+        val screenDc = GetDC(null) ?: error("GetDC failed")
+        val memDc = CreateCompatibleDC(screenDc)
+        try {
+            check(memDc != null) { "CreateCompatibleDC failed" }
+            val info = alloc<BITMAPINFO>()
+            info.bmiHeader.biSize = sizeOf<platform.windows.BITMAPINFOHEADER>().convert()
+            info.bmiHeader.biWidth = width
+            info.bmiHeader.biHeight = -height // top-down DIB
+            info.bmiHeader.biPlanes = 1u
+            info.bmiHeader.biBitCount = 32u
+            info.bmiHeader.biCompression = BI_RGB.convert()
+            val bitsPtr = alloc<COpaquePointerVar>()
+            val dib = CreateDIBSection(screenDc, info.ptr, DIB_RGB_COLORS.convert(), bitsPtr.ptr, null, 0u)
+            check(dib != null && bitsPtr.value != null) { "CreateDIBSection failed for ${width}x$height" }
+            val previous = SelectObject(memDc, dib)
+            try {
+                // PW_CLIENTONLY (1) | PW_RENDERFULLCONTENT (2) = 3: captures OpenGL, Skia, dialogs, and embedded child surfaces.
+                check(PrintWindow(hwnd, memDc, 3u) != 0) { "PrintWindow failed" }
+                val totalBytes = width * height * 4
+                val pixels = bitsPtr.value!!.readBytes(totalBytes)
+                // PrintWindow leaves alpha byte undefined/zero on some surfaces; force opaque alpha for Skia.
+                var i = 3
+                while (i < pixels.size) {
+                    pixels[i] = 0xFF.toByte()
+                    i += 4
+                }
+                val bitmap = Bitmap()
+                val imageInfo = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.PREMUL)
+                bitmap.allocPixels(imageInfo)
+                bitmap.installPixels(imageInfo, pixels, width * 4)
+                bitmap.setImmutable()
+                bitmap
+            } finally {
+                SelectObject(memDc, previous)
+                DeleteObject(dib)
+            }
+        } finally {
+            if (memDc != null) DeleteDC(memDc)
+            ReleaseDC(null, screenDc)
+        }
     }
 
     /** Moves [hwnd] to the middle of the main screen's work area, its taskbar left out, as AWT centres a window. */
