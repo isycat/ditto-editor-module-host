@@ -24,7 +24,7 @@ object ComposeNativeVariants {
     )
 
     /** compose-kmp's build of each Compose release: its version is `<Compose's version>-<REVISION>`. */
-    const val REVISION = 11
+    const val REVISION = 12
 
     /** compose-kmp's build of skiko for Windows: `<skiko's version>-<SKIKO_REVISION>`, raised apart from [REVISION]. */
     const val SKIKO_REVISION = 2
