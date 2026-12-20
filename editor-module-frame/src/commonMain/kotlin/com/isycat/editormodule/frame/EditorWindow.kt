@@ -2,8 +2,6 @@ package com.isycat.editormodule.frame
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -19,12 +18,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.extension.EditorDocument
@@ -39,6 +40,7 @@ import toolkit.ui.EditorPopup
 import toolkit.ui.IconButton
 import toolkit.ui.Icons
 import toolkit.ui.Label
+import toolkit.ui.Separator
 import toolkit.ui.TabWindow
 import toolkit.ui.Theme
 import toolkit.ui.WindowControls
@@ -91,17 +93,27 @@ object LayerWindows : FrameWindows {
         onPreviewKey: (KeyEvent) -> Boolean,
         content: @Composable (Modifier) -> Unit,
     ) {
+        val dialogShape = RoundedCornerShape(10.dp)
         EditorPopup(
             onDismissRequest = onClose, alignment = Alignment.Center, focusable = true,
             onPreviewKeyEvent = { event ->
                 onPreviewKey(event) || (event.type == KeyEventType.KeyDown && event.key == Key.Escape).also { if (it) onClose() }
             },
         ) {
-            Column(Modifier.size(size).background(Theme.colors.panel)) {
-                Row(Modifier.fillMaxWidth().background(titleColor).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier.size(size)
+                    .clip(dialogShape)
+                    .background(Theme.colors.panel)
+                    .border(1.dp, Theme.colors.borderStrong, dialogShape),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().background(titleColor).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Label(title, Modifier.weight(1f), style = Theme.type.label)
                     IconButton(Icons.Close, "Close".loc, onClick = onClose)
                 }
+                Separator()
                 Box(Modifier.weight(1f).fillMaxWidth()) { content(Modifier.fillMaxSize()) }
             }
         }
