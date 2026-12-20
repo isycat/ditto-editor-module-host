@@ -93,6 +93,7 @@ public final class com/isycat/editormodule/extension/EditorDocument$DefaultImpls
 	public static fun commands (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
 	public static fun discard (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public static fun getBackForward (Lcom/isycat/editormodule/extension/EditorDocument;)Ltoolkit/ui/BackForward;
+	public static fun getCanAutoSave (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun getEditedBeside (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun getEditor (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/lang/String;
 	public static fun getHoldsKeys (Lcom/isycat/editormodule/extension/EditorDocument;)Z
@@ -203,6 +204,7 @@ public final class com/isycat/editormodule/extension/TextDocument$DefaultImpls {
 	public static fun complete (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun discard (Lcom/isycat/editormodule/extension/TextDocument;)V
 	public static fun getBackForward (Lcom/isycat/editormodule/extension/TextDocument;)Ltoolkit/ui/BackForward;
+	public static fun getCanAutoSave (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun getCaret (Lcom/isycat/editormodule/extension/TextDocument;)I
 	public static fun getEditedBeside (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun getEditor (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/lang/String;

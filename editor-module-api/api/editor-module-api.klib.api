@@ -49,6 +49,8 @@ abstract interface com.isycat.editormodule.extension/DocumentModel : com.isycat.
         abstract fun <get-title>(): kotlin/String // com.isycat.editormodule.extension/DocumentModel.title.<get-title>|<get-title>(){}[0]
     abstract val undo // com.isycat.editormodule.extension/DocumentModel.undo|{}undo[0]
         abstract fun <get-undo>(): toolkit.ui.model/DocumentHistory? // com.isycat.editormodule.extension/DocumentModel.undo.<get-undo>|<get-undo>(){}[0]
+    open val canAutoSave // com.isycat.editormodule.extension/DocumentModel.canAutoSave|{}canAutoSave[0]
+        open fun <get-canAutoSave>(): kotlin/Boolean // com.isycat.editormodule.extension/DocumentModel.canAutoSave.<get-canAutoSave>|<get-canAutoSave>(){}[0]
     open val keyActions // com.isycat.editormodule.extension/DocumentModel.keyActions|{}keyActions[0]
         open fun <get-keyActions>(): kotlin.collections/List<toolkit.appshell.keys/KeyAction> // com.isycat.editormodule.extension/DocumentModel.keyActions.<get-keyActions>|<get-keyActions>(){}[0]
     open val savesByItself // com.isycat.editormodule.extension/DocumentModel.savesByItself|{}savesByItself[0]

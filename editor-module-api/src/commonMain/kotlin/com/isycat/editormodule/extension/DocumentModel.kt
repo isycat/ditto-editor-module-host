@@ -79,6 +79,13 @@ interface DocumentModel : AutoCloseable, DocumentSaving {
     val savesByItself: Boolean get() = false
 
     /**
+     * Whether the host may save or keep a crash copy of this document automatically ([snapshot], [savesByItself]).
+     * True by default; a document may return false temporarily (for example, during an active stroke or transient
+     * state) or permanently to skip automatic recovery snapshots and auto-save while explicit Save still works.
+     */
+    val canAutoSave: Boolean get() = true
+
+    /**
      * Runs [command], one of the editor's editing commands (Delete, Duplicate, Cut, Copy, Paste), on what is chosen in it,
      * as its keys do while it is in front; false for one it does not take, which then does nothing.
      */

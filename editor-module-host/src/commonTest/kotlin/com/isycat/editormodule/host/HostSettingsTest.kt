@@ -14,6 +14,10 @@ class HostSettingsTest {
         assertEquals(1.0, settings.interfaceSize)
         settings.stepInterfaceSize(1)
         kotlin.test.assertTrue(settings.interfaceSize > 1.0)
+        kotlin.test.assertTrue(settings.keepUnsavedWork)
+        settings.keepUnsavedWork = false
+        kotlin.test.assertFalse(settings.keepUnsavedWork)
+        kotlin.test.assertFalse(settings.interfaceSettings.keepUnsavedWork)
         assertSame(Command.UNDO, settings.keymap.commands.first { it == Command.UNDO })
         assertSame(settings.keymap, settings.keymap)
     }

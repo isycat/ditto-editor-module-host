@@ -25,6 +25,12 @@ class InterfaceSettings(private val store: Preferences?) {
     var searchBar: Boolean by mutableStateOf(store?.read(SEARCH_BAR_KEY)?.trim()?.toBooleanStrictOrNull() ?: DEFAULT_SEARCH_BAR)
         private set
 
+    /** Whether the host keeps copies of unsaved documents against a crash ([DEFAULT_KEEP_UNSAVED_WORK]). */
+    var keepUnsavedWork: Boolean by mutableStateOf(store?.read(KEEP_UNSAVED_WORK_KEY)?.trim()?.toBooleanStrictOrNull() ?: DEFAULT_KEEP_UNSAVED_WORK)
+        private set
+
+    private val keepUnsavedWorkListeners = ArrayList<(Boolean) -> Unit>()
+
     /** The language the interface shows its text in, by its code ([Language.code]), or null for the system's ([shownLanguage]). */
     var language: String? by mutableStateOf(store?.read(LANGUAGE_KEY)?.trim()?.ifEmpty { null })
         private set
@@ -66,6 +72,20 @@ class InterfaceSettings(private val store: Preferences?) {
         toolkit.ui.SearchBar.shown = shown
     }
 
+    /** Keeps or stops keeping copies of unsaved documents against a crash. */
+    fun chooseKeepUnsavedWork(keep: Boolean) {
+        val changed = keepUnsavedWork != keep
+        keepUnsavedWork = keep
+        store?.write(KEEP_UNSAVED_WORK_KEY, keep.toString())
+        if (changed) for (listener in keepUnsavedWorkListeners.toList()) listener(keep)
+    }
+
+    /** Runs [listener] whenever [keepUnsavedWork] changes; returns a function that stops listening. */
+    fun onKeepUnsavedWorkChanged(listener: (Boolean) -> Unit): () -> Unit {
+        keepUnsavedWorkListeners += listener
+        return { keepUnsavedWorkListeners.remove(listener) }
+    }
+
     /** Moves the interface size [steps] sizes up, or down when negative, as Ctrl and = or - do. */
     fun stepInterfaceSize(steps: Int) {
         val at = INTERFACE_SIZES.indexOf(interfaceSize).takeIf { it >= 0 } ?: INTERFACE_SIZES.indexOf(1.0)
@@ -73,7 +93,7 @@ class InterfaceSettings(private val store: Preferences?) {
     }
 
     /** Whether any differs from the defaults. */
-    val changed: Boolean get() = interfaceSize != DEFAULT_INTERFACE_SIZE || wideWindowButtons != DEFAULT_WIDE_WINDOW_BUTTONS || searchBar != DEFAULT_SEARCH_BAR || language != null
+    val changed: Boolean get() = interfaceSize != DEFAULT_INTERFACE_SIZE || wideWindowButtons != DEFAULT_WIDE_WINDOW_BUTTONS || searchBar != DEFAULT_SEARCH_BAR || keepUnsavedWork != DEFAULT_KEEP_UNSAVED_WORK || language != null
 
     /** Each back as the defaults. */
     fun reset() {
@@ -81,12 +101,14 @@ class InterfaceSettings(private val store: Preferences?) {
         chooseInterfaceSize(DEFAULT_INTERFACE_SIZE)
         chooseWideWindowButtons(DEFAULT_WIDE_WINDOW_BUTTONS)
         chooseSearchBar(DEFAULT_SEARCH_BAR)
+        chooseKeepUnsavedWork(DEFAULT_KEEP_UNSAVED_WORK)
     }
 
     companion object {
         const val DEFAULT_INTERFACE_SIZE = 1.0
         const val DEFAULT_WIDE_WINDOW_BUTTONS = false
         const val DEFAULT_SEARCH_BAR = true
+        const val DEFAULT_KEEP_UNSAVED_WORK = true
 
         /** The interface sizes on offer, as shares of the size the system sets. */
         val INTERFACE_SIZES = listOf(0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0)
@@ -99,6 +121,7 @@ class InterfaceSettings(private val store: Preferences?) {
 
         private const val WIDE_KEY = "wide-window-buttons"
         private const val SEARCH_BAR_KEY = "search-bar"
+        private const val KEEP_UNSAVED_WORK_KEY = "keep-unsaved-work"
     }
 }
 

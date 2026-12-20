@@ -96,11 +96,14 @@ internal suspend fun checkModuleLoads(module: EditorExtension, platform: HostPla
 /** Files kept in memory, as a host on any target may keep them: for the module in common code, which runs on every target. */
 internal class MemoryFiles : FileStore {
     val files = LinkedHashMap<FilePath, ByteArray>()
+    private val modifiedAt = HashMap<FilePath, Long>()
+    private var clock = 0L
 
     override suspend fun read(file: FilePath): ByteArray = files[file] ?: throw FileProblem("There is no $file")
 
     override suspend fun write(file: FilePath, bytes: ByteArray) {
         files[file] = bytes
+        modifiedAt[file] = ++clock
     }
 
     override suspend fun kind(path: FilePath): FileKind? = when {
@@ -111,7 +114,7 @@ internal class MemoryFiles : FileStore {
 
     override suspend fun entries(directory: FilePath): List<FileEntry> {
         val within = files.filterKeys { it != directory && it.startsWith(directory) }
-        val here = within.filterKeys { it.parent == directory }.map { (path, bytes) -> FileEntry(path, FileKind.FILE, bytes.size.toLong(), 0L) }
+        val here = within.filterKeys { it.parent == directory }.map { (path, bytes) -> FileEntry(path, FileKind.FILE, bytes.size.toLong(), modifiedAt[path] ?: 0L) }
         val below = within.keys.filter { it.parent != directory }
             .map { directory.resolve(it.names[directory.names.size]) }.distinct()
             .map { FileEntry(it, FileKind.DIRECTORY, 0L, 0L) }
@@ -120,7 +123,11 @@ internal class MemoryFiles : FileStore {
 
     override suspend fun makeDirectories(directory: FilePath) {}
 
-    override suspend fun modified(path: FilePath): Long? = if (kind(path) != null) 0L else null
+    override suspend fun modified(path: FilePath): Long? = when (kind(path)) {
+        FileKind.FILE -> modifiedAt[path] ?: 0L
+        FileKind.DIRECTORY -> 0L
+        null -> null
+    }
 
     override suspend fun realPath(path: FilePath): FilePath = if (kind(path) != null) path else throw FileProblem("There is no $path")
 
@@ -128,6 +135,7 @@ internal class MemoryFiles : FileStore {
 
     override suspend fun delete(path: FilePath) {
         files.remove(path)
+        modifiedAt.remove(path)
     }
 
     override suspend fun move(from: FilePath, to: FilePath) {
@@ -135,7 +143,10 @@ internal class MemoryFiles : FileStore {
         if (moving.isEmpty()) throw FileProblem("There is no $from")
         for (path in moving) {
             val bytes = files.remove(path)!!
-            files[if (path == from) to else path.names.drop(from.names.size).fold(to) { at, name -> at.resolve(name) }] = bytes
+            val timestamp = modifiedAt.remove(path) ?: ++clock
+            val target = if (path == from) to else path.names.drop(from.names.size).fold(to) { at, name -> at.resolve(name) }
+            files[target] = bytes
+            modifiedAt[target] = timestamp
         }
     }
 
@@ -147,10 +158,14 @@ internal class MemoryFiles : FileStore {
         // Made as it opens, as a disk's is.
         init {
             files.getOrPut(file) { ByteArray(0) }
+            modifiedAt[file] = ++clock
         }
 
         override fun append(text: String) {
-            if (open) files[file] = (files[file] ?: ByteArray(0)) + text.encodeToByteArray()
+            if (open) {
+                files[file] = (files[file] ?: ByteArray(0)) + text.encodeToByteArray()
+                modifiedAt[file] = ++clock
+            }
         }
 
         override fun close() {

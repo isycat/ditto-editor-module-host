@@ -247,6 +247,7 @@ public final class com/isycat/editormodule/app/FileManagerKt {
 public abstract interface class com/isycat/editormodule/extension/DocumentModel : com/isycat/editormodule/extension/DocumentSaving, java/lang/AutoCloseable {
 	public fun close ()V
 	public fun discard ()V
+	public fun getCanAutoSave ()Z
 	public abstract fun getDirty ()Z
 	public abstract fun getFile ()Ltoolkit/files/FilePath;
 	public fun getKeyActions ()Ljava/util/List;
@@ -267,6 +268,7 @@ public abstract interface class com/isycat/editormodule/extension/DocumentModel 
 public final class com/isycat/editormodule/extension/DocumentModel$DefaultImpls {
 	public static fun close (Lcom/isycat/editormodule/extension/DocumentModel;)V
 	public static fun discard (Lcom/isycat/editormodule/extension/DocumentModel;)V
+	public static fun getCanAutoSave (Lcom/isycat/editormodule/extension/DocumentModel;)Z
 	public static fun getKeyActions (Lcom/isycat/editormodule/extension/DocumentModel;)Ljava/util/List;
 	public static fun getSavesByItself (Lcom/isycat/editormodule/extension/DocumentModel;)Z
 	public static fun getTip (Lcom/isycat/editormodule/extension/DocumentModel;)Ljava/lang/String;
@@ -437,6 +439,7 @@ public final class com/isycat/editormodule/extension/TextModel$DefaultImpls {
 	public static fun close (Lcom/isycat/editormodule/extension/TextModel;)V
 	public static fun complete (Lcom/isycat/editormodule/extension/TextModel;)Z
 	public static fun discard (Lcom/isycat/editormodule/extension/TextModel;)V
+	public static fun getCanAutoSave (Lcom/isycat/editormodule/extension/TextModel;)Z
 	public static fun getCaret (Lcom/isycat/editormodule/extension/TextModel;)I
 	public static fun getKeyActions (Lcom/isycat/editormodule/extension/TextModel;)Ljava/util/List;
 	public static fun getSavesByItself (Lcom/isycat/editormodule/extension/TextModel;)Z

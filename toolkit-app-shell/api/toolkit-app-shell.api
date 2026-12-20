@@ -57,19 +57,23 @@ public final class toolkit/appshell/InterfaceSettings {
 	public static final field $stable I
 	public static final field Companion Ltoolkit/appshell/InterfaceSettings$Companion;
 	public static final field DEFAULT_INTERFACE_SIZE D
+	public static final field DEFAULT_KEEP_UNSAVED_WORK Z
 	public static final field DEFAULT_SEARCH_BAR Z
 	public static final field DEFAULT_WIDE_WINDOW_BUTTONS Z
 	public fun <init> (Ltoolkit/files/Preferences;)V
 	public final fun chooseInterfaceSize (D)V
+	public final fun chooseKeepUnsavedWork (Z)V
 	public final fun chooseLanguage (Ljava/lang/String;)V
 	public final fun chooseSearchBar (Z)V
 	public final fun chooseWideWindowButtons (Z)V
 	public final fun getChanged ()Z
 	public final fun getInterfaceSize ()D
+	public final fun getKeepUnsavedWork ()Z
 	public final fun getLanguage ()Ljava/lang/String;
 	public final fun getSearchBar ()Z
 	public final fun getShownLanguage ()Ltoolkit/text/Language;
 	public final fun getWideWindowButtons ()Z
+	public final fun onKeepUnsavedWorkChanged (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
 	public final fun reset ()V
 	public final fun stepInterfaceSize (I)V
 }

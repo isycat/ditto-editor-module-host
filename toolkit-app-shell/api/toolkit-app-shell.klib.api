@@ -179,6 +179,8 @@ final class toolkit.appshell/InterfaceSettings { // toolkit.appshell/InterfaceSe
 
     final var interfaceSize // toolkit.appshell/InterfaceSettings.interfaceSize|{}interfaceSize[0]
         final fun <get-interfaceSize>(): kotlin/Double // toolkit.appshell/InterfaceSettings.interfaceSize.<get-interfaceSize>|<get-interfaceSize>(){}[0]
+    final var keepUnsavedWork // toolkit.appshell/InterfaceSettings.keepUnsavedWork|{}keepUnsavedWork[0]
+        final fun <get-keepUnsavedWork>(): kotlin/Boolean // toolkit.appshell/InterfaceSettings.keepUnsavedWork.<get-keepUnsavedWork>|<get-keepUnsavedWork>(){}[0]
     final var language // toolkit.appshell/InterfaceSettings.language|{}language[0]
         final fun <get-language>(): kotlin/String? // toolkit.appshell/InterfaceSettings.language.<get-language>|<get-language>(){}[0]
     final var searchBar // toolkit.appshell/InterfaceSettings.searchBar|{}searchBar[0]
@@ -187,15 +189,19 @@ final class toolkit.appshell/InterfaceSettings { // toolkit.appshell/InterfaceSe
         final fun <get-wideWindowButtons>(): kotlin/Boolean // toolkit.appshell/InterfaceSettings.wideWindowButtons.<get-wideWindowButtons>|<get-wideWindowButtons>(){}[0]
 
     final fun chooseInterfaceSize(kotlin/Double) // toolkit.appshell/InterfaceSettings.chooseInterfaceSize|chooseInterfaceSize(kotlin.Double){}[0]
+    final fun chooseKeepUnsavedWork(kotlin/Boolean) // toolkit.appshell/InterfaceSettings.chooseKeepUnsavedWork|chooseKeepUnsavedWork(kotlin.Boolean){}[0]
     final fun chooseLanguage(kotlin/String?) // toolkit.appshell/InterfaceSettings.chooseLanguage|chooseLanguage(kotlin.String?){}[0]
     final fun chooseSearchBar(kotlin/Boolean) // toolkit.appshell/InterfaceSettings.chooseSearchBar|chooseSearchBar(kotlin.Boolean){}[0]
     final fun chooseWideWindowButtons(kotlin/Boolean) // toolkit.appshell/InterfaceSettings.chooseWideWindowButtons|chooseWideWindowButtons(kotlin.Boolean){}[0]
+    final fun onKeepUnsavedWorkChanged(kotlin/Function1<kotlin/Boolean, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // toolkit.appshell/InterfaceSettings.onKeepUnsavedWorkChanged|onKeepUnsavedWorkChanged(kotlin.Function1<kotlin.Boolean,kotlin.Unit>){}[0]
     final fun reset() // toolkit.appshell/InterfaceSettings.reset|reset(){}[0]
     final fun stepInterfaceSize(kotlin/Int) // toolkit.appshell/InterfaceSettings.stepInterfaceSize|stepInterfaceSize(kotlin.Int){}[0]
 
     final object Companion { // toolkit.appshell/InterfaceSettings.Companion|null[0]
         final const val DEFAULT_INTERFACE_SIZE // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_INTERFACE_SIZE|{}DEFAULT_INTERFACE_SIZE[0]
             final fun <get-DEFAULT_INTERFACE_SIZE>(): kotlin/Double // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_INTERFACE_SIZE.<get-DEFAULT_INTERFACE_SIZE>|<get-DEFAULT_INTERFACE_SIZE>(){}[0]
+        final const val DEFAULT_KEEP_UNSAVED_WORK // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_KEEP_UNSAVED_WORK|{}DEFAULT_KEEP_UNSAVED_WORK[0]
+            final fun <get-DEFAULT_KEEP_UNSAVED_WORK>(): kotlin/Boolean // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_KEEP_UNSAVED_WORK.<get-DEFAULT_KEEP_UNSAVED_WORK>|<get-DEFAULT_KEEP_UNSAVED_WORK>(){}[0]
         final const val DEFAULT_SEARCH_BAR // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_SEARCH_BAR|{}DEFAULT_SEARCH_BAR[0]
             final fun <get-DEFAULT_SEARCH_BAR>(): kotlin/Boolean // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_SEARCH_BAR.<get-DEFAULT_SEARCH_BAR>|<get-DEFAULT_SEARCH_BAR>(){}[0]
         final const val DEFAULT_WIDE_WINDOW_BUTTONS // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_WIDE_WINDOW_BUTTONS|{}DEFAULT_WIDE_WINDOW_BUTTONS[0]

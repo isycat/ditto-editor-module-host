@@ -307,22 +307,48 @@ open class HostDocuments(
     /** The titles of all the work left unsaved and offered back, the host's then the program's own. */
     val leftTitles: List<String> get() = leftUnsaved.map { it.title } + leftOwn.map { it.title }
 
+    /** Whether this run has queued or written any recovery copy that should be cleaned up if recovery is turned off. */
+    private var keptAny = false
+
+    private val stopListeningRecovery: (() -> Unit)? = if (recovery != null) {
+        settings.interfaceSettings.onKeepUnsavedWorkChanged { keep ->
+            if (!keep) clearKeptUnsaved()
+        }
+    } else {
+        null
+    }
+
     init {
         if (recovery != null) scope.launch {
             leftUnsaved = withContext(opensOn) { runCatching { recovery.left() }.getOrDefault(emptyList()) }
         }
     }
 
+    /** Deletes every copy this run has kept so far, as when keeping unsaved work is turned off in Preferences. */
+    private fun clearKeptUnsaved() {
+        val recovery = recovery ?: return
+        if (!keptAny) return
+        keptAny = false
+        for (document in documents.toList()) recovery.forget(document)
+        tidy("this run's kept work") { recovery.close() }
+    }
+
     /**
      * Keeps each open document's unsaved work against a crash: written as its Save would write it, off the interface's
      * thread, into this run's recovery directory, with the file it saves to. Called every so often while the program runs. A
      * document never saved and never edited (a new plant as it started) keeps nothing: it has nothing to lose. Nor does
-     * one whose file is very large ([DocumentRecovery.tooLarge]), which writing again every so often would cost more than it
-     * keeps safe (U7): its work waits for Save alone. Each is kept as its type's, in its type's own form, which opens it again.
+     * one that refuses automatic saves ([EditorDocument.canAutoSave]), one whose file is very large
+     * ([DocumentRecovery.tooLarge]), or any document when keeping unsaved work is turned off in [settings]
+     * ([HostSettings.keepUnsavedWork]). Each is kept as its type's, in its type's own form, which opens it again.
      */
     fun keepUnsaved() {
         val recovery = recovery ?: return
+        if (!settings.keepUnsavedWork) {
+            clearKeptUnsaved()
+            return
+        }
         for (document in documents.toList()) {
+            if (!document.canAutoSave) continue
             val untitled = document.untitled
             if (!document.dirty && !(untitled && (document.undo?.canUndo == true || document in recovered))) continue
             val file = fileOf(document)
@@ -331,8 +357,10 @@ open class HostDocuments(
             val copy = recovery.copyOf(document, savedAs(document) ?: file.extension.ifEmpty { "copy" })
             val title = document.title
             val type = typeOf(document)?.id
+            keptAny = true
             scope.launch(opensOn) {
                 runCatching {
+                    if (!settings.keepUnsavedWork) return@runCatching
                     if (!untitled && recovery.tooLarge(file)) return@runCatching
                     copy.parent?.let { platform.files.makeDirectories(it) }
                     save.write(documentContext.files, copy)
@@ -785,7 +813,7 @@ open class HostDocuments(
     fun autoSave() {
         if (!toolkit.ui.AutoSave.enabled) return
         for (document in documents.toList()) {
-            if (!document.savesByItself || !document.dirty || document.untitled || !autoSaving.add(document)) continue
+            if (!document.savesByItself || !document.canAutoSave || !document.dirty || document.untitled || !autoSaving.add(document)) continue
             scope.launch {
                 try {
                     saveTo(document, fileOf(document), byItself = true)
@@ -817,6 +845,7 @@ open class HostDocuments(
 
     /** Quits, asking first, once, about every document with work unsaved. */
     fun quit() = open.whenSaved {
+        stopListeningRecovery?.invoke()
         // What was let go unsaved closes with its kept work, so none of it is offered back as the program next starts.
         open.unsaved.forEach(open::drop)
         documentContext.close()

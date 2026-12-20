@@ -2,6 +2,7 @@ package com.isycat.editormodule.host
 
 import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.host.DocumentRecovery.Kept
+import toolkit.files.FileEntry
 import toolkit.files.FileKind
 import toolkit.files.FilePath
 import toolkit.files.FileStore
@@ -21,7 +22,16 @@ class HostRecovery(
     private val runs: Runs = systemRuns,
     /** The largest file a copy is kept of, in bytes ([LARGEST]). */
     private val largest: Long = LARGEST,
+    /** The most failed copies kept in [SET_ASIDE] before the oldest are removed ([MAX_SET_ASIDE]). */
+    private val maxSetAside: Int = MAX_SET_ASIDE,
+    /** The most bytes of failed copies kept in [SET_ASIDE] before the oldest are removed ([MAX_SET_ASIDE_BYTES]). */
+    private val maxSetAsideBytes: Long = MAX_SET_ASIDE_BYTES,
 ) : DocumentRecovery {
+    init {
+        require(maxSetAside >= 1) { "maxSetAside must be at least 1: $maxSetAside" }
+        require(maxSetAsideBytes >= 0L) { "maxSetAsideBytes must be non-negative: $maxSetAsideBytes" }
+    }
+
     /** This run's own directory. */
     val own: FilePath = directory.resolve(runs.own)
 
@@ -31,7 +41,7 @@ class HostRecovery(
 
     /** Where [document]'s copy goes, a file with [extension]. On the interface's thread. */
     override fun copyOf(document: EditorDocument, extension: String): FilePath {
-        val name = names.firstOrNull { it.first === document }?.second ?: "${++made}".also { names += document to it }
+        val name = locked(names) { names.firstOrNull { it.first === document }?.second ?: "${++made}".also { names += document to it } }
         return own.resolve("$name.$extension")
     }
 
@@ -49,9 +59,11 @@ class HostRecovery(
 
     /** The copy of [document] it has, if any, which goes now it is saved, closed or dropped: the files to delete. */
     override fun forget(document: EditorDocument): List<FilePath> {
-        val index = names.indexOfFirst { it.first === document }
-        if (index < 0) return emptyList()
-        val name = names.removeAt(index).second
+        val name = locked(names) {
+            val index = names.indexOfFirst { it.first === document }
+            if (index < 0) return emptyList()
+            names.removeAt(index).second
+        }
         // The copy and its note, whatever its extension.
         return locked(copyFiles) { copyFiles.filter { it.name.substringBefore('.') == name }.also { copyFiles -= it.toSet() } }
     }
@@ -66,18 +78,19 @@ class HostRecovery(
 
     /** Deletes this run's directory, as the program quits with nothing unsaved. Off the interface's thread, or as it ends. */
     override suspend fun close() {
-        names.clear()
+        locked(names) { names.clear() }
         locked(copyFiles) { copyFiles.clear() }
         deleteDirectory(own)
     }
 
     /**
      * The work left by runs no longer running, each copy with its note. A copy whose note is missing or does not read
-     * (the run ended between writing the two) is offered too, as work never saved, named by its copy. Reads the disk:
-     * off the interface's thread.
+     * (the run ended between writing the two) is offered too, as work never saved, named by its copy. Also bounds
+     * [SET_ASIDE] to [maxSetAside] and [maxSetAsideBytes]. Reads the disk: off the interface's thread.
      */
     override suspend fun left(): List<Kept> {
         if (files.kind(directory) != FileKind.DIRECTORY) return emptyList()
+        runCatching { pruneSetAside() }
         // A run that crashed after taking another's work ([claim]) holds that work in a directory of its own, offered too.
         val runDirectories = directories(directory).filter { it != own && it.name != SET_ASIDE && !running(it) }
             .flatMap { run -> listOf(run) + directories(run).filter { it.name.startsWith(CLAIMED) } }
@@ -120,7 +133,8 @@ class HostRecovery(
 
     /**
      * Moves the copy of work that does not open, with its note, into the recovery directory's [SET_ASIDE] directory, where the
-     * person can find it and it is offered no more; where it now is. Off the interface's thread.
+     * person can find it and it is offered no more; where it now is. Prunes older copies in [SET_ASIDE] past
+     * [maxSetAside] or [maxSetAsideBytes]. Off the interface's thread.
      */
     override suspend fun setAside(kept: Kept): FilePath {
         val aside = directory.resolve(SET_ASIDE)
@@ -132,7 +146,49 @@ class HostRecovery(
         files.move(copy, to)
         val note = note(copy)
         if (files.kind(note) != null) files.move(note, note(to))
+        runCatching { pruneSetAside(keep = to) }
         return to
+    }
+
+    /**
+     * Removes the oldest failed copies (with their [NOTE] notes) from [SET_ASIDE] past [maxSetAside] or
+     * [maxSetAsideBytes], plus any orphaned note whose copy is gone. [keep], where given, is ordered first so a copy
+     * just set aside is never immediately removed. Off the interface's thread.
+     */
+    private suspend fun pruneSetAside(keep: FilePath? = null) {
+        val aside = directory.resolve(SET_ASIDE)
+        if (files.kind(aside) != FileKind.DIRECTORY) return
+        val entries = files.entries(aside).filter { it.kind == FileKind.FILE }
+        val notesByCopyName = HashMap<String, FileEntry>()
+        val payloads = ArrayList<FileEntry>()
+        for (entry in entries) {
+            val name = entry.path.name
+            if (name.endsWith(NOTE)) notesByCopyName[name.removeSuffix(NOTE)] = entry else payloads += entry
+        }
+        val payloadNames = payloads.mapTo(HashSet()) { it.path.name }
+        for ((copyName, noteEntry) in notesByCopyName) {
+            if (copyName !in payloadNames) runCatching { files.delete(noteEntry.path) }
+        }
+        val ordered = payloads.sortedWith(
+            compareByDescending<FileEntry> { it.path == keep }
+                .thenByDescending { it.modified }
+                .thenByDescending { it.path.name },
+        )
+        var keptCount = 0
+        var keptBytes = 0L
+        var exceeded = false
+        for (entry in ordered) {
+            val noteEntry = notesByCopyName[entry.path.name]
+            val pairBytes = entry.size + (noteEntry?.size ?: 0L)
+            if (!exceeded && keptCount < maxSetAside && (keptCount == 0 || keptBytes + pairBytes <= maxSetAsideBytes)) {
+                keptCount++
+                keptBytes += pairBytes
+            } else {
+                exceeded = true
+                runCatching { files.delete(entry.path) }
+                if (noteEntry != null) runCatching { files.delete(noteEntry.path) }
+            }
+        }
     }
 
     /** Whether the run that made [run] is running, as [runs] tells, by its name and when it said it started ([STARTED]). */
@@ -161,6 +217,12 @@ class HostRecovery(
          * disk more than the copy keeps safe, and its work waits for Save alone (docs/ux-standards.md U7).
          */
         const val LARGEST: Long = 256L shl 20
+
+        /** The most failed copies kept in [SET_ASIDE] before the oldest are removed. */
+        const val MAX_SET_ASIDE: Int = 20
+
+        /** The most bytes of failed copies (with their notes) kept in [SET_ASIDE] before the oldest are removed. */
+        const val MAX_SET_ASIDE_BYTES: Long = 256L shl 20
 
         /** In a run's directory, when its run started: what tells it from a later run given its name. */
         private const val STARTED = "started"

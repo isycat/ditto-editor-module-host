@@ -46,6 +46,14 @@ fun InterfaceRows(settings: InterfaceSettings) {
         Checkbox(settings.searchBar, settings::chooseSearchBar)
         Spacer(Modifier.weight(1f))
     }
+    PreferenceRow(
+        "Keep unsaved work".loc, "Periodically copies unsaved documents against a crash; off, unsaved work waits for Save alone".loc,
+        settings.keepUnsavedWork != InterfaceSettings.DEFAULT_KEEP_UNSAVED_WORK, onOff(InterfaceSettings.DEFAULT_KEEP_UNSAVED_WORK),
+        { settings.chooseKeepUnsavedWork(InterfaceSettings.DEFAULT_KEEP_UNSAVED_WORK) },
+    ) {
+        Checkbox(settings.keepUnsavedWork, settings::chooseKeepUnsavedWork)
+        Spacer(Modifier.weight(1f))
+    }
 }
 
 /** A language by its [code] as the dropdown names it: in its own words, or for null the system's, which it follows. */

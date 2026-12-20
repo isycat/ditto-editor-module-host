@@ -1,9 +1,20 @@
 package com.isycat.editormodule.host
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.isycat.editormodule.Command
+import com.isycat.editormodule.Log
+import com.isycat.editormodule.extension.DocumentSnapshot
+import com.isycat.editormodule.extension.EditorDocument
+import com.isycat.editormodule.extension.TextSnapshot
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import toolkit.files.FilePath
+import toolkit.ui.model.UndoStack
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Work kept against a crash, over any platform's files: a run that ended leaves it, the next run takes it once. */
@@ -39,5 +50,160 @@ class HostRecoveryTest {
         files.write(copy, "note: a broken note".encodeToByteArray())
         files.write(FilePath.of("/recovery/crashed/3.note.from"), byteArrayOf(-1, -2, -3, 10, -4))
         assertEquals(listOf("3.note"), HostRecovery(directory, files, Runs.ended("next")).left().map { it.title })
+    }
+
+    @Test
+    fun canAutoSaveFalseSkipsRecoverySnapshotAndTogglingBackToTrueResumesIt() {
+        val host = MemoryHost()
+        val log = Log()
+        val recovery = HostRecovery(directory, host.files, Runs.ended("run"))
+        val documents = HostDocuments(
+            "Notes", HostExtensions(), log, NoDialogs, CoroutineScope(Dispatchers.Unconfined),
+            platform = host, recovery = recovery,
+        )
+        val doc = GuardedDocument(FilePath.of("/notes/sculpt.note"), "v1").apply { canAutoSave = false }
+        documents.show(doc)
+
+        documents.keepUnsaved()
+        assertEquals(0, doc.snapshotsTaken, "snapshot is never even taken when canAutoSave is false")
+        assertTrue(host.files.files.isEmpty(), "no recovery files written while canAutoSave is false")
+        assertNull(documents.problem)
+        assertTrue(log.entries.isEmpty(), "no warning or error logged when canAutoSave is false")
+
+        doc.canAutoSave = true
+        documents.keepUnsaved()
+        assertEquals(1, doc.snapshotsTaken)
+        val copy = host.files.files.keys.single { it.startsWith(recovery.own) && it.name.endsWith(".note") }
+        assertEquals("v1", host.files.files.getValue(copy).decodeToString())
+        assertTrue(copy.sibling(copy.name + ".from") in host.files.files)
+
+        // Turning canAutoSave back off during a transient edit leaves the prior valid recovery copy untouched.
+        doc.text = "mid-stroke"
+        doc.canAutoSave = false
+        documents.keepUnsaved()
+        assertEquals(1, doc.snapshotsTaken)
+        assertEquals("v1", host.files.files.getValue(copy).decodeToString())
+    }
+
+    @Test
+    fun disablingKeepUnsavedWorkSuppressesSnapshotsAndCleansUpActiveSessionFiles() {
+        val host = MemoryHost()
+        val settings = HostSettings(null, Command.STANDARD, EditorProgram.SCOPES)
+        settings.keepUnsavedWork = false
+        val recovery = HostRecovery(directory, host.files, Runs.ended("run"))
+        val documents = HostDocuments(
+            "Notes", HostExtensions(), Log(), NoDialogs, CoroutineScope(Dispatchers.Unconfined),
+            settings = settings, platform = host, recovery = recovery,
+        )
+        val doc = GuardedDocument(FilePath.of("/notes/draft.note"), "draft-1")
+        documents.show(doc)
+
+        documents.keepUnsaved()
+        assertEquals(0, doc.snapshotsTaken)
+        assertTrue(host.files.files.isEmpty(), "writes nothing when disabled in settings")
+
+        settings.keepUnsavedWork = true
+        documents.keepUnsaved()
+        assertEquals(1, doc.snapshotsTaken)
+        assertTrue(host.files.files.keys.any { it.startsWith(recovery.own) }, "writes recovery files once re-enabled")
+
+        // Turning recovery off mid-session cleans up this run's active recovery files immediately.
+        settings.keepUnsavedWork = false
+        assertTrue(host.files.files.keys.none { it.startsWith(recovery.own) }, "active session recovery files are cleaned up on disable")
+
+        doc.text = "draft-2"
+        documents.keepUnsaved()
+        assertEquals(1, doc.snapshotsTaken)
+        assertTrue(host.files.files.keys.none { it.startsWith(recovery.own) })
+
+        // Turning recovery back on resumes writing snapshots cleanly.
+        settings.keepUnsavedWork = true
+        documents.keepUnsaved()
+        assertEquals(2, doc.snapshotsTaken)
+        val copy = host.files.files.keys.single { it.startsWith(recovery.own) && it.name.endsWith(".note") }
+        assertEquals("draft-2", host.files.files.getValue(copy).decodeToString())
+    }
+
+    @Test
+    fun setAsidePrunesOldestCopiesAndCompanionNotesPastCountBound() = runTest {
+        val files = MemoryFiles()
+        val recovery = HostRecovery(directory, files, Runs.ended("next"), maxSetAside = 3)
+        val keptPaths = ArrayList<FilePath>()
+        for (i in 1..5) {
+            val copy = FilePath.of("/recovery/crashed-$i/1.note")
+            files.write(copy, "broken-$i".encodeToByteArray())
+            files.write(copy.sibling("1.note.from"), "/notes/$i.note\nNote $i\ntest.note\n".encodeToByteArray())
+            keptPaths += recovery.setAside(DocumentRecovery.Kept(copy, FilePath.of("/notes/$i.note"), "Note $i", "test.note"))
+        }
+
+        val aside = directory.resolve("not opened")
+        val remaining = files.entries(aside).map { it.path }
+        val payloads = remaining.filter { !it.name.endsWith(".from") }
+        val notes = remaining.filter { it.name.endsWith(".from") }
+        assertEquals(3, payloads.size, "only the 3 newest failed copies remain: $remaining")
+        assertEquals(3, notes.size, "every remaining copy keeps its companion .from note: $remaining")
+        assertEquals(setOf("broken-3", "broken-4", "broken-5"), payloads.map { files.read(it).decodeToString() }.toSet())
+        for (payload in payloads) {
+            assertTrue(payload.sibling(payload.name + ".from") in notes, "companion note present for ${payload.name}")
+        }
+        assertTrue(keptPaths.last() in payloads, "most recently set-aside copy is kept")
+    }
+
+    @Test
+    fun setAsidePrunesOldestCopiesPastByteBoundWhileKeepingNewestCopy() = runTest {
+        val files = MemoryFiles()
+        val recovery = HostRecovery(directory, files, Runs.ended("next"), maxSetAside = 10, maxSetAsideBytes = 100L)
+        for (i in 1..4) {
+            val copy = FilePath.of("/recovery/crashed-$i/$i.note")
+            files.write(copy, ByteArray(40) { i.toByte() })
+            files.write(copy.sibling("$i.note.from"), ByteArray(10) { i.toByte() })
+            recovery.setAside(DocumentRecovery.Kept(copy, null, "Note $i"))
+        }
+
+        val aside = directory.resolve("not opened")
+        val remaining = files.entries(aside).map { it.path }.sortedBy { it.name }
+        assertEquals(listOf("3.note", "3.note.from", "4.note", "4.note.from"), remaining.map { it.name })
+
+        // A single copy larger than the byte bound is still kept (never immediately deleted), while all older copies go.
+        val huge = FilePath.of("/recovery/crashed-5/5.note")
+        files.write(huge, ByteArray(150) { 5 })
+        files.write(huge.sibling("5.note.from"), ByteArray(10) { 5 })
+        val moved = recovery.setAside(DocumentRecovery.Kept(huge, null, "Note 5"))
+        assertEquals(listOf(moved.name, "${moved.name}.from"), files.entries(aside).map { it.path.name }.sorted())
+    }
+
+    @Test
+    fun leftPrunesExistingBloatedNotOpenedDirectoryAndOrphanedNotesOnStartup() = runTest {
+        val files = MemoryFiles()
+        val aside = directory.resolve("not opened")
+        for (i in 1..5) {
+            files.write(aside.resolve("$i.note"), "old-$i".encodeToByteArray())
+            files.write(aside.resolve("$i.note.from"), "/notes/$i.note\nOld $i\ntest.note\n".encodeToByteArray())
+        }
+        files.write(aside.resolve("orphan.note.from"), "/notes/orphan.note\nOrphan\ntest.note\n".encodeToByteArray())
+
+        val recovery = HostRecovery(directory, files, Runs.ended("next"), maxSetAside = 2)
+        assertTrue(recovery.left().isEmpty())
+        val remaining = files.entries(aside).map { it.path.name }.sorted()
+        assertEquals(listOf("4.note", "4.note.from", "5.note", "5.note.from"), remaining)
+    }
+
+    private class GuardedDocument(
+        override val file: FilePath,
+        var text: String,
+    ) : EditorDocument {
+        override val title: String get() = file.name
+        override val undo: UndoStack? = null
+        override val dirty: Boolean get() = true
+        override var canAutoSave: Boolean = true
+        var snapshotsTaken = 0
+
+        override fun snapshot(): DocumentSnapshot {
+            snapshotsTaken++
+            return TextSnapshot(text) {}
+        }
+
+        @Composable
+        override fun Content(modifier: Modifier) {}
     }
 }

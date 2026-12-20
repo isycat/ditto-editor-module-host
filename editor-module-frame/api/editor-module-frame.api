@@ -176,6 +176,7 @@ public final class com/isycat/editormodule/frame/EmbeddedDocument : com/isycat/e
 	public fun commands ()Ljava/util/List;
 	public fun discard ()V
 	public fun getBackForward ()Ltoolkit/ui/BackForward;
+	public fun getCanAutoSave ()Z
 	public fun getDirty ()Z
 	public fun getEditedBeside ()Z
 	public fun getEditor ()Ljava/lang/String;

@@ -156,6 +156,9 @@ final class <#A: toolkit.appshell.keys/KeyCommand> com.isycat.editormodule.host/
     final var interfaceSize // com.isycat.editormodule.host/HostSettings.interfaceSize|{}interfaceSize[0]
         final fun <get-interfaceSize>(): kotlin/Double // com.isycat.editormodule.host/HostSettings.interfaceSize.<get-interfaceSize>|<get-interfaceSize>(){}[0]
         final fun <set-interfaceSize>(kotlin/Double) // com.isycat.editormodule.host/HostSettings.interfaceSize.<set-interfaceSize>|<set-interfaceSize>(kotlin.Double){}[0]
+    final var keepUnsavedWork // com.isycat.editormodule.host/HostSettings.keepUnsavedWork|{}keepUnsavedWork[0]
+        final fun <get-keepUnsavedWork>(): kotlin/Boolean // com.isycat.editormodule.host/HostSettings.keepUnsavedWork.<get-keepUnsavedWork>|<get-keepUnsavedWork>(){}[0]
+        final fun <set-keepUnsavedWork>(kotlin/Boolean) // com.isycat.editormodule.host/HostSettings.keepUnsavedWork.<set-keepUnsavedWork>|<set-keepUnsavedWork>(kotlin.Boolean){}[0]
 
     final fun stepInterfaceSize(kotlin/Int) // com.isycat.editormodule.host/HostSettings.stepInterfaceSize|stepInterfaceSize(kotlin.Int){}[0]
 }
@@ -387,7 +390,7 @@ final class com.isycat.editormodule.host/HostPanelPlace : com.isycat.editormodul
 }
 
 final class com.isycat.editormodule.host/HostRecovery : com.isycat.editormodule.host/DocumentRecovery { // com.isycat.editormodule.host/HostRecovery|null[0]
-    constructor <init>(toolkit.files/FilePath, toolkit.files/FileStore = ..., com.isycat.editormodule.host/Runs = ..., kotlin/Long = ...) // com.isycat.editormodule.host/HostRecovery.<init>|<init>(toolkit.files.FilePath;toolkit.files.FileStore;com.isycat.editormodule.host.Runs;kotlin.Long){}[0]
+    constructor <init>(toolkit.files/FilePath, toolkit.files/FileStore = ..., com.isycat.editormodule.host/Runs = ..., kotlin/Long = ..., kotlin/Int = ..., kotlin/Long = ...) // com.isycat.editormodule.host/HostRecovery.<init>|<init>(toolkit.files.FilePath;toolkit.files.FileStore;com.isycat.editormodule.host.Runs;kotlin.Long;kotlin.Int;kotlin.Long){}[0]
 
     final val directory // com.isycat.editormodule.host/HostRecovery.directory|{}directory[0]
         final fun <get-directory>(): toolkit.files/FilePath // com.isycat.editormodule.host/HostRecovery.directory.<get-directory>|<get-directory>(){}[0]
@@ -408,6 +411,10 @@ final class com.isycat.editormodule.host/HostRecovery : com.isycat.editormodule.
     final object Companion { // com.isycat.editormodule.host/HostRecovery.Companion|null[0]
         final const val LARGEST // com.isycat.editormodule.host/HostRecovery.Companion.LARGEST|{}LARGEST[0]
             final fun <get-LARGEST>(): kotlin/Long // com.isycat.editormodule.host/HostRecovery.Companion.LARGEST.<get-LARGEST>|<get-LARGEST>(){}[0]
+        final const val MAX_SET_ASIDE // com.isycat.editormodule.host/HostRecovery.Companion.MAX_SET_ASIDE|{}MAX_SET_ASIDE[0]
+            final fun <get-MAX_SET_ASIDE>(): kotlin/Int // com.isycat.editormodule.host/HostRecovery.Companion.MAX_SET_ASIDE.<get-MAX_SET_ASIDE>|<get-MAX_SET_ASIDE>(){}[0]
+        final const val MAX_SET_ASIDE_BYTES // com.isycat.editormodule.host/HostRecovery.Companion.MAX_SET_ASIDE_BYTES|{}MAX_SET_ASIDE_BYTES[0]
+            final fun <get-MAX_SET_ASIDE_BYTES>(): kotlin/Long // com.isycat.editormodule.host/HostRecovery.Companion.MAX_SET_ASIDE_BYTES.<get-MAX_SET_ASIDE_BYTES>|<get-MAX_SET_ASIDE_BYTES>(){}[0]
     }
 }
 

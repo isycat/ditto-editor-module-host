@@ -49,4 +49,9 @@ class HostSettings<C : KeyCommand>(
 
     /** Whether the window's buttons are spaced wide, as the interface settings say. */
     val wideWindowButtons: Boolean get() = interfaceSettings.wideWindowButtons
+
+    /** Whether the host keeps copies of unsaved documents against a crash, as the interface settings say. */
+    var keepUnsavedWork: Boolean
+        get() = interfaceSettings.keepUnsavedWork
+        set(value) = interfaceSettings.chooseKeepUnsavedWork(value)
 }
