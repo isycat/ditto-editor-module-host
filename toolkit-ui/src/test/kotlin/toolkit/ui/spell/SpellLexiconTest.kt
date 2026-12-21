@@ -51,6 +51,7 @@ class SpellLexiconTest {
     fun technicalWordsAreRightInTheirForms() {
         assertEquals(emptyList(), marked("the retargeters and inertialised swapchains and texels and the prepass and Vulkan"))
         assertEquals(emptyList(), marked("the inertialized retargeting"), "-ize as -ise")
+        assertEquals(emptyList(), marked("the devops work is preferenced"))
     }
 
     @Test

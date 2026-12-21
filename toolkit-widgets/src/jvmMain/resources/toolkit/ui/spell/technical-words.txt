@@ -98,7 +98,7 @@ playtest playtested playthrough cutscene respawn cooldown hitpoint loadout
 datatype metafile
 strikethrough
 subpixel superpixel multisample interframe intraframe
-stylesheet tickable renamable undoable undoably syncable wireable unloadable
+stylesheet tickable renamable undoable undoably syncable wireable unloadable preferenced
 precompile precompiled preload preloaded prebuilt prepend prepended
 tileset tilemap
 handoff
