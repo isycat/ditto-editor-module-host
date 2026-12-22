@@ -7,8 +7,8 @@ import java.util.concurrent.TimeUnit
  * How long a program a build runs may take, measured by the work it does, not the time that passes: [cpu] of the
  * processor's time, it and the programs it starts together. A machine busy with other builds slows a program down
  * without making it do more, so only a program that does too much, or [idle] stops doing anything at all (hung),
- * fails; [wall] is the end of waiting however it works. Where the system tells no processor time, [cpu] is waited for
- * as time that passes.
+ * fails; [wall] is the end of waiting however it works. Where the system tells no processor time, as a Mac may
+ * not, the longer of [cpu] and [idle] is waited for as time that passes: how much of it was work is not known.
  */
 class WorkLimit(
     val cpu: Duration,
@@ -40,7 +40,8 @@ class WorkLimit(
             val at = now()
             val so = used()
             if (so == null) {
-                if (at - started > cpu.toNanos()) return "took over ${seconds(cpu)} s"
+                val clock = maxOf(cpu, idle)
+                if (at - started > clock.toNanos()) return "took over ${seconds(clock)} s"
             } else {
                 if (so > most) {
                     most = so

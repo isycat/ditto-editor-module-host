@@ -13,6 +13,10 @@ on:
                 description: 'One part alone, such as "windows jvm"; empty for all'
                 required: false
                 default: ''
+            tests:
+                description: "Windows' integration tests alone, with 'windows jvm': such as :toolkit-ui:integrationTest --tests *TopEdge*"
+                required: false
+                default: ''
     push:
         branches: [ dev, main ]
         paths-ignore:
@@ -25,7 +29,7 @@ on:
 
 # A run is never cut short; while one runs on a branch, only its newest push waits: 20 jobs run at once, five of them on a Mac.
 concurrency:
-    group: build-${{ github.ref }}-${{ inputs.repeat }}-${{ inputs.only }}
+    group: build-${{ github.ref }}-${{ inputs.repeat }}-${{ inputs.only }}-${{ inputs.tests }}
     cancel-in-progress: false
 
 jobs:
@@ -54,6 +58,7 @@ jobs:
             covered: ${{ matrix.covered || '' }}
             repeat: ${{ inputs.repeat || '' }}
             only: ${{ inputs.only || '' }}
+            tests: ${{ inputs.tests || '' }}
 
     # The same on macOS once the others have passed: GitHub gives five Macs at once, for every repository and every publish,
     # and a run that had failed already waited for one, holding back the newer push behind it.
@@ -83,3 +88,4 @@ jobs:
             covered: ${{ matrix.covered || '' }}
             repeat: ${{ inputs.repeat || '' }}
             only: ${{ inputs.only || '' }}
+            tests: ${{ inputs.tests || '' }}

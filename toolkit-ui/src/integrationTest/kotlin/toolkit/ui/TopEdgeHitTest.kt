@@ -46,7 +46,8 @@ class TopEdgeHitTest {
 
     /**
      * A double-click on the top border stretches the window to the screen's height, as on any window's border; so does
-     * one on its bottom border, which is the system's. Each is sent with the code the window's hit test answers there,
+     * one on its bottom border, which is the system's. As on any window: a Windows that leaves a plain window as it was
+     * (Windows Server, on CI's runner) leaves this one too. Each is sent with the code the window's hit test answers there,
      * the canvas's first, as the system sends it on a real double-click.
      */
     @Test
@@ -94,13 +95,42 @@ class TopEdgeHitTest {
                     Thread.sleep(20)
                 }
                 // Within two pixels: AWT rounds both sizes to its own units at fractional scales.
-                assertTrue(height >= screen - 2, "a double-click on the ${if (top) "top" else "bottom"} left the window $height tall of the screen's $screen")
+                val edge = if (top) "top" else "bottom"
+                if (stretchesPlain(top)) assertTrue(height >= screen - 2, "a double-click on the $edge left the window $height tall of the screen's $screen")
+                else assertEquals(400, height, "a double-click on the $edge, which leaves a plain window as it was, changed this one")
             } finally {
                 EventQueue.invokeAndWait {
                     CustomTitleBar.remove(frame)
                     frame.dispose()
                 }
             }
+        }
+    }
+
+    /** Whether this Windows stretches a plain window, its caption its own, on a double-click on its [top] or bottom border. */
+    private fun stretchesPlain(top: Boolean): Boolean {
+        lateinit var frame: javax.swing.JFrame
+        EventQueue.invokeAndWait {
+            frame = javax.swing.JFrame("plain window")
+            frame.setBounds(OffScreen.spot + 100, OffScreen.spot + 100, 600, 400)
+            frame.isVisible = true
+            val hwnd = checkNotNull(WindowFrames.handleOf(frame))
+            val scale = org.lwjgl.system.windows.User32.GetDpiForWindow(hwnd).coerceAtLeast(96) / 96.0
+            val x = ((frame.x + frame.width / 2) * scale).toInt()
+            val y = ((if (top) frame.y else frame.y + frame.height) * scale).toInt() + if (top) 1 else -2
+            val code = if (top) org.lwjgl.system.windows.User32.HTTOP else org.lwjgl.system.windows.User32.HTBOTTOM
+            org.lwjgl.system.windows.User32.nSendMessage(0L, hwnd, org.lwjgl.system.windows.User32.WM_NCLBUTTONDBLCLK, code.toLong(), ((y.toLong() and 0xFFFF) shl 16) or (x.toLong() and 0xFFFF))
+        }
+        try {
+            val until = System.nanoTime() + 5_000_000_000L
+            var height = 400
+            while (height <= 400 && System.nanoTime() < until) {
+                Thread.sleep(20)
+                EventQueue.invokeAndWait { height = frame.height }
+            }
+            return height > 400
+        } finally {
+            EventQueue.invokeAndWait { frame.dispose() }
         }
     }
 
