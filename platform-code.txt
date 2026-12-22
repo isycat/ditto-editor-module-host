@@ -107,6 +107,10 @@ untested toolkit-crash-native/src/native/crash.c macos
 covers toolkit-crash-native/src/native/jni/jni_md.h linux
 untested toolkit-crash-native/src/native/jni/jni_md.h macos
 
+# A web page drawn by the system's own engine (docs/webview.md), one program for each system, cross-compiled from any.
+seam web-engine = toolkit-webview-native/src/native/engine_windows.c toolkit-webview-native/src/native/engine_linux.c toolkit-webview-native/src/native/engine_mac.c toolkit-webview-native/build.gradle.kts
+untested web-engine windows macos
+
 # Keys the system keeps for itself (UX-05): Windows' input methods' hot keys (imm32), the X server's grabs asked by
 # grabbing on Linux (XCB, its errors checked by the caller) with GNOME's settings, macOS's symbolic hot keys (NSUserDefaults).
 seam system-keys = toolkit-ui/src/main/kotlin/toolkit/ui/host/Win32Keys.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Keys.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MacKeys.kt

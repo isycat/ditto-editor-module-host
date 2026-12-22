@@ -1,79 +1,57 @@
 # The system's web view
 
-Rather than shipping an embedded browser, web pages are rendered in the system's own engine
-(WebView2 on Windows, WKWebView on macOS, WebKit on Linux), in a process of its own, as one of a document's views
-(document-views.md), for every program on the host (such as HTML preview in dittoCODE and other editors).
-Compose has no web view; the libraries that add one on the desktop bring Chromium (KCEF) and run on the JVM only.
+A web page as a view of the interface, drawn by the system's own engine (WebView2 on Windows, WKWebView on macOS,
+WebKitGTK on Linux) in a process of its own, for every program on the host (dittoCODE's HTML preview). No program ships
+a browser. Compose has no web view; the libraries that add one on the desktop bring Chromium and run on the JVM only.
 
-This is the design; nothing below is built yet. Claims marked *measure* are not yet tried here.
+`toolkit.web.WebView(file, text, modifier, onLink)` (toolkit-webview) draws `text` as the page `file` holds, on the JVM
+and in a native program. A new text shows as it is given, scrolled where the page was.
 
-## The bar
+## The bar, and where it stands
 
 - The page shows as the person's browser shows it: CSS, pictures, scripts, fonts, at the window's scale.
-- It is one of the host's views: everything the host draws over it (menus, completion, the mode bar's choices, tips,
-  a dragged tab) shows over it, as over any other view. It scrolls, resizes and hides with its view, in the same frame.
-- Frames at the display's rate while the page animates; none while it is still.
-- Pointer, wheel, keys, text input (IME), focus and the pointer's shape pass both ways as they would in a browser.
+- It is one of the interface's views: everything drawn over it (menus, completion, tips, a dragged tab) shows over it.
+- Frames as the interface shows them while the page animates; none while it is still.
+- Pointer, wheel, keys, focus and the pointer's shape pass both ways. *Open:* text composed by an input method (IME).
 - The engine crashing or killed leaves the program running; the view says so and starts it again.
-- The page reaches nothing the person didn't open: links leave through `toolkit.shell.Outside`, as the Markdown
-  preview's do; the page's own files load from its directory.
-- Linux, Windows and macOS alike, in the JVM program and the native one; on the web (wasm) the page is an iframe.
+- The page reaches nothing the person didn't open: a link goes to `onLink`, no window, menu, dialog, download or
+  permission of the engine's own opens, and nothing a page stores is kept. The page's own files load from beside it.
+- On the web (wasm) there is no other process: `webViews` is false there. *Open:* the page as an iframe.
 
 ## Two ways to show it, and the choice
 
-1. **A child window over the view.** Each system's usual embedding: the engine's own window placed over the view's
-   bounds. Simple and full rate, but it is drawn above the whole Compose window: the host's popups (menus, completion,
-   choices) are layers inside that window, so the page would hide them. Fixing that means every popup becomes a window
-   of its own while a web view shows, which is a second way of drawing popups. It fails the second line of the bar.
-2. **Pictures the engine draws, shown by the host.** The engine draws into GPU memory shared with the host, which
-   shows it like any other picture (`toolkit.ui.host.SharedView` already shows a Vulkan producer's pictures this way,
-   on all three systems), and the host forwards input to it. This meets the bar, and it is the same mechanism the
-   process views need (HOST-DOCUMENT-VIEWS: a module's own process drawing at full rate with raw input, the Doom bar).
+1. **A child window over the view.** Each system's usual embedding, but drawn above the whole window: the interface's
+   popups are layers inside that window, so the page would hide them.
+2. **Pictures the engine draws, shown by the interface**, with the person's input passed to it.
 
-The choice: 2, built once for process views and used by the web view. Where a system offers no way to get the
-engine's pictures (macOS, below), 1 is that system's fallback, with the popups question answered then.
+The choice: 2. A picture is an ordinary image of the view, so it scrolls, clips and is drawn over as any other.
 
-## Each system
+## toolkit-web
 
-- **Windows, WebView2.** `CreateCoreWebView2CompositionController` (visual hosting): the page is drawn by Edge's own
-  processes into a composition visual the host owns (`RootVisualTarget`), with no window of its own; input goes in
-  through `SendMouseInput` / `SendPointerInput`. The visual's frames are read as D3D11 textures with Windows.Graphics.Capture
-  (`GraphicsCaptureItem.CreateFromVisual`). Microsoft's own WPF `WebView2CompositionControl` works this way and warns of
-  a lower frame rate and of DRM video not showing. *Measure:* frame rate and delay at 60 and 144 Hz; keys and IME with
-  the controller's parent a hidden window of the helper. The D3D11 texture is shared as an NT handle, which Vulkan and
-  OpenGL import (`EXT_memory_object_win32`, D3D11 image handle type).
-- **Linux, WebKit.** WPE WebKit's platform API (WPEPlatform) has a headless display whose pictures are DMA-BUFs, which
-  Vulkan and OpenGL import as file descriptors. *Measure:* which distributions package WPE with WPEPlatform (WebKitGTK
-  is more often installed; it can draw a view into a GTK 4 offscreen snapshot, also as DMA-BUF textures, as the
-  second choice); the engine is the system's package, never ours.
-- **macOS, WKWebView.** No supported way to have WKWebView draw anywhere but on the screen: it draws only while in a
-  window on the screen, `takeSnapshot` is too slow for frames, and `CARenderer` into a Metal texture is reported to
-  give a blank page on some versions. *Measure* `CARenderer` with an IOSurface-backed texture on current macOS first;
-  where it fails, macOS takes way 1.
+The engine and its controller run in `toolkit-web` (toolkit-webview-native, C), a small program for each system, so a hung
+or crashing one never takes the program with it. `web.h` names the messages, which pass on its standard input and output:
+the view's size and scale, the page's address and text, input; back come pictures, the pointer's shape, links, and choices
+(`<select>`), which the view opens in the interface's own menu as an engine's would be a window. It ends as its input does.
 
-## The process
+Pictures cross as pixels, not as shared GPU memory: only the rows that changed since the last, one at a time, the next
+sent once the last was drawn. That works alike on every graphics card, on the JVM and natively, with nothing to leave
+behind. Measured on Linux (4 cores, software drawing, 12-22): first picture 0.4 to 0.7 s after the program starts, a
+retyped text shown in 26 to 31 ms, a full HD page animating in every row at 34 pictures a second. Shared GPU memory
+(`toolkit.ui.host.SharedView`) is the next step if a page must animate faster than that.
 
-The engines already run pages in processes of their own; the host still keeps the engine's controller out of its own
-process, in a small helper program per system (C, or Kotlin/Native where the system's API allows), so that a hung or
-crashing controller (WebView2 runtime updates, a GPU reset) never takes the program with it. Host and helper talk over
-a local socket: the view's size and scale, input, the page to show and its changes, the pointer's shape and the
-links the person follows back.
+`page.js` runs beside each page: it tells the pointer's shape and choices, and keeps where the page is scrolled to. A new
+text's pictures are held until it stands and is scrolled back, so typing neither flashes nor jumps.
 
-Pictures cross the process line as handles: an NT handle duplicated into the host (Windows), a file descriptor sent
-over the socket (Linux, `SCM_RIGHTS`), an IOSurface by its Mach port (macOS). `SharedPictures` gains a producer in
-another process; the consumer side (`SharedView`) does not change, and the native frame gets the same consumer.
+- **Linux.** The system's `libwebkit2gtk-4.1` (or 4.0), loaded as the program runs, in a `GtkOffscreenWindow`: its
+  drawing is read on every damage. It needs a display (X11 or Wayland), though no window opens on it.
+- **Windows.** WebView2's visual hosting (`CreateCoreWebView2CompositionController`) into a visual no window shows, read
+  by Windows.Graphics.Capture. `WebView2Loader.dll` (Microsoft's, BSD licence) goes beside the program; the engine is the
+  system's. Keys go through the DevTools protocol, as WebView2 takes them from a window alone. What it must write
+  goes in the directory `toolkit-web` is given, the install's cache.
+- **macOS.** WKWebView in a window that is never shown, read with `takeSnapshot`, which tells of no change: it is read as
+  the person does something and up to 60 times a second while the page changes, then down to 4 times a second. The
+  page is served under a scheme of the program's own, as WKWebView gives a text and the files beside it together no other way.
 
-## The view's API (editor-module-api-ui)
-
-A module asks for a web view with the page's text (or file) and the directory its files come from; the host gives the
-view, its process and its input. Changing the text reloads the page keeping its scroll (Preview follows typing);
-Split asks the page to show a source line's element (IDE-145, through a small script the helper injects).
-
-## Steps
-
-1. Process views: `SharedPictures` across processes, input forwarding, a test producer process animating at the
-   display rate (the HOST-DOCUMENT-VIEWS accept: frame times measured, held keys and raw mouse echoed, killing it
-   leaves the program running). Linux first, here in the cloud on Mesa; Windows and macOS on their machines.
-2. Windows web view helper (WebView2 + capture), measured against the bar.
-3. Linux web view helper (WPE or WebKitGTK, after measuring both); macOS after measuring `CARenderer`.
-4. dittoCODE's HTML module (IDE-145) uses it; then other programs' editors.
+A JVM program writes `toolkit-web` out of its classes into its install's cache (`toolkit.shell.PackedProgram`); a native
+program has it in its own directory, where its packaging puts it from toolkit-webview-native's jar
+(`toolkit/web/native/<system>/`).

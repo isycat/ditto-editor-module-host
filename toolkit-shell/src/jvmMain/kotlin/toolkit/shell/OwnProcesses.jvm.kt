@@ -78,24 +78,7 @@ actual object OwnProcesses {
      * the program has ended.
      */
     private fun startKeeper(): Process? {
-        val arch = when (System.getProperty("os.arch").lowercase()) {
-            "amd64", "x86_64" -> "x86_64"
-            "aarch64", "arm64" -> "aarch64"
-            else -> return null
-        }
-        val platform = (if (os.startsWith("Mac")) "macos-" else "linux-") + arch
-        val bytes = OwnProcesses::class.java.classLoader.getResourceAsStream("toolkit/single/native/$platform/toolkit-keeper")?.use { it.readBytes() } ?: return null
-        val key = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).take(8).joinToString("") { "%02x".format(it) }
-        val base = toolkit.files.Install.cache("keeper")
-        val file = base.resolve("toolkit-keeper-$key")
-        if (!java.nio.file.Files.isRegularFile(file) || java.nio.file.Files.size(file) != bytes.size.toLong()) {
-            java.nio.file.Files.createDirectories(base)
-            val partial = java.nio.file.Files.createTempFile(base, "toolkit-keeper", ".partial")
-            java.nio.file.Files.write(partial, bytes)
-            partial.toFile().setExecutable(true)
-            runCatching { java.nio.file.Files.move(partial, file, java.nio.file.StandardCopyOption.ATOMIC_MOVE) }
-                .onFailure { java.nio.file.Files.deleteIfExists(partial) }
-        }
+        val file = PackedProgram.file(OwnProcesses::class.java.classLoader, "toolkit/single/native", "toolkit-keeper") ?: return null
         return ProcessBuilder(file.toString(), ProcessHandle.current().pid().toString())
             .redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start()
     }

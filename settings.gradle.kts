@@ -72,6 +72,9 @@ include(":toolkit-ui")
 include(":toolkit-model")
 include(":toolkit-widgets")
 include(":toolkit-app-shell")
+// The system's web engine as a view, and the program each system's runs in.
+include(":toolkit-webview")
+include(":toolkit-webview-native")
 include(":toolkit-single-native")
 include(":toolkit-package")
 // The agent every test runs with: no test window takes the focus, a hung test is stopped with its stacks.
