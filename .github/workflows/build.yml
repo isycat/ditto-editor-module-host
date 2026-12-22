@@ -105,11 +105,11 @@ jobs:
               run: ./gradlew build ${{ runner.os == 'Linux' && 'integrationTest' || '' }} -Pditto.system=${{ matrix.system }} ${{ matrix.covered }}
 
             # The single-file launcher's splash with real windows: shown, handed over, and closed at the first frame;
-            # and a window hidden until its first frame is on it.
-            - name: Launcher splash and first frame on Windows
+            # a window hidden until its first frame is on it; and a pen of Windows' own making drawing on one.
+            - name: Launcher splash, first frame and pen on Windows
               if: runner.os == 'Windows' && matrix.part == 'jvm'
               shell: bash
-              run: ./gradlew :toolkit-ui:integrationTest --tests toolkit.ui.LauncherSplashTest --tests toolkit.ui.host.FirstFrameCloakTest
+              run: ./gradlew :toolkit-ui:integrationTest --tests toolkit.ui.LauncherSplashTest --tests toolkit.ui.host.FirstFrameCloakTest --tests toolkit.ui.host.PenWindowTest
 
             # Each test class's count of tests run and skipped on this system: a test that runs on one system alone
             # (MacSpellTest on macOS) skips elsewhere, and only this says it ran where it should.

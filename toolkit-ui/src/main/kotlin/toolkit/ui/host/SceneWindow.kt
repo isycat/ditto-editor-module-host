@@ -12,6 +12,11 @@ import androidx.compose.ui.draganddrop.DragAndDropEvent
 import androidx.compose.ui.draganddrop.DragAndDropTransferAction
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asComposeCanvas
+import androidx.compose.ui.input.pointer.HistoricalChange
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerButtons
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.platform.LocalClipboard
@@ -23,6 +28,7 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.registerSkikoComposeImplementation
 import androidx.compose.ui.scene.CanvasLayersComposeScene
 import androidx.compose.ui.scene.ComposeScene
+import androidx.compose.ui.scene.ComposeScenePointer
 import androidx.compose.ui.scene.hasInvalidations
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
@@ -243,6 +249,7 @@ class SceneWindow(
         val made = InterfaceSurface.of(canvas)
         surface = made
         if (firstWindow) toolkit.ui.StartSteps.mark("first window's surface made")
+        pens = PenReader.open(canvas, ::penned)
         val (width, height) = made.deviceSize()
         made.fit(width, height)
         if (firstWindow) toolkit.ui.StartSteps.mark("first window's surface fitted")
@@ -477,10 +484,20 @@ class SceneWindow(
         return bitmap
     }
 
+    /** The pens over the canvas, where the system tells of them; what the last one is doing; and whether a mouse is over it. */
+    private var pens: PenReader? = null
+    private val pen = PenInput()
+    private var mouseOver = false
+
     private fun pointer(e: MouseEvent) {
         val laid = scene ?: return
         held = SceneInput.modifiers(e)
         if (e.id == MouseEvent.MOUSE_PRESSED) canvas.requestFocusInWindow()
+        // What the system has the mouse do as a pen does it: the pen's own readings say it.
+        pens?.copied(e)?.let { return penned(it) }
+        // The mouse is the pointer now, not a pen left in the air.
+        if (pen.present && !pen.busy) send(pen.left())
+        mouseOver = e.id != MouseEvent.MOUSE_EXITED
         laid.sendPointerEvent(
             eventType = SceneInput.type(e),
             position = Offset(e.x * scale, e.y * scale),
@@ -492,6 +509,57 @@ class SceneWindow(
             nativeEvent = e,
             button = SceneInput.button(e),
         )
+    }
+
+    /** What a pen did: a touch is a stylus's or an eraser's, with its pressure; one in the air points as a mouse does. */
+    private fun penned(said: List<PenMessage>) {
+        for (message in said) {
+            val events = when (message) {
+                is PenMessage.Read -> {
+                    message.keys?.let { held = it }
+                    pen.read(message.readings)
+                }
+                PenMessage.Left -> pen.left()
+                PenMessage.Lost -> pen.lost()
+            }
+            if (events.any { it.type == PointerEventType.Press }) canvas.requestFocusInWindow()
+            send(events)
+        }
+    }
+
+    private fun send(events: List<PenEvent>) {
+        val laid = scene ?: return
+        if (events.isNotEmpty() && mouseOver) {
+            // The pen is the pointer now, not the mouse.
+            mouseOver = false
+            laid.sendPointerEvent(PointerEventType.Exit, events.first().position, type = PointerType.Mouse, keyboardModifiers = held)
+        }
+        for (event in events) {
+            val now = System.currentTimeMillis()
+            val ended = event.samples.last().timeMillis
+            laid.sendPointerEvent(
+                eventType = event.type,
+                pointers = listOf(
+                    ComposeScenePointer(
+                        id = PointerId(0),
+                        position = event.position,
+                        pressed = event.held != null,
+                        type = if (!event.touch) PointerType.Mouse else if (event.eraser) PointerType.Eraser else PointerType.Stylus,
+                        pressure = event.pressure,
+                        historical = event.samples.dropLast(1).map { HistoricalChange(now - (ended - it.timeMillis), it.position) },
+                    ),
+                ),
+                buttons = PointerButtons(
+                    isPrimaryPressed = event.held == PointerButton.Primary,
+                    isSecondaryPressed = event.held == PointerButton.Secondary,
+                    isTertiaryPressed = event.held == PointerButton.Tertiary,
+                ),
+                keyboardModifiers = held,
+                timeMillis = now,
+                nativeEvent = PenSamples(event.samples),
+                button = event.button,
+            )
+        }
     }
 
     private fun key(e: KeyEvent) {
@@ -620,6 +688,9 @@ class SceneWindow(
         // What its content lets go of as it goes is let go of on its surface, before the surface goes.
         surface?.makeCurrent()
         scene?.close()
+        // After the content, whose title bar puts its window's procedure back as it goes, and before the window.
+        pens?.close()
+        pens = null
         InterfaceFrames.endFrame(this)
         surface?.close()
         scene = null
@@ -634,6 +705,8 @@ class SceneWindow(
         closed = true
         capturing?.completeExceptionally(IllegalStateException("the window's content failed before it drew again"))
         capturing = null
+        pens?.close()
+        pens = null
         window.dispose()
         hosts.remove(window)
     }
