@@ -171,7 +171,7 @@ class BugReports(val root: Path = defaultRoot()) {
 
         /**
          * What the reports filed from this program say they came from, set as it starts: a program that sets none files
-         * none, and F12 is its own (the standalone IDE's goes to a definition).
+         * none. F12 files one only where the program has no use of its own for it (an IDE's goes to a definition).
          */
         var source: BugSource?
             get() = BugFiling.source

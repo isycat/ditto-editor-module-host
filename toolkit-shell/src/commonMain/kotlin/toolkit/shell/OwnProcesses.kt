@@ -8,8 +8,8 @@ package toolkit.shell
  *
  * On Windows a job object the program puts itself in, which ends every process in it once the program's last handle
  * to it closes: the system does it, as the program's process ends however it ends. [Outside] starts what is the
- * person's out of it (`CREATE_BREAKAWAY_FROM_JOB`). On Linux and macOS each is stopped as the program ends; what a
- * program that is killed leaves is not stopped there yet.
+ * person's out of it (`CREATE_BREAKAWAY_FROM_JOB`). On Linux and macOS toolkit-keeper, beside the
+ * program, ends them once the program has ended, a kill included.
  */
 expect object OwnProcesses {
     /** Makes every process this program starts from now on its own. Called once, first thing in its `main`. */

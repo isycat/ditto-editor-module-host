@@ -67,8 +67,17 @@ fun rememberDrawnLabels(kept: Int = 256): DrawnLabels {
     return remember(measurer, kept) { DrawnLabels(measurer, kept) }
 }
 
-/** The words the fields of one theme lay out once between them, laid out at [density]. */
-internal class FieldWords(val density: androidx.compose.ui.unit.Density, val words: DrawnLabels)
+/**
+ * [text] as a [Label] lays it out on one line within [width] pixels: laid out as wide as it is, so one layout serves
+ * every width it fits in, and within [width], ending in an ellipsis, only where it is wider.
+ */
+internal fun DrawnLabels.within(text: String, style: TextStyle, width: Int): TextLayoutResult {
+    val whole = layout(text, style, Constraints.Infinity)
+    return if (whole.size.width <= width && whole.lineCount == 1) whole else layout(text, style, width)
+}
+
+/** The words the fields of one theme lay out once between them, laid out at [density] in [direction]. */
+internal class FieldWords(val density: androidx.compose.ui.unit.Density, val direction: androidx.compose.ui.unit.LayoutDirection, val words: DrawnLabels)
 
 /**
  * A field's text and its unit, which an inspector's many fields show alike ("0", "1", "m"), are laid out once for the
@@ -76,9 +85,13 @@ internal class FieldWords(val density: androidx.compose.ui.unit.Density, val wor
  */
 internal val LocalFieldWords = androidx.compose.runtime.staticCompositionLocalOf<FieldWords?> { null }
 
-/** The words a field here lays out through: its theme's, or its own where it is drawn at another density or in no theme. */
+/**
+ * The words a field here lays out through: its theme's, or its own where it is drawn at another density, in another
+ * direction or in no theme.
+ */
 @Composable
 internal fun fieldWords(): DrawnLabels {
     val density = androidx.compose.ui.platform.LocalDensity.current
-    return LocalFieldWords.current?.takeIf { it.density == density }?.words ?: rememberDrawnLabels()
+    val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
+    return LocalFieldWords.current?.takeIf { it.density == density && it.direction == direction }?.words ?: rememberDrawnLabels()
 }

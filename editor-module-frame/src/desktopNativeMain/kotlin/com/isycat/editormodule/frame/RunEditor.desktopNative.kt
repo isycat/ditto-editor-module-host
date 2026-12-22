@@ -123,6 +123,10 @@ fun runEditor(
                 // as a page's, in the order the JVM window's take; what opens over it, as layers of its one window.
                 val colors = toolkit.ui.Theme.colors
                 androidx.compose.runtime.SideEffect { NativeDesktop.colourFrame(colors.header, colors.text, colors.border) }
+                // The system's own title, the window's title bar on Linux and macOS: what the program says there, as its
+                // tab bar says it on Windows, or what it works on and its name.
+                val title = program.titleBar?.invoke(state)?.text ?: hostTitle(program, state)
+                androidx.compose.runtime.SideEffect { NativeDesktop.entitle(title) }
                 remember(program, state) {
                     if (BugFiling.source == null) {
                         BugFiling.source = BugSource(
@@ -147,7 +151,7 @@ fun runEditor(
                     state, program, LayerWindows, keys, composeKeys = true, search, searching,
                     onSearched = { searching = false },
                     controls = NativeDesktop.controls,
-                    onPreviewKey = { reporter.key(it) },
+                    onPreviewKey = { !keys.binds(it) && reporter.key(it) },
                     banner = { fileTypes?.let { offer -> toolkit.appshell.FileTypesBar(offer) { lines -> lines.forEach(state.log::info) } } },
                 )
                 BugReportLayer(reporter)
@@ -234,6 +238,9 @@ internal expect object NativeDesktop {
      * host's on Windows; null where the system keeps its own title bar.
      */
     val controls: toolkit.ui.WindowControls?
+
+    /** Titles the open window [title], as the system shows it: in its own title bar, on the taskbar, among the windows. */
+    fun entitle(title: String)
 
     /** Colours the system's frame of the window: [caption] under its edges, with [text] and [border], where it takes colours. */
     fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color)

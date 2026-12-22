@@ -27,6 +27,8 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
@@ -55,9 +57,9 @@ class NumberFieldDrawnTest {
         { FieldRow("Reach") { NumberField(12.25, {}, Modifier.weight(1f), unit = "m", fill = 0.4f) } },
     )
 
-    private fun ComposeUiTest.picture(drawn: Boolean, density: Float): IntArray {
+    private fun ComposeUiTest.picture(drawn: Boolean, density: Float, direction: LayoutDirection): IntArray {
         setContent {
-            CompositionLocalProvider(LocalDensity provides Density(density)) {
+            CompositionLocalProvider(LocalDensity provides Density(density), LocalLayoutDirection provides direction) {
                 EditorTheme {
                     CompositionLocalProvider(LocalFieldsDrawnUntilFocused provides drawn) {
                         Column(Modifier.testTag("fields").width(240.dp)) { cases.forEach { it() } }
@@ -73,13 +75,13 @@ class NumberFieldDrawnTest {
     @Test
     fun drawnAsItsTextItLooksExactlyAsTheTextFieldDoes() {
         // At whole and part pixels to a dp: each is placed on whole pixels as the text field's rows place theirs.
-        for (density in listOf(1f, 1.25f, 1.5f, 2f)) {
-            val drawn = runComposeUiTestFor { picture(drawn = true, density) }
-            val field = runComposeUiTestFor { picture(drawn = false, density) }
+        for (direction in LayoutDirection.entries) for (density in listOf(1f, 1.25f, 1.5f, 2f)) {
+            val drawn = runComposeUiTestFor { picture(drawn = true, density, direction) }
+            val field = runComposeUiTestFor { picture(drawn = false, density, direction) }
             assertEquals(field.size, drawn.size)
             assertTrue(drawn.toSet().size > 8, "a picture of fields at $density")
             val differing = field.indices.count { field[it] != drawn[it] }
-            assertEquals(0, differing, "pixels that differ at $density")
+            assertEquals(0, differing, "pixels that differ at $density, $direction")
         }
     }
 

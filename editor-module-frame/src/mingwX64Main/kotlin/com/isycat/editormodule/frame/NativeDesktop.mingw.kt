@@ -167,6 +167,8 @@ internal actual object NativeDesktop {
 
     actual val controls: toolkit.ui.WindowControls? get() = captionOff
 
+    actual fun entitle(title: String) = windows.entitle(title)
+
     actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) =
         Win32TitleBar.colour(caption, text, border)
 
