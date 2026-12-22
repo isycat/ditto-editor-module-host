@@ -72,6 +72,9 @@ class FrameScheduler(
     private var passEnds = 0L
     private val budget = IdleBudget { passEnds - nanoTime() }
 
+    /** The refreshes offered to the first task at rest: more than one after it gave back the time it was offered. */
+    private var refreshesOffered = 1L
+
     /** Frames run, frames that drew, and frames in a row that drew nothing and asked for another. On the interface thread. */
     var frames = 0L
         private set
@@ -97,6 +100,11 @@ class FrameScheduler(
     /**
      * Runs [task] in idle time, on the interface thread: after the frames that run, before the next is due ([urgent]
      * tasks first). Asked on the interface thread.
+     *
+     * A task may judge the time too short and give it back: Compose makes a row only in more time than its kind took on
+     * average, and only a row made changes the average, so one that stalled would keep every later one from being made.
+     * With no frame wanted, such a task is offered twice the time a refresh later, and so on until it runs; the tasks
+     * behind it are not.
      */
     fun idle(task: IdleTask, urgent: Boolean = false) {
         idleWork.add(task, urgent)
@@ -129,7 +137,12 @@ class FrameScheduler(
         val now = nanoTime()
         // Until the next frame is due: a refresh after the last began, where one is wanted; else a refresh from now.
         passEnds = if (armed && lastStart != Long.MIN_VALUE) lastStart + intervalNanos else now + intervalNanos
-        idleWork.run(budget)
+        if (armed) {
+            idleWork.run(budget)
+        } else {
+            val gaveBack = idleWork.run(budget, extraNanos = (refreshesOffered - 1) * intervalNanos)
+            refreshesOffered = if (gaveBack) minOf(refreshesOffered * 2, MOST_REFRESHES_OFFERED) else 1L
+        }
         // Left over: after the next frame where one is wanted (its end arms the pass), else a refresh from now.
         if (!armed) armIdle(atOnce = false)
     }
@@ -197,6 +210,9 @@ class FrameScheduler(
     }
 
     private companion object {
+        /** The most refreshes offered to a task: over a minute at 60 Hz, longer than any stall. */
+        const val MOST_REFRESHES_OFFERED = 4_096L
+
         /** The timer's step: it waits whole milliseconds. */
         const val TIMER_STEP_NANOS = 1_000_000L
 

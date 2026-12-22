@@ -246,4 +246,19 @@ class FrameSchedulerTest {
         assertEquals(3, ran.size, "nothing waiting, nothing runs")
         assertTrue(!clock.armed, "idle work asks for no frame")
     }
+
+    @Test
+    fun aTaskThatFindsTheTimeTooShortIsOfferedMoreAtRestAndAloneIs() = runTest {
+        val clock = SteppedClock(this)
+        val scheduler = FrameScheduler(backgroundScope, clock, { nanos() }) { FrameEnd(drew = true, again = false) }
+        val offered = ArrayList<Long>()
+        // As Compose's prefetch after a stall of 100 ms: it runs only in more time than that.
+        scheduler.idle(IdleTask { budget -> offered += budget.nanosLeft() / 1_000_000; budget.nanosLeft() <= 100_000_000 })
+        scheduler.idle(IdleTask { budget -> offered += budget.nanosLeft() / 1_000_000; false })
+        advanceTimeBy(500)
+        assertEquals(listOf(16L, 33L, 66L, 133L, 16L), offered, "twice the time each refresh; the task behind it a refresh's")
+        scheduler.idle(IdleTask { budget -> offered += budget.nanosLeft() / 1_000_000; false })
+        runCurrent()
+        assertEquals(16L, offered.last(), "a refresh's again for the next")
+    }
 }
