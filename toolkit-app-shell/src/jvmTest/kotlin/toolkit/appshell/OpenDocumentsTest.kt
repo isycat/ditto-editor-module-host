@@ -85,6 +85,55 @@ class OpenDocumentsTest {
         assertTrue(c.dirty)
     }
 
+    /** A save takes a while, the window in use meanwhile: what is typed then is asked about too, never dropped. */
+    @Test
+    fun workDoneWhileSavingIsAskedAboutBeforeAnythingCloses() {
+        val writing = ArrayList<() -> Unit>()
+        val open = OpenDocuments(object : DocumentKind<Doc> {
+            override fun title(document: Doc) = document.name
+            override fun unsaved(document: Doc) = document.dirty
+            override fun save(document: Doc, then: () -> Unit) {
+                writing += { document.dirty = false; then() }
+            }
+            override fun closed(document: Doc) {
+                document.closed = true
+            }
+        })
+        val (a, b) = listOf(Doc("a", dirty = true), Doc("b")).onEach(open::show)
+        var left = false
+        open.whenSaved { left = true }
+        open.saveAsked()
+        b.dirty = true
+        writing.removeFirst()()
+        assertFalse(left, "b was typed in while a saved")
+        assertEquals(listOf(b), open.asking?.documents)
+        open.saveAsked()
+        writing.removeFirst()()
+        assertTrue(left)
+
+        a.dirty = true
+        open.close(a)
+        open.saveAsked()
+        writing.removeFirst()()
+        assertTrue(a.closed)
+        val kept = OpenDocuments(object : DocumentKind<Doc> {
+            override fun title(document: Doc) = document.name
+            override fun unsaved(document: Doc) = document.dirty
+            // Saved as it stood, typed in since: unsaved still.
+            override fun save(document: Doc, then: () -> Unit) = then()
+            override fun closed(document: Doc) {
+                document.closed = true
+            }
+        })
+        val d = Doc("d", dirty = true).also(kept::show)
+        kept.close(d)
+        kept.saveAsked()
+        assertFalse(d.closed, "typed in while it saved: it asks again")
+        assertEquals(listOf(d), kept.asking?.documents)
+        kept.discardAsked()
+        assertTrue(d.closed)
+    }
+
     @Test
     fun aSaveThatDoesNotHappenStopsWhatWaitsOnIt() {
         val open = open()

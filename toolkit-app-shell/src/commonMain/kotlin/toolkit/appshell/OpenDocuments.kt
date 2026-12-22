@@ -127,7 +127,15 @@ class OpenDocuments<D : Any>(
      * The documents a save prompt asks about, and what is done once each is saved or its work dropped; the window it
      * shows over, the main one for null.
      */
-    class Asking<D : Any>(val documents: List<D>, val over: TabWindow<D>?, val then: () -> Unit)
+    class Asking<D : Any> internal constructor(
+        val documents: List<D>,
+        val over: TabWindow<D>?,
+        val then: () -> Unit,
+        /** What is done once each was saved: looks again for work unsaved, as what was typed while they saved, before [then]. */
+        internal val saved: () -> Unit,
+    ) {
+        constructor(documents: List<D>, over: TabWindow<D>?, then: () -> Unit) : this(documents, over, then, then)
+    }
 
     /** What the save prompt asks now, or null while none is up. */
     var asking: Asking<D>? by mutableStateOf(null)
@@ -136,7 +144,7 @@ class OpenDocuments<D : Any>(
     /** Closes [document], asking first where it has work unsaved. */
     fun close(document: D) {
         if (document !in documents) return
-        if (kind.unsaved(document)) asking = Asking(listOf(document), windows.windowOf(document)) { drop(document) } else drop(document)
+        if (kind.unsaved(document)) asking = Asking(listOf(document), windows.windowOf(document), then = { drop(document) }, saved = { close(document) }) else drop(document)
     }
 
     /**
@@ -151,15 +159,18 @@ class OpenDocuments<D : Any>(
      */
     fun whenSaved(of: List<D>, then: () -> Unit) {
         val unsaved = of.filter { it in documents && kind.unsaved(it) }
-        if (unsaved.isEmpty()) then() else asking = Asking(unsaved, null, then)
+        if (unsaved.isEmpty()) then() else asking = Asking(unsaved, null, then, saved = { whenSaved(of, then) })
     }
 
-    /** Answers [asking]: saves each of its documents in turn, then does what was asked; a save failed or cancelled stops there. */
+    /**
+     * Answers [asking]: saves each of its documents in turn, then does what was asked; a save failed or cancelled stops
+     * there. A save takes a while, the window in use meanwhile: work done in it since is asked about in turn, never dropped.
+     */
     fun saveAsked() {
         val asked = asking ?: return
         asking = null
         fun saveFrom(index: Int) {
-            if (index == asked.documents.size) return asked.then()
+            if (index == asked.documents.size) return asked.saved()
             val document = asked.documents[index]
             if (document !in documents || !kind.unsaved(document)) saveFrom(index + 1) else kind.save(document) { saveFrom(index + 1) }
         }
