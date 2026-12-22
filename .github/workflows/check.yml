@@ -83,7 +83,7 @@ jobs:
             - name: OpenGL, which the interface draws with, on Windows' runner
               if: runner.os == 'Windows' && inputs.part == 'jvm' && inputs.repeat == ''
               shell: bash
-              run: .github/scripts/windows-opengl.sh && .github/scripts/windows-snap.sh
+              run: .github/scripts/windows-opengl.sh && powershell.exe -NoProfile -ExecutionPolicy Bypass -File .github/scripts/windows-snap.ps1
 
             - name: Integration tests on Windows
               if: runner.os == 'Windows' && inputs.part == 'jvm' && inputs.repeat == ''
