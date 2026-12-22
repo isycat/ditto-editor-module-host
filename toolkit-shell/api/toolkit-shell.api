@@ -214,6 +214,12 @@ public final class toolkit/shell/OwnProcesses {
 	public final fun contain ()V
 }
 
+public final class toolkit/shell/PackedProgram {
+	public static final field INSTANCE Ltoolkit/shell/PackedProgram;
+	public final fun file (Ljava/lang/ClassLoader;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ljava/nio/file/Path;
+	public static synthetic fun file$default (Ltoolkit/shell/PackedProgram;Ljava/lang/ClassLoader;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/nio/file/Path;
+}
+
 public final class toolkit/shell/PersonsEnvironment {
 	public static final field INSTANCE Ltoolkit/shell/PersonsEnvironment;
 	public final fun applyTo (Ljava/lang/ProcessBuilder;)Ljava/lang/ProcessBuilder;

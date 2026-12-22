@@ -27,6 +27,24 @@ class DrawnLabels internal constructor(private val measurer: TextMeasurer, kept:
 
     private val made = LruCache<Asked, TextLayoutResult>(kept)
 
+    private data class Line(val text: AnnotatedString, val style: TextStyle, val width: Int)
+
+    private val lines = LruCache<Line, TextLayoutResult>(kept)
+
+    /**
+     * [text] on one line in [style] as a field writes it: as wide as it is, or, within [width] pixels, ending in an
+     * ellipsis where it is longer. Never wrapped, and written as it is given.
+     */
+    internal fun line(text: AnnotatedString, style: TextStyle, width: Int = Constraints.Infinity): TextLayoutResult {
+        val asked = Line(text, style, width.coerceAtLeast(0))
+        lines[asked]?.let { return it }
+        val laid = if (width == Constraints.Infinity) measurer.measure(text, style, maxLines = 1, softWrap = false, skipCache = true)
+        else measurer.measure(text, style, TextOverflow.Ellipsis, softWrap = false, maxLines = 1, constraints = Constraints(maxWidth = asked.width), skipCache = true)
+        return laid.also { lines.put(asked, it) }
+    }
+
+    internal fun line(text: String, style: TextStyle, width: Int = Constraints.Infinity): TextLayoutResult = line(AnnotatedString(text), style, width)
+
     /**
      * [text] laid out as a [Label] lays it out in [style] within [width] pixels: on [maxLines] lines, as many as fit in
      * [height] pixels, ending in an ellipsis where it is longer, with its signs drawn from Toolkit Symbols.
@@ -47,4 +65,20 @@ class DrawnLabels internal constructor(private val measurer: TextMeasurer, kept:
 fun rememberDrawnLabels(kept: Int = 256): DrawnLabels {
     val measurer = rememberTextMeasurer(0)
     return remember(measurer, kept) { DrawnLabels(measurer, kept) }
+}
+
+/** The words the fields of one theme lay out once between them, laid out at [density]. */
+internal class FieldWords(val density: androidx.compose.ui.unit.Density, val words: DrawnLabels)
+
+/**
+ * A field's text and its unit, which an inspector's many fields show alike ("0", "1", "m"), are laid out once for the
+ * theme they are in ([EditorTheme] provides them).
+ */
+internal val LocalFieldWords = androidx.compose.runtime.staticCompositionLocalOf<FieldWords?> { null }
+
+/** The words a field here lays out through: its theme's, or its own where it is drawn at another density or in no theme. */
+@Composable
+internal fun fieldWords(): DrawnLabels {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    return LocalFieldWords.current?.takeIf { it.density == density }?.words ?: rememberDrawnLabels()
 }

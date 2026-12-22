@@ -1,0 +1,110 @@
+package com.isycat.editormodule.host
+
+import com.isycat.editormodule.Log
+import com.isycat.editormodule.app.SHOW_IN_FILE_MANAGER
+import com.isycat.editormodule.sample.NoteModule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import toolkit.files.FilePath
+import toolkit.text.loc
+import toolkit.ui.MenuItem
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+
+/**
+ * Every entry the program's menu offers does something, on a platform that has a file manager and ends its programs (the
+ * desktop) and on one that has neither (a page): what a platform cannot do is not offered there.
+ */
+class HostMenuTest {
+    private class Platform(override val hasFileManager: Boolean, override val quits: Boolean, override val files: MemoryFiles = MemoryFiles()) : HostPlatform {
+        val revealed = ArrayList<FilePath>()
+        override val opening = Dispatchers.Unconfined
+        override suspend fun filesOf(directory: FilePath, going: () -> Boolean) = files.files.keys.filter { it.startsWith(directory) }
+        override fun reveal(file: FilePath, failed: (String) -> Unit) {
+            check(hasFileManager) { "there is no file manager to show $file in" }
+            revealed += file
+        }
+        override fun documentsDirectory(): FilePath = FilePath.of("/documents")
+    }
+
+    /** A program with two notes opened from files, the one in front edited, undone once, and what its menu did. */
+    private class Program(val platform: Platform) {
+        val asked = ArrayList<String>()
+        var searches = 0
+        var ended = 0
+        private val dialogs = object : HostDialogs {
+            override suspend fun openFile(title: String, directory: FilePath?, patterns: List<String>, description: String): FilePath? = null.also { asked += "open" }
+            override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String): FilePath? = null.also { asked += "save" }
+            override suspend fun chooseDirectory(title: String, directory: FilePath?): FilePath? = null.also { asked += "directory" }
+        }
+        val program = EditorProgram("notes", "Notes", directories = true) {}
+        val state: HostDocuments
+
+        init {
+            for (name in listOf("first", "second")) platform.files.files[FilePath.of("/notes/$name.note")] = "note: $name".encodeToByteArray()
+            state = HostDocuments("Notes", HostExtensions.of(listOf(NoteModule())), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined), onQuit = { ended++ }, platform = platform)
+            state.openDirectory(FilePath.of("/notes"))
+            for (name in listOf("first", "second")) state.open(FilePath.of("/notes/$name.note"))
+            val note = state.front as NoteModule.Note
+            note.add("one")
+            note.add("two")
+            note.undo.undo()
+        }
+
+        fun menu(): List<MenuItem> = hostMenu(state, program) { searches++ }
+
+        /** All a menu's entry can change, to tell whether it did something. */
+        fun seen(): List<Any?> = listOf(
+            asked.toList(), searches, ended, platform.revealed.toList(), state.documents.map { it.title to it.dirty }, state.front?.title, (state.front as? NoteModule.Note)?.text,
+            state.asking?.documents?.map { it.title }, state.preferencesOpen, state.shortcutsOpen, state.documentContext,
+        )
+    }
+
+    /** The entries that act, each by its place: its submenus' first. */
+    private fun leaves(items: List<MenuItem>): List<MenuItem> =
+        items.filter { it.label != null && !it.header && it.enabled }.flatMap { item -> item.children?.let(::leaves) ?: listOf(item) }
+
+    private fun everyEntryActs(hasFileManager: Boolean, quits: Boolean): List<String> {
+        val make = { Program(Platform(hasFileManager, quits)) }
+        val labels = leaves(make().menu()).map { it.label!! }
+        for (index in labels.indices) {
+            val program = make()
+            val before = program.seen()
+            leaves(program.menu())[index].action()
+            // The file in front, opened again from those opened lately, is in front already.
+            if (labels[index] == "second.note") continue
+            assertNotEquals(before, program.seen(), "${labels[index]} does something")
+            assertEquals(null, program.state.problem, "${labels[index]} does not fail")
+        }
+        return labels
+    }
+
+    @Test
+    fun onTheDesktopEveryEntryDoesWhatItSays() {
+        val labels = everyEntryActs(hasFileManager = true, quits = true)
+        assertTrue(SHOW_IN_FILE_MANAGER.loc in labels && "Quit".loc in labels, "$labels")
+    }
+
+    @Test
+    fun aPageOffersNeitherQuitNorAFileManagerItHasNot() {
+        val labels = everyEntryActs(hasFileManager = false, quits = false)
+        assertTrue(SHOW_IN_FILE_MANAGER.loc !in labels && "Quit".loc !in labels, "$labels")
+        val program = Program(Platform(hasFileManager = false, quits = false))
+        assertEquals(listOf("Close".loc), documentMenu(program.state, program.state.front!!).map { it.label })
+        assertTrue(program.menu().last().label != null, "no line under the last entry")
+    }
+
+    /** Quit from the menu, with work unsaved, asks first; Save then ends the program with the work in its file. */
+    @Test
+    fun quitFromTheMenuAsksAboutUnsavedWork() {
+        val program = Program(Platform(hasFileManager = true, quits = true))
+        program.menu().single { it.label == "Quit".loc }.action()
+        assertEquals(listOf("second.note"), program.state.asking?.documents?.map { it.title })
+        assertEquals(0, program.ended)
+        program.state.saveAsked()
+        assertEquals(1, program.ended)
+        assertEquals("note: second one", program.platform.files.files.getValue(FilePath.of("/notes/second.note")).decodeToString())
+    }
+}

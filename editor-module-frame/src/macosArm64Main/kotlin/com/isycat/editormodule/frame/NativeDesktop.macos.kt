@@ -18,6 +18,8 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.set
 import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.value
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import platform.AppKit.NSApplication
 import platform.AppKit.NSApplicationActivationPolicy
 import platform.AppKit.NSApplicationDelegateProtocol
@@ -64,6 +66,7 @@ import platform.CoreGraphics.kCGWindowListOptionIncludingWindow
 import platform.posix.PATH_MAX
 import platform.posix.getcwd
 import toolkit.files.FilePath
+import toolkit.ui.host.IdlePrefetched
 
 /** macOS: Compose's own window on AppKit, AppKit's panels, and the kernel's record of the process. */
 internal actual object NativeDesktop {
@@ -167,6 +170,7 @@ internal actual object NativeDesktop {
         // The window's close button asks as Quit does, and the window stays until the program ends.
         val closing = CloseAsks(onCloseRequest)
         closeAsks = closing
+        val ui = CoroutineScope(Dispatchers.Main)
         // macOS shows no window's icon: the Dock shows the app's bundle's, as for the JVM host's windows. So no [icon].
         Window(title, size) {
             DisposableEffect(window) {
@@ -178,7 +182,7 @@ internal actual object NativeDesktop {
                 }
             }
             val parent = androidx.compose.runtime.remember(window) { { window.contentView?.objcPtr()?.toLong() ?: 0L } }
-            androidx.compose.runtime.CompositionLocalProvider(LocalEditorParent provides parent) { content(quit) }
+            androidx.compose.runtime.CompositionLocalProvider(LocalEditorParent provides parent) { IdlePrefetched(ui) { content(quit) } }
         }
         application.activateIgnoringOtherApps(true)
         application.run()

@@ -110,6 +110,7 @@ public final class toolkit/appshell/OpenDocuments {
 	public final fun setActive (Ltoolkit/ui/TabWindow;)V
 	public final fun setFront (Ljava/lang/Object;)V
 	public final fun show (Ljava/lang/Object;)V
+	public final fun stepping (ZLkotlin/jvm/functions/Function0;)Z
 	public final fun tearOff-ix4fEsA (Ljava/lang/Object;Landroidx/compose/ui/unit/IntOffset;)V
 	public final fun title (Ljava/lang/Object;)Ljava/lang/String;
 	public final fun unsaved (Ljava/lang/Object;)Z
@@ -173,6 +174,7 @@ public final class toolkit/appshell/TabHistory {
 	public final fun forward ()Ljava/lang/Object;
 	public final fun getCanGoBack ()Z
 	public final fun getCanGoForward ()Z
+	public final fun stepped (Ljava/lang/Object;Z)V
 	public final fun visited (Ljava/lang/Object;)V
 }
 

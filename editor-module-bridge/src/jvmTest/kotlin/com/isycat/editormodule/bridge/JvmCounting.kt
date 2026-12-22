@@ -45,6 +45,8 @@ class JvmCounting : Counting {
         return if (showing) "shown" else "not showing"
     }
 
+    override suspend fun classPath(): List<String> = System.getProperty("java.class.path").split(java.io.File.pathSeparator)
+
     private companion object {
         // Shared by every instance: the bridge's server and a JVM host each make their own.
         val holdsCancelled = MutableStateFlow(0)

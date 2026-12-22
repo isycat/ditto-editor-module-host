@@ -1,6 +1,12 @@
 package toolkit.ui
 
 import toolkit.text.Languages
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isAltPressed
@@ -190,13 +196,7 @@ fun HoverTip(
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    // Where the pointer is over it, while it is; whether a press put the tip away until the pointer comes again.
-    var at by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
-    var pressed by remember { mutableStateOf(false) }
-    var shown by remember { mutableStateOf(false) }
-    // Where it was pressed: a pointer that leaves and comes again there without moving (a popup the press opened came
-    // and went over it) has not come again.
-    var pressedAt by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
+    val resting = remember { TipRest() }
     Box(
         modifier.pointerInput(Unit) {
             awaitPointerEventScope {
@@ -206,31 +206,33 @@ fun HoverTip(
                     // A pressed pointer keeps sending here wherever it goes, as an asset dragged out and let go over a
                     // view: only where the pointer is over it counts as resting on it.
                     val over = position != null && position.x >= 0 && position.y >= 0 && position.x < size.width && position.y < size.height
-                    when (event.type) {
-                        PointerEventType.Enter -> if (over) {
-                            at = position
-                            if (position != pressedAt) pressed = false
-                            shown = false
-                        }
-                        PointerEventType.Move -> when {
-                            !over -> {
-                                pressedAt = null
-                                at = null
+                    with(resting) {
+                        when (event.type) {
+                            PointerEventType.Enter -> if (over) {
+                                at = position
+                                if (position != pressedAt) pressed = false
                                 shown = false
                             }
-                            !shown -> at = position
-                        }
-                        PointerEventType.Exit -> {
-                            at = null
-                            shown = false
-                            if (pressedAt == null) pressed = false
-                        }
-                        // A press, and the release that ends it, put the tip away until the pointer comes again.
-                        PointerEventType.Press, PointerEventType.Release -> {
-                            shown = false
-                            pressed = true
-                            pressedAt = position.takeIf { over }
-                            if (!over) at = null
+                            PointerEventType.Move -> when {
+                                !over -> {
+                                    pressedAt = null
+                                    at = null
+                                    shown = false
+                                }
+                                !shown -> at = position
+                            }
+                            PointerEventType.Exit -> {
+                                at = null
+                                shown = false
+                                if (pressedAt == null) pressed = false
+                            }
+                            // A press, and the release that ends it, put the tip away until the pointer comes again.
+                            PointerEventType.Press, PointerEventType.Release -> {
+                                shown = false
+                                pressed = true
+                                pressedAt = position.takeIf { over }
+                                if (!over) at = null
+                            }
                         }
                     }
                 }
@@ -238,25 +240,46 @@ fun HoverTip(
         },
     ) {
         content()
-        val resting = enabled && at != null && !pressed
-        LaunchedEffect(resting) {
-            if (resting) {
-                kotlinx.coroutines.delay(delayMillis)
-                shown = true
-            } else {
-                shown = false
+        // It waits only while the pointer rests there: a tip nothing rests on starts nothing as it shows.
+        if (enabled && resting.at != null && !resting.pressed) {
+            LaunchedEffect(Unit) {
+                try {
+                    kotlinx.coroutines.delay(delayMillis)
+                    resting.shown = true
+                    kotlinx.coroutines.awaitCancellation()
+                } finally {
+                    resting.shown = false
+                }
             }
         }
-        val pointer = at
-        if (enabled && shown && pointer != null) {
+        val pointer = resting.at
+        if (enabled && resting.shown && pointer != null) {
             // Where the platform shows it, beside the pointer: on the desktop a window of its own made the tip's size, or
             // a layer of the one window; in a browser, a layer of the page. It goes once the pointer strays from there.
             widgetPlatform.Tip(offset, pointer, onStray = {
-                shown = false
-                at = null
+                resting.shown = false
+                resting.at = null
             }, tip)
         }
     }
+}
+
+/** The pointer resting on what a [HoverTip] is on. */
+@Stable
+private class TipRest {
+    /** Where the pointer is over it, while it is. */
+    var at by mutableStateOf<androidx.compose.ui.geometry.Offset?>(null)
+
+    /** Whether a press put the tip away until the pointer comes again. */
+    var pressed by mutableStateOf(false)
+
+    var shown by mutableStateOf(false)
+
+    /**
+     * Where it was pressed: a pointer that leaves and comes again there without moving (a popup the press opened came
+     * and went over it) has not come again.
+     */
+    var pressedAt: androidx.compose.ui.geometry.Offset? = null
 }
 
 /** A square icon button; [selected] shows it as an active toggle. */
@@ -415,9 +438,6 @@ fun Button(text: String, modifier: Modifier = Modifier, primary: Boolean = false
  */
 internal val LocalFieldsDrawnUntilFocused = androidx.compose.runtime.staticCompositionLocalOf { true }
 
-/** Whether the field drawn within takes no press of its own until it has the keyboard, as a number's ([NumberField]). */
-private val LocalTakesNoPress = androidx.compose.runtime.staticCompositionLocalOf { false }
-
 /**
  * A one-line text field that edits a draft and commits it on Enter or when focus leaves; Escape restores the
  * value. [live] commits on every keystroke instead, for fields such as names where typing should show at once.
@@ -481,13 +501,133 @@ fun TextInput(
     width: ((androidx.compose.ui.unit.Dp) -> androidx.compose.ui.unit.Dp)? = null,
     /** Where given, the hover it shows, for a field whose surroundings are its too, as a value's room is; its own otherwise. */
     hover: Hover? = null,
+) = Field(
+    value = value, onCommit = onCommit, modifier = modifier, placeholder = placeholder, live = live, style = style, focusRequester = focusRequester, leading = leading, trailing = trailing, control = control, fill = fill, onEscape = onEscape, selection = selection, links = links, coloured = coloured, selectOnFocus = selectOnFocus, secret = secret, onLeave = onLeave, onSpace = onSpace, autoFocus = autoFocus, onDraft = onDraft, width = width, hover = hover,
+    takesNoPress = false, unit = null,
+)
+
+/**
+ * A field that waits for the keyboard, as one element: its box, its [text] at its right end and its [unit] after it,
+ * drawn exactly as [Field] lays the text field out with them, with none of the text field's rows, boxes and words
+ * composed. It takes the keyboard as the text field would ([requester], Tab) and says so ([onFocused]), for the text
+ * field to stand in its place. Text longer than its room ends in an ellipsis, and is said whole to a pointer resting there.
+ */
+@Composable
+private fun DrawnField(
+    text: String, unit: String?, fill: Float?, style: TextStyle, hover: Hover, modifier: Modifier, requester: FocusRequester, onFocused: () -> Unit,
+) {
+    val colors = Theme.colors
+    val lines = fieldWords()
+    val written = style.copy(color = colors.text)
+    val unitStyle = Theme.type.small.copy(color = colors.textMuted)
+    val wide = lines.line(text, written).size.width
+    /** Within a field [width] pixels wide: its unit laid out, if it has one, and the room left for its text. */
+    fun Density.room(width: Int, laid: (TextLayoutResult, room: Int) -> Unit = { _, _ -> }): Int {
+        val content = width - 2 * FIELD_PADDING.roundToPx()
+        if (unit == null) return content
+        val gap = FIELD_GAP.roundToPx()
+        // As wide as it is, so one layout serves fields of every width; within its room only where it is wider.
+        val units = lines.layout(unit, unitStyle, Constraints.Infinity).takeIf { it.size.width <= content - gap } ?: lines.layout(unit, unitStyle, content - gap)
+        return (content - gap - units.size.width).also { laid(units, it) }
+    }
+    // Known once it is laid out: a field cut short is then composed again under its tip, as few are.
+    var cut by remember { mutableStateOf(false) }
+    val box = Modifier.height(Metrics.fieldHeight).hoverable(hover.source)
+        .focusRequester(requester)
+        .onFocusChanged { if (it.isFocused) onFocused() }
+        .focusable()
+        .layout { measurable, constraints ->
+            val placed = measurable.measure(constraints)
+            cut = wide > room(placed.width)
+            layout(placed.width, placed.height) { placed.place(0, 0) }
+        }
+        .semantics { this[androidx.compose.ui.semantics.SemanticsProperties.Text] = listOfNotNull(androidx.compose.ui.text.AnnotatedString(text), unit?.let { androidx.compose.ui.text.AnnotatedString(it) }) }
+        .clip(Shape)
+        .background(if (hover.hovered) colors.fieldHover else colors.field)
+        .filled(fill, colors)
+        .border(1.dp, colors.border, Shape)
+        .drawBehind {
+            // Each as a row centres it on the field's height, the text against the unit at the right end.
+            fun down(laid: TextLayoutResult) = ((size.height.toInt() - laid.size.height) / 2f).roundToInt().toFloat()
+            val left = FIELD_PADDING.roundToPx()
+            val room = room(size.width.toInt()) { units, room -> drawText(units, topLeft = androidx.compose.ui.geometry.Offset((left + room + FIELD_GAP.roundToPx()).toFloat(), down(units))) }
+            if (wide > room) {
+                val laid = lines.line(text, written, room)
+                drawText(laid, topLeft = androidx.compose.ui.geometry.Offset(left.toFloat(), down(laid)))
+            } else {
+                val laid = lines.line(text, written)
+                drawText(laid, topLeft = androidx.compose.ui.geometry.Offset((left + room - laid.size.width).toFloat(), down(laid)))
+            }
+        }
+    if (cut) {
+        HoverTip(tip = { Box(Modifier.widthIn(max = 480.dp)) { TipText(text, wrap = true) } }, modifier = modifier) { Box(Modifier.fillMaxWidth().then(box).testTag("cut short")) }
+    } else {
+        Box(modifier.then(box))
+    }
+}
+
+/** A field's padding at each side of what it holds, and the gap before what follows its text. */
+private val FIELD_PADDING = 6.dp
+private val FIELD_GAP = 4.dp
+
+/** A slider's [fill] behind a field: the part of its range its value has reached, and a rail under it. */
+private fun Modifier.filled(fill: Float?, colors: EditorColors): Modifier = if (fill == null) this else drawBehind {
+    val filled = size.width * fill.coerceIn(0f, 1f)
+    val rail = 2.dp.toPx()
+    drawRect(colors.text.copy(alpha = 0.075f), size = Size(filled, size.height))
+    drawRect(colors.text.copy(alpha = 0.08f), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - rail), size = Size(size.width, rail))
+    drawRect(colors.textSecondary.copy(alpha = 0.7f), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - rail), size = Size(filled, rail))
+}
+
+/**
+ * A [TextInput], or a number's field ([NumberField]): one that [takesNoPress] of its own until it has the keyboard (a
+ * press on a number is a click or a scrub, never the caret's), with its [unit] after its text, greyed.
+ */
+@Composable
+private fun Field(
+    value: String,
+    onCommit: (String) -> Unit,
+    modifier: Modifier,
+    placeholder: String,
+    live: Boolean,
+    style: TextStyle,
+    focusRequester: FocusRequester?,
+    leading: (@Composable () -> Unit)?,
+    trailing: (@Composable () -> Unit)?,
+    control: (@Composable () -> Unit)?,
+    fill: Float?,
+    onEscape: (() -> Unit)?,
+    selection: androidx.compose.ui.text.TextRange?,
+    links: TextLinks?,
+    coloured: ((String) -> IntArray)?,
+    selectOnFocus: Boolean,
+    secret: Boolean,
+    onLeave: (() -> Unit)?,
+    onSpace: (() -> Unit)?,
+    autoFocus: Boolean,
+    onDraft: ((String) -> Unit)?,
+    width: ((androidx.compose.ui.unit.Dp) -> androidx.compose.ui.unit.Dp)?,
+    hover: Hover?,
+    takesNoPress: Boolean,
+    unit: String?,
 ) {
     require(!secret || links == null && selection == null && !selectOnFocus) { "a secret field is a plain one" }
-    // A field that takes no press of its own until it has the keyboard (a number's: a press on it is a click or a
-    // scrub, never the caret's) is drawn as its text until the keyboard comes, the text field made only then: an
-    // inspector of many numbers composes a text field for none of them as it shows (PERF-35).
-    val drawnUntilFocused = LocalTakesNoPress.current && selectOnFocus && links == null && selection == null && LocalFieldsDrawnUntilFocused.current
+    // A field that takes no press of its own until it has the keyboard is drawn as its text until the keyboard comes,
+    // the text field made only then: an inspector of many numbers composes a text field for none of them as it shows
+    // (PERF-35).
+    val drawnUntilFocused = takesNoPress && selectOnFocus && links == null && selection == null && LocalFieldsDrawnUntilFocused.current
     var engaged by remember { mutableStateOf(!drawnUntilFocused) }
+    // With nothing in it but its text and unit, it is one element until then, which nothing of the text field is made for.
+    if (drawnUntilFocused && !engaged && control == null && leading == null && trailing == null && coloured == null && placeholder.isEmpty() && !autoFocus) {
+        DrawnField(
+            value, unit, fill, style, hover ?: rememberHover(), if (width != null) modifier.width(width(0.dp)) else modifier,
+            focusRequester ?: remember { FocusRequester() },
+        ) { engaged = true }
+        return
+    }
+    // What stands after its text: its unit, where it has one.
+    require(trailing == null || unit == null) { "a field's unit stands where its trailing content would" }
+    val after = trailing ?: unit?.let { { Label(it, style = Theme.type.small, color = Theme.colors.textMuted) } }
     /** Whether [next] is [before] with a space typed into a field that takes none: the space is handed on, not taken. */
     fun spaced(before: String, next: String): Boolean {
         if (onSpace == null || ' ' in before || ' ' !in next) return false
@@ -504,9 +644,6 @@ fun TextInput(
     val colors = Theme.colors
     // A slider's fill is the text's grey, faint, and its rail along the bottom shows even at nought: blue means
     // focus and selection, never an amount.
-    val fillColor = colors.text.copy(alpha = 0.075f)
-    val railColor = colors.text.copy(alpha = 0.08f)
-    val railFilled = colors.textSecondary.copy(alpha = 0.7f)
     val ownHover = rememberHover()
     val hover = hover ?: ownHover
     val commit = rememberUpdatedState(onCommit)
@@ -624,27 +761,20 @@ fun TextInput(
         else -> androidx.compose.ui.text.input.VisualTransformation.None
     }
     // Whether the text is wider than the room the field has for it, while the field is not being typed in.
-    var room by remember { mutableStateOf(0) }
-    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    var room by remember { mutableIntStateOf(0) }
+    val lines = fieldWords()
     val written = remember(draft, transformation) { transformation.filter(androidx.compose.ui.text.AnnotatedString(draft)).text }
-    val wide = remember(written, textStyle, measurer) { measurer.measure(written, textStyle, maxLines = 1, softWrap = false).size.width }
-    val cut = !focused && room > 0 && wide > room
+    val wide = rememberUpdatedState(remember(written, textStyle, lines) { lines.line(written, textStyle).size.width })
+    // Read as one answer: the field is composed again as it changes, not as the room it is first given is known.
+    val cut by remember { derivedStateOf { !focused && room > 0 && wide.value > room } }
     // The field's look round its text, keeping [reserve] free at its right end for the control laid over it.
     fun decoration(reserve: androidx.compose.ui.unit.Dp): @Composable (@Composable () -> Unit) -> Unit = { inner ->
             Row(
                 Modifier.fillMaxWidth().fillMaxHeight().clip(Shape)
                     .background(if (hover.hovered || focused) colors.fieldHover else colors.field)
-                    .let { field ->
-                        if (fill == null) field else field.drawBehind {
-                            val filled = size.width * fill.coerceIn(0f, 1f)
-                            val rail = 2.dp.toPx()
-                            drawRect(fillColor, size = Size(filled, size.height))
-                            drawRect(railColor, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - rail), size = Size(size.width, rail))
-                            drawRect(railFilled, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - rail), size = Size(filled, rail))
-                        }
-                    }
+                    .filled(fill, colors)
                     .border(1.dp, if (focused) colors.focus else colors.border, Shape)
-                    .padding(horizontal = 6.dp),
+                    .padding(horizontal = FIELD_PADDING),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (leading != null) {
@@ -664,9 +794,9 @@ fun TextInput(
                     Box(Modifier.graphicsLayer { alpha = if (cut) 0f else 1f }.let { if (atEnd) it.fillMaxWidth() else it }, contentAlignment = if (atEnd) Alignment.CenterEnd else Alignment.TopStart) { inner() }
                     if (cut) BasicText(written, Modifier.testTag("cut short"), textStyle, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
-                if (trailing != null) {
-                    Spacer(Modifier.width(4.dp))
-                    trailing()
+                if (after != null) {
+                    Spacer(Modifier.width(FIELD_GAP))
+                    after()
                 }
                 if (reserve > 0.dp) Spacer(Modifier.width(reserve))
             }
@@ -998,15 +1128,18 @@ fun NumberField(
     // padding and border, its unit, a caret's room, and its control as measured. Held while typed in or scrubbed, so the
     // box never moves under the pointer or the caret. A slider (a fill) keeps its room's width: its length is how finely
     // it reads.
-    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val lines = fieldWords()
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val bodyStyle = Theme.type.body
-    val smallStyle = Theme.type.small
-    // The width of its content but the control, and that width as scrubbing or typing began.
-    val measured = remember(shown, unit, bodyStyle, smallStyle, density) {
+    // Numbers stand against the unit at the field's right end, so a column of them reads down its digits (V10).
+    val style = Theme.type.body.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End)
+    val written = style.copy(color = colors.text)
+    val unitStyle = Theme.type.small.copy(color = colors.textMuted)
+    // The width of its content but the control, and that width as scrubbing or typing began: its text as the field
+    // writes it, laid out once for every field of the window that shows the same.
+    val measured = remember(shown, unit, written, unitStyle, density, lines) {
         with(density) {
-            val text = measurer.measure(shown, bodyStyle, maxLines = 1, softWrap = false).size.width.toDp()
-            val units = unit?.let { measurer.measure(it, smallStyle, maxLines = 1, softWrap = false).size.width.toDp() + 4.dp } ?: 0.dp
+            val text = lines.line(shown, written).size.width.toDp()
+            val units = unit?.let { lines.line(it, unitStyle).size.width.toDp() + FIELD_GAP } ?: 0.dp
             text + units + NUMBER_FRAME
         }
     }
@@ -1081,7 +1214,7 @@ fun NumberField(
             Box(Modifier.width(3.dp).height(Metrics.fieldHeight).background(accent, RoundedCornerShape(topStart = Metrics.radius, bottomStart = Metrics.radius)))
         }
         // Its presses are the number's (a click or a scrub) until it has the keyboard: drawn as its text till then.
-        androidx.compose.runtime.CompositionLocalProvider(LocalTakesNoPress provides true) { TextInput(
+        Field(
             value = shown,
             onCommit = { text ->
                 val number = parseNumber(text)
@@ -1117,12 +1250,13 @@ fun NumberField(
                 },
             width = if (fill != null) null else { room -> (natural + room).coerceIn(NUMBER_LEAST, NUMBER_MOST) },
             hover = hover,
-            // Numbers stand against the unit at the field's right end, so a column of them reads down its digits (V10).
-            style = Theme.type.body.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End),
-            trailing = unit?.let { { Label(it, style = Theme.type.small, color = colors.textMuted) } },
-            control = trailing?.let { end -> { Box(Modifier.onPlaced { placed[1] = it }) { androidx.compose.runtime.CompositionLocalProvider(LocalTakesNoPress provides false) { end() } } } },
+            style = style,
+            unit = unit,
+            control = trailing?.let { end -> { Box(Modifier.onPlaced { placed[1] = it }) { end() } } },
             fill = fill,
-        ) }
+            takesNoPress = true,
+            placeholder = "", live = false, leading = null, trailing = null, selection = null, links = null, coloured = null, secret = false, autoFocus = false,
+        )
     }
 }
 

@@ -31,6 +31,11 @@ open class BrowserHost : HostPlatform {
     }
 
     /** A browser has no file manager to show a file in. */
+    override val hasFileManager: Boolean get() = false
+
+    /** The person closes the page; it cannot close itself. */
+    override val quits: Boolean get() = false
+
     override fun reveal(file: FilePath, failed: (String) -> Unit) = failed("A browser has no file manager to show {file} in".loc("file" to file.name))
 
     override fun documentsDirectory(): FilePath = FilePath.of("/")

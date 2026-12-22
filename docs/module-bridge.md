@@ -41,8 +41,9 @@ The Kotlin compiler's own start (its classes, its first analysis) dominates eith
   - JVM host, JVM part, and native host, native part: the call made directly, no bytes.
 - **Checked.** The API version as each module installs (`EditorModuleApi`), and the service's own version in its
   messages, so a part built against another version says so instead of misreading a call.
-- **Calls at once.** A native host's calls run on the bridge's four threads, each attached to the JVM as it first
-  calls, and in the JVM on the thread that made them: a long call (an analysis) holds back no other (a completion).
+- **Calls at once.** A native host's calls run on the bridge's threads (as many as there are calls at once, up to
+  64), each attached to the JVM as it first calls, and in the JVM on the thread that made them: a long call (an
+  analysis) holds back no other (a completion).
   A call whose caller is cancelled is cancelled in the JVM too (`BridgeServer.cancel`, sent on a thread of its own),
   where its code next checks, and its caller waits for it no longer. A cancel that overtakes its call cancels it as it
   starts.

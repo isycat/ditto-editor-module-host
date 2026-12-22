@@ -22,6 +22,12 @@ interface HostPlatform {
      */
     suspend fun filesOf(directory: FilePath, going: () -> Boolean): List<FilePath>
 
+    /** Whether there is a file manager to show a file in ([reveal]); without one, no menu offers it. */
+    val hasFileManager: Boolean get() = true
+
+    /** Whether a program ends itself, as Quit does; a page goes as the person closes it, so its menu offers no Quit. */
+    val quits: Boolean get() = true
+
     /** Shows [file] in the system's file manager, selected in its directory; [failed] says why it could not. */
     fun reveal(file: FilePath, failed: (String) -> Unit)
 

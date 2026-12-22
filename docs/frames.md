@@ -49,9 +49,11 @@ Rules, each a unit test with a hand-stepped clock:
 7. **Idle work runs between frames** (`FrameScheduler.idle`, IDE-92b): after a frame, until the next is due (a refresh
    after the frame began); with no frame wanted, a refresh's worth each refresh until done. Urgent tasks first, a task
    out of time first again next time. It asks for no frame, and nothing runs when nothing waits, so rule 3 holds.
-   Compose's prefetch (lazy lists composing their next rows) comes through it: on the JVM `IdlePrefetch` is each
-   window's `PlatformContext.prefetchScheduler`. Native windows (compose-native's `ComposeNativeWindow`) and the
-   browser (Compose's own `ComposeViewport`, which takes no prefetch scheduler) still leave it a no-op.
+   Compose's prefetch (lazy lists composing their next rows) comes through it: `IdlePrefetch` is each window's
+   `PlatformContext.prefetchScheduler` on the JVM, and each native window's through compose-native's `windowPrefetch`
+   (`ComposeNativeFrames`). macOS's native window and the browser's page are paced by Compose's
+   own loop, which gives their lists no prefetch: `IdlePrefetched` around their content does, a refresh's worth after
+   each frame that asks. Lists in their popups, layers of their own, still have none.
 
 ## What each platform gives
 

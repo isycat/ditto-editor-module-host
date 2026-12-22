@@ -64,6 +64,23 @@ class BackForwardTest {
     }
 
     @Test
+    fun aDocumentsOwnStepToAnotherTabIsNoNewVisitToComeBackFrom() {
+        val a = Plain("a")
+        // b steps back to where the jump into it started, in a, as a code editor does.
+        val b = Plain("b", object : BackForward {
+            override fun back() = (state.front?.title == "b").also { if (it) state.show(a) }
+            override fun forward() = false
+        })
+        state.show(a)
+        state.show(b)
+        assertTrue(perform(state, Command.BACK))
+        assertSame(a, state.front)
+        assertFalse(perform(state, Command.BACK), "nothing before a, never round to b")
+        assertTrue(perform(state, Command.FORWARD))
+        assertSame(b, state.front)
+    }
+
+    @Test
     fun aTabClosedIsNeverOpenedAgain() {
         val a = Plain("a")
         val b = Plain("b")
