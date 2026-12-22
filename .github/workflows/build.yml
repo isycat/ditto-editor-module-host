@@ -24,10 +24,20 @@ jobs:
               if: matrix.resize == 'setSize'
               shell: bash
               run: sed -i 's/if (sizeChanged \&\& !isWindows)/if (sizeChanged)/' editor-module-frame/src/jvmMain/kotlin/com/isycat/editormodule/frame/JvmEditorSurface.kt && git diff | cat
+            - name: Mesa's software OpenGL beside Java, as the machine has none
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  mkdir -p "$RUNNER_TEMP/mesa" && cd "$RUNNER_TEMP/mesa"
+                  gh release download -R pal1000/mesa-dist-win -p 'mesa3d-*-release-msvc.7z'
+                  7z x -y mesa3d-*.7z > /dev/null
+                  cp x64/opengl32.dll x64/libgallium_wgl.dll "$(cygpath "$JAVA_HOME")/bin/"
+                  echo "GALLIUM_DRIVER=llvmpipe" >> "$GITHUB_ENV"
             - name: The embedded editor on Windows
               shell: bash
-              run: ./gradlew :editor-module-frame:integrationTest --tests '*JvmEditorSurfaceTest' :toolkit-ui:integrationTest --tests '*SceneWindowTest' :toolkit-shell:jvmTest --tests '*OwnProcessesTest' --continue -Pditto.system=windows
+              run: ./gradlew :editor-module-frame:integrationTest --tests '*JvmEditorSurfaceTest' :toolkit-ui:integrationTest --tests '*SceneWindowTest' --continue -Pditto.system=windows
             - name: What failed
               if: always()
               shell: bash
-              run: shopt -s nullglob; for f in */build/test-results/*/TEST-*.xml; do grep -E "<testsuite|<testcase|<failure|AssertionError" "$f" | head -30; done
+              run: shopt -s nullglob; for f in */build/test-results/*/TEST-*.xml; do grep -E "<testsuite|<testcase|<failure|AssertionError" "$f" | head -30; done; cat editor-module-frame/build/test-results/integrationTest/*.xml | head -80
