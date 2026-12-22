@@ -1,5 +1,6 @@
 package toolkit.ui
 
+import androidx.compose.ui.unit.constrainHeight
 import toolkit.text.Languages
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.layout.layout
@@ -146,10 +147,40 @@ fun Label(
     BasicText(text, modifier, style.copy(color = color), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
 
-/** Remembers whether the pointer is over the element this modifier goes on. */
+/**
+ * Remembers whether the pointer is over the element this modifier goes on: noted as the element says so on [source],
+ * with nothing started to listen for it.
+ */
 class Hover {
-    val source = MutableInteractionSource()
-    val hovered: Boolean @Composable get() = source.collectIsHoveredAsState().value
+    /** How many times the pointer has come over it and not yet left. */
+    private var over by mutableIntStateOf(0)
+
+    val source: MutableInteractionSource = object : MutableInteractionSource {
+        private val said = MutableInteractionSource()
+        override val interactions get() = said.interactions
+
+        override suspend fun emit(interaction: androidx.compose.foundation.interaction.Interaction) {
+            note(interaction)
+            said.emit(interaction)
+        }
+
+        override fun tryEmit(interaction: androidx.compose.foundation.interaction.Interaction): Boolean {
+            note(interaction)
+            return said.tryEmit(interaction)
+        }
+    }
+
+    private fun note(interaction: androidx.compose.foundation.interaction.Interaction) {
+        when (interaction) {
+            is androidx.compose.foundation.interaction.HoverInteraction.Enter -> over++
+            is androidx.compose.foundation.interaction.HoverInteraction.Exit -> over = (over - 1).coerceAtLeast(0)
+        }
+    }
+
+    /** Whether it is, read where it is drawn as well as where it is composed. */
+    internal val isHovered: Boolean get() = over > 0
+
+    val hovered: Boolean @Composable get() = isHovered
 }
 
 @Composable
@@ -1381,44 +1412,61 @@ fun FieldRow(
 ) {
     val column = LocalLabelColumn.current.takeIf { labelWidth == null }
     val width = (labelWidth ?: column?.width ?: Metrics.labelWidth).coerceAtLeast(Metrics.labelMinWidth)
-    // A name too long for its column ends in an ellipsis and is said whole in the tooltip.
-    var cut by remember(label) { mutableStateOf(false) }
-    val tip = if (cut) listOfNotNull(label, tooltip).joinToString(": ") else tooltip
     val height = Metrics.rowHeight + 2.dp
+    // Its name and unit are drawn by the one element that says them, laid out once for every row that shows the same.
+    val words = fieldWords()
+    val named = Theme.type.label.copy(color = labelColor ?: Theme.colors.textSecondary)
+    val unitStyle = Theme.type.small.copy(color = Theme.colors.textMuted)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    /** Within a column [room] pixels wide: the unit, if it has one, and the name in what is left, cut short where longer. */
+    fun laid(room: Int): Pair<TextLayoutResult, TextLayoutResult?> {
+        val units = unit?.let { words.layout(it, unitStyle, Constraints.Infinity).takeIf { laid -> laid.size.width <= room - with(density) { FIELD_GAP.roundToPx() } } ?: words.layout(it, unitStyle, room - with(density) { FIELD_GAP.roundToPx() }) }
+        val left = if (units == null) room else room - with(density) { FIELD_GAP.roundToPx() } - units.size.width
+        val whole = words.layout(label, named, Constraints.Infinity)
+        return (if (whole.size.width <= left && whole.lineCount == 1) whole else words.layout(label, named, left)) to units
+    }
+    // A name too long for its column ends in an ellipsis and is said whole in the tooltip.
+    val cut = laid(with(density) { width.roundToPx() }).first.hasVisualOverflow
+    val tip = if (cut) listOfNotNull(label, tooltip).joinToString(": ") else tooltip
+    val ends = reset == null && LocalRowEnds.current
     Row(
-        modifier.fillMaxWidth().then(if (wraps) Modifier.heightIn(min = height) else Modifier.height(height)),
+        modifier.fillMaxWidth().then(if (wraps) Modifier.heightIn(min = height) else Modifier.height(height)).then(if (ends) Modifier.padding(end = ROW_END) else Modifier),
         verticalAlignment = if (wraps) Alignment.Top else Alignment.CenterVertically,
     ) {
-        val place = remember { WindowPlace() }
-        val menu = if (onMenu == null) Modifier else Modifier.windowPlace(place).pointerInput(onMenu) {
-            awaitEachGesture {
-                val (event, down) = awaitPress(pass = PointerEventPass.Initial)
-                if (event.buttons.isSecondaryPressed) {
-                    down.consume()
-                    onMenu(place.at(down.position))
+        val menu = if (onMenu == null) Modifier else {
+            val place = remember { WindowPlace() }
+            Modifier.windowPlace(place).pointerInput(onMenu) {
+                awaitEachGesture {
+                    val (event, down) = awaitPress(pass = PointerEventPass.Initial)
+                    if (event.buttons.isSecondaryPressed) {
+                        down.consume()
+                        onMenu(place.at(down.position))
+                    }
                 }
             }
         }
-        Tip(tip, Modifier.width(width).then(if (wraps) Modifier.height(height) else Modifier).then(menu)) {
-            Row(Modifier.then(if (wraps) Modifier.fillMaxHeight() else Modifier), verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.foundation.text.BasicText(
-                    remember(label) { signed(label) ?: androidx.compose.ui.text.AnnotatedString(label) }, Modifier.weight(1f, fill = false),
-                    style = Theme.type.label.copy(color = labelColor ?: Theme.colors.textSecondary),
-                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    onTextLayout = { cut = it.hasVisualOverflow },
-                )
-                if (unit != null) {
-                    Spacer(Modifier.width(4.dp))
-                    Label(unit, style = Theme.type.small, color = Theme.colors.textMuted)
-                }
-            }
-        }
+        Tip(
+            tip,
+            Modifier.width(width).layout { measurable, constraints ->
+                // As tall as its name and unit are, or the row's first line where the row wraps, as a row of them would be.
+                val (name, units) = laid(constraints.maxWidth)
+                val tall = if (wraps) height.roundToPx() else maxOf(name.size.height, units?.size?.height ?: 0)
+                val placed = measurable.measure(Constraints.fixed(constraints.maxWidth, constraints.constrainHeight(tall)))
+                layout(placed.width, placed.height) { placed.place(0, 0) }
+            }.then(menu).semantics {
+                this[androidx.compose.ui.semantics.SemanticsProperties.Text] = listOfNotNull(androidx.compose.ui.text.AnnotatedString(label), unit?.let { androidx.compose.ui.text.AnnotatedString(it) })
+            }.drawBehind {
+                val (name, units) = laid(size.width.toInt())
+                fun down(laid: TextLayoutResult) = ((size.height.toInt() - laid.size.height) / 2f).roundToInt().toFloat()
+                // Given no height to stand in, as in a column with none left, nothing of it shows.
+                if (size.height < name.size.height) return@drawBehind
+                drawText(name, topLeft = androidx.compose.ui.geometry.Offset(0f, down(name)))
+                if (units != null) drawText(units, topLeft = androidx.compose.ui.geometry.Offset((name.size.width + FIELD_GAP.roundToPx()).toFloat(), down(units)))
+            },
+        ) {}
         if (column != null) LabelEdge(column)
-        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
-            Row(Modifier.widthIn(max = Metrics.inputMaxWidth), verticalAlignment = Alignment.CenterVertically) { content() }
-        }
+        Row(Modifier.weight(1f).fillMaxHeight().wrapContentSize(Alignment.CenterStart).widthIn(max = Metrics.inputMaxWidth), verticalAlignment = Alignment.CenterVertically) { content() }
         if (reset != null) BackToDefault(reset.default.takeIf { reset.moved }, reset.onReset)
-        else if (LocalRowEnds.current) Spacer(Modifier.width(ROW_END))
     }
 }
 
@@ -1461,8 +1509,8 @@ fun BackToDefault(default: String?, onReset: () -> Unit) {
 @Composable
 private fun LabelEdge(column: LabelColumn) {
     val hover = rememberHover()
-    val density = androidx.compose.ui.platform.LocalDensity.current
     val current = androidx.compose.runtime.rememberUpdatedState(column)
+    val shown = Theme.colors.borderStrong
     Box(
         Modifier.width(6.dp).fillMaxHeight()
             .hoverable(hover.source)
@@ -1470,15 +1518,19 @@ private fun LabelEdge(column: LabelColumn) {
             .pointerInput(Unit) {
                 detectHorizontalDragGestures { change, amount ->
                     change.consume()
-                    val next = current.value.width + with(density) { amount.toDp() }
+                    val next = current.value.width + amount.toDp()
                     val range = current.value.range
                     current.value.onWidth(next.value.toDouble().coerceIn(range.start, range.endInclusive).dp)
                 }
+            }
+            .drawBehind {
+                // A rule down its middle, as the pointer is over it.
+                if (!hover.isHovered) return@drawBehind
+                val wide = 2.dp.roundToPx()
+                val tall = (size.height.toInt() * 0.7f).roundToInt()
+                drawRect(shown, topLeft = androidx.compose.ui.geometry.Offset(((size.width.toInt() - wide) / 2f).roundToInt().toFloat(), ((size.height.toInt() - tall) / 2f).roundToInt().toFloat()), size = Size(wide.toFloat(), tall.toFloat()))
             },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (hover.hovered) Box(Modifier.width(2.dp).fillMaxHeight(0.7f).background(Theme.colors.borderStrong))
-    }
+    )
 }
 
 /** A thin rule between groups. */
