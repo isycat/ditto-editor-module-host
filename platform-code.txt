@@ -50,6 +50,9 @@ untested off-screen-windows macos
 # The editor's views: pointer capture and raw mouse, the interface thread's priority, printing windows.
 seam pointer = toolkit-ui/src/main/kotlin/toolkit/ui/host/Win32Pointer.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Pointer.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MacPointer.kt
 untested pointer macos
+# Pen tablets over the JVM host's window: Windows Ink, XInput 2, AppKit's tablet events. The native windows' are compose-kmp's.
+seam pens = toolkit-ui/src/main/kotlin/toolkit/ui/host/Win32Pens.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Pens.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MacPens.kt
+untested pens macos
 # On Linux the interface thread is raised by RealtimeKit, asked over the system D-Bus in plain Java (RealtimeKit.kt).
 covers toolkit-ui/src/main/kotlin/toolkit/ui/host/UiThreadPriority.kt linux
 untested toolkit-ui/src/main/kotlin/toolkit/ui/host/UiThreadPriority.kt macos

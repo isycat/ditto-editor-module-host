@@ -25,21 +25,24 @@ interface RefreshClock {
 
 /**
  * Refreshes told by time alone, a refresh after the last tick: where nothing tells the screen's (off the screen, a
- * system that has none to tell), on the interface thread's own timer.
+ * system that has none to tell), on the interface thread's own timer. The timer waits whole milliseconds, so a tick comes
+ * up to one late: the next is counted from when this one was due, not from when it came, or every refresh would be
+ * longer than it is.
  */
 class TimedRefreshes(
     private val ui: CoroutineScope,
     private val nanoTime: () -> Long,
     override val intervalNanos: Long = RefreshClock.SIXTY_HERTZ,
 ) : RefreshClock {
+    /** When the last tick was due; none yet. */
     private var last = Long.MIN_VALUE
 
     override fun tickOnce(onTick: () -> Unit) {
         val now = nanoTime()
-        val wait = if (last == Long.MIN_VALUE) 0L else (last + intervalNanos - now).coerceAtLeast(0L)
+        val due = if (last == Long.MIN_VALUE) now else maxOf(last + intervalNanos, now)
         ui.launch {
-            if (wait > 0) delay((wait + 999_999) / 1_000_000)
-            last = nanoTime()
+            if (due > now) delay((due - now + 999_999) / 1_000_000)
+            last = due
             onTick()
         }
     }

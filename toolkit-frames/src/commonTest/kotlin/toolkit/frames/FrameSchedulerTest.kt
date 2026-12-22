@@ -166,6 +166,17 @@ class FrameSchedulerTest {
     }
 
     @Test
+    fun timedRefreshesKeepSixtyASecondOverWholeMilliseconds() = runTest {
+        val clock = TimedRefreshes(backgroundScope, { nanos() })
+        var frames = 0
+        val scheduler = FrameScheduler(backgroundScope, clock, { nanos() }) { frames++; FrameEnd(drew = true, again = true) }
+        scheduler.request()
+        advanceTimeBy(10_000)
+        // A timer waits whole milliseconds; each refresh a third of one too long gave 588 in ten seconds.
+        assertTrue(frames in 598..602, "$frames frames in ten seconds")
+    }
+
+    @Test
     fun framesThatDrawNothingAndAskForMoreAreToldOnceAndWhenTheyEnd() = runTest {
         val clock = SteppedClock(this)
         var asking = true

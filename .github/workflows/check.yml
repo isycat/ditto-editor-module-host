@@ -95,6 +95,15 @@ jobs:
                   ./gradlew --stop
                   "$(find toolkit-single-native/build/native-desktop -name toolkit-desktop.exe | head -1)" gradlew.bat --no-daemon ${{ inputs.tests || 'integrationTest' }} -Pditto.system=windows -Pditto.part=jvm --continue
 
+            # A pen of Windows' own making draws only on the desktop that is shown, never on a private one: nobody sits at the
+            # runner's screen, so the test's window stands on it.
+            - name: Pen on Windows
+              if: runner.os == 'Windows' && inputs.part == 'jvm' && inputs.repeat == '' && inputs.tests == ''
+              shell: bash
+              run: ./gradlew :toolkit-ui:integrationTest --tests toolkit.ui.host.PenWindowTest -Pditto.system=windows -Pditto.part=jvm
+              env:
+                  TOOLKIT_PRIVATE_DISPLAY: '1'
+
             # Each test class's count of tests run and skipped on this system: a test that runs on one system alone
             # (MacSpellTest on macOS) skips elsewhere, and only this says it ran where it should.
             - name: Tests run and skipped

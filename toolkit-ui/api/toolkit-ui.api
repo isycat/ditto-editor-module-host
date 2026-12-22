@@ -371,6 +371,25 @@ public final class toolkit/ui/host/OpeningPixels$Opening {
 	public final fun setFailure (Ljava/lang/String;)V
 }
 
+public final class toolkit/ui/host/PenSample {
+	public static final field $stable I
+	public synthetic fun <init> (JFZZFFFJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getContact ()Z
+	public final fun getEraser ()Z
+	public final fun getPosition-F1C5BW0 ()J
+	public final fun getPressure ()F
+	public final fun getRotation ()F
+	public final fun getTiltX ()F
+	public final fun getTiltY ()F
+	public final fun getTimeMillis ()J
+}
+
+public final class toolkit/ui/host/PenSamples {
+	public static final field $stable I
+	public fun <init> (Ljava/util/List;)V
+	public final fun getSamples ()Ljava/util/List;
+}
+
 public final class toolkit/ui/host/PointerShapes {
 	public static final field $stable I
 	public static final field INSTANCE Ltoolkit/ui/host/PointerShapes;

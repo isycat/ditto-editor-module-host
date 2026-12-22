@@ -45,7 +45,10 @@ class FrameScheduler(
     /** Whether a frame runs now: what asks during it is answered by the frame's end. */
     private var running = false
 
-    /** When the last frame began; none yet. */
+    /**
+     * When the last frame began; none yet. One the scheduler's own timer ran counts from when it was due: the timer
+     * waits whole milliseconds, and frames counted from its late ends would each take longer than a refresh.
+     */
     private var lastStart = Long.MIN_VALUE
 
     /** The screen's refreshes as the clock's ticks show them ([RefreshCadence]). */
@@ -156,11 +159,11 @@ class FrameScheduler(
         val early = !waited && lastStart != Long.MIN_VALUE && now - lastStart < interval / 2
         if (early) {
             // The clock came back at once: the rest of the refresh on a timer.
-            val wait = interval - (now - lastStart)
+            val due = lastStart + interval
             timer = ui.launch {
-                delay((wait + 999_999) / 1_000_000)
+                delay((due - now + 999_999) / 1_000_000)
                 timer = null
-                run()
+                run(due)
             }
             return
         }
@@ -168,11 +171,13 @@ class FrameScheduler(
         run()
     }
 
-    private fun run() {
+    /** Runs a frame, [due] then where the scheduler's timer waited for it. */
+    private fun run(due: Long? = null) {
         armed = false
         running = true
         val start = nanoTime()
-        lastStart = start
+        // Later than the timer's rounding, the interface thread was busy: the refreshes are counted from here again.
+        lastStart = due?.takeIf { start - it < TIMER_STEP_NANOS } ?: start
         val end = try {
             frame(start)
         } finally {
@@ -192,6 +197,9 @@ class FrameScheduler(
     }
 
     private companion object {
+        /** The timer's step: it waits whole milliseconds. */
+        const val TIMER_STEP_NANOS = 1_000_000L
+
         /** How long frames that draw nothing may ask for more before it is told ([onStuck]): two seconds. */
         const val STUCK_NANOS = 2_000_000_000L
     }

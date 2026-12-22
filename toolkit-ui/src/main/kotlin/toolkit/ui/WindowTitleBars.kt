@@ -105,6 +105,14 @@ object CustomTitleBar {
     /** Asks the window's own thread to start the system's move from the pointer. */
     private val DRAG = org.lwjgl.system.windows.User32.WM_APP + 0x31
 
+    /**
+     * How long, in tries this many milliseconds apart, a move waits for the button to be down as the system has it: a pen's
+     * press is heard before the press the system makes the mouse do for it, without which its move would end at once.
+     */
+    private const val DRAG_TRIES = 20
+    private const val DRAG_TRY_MS = 10L
+    private const val VK_LBUTTON = 1
+
     /** Asks the window's own thread to put back the procedures this put first. */
     private val UNWRAP = org.lwjgl.system.windows.User32.WM_APP + 0x32
 
@@ -148,7 +156,8 @@ object CustomTitleBar {
         val screenToClient = library.getFunctionAddress("ScreenToClient")
         val getClientRect = library.getFunctionAddress("GetClientRect")
         val getWindow = library.getFunctionAddress("GetWindow")
-        val all: Boolean get() = releaseCapture != 0L && screenToClient != 0L && getClientRect != 0L && getWindow != 0L
+        val getKeyState = library.getFunctionAddress("GetKeyState")
+        val all: Boolean get() = releaseCapture != 0L && screenToClient != 0L && getClientRect != 0L && getWindow != 0L && getKeyState != 0L
     }
 
     private val more: More? by lazy {
@@ -314,6 +323,13 @@ object CustomTitleBar {
             }
             WM_SYSCOMMAND -> if (wParam and 0xFFF0L == SC_KEYMENU && lParam == ' '.code.toLong() && keepsWindowMenuKey()) return 0L
             DRAG -> {
+                if (JNI.callS(VK_LBUTTON, more.getKeyState) >= 0) {
+                    if (lParam < DRAG_TRIES) {
+                        java.util.concurrent.CompletableFuture.delayedExecutor(DRAG_TRY_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+                            .execute { org.lwjgl.system.windows.User32.PostMessage(null, hwnd, DRAG, wParam, lParam + 1) }
+                    }
+                    return 0L
+                }
                 JNI.callI(more.releaseCapture)
                 return org.lwjgl.system.windows.User32.DefWindowProc(hwnd, org.lwjgl.system.windows.User32.WM_NCLBUTTONDOWN, wParam, cursor())
             }
