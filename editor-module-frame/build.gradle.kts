@@ -111,9 +111,10 @@ tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
 tasks.register("nativePicture") {
     description = "Checks that the native program draws the window as the JVM's does, pixel for pixel."
     val os = System.getProperty("os.name")
-    // A system's tests in two parts (the root's ditto.part) draw one picture each: the job of both compares them.
+    // Of a system's tests in two parts (the root's ditto.part), one draws both pictures on Windows, none on macOS, whose
+    // are compared in a job of their own.
     val part = providers.gradleProperty("ditto.part").orNull
-    onlyIf("both programs are drawn") { part == null }
+    onlyIf("both programs are drawn") { part == null || (part == "native" && os.startsWith("Windows")) }
     dependsOn("jvmTest", if (os.startsWith("Mac")) "macosArm64Test" else if (os.startsWith("Windows")) "mingwX64Test" else "linuxX64Test")
     // The files themselves, not the script's values, kept with the task for the configuration cache.
     val jvmPicture = pictures.resolve("host-screen-jvm.rgba")
