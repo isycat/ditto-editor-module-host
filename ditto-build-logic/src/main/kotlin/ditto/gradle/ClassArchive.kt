@@ -47,7 +47,11 @@ object ClassArchive {
             val given = environment()["JAVA_TOOL_OPTIONS"].orEmpty()
             environment()["JAVA_TOOL_OPTIONS"] = "$given -XX:AOTMode=on -XX:+PrintSharedArchiveAndExit -Xlog:aot=warning,class+path=warning".trim()
         }.start()
-        CHECK.await(check, "checking $launcher's class cache")
+        try {
+            CHECK.await(check, "checking $launcher's class cache")
+        } catch (over: IllegalStateException) {
+            error("${over.message}; ${said(log, scratch)}")
+        }
         check(check.exitValue() == 0 && log.readText().contains("archive is valid")) {
             "the JVM does not take $launcher's class cache in $image (exit ${check.exitValue()}):\n" + log.readLines().filterNot { "_loader" in it }.takeLast(20).joinToString("\n")
         }
