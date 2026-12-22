@@ -12,7 +12,8 @@ import java.time.ZoneId
 /**
  * What earlier runs left: each run's directory under `running`, whose lock the run held for its life. A directory whose lock
  * is free belongs to a run that ended. One that ended cleanly, with no report, is removed; every other one becomes a
- * report of its own, with what the JVM (its hs_err file) and Windows Error Reporting kept of the same end.
+ * report of its own, with what the JVM (its hs_err file), Windows Error Reporting and the program's single-file launcher
+ * kept of the same end.
  */
 internal object CrashGathering {
     const val RUNNING = "running"
@@ -44,14 +45,17 @@ internal object CrashGathering {
             run.toFile().deleteRecursively()
             return null
         }
-        val lastAlive = sequenceOf(CrashReport.REPORT, CONTEXT, SESSION).map(run::resolve).firstOrNull(Files::exists)
+        val launcher = LauncherRecord.of(session)
+        // The breadcrumbs' file is written through memory, which leaves its time that of the start: the launcher, which
+        // outlived the run, wrote when it ended.
+        val lastAlive = launcher?.ended ?: sequenceOf(CrashReport.REPORT, CONTEXT, SESSION).map(run::resolve).firstOrNull(Files::exists)
             ?.let { Files.getLastModifiedTime(it).toInstant() } ?: now
         var target = root.resolve("${LocalDateTime.ofInstant(lastAlive, ZoneId.systemDefault()).format(Crashes.STAMP)}-$pid-crash")
         var n = 2
         while (Files.exists(target)) target = root.resolve("${target.fileName}-${n++}")
         Files.move(run, target, StandardCopyOption.ATOMIC_MOVE)
         try {
-            writeGathered(target, session, breadcrumbs, clean, reported, pid, started, hsErrFound, lastAlive, now)
+            writeGathered(target, session, breadcrumbs, clean, reported, pid, started, hsErrFound, launcher, lastAlive, now)
         } finally {
             // Whatever failed on the way, the run is shown: a directory with no report is listed as none.
             val report = target.resolve(CrashReport.REPORT)
@@ -64,7 +68,7 @@ internal object CrashGathering {
 
     private fun writeGathered(
         target: Path, session: Map<String, String>, breadcrumbs: ByteArray?, clean: Boolean, reported: Boolean, pid: Long,
-        started: Instant?, hsErrFound: Path?, lastAlive: Instant, now: Instant,
+        started: Instant?, hsErrFound: Path?, launcher: LauncherRecord?, lastAlive: Instant, now: Instant,
     ) {
         Files.deleteIfExists(target.resolve(LOCK))
         Files.deleteIfExists(target.resolve(CONTEXT))
@@ -82,6 +86,8 @@ internal object CrashGathering {
         if (hsErr != null) notes.append("The JVM's own report of it is in ${CrashReport.HS_ERR}:\n").append(HsErr.summary(hsErr)).append('\n')
         if (windows != null) notes.append("Windows Error Reporting saw it as:\n").append(windows.describe()).append('\n')
 
+        launcher?.moveTo(target)?.let { notes.append(it) }
+
         val report = target.resolve(CrashReport.REPORT)
         if (reported) {
             if (notes.isNotEmpty()) Files.writeString(report, "\n$notes", StandardOpenOption.APPEND)
@@ -95,13 +101,14 @@ internal object CrashGathering {
                 }
                 append("Crash report: ").append(how).append("\n\n")
                 append("app: ").append(session["app"] ?: "?").append('\n')
-                append("time: ").append(LocalDateTime.ofInstant(lastAlive, ZoneId.systemDefault()).format(Crashes.TIME)).append(" (its last sign of life)\n")
+                append("time: ").append(LocalDateTime.ofInstant(lastAlive, ZoneId.systemDefault()).format(Crashes.TIME)).append(if (launcher?.ended != null) "\n" else " (its last sign of life)\n")
                 append("process: ").append(pid).append(" (").append(session["exe"].orEmpty()).append(")\n")
                 append("started: ").append(started?.let { LocalDateTime.ofInstant(it, ZoneId.systemDefault()).format(Crashes.TIME) } ?: "?").append('\n')
                 append("\nWhat happened: ").append(
                     when {
                         hsErr != null -> HsErr.oneLine(hsErr)
                         windows != null -> windows.oneLine()
+                        launcher?.how != null -> "the process ended without running its shutdown: ${launcher.how}"
                         else -> "the process ended without running its shutdown: it was killed, ran out of memory, or failed where no handler could run"
                     },
                 ).append('\n')
@@ -166,6 +173,47 @@ internal object CrashGathering {
         return places.firstOrNull { file ->
             runCatching { Files.isRegularFile(file) && (started == null || !Files.getLastModifiedTime(file).toInstant().isBefore(started)) }.getOrDefault(false)
         }
+    }
+}
+
+/**
+ * What an installed program's single-file launcher (toolkit-single-native) kept of a run in `apps/launches/<name>`, where
+ * it also has the JVM put its hs_err file: [file], how the run ended, and what the run wrote to its standard error.
+ */
+internal class LauncherRecord private constructor(private val file: Path, private val errors: Path, private val lines: List<String>) {
+    /** How it ended, as the system numbers it; null where the launcher ended first, and saw no end. */
+    val how: String? = lines.firstOrNull { it.startsWith("exit code") || it.startsWith("ended by") }
+
+    /** When the launcher saw it end. */
+    val ended: Instant? = how?.let { runCatching { Files.getLastModifiedTime(file).toInstant() }.getOrNull() }
+
+    /** Moves both into the report's directory [target]; returns what they say, for the report. */
+    fun moveTo(target: Path): String = buildString {
+        append("Its launcher's record of it:\n")
+        for (line in lines) append("  ").append(line).append('\n')
+        runCatching { Files.move(file, target.resolve("launcher.txt"), StandardCopyOption.REPLACE_EXISTING) }
+        val said = target.resolve("stderr.txt")
+        if (runCatching { Files.move(errors, said, StandardCopyOption.REPLACE_EXISTING) }.isFailure) return@buildString
+        val last = runCatching { String(Files.readAllBytes(said), Charsets.UTF_8).trimEnd().lines().takeLast(LAST_LINES) }.getOrElse { emptyList() }
+        append("The last it wrote to its standard error (stderr.txt):\n")
+        for (line in last) append("  ").append(line).append('\n')
+    }
+
+    companion object {
+        private const val LAST_LINES = 40
+
+        /** The record of the run [session] tells of, by its launcher's process and its own; null where it has none. */
+        fun of(session: Map<String, String>): LauncherRecord? = runCatching {
+            val parent = session["parent"]?.toLongOrNull() ?: return null
+            // Named absolutely by the launcher's options; a program started otherwise has no such option.
+            val directory = session["errorFile"]?.takeIf { it.isNotBlank() }?.let { Path.of(it) }?.takeIf { it.isAbsolute }?.parent?.normalize() ?: return null
+            val file = directory.resolve("$parent.txt")
+            if (!Files.isRegularFile(file)) return null
+            val lines = String(Files.readAllBytes(file), Charsets.UTF_8).lines().map { it.trimEnd() }.filter { it.isNotEmpty() }
+            // Another launch's, whose launcher was given the same process id, is left to it.
+            if ("app process: ${session["pid"]}" !in lines) return null
+            LauncherRecord(file, directory.resolve("$parent.stderr.txt"), lines)
+        }.getOrNull()
     }
 }
 

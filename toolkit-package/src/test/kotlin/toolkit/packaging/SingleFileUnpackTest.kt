@@ -121,6 +121,28 @@ class SingleFileUnpackTest {
         assertTrue("probe says" in Files.readString(records.resolve(stderr)), stderr)
     }
 
+    @Test
+    fun aLauncherThatIsKilledLeavesTheRecordOfItsRun() {
+        // On Windows the launcher is a program: what it writes there is checked above, by the same record's end.
+        if (windows) return
+        val directory = app()
+        Files.writeString(directory.resolve(launcher), "#!/bin/sh\n[ \"\$1\" = wait ] && sleep 60\nexit \$1\n")
+        val program = single(directory)
+        val records = scratch.resolve("out/apps/launches/probe")
+        fun kept() = if (Files.isDirectory(records)) Files.list(records).use { all -> all.toList() } else emptyList()
+        fun start(argument: String) = ProcessBuilder(program.toString(), argument).start()
+        assertEquals(0, start("0").waitFor())
+        assertEquals(emptyList(), kept(), "a run that ends well leaves none")
+        assertEquals(3, start("3").waitFor())
+        assertTrue("exit code 3" in Files.readString(kept().single()))
+        Files.delete(kept().single())
+        val waiting = start("wait")
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+        while (kept().isEmpty() && System.nanoTime() < deadline) Thread.sleep(20)
+        waiting.destroyForcibly().waitFor()
+        assertTrue("its launcher ended before it did" in Files.readString(kept().single()))
+    }
+
     /**
      * A Java app as jpackage lays one out (probe.exe, app/probe.cfg, app/probe.jar, runtime), its runtime this JDK's
      * java.base only, its main writing to its standard error and ending with the code it is given.

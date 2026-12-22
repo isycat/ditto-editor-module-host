@@ -64,21 +64,71 @@ actual object Crashes {
             return false
         }
         session = started
-        Runtime.getRuntime().addShutdownHook(Thread({ context.endedCleanly = true }, "crash reports"))
+        Runtime.getRuntime().addShutdownHook(Thread(::shuttingDown, "crash reports"))
         return started.native
     }
 
     /**
      * Ends the run cleanly, once the program's own teardown is done (its world and GPU closed): the run is marked as
      * ended well and its directory removed, so a run that ends well leaves nothing in the player's cache. Its breadcrumbs
-     * live on in memory, where a crash later in the process's end still finds them. A program that never calls it is
-     * marked clean as the JVM shuts down, and the next launch removes its directory.
+     * live on in memory, where a crash later in the process's end still finds them. A run that wrote its crash report
+     * ([exception]) keeps it, for the next launch to show. One that never calls this is marked clean as the JVM shuts
+     * down, and the next launch removes its directory, unless its program [endsItself].
      */
     @Synchronized
     actual fun ended() {
         val started = session ?: return
         context.endedCleanly = true
         runCatching { started.close() }.onFailure { System.err.println("crash reports: this run's crash directory was not removed: ${it.message}") }
+    }
+
+    /**
+     * Whether the program calls [ended] before every end it means to make, so that any other is reported: a call to exit
+     * before it leaves a report naming the code that called it, and a `main` that returned or failed one that says so, for
+     * the next launch to show, as to the person the program just went; one the system or a person's shell asked for (a
+     * logoff, Ctrl+C) leaves its report already seen, as a record. Without it, every exit made in order counts as a good end.
+     */
+    @Volatile
+    var endsItself: Boolean = false
+
+    /** As the JVM shuts down: marks the run as ended well, or where the program [endsItself] and has not, reports what ended it. */
+    @Synchronized
+    private fun shuttingDown() {
+        val started = session?.takeIf { !it.closed } ?: return
+        if (endsItself) reportEnding(started)
+        context.endedCleanly = true
+    }
+
+    private fun reportEnding(started: Session) {
+        val report = started.dir.resolve(CrashReport.REPORT)
+        if (Files.exists(report)) return
+        // The thread whose call to exit runs this shutdown; another that called it too waits for this one. None where the
+        // JVM ends by itself, its last thread gone.
+        val ending = Thread.getAllStackTraces().entries.firstOrNull { (_, frames) ->
+            frames.any { it.className == "java.lang.Shutdown" && it.methodName == "exit" } && frames.any { it.className.startsWith("java.lang.ApplicationShutdownHooks") }
+        }
+        val frames = ending?.value.orEmpty()
+        val asked = ending != null && frames.none { it.className == "java.lang.Runtime" && it.methodName == "exit" }
+        val what = when {
+            ending == null -> "its main returned or failed before it had closed"
+            asked -> "the system or another program asked it to end (${ending.key.name.removeSuffix(" handler")}), and it had not closed"
+            else -> "its own code called exit before it had closed, in ${frames.firstOrNull { !it.className.startsWith("java.lang.") && !it.className.startsWith("kotlin.system.") } ?: "code unknown"}"
+        }
+        runCatching {
+            Files.writeString(report, buildString {
+                append("Crash report: ").append(if (asked) "the program was asked to end" else "the program ended itself without closing").append("\n\n")
+                append("app: ").append(started.app).append('\n')
+                append("time: ").append(LocalDateTime.now().format(TIME)).append('\n')
+                append("process: ").append(ProcessHandle.current().pid()).append('\n')
+                append("\nWhat happened: ").append(what).append('\n')
+                if (ending != null && !asked) {
+                    append("Thread: \"").append(ending.key.name).append("\"\n\n")
+                    for (frame in frames) append("    at ").append(frame).append('\n')
+                }
+                append('\n').append(CrashContext.describe(context.snapshot()))
+            })
+            if (asked) Files.createFile(started.dir.resolve(CrashReport.SEEN))
+        }.onFailure { System.err.println("crash reports: the program's end was not reported: ${it.message}") }
     }
 
     /** Reports from earlier runs not yet shown, newest first. */
@@ -180,11 +230,13 @@ actual object Crashes {
     internal class Session private constructor(
         val root: Path, val dir: Path, val app: String, val native: Boolean, private val lock: FileLock, private val mapped: MappedFile,
     ) {
-        private var closed = false
+        var closed = false
+            private set
 
         /**
          * Moves the breadcrumbs back into memory, for this process and its native handler, unmaps their file, frees the
-         * lock and removes the run's directory, then `running` and [root] where nothing else is left in them.
+         * lock and removes the run's directory, then `running` and [root] where nothing else is left in them. A run that
+         * wrote its report keeps its directory, which the next launch gathers.
          */
         fun close() {
             if (closed) return
@@ -194,6 +246,7 @@ actual object Crashes {
             mapped.close()
             lock.release()
             lock.channel().close()
+            if (Files.exists(dir.resolve(CrashReport.REPORT))) return
             dir.toFile().deleteRecursively()
             if (Files.exists(dir)) error("$dir is still there")
             for (empty in listOf(dir.parent, root)) runCatching { Files.deleteIfExists(empty) }
@@ -231,6 +284,8 @@ actual object Crashes {
                 Files.writeString(dir.resolve(CrashGathering.SESSION), buildString {
                     append("app=").append(app).append('\n')
                     append("pid=").append(pid).append('\n')
+                    // What started it: its single-file launcher in an installed app, whose record is named by this.
+                    append("parent=").append(ProcessHandle.current().parent().map { it.pid() }.orElse(0L)).append('\n')
                     // The process's start, which a later launch compares with the process of that id (CrashGathering.stillRunning).
                     append("started=").append(info.startInstant().orElseGet(Instant::now)).append('\n')
                     append("java=").append(System.getProperty("java.vm.name")).append(' ').append(System.getProperty("java.runtime.version")).append('\n')
