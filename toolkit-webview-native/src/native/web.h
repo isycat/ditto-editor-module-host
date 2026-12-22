@@ -45,7 +45,7 @@ enum { WEB_NO_ENGINE = 1, WEB_NO_DISPLAY = 2, WEB_ENDED = 3 };
 bool web_may_send(void);
 /* Sends [pixels] (BGRA premultiplied, [stride] bytes a row) where they differ from the picture sent last. */
 void web_picture(const uint8_t *pixels, int width, int height, int stride);
-/* What the page's script said (page.js): a pointer's shape, a choice, that it stands, where it is scrolled to. An engine
+/* What the page's script said (page.js): that it heard a press, a pointer's shape, a choice, that it stands, where it is scrolled to. An engine
  * says "stands:" itself once a page has loaded, for one whose script never ran. */
 void web_said(const char *message);
 void web_link(const char *address);

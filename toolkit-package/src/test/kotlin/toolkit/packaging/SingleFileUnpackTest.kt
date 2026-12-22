@@ -144,6 +144,29 @@ class SingleFileUnpackTest {
         assertTrue("its launcher ended before it did" in Files.readString(kept().single()))
     }
 
+    @Test
+    fun aCommandBesideTheAppLeavesNoRecordHoweverItEnds() {
+        if (!linux && !windows) return
+        val directory = app()
+        val command = if (windows) "probe-cli.exe" else "bin/probe-cli"
+        if (windows) {
+            Files.copy(Path.of(System.getenv("SystemRoot"), "System32", "cmd.exe"), directory.resolve(command))
+        } else {
+            Files.writeString(directory.resolve(command), "#!/bin/sh\nexit \$1\n")
+            Files.setPosixFilePermissions(directory.resolve(command), PosixFilePermissions.fromString("rwxr-xr-x"))
+        }
+        val companion = SingleFile.writeCompanion(directory, command, single(directory))
+        for (code in listOf(0, 1, 2)) {
+            val run = ProcessBuilder(listOf(companion.toString()) + if (windows) listOf("/c", "exit", "$code") else listOf("$code")).redirectErrorStream(true).start()
+            val said = run.inputStream.bufferedReader().readText()
+            assertTrue(run.waitFor(60, TimeUnit.SECONDS))
+            assertEquals(code, run.exitValue(), said)
+        }
+        // Its exit code went to its caller: kept as well, each call that answered no would leave a file.
+        val records = scratch.resolve("out/apps/launches/probe")
+        assertEquals(emptyList(), if (Files.isDirectory(records)) Files.list(records).use { all -> all.map { it.fileName.toString() }.toList() } else emptyList())
+    }
+
     /**
      * A Java app as jpackage lays one out (probe.exe, app/probe.cfg, app/probe.jar, runtime), its runtime this JDK's
      * java.base only, its main writing to its standard error and ending with the code it is given.

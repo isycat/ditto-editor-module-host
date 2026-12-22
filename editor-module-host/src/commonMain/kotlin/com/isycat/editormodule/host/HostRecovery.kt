@@ -105,7 +105,8 @@ class HostRecovery(
 
     /**
      * Takes the runs' directories [kept] came from for this run alone, moving each into its own directory, and returns the work
-     * as it now lies; work another run took first is left out. Off the interface's thread.
+     * as it now lies; work another run took first is left out. Work nobody took that does not move is returned where it
+     * lies: it opens rather than going unsaid. Off the interface's thread.
      */
     override suspend fun claim(kept: List<Kept>): List<Kept> = kept.groupBy { it.copy.parent!! }.flatMap { (run, work) ->
         val to = own.resolve(CLAIMED + run.name)
@@ -116,7 +117,11 @@ class HostRecovery(
             val above = run.parent!!
             runCatching { if (run.name.startsWith(CLAIMED) && above != directory && files.entries(above).all { it.path.name == STARTED }) deleteDirectory(above) }
         }.isSuccess
-        if (moved) work.map { Kept(to.resolve(it.copy.name), it.file, it.title, it.type) } else emptyList()
+        when {
+            moved -> work.map { Kept(to.resolve(it.copy.name), it.file, it.title, it.type) }
+            files.kind(run) != null -> work
+            else -> emptyList()
+        }
     }
 
     /** Deletes the directories [kept] came from, once their work is opened again or let go. Off the interface's thread. */

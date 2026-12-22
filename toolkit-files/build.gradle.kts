@@ -45,6 +45,9 @@ kotlin {
         jvmTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)
         }
+        wasmJsTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
+        }
         nativeTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)
         }

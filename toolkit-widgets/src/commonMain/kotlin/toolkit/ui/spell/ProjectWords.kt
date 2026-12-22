@@ -61,20 +61,29 @@ object ProjectWords {
 
     /** The identifiers of [code] outside its comments, strings and characters, whole; a template's code (`${…}`) is code. */
     fun identifiers(code: CharSequence, into: MutableSet<String>) {
-        code(code, 0, into, stopAtBrace = false)
-    }
-
-    /** Reads code from [from] to its end, or to the `}` that closes a template where [stopAtBrace]: the index after. */
-    private fun code(code: CharSequence, from: Int, into: MutableSet<String>, stopAtBrace: Boolean): Int {
-        var i = from
+        // The templates open around the place read, innermost last: whether each one's string is raw, and how many braces
+        // are open in its code. A stack of their own, not the thread's: natively a stack that runs out ends the program.
+        val templates = ArrayList<Template>()
         var depth = 0
+        var i = 0
         val n = code.length
+
+        /** Past the string whose text is at [from], or to the code of its next template. */
+        fun string(from: Int, raw: Boolean) {
+            val end = stringEnd(code, from, raw)
+            i = minOf(end, n)
+            if (end < n && code[end] == '$') {
+                templates += Template(raw, depth)
+                depth = 0
+                i = end + 2
+            } else if (end < n) i = end + if (raw) 3 else 1
+        }
         while (i < n) {
             val c = code[i]
             when {
                 c == '/' && i + 1 < n && code[i + 1] == '/' -> i = code.indexOf('\n', i).let { if (it < 0) n else it }
                 c == '/' && i + 1 < n && code[i + 1] == '*' -> i = code.indexOf("*/", i + 2).let { if (it < 0) n else it + 2 }
-                c == '"' -> i = string(code, i, into)
+                c == '"' -> code.startsWith("\"\"\"", i).let { raw -> string(i + if (raw) 3 else 1, raw) }
                 c == '\'' -> {
                     // A character, or a lifetime or label (`'a`) where no closing quote follows on the line.
                     var j = i + 1
@@ -82,11 +91,12 @@ object ProjectWords {
                     i = if (j < n && code[j] == '\'' && j - i <= 8) j + 1 else i + 1
                 }
                 c == '{' -> { depth++; i++ }
-                c == '}' -> {
-                    if (stopAtBrace && depth == 0) return i + 1
-                    depth--
-                    i++
+                c == '}' && depth == 0 && templates.isNotEmpty() -> {
+                    val template = templates.removeAt(templates.lastIndex)
+                    depth = template.depth
+                    string(i + 1, template.raw)
                 }
+                c == '}' -> { depth--; i++ }
                 c.isLetter() || c == '_' -> {
                     var j = i + 1
                     while (j < n && (code[j].isLetterOrDigit() || code[j] == '_')) j++
@@ -101,26 +111,26 @@ object ProjectWords {
                 else -> i++
             }
         }
-        return n
     }
 
-    /** Passes over the string at [from] (`"…"` or `"""…"""`), reading the code of its templates: the index after it. */
-    private fun string(code: CharSequence, from: Int, into: MutableSet<String>): Int {
-        val raw = code.startsWith("\"\"\"", from)
-        var i = from + if (raw) 3 else 1
+    /** A template being read: whether its string is raw (`"""`), and the braces open in the code its string stands in. */
+    private class Template(val raw: Boolean, val depth: Int)
+
+    /** Where the text of a string from [from] ends: at its closing quotes (or line end, where not [raw]), or at the `$` of a template's `${`; [code]'s end, or past it, where neither comes. */
+    private fun stringEnd(code: CharSequence, from: Int, raw: Boolean): Int {
+        var i = from
         val n = code.length
         while (i < n) {
             val c = code[i]
             when {
-                raw && code.startsWith("\"\"\"", i) -> return i + 3
-                !raw && c == '"' -> return i + 1
-                !raw && c == '\n' -> return i + 1
+                raw && code.startsWith("\"\"\"", i) -> return i
+                !raw && (c == '"' || c == '\n') -> return i
                 !raw && c == '\\' -> i += 2
-                c == '$' && i + 1 < n && code[i + 1] == '{' -> i = code(code, i + 2, into, stopAtBrace = true)
+                c == '$' && i + 1 < n && code[i + 1] == '{' -> return i
                 else -> i++
             }
         }
-        return n
+        return i
     }
 
     /** The parts of a name ([SpellWords]' camelCase and snake_case reading), kept where they look like words. */

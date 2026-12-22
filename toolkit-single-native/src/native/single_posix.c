@@ -1403,7 +1403,9 @@ int main(int argc, char **argv) {
 
     // A launch leaves its record in the apps directory (apps/launches/<name>): the JVM's crash log and heap dump go there, and
     // an end by a signal or a non-zero code is written down below, so a death with no stack still has data. It is there
-    // from the app's start, so a launcher that is itself ended leaves it.
+    // from the app's start, so a launcher that is itself ended leaves it. A companion's run leaves none: it is a command in
+    // its caller's terminal, where what it says is seen, and its exit code is its answer to the caller, who may ask many
+    // times a minute.
     char *records = (char *)allocate(PATH_MAX);
     char *recordPath = (char *)allocate(PATH_MAX);
     snprintf(records, PATH_MAX, "%s/launches/%s", base, name);
@@ -1477,7 +1479,7 @@ int main(int argc, char **argv) {
         _exit(70);
     }
     child = started;
-    FILE *running = fopen(recordPath, "w");
+    FILE *running = ownPath == NULL ? fopen(recordPath, "w") : NULL;
     if (running != NULL) {
         fprintf(running, "app %s\nlauncher pid %ld\napp process: %ld\nstarted %llu\nrunning, or its launcher ended before it did\n", name, (long)getpid(), (long)started, (unsigned long long)launched);
         fclose(running);
@@ -1497,7 +1499,7 @@ int main(int argc, char **argv) {
     // A claim no app took: its socket file goes with this program.
     if (claimPath[0] != 0) unlink(claimPath);
     int code = WIFEXITED(status) ? WEXITSTATUS(status) : WIFSIGNALED(status) ? 128 + WTERMSIG(status) : 70;
-    if (code != 0) {
+    if (code != 0 && ownPath == NULL) {
         FILE *record = fopen(recordPath, "w");
         if (record != NULL) {
             fprintf(record, "app %s\nlauncher pid %ld\napp process: %ld\nstarted %llu\n", name, (long)getpid(), (long)started, (unsigned long long)launched);
@@ -1507,7 +1509,7 @@ int main(int argc, char **argv) {
             fprintf(record, "the JVM's crash log, where it wrote one, is %s/hs_err_pid<pid>.log\n", records);
             fclose(record);
         }
-    } else {
+    } else if (ownPath == NULL) {
         unlink(recordPath);
     }
     return code;

@@ -1,6 +1,7 @@
 package toolkit.ui.spell
 
 import kotlinx.coroutines.runBlocking
+import toolkit.files.programDirectory
 import toolkit.files.walk
 import kotlin.experimental.ExperimentalNativeApi
 import kotlin.native.OsFamily
@@ -9,6 +10,7 @@ import toolkit.files.systemFiles
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** The system's checker and a project's words, natively. */
@@ -23,6 +25,25 @@ class NativeSpellingTest {
         assertFalse(checker.misspelled("cat"), checker.name)
         assertTrue(checker.misspelled("teh"), checker.name)
         assertTrue(checker.suggestions("teh").any { it.equals("the", ignoreCase = true) }, "${checker.name}: ${checker.suggestions("teh")}")
+    }
+
+    @Test
+    fun theWordListsBesideTheProgramAreRead() = runBlocking {
+        val lists = assertNotNull(programDirectory(), "the system names the program's file").resolve("toolkit/ui/spell")
+        val plain = lists.resolve("list-test/words.txt")
+        val packed = lists.resolve("list-test/words.txt.gz")
+        // "devops\nswapchain\n", as gzip packs it.
+        val gzip = "1f8b08000000000002ff4b492dcb2f28e62a2e4f2c48ce48cccce3020067fdfafe11000000".chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        try {
+            systemFiles.write(plain, "preferenced\ndevops\n".encodeToByteArray())
+            systemFiles.write(packed, gzip)
+            assertEquals(listOf("preferenced", "devops"), spellList("list-test/words.txt"))
+            assertEquals(listOf("devops", "swapchain"), spellList("list-test/words.txt.gz"))
+            assertEquals(emptyList(), spellList("list-test/none.txt"))
+        } finally {
+            for (file in listOf(plain, packed)) systemFiles.delete(file)
+            systemFiles.delete(lists.resolve("list-test"))
+        }
     }
 
     @Test

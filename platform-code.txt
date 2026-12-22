@@ -112,7 +112,6 @@ untested toolkit-crash-native/src/native/jni/jni_md.h macos
 
 # A web page drawn by the system's own engine (docs/webview.md), one program for each system, cross-compiled from any.
 seam web-engine = toolkit-webview-native/src/native/engine_windows.c toolkit-webview-native/src/native/engine_linux.c toolkit-webview-native/src/native/engine_mac.c toolkit-webview-native/build.gradle.kts
-untested web-engine windows macos
 
 # Keys the system keeps for itself (UX-05): Windows' input methods' hot keys (imm32), the X server's grabs asked by
 # grabbing on Linux (XCB, its errors checked by the caller) with GNOME's settings, macOS's symbolic hot keys (NSUserDefaults).
@@ -123,7 +122,7 @@ untested system-keys windows macos
 # Hunspell where a Linux desktop installs them (found by soname, plain Kotlin).
 seam spell-check = toolkit-ui/src/main/kotlin/toolkit/ui/spell/WindowsSpell.kt toolkit-ui/src/main/kotlin/toolkit/ui/spell/MacSpell.kt toolkit-ui/src/main/kotlin/toolkit/ui/spell/LibrarySpell.kt
 covers spell-check linux
-untested spell-check windows macos
+untested spell-check macos
 
 # Kotlin/Native programs (IDE-63). A file's modified time, its replacing save, its real path and the program's own directory
 # (Program.<system>.kt): POSIX in toolkit-files'
@@ -139,9 +138,9 @@ seam native-file-manager = toolkit-shell/src/appleMain/kotlin/toolkit/shell/File
 untested native-file-manager windows macos
 # A file moved to the recycle bin: Finder's Trash through NSFileManager, GIO's trash (`gio trash`, the freedesktop.org Trash
 # specification) on Linux, the shell's FO_DELETE with FOF_ALLOWUNDO on Windows. Linux's runs in TrashLinuxTest, in a data
-# directory of its own; the others never have (a test would fill the person's bin).
+# directory of its own, and Windows' in TrashMingwTest on CI's runner alone; macOS's never has (a test would fill the person's bin).
 seam native-trash = toolkit-shell/src/appleMain/kotlin/toolkit/shell/Trash.apple.kt toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Trash.linux.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/Trash.mingw.kt
-untested native-trash windows macos
+untested native-trash macos
 # Which processes run, for the work a program keeps against a crash (HostRecovery): this one's id and when a process
 # started, /proc on Linux, libproc on macOS, the process's times on Windows.
 seam native-processes = toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Processes.linux.kt toolkit-shell/src/appleMain/kotlin/toolkit/shell/Processes.apple.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/Processes.mingw.kt

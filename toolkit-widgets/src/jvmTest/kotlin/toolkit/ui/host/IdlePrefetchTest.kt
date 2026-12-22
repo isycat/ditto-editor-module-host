@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalPlatformPrefetchScheduler
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +24,7 @@ import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.cancel
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import toolkit.frames.IdleBudget
 import toolkit.frames.IdleTask
@@ -91,21 +94,21 @@ class IdlePrefetchTest {
 
     @Test
     fun aWindowComposePacesMakesItsNextRowAfterTheFrameThatAsks() {
-        // The interface thread's tasks, run when the test says: none inside a frame.
-        val tasks = ArrayDeque<Runnable>()
+        // The interface thread's tasks, run when the test says: none inside a frame. A task may come from a timer's thread.
+        val tasks = LinkedBlockingQueue<Runnable>()
         val ui = CoroutineScope(object : CoroutineDispatcher() {
-            override fun dispatch(context: CoroutineContext, block: Runnable) { tasks.addLast(block) }
+            override fun dispatch(context: CoroutineContext, block: Runnable) { tasks.add(block) }
         })
         scrolled({ content -> IdlePrefetched(ui, content) }) { list, frame ->
-            fun runTasks() { while (true) (tasks.removeFirstOrNull() ?: break).run() }
             repeat(3) { frame() }
-            runTasks()
             composed.clear()
             list.dispatchRawDelta(5f)
             frame()
             assertEquals(listOf(10), composed.distinct(), "the frame makes the row it shows")
             composed.clear()
-            runTasks()
+            // One pass makes it, or a later one where this machine took longer over the first than a refresh lasts: with
+            // the row not made, the next pass comes from a timer. No frame runs meanwhile.
+            while (composed.isEmpty()) assertNotNull(tasks.poll(10, TimeUnit.SECONDS), "a pass to make the next row in").run()
             assertEquals(listOf(11), composed, "the next row after it")
         }
         ui.cancel()

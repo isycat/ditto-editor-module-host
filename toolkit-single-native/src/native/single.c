@@ -1165,7 +1165,8 @@ static const wchar_t *arguments(void) {
 // numbers it) and <pid>.stderr.txt (what it wrote to its standard error, which an app started by a double click has
 // no console for), and where the JVM is told to leave its own report (hs_err_pid<pid>.log) and a heap dump where it ran
 // out of memory. The record is there from the app's start, so a launcher that is itself ended leaves it; a run that ends well
-// leaves nothing. With the file "dumps" in that directory, or
+// leaves nothing. A companion's run leaves none either way: it is a command in its caller's console, where what it says is
+// seen, and its exit code is its answer to the caller, who may ask many times a minute. With the file "dumps" in that directory, or
 // TOOLKIT_LAUNCHER_DUMPS=1, this program also watches the app as a debugger does and writes a minidump of it (<pid>.dmp)
 // where it dies with an exception nothing handled, or by a fast fail (a C runtime's abort, a corrupted heap), which no
 // handler in the process sees; it costs the app a pause for each exception it raises, so it is for finding a crash.
@@ -1583,7 +1584,7 @@ static int start(void) {
     // waits for it to end.
     if (ownPath != NULL) SetConsoleCtrlHandler(NULL, TRUE);
     if (!CreateProcessW(path, command, NULL, NULL, inherit, CREATE_SUSPENDED | (ownPath != NULL ? 0 : CREATE_NO_WINDOW) | (watching ? DEBUG_ONLY_THIS_PROCESS : 0), NULL, NULL, &startup, &started)) fail(L"The launcher could not start this app.");
-    writeRunning(recordPath, name, runId, started.dwProcessId);
+    if (ownPath == NULL) writeRunning(recordPath, name, runId, started.dwProcessId);
     reportStart(launched, splashing ? splash.shown : 0, unpacking, unpacked);
     if (errors != INVALID_HANDLE_VALUE) CloseHandle(errors);
     HANDLE job = CreateJobObjectW(NULL, NULL);
@@ -1621,7 +1622,7 @@ static int start(void) {
     WIN32_FILE_ATTRIBUTE_DATA said;
     int wrote = GetFileAttributesExW(stderrPath, GetFileExInfoStandard, &said) && (said.nFileSizeHigh != 0 || said.nFileSizeLow != 0);
     int dumped = GetFileAttributesW(dumpPath) != INVALID_FILE_ATTRIBUTES;
-    int kept = code != 0 || dumped;
+    int kept = (code != 0 && ownPath == NULL) || dumped;
     if (kept) writeRecord(recordPath, name, runId, started.dwProcessId, code, ran, records, watching, dumped);
     else DeleteFileW(recordPath);
     if (!kept || !wrote) DeleteFileW(stderrPath);
