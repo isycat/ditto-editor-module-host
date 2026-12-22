@@ -1,6 +1,26 @@
 name: Build
 on:
     workflow_dispatch:
+        inputs:
+            repeat:
+                description: 'Runs one test class over and over instead of building (to see how a flake fails), as module:task:class:count, e.g. toolkit-ui:integrationTest:toolkit.ui.host.X11HiddenTest:30'
+                required: false
+                default: ''
+    push:
+        branches: [ dev, main ]
+        paths-ignore:
+            - "**.md"
+            - "LICENSE"
+    pull_request:
+        paths-ignore:
+            - "**.md"
+            - "LICENSE"
+
+# A run is never cut short; while one runs on a branch, only its newest push waits: 20 jobs run at once, five of them on a Mac.
+concurrency:
+    group: build-${{ github.ref }}-${{ inputs.repeat }}
+    cancel-in-progress: false
+
 jobs:
     probe:
         strategy:

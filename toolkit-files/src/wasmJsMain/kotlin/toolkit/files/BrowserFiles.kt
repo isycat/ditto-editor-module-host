@@ -57,11 +57,14 @@ object BrowserFileStore : FileStore {
         removeEntry(parent, path.name).await<JsAny?>()
     }
 
+    /**
+     * The browser moves files alone, so a directory's files are moved one after another into a new one. One move runs at
+     * a time in all the origin's tabs, so of two that move the same directory one moves it whole and the other finds none.
+     */
     override suspend fun move(from: FilePath, to: FilePath) = attempt(from) {
         val parent = directory(from.parentOrRoot(), create = false)
-        val handle = handleIn(parent, from.name).await<JsAny?>() ?: throw FileProblem("There is no $from")
-        moveTo(handle, directory(to.parentOrRoot(), create = true), to.name).await<JsAny?>()
-        Unit
+        val moved = moveEntry(parent, from.name, directory(to.parentOrRoot(), create = true), to.name).await<JsBoolean>().toBoolean()
+        if (!moved) throw FileProblem("There is no $from")
     }
 
     override suspend fun size(file: FilePath): Long? {
@@ -180,14 +183,24 @@ private fun listEntries(directory: JsAny): Promise<JsArray<JsAny>> = js(
     })()""",
 )
 
-private fun handleIn(parent: JsAny, name: String): Promise<JsAny?> = js(
-    """(async () => {
-        for await (const [n, h] of parent.entries()) if (n === name) return h;
-        return null;
+// Whether there was anything of that name to move. A directory's is taken away once all in it has moved.
+private fun moveEntry(from: JsAny, name: String, to: JsAny, newName: String): Promise<JsBoolean> = js(
+    """(() => {
+        const move = async (from, name, to, newName) => {
+            let handle = null;
+            for await (const [n, h] of from.entries()) if (n === name) handle = h;
+            if (handle === null) return false;
+            if (handle.kind === "file") { await handle.move(to, newName); return true; }
+            const made = await to.getDirectoryHandle(newName, { create: true });
+            const names = [];
+            for await (const n of handle.keys()) names.push(n);
+            for (const n of names) await move(handle, n, made, n);
+            await from.removeEntry(name);
+            return true;
+        };
+        return navigator.locks.request("toolkit-files move", () => move(from, name, to, newName));
     })()""",
 )
-
-private fun moveTo(handle: JsAny, parent: JsAny, name: String): Promise<JsAny?> = js("handle.move(parent, name)")
 
 private fun sizeIn(parent: JsAny, name: String): Promise<JsNumber> = js(
     """(async () => {

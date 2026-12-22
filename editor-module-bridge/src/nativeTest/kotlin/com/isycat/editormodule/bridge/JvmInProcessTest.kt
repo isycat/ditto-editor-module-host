@@ -76,6 +76,7 @@ class JvmInProcessTest {
         val holding = List(16) { launch(Dispatchers.Default) { counting.hold() } }
         withTimeout(30.seconds) { counting.held(started + 16) }
         assertEquals(listOf("a", "java 21", "given"), counting.words("a"))
+        assertTrue(counting.loads(), "the thread of a call made while others are held has a class loader")
         holding.forEach { it.cancelAndJoin() }
     }
 

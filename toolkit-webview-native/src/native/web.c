@@ -104,6 +104,83 @@ void web_picture(const uint8_t *pixels, int width, int height, int stride) {
     say(WEB_PICTURE, head, 16, sent + (size_t)first * row, row * (size_t)(last - first + 1));
 }
 
+/*
+ * An engine passes the pointer and the keys to the page's process each in a queue of its own, so with the page busy a key
+ * typed after a press arrives before it, in the field left. What follows a press from its first key on is therefore held until
+ * the page heard the press (page.js), or for HELD_MILLIS: a press on a scrollbar is none of the page's.
+ */
+#define HELD_MILLIS 500
+
+typedef struct Held {
+    struct Held *next;
+    size_t length;
+    uint8_t message[];
+} Held;
+
+static uint32_t pressed, heard;
+static Held *held, **held_end = &held;
+
+/* web_message's own kind, from await_press: the press of this number is waited for no longer. */
+enum { PRESS_EXPIRED = 0 };
+
+#ifdef _WIN32
+static DWORD WINAPI await_press(void *number) {
+    Sleep(HELD_MILLIS);
+#else
+static void *await_press(void *number) {
+    usleep(HELD_MILLIS * 1000);
+#endif
+    uint8_t *message = malloc(5);
+    if (message) {
+        message[0] = PRESS_EXPIRED;
+        put32(message + 1, (uint32_t)(uintptr_t)number);
+        engine_message(message, 5);
+    }
+    return 0;
+}
+
+static void press(void) {
+    void *number = (void *)(uintptr_t)++pressed;
+#ifdef _WIN32
+    HANDLE thread = CreateThread(NULL, 0, await_press, number, 0, NULL);
+    if (thread) CloseHandle(thread);
+    else heard = pressed;
+#else
+    pthread_t thread;
+    if (pthread_create(&thread, NULL, await_press, number) == 0) pthread_detach(thread);
+    else heard = pressed;
+#endif
+}
+
+/* Holds [message] where it has to wait for a press; false where it is to be done now. */
+static bool hold(const uint8_t *message, size_t length) {
+    if (heard == pressed || message[0] == WEB_TAKEN || message[0] == PRESS_EXPIRED || (!held && message[0] != WEB_KEY)) return false;
+    Held *waiting = malloc(sizeof *waiting + length);
+    if (!waiting) web_failed(WEB_ENDED, "out of memory");
+    waiting->next = NULL;
+    waiting->length = length;
+    memcpy(waiting->message, message, length);
+    *held_end = waiting;
+    held_end = &waiting->next;
+    return true;
+}
+
+/* The presses up to [number] are heard: does what waited for them, up to a key after a press among it. */
+static void hear_presses(uint32_t number) {
+    if ((int32_t)(number - heard) <= 0) return;
+    heard = number;
+    if (heard != pressed) return;
+    Held *next = held;
+    held = NULL;
+    held_end = &held;
+    while (next) {
+        Held *now = next;
+        next = now->next;
+        web_message(now->message, now->length);
+        free(now);
+    }
+}
+
 void web_link(const char *address) { say(WEB_LINK, address, strlen(address), NULL, 0); }
 
 void web_failed(int why, const char *said) {
@@ -115,7 +192,9 @@ void web_failed(int why, const char *said) {
 void web_said(const char *message) {
     if (strncmp(message, "pointer:", 8) == 0) say(WEB_POINTER, message + 8, strlen(message + 8), NULL, 0);
     else if (strncmp(message, "choice:", 7) == 0) say(WEB_CHOICE, message + 7, strlen(message + 7), NULL, 0);
-    else if (strcmp(message, "stands:") == 0) {
+    else if (strcmp(message, "pressed:") == 0) {
+        if (heard != pressed) hear_presses(heard + 1);
+    } else if (strcmp(message, "stands:") == 0) {
         if (changing) say(WEB_SHOWN, NULL, 0, NULL, 0);
         stands();
     } else if (strcmp(message, "restored:") == 0) {
@@ -151,9 +230,13 @@ static char *text_of(const uint8_t *at, size_t length) {
 }
 
 void web_message(const uint8_t *message, size_t length) {
+    if (hold(message, length)) return;
     const uint8_t *at = message + 1;
     size_t left = length - 1;
     switch (message[0]) {
+        case PRESS_EXPIRED:
+            if (left >= 4 && (int32_t)(u32(at) - pressed) <= 0) hear_presses(u32(at));
+            break;
         case WEB_SIZE:
             if (left >= 12) engine_size(i32(at), i32(at + 4), f32(at + 8));
             break;
@@ -167,7 +250,9 @@ void web_message(const uint8_t *message, size_t length) {
             break;
         }
         case WEB_MOUSE:
-            if (left >= 13) engine_mouse(at[0], at[1], at[2], at[3], at[4], f32(at + 5), f32(at + 9));
+            if (left < 13) break;
+            if (at[0] == WEB_DOWN) press();
+            engine_mouse(at[0], at[1], at[2], at[3], at[4], f32(at + 5), f32(at + 9));
             break;
         case WEB_WHEEL:
             if (left >= 17) engine_wheel(at[0], f32(at + 1), f32(at + 5), f32(at + 9), f32(at + 13));

@@ -57,9 +57,8 @@ class WebViewTest {
         var text by mutableStateOf(
             """<!doctype html><style>body { margin: 0; background: #204060 } * { position: absolute; left: 0 }</style>
             <select style="top: 20px; width: 120px" onchange="document.body.style.background = this.value"><option>#204060<option>#806040</select>
-            <input style="top: 60px; width: 120px" oninput="if (this.value == 'ab') document.body.style.background = '#408020'">
-            <a href="next.html#there" style="top: 100px">next</a><pre id=log style="top: 110px; font: 9px monospace; color: white; margin: 0; white-space: pre-wrap"></pre>
-            <script>for (const n of ["mousedown","mouseup","focus","blur","keydown","keyup","beforeinput","input","focusin","focusout"]) addEventListener(n, e => log.textContent += n + ":" + (e.target.tagName || "win") + ":" + (e.key || e.data || "") + " ", true)</script>""",
+            <input style="top: 60px; width: 120px" onmousemove="for (const until = Date.now() + 300; Date.now() < until;);" oninput="if (this.value == 'ab') document.body.style.background = '#408020'">
+            <a href="next.html#there" style="top: 100px">next</a>""",
         )
         val links = ArrayList<String>()
         setContent { EditorTheme { WebView(file, text, Modifier.size(320.dp, 240.dp).testTag("page")) { links += it } } }
@@ -72,6 +71,7 @@ class WebViewTest {
         onNodeWithText("#806040").performClick()
         waitUntil("the option chosen", 20_000) { colour(300, 200) == 0x806040 }
 
+        // The page is busy as the click comes: the keys after it wait for it all the same.
         page.performMouseInput { click(Offset(60f, 70f)) }
         page.performKeyInput {
             pressKey(Key.A)
