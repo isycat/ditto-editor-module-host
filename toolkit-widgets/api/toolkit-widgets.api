@@ -1388,6 +1388,10 @@ public final class toolkit/ui/host/IdlePrefetch : androidx/compose/ui/platform/P
 	public fun scheduleLowPriorityPrefetch (Landroidx/compose/ui/platform/PlatformPrefetchRequest;)V
 }
 
+public final class toolkit/ui/host/IdlePrefetchKt {
+	public static final fun IdlePrefetched (Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
 public final class toolkit/ui/spell/DesktopDictionary {
 	public static final field $stable I
 	public static final field Companion Ltoolkit/ui/spell/DesktopDictionary$Companion;
