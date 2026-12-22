@@ -22,6 +22,18 @@ internal object Win32TitleBar : WindowControls {
     /** Asks the window to start the system's move from the pointer. */
     private const val DRAG = WM_APP + 0x31
 
+    /**
+     * How long, in tries this many milliseconds apart, a move waits for the button to be down as the system has it: a pen's
+     * press is heard before the press the system makes the mouse do for it, without which its move would end at once.
+     */
+    private const val DRAG_TRIES = 20
+    private const val DRAG_TRY_MS = 10
+
+    /** The timer of a move's next try. */
+    private const val DRAG_TIMER = 0x31uL
+
+    private var dragTries = 0
+
     /** Asks the window to maximise, or to come back from maximised. */
     private const val TOGGLE = WM_APP + 0x32
 
@@ -191,7 +203,17 @@ internal object Win32TitleBar : WindowControls {
                 toggleAfterPress = false
                 PostMessageW(window, TOGGLE.toUInt(), 0u, 0)
             }
+            WM_TIMER -> if (wParam == DRAG_TIMER && window != null) {
+                KillTimer(window, DRAG_TIMER)
+                PostMessageW(window, DRAG.toUInt(), HTCAPTION.toULong(), 0)
+                return 0
+            }
             DRAG -> {
+                if (GetKeyState(VK_LBUTTON) >= 0) {
+                    if (dragTries++ < DRAG_TRIES) SetTimer(window, DRAG_TIMER, DRAG_TRY_MS.toUInt(), null) else dragTries = 0
+                    return 0
+                }
+                dragTries = 0
                 ReleaseCapture()
                 val cursor = nativeHeap.alloc<POINT>()
                 GetCursorPos(cursor.ptr)

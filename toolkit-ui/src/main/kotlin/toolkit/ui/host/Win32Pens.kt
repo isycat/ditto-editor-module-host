@@ -42,6 +42,13 @@ internal class Win32Pens private constructor(private val calls: Calls, private v
 
     /** The pen that last came to the window, by Windows' id of it; none before one has. On the window's thread. */
     private var pen = NO_PEN
+
+    /** Whether it touches, and when it was last heard of (System.nanoTime). On the window's thread. */
+    private var touching = false
+    private var heard = 0L
+
+    /** Whether the last press of the mouse's left button was a copy of the pen's. */
+    private var pressed = false
     private val infos = MemoryUtil.nmemAlloc(INFO_SIZE * MOST.toLong())
     private var previous = 0L
 
@@ -75,14 +82,22 @@ internal class Win32Pens private constructor(private val calls: Calls, private v
                 // A finger's or a mouse's is the system's to make mouse messages of, which AWT hears.
                 if (isPen(pointer)) {
                     pen = pointer
+                    heard = System.nanoTime()
                     val read = readings(pointer)
+                    read.lastOrNull()?.let { touching = it.sample.contact }
                     if (read.isNotEmpty()) messages.add(PenMessage.Read(read, keys()))
                 }
             }
-            WM_POINTERLEAVE -> if ((wParam and 0xFFFF).toInt() == pen) messages.add(PenMessage.Left)
-            WM_POINTERCAPTURECHANGED -> if ((wParam and 0xFFFF).toInt() == pen) messages.add(PenMessage.Lost)
+            WM_POINTERLEAVE -> if ((wParam and 0xFFFF).toInt() == pen) {
+                touching = false
+                messages.add(PenMessage.Left)
+            }
+            WM_POINTERCAPTURECHANGED -> if ((wParam and 0xFFFF).toInt() == pen) {
+                touching = false
+                messages.add(PenMessage.Lost)
+            }
             // The copies the system makes of what the pen's own messages said already.
-            in WM_MOUSEFIRST..WM_MOUSELAST -> if (pen != NO_PEN && isCopy(calls.extraInfo.call())) return 0L
+            in WM_MOUSEFIRST..WM_MOUSELAST -> if (pen != NO_PEN && follows(message, isCopy(calls.extraInfo.call()))) return 0L
             // No waiting to see whether a touch is held for a right click, and no ring drawn meanwhile.
             WM_TABLET_QUERYSYSTEMGESTURESTATUS -> return NO_GESTURES
             UNHOOK -> {
@@ -94,6 +109,19 @@ internal class Win32Pens private constructor(private val calls: Calls, private v
             }
         }
         return User32.nCallWindowProc(previous, window, message, wParam, lParam)
+    }
+
+    /**
+     * Whether a mouse message is of the pen: [marked] as one the system made of a pen's, or by its moment, as the system does
+     * not mark them all. While the pen touches, and as it was just heard of, the mouse is where the pen has it. A wheel or
+     * another button is no copy unless marked: a tablet's own dial and keys turn and press them with the pen in the air.
+     */
+    private fun follows(message: Int, marked: Boolean): Boolean = when (message) {
+        WM_MOUSEMOVE -> marked || touching || System.nanoTime() - heard < FOLLOWS_NS
+        WM_LBUTTONDOWN -> (marked || touching).also { pressed = it }
+        // A press left out has its release left out too.
+        WM_LBUTTONUP -> (marked || touching || pressed).also { pressed = false }
+        else -> marked
     }
 
     private fun isPen(pointer: Int): Boolean = MemoryStack.stackPush().use { stack ->
@@ -129,10 +157,16 @@ internal class Win32Pens private constructor(private val calls: Calls, private v
         private const val GWLP_WNDPROC = -4
         private const val NO_PEN = -1
 
+        /** How long after a pen's message the mouse's are its copies: a pen in reach is heard of far more often. */
+        private const val FOLLOWS_NS = 50_000_000L
+
         /** Asks the window's thread to take the procedure out. */
         private val UNHOOK = User32.WM_APP + 0x51
 
         private const val WM_MOUSEFIRST = 0x0200
+        private const val WM_MOUSEMOVE = 0x0200
+        private const val WM_LBUTTONDOWN = 0x0201
+        private const val WM_LBUTTONUP = 0x0202
         private const val WM_MOUSELAST = 0x020E
         private const val WM_POINTERUPDATE = 0x0245
         private const val WM_POINTERDOWN = 0x0246

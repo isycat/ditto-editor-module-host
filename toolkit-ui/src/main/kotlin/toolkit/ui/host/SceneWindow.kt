@@ -496,8 +496,10 @@ class SceneWindow(
         if (e.id == MouseEvent.MOUSE_PRESSED) canvas.requestFocusInWindow()
         // What the system has the mouse do as a pen does it: the pen's own readings say it.
         pens?.copied(e)?.let { return penned(it) }
+        // A pen's touch is not broken by a mouse, nor by the mouse's leaving, which the pen's coming told already.
+        if (pen.busy || pen.present && e.id == MouseEvent.MOUSE_EXITED) return
         // The mouse is the pointer now, not a pen left in the air.
-        if (pen.present && !pen.busy) send(pen.left())
+        if (pen.present) send(pen.left())
         mouseOver = e.id != MouseEvent.MOUSE_EXITED
         laid.sendPointerEvent(
             eventType = SceneInput.type(e),
