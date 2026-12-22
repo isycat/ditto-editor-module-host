@@ -15,9 +15,10 @@ import toolkit.files.systemFiles
  * launcher [launcher] (its `<launcher>.cfg`) runs them, with the jars and Java options it names ([JvmLaunch]). The JVM is
  * told the program's product and the person's directory of it, as the JVM launcher tells it, and [options] besides
  * (`-Djava.awt.headless=true` for a JVM that opens no window). Nothing where the program carries no app directory, as a
- * test's program does not. The JVM starts on the first [service] call, never before.
+ * test's program does not. The JVM starts on the first [service] call, never before. [added] are jars put at the end of
+ * the class path once it has started ([ModuleBridge]): a program's plugins', which leave its class cache in use.
  */
-class JvmBeside(launcher: String, private val options: List<String> = emptyList()) {
+class JvmBeside(launcher: String, private val options: List<String> = emptyList(), private val added: List<String> = emptyList()) {
     private class Carried(val bridge: ModuleBridge, val classPath: List<String>)
 
     private val cfg = "$launcher.cfg"
@@ -51,7 +52,7 @@ class JvmBeside(launcher: String, private val options: List<String> = emptyList(
                 "-Dtoolkit.product=${Product.id}", "-Dtoolkit.company=${Product.company}",
                 "-D${Product.id}.preferences.home=${Product.home().text}",
             ) + options
-            Carried(ModuleBridge(runtime, told), launch.classPath)
+            Carried(ModuleBridge(runtime, told, added), launch.classPath)
         }
     }
 

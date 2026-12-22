@@ -14,6 +14,8 @@ private val endpoint = NativeEndpoint(CountingCodec, object : Counting {
     override suspend fun cancelled(count: Int) = count
     override suspend fun held(count: Int) = count
     override suspend fun window() = "native"
+
+    override suspend fun classPath() = emptyList<String>()
 })
 
 @CName("editor_bridge_test")

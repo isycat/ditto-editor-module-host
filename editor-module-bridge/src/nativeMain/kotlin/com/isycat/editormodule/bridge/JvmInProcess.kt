@@ -39,14 +39,14 @@ import kotlinx.coroutines.withContext
 import kotlin.concurrent.AtomicLong
 
 // In a native host a JVM part runs in the JVM started inside the process (JvmInProcess), its calls carried as bytes.
-internal actual fun <S : Any> jvmPart(codec: ServiceCodec<S>, part: ServicePart.Jvm, javaHome: String?, options: List<String>): S {
+internal actual fun <S : Any> jvmPart(codec: ServiceCodec<S>, part: ServicePart.Jvm, javaHome: String?, options: List<String>, added: List<String>): S {
     val codecClass = checkNotNull(codec::class.qualifiedName) { "${codec.id}'s codec has no class name" }
     val opening = BridgeMessages.Opening(codecClass, codec.id, codec.version, part.implementation, part.classPath)
     val opened = Mutex()
     var handle = -1
     return codec.client(
         ServiceCalls { method, request ->
-            val jvm = withContext(JvmInProcess.calls) { JvmInProcess.started(javaHome, part.classPath, options) }
+            val jvm = withContext(JvmInProcess.calls) { JvmInProcess.started(javaHome, part.classPath, options, added) }
             val at = opened.withLock {
                 if (handle < 0) handle = withContext(JvmInProcess.calls) { BridgeMessages.handle(BridgeMessages.result(jvm.open(BridgeMessages.opening(opening)))) }
                 handle
@@ -148,15 +148,16 @@ internal class JvmInProcess private constructor(private val vm: COpaquePointer, 
 
     companion object {
         /**
-         * The threads calls run on, each attached to the JVM as it first calls: as many calls at once, a long one (an
-         * analysis) beside short ones.
+         * The threads calls run on, each made as a call finds none free and attached to the JVM as it first calls: as many
+         * calls at once. Some calls end only as what they wait for happens (the next read of a build), and each holds its
+         * thread till then, so there are many: with 4, two such calls and two analyses held every quick call back.
          */
         val calls = newFixedThreadPoolContext(CALLS, "module bridge")
 
         /** The thread cancels are sent on, so one reaches the JVM while every thread of [calls] waits on a call. */
         private val cancels = newSingleThreadContext("module bridge cancels")
 
-        private const val CALLS = 4
+        private const val CALLS = 64
 
         private val ids = AtomicLong(0)
 
@@ -166,14 +167,14 @@ internal class JvmInProcess private constructor(private val vm: COpaquePointer, 
         private var made: JvmInProcess? = null
 
         /**
-         * The process's JVM, started on the first call with [classPath] (the server's classes among it) and [options];
-         * on [calls]. A later call's are those it was started with.
+         * The process's JVM, started on the first call with [classPath] (the server's classes among it) and [options], the
+         * jars [added] then put at the end of its class path; on [calls]. A later call's are those it was started with.
          */
-        suspend fun started(javaHome: String?, classPath: List<String>, options: List<String>): JvmInProcess = starting.withLock {
-            made ?: start(javaHome, classPath, options).also { made = it }
+        suspend fun started(javaHome: String?, classPath: List<String>, options: List<String>, added: List<String>): JvmInProcess = starting.withLock {
+            made ?: start(javaHome, classPath, options, added).also { made = it }
         }
 
-        private fun start(javaHome: String?, classPath: List<String>, given: List<String>): JvmInProcess = memScoped {
+        private fun start(javaHome: String?, classPath: List<String>, given: List<String>, added: List<String>): JvmInProcess = memScoped {
             val home = javaHome ?: JvmLibrary.homeAsTerminal()
                 ?: throw ServiceFailure("No Java found to run a module's part in: set JAVA_HOME, or put java on the path", "")
             val library = JvmLibrary.libraryIn(home)
@@ -196,11 +197,39 @@ internal class JvmInProcess private constructor(private val vm: COpaquePointer, 
                 else -> throw ServiceFailure("The Java at $home did not start (JNI_CreateJavaVM: $result)", library)
             }
             val e = env.value!!
+            if (added.isNotEmpty()) addToClassPath(vm.value!!, e, classPath, added)
             val findClass = fn<(COpaquePointer?, CPointer<ByteVar>?) -> COpaquePointer?>(e, FIND_CLASS)
             val newGlobal = fn<(COpaquePointer?, COpaquePointer?) -> COpaquePointer?>(e, NEW_GLOBAL_REF)
             val local = findClass(e, SERVER.cstr.ptr)
                 ?: throw ServiceFailure("The module's part has no $SERVER on its class path (com.isycat:editor-module-bridge's JVM jar)", describeThrown(e).orEmpty())
             JvmInProcess(vm.value!!, newGlobal(e, local)!!)
+        }
+
+        /**
+         * Puts the jars [added] at the end of the class path of the JVM just started with [classPath], through the JVM's
+         * tool interface (JVMTI's AddToSystemClassLoaderSearch), and says so in `java.class.path`, which that leaves as
+         * it was and what runs there reads its class path from.
+         */
+        private fun addToClassPath(vm: COpaquePointer, env: COpaquePointer, classPath: List<String>, added: List<String>) = memScoped {
+            val tools = alloc<COpaquePointerVar>()
+            val getEnv = vm.reinterpret<COpaquePointerVar>()[0]!!.reinterpret<COpaquePointerVar>()[GET_ENV]!!
+                .reinterpret<CFunction<(COpaquePointer?, CPointer<COpaquePointerVar>?, Int) -> Int>>()
+            val got = getEnv(vm, tools.ptr, JVMTI_VERSION_1_2)
+            if (got != 0) throw ServiceFailure("The module's JVM has no tool interface to add jars to its class path (GetEnv: $got)", "")
+            for (jar in added) {
+                val result = fn<(COpaquePointer?, CPointer<ByteVar>?) -> Int>(tools.value!!, ADD_TO_SYSTEM_CLASS_LOADER_SEARCH)(tools.value, jar.cstr.ptr)
+                if (result != 0) throw ServiceFailure("The module's JVM did not take $jar on its class path (AddToSystemClassLoaderSearch: $result)", "")
+            }
+            fun string(text: String) = fn<(COpaquePointer?, CPointer<ByteVar>?) -> COpaquePointer?>(env, NEW_STRING_UTF)(env, text.cstr.ptr)
+            val system = fn<(COpaquePointer?, CPointer<ByteVar>?) -> COpaquePointer?>(env, FIND_CLASS)(env, "java/lang/System".cstr.ptr)
+            val setProperty = fn<(COpaquePointer?, COpaquePointer?, CPointer<ByteVar>?, CPointer<ByteVar>?) -> COpaquePointer?>(env, GET_STATIC_METHOD_ID)(
+                env, system, "setProperty".cstr.ptr, "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;".cstr.ptr,
+            )
+            val arguments = allocArray<LongVar>(2)
+            arguments[0] = string("java.class.path").toLong()
+            arguments[1] = string((classPath + added).joinToString(JvmLibrary.PATH_SEPARATOR)).toLong()
+            fn<(COpaquePointer?, COpaquePointer?, COpaquePointer?, CPointer<LongVar>?) -> COpaquePointer?>(env, CALL_STATIC_OBJECT_A)(env, system, setProperty, arguments)
+            describeThrown(env)?.let { throw ServiceFailure("The module's JVM did not take its class path", it) }
         }
 
         /** Function [index] of [env]'s JNI function table. */
@@ -227,7 +256,12 @@ internal class JvmInProcess private constructor(private val vm: COpaquePointer, 
         private const val JNI_EVERSION = -3
 
         // Index in the JavaVM's invocation table (jni.h, struct JNIInvokeInterface_).
+        private const val GET_ENV = 6
         private const val ATTACH_CURRENT_THREAD_AS_DAEMON = 7
+
+        // The tool interface (jvmti.h): its version, and the index in its function table (struct jvmtiInterface_1_).
+        private const val JVMTI_VERSION_1_2 = 0x30010200
+        private const val ADD_TO_SYSTEM_CLASS_LOADER_SEARCH = 150
 
         // Indices in JNI's function table (jni.h, struct JNINativeInterface_).
         private const val FIND_CLASS = 6
@@ -241,6 +275,7 @@ internal class JvmInProcess private constructor(private val vm: COpaquePointer, 
         private const val GET_STATIC_METHOD_ID = 113
         private const val CALL_STATIC_OBJECT_A = 116
         private const val CALL_STATIC_VOID_A = 143
+        private const val NEW_STRING_UTF = 167
         private const val GET_STRING_UTF_CHARS = 169
         private const val RELEASE_STRING_UTF_CHARS = 170
         private const val GET_ARRAY_LENGTH = 171
