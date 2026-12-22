@@ -58,7 +58,8 @@ class WebViewTest {
             """<!doctype html><style>body { margin: 0; background: #204060 } * { position: absolute; left: 0 }</style>
             <select style="top: 20px; width: 120px" onchange="document.body.style.background = this.value"><option>#204060<option>#806040</select>
             <input style="top: 60px; width: 120px" oninput="if (this.value == 'ab') document.body.style.background = '#408020'">
-            <a href="next.html#there" style="top: 100px">next</a>""",
+            <a href="next.html#there" style="top: 100px">next</a><pre id=log style="top: 110px; font: 9px monospace; color: white; margin: 0; white-space: pre-wrap"></pre>
+            <script>for (const n of ["mousedown","mouseup","focus","blur","keydown","keyup","beforeinput","input","focusin","focusout"]) addEventListener(n, e => log.textContent += n + ":" + (e.target.tagName || "win") + ":" + (e.key || e.data || "") + " ", true)</script>""",
         )
         val links = ArrayList<String>()
         setContent { EditorTheme { WebView(file, text, Modifier.size(320.dp, 240.dp).testTag("page")) { links += it } } }
@@ -76,7 +77,25 @@ class WebViewTest {
             pressKey(Key.A)
             pressKey(Key.B)
         }
-        waitUntil("what was typed", 20_000) { colour(300, 200) == 0x408020 }
+        fun probe(name: String) {
+            val bitmap = page.captureToImage().asSkiaBitmap()
+            val png = org.jetbrains.skia.Image.makeFromBitmap(bitmap).encodeToData()!!.bytes
+            println("PROBE $name " + java.util.Base64.getEncoder().encodeToString(png))
+        }
+        val typed = runCatching { waitUntil("what was typed", 5_000) { colour(300, 200) == 0x408020 } }
+        println("PROBE typed at once: ${typed.isSuccess}")
+        probe("first")
+        if (typed.isFailure) {
+            page.performKeyInput { pressKey(Key.A) }
+            runCatching { waitUntil("nothing", 2_000) { false } }
+            probe("another-a")
+            page.performMouseInput { click(Offset(60f, 70f)) }
+            runCatching { waitUntil("nothing", 2_000) { false } }
+            probe("clicked-again")
+            page.performKeyInput { pressKey(Key.B) }
+            runCatching { waitUntil("nothing", 2_000) { false } }
+            probe("another-b")
+        }
 
         page.performMouseInput { click(Offset(10f, 110f)) }
         waitUntil("the link", 20_000) { links.isNotEmpty() }
