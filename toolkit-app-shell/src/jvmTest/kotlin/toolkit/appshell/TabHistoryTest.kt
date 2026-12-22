@@ -29,6 +29,18 @@ class TabHistoryTest {
         history.closed("c")
         assertNull(history.forward(), "c was closed: nothing ahead")
     }
+
+    @Test
+    fun aStepTheTabInFrontTookItselfMovesThroughTheVisits() {
+        val history = TabHistory<String>()
+        for (tab in listOf("a", "b", "c")) history.visited(tab)
+        history.stepped("b", back = true)
+        assertEquals("a", history.back(), "on from b, not back to c")
+        history.stepped("c", back = false)
+        assertNull(history.forward())
+        history.stepped("d", back = true)
+        assertEquals("c", history.back(), "d was never visited: a new visit")
+    }
 }
 
 /** A selection's history steps over what was deleted and keeps nothing chosen by stepping. */

@@ -563,7 +563,7 @@ open class HostDocuments(
         // Pressed in last ([keysToFront] false), even beside a document its panels edit too ([EditorDocument.editedBeside]).
         if (!keysToFront && panel != null) {
             if (panel.step(back)) return true
-        } else if (front?.backForward?.step(back) == true) {
+        } else if (front?.backForward?.let { steps -> open.stepping(back) { steps.step(back) } } == true) {
             return true
         }
         return (if (back) open.goBack() else open.goForward()).also { if (it) problem = null }

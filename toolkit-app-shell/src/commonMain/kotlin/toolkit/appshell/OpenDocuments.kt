@@ -56,12 +56,32 @@ class OpenDocuments<D : Any>(
     /** The tabs the person turned to, for Back and Forward ([goBack], [goForward]). */
     val history = TabHistory<D>()
 
+    /** The way a step the document in front takes itself goes ([stepping]), back or forward; null outside one. */
+    private var steppingBack: Boolean? = null
+
+    /**
+     * Runs [step], one the document in front takes [back] or forward itself, which may turn to another tab (a code
+     * editor going back to where a jump into another file started): the tabs' [history] moves with it, and keeps no new visit.
+     */
+    fun stepping(back: Boolean, step: () -> Boolean): Boolean {
+        steppingBack = back
+        try {
+            return step()
+        } finally {
+            steppingBack = null
+        }
+    }
+
+    private fun turnedTo(document: D) {
+        steppingBack?.let { history.stepped(document, it) } ?: history.visited(document)
+    }
+
     /** The document showing in the window in use ([active]), or null for none (a program's start). */
     var front: D?
         get() = windows.front
         set(value) {
             windows.front = value
-            if (value != null) history.visited(value)
+            if (value != null) turnedTo(value)
         }
 
     /** The document showing in [window], the main one for null. */
@@ -77,7 +97,7 @@ class OpenDocuments<D : Any>(
             windows.opened(document)
         }
         windows.show(document)
-        history.visited(document)
+        turnedTo(document)
     }
 
     /** Moves [document] out of its window into a window of its own, opening at [at] on the screen, in use and showing it. */
