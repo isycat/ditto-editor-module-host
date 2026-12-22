@@ -16,6 +16,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -108,6 +110,26 @@ class SceneWindowTest {
     }
 
     private fun SceneWindow.type(text: String) = text.forEach { press(KeyEvent.getExtendedKeyCodeForChar(it.code), it) }
+
+    /** A key the window takes before its content types nothing in it: Linux sends Ctrl+comma's comma after its press. */
+    @Test
+    fun aKeyTheWindowTakesTypesNothingInAField() {
+        var text by mutableStateOf("")
+        withWindow(content = { BasicTextField(text, { text = it }, Modifier.size(200.dp, 40.dp).background(Color.DarkGray)) }) { window ->
+            onAwt { window.onPreviewKeyEvent = { it.isCtrlPressed && it.key == Key.Comma } }
+            onAwt { window.click(20, 20) }
+            nextFrame(window)
+            onAwt { window.type("a") }
+            waitFor(window, "letter typed") { text == "a" }
+            onAwt { window.press(KeyEvent.VK_COMMA, ',', InputEvent.CTRL_DOWN_MASK) }
+            nextFrame(window)
+            onAwt { window.type("b") }
+            waitFor(window, "letter after the taken key") { text.endsWith("b") }
+            onAwt { window.type(",") }
+            waitFor(window, "comma typed on its own") { text.endsWith("b,") }
+            assertEquals("ab,", text)
+        }
+    }
 
     /**
      * The keys a window gets as it opens go to its interface, before anything in it is clicked: Escape on a dialog just
