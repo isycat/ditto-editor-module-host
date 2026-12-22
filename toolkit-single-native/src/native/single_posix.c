@@ -259,6 +259,57 @@ static void parents(char *path) {
     }
 }
 
+/**
+ * The home this run was given in place of the person's, as a script or a test gives one (toolkit.files.Product.givenHome):
+ * the directory the environment variable <ID>_PREFERENCES_HOME names, for the product [directory]'s launcher's .cfg names
+ * in its option -D<id>.apps=$ROOTDIR/.. (toolkit.packaging.SingleFile). Such a run's record goes there, never among the
+ * person's own. Written whole into [out]; 0 where none was given.
+ */
+static int givenHome(const char *directory, const char *name, char *out) {
+    char *path = (char *)allocate(PATH_MAX);
+    snprintf(path, PATH_MAX, "%s/lib/app/%s.cfg", directory, name);
+    int file = open(path, O_RDONLY | O_CLOEXEC);
+    free(path);
+    if (file < 0) return 0;
+    struct stat about;
+    char variable[128];
+    size_t n = 0;
+    if (fstat(file, &about) == 0 && about.st_size > 0 && about.st_size <= (1 << 24)) {
+        char *text = (char *)allocate((size_t)about.st_size + 1);
+        if (readAt(file, 0, text, (size_t)about.st_size)) {
+            text[about.st_size] = 0;
+            char *end = strstr(text, ".apps=$ROOTDIR/..");
+            char *id = end;
+            while (id != NULL && id > text && ((id[-1] >= 'a' && id[-1] <= 'z') || (id[-1] >= '0' && id[-1] <= '9') || id[-1] == '-')) id--;
+            // The option's own "-D" is no lowercase letter: the walk stops at its D.
+            if (id != NULL && id < end && end - id < 64) for (; id < end; id++) variable[n++] = *id == '-' ? '_' : (char)(*id >= 'a' ? *id - 'a' + 'A' : *id);
+        }
+        free(text);
+    }
+    close(file);
+    if (n == 0) return 0;
+    strcpy(variable + n, "_PREFERENCES_HOME");
+    const char *value = getenv(variable);
+    if (value == NULL || value[0] == 0) return 0;
+    char here[PATH_MAX];
+    int length = value[0] == '/' ? snprintf(out, PATH_MAX, "%s", value)
+        : getcwd(here, sizeof(here)) != NULL ? snprintf(out, PATH_MAX, "%s/%s", here, value) : 0;
+    return length > 0 && length < PATH_MAX - 128;
+}
+
+/** Makes the directory [path] and those above it, where they are not there. */
+static void directories(char *path) {
+    for (char *at = path + 1; ; at++) {
+        char here = *at;
+        if (here == '/' || here == 0) {
+            *at = 0;
+            mkdir(path, 0755);
+            *at = here;
+        }
+        if (here == 0) break;
+    }
+}
+
 /** Deletes [path] and all in it; whether it went. Links are removed, never followed. */
 static int removeTree(const char *path) {
     struct stat about;
@@ -1401,37 +1452,31 @@ int main(int argc, char **argv) {
     if (splashSize > 0) setenv("TOOLKIT_SPLASH_TIMES", times, 1);
     else unsetenv("TOOLKIT_SPLASH_TIMES");
 
-    // A launch leaves its record in the apps directory (apps/launches/<name>): the JVM's crash log and heap dump go there, and
+    // A launch leaves its record in the apps directory (apps/launches/<name>), or there in the home a script or a test gave
+    // it, so what it leaves is never taken for the person's: the JVM's crash log and heap dump go to the apps directory's, and
     // an end by a signal or a non-zero code is written down below, so a death with no stack still has data. It is there
     // from the app's start, so a launcher that is itself ended leaves it. A companion's run leaves none: it is a command in
     // its caller's terminal, where what it says is seen, and its exit code is its answer to the caller, who may ask many
     // times a minute.
     char *records = (char *)allocate(PATH_MAX);
     char *recordPath = (char *)allocate(PATH_MAX);
+    char *home = (char *)allocate(PATH_MAX);
     snprintf(records, PATH_MAX, "%s/launches/%s", base, name);
-    for (char *at = records + 1; ; at++) {
-        char here = *at;
-        if (here == '/' || here == 0) {
-            *at = 0;
-            mkdir(records, 0755);
-            *at = here;
-        }
-        if (here == 0) break;
+    directories(records);
+    if (givenHome(directory, name, home)) {
+        snprintf(records, PATH_MAX, "%s/launches/%s", home, name);
+        directories(records);
     }
+    free(home);
     snprintf(recordPath, PATH_MAX, "%s/%ld.txt", records, (long)getpid());
+    // The app learns its record, which its crash report takes in; a companion has none.
+    if (ownPath == NULL) setenv("TOOLKIT_LAUNCH_RECORD", recordPath, 1);
+    else unsetenv("TOOLKIT_LAUNCH_RECORD");
     // The directory of the app's temporary files, apps/temp/<name>, which its launcher's options name as java.io.tmpdir
     // (SingleFile): set for the app's own JVM, never through the environment, which every program it starts would inherit.
     char *temporary = (char *)allocate(PATH_MAX);
     snprintf(temporary, PATH_MAX, "%s/temp/%s", base, name);
-    for (char *at = temporary + 1; ; at++) {
-        char here = *at;
-        if (here == '/' || here == 0) {
-            *at = 0;
-            mkdir(temporary, 0755);
-            *at = here;
-        }
-        if (here == 0) break;
-    }
+    directories(temporary);
     // With the name of the claim the app makes as it starts, which says the launch and its splash are its own; with
     // none, the app takes neither, and the splash goes at once.
     const char *runtime = getenv("XDG_RUNTIME_DIR");

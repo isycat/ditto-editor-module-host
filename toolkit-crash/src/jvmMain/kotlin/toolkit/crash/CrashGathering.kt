@@ -202,17 +202,21 @@ internal class LauncherRecord private constructor(private val file: Path, privat
     companion object {
         private const val LAST_LINES = 40
 
+        /** The environment variable the launcher names the run's record to the app by. */
+        const val VARIABLE = "TOOLKIT_LAUNCH_RECORD"
+
         /** The record of the run [session] tells of, by its launcher's process and its own; null where it has none. */
         fun of(session: Map<String, String>): LauncherRecord? = runCatching {
             val parent = session["parent"]?.toLongOrNull() ?: return null
-            // Named absolutely by the launcher's options; a program started otherwise has no such option.
-            val directory = session["errorFile"]?.takeIf { it.isNotBlank() }?.let { Path.of(it) }?.takeIf { it.isAbsolute }?.parent?.normalize() ?: return null
-            val file = directory.resolve("$parent.txt")
+            // Named by the launcher, or absolutely by its options; a program started otherwise has neither.
+            val file = session["record"]?.let { Path.of(it) }
+                ?: session["errorFile"]?.takeIf { it.isNotBlank() }?.let { Path.of(it) }?.takeIf { it.isAbsolute }?.parent?.normalize()?.resolve("$parent.txt")
+                ?: return null
             if (!Files.isRegularFile(file)) return null
             val lines = String(Files.readAllBytes(file), Charsets.UTF_8).lines().map { it.trimEnd() }.filter { it.isNotEmpty() }
             // Another launch's, whose launcher was given the same process id, is left to it.
             if ("app process: ${session["pid"]}" !in lines) return null
-            LauncherRecord(file, directory.resolve("$parent.stderr.txt"), lines)
+            LauncherRecord(file, file.resolveSibling("$parent.stderr.txt"), lines)
         }.getOrNull()
     }
 }

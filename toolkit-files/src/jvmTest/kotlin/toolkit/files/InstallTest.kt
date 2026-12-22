@@ -42,7 +42,13 @@ class InstallTest {
     @Test
     fun thePersonsOwnFilesAreInTheProductsDirectoryInTheirHome() {
         System.clearProperty(Product.homeProperty)
-        assertEquals(Path.of(System.getProperty("user.home"), ".acme"), Preferences.home())
+        val own = Path.of(System.getProperty("user.home"), ".acme")
+        assertEquals(own, Preferences.home())
+        assertNull(Product.givenHome())
+        System.setProperty(Product.homeProperty, own.toString())
+        assertNull(Product.givenHome(), "naming the person's own gives none")
+        System.setProperty(Product.homeProperty, Path.of("scratch", "home").toString())
+        assertEquals(Path.of("scratch", "home"), Product.givenHome())
     }
 
     @Test

@@ -145,6 +145,28 @@ class SingleFileUnpackTest {
     }
 
     @Test
+    fun aRunGivenAHomeOfItsOwnLeavesItsRecordThere() {
+        if (!linux && !windows) return
+        val program = if (windows) scratch.resolve("java/probe.exe").also { SingleFile.write(javaApp(), "probe.exe", it, product = "acme-works") } else {
+            val directory = app()
+            Files.writeString(directory.resolve(launcher), "#!/bin/sh\n[ \"\$TOOLKIT_LAUNCH_RECORD\" = \"\$ACME_WORKS_PREFERENCES_HOME/launches/probe/\$PPID.txt\" ] || exit 9\nexit \$1\n")
+            Files.createDirectories(directory.resolve("lib/app"))
+            Files.writeString(directory.resolve("lib/app/probe.cfg"), "[Application]\n[JavaOptions]\n")
+            scratch.resolve("java/probe").also { SingleFile.write(directory, launcher, it, product = "acme-works") }
+        }
+        fun kept(records: Path) = if (Files.isDirectory(records)) Files.list(records).use { all -> all.map { it.fileName.toString() }.toList() } else emptyList()
+        val home = scratch.resolve("given home")
+        val run = ProcessBuilder(program.toString(), "3").redirectErrorStream(true).also { it.environment()["ACME_WORKS_PREFERENCES_HOME"] = home.toString() }.start()
+        val said = run.inputStream.bufferedReader().readText()
+        assertTrue(run.waitFor(60, TimeUnit.SECONDS))
+        assertEquals(3, run.exitValue(), said)
+        val records = home.resolve("launches/probe")
+        assertTrue(kept(records).any { it.endsWith(".txt") && "exit code" in Files.readString(records.resolve(it)) }, "${kept(records)}")
+        // The person's own runs' directory holds nothing of it.
+        assertEquals(emptyList(), kept(program.resolveSibling("apps/launches/probe")))
+    }
+
+    @Test
     fun aCommandBesideTheAppLeavesNoRecordHoweverItEnds() {
         if (!linux && !windows) return
         val directory = app()
