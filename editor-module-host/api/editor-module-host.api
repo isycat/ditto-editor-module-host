@@ -13,7 +13,9 @@ public class com/isycat/editormodule/host/DesktopHost : com/isycat/editormodule/
 	public fun documentsDirectory ()Ltoolkit/files/FilePath;
 	public fun filesOf (Ltoolkit/files/FilePath;Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getFiles ()Ltoolkit/files/FileStore;
+	public fun getHasFileManager ()Z
 	public fun getOpening ()Lkotlin/coroutines/CoroutineContext;
+	public fun getQuits ()Z
 	public fun reason (Ljava/lang/Throwable;)Ljava/lang/String;
 	public fun reveal (Ltoolkit/files/FilePath;Lkotlin/jvm/functions/Function1;)V
 }
@@ -182,8 +184,8 @@ public final class com/isycat/editormodule/host/EditorProgram$Companion {
 
 public final class com/isycat/editormodule/host/EditorSession {
 	public static final field $stable I
-	public fun <init> (Lcom/isycat/editormodule/host/EditorProgram;Ljava/util/List;Lkotlinx/coroutines/CoroutineScope;Lcom/isycat/editormodule/host/HostDialogs;Lcom/isycat/editormodule/host/SessionHome;Lkotlin/jvm/functions/Function0;Lcom/isycat/editormodule/host/HostPlatform;Lcom/isycat/editormodule/Log;Lcom/isycat/editormodule/host/HostSettings;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Lcom/isycat/editormodule/host/EditorProgram;Ljava/util/List;Lkotlinx/coroutines/CoroutineScope;Lcom/isycat/editormodule/host/HostDialogs;Lcom/isycat/editormodule/host/SessionHome;Lkotlin/jvm/functions/Function0;Lcom/isycat/editormodule/host/HostPlatform;Lcom/isycat/editormodule/Log;Lcom/isycat/editormodule/host/HostSettings;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/isycat/editormodule/host/EditorProgram;Ljava/util/List;Lkotlinx/coroutines/CoroutineScope;Lcom/isycat/editormodule/host/HostDialogs;Lcom/isycat/editormodule/host/SessionHome;Lkotlin/jvm/functions/Function0;Lcom/isycat/editormodule/host/HostPlatform;Lcom/isycat/editormodule/Log;Lcom/isycat/editormodule/host/HostSettings;Lcom/isycat/editormodule/host/HostExtensions;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lcom/isycat/editormodule/host/EditorProgram;Ljava/util/List;Lkotlinx/coroutines/CoroutineScope;Lcom/isycat/editormodule/host/HostDialogs;Lcom/isycat/editormodule/host/SessionHome;Lkotlin/jvm/functions/Function0;Lcom/isycat/editormodule/host/HostPlatform;Lcom/isycat/editormodule/Log;Lcom/isycat/editormodule/host/HostSettings;Lcom/isycat/editormodule/host/HostExtensions;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getDialogs ()Lcom/isycat/editormodule/host/HostDialogs;
 	public final fun getDocuments ()Lcom/isycat/editormodule/host/HostDocuments;
 	public final fun getExtensions ()Lcom/isycat/editormodule/host/HostExtensions;
@@ -461,12 +463,16 @@ public abstract interface class com/isycat/editormodule/host/HostPlatform {
 	public abstract fun documentsDirectory ()Ltoolkit/files/FilePath;
 	public abstract fun filesOf (Ltoolkit/files/FilePath;Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getFiles ()Ltoolkit/files/FileStore;
+	public fun getHasFileManager ()Z
 	public abstract fun getOpening ()Lkotlin/coroutines/CoroutineContext;
+	public fun getQuits ()Z
 	public fun reason (Ljava/lang/Throwable;)Ljava/lang/String;
 	public abstract fun reveal (Ltoolkit/files/FilePath;Lkotlin/jvm/functions/Function1;)V
 }
 
 public final class com/isycat/editormodule/host/HostPlatform$DefaultImpls {
+	public static fun getHasFileManager (Lcom/isycat/editormodule/host/HostPlatform;)Z
+	public static fun getQuits (Lcom/isycat/editormodule/host/HostPlatform;)Z
 	public static fun reason (Lcom/isycat/editormodule/host/HostPlatform;Ljava/lang/Throwable;)Ljava/lang/String;
 }
 
