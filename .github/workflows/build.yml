@@ -138,6 +138,8 @@ jobs:
               run: ./gradlew :toolkit-ui:integrationTest --tests toolkit.ui.host.PenWindowTest
               env:
                   GALLIUM_DRIVER: llvmpipe
+                  # Nobody sits at the runner's screen: the test's window stands on it, where a pen can go.
+                  TOOLKIT_PRIVATE_DISPLAY: '1'
 
             # Each test class's count of tests run and skipped on this system: a test that runs on one system alone
             # (MacSpellTest on macOS) skips elsewhere, and only this says it ran where it should.

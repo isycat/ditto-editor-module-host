@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 /**
  * A pen drawing on a real window, through the system: a stroke reaches the interface once, as a stylus's, and a mouse
  * stays a mouse. The pen is one the test makes (Windows' synthetic pen, or XTest's pointer taken for a pen on X11),
- * which moves the system's pointer, so it runs only on a private display the build started or on a CI machine, never on
+ * which moves the system's pointer, so it runs only on a private display, as the build starts on Linux and the build machine is, never on
  * the screen of whoever uses the machine.
  */
 class PenWindowTest {
@@ -40,18 +40,6 @@ class PenWindowTest {
     /** Opens a window, runs [test] with what its interface hears and a place in it on the screen; [pressed] runs at each press. */
     private fun withWindow(pressed: (java.awt.Window) -> Unit = {}, test: (had: MutableList<Had>, x: Int, y: Int, window: java.awt.Window) -> Unit) {
         val had = CopyOnWriteArrayList<Had>()
-        // On Windows a test's window stands off every screen, where no pen goes: on the build machine, whose screen
-        // nobody looks at, it stands on it.
-        val off = System.getProperty(toolkit.ui.OffScreen.PROPERTY)
-        if (System.getProperty("os.name").orEmpty().startsWith("Windows")) System.setProperty(toolkit.ui.OffScreen.PROPERTY, "false")
-        try {
-            withWindowThere(had, pressed, test)
-        } finally {
-            if (off != null) System.setProperty(toolkit.ui.OffScreen.PROPERTY, off)
-        }
-    }
-
-    private fun withWindowThere(had: MutableList<Had>, pressed: (java.awt.Window) -> Unit, test: (had: MutableList<Had>, x: Int, y: Int, window: java.awt.Window) -> Unit) {
         lateinit var frame: java.awt.Window
         val window = onAwt {
             SceneWindow("pen test", java.awt.datatransfer.Clipboard("pen test")) {
@@ -107,11 +95,14 @@ class PenWindowTest {
     @Test
     fun aSyntheticPenDrawsOnWindows() {
         Assume.assumeTrue("Windows", System.getProperty("os.name").orEmpty().startsWith("Windows"))
-        Assume.assumeTrue("a machine nobody uses", System.getenv("CI") != null)
+        Assume.assumeTrue("a private display", System.getenv("TOOLKIT_PRIVATE_DISPLAY") == "1")
         val pen = WindowsPen()
         withWindow { had, x, y, _ ->
-            pen.say(x, y, touches = false)
-            waitFor("pen in the air", had) { had.any { it.samples != null } }
+            // Told of again and again, as a real pen is: Windows takes one it hears no more of for gone.
+            waitFor("pen in the air", had) {
+                pen.say(x, y, touches = false)
+                had.any { it.samples != null }
+            }
             pen.say(x, y, touches = true, pressure = 256)
             for (step in 1..10) {
                 pen.say(x + step * 5, y + step * 3, touches = true, pressure = 256 + step * 64)
@@ -130,7 +121,7 @@ class PenWindowTest {
     @Test
     fun aSyntheticPenMovesAWindowByItsOwnTitleBarOnWindows() {
         Assume.assumeTrue("Windows", System.getProperty("os.name").orEmpty().startsWith("Windows"))
-        Assume.assumeTrue("a machine nobody uses", System.getenv("CI") != null)
+        Assume.assumeTrue("a private display", System.getenv("TOOLKIT_PRIVATE_DISPLAY") == "1")
         val pen = WindowsPen()
         withWindow(pressed = { toolkit.ui.CustomTitleBar.drag(it) }) { had, x, y, window ->
             assertTrue(onAwt { toolkit.ui.CustomTitleBar.install(window) })
