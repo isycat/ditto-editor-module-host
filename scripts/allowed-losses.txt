@@ -4,3 +4,5 @@ editor-module-frame file:-cinterop-gio.klib  # 0b8e9c5: the frame's file dialogs
 editor-module-frame-linuxx64 file:-cinterop-gio.klib  # the same, for its Linux target (toolkit-dialogs-linuxx64 carries it)
 toolkit-crash file:-metadata.jar  # 12-15: a release built without a Mac has no Apple placeholder jar (0.26.3, 0.26.4 too); scripts/off-mac.txt
 toolkit-crash target:-macosarm64  # the same: its macOS artifact is left out of a release built off a Mac
+editor-module-frame file:-cinterop-x11Capture.klib  # 0.26.12 is made from 0.26.11: 0.31.1, a later line of releases, added it
+editor-module-frame-linuxx64 file:-cinterop-x11Capture.klib  # the same, for its Linux target
