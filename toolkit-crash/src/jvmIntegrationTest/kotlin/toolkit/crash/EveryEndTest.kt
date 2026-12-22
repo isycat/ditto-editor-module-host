@@ -30,7 +30,19 @@ class EveryEndTest {
         assertEquals("ready", process.inputStream.bufferedReader().readLine(), Files.readString(root.resolve("run.log")))
         stop?.invoke(process)
         check(process.waitFor(1, TimeUnit.MINUTES)) { "the run did not end" }
-        return CrashGathering.gather(crashes)
+        // Windows lets go of an ended process's locks when it gets to it, and a run is gathered once its lock is free.
+        val reports = CrashGathering.gather(crashes).toMutableList()
+        val until = System.nanoTime() + 10_000_000_000L
+        while (runs() > 0 && System.nanoTime() < until) {
+            Thread.sleep(50)
+            reports += CrashGathering.gather(crashes)
+        }
+        assertEquals(0, runs(), "every run that ended is gathered")
+        return reports
+    }
+
+    private fun runs(): Int = crashes.resolve(CrashGathering.RUNNING).let { running ->
+        if (Files.isDirectory(running)) Files.list(running).use { it.count().toInt() } else 0
     }
 
     @Test
