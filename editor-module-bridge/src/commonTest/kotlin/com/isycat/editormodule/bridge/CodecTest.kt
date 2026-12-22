@@ -24,6 +24,7 @@ class CodecTest {
         override suspend fun window() = "headless"
 
         override suspend fun classPath() = emptyList<String>()
+        override suspend fun loads() = true
     }
 
     private val calls = ServiceCalls { method, request ->

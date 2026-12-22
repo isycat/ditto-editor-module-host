@@ -47,6 +47,8 @@ class JvmCounting : Counting {
 
     override suspend fun classPath(): List<String> = System.getProperty("java.class.path").split(java.io.File.pathSeparator)
 
+    override suspend fun loads(): Boolean = Thread.currentThread().contextClassLoader != null
+
     private companion object {
         // Shared by every instance: the bridge's server and a JVM host each make their own.
         val holdsCancelled = MutableStateFlow(0)

@@ -6,18 +6,23 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 import kotlin.time.TimeSource
 import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
+import kotlin.wasm.unsafe.wasmMemory
 import kotlin.wasm.unsafe.withScopedMemoryAllocator
 import org.khronos.webgl.Int8Array
 
 private fun newBytes(size: Int): Int8Array = js("new Int8Array(size)")
 
 /** Copies [length] bytes of [from], from [at], into this module's own memory at [address]. */
-private fun intoMemory(from: Int8Array, at: Int, address: Int, length: Int): Unit =
-    js("new Uint8Array(wasmExports.memory.buffer, address, length).set(new Uint8Array(from.buffer, from.byteOffset + at, length))")
+private fun intoMemory(from: Int8Array, at: Int, address: Int, length: Int) = intoMemory(wasmMemory, from, at, address, length)
+
+private fun intoMemory(memory: JsAny, from: Int8Array, at: Int, address: Int, length: Int): Unit =
+    js("new Uint8Array(memory.buffer, address, length).set(new Uint8Array(from.buffer, from.byteOffset + at, length))")
 
 /** Copies [length] bytes of this module's own memory at [address] into [into], from [at]. */
-private fun fromMemory(into: Int8Array, at: Int, address: Int, length: Int): Unit =
-    js("new Uint8Array(into.buffer, into.byteOffset + at, length).set(new Uint8Array(wasmExports.memory.buffer, address, length))")
+private fun fromMemory(into: Int8Array, at: Int, address: Int, length: Int) = fromMemory(wasmMemory, into, at, address, length)
+
+private fun fromMemory(memory: JsAny, into: Int8Array, at: Int, address: Int, length: Int): Unit =
+    js("new Uint8Array(into.buffer, into.byteOffset + at, length).set(new Uint8Array(memory.buffer, address, length))")
 
 @JsFun("(task) => setTimeout(task, 0)")
 private external fun later(task: () -> Unit)

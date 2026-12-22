@@ -59,7 +59,10 @@ allprojects {
             // Their classes are built still: a native test starts a JVM from them (the bridge's).
             // :editor-module-bridge:jvmTest loads the host's native bridgeProbe shared library, so it runs with `native`.
             val bridgeProbe = path == ":editor-module-bridge:jvmTest"
-            val ofJvm = (name == "test" || name == "jvmTest" || name == "integrationTest") && !bridgeProbe
+            // On Windows the window's two pictures are compared with `native` (:editor-module-frame:nativePicture); macOS' in
+            // a job of their own.
+            val picture = system == "windows" && path == ":editor-module-frame:jvmTest"
+            val ofJvm = (name == "test" || name == "jvmTest" || name == "integrationTest") && !bridgeProbe && !picture
             val apart = (part == "jvm" && (ofOwn || bridgeProbe)) || (part == "native" && ofJvm)
             if (skipped || abi || apart) onlyIf("another job checks this") { false }
         }
