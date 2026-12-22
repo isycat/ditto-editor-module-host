@@ -113,4 +113,15 @@ class SpellLexiconTest {
         assertTrue(words.containsAll(listOf("skinned", "mesh", "retargeter", "blend", "space", "blockout", "tool", "format")), "$words")
         for (typo in listOf("recieve", "teh", "seperate", "untill", "wierd", "definately")) assertFalse(typo in words, "$typo is in a comment or string")
     }
+
+    @Test
+    fun `a template's code is read, however deep strings and templates nest`() {
+        fun names(code: String) = HashSet<String>().also { ProjectWords.identifiers(code, it) }
+        val quotes = "\"\"\""
+        val code = "a = \"no \${b + \"no \${ { c } } no\" + d} no\" + e; ${quotes}no \" \${f} no$quotes g }} h \"no\n i \"no \\\${no} no\" j"
+        assertEquals(setOf("a", "b", "c", "d", "e", "f", "g", "h", "i", "j"), names(code))
+        assertEquals(setOf("a", "b"), names("a = " + "\"\${".repeat(100_000) + "b" + "}\"".repeat(100_000)))
+        assertEquals(setOf("a"), names("a = \"\${"))
+        assertEquals(setOf("a"), names("a = \"\\"))
+    }
 }
