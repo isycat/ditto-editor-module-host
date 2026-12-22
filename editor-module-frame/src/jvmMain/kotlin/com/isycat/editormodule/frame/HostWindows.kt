@@ -121,6 +121,7 @@ fun HostWindows(
             // Off the screen, it never takes the keyboard from what the person is using.
             focusable = !OffScreen.running,
             onKeyEvent = hostKeys(mainKeys),
+            ownsKey = mainKeys::binds,
         ) {
             // Laid out once the window stands where it opens: never first at its size before it is maximised.
             val laidOut = rememberAtOpeningPlace(window, windowState)
@@ -166,6 +167,7 @@ fun HostWindows(
                 // Off the screen, it never takes the keyboard from what the person is using.
                 focusable = !OffScreen.running,
                 onKeyEvent = hostKeys(tornKeys),
+                ownsKey = tornKeys::binds,
             ) {
                 HostFrame(state, program, torn, tornKeys, tornState, windows, search, searching, around, null, laidOut = true) { searching = false }
             }

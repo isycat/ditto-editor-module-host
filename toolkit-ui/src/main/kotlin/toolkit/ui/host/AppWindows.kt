@@ -146,12 +146,15 @@ fun AppWindow(
      * then makes it without a frame ([toolkit.ui.CustomTitleBar.undecorates]), it is made so.
      */
     ownTitleBar: Boolean = false,
+    /** Whether the window's program has a use of its own for a key now, which F12's bug report then leaves to it. */
+    ownsKey: (KeyEvent) -> Boolean = { false },
     content: @Composable AppWindowScope.() -> Unit,
 ) {
     val undecorated = undecorated || (ownTitleBar && toolkit.ui.CustomTitleBar.undecorates)
     val frame = remember { JFrame().also { TaskbarEntry.follow(it, taskbarGroup) } }
     val scope = remember { object : AppWindowScope { override val window: JFrame = frame } }
-    // F12 files or submits a bug report of what the window shows, read back from its own surface.
+    // F12 files or submits a bug report of what the window shows, read back from its own surface, where the program has
+    // no use of its own for it.
     val reporter = rememberWindowBugReporter(frame)
     val host = hosted(frame, scope, fileDialogs, content, layer = { toolkit.ui.BugReportLayer(reporter) })
     val density = LocalDensity.current
@@ -164,7 +167,7 @@ fun AppWindow(
         frame.focusableWindowState = focusable
         frame.isAlwaysOnTop = alwaysOnTop
         host.onCloseRequest = onCloseRequest
-        host.onPreviewKeyEvent = { reporter.key(it) || onPreviewKeyEvent(it) }
+        host.onPreviewKeyEvent = { !ownsKey(it) && reporter.key(it) || onPreviewKeyEvent(it) }
         host.onKeyEvent = onKeyEvent
     }
     Placed(host, frame, state.size, state.position, visible, state)

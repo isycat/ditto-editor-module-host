@@ -524,6 +524,7 @@ public final class com/isycat/editormodule/host/HostSettings {
 public final class com/isycat/editormodule/host/InputRouter {
 	public static final field $stable I
 	public fun <init> (Lcom/isycat/editormodule/host/HostDocuments;Ltoolkit/ui/TextFocus;Lkotlin/jvm/functions/Function0;)V
+	public final fun binds-ZmokQxo (Ljava/lang/Object;)Z
 	public final fun first (Ltoolkit/appshell/keys/KeyChord;)Z
 	public final fun frontHoldsKeys ()Z
 	public final fun getPending ()Ltoolkit/appshell/keys/KeyChord;

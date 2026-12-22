@@ -175,6 +175,7 @@ public final class toolkit/ui/ComposableSingletons$WidgetsKt {
 	public fun <init> ()V
 	public final fun getLambda$-1403482561$com_isycat_toolkit_widgets ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$-1934577979$com_isycat_toolkit_widgets ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-850681010$com_isycat_toolkit_widgets ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-930922542$com_isycat_toolkit_widgets ()Lkotlin/jvm/functions/Function2;
 }
 

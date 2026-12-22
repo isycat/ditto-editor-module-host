@@ -13,6 +13,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import toolkit.appshell.keys.DoubleTaps
+import toolkit.appshell.keys.KeyAction
 import toolkit.appshell.keys.KeyChord
 import toolkit.appshell.keys.KeyRecording
 import androidx.compose.runtime.LaunchedEffect
@@ -30,7 +31,8 @@ import kotlin.time.TimeSource
 
 /**
  * One window's keys, in the same order on every target. [first], before what has the keyboard sees the key: only the
- * program's commands that act whatever has it ([HOST_COMMANDS], as Save). Then what has the keyboard, a text field
+ * program's commands that act whatever has it ([HOST_COMMANDS], as Save), but for a key the document in front has for an
+ * action of its own that can act now, which is the document's before it is the program's. Then what has the keyboard, a text field
  * taking its own first. [last], for a key nothing took: the document in front's own actions, then the rest of the
  * program's commands. Where nothing in the interface has the keyboard (a view of a document's own), [only] takes the
  * key at once, so none is lost. While a field in this window ([text]) is typed in, the text keys are the field's, never
@@ -67,7 +69,8 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
             return true
         }
         val command = keymap.command(pressed) ?: return false
-        return command in HOST_COMMANDS && perform(state, command, onSearch)
+        if (command !in HOST_COMMANDS || !text.typing && frontAction(pressed, frontActions()) != null) return false
+        return perform(state, command, onSearch)
     }
 
     private val taps = DoubleTaps()
@@ -107,6 +110,26 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
 
     private fun frontActions() = state.front?.takeIf { state.frontTakesKeys }?.keyActions.orEmpty().filter { it.enabled() }
 
+    /** The action among [actions], the document in front's, that [pressed] runs where the person works now; null for none. */
+    private fun frontAction(pressed: KeyChord, actions: List<KeyAction>): KeyAction? {
+        val keymap = state.settings.keymap
+        // Asked only of a key with scopes of its own: most keys act wherever their tab is in front.
+        val on = if (actions.any { it.scopes.isNotEmpty() && pressed in keymap.chords(it) }) state.keyScopesOn() else emptyList()
+        return keymap.action(pressed, actions, on)
+    }
+
+    /**
+     * Whether the program has a use of its own for the key of [event] here: a command of its keymap, or an action of the
+     * document in front that can act now. The window's own F12 (a bug report) leaves such a key to the program. What is
+     * open over the document (Preferences, the shortcuts, the save prompt) keeps its actions from the key.
+     */
+    fun binds(event: KeyEvent): Boolean {
+        val pressed = chordOf(event) ?: return false
+        if (state.settings.keymap.command(pressed) != null) return true
+        val covered = state.preferencesOpen || state.shortcutsOpen || state.open.asking != null
+        return !covered && !text.typing && frontAction(pressed, frontActions()) != null
+    }
+
     /** [pressed], which nothing that has the keyboard in the window took. Whether it was taken. */
     fun last(pressed: KeyChord): Boolean {
         if (standsAside() || typed(pressed)) return false
@@ -114,14 +137,8 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
         // A field being typed in, or about to be (quick search's, a name being given), has the keyboard, not the
         // document behind it. One action that cannot act now leaves its key to the program's commands.
         if (!text.typing) {
-            val actions = frontActions()
-            // Asked only of a key with scopes of its own: most keys act wherever their tab is in front.
-            val on = if (actions.any { it.scopes.isNotEmpty() && pressed in keymap.chords(it) }) {
-                state.keyScopesOn()
-            } else {
-                emptyList()
-            }
-            keymap.action(pressed, actions, on)?.let { action ->
+            // One heard only from the text it acts on let the key through there, or never had it.
+            frontAction(pressed, frontActions().filter { it.fromWindow })?.let { action ->
                 action.run()
                 return true
             }

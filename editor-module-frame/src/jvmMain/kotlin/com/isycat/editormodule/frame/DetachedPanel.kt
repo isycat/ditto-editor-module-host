@@ -53,7 +53,7 @@ fun <P : DockPanel> DetachedPanel(
     AppWindow(
         onCloseRequest = { docks.attach(panel) }, state = state, title = title, icon = icon,
         // Off the screen, it never takes the keyboard from what the person is using.
-        focusable = !OffScreen.running, onKeyEvent = hostKeys(keys),
+        focusable = !OffScreen.running, onKeyEvent = hostKeys(keys), ownsKey = keys::binds,
     ) {
         KeysReach(keys)
         val told = rememberUpdatedState(turnedTo)

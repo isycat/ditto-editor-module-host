@@ -60,6 +60,20 @@ class BugReportLayerTest {
     /** The reporter's work reaches the interface through AWT's queue, as F12 in a window does. */
     private fun settle() = java.awt.EventQueue.invokeAndWait {}
 
+    @OptIn(androidx.compose.ui.InternalComposeUiApi::class)
+    @Test
+    fun onlyF12AloneStartsAReportAndNoneWhileAKeysPageRecords() {
+        fun f12(ctrl: Boolean = false) = androidx.compose.ui.input.key.KeyEvent(Key.F12, androidx.compose.ui.input.key.KeyEventType.KeyUp, isCtrlPressed = ctrl)
+        assertTrue(reporter.key(f12()))
+        assertEquals(false, reporter.key(f12(ctrl = true)), "Ctrl+F12 is the program's")
+        toolkit.appshell.keys.KeyRecording.active = true
+        try {
+            assertEquals(false, reporter.key(f12()), "the keys page records it")
+        } finally {
+            toolkit.appshell.keys.KeyRecording.active = false
+        }
+    }
+
     @Test
     fun enterFilesWhatWasTypedWithTheWholePicture() = runComposeUiTest {
         setContent { BugReportLayer(reporter) }
