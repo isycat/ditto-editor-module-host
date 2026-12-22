@@ -1,9 +1,11 @@
 // Runs beside every page toolkit-web shows, in a world of its own where the engine has one: says the pointer's shape,
 // opens a choice (<select>) in the program's own menu, as an engine's own would be a window of its own, and keeps where
-// the page is scrolled to over a change of its text. `post` is the engine's way to say something (web_script).
+// the page is scrolled to over a change of its text. It says as a press arrives, which the keys after it wait for (web.c). `post` is the engine's way to say something (web_script).
 (() => {
   if (window.__toolkitWeb) return;
   const top = window === window.top;
+
+  addEventListener("mousedown", () => post("pressed:"), { capture: true, passive: true });
 
   // The pointer's shape, `auto` told as a browser shows it: text over text, a hand over a link.
   let shape = "";
