@@ -2,16 +2,23 @@
 """All-or-nothing publishing: the checks the Publish workflow runs around the upload (docs/HANDOVER.md, section 5).
 
   expected <expected-file> <manifest> [<off-mac-file>]     the build's publications are exactly the ones the repository promises
-  absent   <manifest> <repo-url>          no promised artifact has the version yet (the repository refuses a second upload)
-  stage    <manifest> <stage-dir>         every promised artifact is staged, whole, with every file its metadata names
+  absent   <manifest> <stage-dir> <repo>  no promised artifact has the version yet (the repository refuses a second upload):
+                                          nothing of it is on the repository, or only files identical to the staged ones,
+                                          which an upload of this stage that failed left there and this one completes
+  stage    <manifest> <stage-dir> [<off-mac-file>]
+                                          every promised artifact is staged, whole, with every file its metadata names, all
+                                          at one version, and every artifact it redirects to or depends on at that version
+                                          is promised too
   keeps    <manifest> <stage-dir> <repo> <allowed>
                                           nothing the last releases offered is gone: no capability (test fixtures), file kind
                                           (sources) or target, unless <allowed> names it with its reason: "artifact feature"
                                           for a loss on purpose, "artifact feature moved-to other" for what now is the other
                                           artifact (which must be staged and, for a file, hold every class the old one held)
-  upload   <manifest> <stage-dir> <repo>  puts the checked stage on the repository as it is, every file at once (32 at a
-                                          time), then each artifact's maven-metadata.xml with the version added to the list
-                                          the repository holds, as Gradle's upload would: the bytes checked are the ones sent
+  upload   <manifest> <stage-dir> <repo>  puts the checked stage on the repository as it is, 32 files at a time: the files
+                                          first, then the .pom and .module files that make a version usable (the ones that
+                                          redirect to the others last), then each artifact's maven-metadata.xml with the
+                                          version added to the list the repository holds, as Gradle's upload would. A file
+                                          already there with the same bytes is stored: a failed upload is run again as is
   remote   <manifest> <stage-dir> <repo>  the repository serves every artifact at the version, byte for byte as staged
 
 The manifest is written by `./gradlew publicationManifest` (group:artifact:version per publication) and the stage by
@@ -48,10 +55,16 @@ def finish(problems, ok):
     print(ok)
 
 
+def names_in(path):
+    """The names a list file holds, one to a line, each with its reason after a #."""
+    with open(path, encoding="utf-8") as f:
+        return {name for name in (line.split("#")[0].strip() for line in f) if name}
+
+
 def expected(expected_file, manifest, off_mac_file=None):
-    want = {l.strip() for l in open(expected_file, encoding="utf-8") if l.strip() and not l.startswith("#")}
+    want = names_in(expected_file)
     if off_mac_file:  # artifacts only a Mac builds, left out of a release built where there is none (each with its reason in the file)
-        want -= {l.split("#")[0].strip() for l in open(off_mac_file, encoding="utf-8") if l.split("#")[0].strip()}
+        want -= names_in(off_mac_file)
     have = {split(c)[1] for c in read_manifest(manifest)}
     problems = [f"promised but not built: {a}" for a in sorted(want - have)]
     problems += [f"built but not promised (add it to {expected_file}): {a}" for a in sorted(have - want)]
@@ -82,20 +95,48 @@ def fetch(url, token, tries=1):
     return status, b""
 
 
-def absent(manifest, repo):
+def absent(manifest, stage_dir, repo):
     token = os.environ.get("ISYCAT_REPO_MASTER_TOKEN", "")
-    def one(coord):
+    coords = read_manifest(manifest)
+
+    def listed(coord):
         group, artifact, version = split(coord)
         status, body = fetch(f"{repo}/{group.replace('.', '/')}/{artifact}/maven-metadata.xml", token, 3)
+        if status not in (200, 404):
+            return coord, False, [f"{coord}: the repository answered {status} for its metadata"]
+        return coord, status == 200 and f"<version>{version}</version>" in body.decode("utf-8", "replace"), []
+
+    def there(path):
+        """(present, problem) for one staged file: absent is fine, identical is left from an upload of these bytes."""
+        status, served = fetch(f"{repo}/{path}", token, 3)
         if status == 404:
-            return []
+            return False, None
         if status != 200:
-            return [f"{coord}: the repository answered {status} for its metadata"]
-        if f"<version>{version}</version>" in body.decode("utf-8", "replace"):
-            return [f"{coord}: already published, the repository refuses a second upload: take a new version"]
-        return []
-    problems = [p for found in each(one, read_manifest(manifest)) for p in found]
-    finish(problems, f"absent: no artifact has the version yet ({repo})")
+            return False, f"{path}: the repository answered {status}"
+        if hashlib.sha256(served).hexdigest() != sha256(os.path.join(stage_dir, path)):
+            return True, f"{path}: already on the repository with other bytes, which refuses a second upload: take a new version"
+        return True, None
+
+    problems, files = [], []
+    for coord, is_listed, found in each(listed, coords):
+        problems += found
+        # A SNAPSHOT's files are replaced by each upload: once listed it is published.
+        if split(coord)[2].endswith("-SNAPSHOT"):
+            if is_listed:
+                problems.append(f"{coord}: already published, the repository refuses a second upload: take a new version")
+        else:
+            files += [f"{directory(coord)}/{name}" for name in payload_names(stage_dir, coord)]
+    answers = each(there, files)
+    problems += [problem for _, problem in answers if problem]
+    held = sum(1 for present, problem in answers if present and not problem)
+    note = f"; {held} files are there already as staged, and the upload completes them" if held else ""
+    finish(problems, f"absent: nothing else of the version is on the repository ({repo}){note}")
+
+
+def payload_names(stage_dir, coord):
+    """The files of coord's staged version directory, without the checksums Gradle wrote beside them and the metadata."""
+    base = os.path.join(stage_dir, directory(coord))
+    return sorted(n for n in os.listdir(base) if not n.endswith(tuple(CHECKSUMS)) and not n.startswith("maven-metadata.xml"))
 
 
 def real_entries(path):
@@ -162,13 +203,48 @@ def staged_files(stage, coord):
     return problems, named
 
 
-def stage(manifest, stage_dir):
+def read_module(stage_dir, coord):
+    """The staged Gradle module metadata of coord, or None where it has none or it cannot be read."""
+    _, artifact, version = split(coord)
+    try:
+        with open(os.path.join(stage_dir, directory(coord), f"{artifact}-{version}.module"), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def redirects(meta):
+    return [v["available-at"] for v in (meta or {}).get("variants", []) if v.get("available-at")]
+
+
+def references(meta):
+    """(group, artifact, version) of every module the metadata redirects to or depends on."""
+    for at in redirects(meta):
+        yield at["group"], at["module"], at["version"]
+    for variant in (meta or {}).get("variants", []):
+        for dependency in variant.get("dependencies", []):
+            required = dependency.get("version", {})
+            version = required.get("requires") or required.get("strictly") or required.get("prefers")
+            yield dependency.get("group"), dependency.get("module"), version
+
+
+def stage(manifest, stage_dir, off_mac_file=None):
+    coords = read_manifest(manifest)
     problems, count = [], 0
-    for coord in read_manifest(manifest):
+    versions = sorted({split(c)[2] for c in coords})
+    if len(versions) != 1:
+        problems.append(f"one publish has one version, the manifest has {', '.join(versions) or 'none'}")
+    promised = {split(c)[:2] for c in coords}
+    off_mac = names_in(off_mac_file) if off_mac_file else set()
+    ours = {group for group, _ in promised}
+    for coord in coords:
         p, named = staged_files(stage_dir, coord)
         problems += p
         count += len(named)
-    finish(problems, f"stage: {len(read_manifest(manifest))} artifacts staged whole, {count} files named by their metadata all present")
+        for group, artifact, version in references(read_module(stage_dir, coord)):
+            if group in ours and version in versions and (group, artifact) not in promised and artifact not in off_mac:
+                problems.append(f"{coord}: needs {group}:{artifact}:{version}, which this publish does not upload")
+    finish(sorted(set(problems)), f"stage: {len(coords)} artifacts staged whole, {count} files named by their metadata all present")
 
 
 RELEASES_COMPARED = 4
@@ -214,8 +290,10 @@ def moved_checks(artifact, gone, old, target, staged, version, stage_dir, path, 
         return []
     import io
     status, body = fetch(f"{repo}/{path}/{artifact}/{old}/{artifact}-{old}{gone[5:]}", token, 3)
-    if status != 200:
+    if status == 404:
         return []
+    if status != 200:
+        return [f"{artifact}: {old}'s {gone[5:]}: the repository answered {status}, so what moved cannot be checked"]
     with zipfile.ZipFile(io.BytesIO(body)) as z:
         before = {n for n in z.namelist() if not n.endswith("/") and not n.startswith("META-INF/")}
     jar = os.path.join(stage_dir, path, target, version, f"{target}-{version}.jar")
@@ -243,9 +321,18 @@ def keeps(manifest, stage_dir, repo, allowed_file):
         problems = []
         group, artifact, version = split(coord)
         path = f"{group.replace('.', '/')}"
-        status, body = fetch(f"{repo}/{path}/{artifact}/maven-metadata.xml", token, 3)
-        if status != 200:
-            return []
+        def read(url):
+            """The file's bytes, or None where there is none. Any other answer leaves the question open: a failure."""
+            status, body = fetch(url, token, 3)
+            if status == 404:
+                return None
+            if status != 200:
+                problems.append(f"{url}: the repository answered {status}, so what it offers is not known")
+                return None
+            return body
+        body = read(f"{repo}/{path}/{artifact}/maven-metadata.xml")
+        if body is None:
+            return problems
         older = sorted((v for v in re.findall(r"<version>([^<]+)</version>", body.decode("utf-8", "replace")) if v != version), key=version_key)
         def ours_load(art):
             module = os.path.join(stage_dir, path, art, version, f"{art}-{version}.module")
@@ -256,11 +343,11 @@ def keeps(manifest, stage_dir, repo, allowed_file):
         ours = features(ours_load, staged_names, artifact, version)
         for old in older[-RELEASES_COMPARED:]:
             def load(art, old=old):
-                st, text = fetch(f"{repo}/{path}/{art}/{old}/{art}-{old}.module", token, 3)
-                return json.loads(text) if st == 200 else None
+                text = read(f"{repo}/{path}/{art}/{old}/{art}-{old}.module")
+                return None if text is None else json.loads(text)
             def old_names(art, old=old):
-                st, page = fetch(f"{repo}/{path}/{art}/{old}/", token, 3)
-                return re.findall(r'href="([^"/][^"]*)"', page.decode("utf-8", "replace")) if st == 200 else []
+                page = read(f"{repo}/{path}/{art}/{old}/")
+                return [] if page is None else re.findall(r'href="([^"/][^"]*)"', page.decode("utf-8", "replace"))
             for gone in sorted(features(load, old_names, artifact, old) - ours):
                 if (artifact, gone) in moved:
                     problems += moved_checks(artifact, gone, old, moved[(artifact, gone)], staged, version, stage_dir, path, repo, token)
@@ -276,8 +363,10 @@ CHECKSUMS = {".md5": hashlib.md5, ".sha1": hashlib.sha1, ".sha256": hashlib.sha2
 
 
 def put(url, body, token):
-    """PUT body to url; None when stored, else the problem. A refusal (4xx) is final; a failure of the network or the
-    server (5xx, 429) is tried again, four times in all, as a busy router or registry answers so for a moment."""
+    """PUT body to url; None when stored, else the problem. A refusal (4xx) of a file the repository already serves with
+    these bytes is stored: an earlier upload, or a try whose answer was lost, put it there. Any other refusal is final; a
+    failure of the network or the server (5xx, 429) is tried again, four times in all, as a busy router or registry
+    answers so for a moment."""
     for attempt in range(4):
         req = urllib.request.Request(url, data=body, method="PUT")
         req.add_header("Authorization", "Bearer " + token)
@@ -289,7 +378,8 @@ def put(url, body, token):
         except urllib.error.HTTPError as e:
             status = e.code
             if 400 <= status < 500 and status != 429:
-                return f"{url}: refused ({status})"
+                held, served = fetch(url, token, 3)
+                return None if held == 200 and served == body else f"{url}: refused ({status})"
         except OSError as e:
             status = str(e)
         time.sleep(2 << attempt)
@@ -335,22 +425,31 @@ def upload(manifest, stage_dir, repo):
         sys.exit("upload: ISYCAT_REPO_MASTER_TOKEN is not set")
     coords = read_manifest(manifest)
     started = time.time()
-    # Every file of every version directory (a SNAPSHOT's own maven-metadata.xml after its files), then the artifacts'
-    # metadata: a version is listed only once all of it is there.
-    files, version_metadata = [], []
+    # Nothing can use a version before its .pom or .module is there, and an artifact that redirects (a multiplatform
+    # root, a plugin's marker) leads to the others: so the files go up first, then those, then the ones that redirect,
+    # then a SNAPSHOT's own maven-metadata.xml, and last the artifacts' metadata, which lists the version.
+    files, descriptors, roots, version_metadata = [], [], [], []
     for coord in coords:
+        leads = bool(redirects(read_module(stage_dir, coord))) or split(coord)[1].endswith(".gradle.plugin")
         for name in sorted(os.listdir(os.path.join(stage_dir, directory(coord)))):
-            (version_metadata if name.startswith("maven-metadata.xml") else files).append(f"{directory(coord)}/{name}")
+            path = f"{directory(coord)}/{name}"
+            if name.startswith("maven-metadata.xml"):
+                version_metadata.append(path)
+            elif re.search(r"\.(pom|module)(\.|$)", name):
+                (roots if leads else descriptors).append(path)
+            else:
+                files.append(path)
     def send(path):
         with open(os.path.join(stage_dir, path), "rb") as f:
             return put(f"{repo}/{path}", f.read(), token)
-    for batch in (files, version_metadata):
+    for batch in (files, descriptors, roots, version_metadata):
         problems = [p for p in each(send, batch, 32) if p]
         if problems:
-            print(f"FAILED: {len(problems)} file(s) not stored; stopped before any maven-metadata.xml lists the version:")
+            print(f"FAILED: {len(problems)} file(s) not stored; stopped before any maven-metadata.xml lists the version. Run upload again on this stage:")
             for p in problems:
                 print("  - " + p)
             sys.exit(1)
+    count = len(files) + len(descriptors) + len(roots) + len(version_metadata)
     def metadata(coord):
         group, artifact, version = split(coord)
         path = f"{group.replace('.', '/')}/{artifact}/maven-metadata.xml"
@@ -363,11 +462,12 @@ def upload(manifest, stage_dir, repo):
         sent += [put(f"{repo}/{path}{ext}", digest(body).hexdigest().encode(), token) for ext, digest in CHECKSUMS.items()]
         return [p for p in sent if p]
     problems = [p for found in each(metadata, coords, 32) for p in found]
-    finish(problems, f"upload: {len(files) + len(version_metadata)} files of {len(coords)} artifacts and their metadata stored in {time.time() - started:.0f} s ({repo})")
+    finish(problems, f"upload: {count} files of {len(coords)} artifacts and their metadata stored in {time.time() - started:.0f} s ({repo})")
 
 
 def remote(manifest, stage_dir, repo):
-    token = os.environ.get("ISYCAT_REPO_MASTER_TOKEN", "")
+    # A public release is read as anyone reads it: the token would also show what is only in the private repository.
+    token = os.environ.get("ISYCAT_REPO_MASTER_TOKEN", "") if repo.rstrip("/").endswith("/private") else ""
     def one(coord):
         problems = []
         group, artifact, version = split(coord)
@@ -391,7 +491,9 @@ def remote(manifest, stage_dir, repo):
 
 
 if __name__ == "__main__":
-    commands = {"expected": (expected, 2), "absent": (absent, 2), "stage": (stage, 2), "upload": (upload, 3), "remote": (remote, 3), "keeps": (keeps, 4)}
-    if len(sys.argv) < 2 or sys.argv[1] not in commands or len(sys.argv) != commands[sys.argv[1]][1] + 2 and not (sys.argv[1] == "expected" and len(sys.argv) == 5):
+    commands = {"expected": (expected, 2), "absent": (absent, 3), "stage": (stage, 2), "upload": (upload, 3), "remote": (remote, 3), "keeps": (keeps, 4)}
+    optional = {"expected", "stage"}  # each takes the off-Mac list as well
+    given = len(sys.argv) - 2
+    if len(sys.argv) < 2 or sys.argv[1] not in commands or given - commands[sys.argv[1]][1] not in ((0, 1) if sys.argv[1] in optional else (0,)):
         sys.exit(__doc__)
     commands[sys.argv[1]][0](*sys.argv[2:])

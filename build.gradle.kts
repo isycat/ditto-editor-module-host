@@ -10,9 +10,6 @@ plugins {
     id("com.isycat.native") apply false
 }
 
-/** The repository programs take these modules from (README.md): https://repo.isycat.com, its group com.isycat. */
-val ISYCAT_REPOSITORY = "https://repo.isycat.com"
-
 allprojects {
     // Compose for the native desktops Compose does not publish (compose-native).
     ditto.gradle.ComposeNativeVariants.apply(this)
@@ -94,7 +91,7 @@ tasks.register("publicationManifest") {
 subprojects {
     // Every module but the samples publishes: to repo.isycat.com (or its /private) from the publish workflow
     // (ISYCAT_REPO_MASTER_TOKEN), and to mavenLocal for a program built beside a checkout of this one.
-    if (path !in setOf(":editor-module-sample", ":editor-module-browser-app")) publishes(publicationCoordinates)
+    if (path !in setOf(":editor-module-sample", ":editor-module-browser-app", ":editor-module-desktop-app")) publishes(publicationCoordinates)
 
     // Each module's jar carries the notice of the files others made that it holds (third-party/third-party.txt), which a
     // program taking it passes on (ditto.gradle.ModuleNotices).
@@ -209,18 +206,8 @@ fun Project.publishes(coordinates: ListProperty<String>) {
     apply(plugin = "maven-publish")
     extensions.configure<PublishingExtension> {
         repositories {
-            fun isycat(id: String, address: String) = maven {
-                name = id
-                url = uri(address)
-                credentials(HttpHeaderCredentials::class) {
-                    name = "Authorization"
-                    value = "Bearer " + System.getenv("ISYCAT_REPO_MASTER_TOKEN").orEmpty()
-                }
-                authentication { create<HttpHeaderAuthentication>("header") }
-            }
-            isycat("isycat", ISYCAT_REPOSITORY)
-            isycat("isycatPrivate", "$ISYCAT_REPOSITORY/private")
-            // Everything is built and checked here (scripts/publication-check.py) before any of it is uploaded.
+            // The only repository a build publishes to: the stage, checked whole and uploaded by
+            // scripts/publication-check.py (no task sends one module to repo.isycat.com alone).
             maven {
                 name = "stage"
                 url = rootProject.layout.buildDirectory.dir("stage").get().asFile.toURI()

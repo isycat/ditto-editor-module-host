@@ -37,6 +37,11 @@ on:
                 type: boolean
                 default: false
 
+# One publish at a time: two at once would each add their version to the list the other read (maven-metadata.xml).
+concurrency:
+    group: publish
+    cancel-in-progress: false
+
 jobs:
     publish:
         # macOS builds every target in one run: toolkit-text's Kotlin/Native libraries for Windows, Linux and macOS.
@@ -103,6 +108,9 @@ jobs:
                     echo "REPO_URL=https://repo.isycat.com" >> "$GITHUB_ENV"
                   fi
 
+            - name: The publish's checks hold (scripts/test_publication_check.py)
+              run: python3 scripts/test_publication_check.py
+
             - name: Build every artifact into the stage, nothing uploaded
               run: |
                   ./gradlew "-Pversion=$VERSION" publicationManifest publishAllPublicationsToStageRepository
@@ -120,7 +128,7 @@ jobs:
                   fi
                   python3 scripts/publication-check.py expected scripts/published-artifacts.txt build/publication-manifest-all.txt
                   python3 scripts/publication-check.py stage build/publication-manifest-all.txt build/stage
-                  python3 scripts/publication-check.py absent build/publication-manifest-all.txt "$REPO_URL"
+                  python3 scripts/publication-check.py absent build/publication-manifest-all.txt build/stage "$REPO_URL"
                   python3 scripts/publication-check.py keeps build/publication-manifest-all.txt build/stage "$REPO_URL" scripts/allowed-losses.txt
 
             # The stage itself goes up, the bytes the checks passed, 32 files at a time: Gradle's own upload built the

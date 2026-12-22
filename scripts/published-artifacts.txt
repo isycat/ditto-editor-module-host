@@ -85,11 +85,6 @@ toolkit-shell-linuxx64
 toolkit-shell-macosarm64
 toolkit-shell-mingwx64
 toolkit-shell-wasm-js
-editor-module-desktop-app
-editor-module-desktop-app-jvm
-editor-module-desktop-app-linuxx64
-editor-module-desktop-app-macosarm64
-editor-module-desktop-app-mingwx64
 toolkit-crash
 toolkit-crash-jvm
 toolkit-crash-linuxx64

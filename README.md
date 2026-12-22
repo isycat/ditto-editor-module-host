@@ -270,3 +270,9 @@ release raises the minor version (0.x: 0.8.0 to 0.9.0), and programs built on bo
 release (dittoCODE's `ditto-ide` in a program that embeds it) take the new versions together.
 
 It authenticates with the repository secret `ISYCAT_REPO_MASTER_TOKEN`.
+
+A publish is all or nothing (`scripts/publication-check.py`, tested by `scripts/test_publication_check.py`). Every
+artifact is built into `build/stage` and checked there before the first byte is sent, and no Gradle task publishes to
+repo.isycat.com itself. The `.pom` and `.module` files go up after the other files and the version lists last, so an
+upload that fails leaves nothing a build can use. Run `upload` again on the same stage to complete it: files already
+there with the same bytes count as stored. A new build whose bytes differ takes a new version.

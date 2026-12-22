@@ -40,18 +40,8 @@ tasks.jar { manifest { attributes("Implementation-Version" to project.version) }
 // Published beside the modules, so a program builds native code as they do: plugins { id("com.isycat.native") }.
 publishing {
     repositories {
-        fun isycat(id: String, address: String) = maven {
-            name = id
-            url = uri(address)
-            credentials(HttpHeaderCredentials::class) {
-                name = "Authorization"
-                value = "Bearer " + System.getenv("ISYCAT_REPO_MASTER_TOKEN").orEmpty()
-            }
-            authentication { create<HttpHeaderAuthentication>("header") }
-        }
-        isycat("isycat", "https://repo.isycat.com")
-        isycat("isycatPrivate", "https://repo.isycat.com/private")
-        // Staged beside the modules' (the root's build/stage): everything is built and checked there before any upload.
+        // Staged beside the modules' (the root's build/stage). There is no other repository to publish to: the stage is
+        // checked whole and uploaded by scripts/publication-check.py, so nothing reaches repo.isycat.com in part.
         maven {
             name = "stage"
             url = rootProject.layout.projectDirectory.dir("../build/stage").asFile.toURI()
