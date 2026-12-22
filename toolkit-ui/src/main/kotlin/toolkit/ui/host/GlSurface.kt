@@ -140,7 +140,7 @@ internal class GlContext private constructor(private val system: System, firstWi
                     val system = system(null)
                     val ready = runCatching { system.currentAlone { ready(system) } }.getOrNull()
                     // Known before any window, so what draws on the same device can open meanwhile.
-                    if (ready != null) InterfaceDevice.found(ready.device)
+                    if (ready != null) InterfaceDevice.readied(ready.device)
                     Prepared(system, ready)
                 }.fold(future::complete, future::completeExceptionally)
             }

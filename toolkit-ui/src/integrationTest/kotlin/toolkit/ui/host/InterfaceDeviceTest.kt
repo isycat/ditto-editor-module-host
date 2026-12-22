@@ -15,8 +15,9 @@ class InterfaceDeviceTest {
         java.awt.Toolkit.getDefaultToolkit()
         GlContext.prepare()
         // Null where this system's OpenGL imports no pictures, which is known as early.
-        val device = InterfaceDevice.sharing.get(60, TimeUnit.SECONDS)
+        val device = InterfaceDevice.readied.get(60, TimeUnit.SECONDS)
         assertNull(GlContext.current, "no window made the context")
+        assertTrue(!InterfaceDevice.sharing.isDone, "the first window's device is told with the first window, as before")
         if (System.getProperty("os.name").startsWith("Windows")) assertTrue(device != null, "Windows' OpenGL shares pictures")
     }
 }
