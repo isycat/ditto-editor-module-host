@@ -146,23 +146,31 @@ fun EditorWindow(
     banner: @Composable () -> Unit = {},
 ) {
     val focusHost = LocalHostFocus.current
-    val overlayOpen = (searching && state.active === torn) ||
+    // The save prompt is over this window only while it asks: no question is over the main window too ([torn] null).
+    fun overlaid() = (searching && state.active === torn) ||
         (torn == null && (state.preferencesOpen || state.shortcutsOpen)) ||
-        state.open.asking?.over === torn ||
+        state.open.asking?.let { it.over === torn } == true ||
         state.menuOpen
+    val overlayOpen = overlaid()
+    // The document whose embedded editor had the keyboard as a key pressed in it opened an overlay: it gets it back after.
+    val lender = remember(state) { mutableStateOf<EditorDocument?>(null) }
+    androidx.compose.runtime.LaunchedEffect(overlayOpen) {
+        if (overlayOpen) return@LaunchedEffect
+        val document = lender.value ?: return@LaunchedEffect
+        lender.value = null
+        if (state.front === document) document.takeKeyboard()
+    }
     val embeddedKey: (toolkit.appshell.keys.KeyChord, Boolean) -> Unit = { chord, preview ->
         val beforeFront = state.front
         val beforeOverlay = overlayOpen
         val handled = if (preview) keys.first(chord) else keys.only(chord)
-        val afterOverlay = (searching && state.active === torn) ||
-            (torn == null && (state.preferencesOpen || state.shortcutsOpen)) ||
-            state.open.asking?.over === torn ||
-            state.menuOpen
+        val afterOverlay = overlaid()
         val command = state.settings.keymap.command(chord)
         val keepsFocus = command == com.isycat.editormodule.Command.SAVE ||
             command == com.isycat.editormodule.Command.UNDO ||
             command == com.isycat.editormodule.Command.REDO
         if (handled && (!keepsFocus || state.front !== beforeFront || (!beforeOverlay && afterOverlay))) {
+            if (!beforeOverlay && afterOverlay) lender.value = beforeFront
             focusHost()
         }
     }
@@ -172,6 +180,7 @@ fun EditorWindow(
         LocalFrameWindows provides windows,
         LocalEmbeddedObscured provides (windows === LayerWindows && overlayOpen),
         LocalEmbeddedKeyHandler provides embeddedKey,
+        toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() },
     ) {
         HostScreen(
             state, program, controls, search, searching, torn, onPreviewKey,

@@ -216,8 +216,9 @@ class SceneWindow(
         canvas.addFocusListener(object : FocusListener {
             override fun focusGained(e: FocusEvent) = Unit
             override fun focusLost(e: FocusEvent) {
-                // Only when the focus has gone for good: a menu or another window takes it for a while.
-                if (!e.isTemporary) scene?.focusManager?.releaseFocus()
+                // Only when the focus has gone for good: a menu or another window takes it for a while, and a window that
+                // hides (an embedded editor under a dialog) has it again as it shows.
+                if (!e.isTemporary && window.isShowing) scene?.focusManager?.releaseFocus()
             }
         })
     }
@@ -565,9 +566,18 @@ class SceneWindow(
     private fun key(e: KeyEvent) {
         val laid = scene ?: return
         held = SceneInput.modifiers(e)
+        // The character of a key the window took (Ctrl+comma's comma, on Linux) is no text for its content.
+        if (e.id == KeyEvent.KEY_TYPED && pressTaken) return e.consume()
         val event = SceneInput.key(e)
-        if (onPreviewKeyEvent(event) || laid.sendKeyEvent(event) || onKeyEvent(event)) e.consume()
+        val before = onPreviewKeyEvent(event)
+        val within = !before && laid.sendKeyEvent(event)
+        val after = !before && !within && onKeyEvent(event)
+        if (e.id == KeyEvent.KEY_PRESSED) pressTaken = before || after
+        if (before || within || after) e.consume()
     }
+
+    /** Whether the key pressed last was taken by the window's own hearing ([onPreviewKeyEvent], [onKeyEvent]), not its content. */
+    private var pressTaken = false
 
     /** What the scene asks of the window it is drawn in. */
     private val platform = object : PlatformContext by PlatformContext.Empty() {

@@ -90,7 +90,7 @@ object InWindow : WidgetPlatform {
             onDismissRequest = onDismissRequest,
             properties = PopupProperties(focusable = focusable),
             onPreviewKeyEvent = onPreviewKeyEvent,
-        ) { EditorTheme(content) }
+        ) { EditorTheme { PlacedPopup(content) } }
     }
 }
 

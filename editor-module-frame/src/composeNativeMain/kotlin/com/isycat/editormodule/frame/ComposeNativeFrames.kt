@@ -36,6 +36,13 @@ internal class ComposeNativeFrames {
     /** As [NativeDesktop.frames]. */
     val frames: Pair<Long, Long>? get() = scheduler?.let { it.frames to it.drawn }
 
+    private var shown: NativeWindow? = null
+
+    /** As [NativeDesktop.entitle]. */
+    fun entitle(title: String) {
+        shown?.let { if (it.isOpen && it.title != title) it.title = title }
+    }
+
     /** As [NativeDesktop.window]; [opened] is told of the system's window, which the system's dialogs belong to. */
     fun window(
         title: String,
@@ -55,6 +62,7 @@ internal class ComposeNativeFrames {
         windowPrefetch = { window -> IdlePrefetch(scheduler::idle) { window.isOpen } }
         this.scheduler = scheduler
         Window(title, size, onCloseRequest = { onCloseRequest() }, icon = icon) {
+            shown = window
             opened(window)
             // The launcher's splash, the opening card drawn at the build, stands until the window's first frame.
             androidx.compose.runtime.LaunchedEffect(Unit) {

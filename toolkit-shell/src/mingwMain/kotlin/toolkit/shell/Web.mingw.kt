@@ -14,6 +14,7 @@ import kotlinx.cinterop.value
 import kotlinx.cinterop.get
 import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.UShortVar
+import platform.posix.memset
 import platform.windows.DWORDVar
 import platform.winhttp.INTERNET_SCHEME_HTTPS
 import platform.winhttp.URL_COMPONENTS
@@ -42,16 +43,24 @@ actual object Web {
         send("POST", url, contentType, body, timeoutMillis)
 
     private fun send(method: String, url: String, contentType: String?, payload: ByteArray?, timeoutMillis: Int): WebResponse? = memScoped {
-        // The address's parts, as WinHTTP reads them out of it.
+        // The address's parts, copied into memory of our own: asked for no copy, WinHTTP points into the text it was given,
+        // which is freed as the call returns.
+        val room = url.length + 1
         val parts = alloc<URL_COMPONENTS>()
+        memset(parts.ptr, 0, sizeOf<URL_COMPONENTS>().convert())
         parts.dwStructSize = sizeOf<URL_COMPONENTS>().convert()
-        parts.dwHostNameLength = UInt.MAX_VALUE
-        parts.dwUrlPathLength = UInt.MAX_VALUE
-        parts.dwExtraInfoLength = UInt.MAX_VALUE
+        val hostName = allocArray<UShortVar>(room)
+        val urlPath = allocArray<UShortVar>(room)
+        val extraInfo = allocArray<UShortVar>(room)
+        parts.lpszHostName = hostName
+        parts.dwHostNameLength = room.convert()
+        parts.lpszUrlPath = urlPath
+        parts.dwUrlPathLength = room.convert()
+        parts.lpszExtraInfo = extraInfo
+        parts.dwExtraInfoLength = room.convert()
         if (WinHttpCrackUrl(url, url.length.convert(), 0u, parts.ptr) == 0) return@memScoped null
-        val host = parts.lpszHostName?.let { wide(it, parts.dwHostNameLength.toInt()) } ?: return@memScoped null
-        val path = (parts.lpszUrlPath?.let { wide(it, parts.dwUrlPathLength.toInt()) } ?: "/") +
-            (parts.lpszExtraInfo?.let { wide(it, parts.dwExtraInfoLength.toInt()) } ?: "")
+        val host = wide(hostName, parts.dwHostNameLength.toInt())
+        val path = wide(urlPath, parts.dwUrlPathLength.toInt()).ifEmpty { "/" } + wide(extraInfo, parts.dwExtraInfoLength.toInt())
         val session = WinHttpOpen("toolkit", ACCESS_TYPE_AUTOMATIC_PROXY, null, null, 0u) ?: return@memScoped null
         try {
             WinHttpSetTimeouts(session, timeoutMillis, minOf(timeoutMillis, 10_000), timeoutMillis, timeoutMillis)

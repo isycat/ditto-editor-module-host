@@ -813,6 +813,17 @@ public final class toolkit/ui/PillsKt {
 	public static final fun hex-8_81llA (J)Ljava/lang/String;
 }
 
+public final class toolkit/ui/PopupPlaces {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun over (Landroidx/compose/ui/geometry/Rect;)Z
+}
+
+public final class toolkit/ui/PopupPlacesKt {
+	public static final fun PlacedPopup (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun getLocalPopupPlaces ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class toolkit/ui/ProgressBarKt {
 	public static final fun ProgressBar (Ljava/lang/Float;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }

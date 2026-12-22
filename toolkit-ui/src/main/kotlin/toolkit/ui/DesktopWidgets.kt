@@ -74,7 +74,7 @@ class DesktopWidgets : WidgetPlatform {
                 properties = PopupProperties(focusable = focusable),
                 onPreviewKeyEvent = onPreviewKeyEvent,
             ) {
-                EditorTheme(content)
+                EditorTheme { PlacedPopup(content) }
             }
         }
     }

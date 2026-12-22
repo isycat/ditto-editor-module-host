@@ -3,13 +3,22 @@ package com.isycat.editormodule.frame
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.isycat.editormodule.extension.LocalDocumentShown
 import kotlin.math.roundToInt
+import toolkit.ui.LocalPopupPlaces
 
 /** A child view's position in the host's client area, in device pixels. The parent belongs to the host. */
 data class EditorBounds(val parent: Long, val x: Int, val y: Int, val width: Int, val height: Int, val density: Float) {
@@ -37,10 +46,11 @@ internal class Placement(private val surface: EditorSurface) {
     }
 }
 
-/** Position the embedded editor only while its tab is visible, unobscured by a host overlay, and nonempty. */
+/** Position the embedded editor only while its tab is visible, unobscured by a host overlay or a popup, and nonempty. */
 @Composable
 fun EmbeddedEditor(surface: EditorSurface, modifier: Modifier = Modifier) {
     val parent = LocalEditorParent.current
+    val popups = LocalPopupPlaces.current
     val shown = LocalDocumentShown.current && !LocalEmbeddedObscured.current
     val focusHost = LocalHostFocus.current
     val density = androidx.compose.ui.platform.LocalDensity.current.density
@@ -52,6 +62,12 @@ fun EmbeddedEditor(surface: EditorSurface, modifier: Modifier = Modifier) {
         }
     }
     if (!shown) return
+    var area by remember(placement) { mutableStateOf<EditorBounds?>(null) }
+    // The system draws the editor's own window over every layer of this one: over a popup it would hide the popup.
+    val covered by remember(placement, popups) {
+        derivedStateOf { area?.let { at -> popups?.over(Rect(Offset(at.x.toFloat(), at.y.toFloat()), Size(at.width.toFloat(), at.height.toFloat()))) } == true }
+    }
+    LaunchedEffect(placement, covered) { placement.update(area.takeUnless { covered }) }
     Box(modifier.onGloballyPositioned { coordinates ->
         val at = coordinates.boundsInWindow()
         val left = at.left.roundToInt()
@@ -59,7 +75,8 @@ fun EmbeddedEditor(surface: EditorSurface, modifier: Modifier = Modifier) {
         val width = at.right.roundToInt() - left
         val height = at.bottom.roundToInt() - top
         val handle = parent()
-        placement.update(if (handle == 0L || width <= 0 || height <= 0) null
-            else EditorBounds(handle, left, top, width, height, density))
+        area = if (handle == 0L || width <= 0 || height <= 0) null else EditorBounds(handle, left, top, width, height, density)
+        // At once, not a frame after the layout it follows.
+        placement.update(area.takeUnless { covered })
     })
 }
