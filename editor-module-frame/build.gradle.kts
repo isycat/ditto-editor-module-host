@@ -2,6 +2,8 @@
 // title bar with the menu, tabs and undo buttons, the docks drawn, Preferences and the keyboard shortcuts' windows, and
 // the console and history panels. A program on the host's core that draws these its own way leaves it out. dittoCAD's
 // app and the standalone IDE run on it; another program's editor may take its parts.
+import ditto.gradle.opensWindows
+
 plugins {
     kotlin("multiplatform")
     kotlin("plugin.compose")
@@ -20,6 +22,9 @@ kotlin {
     linuxX64 {
         compilations.getByName("main").cinterops {
             create("x11Capture") { definitionFile.set(file("src/nativeInterop/cinterop/x11Capture.def")) }
+        }
+        compilations.getByName("test").cinterops {
+            create("x11Keys") { definitionFile.set(file("src/linuxX64Test/cinterop/x11Keys.def")) }
         }
     }
     mingwX64()
@@ -99,11 +104,16 @@ tasks.withType<Test>().configureEach { environment("FRAME_PICTURES", pictures) }
 tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().configureEach {
     environment("FRAME_PICTURES", pictures.path)
     environment("TOOLKIT_SYMBOLS", symbols.path)
+    // Its window on the build's private display (AltGraphWindowTest).
+    opensWindows()
 }
 
 tasks.register("nativePicture") {
     description = "Checks that the native program draws the window as the JVM's does, pixel for pixel."
     val os = System.getProperty("os.name")
+    // A system's tests in two parts (the root's ditto.part) draw one picture each: the job of both compares them.
+    val part = providers.gradleProperty("ditto.part").orNull
+    onlyIf("both programs are drawn") { part == null }
     dependsOn("jvmTest", if (os.startsWith("Mac")) "macosArm64Test" else if (os.startsWith("Windows")) "mingwX64Test" else "linuxX64Test")
     // The files themselves, not the script's values, kept with the task for the configuration cache.
     val jvmPicture = pictures.resolve("host-screen-jvm.rgba")
@@ -116,6 +126,8 @@ tasks.register("nativePicture") {
         logger.lifecycle("The native window draws as the JVM's: ${jvm.size / 4} pixels the same")
     }
 }
+
+tasks.named("check") { dependsOn("nativePicture") }
 
 // compose-native publishes each native desktop's library alone: Compose's common metadata stays JetBrains', which has no
 // Linux or Windows window. So the code shared by Linux and Windows on compose-native's window (composeNativeMain)
