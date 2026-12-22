@@ -130,9 +130,10 @@ untested spell-check windows macos
 seam native-files = toolkit-files/src/linuxMain/kotlin/toolkit/files/Program.linux.kt toolkit-files/src/mingwMain/kotlin/toolkit/files/Program.mingw.kt toolkit-files/src/appleMain/kotlin/toolkit/files/Program.apple.kt toolkit-files/src/posixMain/kotlin/toolkit/files/NativeFiles.posix.kt toolkit-files/src/linuxMain/kotlin/toolkit/files/Modified.linux.kt toolkit-files/src/appleMain/kotlin/toolkit/files/Modified.apple.kt toolkit-files/src/mingwMain/kotlin/toolkit/files/NativeFiles.mingw.kt
 # A file shown in the file manager and the person's documents directory, as toolkit.shell.Outside's (FileManager.kt) on the JVM:
 # Finder through NSWorkspace, a Linux desktop's file manager over D-Bus (dbus-send, else xdg-open, started by posix_spawnp),
-# Explorer through ShellExecuteW. Tests never start them (Outside refuses them), so none has run yet.
+# Explorer through ShellExecuteW. Linux's runs in FileManagerLinuxTest, with stand-ins on the PATH; the others never have
+# (a test would open a file manager).
 seam native-file-manager = toolkit-shell/src/appleMain/kotlin/toolkit/shell/FileManager.apple.kt toolkit-shell/src/linuxMain/kotlin/toolkit/shell/FileManager.linux.kt toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Spawn.linux.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/FileManager.mingw.kt
-untested native-file-manager windows linux macos
+untested native-file-manager windows macos
 # A file moved to the recycle bin: Finder's Trash through NSFileManager, GIO's trash (`gio trash`, the freedesktop.org Trash
 # specification) on Linux, the shell's FO_DELETE with FOF_ALLOWUNDO on Windows. Linux's runs in TrashLinuxTest, in a data
 # directory of its own; the others never have (a test would fill the person's bin).
@@ -155,14 +156,14 @@ seam native-web = toolkit-shell/src/linuxMain/kotlin/toolkit/shell/Web.linux.kt 
 untested native-web macos
 # The system's spell checker natively: the Windows Spell Checking API, NSSpellChecker on macOS, Enchant or Hunspell on Linux.
 seam native-spell = toolkit-widgets/src/linuxMain/kotlin/toolkit/ui/spell/SystemSpell.linux.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/spell/SystemSpell.macos.kt toolkit-widgets/src/mingwMain/kotlin/toolkit/ui/spell/SystemSpell.mingw.kt
-untested native-processes windows macos
+untested native-processes macos
 # The interface's language: in a native program macOS's NSLocale, Linux's LANGUAGE/LC_* settings and Windows' user
 # languages; on the JVM, Java's Locale, which reads the system's (Catalogs.jvm.kt, plain Java).
 seam system-language = toolkit-app-shell/src/appleMain/kotlin/toolkit/appshell/LanguageApple.kt toolkit-app-shell/src/linuxMain/kotlin/toolkit/appshell/LanguageLinux.kt toolkit-app-shell/src/mingwMain/kotlin/toolkit/appshell/LanguageWindows.kt toolkit-app-shell/src/jvmMain/kotlin/toolkit/appshell/Catalogs.jvm.kt
 
 # Native file-type associations (FileTypesOffer): Windows HKCU\Software\Classes (Advapi32/Shell32), Linux XDG MIME/desktop files, macOS LaunchServices bundle registration.
 seam native-file-types = toolkit-app-shell/src/mingwMain/kotlin/toolkit/appshell/FileTypesWindows.kt toolkit-app-shell/src/linuxMain/kotlin/toolkit/appshell/FileTypesLinux.kt toolkit-app-shell/src/appleMain/kotlin/toolkit/appshell/FileTypesMac.kt
-untested native-file-types linux macos
+untested native-file-types macos
 
 # The frame as a native program (runEditor): its window and loop, file dialogs (Win32's common item dialog, the
 # desktop portal over GDBus on Linux, NSOpenPanel on macOS), its directory and clock. The portal's dialogs have not
