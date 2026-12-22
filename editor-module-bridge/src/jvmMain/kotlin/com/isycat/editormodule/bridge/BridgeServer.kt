@@ -37,6 +37,7 @@ object BridgeServer {
     /** Opens the service a [BridgeMessages.Opening] names; replies with its handle. */
     @JvmStatic
     fun open(request: ByteArray): ByteArray = BridgeMessages.reply {
+        loading()
         val opening = BridgeMessages.opening(request)
         val loader = JvmParts.loaderOf(opening.classPath)
         val codec = loader.loadClass(opening.codecClass).getField("INSTANCE").get(null) as ServiceCodec<*>
@@ -50,6 +51,7 @@ object BridgeServer {
     /** Runs call [method] on the service [handle] names, with [request]'s arguments, as call [id]; replies with its result. */
     @JvmStatic
     fun call(handle: Int, method: Int, id: Long, request: ByteArray): ByteArray = BridgeMessages.reply {
+        loading()
         runBlocking {
             val job = coroutineContext.job
             val service = synchronized(lock) {
@@ -75,6 +77,15 @@ object BridgeServer {
                 if (cancelledEarly.size > CANCELLED_KEPT) cancelledEarly.remove(cancelledEarly.first())
             }
         }
+    }
+
+    /**
+     * Gives the host's thread, which has no class loader of its own, the one a thread Java starts has. The threads it
+     * makes take theirs from it, and libraries load by it: the Kotlin compiler's scripts fail on a thread without.
+     */
+    private fun loading() {
+        val thread = Thread.currentThread()
+        if (thread.contextClassLoader == null) thread.contextClassLoader = ClassLoader.getSystemClassLoader()
     }
 
     @Suppress("UNCHECKED_CAST")

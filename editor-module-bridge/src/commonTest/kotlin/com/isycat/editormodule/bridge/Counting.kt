@@ -29,6 +29,9 @@ interface Counting {
 
     /** The class path its runtime says it has. */
     suspend fun classPath(): List<String>
+
+    /** Whether the thread its call runs on has a class loader of its own to load by, as every thread Java starts has. */
+    suspend fun loads(): Boolean
 }
 
 object CountingCodec : ServiceCodec<Counting> {
@@ -42,6 +45,7 @@ object CountingCodec : ServiceCodec<Counting> {
     private const val HELD = 4
     private const val WINDOW = 5
     private const val CLASS_PATH = 6
+    private const val LOADS = 7
 
     override fun client(calls: ServiceCalls): Counting = object : Counting {
         override suspend fun words(text: String) = calls.call(WORDS, { string(text) }) { list { string() } }
@@ -57,6 +61,8 @@ object CountingCodec : ServiceCodec<Counting> {
         override suspend fun window() = calls.call(WINDOW, {}) { string() }
 
         override suspend fun classPath() = calls.call(CLASS_PATH, {}) { list { string() } }
+
+        override suspend fun loads() = calls.call(LOADS, {}) { boolean() }
     }
 
     override suspend fun dispatch(service: Counting, method: Int, request: MessageReader, reply: MessageWriter) = when (method) {
@@ -67,6 +73,7 @@ object CountingCodec : ServiceCodec<Counting> {
         HELD -> reply.int(service.held(request.int()))
         WINDOW -> reply.string(service.window())
         CLASS_PATH -> reply.list(service.classPath()) { string(it) }
+        LOADS -> reply.boolean(service.loads())
         else -> error("Counting has no call $method")
     }
 }
