@@ -92,28 +92,31 @@ class PenWindowTest {
         assertTrue(stroke.all { it.samples != null }, "each says every reading: $stroke")
     }
 
+    /** The pen in the air, told of again and again, as a real one is: Windows takes one it hears no more of for gone. */
+    private fun comes(pen: WindowsPen, had: List<Had>, x: Int, y: Int) = waitFor("pen in the air", had) {
+        pen.say(x, y, touches = false)
+        had.any { it.samples != null }
+    }
+
     @Test
     fun aSyntheticPenDrawsOnWindows() {
         Assume.assumeTrue("Windows", System.getProperty("os.name").orEmpty().startsWith("Windows"))
         Assume.assumeTrue("a private display", System.getenv("TOOLKIT_PRIVATE_DISPLAY") == "1")
-        val pen = WindowsPen()
-        withWindow { had, x, y, _ ->
-            // Told of again and again, as a real pen is: Windows takes one it hears no more of for gone.
-            waitFor("pen in the air", had) {
-                pen.say(x, y, touches = false)
-                had.any { it.samples != null }
+        WindowsPen().use { pen ->
+            withWindow { had, x, y, _ ->
+                comes(pen, had, x, y)
+                pen.say(x, y, touches = true, pressure = 256)
+                for (step in 1..10) {
+                    pen.say(x + step * 5, y + step * 3, touches = true, pressure = 256 + step * 64)
+                    Thread.sleep(8)
+                }
+                pen.say(x + 50, y + 30, touches = false)
+                waitFor("release", had) { had.any { it.type == PointerEventType.Release } }
+                settle()
+                checkStroke(had)
+                assertEquals(0.25f, had.first { it.type == PointerEventType.Press }.pressure)
+                assertEquals(896 / 1024f, had.filter { it.whose == PointerType.Stylus }.maxOf { it.pressure })
             }
-            pen.say(x, y, touches = true, pressure = 256)
-            for (step in 1..10) {
-                pen.say(x + step * 5, y + step * 3, touches = true, pressure = 256 + step * 64)
-                Thread.sleep(8)
-            }
-            pen.say(x + 50, y + 30, touches = false)
-            waitFor("release", had) { had.any { it.type == PointerEventType.Release } }
-            settle()
-            checkStroke(had)
-            assertEquals(0.25f, had.first { it.type == PointerEventType.Press }.pressure)
-            assertEquals(896 / 1024f, had.filter { it.whose == PointerType.Stylus }.maxOf { it.pressure })
         }
     }
 
@@ -122,31 +125,38 @@ class PenWindowTest {
     fun aSyntheticPenMovesAWindowByItsOwnTitleBarOnWindows() {
         Assume.assumeTrue("Windows", System.getProperty("os.name").orEmpty().startsWith("Windows"))
         Assume.assumeTrue("a private display", System.getenv("TOOLKIT_PRIVATE_DISPLAY") == "1")
-        val pen = WindowsPen()
-        withWindow(pressed = { toolkit.ui.CustomTitleBar.drag(it) }) { had, x, y, window ->
-            assertTrue(onAwt { toolkit.ui.CustomTitleBar.install(window) })
-            try {
-                val before = onAwt { window.location }
-                pen.say(x, y, touches = false)
-                pen.say(x, y, touches = true, pressure = 512)
-                waitFor("press", had) { had.any { it.type == PointerEventType.Press } }
-                Thread.sleep(200)
-                for (step in 1..20) {
-                    pen.say(x + step * 5, y + step * 3, touches = true, pressure = 512)
-                    Thread.sleep(16)
+        WindowsPen().use { pen ->
+            withWindow(pressed = { toolkit.ui.CustomTitleBar.drag(it) }) { had, x, y, window ->
+                assertTrue(onAwt { toolkit.ui.CustomTitleBar.install(window) })
+                try {
+                    val before = onAwt { window.location }
+                    comes(pen, had, x, y)
+                    pen.say(x, y, touches = true, pressure = 512)
+                    waitFor("press", had) { had.any { it.type == PointerEventType.Press } }
+                    // Held a while where it landed, still told of.
+                    repeat(12) {
+                        pen.say(x, y, touches = true, pressure = 512)
+                        Thread.sleep(16)
+                    }
+                    for (step in 1..20) {
+                        pen.say(x + step * 5, y + step * 3, touches = true, pressure = 512)
+                        Thread.sleep(16)
+                    }
+                    pen.say(x + 100, y + 60, touches = false)
+                    waitFor("release", had) { had.any { it.type == PointerEventType.Release } }
+                    settle()
+                    val moved = onAwt { window.location }
+                    assertTrue(moved.x - before.x > 50 && moved.y - before.y > 30, "moved from $before to $moved")
+                    // The system's move is over: the next touch is a touch.
+                    had.clear()
+                    comes(pen, had, x + 100, y + 60)
+                    pen.say(x + 100, y + 60, touches = true, pressure = 512)
+                    waitFor("second press", had) { had.count { it.type == PointerEventType.Press } == 1 }
+                    pen.say(x + 100, y + 60, touches = false)
+                    waitFor("second release", had) { had.count { it.type == PointerEventType.Release } == 1 }
+                } finally {
+                    onAwt { toolkit.ui.CustomTitleBar.remove(window) }
                 }
-                pen.say(x + 100, y + 60, touches = false)
-                waitFor("release", had) { had.any { it.type == PointerEventType.Release } }
-                settle()
-                val moved = onAwt { window.location }
-                assertTrue(moved.x - before.x > 50 && moved.y - before.y > 30, "moved from $before to $moved")
-                // The system's move is over: the next touch is a touch.
-                pen.say(x + 100, y + 60, touches = true, pressure = 512)
-                waitFor("second press", had) { had.count { it.type == PointerEventType.Press } == 2 }
-                pen.say(x + 100, y + 60, touches = false)
-                waitFor("second release", had) { had.count { it.type == PointerEventType.Release } == 2 }
-            } finally {
-                onAwt { toolkit.ui.CustomTitleBar.remove(window) }
             }
         }
     }
@@ -215,12 +225,17 @@ class PenWindowTest {
     }
 
     /** A pen of Windows' own making (CreateSyntheticPointerDevice, Windows 10 1809). */
-    private class WindowsPen {
+    private class WindowsPen : AutoCloseable {
         private val user32 = LwjglSetup.ensure().let { Library.loadNative(PenWindowTest::class.java, "org.lwjgl", "user32") }
         private val create = NativeFunction(user32.getFunctionAddress("CreateSyntheticPointerDevice"), Type.POINTER, Type.INT, Type.UINT, Type.INT)
         private val inject = NativeFunction(user32.getFunctionAddress("InjectSyntheticPointerInput"), Type.INT, Type.POINTER, Type.POINTER, Type.UINT)
         private val device = create.call(PT_PEN, 1, FEEDBACK_NONE).also { check(it != 0L) { "Windows makes no synthetic pen" } }
+        private val destroy = NativeFunction(user32.getFunctionAddress("DestroySyntheticPointerDevice"), Type.POINTER, Type.POINTER)
         private var touched = false
+
+        override fun close() {
+            destroy.call(device)
+        }
 
         fun say(x: Int, y: Int, touches: Boolean, pressure: Int = 0) {
             // POINTER_TYPE_INFO: its type, then a POINTER_PEN_INFO.

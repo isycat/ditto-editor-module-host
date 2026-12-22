@@ -112,8 +112,8 @@ internal class Win32Pens private constructor(private val calls: Calls, private v
     }
 
     /**
-     * Whether a mouse message is of the pen: [marked] as one the system made of a pen's, or by its moment, as the system does
-     * not mark them all. While the pen touches, and as it was just heard of, the mouse is where the pen has it. A wheel or
+     * Whether a mouse message is of the pen: [marked] as one the system made of a pen's, or by its moment, as the system
+     * marks a drag's moves and release as a finger's. While the pen touches, and as it was just heard of, the mouse is where the pen has it. A wheel or
      * another button is no copy unless marked: a tablet's own dial and keys turn and press them with the pen in the air.
      */
     private fun follows(message: Int, marked: Boolean): Boolean = when (message) {
