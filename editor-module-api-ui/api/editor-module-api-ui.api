@@ -91,6 +91,7 @@ public abstract interface class com/isycat/editormodule/extension/EditorDocument
 public final class com/isycat/editormodule/extension/EditorDocument$DefaultImpls {
 	public static fun close (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public static fun commands (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
+	public static fun crashCopy (Lcom/isycat/editormodule/extension/EditorDocument;)Lcom/isycat/editormodule/extension/DocumentSnapshot;
 	public static fun discard (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public static fun getBackForward (Lcom/isycat/editormodule/extension/EditorDocument;)Ltoolkit/ui/BackForward;
 	public static fun getCanAutoSave (Lcom/isycat/editormodule/extension/EditorDocument;)Z
@@ -202,6 +203,7 @@ public final class com/isycat/editormodule/extension/TextDocument$DefaultImpls {
 	public static fun close (Lcom/isycat/editormodule/extension/TextDocument;)V
 	public static fun commands (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/util/List;
 	public static fun complete (Lcom/isycat/editormodule/extension/TextDocument;)Z
+	public static fun crashCopy (Lcom/isycat/editormodule/extension/TextDocument;)Lcom/isycat/editormodule/extension/DocumentSnapshot;
 	public static fun discard (Lcom/isycat/editormodule/extension/TextDocument;)V
 	public static fun getBackForward (Lcom/isycat/editormodule/extension/TextDocument;)Ltoolkit/ui/BackForward;
 	public static fun getCanAutoSave (Lcom/isycat/editormodule/extension/TextDocument;)Z

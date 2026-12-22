@@ -31,10 +31,12 @@ class EditorSession(
     val log: Log = Log(file = home.log),
     /** The settings the program made first, to bind the same keymap the host does; the host makes its own where none. */
     shared: HostSettings<Command>? = null,
+    /** The modules, where the program installed them first, as while its window opens; the session installs [modules] where none. */
+    installed: HostExtensions? = null,
     /** The documents, as the program has them: the host's own unless it makes its own kind (as an IDE opening directories does). */
     makeDocuments: (EditorSession) -> HostDocuments = { session -> session.standardDocuments() },
 ) {
-    val extensions: HostExtensions = HostExtensions.of(modules, log)
+    val extensions: HostExtensions = installed ?: HostExtensions.of(modules, log)
     val settings: HostSettings<Command> = (shared ?: HostSettings(home.preferences, Command.STANDARD, program.keyScopes, program.mainView, toolkit.appshell.keys.KeyPreset.merged(program.keyPresets + extensions.keyPresets), program.standardKeys))
         .also { extensions.keepKeys(it.keymap) }
     val documents: HostDocuments = makeDocuments(this)

@@ -124,6 +124,56 @@ class HostRecoveryTest {
         assertEquals("draft-2", host.files.files.getValue(copy).decodeToString())
     }
 
+    /** A document that writes its own file alone is kept by its crash copy, and Save still asks the document itself. */
+    @Test
+    fun aDocumentThatWritesItsOwnFileIsKeptAgainstACrash() {
+        val host = MemoryHost()
+        val recovery = HostRecovery(directory, host.files, Runs.ended("run"))
+        val documents = HostDocuments(
+            "Notes", HostExtensions(), Log(), NoDialogs, CoroutineScope(Dispatchers.Unconfined), platform = host, recovery = recovery,
+        )
+        val document = SavesItself(FilePath.of("/notes/own.note"))
+        documents.show(document)
+        documents.keepUnsaved()
+        val copy = host.files.files.keys.single { it.startsWith(recovery.own) && it.name.endsWith(".note") }
+        assertEquals("typed", host.files.files.getValue(copy).decodeToString())
+        documents.save(document)
+        assertEquals(1, document.saves, "Save is the document's own")
+        assertTrue(host.files.files.keys.none { it.startsWith(recovery.own) }, "saved, its copy goes")
+    }
+
+    /**
+     * Work a crashed run left, opened again: unsaved until Save, so quitting asks about it, and kept as this run's before
+     * the crashed run's copy goes, so a second crash loses nothing of it.
+     */
+    @Test
+    fun workOpenedAgainIsAskedAboutAndKeptThroughASecondCrash() = runTest {
+        val host = MemoryHost()
+        val crashed = HostRecovery(directory, host.files, Runs.ended("crashed"))
+        val copy = FilePath.of("/recovery/crashed/1.note")
+        host.files.write(copy, "note: typed".encodeToByteArray())
+        crashed.noted(copy, FilePath.of("/notes/kept.note"), "kept.note", "test.note")
+        fun run(name: String) = HostDocuments(
+            "Notes", HostExtensions.of(listOf(com.isycat.editormodule.sample.NoteModule())), Log(), NoDialogs, CoroutineScope(Dispatchers.Unconfined),
+            platform = host, recovery = HostRecovery(directory, host.files, Runs.ended(name)),
+        )
+        val next = run("next")
+        assertEquals(listOf("kept.note"), next.leftTitles)
+        next.openLeftUnsaved()
+        assertTrue(next.unsaved(next.front!!), "it is in no file yet")
+        next.quit()
+        assertEquals(listOf("kept.note"), next.asking?.documents?.map { it.title })
+        next.cancelAsked()
+        // That run crashes too, before it kept its work by the clock.
+        val last = run("last")
+        assertEquals(listOf("kept.note"), last.leftTitles, "offered once, the first crash's copy gone")
+        last.openLeftUnsaved()
+        assertEquals("note: typed", (last.front as com.isycat.editormodule.sample.NoteModule.Note).text)
+        last.quit()
+        last.discardAsked()
+        assertTrue(host.files.files.keys.none { it.startsWith(directory) }, "let go as it quits: nothing is left")
+    }
+
     @Test
     fun setAsidePrunesOldestCopiesAndCompanionNotesPastCountBound() = runTest {
         val files = MemoryFiles()
@@ -206,4 +256,20 @@ class HostRecoveryTest {
         @Composable
         override fun Content(modifier: Modifier) {}
     }
+}
+
+/** A document that writes its own file alone, as code does, with work unsaved. */
+private class SavesItself(override val file: FilePath) : EditorDocument {
+    var saves = 0
+    override val title get() = file.name
+    override val dirty get() = saves == 0
+    override val undo: UndoStack? = null
+    override fun crashCopy(): DocumentSnapshot = TextSnapshot("typed") {}
+    override suspend fun saveAndWait(): com.isycat.editormodule.extension.SaveOutcome {
+        saves++
+        return com.isycat.editormodule.extension.SaveOutcome.Saved
+    }
+
+    @Composable
+    override fun Content(modifier: Modifier) {}
 }

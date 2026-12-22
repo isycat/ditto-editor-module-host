@@ -174,6 +174,7 @@ public final class com/isycat/editormodule/frame/EmbeddedDocument : com/isycat/e
 	public fun Content (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 	public fun close ()V
 	public fun commands ()Ljava/util/List;
+	public fun crashCopy ()Lcom/isycat/editormodule/extension/DocumentSnapshot;
 	public fun discard ()V
 	public fun getBackForward ()Ltoolkit/ui/BackForward;
 	public fun getCanAutoSave ()Z
