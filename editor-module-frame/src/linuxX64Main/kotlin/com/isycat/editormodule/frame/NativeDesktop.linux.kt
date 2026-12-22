@@ -53,6 +53,8 @@ internal actual object NativeDesktop {
     /** The system keeps the window's own title bar here. */
     actual val controls: toolkit.ui.WindowControls? get() = null
 
+    actual fun entitle(title: String) = windows.entitle(title)
+
     actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) {}
 
     private var mainWindowId: ULong = 0uL
