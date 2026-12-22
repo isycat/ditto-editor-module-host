@@ -123,8 +123,9 @@ class SingleFileUnpackTest {
 
     @Test
     fun aLauncherThatIsKilledLeavesTheRecordOfItsRun() {
-        // On Windows the launcher is a program: what it writes there is checked above, by the same record's end.
-        if (windows) return
+        // On Windows the launcher is a program: what it writes there is checked above, by the same record's end; for macOS
+        // no single-file app is written.
+        if (!linux) return
         val directory = app()
         Files.writeString(directory.resolve(launcher), "#!/bin/sh\n[ \"\$1\" = wait ] && sleep 60\nexit \$1\n")
         val program = single(directory)
