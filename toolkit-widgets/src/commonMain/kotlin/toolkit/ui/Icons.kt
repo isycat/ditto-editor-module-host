@@ -3,17 +3,30 @@ package toolkit.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.VectorPainter
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.times
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 /**
  * The icon set: line icons on a 24-unit grid with round ends, drawn as vectors so they stay crisp at every
@@ -387,5 +400,76 @@ object Icons {
 /** An icon from [Icons], tinted. */
 @Composable
 fun Icon(icon: ImageVector, tint: Color = Theme.colors.textSecondary, size: Dp = Metrics.iconSize, modifier: Modifier = Modifier) {
-    Image(rememberVectorPainter(icon), contentDescription = null, modifier = modifier.size(size), colorFilter = ColorFilter.tint(tint))
+    Image(iconPainter(icon, size), contentDescription = null, modifier = modifier.size(size), colorFilter = ColorFilter.tint(tint))
+}
+
+/**
+ * The painters of the icons one theme shows, at the density and in the direction it draws in: an icon is made ready
+ * once, and drawn to its picture once, for every place that shows it at one size, whatever each tints it. A place
+ * that then draws it at another size (its element given less room than it asks) draws it rightly, its picture made
+ * again as any painter's is.
+ */
+internal class IconPainters(val density: Density, val direction: LayoutDirection) {
+    private class Kept(val icon: ImageVector, val pixels: Int, val painter: VectorPainter)
+
+    /**
+     * The last [KEPT] asked for, the latest first. Icons are told apart by which they are, not by what they hold (an
+     * [ImageVector] compares and hashes its whole drawing), so they are looked through, the ones in use first.
+     */
+    private val kept = ArrayList<Kept>()
+
+    /** The painter kept for [icon] drawn [pixels] across, if one is. */
+    fun painter(icon: ImageVector, pixels: Int): VectorPainter? {
+        val at = kept.indexOfFirst { it.icon === icon && it.pixels == pixels }
+        if (at < 0) return null
+        if (at > 0) kept.add(0, kept.removeAt(at))
+        return kept[0].painter
+    }
+
+    /** Keeps [painter] for [icon] drawn [pixels] across, where none is kept yet. */
+    fun keep(icon: ImageVector, pixels: Int, painter: VectorPainter) {
+        if (kept.any { it.icon === icon && it.pixels == pixels }) return
+        if (kept.size == KEPT) kept.removeAt(kept.lastIndex)
+        kept.add(0, Kept(icon, pixels, painter))
+    }
+
+    private companion object {
+        const val KEPT = 256
+    }
+}
+
+/** The icon painters of the theme this is in ([EditorTheme] provides them). */
+internal val LocalIconPainters = androidx.compose.runtime.staticCompositionLocalOf<IconPainters?> { null }
+
+/**
+ * [icon]'s painter for drawing it [size] across: its theme's, shared by every place that shows it so, or its own where
+ * it is drawn at another density, in another direction or in no theme.
+ */
+@Composable
+internal fun iconPainter(icon: ImageVector, size: Dp): VectorPainter {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val shared = LocalIconPainters.current?.takeIf { it.density == density && it.direction == androidx.compose.ui.platform.LocalLayoutDirection.current }
+        ?: return rememberVectorPainter(icon)
+    val pixels = with(density) { size.roundToPx() }
+    shared.painter(icon, pixels)?.let { return it }
+    // Made here the first time it is asked for, as any icon's is, and kept for the next place.
+    return rememberVectorPainter(icon).also { shared.keep(icon, pixels, it) }
+}
+
+/**
+ * Draws [painter]'s icon, tinted, in the [wide] by [tall] pixels [left] from this element's left, at the middle of its
+ * height: exactly as an [Icon] given that room in a row draws it, with no element made for it.
+ */
+internal fun DrawScope.drawIcon(painter: VectorPainter, tint: Color, left: Int, wide: Int, tall: Int) {
+    val x = left
+    val y = ((this.size.height.toInt() - tall) / 2f).roundToInt()
+    // As an image draws its painter: scaled to fit what it is given, at its middle, cut to it.
+    val given = Size(wide.toFloat(), tall.toFloat())
+    val own = painter.intrinsicSize
+    val source = Size(if (own.isSpecified && own.width.isFinite()) own.width else given.width, if (own.isSpecified && own.height.isFinite()) own.height else given.height)
+    val scaled = if (wide != 0 && tall != 0) source * ContentScale.Fit.computeScaleFactor(source, given) else Size.Zero
+    val within = Alignment.Center.align(IntSize(scaled.width.roundToInt(), scaled.height.roundToInt()), IntSize(wide, tall), layoutDirection)
+    clipRect(x.toFloat(), y.toFloat(), (x + wide).toFloat(), (y + tall).toFloat()) {
+        translate((x + within.x).toFloat(), (y + within.y).toFloat()) { with(painter) { draw(scaled, colorFilter = ColorFilter.tint(tint)) } }
+    }
 }

@@ -178,4 +178,70 @@ class InputRouterTest {
         }
         assertEquals(2, searched, "with quick search away again, it opens")
     }
+
+    private val complete = KeyChord(KeyCodes.SPACE, control = true)
+    private var completes = true
+    private var completed = 0
+
+    /** A document in front with a key of its own on [complete], heard from the window or only [fromWindow] false from its text. */
+    private suspend fun completing(fromWindow: Boolean = true): HostDocuments {
+        val declared = KeyDeclaration("test.complete", "Complete", "Completes the word", KeyContext("test.lines", "Lines"), listOf(complete))
+        val module = LineModule("test.complete", read = { context, at -> context.files.read(at).decodeToString() }, write = { _, _, _ -> }) {
+            listOf(KeyAction(declared, enabled = { completes }, fromWindow = fromWindow) { completed++ })
+        }
+        val host = MemoryHost()
+        val file = FilePath.of("/notes/complete.line")
+        host.files.files[file] = "first".encodeToByteArray()
+        val documents = HostDocuments("Lines", HostExtensions.of(listOf(module)), Log(), NoDialogs, CoroutineScope(Dispatchers.Unconfined), platform = host)
+        documents.settings.keymap.assign(com.isycat.editormodule.Command.QUICK_SEARCH, complete)
+        documents.open(file)
+        return documents
+    }
+
+    @Test
+    fun aKeyOfTheDocumentsOwnIsItsBeforeItIsTheProgramsCommand() = runTest {
+        val documents = completing()
+        var searched = 0
+        val keys = InputRouter(documents, TextFocus()) { searched++ }
+        assertFalse(keys.first(complete), "the document's text sees its own key")
+        assertTrue(keys.last(complete), "and where the text has not the keyboard, the window hears it for the document")
+        assertEquals(1 to 0, completed to searched)
+        completes = false
+        assertTrue(keys.first(complete), "an action that cannot act now leaves its key to the program")
+        completes = true
+        keys.text.entered(Any())
+        assertTrue(keys.first(complete), "a field typed in has the keyboard, not the document")
+        assertEquals(1 to 2, completed to searched)
+    }
+
+    @Test
+    fun aKeyTheTextLetThroughGoesOnToTheProgramsCommand() = runTest {
+        val documents = completing(fromWindow = false)
+        var searched = 0
+        val keys = InputRouter(documents, TextFocus()) { searched++ }
+        assertFalse(keys.first(complete))
+        assertTrue(keys.last(complete), "its action is heard only from its text")
+        assertEquals(0 to 1, completed to searched)
+    }
+
+    @Test
+    fun theProgramsUseOfAKeyIsKnownToTheWindow() = runTest {
+        val documents = completing()
+        val keys = InputRouter(documents, TextFocus()) {}
+        val f12 = keyDown(androidx.compose.ui.input.key.Key.F12)
+        assertFalse(keys.binds(f12), "nothing in the program is on F12")
+        val declared = documents.front!!.keyActions.single()
+        documents.settings.keymap.assign(declared, KeyChord(KeyCodes.F12), listOf(declared))
+        assertTrue(keys.binds(f12), "the document's own action is")
+        completes = false
+        assertFalse(keys.binds(f12), "but cannot act now")
+        completes = true
+        documents.preferencesOpen = true
+        assertFalse(keys.binds(f12), "Preferences is over the document")
+        documents.settings.keymap.assign(com.isycat.editormodule.Command.SHORTCUTS, KeyChord(KeyCodes.F12))
+        assertTrue(keys.binds(f12), "a command of the program's acts wherever")
+    }
+
+    @OptIn(androidx.compose.ui.InternalComposeUiApi::class)
+    private fun keyDown(key: androidx.compose.ui.input.key.Key) = androidx.compose.ui.input.key.KeyEvent(key, androidx.compose.ui.input.key.KeyEventType.KeyDown)
 }

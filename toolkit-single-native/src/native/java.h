@@ -281,6 +281,17 @@ static int runJava(const wchar_t *launcher) {
     }
     if (cfg.splash != NULL && GetFileAttributesW(cfg.splash) != INVALID_FILE_ATTRIBUTES) addWord(&args, joined(L"-splash:", cfg.splash));
     for (int i = 0; i < cfg.javaOptions.count; i++) addWord(&args, cfg.javaOptions.items[i]);
+    // Its own report of a crash and its heap dump beside the run's record, wherever the launcher keeps that: the last
+    // one given counts.
+    {
+        wchar_t *record = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+        DWORD n = GetEnvironmentVariableW(L"TOOLKIT_LAUNCH_RECORD", record, PATH_MAX_W);
+        if (n > 0 && n < PATH_MAX_W && wcsrchr(record, L'\\') != NULL) {
+            wchar_t *records = directoryOf(record);
+            addWord(&args, joined(joined(L"-XX:ErrorFile=", records), L"\\hs_err_pid%p.log"));
+            addWord(&args, joined(L"-XX:HeapDumpPath=", records));
+        }
+    }
     addWord(&args, joined(L"-Djpackage.app-path=", launcher));
     if (cfg.mainmodule != NULL) {
         addWord(&args, L"-m");

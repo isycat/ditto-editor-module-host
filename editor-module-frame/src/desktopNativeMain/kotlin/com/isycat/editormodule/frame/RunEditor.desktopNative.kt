@@ -151,7 +151,7 @@ fun runEditor(
                     state, program, LayerWindows, keys, composeKeys = true, search, searching,
                     onSearched = { searching = false },
                     controls = NativeDesktop.controls,
-                    onPreviewKey = { reporter.key(it) },
+                    onPreviewKey = { !keys.binds(it) && reporter.key(it) },
                     banner = { fileTypes?.let { offer -> toolkit.appshell.FileTypesBar(offer) { lines -> lines.forEach(state.log::info) } } },
                 )
                 BugReportLayer(reporter)

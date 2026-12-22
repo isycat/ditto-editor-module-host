@@ -200,6 +200,7 @@ public final class toolkit/files/Product {
 	public final fun getCompany ()Ljava/lang/String;
 	public final fun getHomeProperty ()Ljava/lang/String;
 	public final fun getId ()Ljava/lang/String;
+	public final fun givenHome ()Ljava/nio/file/Path;
 	public final fun home ()Ljava/nio/file/Path;
 	public final fun property (Ljava/lang/String;)Ljava/lang/String;
 	public final fun start (Ljava/lang/String;Ljava/lang/String;)V

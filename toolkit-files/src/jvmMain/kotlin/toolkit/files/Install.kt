@@ -21,12 +21,12 @@ object Install {
 
     /**
      * The directory [name] of what the product can make again: in [apps]' `cache`; for a run from no install, `cache` under
-     * the directory [Product.homeProperty] names where a test names one, else the product's [Product.id] in the system's
+     * the home the run was given ([Product.givenHome]), as a test's is, else the product's [Product.id] in the system's
      * temporary directory, as a build's run has no install to keep it with.
      */
     fun cache(name: String): Path {
         val root = apps()?.resolve("cache")
-            ?: System.getProperty(Product.homeProperty)?.let { Path(it, "cache") }
+            ?: Product.givenHome()?.resolve("cache")
             ?: Path(System.getProperty("java.io.tmpdir"), Product.id)
         return root.resolve(name)
     }

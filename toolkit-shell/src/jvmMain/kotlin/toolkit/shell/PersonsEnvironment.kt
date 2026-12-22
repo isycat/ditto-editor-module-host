@@ -10,7 +10,7 @@ object PersonsEnvironment {
      * What the single-file launcher (toolkit-single-native, single.c and single_posix.c) sets for the app it
      * starts, and jpackage's launcher for the JVM it starts.
      */
-    val LAUNCHERS: Set<String> = setOf("TOOLKIT_LAUNCHED", "TOOLKIT_SPLASH", "TOOLKIT_SPLASH_TIMES", "TOOLKIT_SINGLE_FILE", "_JPACKAGE_LAUNCHER")
+    val LAUNCHERS: Set<String> = setOf("TOOLKIT_LAUNCHED", "TOOLKIT_SPLASH", "TOOLKIT_SPLASH_TIMES", "TOOLKIT_SINGLE_FILE", "TOOLKIT_LAUNCH_RECORD", "_JPACKAGE_LAUNCHER")
 
     /** [environment] without [LAUNCHERS]. */
     fun of(environment: Map<String, String> = System.getenv()): Map<String, String> = environment.filterKeys { it !in LAUNCHERS }

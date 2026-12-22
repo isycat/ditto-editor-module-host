@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import toolkit.appshell.keys.KeyRecording
 import toolkit.text.loc
 import toolkit.ui.spell.SpellChecking
 import toolkit.ui.spell.SpellChecker
@@ -56,6 +57,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
@@ -134,9 +138,14 @@ class BugReporter(
         draft = null
     }
 
-    /** Takes F12 (down, up and typed) where it is the key; a report starts as it goes down. True where it took the key. */
+    /**
+     * Takes F12 (down, up and typed) where it is the key, with no modifier held; a report starts as it goes down. True
+     * where it took the key. A window whose program has its own use for the key asks this only where it has none now, and
+     * a keys page recording keys ([KeyRecording]) has F12 as any other.
+     */
     fun key(event: KeyEvent): Boolean {
-        if (event.key != Key.F12 || source() == null) return false
+        if (event.key != Key.F12 || source() == null || KeyRecording.active) return false
+        if (event.isCtrlPressed || event.isShiftPressed || event.isAltPressed || event.isMetaPressed) return false
         if (event.type == KeyEventType.KeyDown) start()
         return true
     }

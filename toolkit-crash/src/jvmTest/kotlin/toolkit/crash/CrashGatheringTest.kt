@@ -143,6 +143,20 @@ class CrashGatheringTest {
     }
 
     @Test
+    fun aRecordItsLauncherNamesIsFoundWhereverItIs() {
+        val launches = Files.createDirectories(root.resolve("home").resolve("launches").resolve("editor"))
+        val record = launches.resolve("400.txt")
+        Files.writeString(
+            run(401, clean = false).resolve(CrashGathering.SESSION),
+            "app=editor\npid=401\nparent=400\nrecord=$record\nstarted=2026-11-10T05:52:00Z\nexe=java\nerrorFile=${root.resolve("apps").resolve("hs_err_pid%p.log")}\n",
+        )
+        Files.writeString(record, "launcher record\n\napp: editor\nprocess: 400\napp process: 401\nexit code 3\n")
+        val report = CrashGathering.gather(root).single { "-401-" in it.dir.fileName.toString() }
+        assertTrue("exit code 3" in report.summary, report.text())
+        assertFalse(Files.exists(record), "gathered with the report")
+    }
+
+    @Test
     fun reportsListNewestFirstAndAreSeenOnce() {
         run(106, clean = false)
         CrashGathering.gather(root)

@@ -200,7 +200,9 @@ actual object Crashes {
     }
 
     /**
-     * Where the program [app]'s reports go: `toolkit.crash.directory` if set, else `crashes/<app>` in the apps directory
+     * Where the program [app]'s reports go: `toolkit.crash.directory` if set, else `crashes/<app>` in the home the run was
+     * given of its own (toolkit.files.Product.givenHome), so a script's or a test's run, however it ends, is never shown to
+     * the person as a crash of theirs, else in the apps directory
      * beside the program it was started by (the product's `apps` property, which its launcher names:
      * toolkit.files.Install), else, for a run from no install, `crashes/<app>` in the product's directory (Product.home): in plain
      * sight, never the system's temporary directory. A run that ends well leaves nothing there. A game's go with its
@@ -208,7 +210,7 @@ actual object Crashes {
      */
     fun defaultDirectory(app: String): Path {
         System.getProperty("toolkit.crash.directory")?.let { return Path.of(it) }
-        val root = (Install.apps() ?: Product.home()).resolve("crashes")
+        val root = (Product.givenHome() ?: Install.apps() ?: Product.home()).resolve("crashes")
         return root.resolve(app.filter { it !in "\\/:*?\"<>|" }.ifBlank { Product.id })
     }
 
@@ -286,6 +288,8 @@ actual object Crashes {
                     append("pid=").append(pid).append('\n')
                     // What started it: its single-file launcher in an installed app, whose record is named by this.
                     append("parent=").append(ProcessHandle.current().parent().map { it.pid() }.orElse(0L)).append('\n')
+                    // The record itself, where the launcher names it: a run given its own home has it there.
+                    System.getenv(LauncherRecord.VARIABLE)?.takeIf { it.isNotBlank() }?.let { append("record=").append(it).append('\n') }
                     // The process's start, which a later launch compares with the process of that id (CrashGathering.stillRunning).
                     append("started=").append(info.startInstant().orElseGet(Instant::now)).append('\n')
                     append("java=").append(System.getProperty("java.vm.name")).append(' ').append(System.getProperty("java.runtime.version")).append('\n')

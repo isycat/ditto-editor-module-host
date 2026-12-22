@@ -1171,6 +1171,48 @@ static const wchar_t *arguments(void) {
 // where it dies with an exception nothing handled, or by a fast fail (a C runtime's abort, a corrupted heap), which no
 // handler in the process sees; it costs the app a pause for each exception it raises, so it is for finding a crash.
 
+/**
+ * The home this run was given in place of the person's, as a script or a test gives one (toolkit.files.Product.givenHome):
+ * the directory the environment variable <ID>_PREFERENCES_HOME names, for the product [directory]'s launcher's .cfg names
+ * in its option -D<id>.apps=$ROOTDIR/.. (toolkit.packaging.SingleFile). Such a run's record goes there, never among the
+ * person's own. Written whole into [out]; 0 where none was given.
+ */
+static int givenHome(const wchar_t *directory, const wchar_t *name, wchar_t *out) {
+    wchar_t *path = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    _snwprintf(path, PATH_MAX_W, L"%ls\\app\\%ls.cfg", directory, name);
+    path[PATH_MAX_W - 1] = 0;
+    HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    HeapFree(GetProcessHeap(), 0, path);
+    if (file == INVALID_HANDLE_VALUE) return 0;
+    LARGE_INTEGER size;
+    wchar_t variable[128];
+    int n = 0;
+    if (GetFileSizeEx(file, &size) && size.QuadPart > 0 && size.QuadPart <= (1 << 24)) {
+        char *text = (char *)allocate((size_t)size.QuadPart + 1);
+        if (readAt(file, 0, text, (DWORD)size.QuadPart)) {
+            text[size.QuadPart] = 0;
+            char *end = strstr(text, ".apps=$ROOTDIR/..");
+            char *id = end;
+            while (id != NULL && id > text && ((id[-1] >= 'a' && id[-1] <= 'z') || (id[-1] >= '0' && id[-1] <= '9') || id[-1] == '-')) id--;
+            // The option's own "-D" is no lowercase letter: the walk stops at its D.
+            if (id != NULL && id < end && end - id < 64) for (; id < end; id++) variable[n++] = *id == '-' ? L'_' : (wchar_t)(*id >= 'a' ? *id - 'a' + 'A' : *id);
+        }
+        HeapFree(GetProcessHeap(), 0, text);
+    }
+    CloseHandle(file);
+    if (n == 0) return 0;
+    wcscpy(variable + n, L"_PREFERENCES_HOME");
+    wchar_t *value = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    DWORD length = GetEnvironmentVariableW(variable, value, PATH_MAX_W);
+    int given = length > 0 && length < PATH_MAX_W;
+    if (given) {
+        DWORD whole = GetFullPathNameW(value, PATH_MAX_W, out, NULL);
+        given = whole > 0 && whole < PATH_MAX_W - 128;
+    }
+    HeapFree(GetProcessHeap(), 0, value);
+    return given;
+}
+
 static const wchar_t *exitName(DWORD code) {
     switch (code) {
         case 0xC0000005: return L"access violation (a native library read or wrote memory it must not)";
@@ -1524,11 +1566,14 @@ static int start(void) {
         SetEnvironmentVariableW(L"TOOLKIT_SPLASH", NULL);
     }
     SetEnvironmentVariableW(L"TOOLKIT_SPLASH_TIMES", splashSize > 0 ? plain(times) : NULL);
-    // Where this run leaves what it says of how it ended: in the apps directory, under launches\<name>. The JVM is told to put its own
+    // Where this run leaves what it says of how it ended: in the apps directory, under launches\<name>, or there in the
+    // home a script or a test gave it, so what it leaves is never taken for the person's. The JVM is told to put its own
     // report and a heap dump there too, whatever options the app's launcher has: a crash that no handler in the process
     // sees still leaves what the JVM knows.
     wchar_t *records = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
-    _snwprintf(records, PATH_MAX_W, L"%ls\\launches\\%ls", base, name);
+    wchar_t *home = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    _snwprintf(records, PATH_MAX_W, L"%ls\\launches\\%ls", givenHome(directory, name, home) ? home : base, name);
+    HeapFree(GetProcessHeap(), 0, home);
     records[PATH_MAX_W - 1] = 0;
     {
         wchar_t *each = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
@@ -1546,6 +1591,8 @@ static int start(void) {
     _snwprintf(dumpPath, PATH_MAX_W, L"%ls\\%lu.dmp", records, runId);
     _snwprintf(switchPath, PATH_MAX_W, L"%ls\\dumps", records);
     stderrPath[PATH_MAX_W - 1] = recordPath[PATH_MAX_W - 1] = dumpPath[PATH_MAX_W - 1] = switchPath[PATH_MAX_W - 1] = 0;
+    // The app learns its record, which its crash report takes in; a companion has none.
+    if (!SetEnvironmentVariableW(L"TOOLKIT_LAUNCH_RECORD", ownPath == NULL ? plain(recordPath) : NULL) && ownPath == NULL) fail(L"The launcher could not pass this app its record's name.");
     // The directory of the app's temporary files, apps\temp\<name>, which its launcher's options name as java.io.tmpdir
     // (SingleFile): set for the app's own JVM, never through the environment, which every program it starts would inherit.
     wchar_t *temporary = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));

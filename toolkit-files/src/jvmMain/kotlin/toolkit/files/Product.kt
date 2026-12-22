@@ -41,10 +41,23 @@ actual object Product {
     /**
      * The one directory the product keeps the person's own small files in, on every system: `.<id>` in their home directory,
      * in plain sight, never the system's application data directories. Nothing large goes here: what is large lives with
-     * the project or with the install. Or the directory its `preferences.home` property names, as tests name one of their
-     * own, so they neither read the person's choices nor change them.
+     * the project or with the install. Or the directory a run was given of its own ([givenHome]).
      */
-    fun home(): Path = System.getProperty(property(HOME))?.let(::Path) ?: Path(System.getProperty("user.home"), ".$id")
+    fun home(): Path = named() ?: persons()
+
+    /**
+     * The home a run was given in place of the person's, as tests and scripts give one, so they neither read the
+     * person's choices nor change them, and leave nothing among what the person's own runs leave (crash reports); null
+     * for the person's own run. The `preferences.home` property names it, or the environment variable
+     * `<ID>_PREFERENCES_HOME`, as for a native program: a program that is one file takes no Java options. Naming the
+     * person's own directory gives none, as a native program names it to the JVM it starts.
+     */
+    fun givenHome(): Path? = named()?.takeIf { it.toAbsolutePath().normalize() != persons().toAbsolutePath().normalize() }
+
+    private fun persons(): Path = Path(System.getProperty("user.home"), ".$id")
+
+    private fun named(): Path? = (System.getProperty(property(HOME)) ?: System.getenv(id.uppercase().replace('-', '_') + "_PREFERENCES_HOME"))
+        ?.takeIf { it.isNotBlank() }?.let(::Path)
 
     /** The property naming the directory [home] is in place of the person's. */
     val homeProperty: String get() = property(HOME)
