@@ -21,6 +21,13 @@
                                           already there with the same bytes is stored: a failed upload is run again as is
   remote   <manifest> <stage-dir> <repo>  the repository serves every artifact at the version, byte for byte as staged
 
+A -SNAPSHOT version is published over itself: `stage` gives its files the plain -SNAPSHOT names the repository keeps them
+under, `absent` lets them be there, and the rest is checked the same. `keeps` compares with releases only.
+
+  snapshot <gradle.properties> <repo>     prints the version a commit's snapshot has, from the file's `version=`; fails
+                                          where that version is already released
+  next     <gradle.properties> <released> moves the file's version past a release it has not passed (the next minor)
+
 The manifest is written by `./gradlew publicationManifest` (group:artifact:version per publication) and the stage by
 `./gradlew publishAllPublicationsToStageRepository`: nothing is uploaded before `expected` and `stage` have passed.
 Any failure exits 1 with every problem listed. Standard library only.
@@ -117,15 +124,11 @@ def absent(manifest, stage_dir, repo):
             return True, f"{path}: already on the repository with other bytes, which refuses a second upload: take a new version"
         return True, None
 
+    releases = [coord for coord in coords if not split(coord)[2].endswith(SNAPSHOT)]  # a SNAPSHOT is replaced
     problems, files = [], []
-    for coord, is_listed, found in each(listed, coords):
+    for coord, is_listed, found in each(listed, releases):
         problems += found
-        # A SNAPSHOT's files are replaced by each upload: once listed it is published.
-        if split(coord)[2].endswith("-SNAPSHOT"):
-            if is_listed:
-                problems.append(f"{coord}: already published, the repository refuses a second upload: take a new version")
-        else:
-            files += [f"{directory(coord)}/{name}" for name in payload_names(stage_dir, coord)]
+        files += [f"{directory(coord)}/{name}" for name in payload_names(stage_dir, coord)]
     answers = each(there, files)
     problems += [problem for _, problem in answers if problem]
     held = sum(1 for present, problem in answers if present and not problem)
@@ -228,8 +231,37 @@ def references(meta):
             yield dependency.get("group"), dependency.get("module"), version
 
 
+SNAPSHOT = "-SNAPSHOT"
+TIMESTAMPED = re.compile(r"-\d{8}\.\d{6}-\d+")
+
+
+def plain_snapshot(stage_dir, coord):
+    """Gradle stages a SNAPSHOT under timestamped names, the repository keeps it under plain ones (which its .module
+    names): the staged files are renamed, and the version's maven-metadata.xml no longer names the timestamps."""
+    base = os.path.join(stage_dir, directory(coord))
+    if not os.path.isdir(base):
+        return
+    for name in os.listdir(base):
+        if not name.startswith("maven-metadata.xml") and TIMESTAMPED.search(name):
+            os.replace(os.path.join(base, name), os.path.join(base, TIMESTAMPED.sub(SNAPSHOT, name)))
+    metadata = os.path.join(base, "maven-metadata.xml")
+    if os.path.isfile(metadata):
+        with open(metadata, "rb") as f:
+            body = f.read()
+        body = re.sub(rb"\s*<(snapshot|snapshotVersions)>.*?</\1>", b"", body, flags=re.S)
+        with open(metadata, "wb") as f:
+            f.write(body)
+        for ext, digest in CHECKSUMS.items():
+            if os.path.isfile(metadata + ext):
+                with open(metadata + ext, "w") as f:
+                    f.write(digest(body).hexdigest())
+
+
 def stage(manifest, stage_dir, off_mac_file=None):
     coords = read_manifest(manifest)
+    for coord in coords:
+        if split(coord)[2].endswith(SNAPSHOT):
+            plain_snapshot(stage_dir, coord)
     problems, count = [], 0
     versions = sorted({split(c)[2] for c in coords})
     if len(versions) != 1:
@@ -333,7 +365,7 @@ def keeps(manifest, stage_dir, repo, allowed_file):
         body = read(f"{repo}/{path}/{artifact}/maven-metadata.xml")
         if body is None:
             return problems
-        older = sorted((v for v in re.findall(r"<version>([^<]+)</version>", body.decode("utf-8", "replace")) if v != version), key=version_key)
+        older = sorted((v for v in re.findall(r"<version>([^<]+)</version>", body.decode("utf-8", "replace")) if v != version and not v.endswith(SNAPSHOT)), key=version_key)
         def ours_load(art):
             module = os.path.join(stage_dir, path, art, version, f"{art}-{version}.module")
             return json.load(open(module, encoding="utf-8")) if os.path.isfile(module) else None
@@ -388,7 +420,9 @@ def put(url, body, token):
 
 def merged_metadata(held, staged, version):
     """The artifact's maven-metadata.xml as the repository holds it (None where it holds none), with the staged version
-    added and made the latest (and the release, for a release), as Gradle's upload writes it."""
+    added and made the latest (and the release, for a release), as Gradle's upload writes it. It lists releases alone
+    for a release and SNAPSHOTs alone for a SNAPSHOT: the repository keeps the two apart and replaces the list of each
+    kind it is sent, so a snapshot's upload never writes over the releases a release's upload is adding."""
     import xml.etree.ElementTree as ET
     new = ET.fromstring(staged)
     if held is None:
@@ -400,6 +434,12 @@ def merged_metadata(held, staged, version):
     versions = versioning.find("versions")
     if versions is None:
         versions = ET.SubElement(versioning, "versions")
+    for other in versions.findall("version"):
+        if other.text.endswith(SNAPSHOT) != version.endswith(SNAPSHOT):
+            versions.remove(other)
+    release = versioning.find("release")
+    if release is not None and version.endswith(SNAPSHOT):
+        versioning.remove(release)
     if version not in [v.text for v in versions.findall("version")]:
         ET.SubElement(versions, "version").text = version
     def set_field(name, value):
@@ -490,8 +530,42 @@ def remote(manifest, stage_dir, repo):
     finish(problems, f"remote: the repository serves all {len(read_manifest(manifest))} artifacts at their version, byte for byte as staged ({repo})")
 
 
+def file_version(properties):
+    with open(properties, encoding="utf-8") as f:
+        found = re.search(r"(?m)^version=(\d+\.\d+\.\d+)(-SNAPSHOT)?\s*$", f.read())
+    if not found:
+        sys.exit(f"{properties}: no line version=<major>.<minor>.<patch>")
+    return found.group(1)
+
+
+def snapshot(properties, repo):
+    base = file_version(properties)
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "published-artifacts.txt"), encoding="utf-8") as f:
+        artifact = next(line.split()[0] for line in f if line.strip() and not line.startswith("#"))
+    status, body = fetch(f"{repo}/com/isycat/{artifact}/maven-metadata.xml", "", 3)
+    if status not in (200, 404):
+        sys.exit(f"{repo} answered {status}: whether {base} is released is not known")
+    if f"<version>{base}</version>" in body.decode("utf-8", "replace"):
+        sys.exit(f"{base} is already released, so {base}-SNAPSHOT would be older than it: raise version= in {properties}")
+    print(base + SNAPSHOT)
+
+
+def next_version(properties, released):
+    base = file_version(properties)
+    if version_key(base) > version_key(released):
+        print(f"next: {properties} already says {base}, past {released}")
+        return
+    major, minor, _ = version_key(released)[:3]
+    with open(properties, encoding="utf-8") as f:
+        text = f.read()
+    with open(properties, "w", encoding="utf-8") as f:
+        f.write(re.sub(r"(?m)^version=.*$", f"version={major}.{minor + 1}.0{SNAPSHOT}", text))
+    print(f"next: {properties} says {major}.{minor + 1}.0{SNAPSHOT}")
+
+
 if __name__ == "__main__":
-    commands = {"expected": (expected, 2), "absent": (absent, 3), "stage": (stage, 2), "upload": (upload, 3), "remote": (remote, 3), "keeps": (keeps, 4)}
+    commands = {"expected": (expected, 2), "absent": (absent, 3), "stage": (stage, 2), "upload": (upload, 3), "remote": (remote, 3), "keeps": (keeps, 4),
+                "snapshot": (snapshot, 2), "next": (next_version, 2)}
     optional = {"expected", "stage"}  # each takes the off-Mac list as well
     given = len(sys.argv) - 2
     if len(sys.argv) < 2 or sys.argv[1] not in commands or given - commands[sys.argv[1]][1] not in ((0, 1) if sys.argv[1] in optional else (0,)):

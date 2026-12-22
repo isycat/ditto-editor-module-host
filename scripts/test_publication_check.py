@@ -41,7 +41,7 @@ class Repository(BaseHTTPRequestHandler):
             server.puts.append(path)
             if path in server.refused:
                 return self.answer(400)
-            if path in server.files and "maven-metadata.xml" not in path:
+            if path in server.files and "maven-metadata.xml" not in path and "-SNAPSHOT/" not in path:
                 return self.answer(409)
             server.files[path] = body
             if path in server.lost_answers:  # stored, but the client is told the server failed
@@ -170,6 +170,41 @@ class PublicationTest(unittest.TestCase):
         self.assert_fails("lib-jvm", "stage", self.manifest, self.stage)
         off_mac = self.write(os.path.join(self.directory, "off-mac.txt"), "lib-jvm  # a Mac alone\n")
         self.assert_passes("stage", self.manifest, self.stage, off_mac)
+
+    def test_a_snapshot_is_staged_under_plain_names_and_published_over_itself(self):
+        version = "2.0.0-SNAPSHOT"
+        base = f"{self.stage}/com/isycat/solo/{version}"
+        self.write(self.manifest, f"com.isycat:solo:{version}\n")
+        for build in ("1", "2"):
+            shutil.rmtree(self.stage)
+            content = jar(build)
+            stamped = f"{base}/solo-2.0.0-20261222.101010-1"
+            self.write(f"{stamped}.jar", content)
+            self.write(f"{stamped}.pom", "<project/>")
+            self.write(f"{stamped}.module", json.dumps({"variants": [{"name": "jvm", "files": [{"url": f"solo-{version}.jar"}]}]}))
+            self.write(f"{base}/maven-metadata.xml", "<metadata><versioning><snapshot><buildNumber>1</buildNumber></snapshot></versioning></metadata>")
+            self.write(f"{self.stage}/com/isycat/solo/maven-metadata.xml",
+                       f"<metadata><versioning><versions><version>{version}</version></versions></versioning></metadata>")
+            self.publish()
+            self.assertEqual(content, self.server.files[f"com/isycat/solo/{version}/solo-{version}.jar"])
+        self.assertNotIn(b"buildNumber", self.server.files[f"com/isycat/solo/{version}/maven-metadata.xml"])
+
+    def test_releases_and_snapshots_are_listed_apart(self):
+        held = b"<metadata><versioning><release>1.0.0</release><versions><version>1.0.0</version><version>1.1.0-SNAPSHOT</version></versions></versioning></metadata>"
+        for version, listed, left in (("1.1.0", "1.0.0", "1.1.0-SNAPSHOT"), ("1.2.0-SNAPSHOT", "1.1.0-SNAPSHOT", "1.0.0")):
+            merged = check.merged_metadata(held, held, version).decode()
+            self.assertIn(f"<version>{version}</version>", merged)
+            self.assertIn(f"<version>{listed}</version>", merged)
+            self.assertNotIn(f"<version>{left}</version>", merged)
+
+    def test_the_file_moves_past_a_release_and_a_released_number_has_no_snapshot(self):
+        properties = self.write(os.path.join(self.directory, "gradle.properties"), "a=b\nversion=1.2.0-SNAPSHOT\n")
+        self.assert_passes("next_version", properties, "1.1.3")
+        self.assertIn("version=1.2.0-SNAPSHOT", open(properties).read())
+        self.assert_passes("next_version", properties, "1.2.0")
+        self.assertIn("a=b\nversion=1.3.0-SNAPSHOT\n", open(properties).read())
+        out = self.assert_passes("snapshot", properties, self.repo)
+        self.assertEqual("1.3.0-SNAPSHOT", out.strip())
 
     def test_what_earlier_releases_offered_is_not_taken_as_nothing_when_the_repository_fails(self):
         self.server.broken_reads["com/isycat/lib/maven-metadata.xml"] = 500
