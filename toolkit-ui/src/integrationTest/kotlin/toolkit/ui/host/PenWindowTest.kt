@@ -40,6 +40,18 @@ class PenWindowTest {
     /** Opens a window, runs [test] with what its interface hears and a place in it on the screen; [pressed] runs at each press. */
     private fun withWindow(pressed: (java.awt.Window) -> Unit = {}, test: (had: MutableList<Had>, x: Int, y: Int, window: java.awt.Window) -> Unit) {
         val had = CopyOnWriteArrayList<Had>()
+        // On Windows a test's window stands off every screen, where no pen goes: on the build machine, whose screen
+        // nobody looks at, it stands on it.
+        val off = System.getProperty(toolkit.ui.OffScreen.PROPERTY)
+        if (System.getProperty("os.name").orEmpty().startsWith("Windows")) System.setProperty(toolkit.ui.OffScreen.PROPERTY, "false")
+        try {
+            withWindowThere(had, pressed, test)
+        } finally {
+            if (off != null) System.setProperty(toolkit.ui.OffScreen.PROPERTY, off)
+        }
+    }
+
+    private fun withWindowThere(had: MutableList<Had>, pressed: (java.awt.Window) -> Unit, test: (had: MutableList<Had>, x: Int, y: Int, window: java.awt.Window) -> Unit) {
         lateinit var frame: java.awt.Window
         val window = onAwt {
             SceneWindow("pen test", java.awt.datatransfer.Clipboard("pen test")) {

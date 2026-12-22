@@ -106,10 +106,33 @@ jobs:
 
             # The single-file launcher's splash with real windows: shown, handed over, and closed at the first frame;
             # a window hidden until its first frame is on it; and a pen of Windows' own making drawing on one.
-            - name: Launcher splash, first frame and pen on Windows
+            - name: Launcher splash and first frame on Windows
               if: runner.os == 'Windows' && matrix.part == 'jvm'
               shell: bash
-              run: ./gradlew :toolkit-ui:integrationTest --tests toolkit.ui.LauncherSplashTest --tests toolkit.ui.host.FirstFrameCloakTest --tests toolkit.ui.host.PenWindowTest
+              run: ./gradlew :toolkit-ui:integrationTest --tests toolkit.ui.LauncherSplashTest --tests toolkit.ui.host.FirstFrameCloakTest
+
+            # The pen's windows are drawn, and the runner has no GPU: Windows' own OpenGL is 1.1, which Skia does not draw
+            # on. Mesa's, drawn on the processor, is made the system's OpenGL driver, as mesa-dist-win's own installer does.
+            - name: Software OpenGL on Windows
+              if: runner.os == 'Windows' && matrix.part == 'jvm'
+              shell: pwsh
+              run: |
+                  $version = '26.3.2'
+                  curl.exe -sSfL --retry 3 -o "$env:RUNNER_TEMP/mesa.7z" "https://github.com/pal1000/mesa-dist-win/releases/download/$version/mesa3d-$version-release-msvc.7z"
+                  7z x -y "-o$env:RUNNER_TEMP/mesa" "$env:RUNNER_TEMP/mesa.7z" | Out-Null
+                  Copy-Item "$env:RUNNER_TEMP/mesa/x64/libgallium_wgl.dll" "$env:windir/System32/mesadrv.dll"
+                  $key = 'HKLM:/SOFTWARE/Microsoft/Windows NT/CurrentVersion/OpenGLDrivers/MSOGL'
+                  New-Item $key -Force | Out-Null
+                  Set-ItemProperty $key DLL mesadrv.dll
+                  foreach ($name in 'DriverVersion', 'Flags') { Set-ItemProperty $key $name 1 -Type DWord }
+                  Set-ItemProperty $key Version 2 -Type DWord
+
+            - name: Pen on Windows
+              if: runner.os == 'Windows' && matrix.part == 'jvm'
+              shell: bash
+              run: ./gradlew :toolkit-ui:integrationTest --tests toolkit.ui.host.PenWindowTest
+              env:
+                  GALLIUM_DRIVER: llvmpipe
 
             # Each test class's count of tests run and skipped on this system: a test that runs on one system alone
             # (MacSpellTest on macOS) skips elsewhere, and only this says it ran where it should.
