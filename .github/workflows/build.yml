@@ -22,8 +22,12 @@ jobs:
               run: |
                   ./gradlew :toolkit-shell:linkDebugTestMingwX64 > run.log 2>&1 || tail -40 run.log
                   exe=$(find toolkit-shell/build/bin/mingwX64 -name 'test.exe' | head -1); echo "$exe"
-                  one() { "$exe" --ktest_filter='*WebTest*' > one.log 2>&1 && echo "PROBE passed" || { echo "PROBE failed"; grep -E "Error" one.log | cut -c1-200; }; }
-                  echo "== the fix"; for i in $(seq 8); do one; done
-                  git show HEAD~1:toolkit-shell/src/mingwMain/kotlin/toolkit/shell/Web.mingw.kt > toolkit-shell/src/mingwMain/kotlin/toolkit/shell/Web.mingw.kt
+                  round() {
+                      cp "$exe" "$1.exe"; mkdir -p "$1"
+                      seq 100 | xargs -P 4 -I{} sh -c "./$1.exe --ktest_filter='*WebTest*' > $1/{}.log 2>&1 && echo passed || echo failed" | sort | uniq -c | sed "s/^/PROBE $1 /"
+                      cat $1/*.log | grep -a "PROBE error" | grep -av "error 12029" | cut -c1-200 | sort | uniq -c | head -20 || true
+                  }
+                  round fixed
+                  cp old-web.txt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/Web.mingw.kt
                   ./gradlew :toolkit-shell:linkDebugTestMingwX64 > run.log 2>&1 || tail -40 run.log
-                  echo "== without it"; for i in $(seq 4); do one; done
+                  round old
