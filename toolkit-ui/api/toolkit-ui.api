@@ -332,6 +332,7 @@ public final class toolkit/ui/host/ComposableSingletons$AppWindowsKt {
 public final class toolkit/ui/host/InterfaceDevice {
 	public static final field $stable I
 	public static final field INSTANCE Ltoolkit/ui/host/InterfaceDevice;
+	public final fun getReadied ()Ljava/util/concurrent/CompletableFuture;
 	public final fun getSharing ()Ljava/util/concurrent/CompletableFuture;
 }
 
