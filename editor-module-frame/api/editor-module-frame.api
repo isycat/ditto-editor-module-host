@@ -35,7 +35,7 @@ public final class com/isycat/editormodule/frame/ConsolePanelKt {
 }
 
 public final class com/isycat/editormodule/frame/DetachedPanelKt {
-	public static final fun DetachedPanel (Lcom/isycat/editormodule/host/DockPanel;Lcom/isycat/editormodule/host/Docks;Ljava/lang/String;Landroidx/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun DetachedPanel (Lcom/isycat/editormodule/host/DockPanel;Lcom/isycat/editormodule/host/Docks;Ljava/lang/String;Landroidx/compose/ui/graphics/painter/Painter;Lcom/isycat/editormodule/host/InputRouter;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 }
 
 public final class com/isycat/editormodule/frame/DockPanesKt {

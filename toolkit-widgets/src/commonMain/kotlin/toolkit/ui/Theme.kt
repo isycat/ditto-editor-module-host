@@ -189,6 +189,15 @@ private data class WindowDensities(val window: Density, val drawn: Density)
 
 private val LocalWindowDensities = compositionLocalOf<WindowDensities?> { null }
 
+/**
+ * What a window of its own holds, composed within another's composition, as a dialog opened from a window is: its theme
+ * is a window's, at its own density and with its own text keys ([TextFocus]), never the other window's.
+ */
+@Composable
+fun WindowOfItsOwn(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalWindowDensities provides null, LocalTextFocus provides null, content = content)
+}
+
 /** The window's own density, whatever the interface size: what converts to and from screen units. */
 @Composable
 fun windowDensity(): Density = LocalWindowDensities.current?.window ?: LocalDensity.current

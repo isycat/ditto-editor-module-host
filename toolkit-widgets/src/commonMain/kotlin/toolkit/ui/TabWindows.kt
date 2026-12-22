@@ -108,6 +108,11 @@ class TabWindows<T : Any>(
         active = window
     }
 
+    /** The window in use comes before the app's others, as something opens in it that was asked for from elsewhere. */
+    fun raiseActive() {
+        active?.raise() ?: mainRaised++
+    }
+
     /** Moves [item] out of its window into a window of its own, opening at [at] on the screen, in use and showing it. */
     fun tearOff(item: T, at: IntOffset?) {
         leaveMain(item)

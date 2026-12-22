@@ -266,8 +266,7 @@ class SceneWindow(
                 toolkit.ui.LocalGpuWarmUp provides InterfaceFrames.warmUp,
                 // What the interface reads its window from, as in Compose's own windows: drop targets, dialogs' owners.
                 androidx.compose.ui.awt.LocalAwtWindow provides window,
-                content = content,
-            )
+            ) { toolkit.ui.WindowOfItsOwn(content) }
         }
         if (firstWindow) toolkit.ui.StartSteps.mark("first window composed")
         InterfaceFrames.add(this)

@@ -79,6 +79,34 @@ class InputRouterTest {
     }
 
     @Test
+    fun aModulesOwnViewIsToldNoKeyAFieldTypes() = runTest {
+        val documents = documents()
+        val space = KeyChord(KeyCodes.SPACE)
+        documents.settings.keymap.assign(com.isycat.editormodule.Command.COPY, space)
+        val keys = InputRouter(documents, TextFocus()) {}
+        val context = documents.moduleContext
+        keys.first(delete)
+        assertTrue(context.runs(com.isycat.editormodule.Command.COPY, space), "a panel's own Copy, with no field typed in")
+        keys.text.entered(Any())
+        assertFalse(context.runs(com.isycat.editormodule.Command.COPY, space), "Space typed into the field is the field's")
+    }
+
+    @Test
+    fun aFieldStillTypedInHasItsKeysAgainOnceOneOverItIsGone() = runTest {
+        val documents = documents()
+        val keys = InputRouter(documents, TextFocus()) {}
+        val under = Any()
+        val over = Any()
+        keys.text.entered(under)
+        keys.text.entered(over)
+        keys.text.left(over)
+        assertFalse(keys.only(delete), "Delete is the field's under the one that went")
+        assertEquals(0, deleted)
+        keys.text.left(under)
+        assertTrue(keys.only(delete))
+    }
+
+    @Test
     fun beforeWhatHasTheKeyboardOnlyTheProgramsOwnCommandsAreTaken() = runTest {
         val documents = documents()
         val keys = InputRouter(documents, TextFocus()) {}

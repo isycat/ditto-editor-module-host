@@ -9,7 +9,6 @@ import toolkit.appshell.keys.KeyChord
 import toolkit.appshell.keys.KeyDeclaration
 import toolkit.appshell.keys.KeyScope
 import toolkit.appshell.keys.Keymap
-import toolkit.appshell.keys.TEXT_EDITING_CHORDS
 import toolkit.appshell.keys.chordOf
 import toolkit.files.FilePath
 import toolkit.files.Preferences
@@ -74,19 +73,19 @@ class HostContext internal constructor(
 
     override fun keys(action: KeyDeclaration): String? = keymap.label(action)
 
-    override fun runs(command: Command, pressed: KeyChord): Boolean = typed(pressed) && keymap.runs(command, pressed, IN_A_DOCUMENT)
+    override fun runs(command: Command, pressed: KeyChord): Boolean = free(pressed) && keymap.runs(command, pressed, IN_A_DOCUMENT)
 
     override fun runs(command: Command, event: androidx.compose.ui.input.key.KeyEvent): Boolean = chordOf(event)?.let { runs(command, it) } == true
 
     override fun runs(action: KeyDeclaration, pressed: KeyChord): Boolean = pressed in chords(action)
 
     override fun runs(action: KeyDeclaration, event: androidx.compose.ui.input.key.KeyEvent): Boolean =
-        chordOf(event)?.let { chord -> typed(chord) && chord in chords(action) } == true
+        chordOf(event)?.let { chord -> free(chord) && chord in chords(action) } == true
 
     private fun chords(action: KeyDeclaration): List<KeyChord> = keymap.chords(action)
 
     /** Whether [chord] is a key's own, not one a field being typed in takes, in the window the key is in. */
-    private fun typed(chord: KeyChord): Boolean = !(toolkit.ui.TextFocus.typing && chord in TEXT_EDITING_CHORDS)
+    private fun free(chord: KeyChord): Boolean = !(toolkit.ui.TextFocus.typing && chord.isAFields)
 
     private val sharedByType = LinkedHashMap<KClass<*>, Any>()
 

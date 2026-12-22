@@ -1,0 +1,79 @@
+package com.isycat.editormodule.frame
+
+import androidx.compose.ui.graphics.Color
+import com.isycat.editormodule.Command
+import com.isycat.editormodule.Log
+import com.isycat.editormodule.app.appIconPainter
+import com.isycat.editormodule.host.DesktopHost
+import com.isycat.editormodule.host.Dock
+import com.isycat.editormodule.host.DockPanel
+import com.isycat.editormodule.host.Docks
+import com.isycat.editormodule.host.EditorProgram
+import com.isycat.editormodule.host.HostDialogs
+import com.isycat.editormodule.host.HostDocuments
+import com.isycat.editormodule.host.HostExtensions
+import com.isycat.editormodule.host.InputRouter
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import toolkit.appshell.keys.KeyChord
+import toolkit.files.FilePath
+import toolkit.ui.TextFocus
+import toolkit.ui.host.LocalSceneWindow
+import toolkit.ui.host.SceneWindow
+import toolkit.ui.host.runApplication
+import java.awt.EventQueue
+import java.awt.event.KeyEvent
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** A panel in a window of its own is one of the program's windows: the program's keys act from it as from any other. */
+class DetachedPanelKeysTest {
+    private fun <T> awt(block: () -> T): T = FutureTask(block).also { EventQueue.invokeLater(it) }.get(60, TimeUnit.SECONDS)
+
+    private val dialogs = object : HostDialogs {
+        override suspend fun openFile(title: String, directory: FilePath?, patterns: List<String>, description: String): FilePath? = null
+        override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String): FilePath? = null
+    }
+
+    private val panel = object : DockPanel {
+        override val name = "notes"
+        override val title = "Notes"
+        override val icon get() = toolkit.ui.Icons.File
+        override val document = false
+    }
+    private val docks = Docks({ panel }, listOf(Dock.LEFT to listOf(panel)))
+
+    @Test
+    fun theProgramsKeysActFromAPanelsOwnWindow() {
+        val state = HostDocuments("Notes", HostExtensions.of(emptyList()), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined))
+        state.settings.keymap.assign(Command.SHORTCUTS, KeyChord(KeyEvent.VK_F9))
+        val keys = InputRouter(state, TextFocus()) {}
+        val scene = AtomicReference<SceneWindow>()
+        val exit = AtomicReference<() -> Unit>()
+        val application = Thread {
+            runApplication {
+                exit.set(::exitApplication)
+                DetachedPanel(panel, docks, "a panel", appIconPainter(panel.icon, Color.White), keys, turnedTo = {}) { scene.set(LocalSceneWindow.current) }
+            }
+        }.apply { isDaemon = true; start() }
+        try {
+            val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(60)
+            while (awt { scene.get()?.window?.isShowing } != true) {
+                check(System.nanoTime() < until) { "the panel's window never showed" }
+            }
+            awt {
+                val canvas = scene.get().canvas
+                canvas.dispatchEvent(KeyEvent(canvas, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, KeyEvent.VK_F9, KeyEvent.CHAR_UNDEFINED))
+            }
+            assertTrue(awt { state.shortcutsOpen }, "the shortcuts' key opens them from the panel's window")
+        } finally {
+            awt { exit.get()?.invoke() }
+            application.join(TimeUnit.SECONDS.toMillis(60))
+        }
+        assertEquals(false, application.isAlive)
+    }
+}

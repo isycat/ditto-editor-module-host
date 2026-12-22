@@ -1900,32 +1900,34 @@ fun androidx.compose.foundation.layout.BoxScope.ListScrollbar(state: androidx.co
  * window's [EditorTheme]): a field being typed in one window never takes the text keys of another.
  */
 class TextFocus {
-    private var owner: Any? = null
+    /**
+     * The fields that have the window's text keys, the one that took them last at the end: a field in a layer over
+     * another (quick search's, a menu's) has them while it shows, and the one under it, still being typed in, again
+     * once it is gone.
+     */
+    private val fields = ArrayList<Field>()
 
-    /** The field being typed in, where it ends on a press outside it ([TextInput]'s `onLeave`): where it is, and how it ends. */
-    private var leaving: Leaving? = null
+    /** A field by its [token], with where it is and how it ends where it ends on a press outside it ([TextInput]'s `onLeave`). */
+    private class Field(val token: Any, val leaving: Leaving?)
 
     /**
      * Whether a [TextInput] in this window is being typed in, or is about to be: one that takes the keyboard as it
      * shows claims it at once. While it is, the text keys belong to the field, never to the window's shortcuts.
      */
-    val typing: Boolean get() = owner != null
+    val typing: Boolean get() = fields.isNotEmpty()
 
     /**
      * [token]'s field has the window's text keys from now: a [TextInput] as it takes the keyboard, or a view of its own
      * that edits text. [leaves] where it ends on a press outside it.
      */
     fun entered(token: Any, leaves: Leaving? = null) {
-        owner = token
-        leaving = leaves
+        left(token)
+        fields += Field(token, leaves)
     }
 
     /** [token]'s field gave the text keys up, where it had them. */
     fun left(token: Any) {
-        if (owner === token) {
-            owner = null
-            leaving = null
-        }
+        fields.removeAll { it.token === token }
     }
 
     /**
@@ -1933,7 +1935,7 @@ class TextFocus {
      * given ends on a click elsewhere, wherever that lands, even where nothing there takes the keyboard.
      */
     fun pressed(at: androidx.compose.ui.geometry.Offset) {
-        val field = leaving ?: return
+        val field = fields.lastOrNull()?.leaving ?: return
         if (!field.area().contains(at)) field.end()
     }
 

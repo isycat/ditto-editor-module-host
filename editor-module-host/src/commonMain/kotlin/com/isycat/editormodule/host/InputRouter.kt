@@ -1,6 +1,12 @@
 package com.isycat.editormodule.host
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onKeyEvent
@@ -9,8 +15,10 @@ import androidx.compose.ui.input.key.type
 import toolkit.appshell.keys.DoubleTaps
 import toolkit.appshell.keys.KeyChord
 import toolkit.appshell.keys.KeyRecording
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import toolkit.appshell.keys.tapOf
 import toolkit.appshell.keys.KeyScope
@@ -132,7 +140,7 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
     /** [pressed] where nothing in the interface has the keyboard: every step at once. Whether it was taken. */
     fun only(pressed: KeyChord): Boolean = first(pressed) || last(pressed)
 
-    private fun typed(pressed: KeyChord): Boolean = text.typing && (pressed in TEXT_EDITING_CHORDS || pressed.typesText)
+    private fun typed(pressed: KeyChord): Boolean = text.typing && pressed.isAFields
 
     /**
      * [event] through Compose, before what has the keyboard sees it: a modifier key's double tap ([tapped]), else a key
@@ -144,12 +152,30 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
             event.type == KeyEventType.KeyDown && chordOf(event)?.let(::first) == true
 }
 
+/** Whether a field being typed in takes the chord, whatever the keymap gives it: it edits the field's text or types into it. */
+internal val KeyChord.isAFields: Boolean get() = this in TEXT_EDITING_CHORDS || typesText
+
 /**
  * A window's keys through Compose, as the browser and native frames take them: each pressed goes to [router]'s
- * [InputRouter.first] before what has the keyboard, and, where nothing took it, to [InputRouter.last].
+ * [InputRouter.first] before what has the keyboard, and, where nothing took it, to [InputRouter.last]. Compose hands a
+ * key only to what has the keyboard and what that is in, so while nothing in the window has it the window's own content
+ * does: a key pressed then reaches the program too, as the desktop window's hook has it.
  */
-fun Modifier.routesKeys(router: InputRouter): Modifier =
+fun Modifier.routesKeys(router: InputRouter): Modifier = composed {
+    val keyboard = remember { FocusRequester() }
+    var within by remember { mutableStateOf(false) }
+    var own by remember { mutableStateOf(false) }
+    LaunchedEffect(within) { if (!within) keyboard.requestFocus() }
     onPreviewKeyEvent(router::routesFirst)
         .onKeyEvent { event -> router.left(event) || event.type == KeyEventType.KeyDown && chordOf(event)?.let(router::last) == true }
+        .focusRequester(keyboard)
+        .onFocusChanged {
+            within = it.hasFocus
+            own = it.isFocused
+        }
+        // Never a stop of Tab's: it takes the keyboard only while nothing in it has it.
+        .focusProperties { canFocus = own || !within }
+        .focusTarget()
+}
 
 private val STARTED = TimeSource.Monotonic.markNow()

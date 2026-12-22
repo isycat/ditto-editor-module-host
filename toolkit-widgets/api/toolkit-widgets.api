@@ -1058,6 +1058,7 @@ public final class toolkit/ui/TabWindows {
 	public final fun itemsIn (Ltoolkit/ui/TabWindow;)Ljava/util/List;
 	public final fun moveInto (Ljava/lang/Object;Ltoolkit/ui/TabWindow;I)V
 	public final fun opened (Ljava/lang/Object;)V
+	public final fun raiseActive ()V
 	public final fun setActive (Ltoolkit/ui/TabWindow;)V
 	public final fun setFront (Ljava/lang/Object;)V
 	public final fun setMainFront (Ljava/lang/Object;)V
@@ -1163,6 +1164,7 @@ public final class toolkit/ui/Theme {
 public final class toolkit/ui/ThemeKt {
 	public static final fun AtWindowDensity (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun EditorTheme (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun WindowOfItsOwn (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun getInterfaceFamily ()Landroidx/compose/ui/text/font/FontFamily;
 	public static final fun getLocalColors ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalInterfaceSize ()Landroidx/compose/runtime/ProvidableCompositionLocal;

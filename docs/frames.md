@@ -122,6 +122,8 @@ someone else's runs there through case 2.
 2. Done (afcfc62): Preferences, the shortcuts and the unsaved-work prompt in common code; the browser's page asks
    before it closes with work unsaved; entries a target cannot do (detaching a panel where there are no windows) hidden.
 3. Done (ace0a79, f254d9f): `InputRouter` in common code, one key order on every target; `TextFocus` per window.
+   Every window has its own: a dialog too (`WindowOfItsOwn`), and a panel in a window of its own routes its keys as the
+   others do. Where keys come through Compose alone, the window's content has the keyboard while nothing in it has.
 4. Done (98ca8a5, 8c3eb1a): `EditorSession` and `sessionHome` on every target; Quit waits for the kept work without
    blocking (`HostPlatform.finish` gone); `HostRecovery` in common code over `FileStore`, with `Runs`: processes on the
    desktop (`toolkit.shell.Processes` on native), each browser tab its own run held by a Web Lock.

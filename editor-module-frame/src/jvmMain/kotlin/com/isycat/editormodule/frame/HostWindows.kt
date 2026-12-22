@@ -129,7 +129,22 @@ fun HostWindows(
         }
         // The modules' panels dragged out of the main window, each in a window of its own.
         for (panel in state.docks.detached.toList()) androidx.compose.runtime.key(panel) {
-            DetachedPanel(panel, state.docks, panel.title.loc, icon ?: androidx.compose.ui.graphics.vector.rememberVectorPainter(panel.icon)) {
+            // Its keys as every window's: the program's commands act from it, quick search opening in the window in use.
+            val panelKeys = remember(state, panel) {
+                InputRouter(state, toolkit.ui.TextFocus()) {
+                    state.windows.raiseActive()
+                    search()
+                }
+            }
+            // While the panel's window is in use the editing keys are the panel's; then whose they were before.
+            val keysWere = remember(panel) { booleanArrayOf(true) }
+            DetachedPanel(
+                panel, state.docks, panel.title.loc, icon ?: remember(panel, program) { com.isycat.editormodule.app.appIconPainter(panel.icon, program.accent) }, panelKeys,
+                turnedTo = { inUse ->
+                    if (inUse) keysWere[0] = state.keysToFront
+                    state.keysToFront = !inUse && keysWere[0]
+                },
+            ) {
                 // What the program provides its windows' content, its panels' too.
                 CompositionLocalProvider(toolkit.ui.LocalCommandFailures provides state.log.failures) {
                     around { panel.panel.Content(state.panelPlace, androidx.compose.ui.Modifier.fillMaxSize()) }
@@ -158,6 +173,25 @@ fun HostWindows(
     }
 }
 
+/**
+ * Every key pressed in the window reaches the program through [keys], whatever has the keyboard: a view of a document's
+ * own, or nothing at all, as after a press on such a view, which takes none.
+ */
+@Composable
+internal fun AppWindowScope.KeysReach(keys: InputRouter) {
+    DisposableEffect(window, keys) {
+        val window = window
+        val dispatcher = java.awt.KeyEventDispatcher { key ->
+            if (javax.swing.SwingUtilities.getWindowAncestor(key.component) !== window && key.component !== window) return@KeyEventDispatcher false
+            // The key goes to what has the keyboard: the interface's surface, which the scene then hands it to, or else
+            // the window itself or a view of a document's own.
+            hostKey(keys, key, interfaceHasKeys = toolkit.ui.host.SceneWindow.drawsInterface(key.component))
+        }
+        java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(dispatcher)
+        onDispose { java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(dispatcher) }
+    }
+}
+
 /** What one of a program's windows holds, the main one's ([torn] null) or one tabs were dragged out to ([HostWindows]). */
 @Composable
 private fun AppWindowScope.HostFrame(
@@ -178,19 +212,7 @@ private fun AppWindowScope.HostFrame(
     remember(window) {
         for (behind in listOf(window, window.rootPane, window.layeredPane, window.contentPane)) behind.background = SwingPainting.BEHIND
     }
-    // Every key pressed in the window reaches the program, whatever has the keyboard: a view of a document's own, or
-    // nothing at all, as after a press on such a view, which takes none.
-    DisposableEffect(window) {
-        val window = window
-        val dispatcher = java.awt.KeyEventDispatcher { key ->
-            if (javax.swing.SwingUtilities.getWindowAncestor(key.component) !== window && key.component !== window) return@KeyEventDispatcher false
-            // The key goes to what has the keyboard: the interface's surface, which the scene then hands it to, or else
-            // the window itself or a view of a document's own.
-            hostKey(keys, key, interfaceHasKeys = toolkit.ui.host.SceneWindow.drawsInterface(key.component))
-        }
-        java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(dispatcher)
-        onDispose { java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(dispatcher) }
-    }
+    KeysReach(keys)
     // Turned to, it is the window in use, whose document in front the program's commands act on.
     DisposableEffect(window) {
         val window = window
