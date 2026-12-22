@@ -21,7 +21,8 @@ data class KeyChord(
         require(then?.then == null) { "a chord is at most two keys" }
     }
 
-    override fun toString(): String = text(mac = false)
+    /** As the keymap files and preferences keep it, in English on every system and in every language: "Ctrl+Shift+S". */
+    override fun toString(): String = written(mac = false, shown = false)
 
     /**
      * Whether it is a modifier key tapped twice, nothing else pressed, as IntelliJ's Double Shift ([doubleTap]), or
@@ -44,14 +45,22 @@ data class KeyChord(
     /** How the chord reads on the system the program runs on ([text]). */
     fun text(): String = text(systemIsMac)
 
-    fun text(mac: Boolean): String = buildString {
-        if (doubleTap) return "Double " + tapName(key, mac) + then!!.key.takeIf { it != key }?.let { "+" + (KEY_NAMES[it] ?: keyName(it)) }.orEmpty()
-        if (macControl) append(if (mac) "Ctrl+" else "MacCtrl+")
-        if (control) append(if (mac) "Cmd+" else "Ctrl+")
-        if (shift) append("Shift+")
-        if (alt) append(if (mac) "Option+" else "Alt+")
-        append(KEY_NAMES[key] ?: keyName(key))
-        if (then != null) append(' ').append(then.text(mac))
+    /**
+     * How the chord reads to a person on a system, its keys named in the language in use, as a keyboard of that language
+     * labels them ("Strg+Leertaste" in German); [toString] is the form files keep.
+     */
+    fun text(mac: Boolean): String = written(mac, shown = true)
+
+    private fun written(mac: Boolean, shown: Boolean): String = buildString {
+        fun name(english: String) = if (shown) keyLabel(english, mac) else english
+        fun keyOf(code: Int) = KEY_NAMES[code]?.let(::name) ?: keyName(code)
+        if (doubleTap) return name("Double") + " " + name(tapName(key, mac)) + then!!.key.takeIf { it != key }?.let { "+" + keyOf(it) }.orEmpty()
+        if (macControl) append(name(if (mac) "Ctrl" else "MacCtrl")).append('+')
+        if (control) append(name(if (mac) "Cmd" else "Ctrl")).append('+')
+        if (shift) append(name("Shift")).append('+')
+        if (alt) append(name(if (mac) "Option" else "Alt")).append('+')
+        append(keyOf(key))
+        if (then != null) append(' ').append(then.written(mac, shown))
     }
 
     companion object {
@@ -126,6 +135,39 @@ data class KeyChord(
 
         private val MODIFIER_KEYS = setOf(KeyCodes.CONTROL, KeyCodes.SHIFT, KeyCodes.ALT, KeyCodes.META, KeyCodes.ALT_GRAPH, KeyCodes.WINDOWS)
     }
+}
+
+/**
+ * A key's English name as a keyboard of the language in use labels it, on a Mac where [mac]: "Ctrl" as "Strg", "Space"
+ * as "Leertaste" in German. A name of one letter or digit, or a symbol, is the same everywhere.
+ */
+internal fun keyLabel(english: String, mac: Boolean): String = when (english) {
+    "Double" -> "Double".loc(context = "a modifier key tapped twice")
+    // macOS's Control key, labelled so on every Mac keyboard; elsewhere the Control key as its keyboards label it (Strg).
+    "Ctrl" -> if (mac) "Ctrl".loc(context = "the Mac key") else "Ctrl".loc(context = "a key")
+    "MacCtrl" -> "MacCtrl".loc(context = "a key")
+    "Cmd" -> "Cmd".loc(context = "a key")
+    "Shift" -> "Shift".loc(context = "a key")
+    "Alt" -> "Alt".loc(context = "a key")
+    "Option" -> "Option".loc(context = "a key")
+    "Meta" -> "Meta".loc(context = "a key")
+    "Delete" -> "Delete".loc(context = "a key")
+    "Backspace" -> "Backspace".loc(context = "a key")
+    "Insert" -> "Insert".loc(context = "a key")
+    "Home" -> "Home".loc(context = "a key")
+    "End" -> "End".loc(context = "a key")
+    "Page Up" -> "Page Up".loc(context = "a key")
+    "Page Down" -> "Page Down".loc(context = "a key")
+    "Enter" -> "Enter".loc(context = "a key")
+    "Tab" -> "Tab".loc(context = "a key")
+    "Space" -> "Space".loc(context = "a key")
+    "Escape" -> "Escape".loc(context = "a key")
+    "Left" -> "Left".loc(context = "a key")
+    "Right" -> "Right".loc(context = "a key")
+    "Up" -> "Up".loc(context = "a key")
+    "Down" -> "Down".loc(context = "a key")
+    "Plus" -> "Plus".loc(context = "a key")
+    else -> english
 }
 
 /** The name a platform gives [key] where [KEY_NAMES] has none. */

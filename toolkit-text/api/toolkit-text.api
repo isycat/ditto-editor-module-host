@@ -1,6 +1,7 @@
 public final class toolkit/text/Catalog : toolkit/text/Language {
 	public static final field $stable I
 	public static final field Companion Ltoolkit/text/Catalog$Companion;
+	public fun getDecimal ()C
 	public final fun getSize ()I
 	public fun inSentence (Ljava/lang/String;)Ljava/lang/String;
 	public fun plural (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;[Lkotlin/Pair;)Ljava/lang/String;
@@ -36,6 +37,7 @@ public abstract class toolkit/text/Language {
 	protected static final field Companion Ltoolkit/text/Language$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun getCode ()Ljava/lang/String;
+	public fun getDecimal ()C
 	public final fun getName ()Ljava/lang/String;
 	public fun inSentence (Ljava/lang/String;)Ljava/lang/String;
 	public abstract fun plural (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;[Lkotlin/Pair;)Ljava/lang/String;
