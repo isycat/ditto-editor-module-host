@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.IntSize
 import com.sun.jna.Native
 import com.sun.jna.Pointer
 import com.sun.jna.platform.unix.X11
@@ -47,6 +48,45 @@ class JvmEditorSurfaceTest {
             val resized = drawn(child)
             assertTrue(resized.width > picture.width)
             assertChildPlaced(parent.handle, child, 120, 44, 450, 240)
+        } finally {
+            awt { try { editor.close() } finally { parent.close() } }
+        }
+    }
+
+    /**
+     * Resized, as while the person drags the window's edge, the editor is never anywhere but its place: AWT's own resize of
+     * an embedded frame on Windows puts it in the parent's corner, over the host's tabs, until it is placed again.
+     */
+    @Test fun aResizeNeverTakesItToTheParentsCorner() {
+        if (!System.getProperty("os.name").orEmpty().startsWith("Windows")) return
+        val parent = HostWindow.make()
+        val editor = JvmEditorSurface { Box(Modifier.fillMaxSize().background(Color.Red)) }
+        try {
+            val area = EditorBounds(parent.handle, 42, 30, 360, 240, 1f)
+            val child = awt { editor.place(area); checkNotNull(editor.window) }
+            drawn(child)
+            val childHwnd = WinDef.HWND(Pointer(awt { Native.getComponentID(child.window) }))
+            val parentHwnd = WinDef.HWND(Pointer(parent.handle))
+            val done = java.util.concurrent.atomic.AtomicBoolean()
+            val strayed = FutureTask {
+                val inside = WinDef.RECT()
+                val outside = WinDef.RECT()
+                val places = mutableSetOf<Pair<Int, Int>>()
+                while (!done.get()) {
+                    User32.INSTANCE.GetWindowRect(parentHwnd, outside)
+                    User32.INSTANCE.GetWindowRect(childHwnd, inside)
+                    places += inside.left - outside.left to inside.top - outside.top
+                }
+                places
+            }.also { Thread(it, "where the editor stands").start() }
+            repeat(RESIZES) { step -> awt { editor.place(area.copy(width = 360 + step % 40, height = 240 + step % 30)) } }
+            done.set(true)
+            assertEquals(setOf(42 to 30), strayed.get(15, TimeUnit.SECONDS))
+            // And its interface is laid out at the size it was last given.
+            val last = area.copy(width = 500, height = 300)
+            awt { editor.place(last) }
+            repeat(FRAMES) { if (awt { child.laidOut } != IntSize(last.width, last.height)) drawn(child) }
+            assertEquals(IntSize(last.width, last.height), awt { child.laidOut })
         } finally {
             awt { try { editor.close() } finally { parent.close() } }
         }
@@ -109,5 +149,6 @@ class JvmEditorSurfaceTest {
 
     private companion object {
         const val FRAMES = 30
+        const val RESIZES = 200
     }
 }
