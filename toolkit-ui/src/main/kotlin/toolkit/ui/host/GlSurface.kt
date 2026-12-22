@@ -55,10 +55,11 @@ internal class GlContext private constructor(private val system: System, firstWi
 
     /**
      * What making the context current the first time takes, done on [prepare]'s thread before any window: OpenGL's
-     * functions looked up, the sharing found and Skia's context made. On a first opening the graphics driver's first
-     * steps there take 130 ms (Windows, measured), which the first window then does not wait for on AWT's event thread.
+     * functions looked up, the sharing and the device it draws on found ([InterfaceDevice]) and Skia's context made. On
+     * a first opening the graphics driver's first steps there take 130 ms (Windows, measured), which the first window
+     * then does not wait for on AWT's event thread.
      */
-    private class Ready(val handle: Long, val capabilities: GLCapabilities, val transport: SharedPictures.Transport?, val skia: DirectContext)
+    private class Ready(val handle: Long, val capabilities: GLCapabilities, val transport: SharedPictures.Transport?, val device: SharedPictures.Device?, val skia: DirectContext)
 
     /** The system's half of the context, made by [prepare], and what it readied on it. */
     private class Prepared(val system: System, val ready: Ready?)
@@ -94,19 +95,7 @@ internal class GlContext private constructor(private val system: System, firstWi
         found = capabilities
         transport = readied?.transport ?: system.sharing(capabilities)
         skia = readied?.skia ?: system.skia()
-        InterfaceDevice.found(
-            if (transport != null) {
-                MemoryStack.stackPush().use { stack ->
-                    val bytes = stack.malloc(EXTMemoryObject.GL_UUID_SIZE_EXT)
-                    EXTMemoryObject.glGetUnsignedBytei_vEXT(EXTMemoryObject.GL_DEVICE_UUID_EXT, 0, bytes)
-                    val device = ByteArray(bytes.remaining()) { bytes.get(it) }
-                    EXTMemoryObject.glGetUnsignedBytevEXT(EXTMemoryObject.GL_DRIVER_UUID_EXT, bytes)
-                    SharedPictures.Device(device, ByteArray(bytes.remaining()) { bytes.get(it) })
-                }
-            } else {
-                null
-            },
-        )
+        InterfaceDevice.found(if (readied != null) readied.device else device(transport))
     }
 
     /** Draws on [drawable] from here on, or on nothing for null. */
@@ -149,7 +138,10 @@ internal class GlContext private constructor(private val system: System, firstWi
             Thread.ofPlatform().daemon().name("interface OpenGL context").start {
                 runCatching {
                     val system = system(null)
-                    Prepared(system, runCatching { system.currentAlone { ready(system) } }.getOrNull())
+                    val ready = runCatching { system.currentAlone { ready(system) } }.getOrNull()
+                    // Known before any window, so what draws on the same device can open meanwhile.
+                    if (ready != null) InterfaceDevice.readied(ready.device)
+                    Prepared(system, ready)
                 }.fold(future::complete, future::completeExceptionally)
             }
         }
@@ -157,9 +149,20 @@ internal class GlContext private constructor(private val system: System, firstWi
         /** [system]'s context readied, current here: its functions on this thread let go of after. */
         private fun ready(system: System): Ready = try {
             val capabilities = GL.createCapabilities()
-            Ready(system.handle, capabilities, system.sharing(capabilities), system.skia())
+            val transport = system.sharing(capabilities)
+            val device = device(transport)
+            Ready(system.handle, capabilities, transport, device, system.skia())
         } finally {
             GL.setCapabilities(null)
+        }
+
+        /** The device the context current here draws on, as other APIs name it; null where it imports no pictures ([transport] null). */
+        private fun device(transport: SharedPictures.Transport?): SharedPictures.Device? = if (transport == null) null else MemoryStack.stackPush().use { stack ->
+            val bytes = stack.malloc(EXTMemoryObject.GL_UUID_SIZE_EXT)
+            EXTMemoryObject.glGetUnsignedBytei_vEXT(EXTMemoryObject.GL_DEVICE_UUID_EXT, 0, bytes)
+            val device = ByteArray(bytes.remaining()) { bytes.get(it) }
+            EXTMemoryObject.glGetUnsignedBytevEXT(EXTMemoryObject.GL_DRIVER_UUID_EXT, bytes)
+            SharedPictures.Device(device, ByteArray(bytes.remaining()) { bytes.get(it) })
         }
 
         /** The application's context and [window]'s drawable on it: the context is made on that window when there is none yet. */

@@ -20,9 +20,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.window.ComposeViewport
 import kotlinx.browser.document
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import org.khronos.webgl.Int8Array
 import org.w3c.dom.HTMLElement
+import toolkit.ui.host.IdlePrefetched
 
 /**
  * Draws an app's [content] into the page's element [id], the whole page being the app as a desktop window is: every
@@ -41,6 +44,7 @@ fun showWebApp(id: String, content: @Composable () -> Unit) {
     var shown by mutableStateOf(false)
     shellDrawn = { shown = true }
     watchTheStart()
+    val ui = CoroutineScope(Dispatchers.Main)
     loadInterfaceFonts {
         ComposeViewport(id) {
             EditorTheme {
@@ -54,7 +58,7 @@ fun showWebApp(id: String, content: @Composable () -> Unit) {
                 }
                 Box(Modifier.fillMaxSize()) {
                     if (signs) {
-                        if (warming) WarmUp { warming = false } else content()
+                        if (warming) WarmUp { warming = false } else IdlePrefetched(ui, content)
                     }
                 }
                 LaunchedEffect(Unit) {

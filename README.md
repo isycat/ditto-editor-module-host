@@ -257,10 +257,16 @@ build downloads itself. Java 21.
 
 ## Publishing
 
-`.github/workflows/publish.yml` publishes every module to https://repo.isycat.com:
+`.github/workflows/publish.yml` publishes every module to https://repo.isycat.com; nothing is published from a
+person's computer or a cloud container.
 
-- by hand (Actions, Publish, Run workflow) with a version, optionally the commit to publish from, and public or
-  private (https://repo.isycat.com/private, which needs the token to read).
+- Every push to `dev` publishes the snapshot of `version=` in `gradle.properties` (`0.34.0-SNAPSHOT`), over the last one.
+- Pushing the tag `release-<version>` publishes that version, whatever the file says. The same can be done by hand
+  (Actions, Publish, Run workflow) with a version, optionally the commit, and public or private
+  (https://repo.isycat.com/private, which needs the token to read).
+- After a release the workflow moves `version=` past it on `dev`.
+
+A published release is never replaced or deleted.
 
 Each published module's public API, as programs compile against it, is recorded in its `api/` directory (Kotlin's ABI
 validation: the JVM's classes in `<module>.api`, every native and wasm target's in `<module>.klib.api`). `./gradlew check`

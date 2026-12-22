@@ -26,6 +26,9 @@ interface Counting {
      * "shown", or "headless" where the runtime has no display.
      */
     suspend fun window(): String
+
+    /** The class path its runtime says it has. */
+    suspend fun classPath(): List<String>
 }
 
 object CountingCodec : ServiceCodec<Counting> {
@@ -38,6 +41,7 @@ object CountingCodec : ServiceCodec<Counting> {
     private const val CANCELLED = 3
     private const val HELD = 4
     private const val WINDOW = 5
+    private const val CLASS_PATH = 6
 
     override fun client(calls: ServiceCalls): Counting = object : Counting {
         override suspend fun words(text: String) = calls.call(WORDS, { string(text) }) { list { string() } }
@@ -51,6 +55,8 @@ object CountingCodec : ServiceCodec<Counting> {
         override suspend fun held(count: Int) = calls.call(HELD, { int(count) }) { int() }
 
         override suspend fun window() = calls.call(WINDOW, {}) { string() }
+
+        override suspend fun classPath() = calls.call(CLASS_PATH, {}) { list { string() } }
     }
 
     override suspend fun dispatch(service: Counting, method: Int, request: MessageReader, reply: MessageWriter) = when (method) {
@@ -60,6 +66,7 @@ object CountingCodec : ServiceCodec<Counting> {
         CANCELLED -> reply.int(service.cancelled(request.int()))
         HELD -> reply.int(service.held(request.int()))
         WINDOW -> reply.string(service.window())
+        CLASS_PATH -> reply.list(service.classPath()) { string(it) }
         else -> error("Counting has no call $method")
     }
 }

@@ -55,6 +55,7 @@ tasks.register("publicationManifest") {
     group = "publishing"
     val coordinates = provider { publishing.publications.withType<MavenPublication>().map { "${it.groupId}:${it.artifactId}:${it.version}" } }
     val manifest = layout.projectDirectory.file("../build/publication-manifest-build-logic.txt")
+    inputs.property("coordinates", coordinates)
     outputs.file(manifest)
     doLast { manifest.asFile.apply { parentFile.mkdirs() }.writeText(coordinates.get().distinct().sorted().joinToString("\n", postfix = "\n")) }
 }

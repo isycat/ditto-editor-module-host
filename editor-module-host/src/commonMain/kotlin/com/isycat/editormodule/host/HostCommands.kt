@@ -28,7 +28,7 @@ fun hostTitle(program: EditorProgram, state: HostDocuments): String = toolkit.ap
 /**
  * A program's menu: New, the program's own entries ([EditorProgram.menu]), Open and the files opened lately, Save, Save
  * as and Close for the document in front, quick search, Preferences, the keyboard shortcuts, and Quit; each with the key
- * the keymap gives its command.
+ * the keymap gives its command. What the platform cannot do ([HostPlatform.hasFileManager], [HostPlatform.quits]) is not offered.
  */
 fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit): List<MenuItem> {
     val keys = state.settings.keymap
@@ -56,7 +56,7 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
         add(MenuItem("Save".loc, keys.label(Command.SAVE), Icons.Save, enabled = front != null) { front?.let(state::save) })
         add(MenuItem("Save as…".loc, keys.label(Command.SAVE_AS), enabled = front != null) { front?.let { state.saveAs(it) } })
         add(MenuItem("Close".loc, keys.label(Command.CLOSE_TAB), enabled = front != null && state.closes(front)) { front?.let(state::close) })
-        add(showInFileManager(state, front))
+        if (state.platform.hasFileManager) add(showInFileManager(state, front))
         // The document in front's own commands, as its exports (docs/ux-standards.md W7).
         front?.commands()?.takeIf { it.isNotEmpty() }?.let {
             add(MenuItem.SEPARATOR)
@@ -82,8 +82,10 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
         add(MenuItem("Quick search…".loc, keys.label(Command.QUICK_SEARCH), Icons.Search) { onSearch() })
         add(MenuItem("Preferences…".loc, keys.label(Command.PREFERENCES), Icons.Settings) { state.openPreferences() })
         add(MenuItem("Keyboard shortcuts".loc, keys.label(Command.SHORTCUTS), Icons.Keyboard) { state.shortcutsOpen = true })
-        add(MenuItem.SEPARATOR)
-        add(MenuItem("Quit".loc) { state.quit() })
+        if (state.platform.quits) {
+            add(MenuItem.SEPARATOR)
+            add(MenuItem("Quit".loc) { state.quit() })
+        }
     }
 }
 
@@ -95,9 +97,9 @@ private fun ownTitle(state: HostDocuments, command: Command): String =
     (state.ownCommands.firstOrNull { it == command && it.title != command.title }
         ?: state.settings.keymap.commands.firstOrNull { it == command } ?: command).title.loc
 
-/** A document's tab's right-click menu: showing its file in the file manager, and closing it. */
-fun documentMenu(state: HostDocuments, document: EditorDocument): List<MenuItem> = listOf(
-    showInFileManager(state, document),
+/** A document's tab's right-click menu: showing its file in the file manager, where there is one, and closing it. */
+fun documentMenu(state: HostDocuments, document: EditorDocument): List<MenuItem> = listOfNotNull(
+    if (state.platform.hasFileManager) showInFileManager(state, document) else null,
     MenuItem("Close".loc, state.settings.keymap.label(Command.CLOSE_TAB), enabled = state.closes(document)) { state.close(document) },
 )
 

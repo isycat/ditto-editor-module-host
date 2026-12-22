@@ -8,7 +8,7 @@
 
 // Library unique name: <com.isycat:editor-module-bridge>
 final class com.isycat.editormodule.bridge/ModuleBridge { // com.isycat.editormodule.bridge/ModuleBridge|null[0]
-    constructor <init>(kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ...) // com.isycat.editormodule.bridge/ModuleBridge.<init>|<init>(kotlin.String?;kotlin.collections.List<kotlin.String>){}[0]
+    constructor <init>(kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ...) // com.isycat.editormodule.bridge/ModuleBridge.<init>|<init>(kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>){}[0]
 
     final fun <#A1: kotlin/Any> service(com.isycat.editormodule.services/ServiceCodec<#A1>, com.isycat.editormodule.services/ServicePart): #A1 // com.isycat.editormodule.bridge/ModuleBridge.service|service(com.isycat.editormodule.services.ServiceCodec<0:0>;com.isycat.editormodule.services.ServicePart){0§<kotlin.Any>}[0]
 }
@@ -22,7 +22,7 @@ final class <#A: kotlin/Any> com.isycat.editormodule.bridge/NativeEndpoint { // 
 
 // Targets: [native]
 final class com.isycat.editormodule.bridge/JvmBeside { // com.isycat.editormodule.bridge/JvmBeside|null[0]
-    constructor <init>(kotlin/String, kotlin.collections/List<kotlin/String> = ...) // com.isycat.editormodule.bridge/JvmBeside.<init>|<init>(kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ...) // com.isycat.editormodule.bridge/JvmBeside.<init>|<init>(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>){}[0]
 
     final val carried // com.isycat.editormodule.bridge/JvmBeside.carried|{}carried[0]
         final fun <get-carried>(): kotlin/Boolean // com.isycat.editormodule.bridge/JvmBeside.carried.<get-carried>|<get-carried>(){}[0]

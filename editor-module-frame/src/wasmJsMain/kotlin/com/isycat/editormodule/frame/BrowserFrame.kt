@@ -37,6 +37,8 @@ import com.isycat.editormodule.host.hostSearchables
 import com.isycat.editormodule.host.withKeys
 import com.isycat.editormodule.host.systemHost
 import kotlinx.browser.document
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import toolkit.appshell.SavePromptBody
 import toolkit.files.FilePath
@@ -53,6 +55,7 @@ import toolkit.ui.LocalTextFocus
 import toolkit.ui.StartTab
 import toolkit.ui.TabBar
 import toolkit.ui.Theme
+import toolkit.ui.host.IdlePrefetched
 
 /**
  * Runs [program] with [modules] installed in the page, filling it: the standard look's tab bar, menu, quick search and
@@ -62,7 +65,10 @@ import toolkit.ui.Theme
  */
 @OptIn(ExperimentalComposeUiApi::class)
 fun runBrowserEditor(program: EditorProgram, modules: List<EditorExtension>, settings: HostSettings<Command>? = null) {
-    ComposeViewport(checkNotNull(document.body) { "the page has no body to draw in" }) { BrowserEditor(program, modules, settings) }
+    val ui = CoroutineScope(Dispatchers.Main)
+    ComposeViewport(checkNotNull(document.body) { "the page has no body to draw in" }) {
+        IdlePrefetched(ui) { BrowserEditor(program, modules, settings) }
+    }
 }
 
 /** [program] with [modules] installed, as [runBrowserEditor] shows it: for a page that composes it among its own content. */

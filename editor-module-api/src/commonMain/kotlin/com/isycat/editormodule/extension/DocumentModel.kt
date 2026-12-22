@@ -27,6 +27,13 @@ interface DocumentModel : AutoCloseable, DocumentSaving {
      */
     fun snapshot(): DocumentSnapshot? = null
 
+    /**
+     * Its content as it stands, as [snapshot] takes it, for the copy the host keeps against a crash alone: a document that
+     * writes its own file ([snapshot] null) gives its content here, so its unsaved work is kept as any other's. Never told
+     * it was saved ([DocumentSnapshot.savedAs]). What Save writes, by default.
+     */
+    fun crashCopy(): DocumentSnapshot? = snapshot()
+
     /** Its tab's title, as the file's name. */
     override val title: String
 
@@ -79,7 +86,7 @@ interface DocumentModel : AutoCloseable, DocumentSaving {
     val savesByItself: Boolean get() = false
 
     /**
-     * Whether the host may save or keep a crash copy of this document automatically ([snapshot], [savesByItself]).
+     * Whether the host may save or keep a crash copy of this document automatically ([crashCopy], [savesByItself]).
      * True by default; a document may return false temporarily (for example, during an active stroke or transient
      * state) or permanently to skip automatic recovery snapshots and auto-save while explicit Save still works.
      */

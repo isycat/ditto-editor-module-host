@@ -23,6 +23,17 @@ class TabHistory<D : Any> {
         at = visits.size - 1
     }
 
+    /**
+     * [document] turned to by a step [back] or forward the tab in front took itself (a code editor going back to where a
+     * jump into another file started): the nearest visit of it that way is where the tabs now stand, so the next step
+     * goes on from there. With none that way it is [visited].
+     */
+    fun stepped(document: D, back: Boolean) {
+        if (at >= 0 && visits[at] === document) return
+        val way = if (back) at - 1 downTo 0 else at + 1 until visits.size
+        way.firstOrNull { visits[it] === document }?.let { at = it } ?: visited(document)
+    }
+
     /** [document] closed: it leaves the history, and two visits it stood between, now side by side, are one. */
     fun closed(document: D) {
         var k = 0

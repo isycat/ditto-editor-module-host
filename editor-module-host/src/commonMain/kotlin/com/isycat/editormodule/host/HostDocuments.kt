@@ -9,6 +9,9 @@ import com.isycat.editormodule.Log
 import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.extension.FileDocumentType
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -131,11 +134,12 @@ open class HostDocuments(
     val open = OpenDocuments(object : DocumentKind<EditorDocument> {
         override fun title(document: EditorDocument) = document.title
         // A document never saved has nothing to save until something is put in it: as empty as it began, it closes without asking.
-        override fun unsaved(document: EditorDocument) = document.dirty
+        // Work a crashed run left is in no file either, though nothing was typed in it since.
+        override fun unsaved(document: EditorDocument) = document.dirty || recovered.any { it === document }
         override fun save(document: EditorDocument, then: () -> Unit) = this@HostDocuments.save(document, then)
         override fun discard(document: EditorDocument) = document.discard()
         override fun closed(document: EditorDocument) {
-            recovered -= document
+            recovered.removeAll { it === document }
             pinnedDocuments.remove(document)
             docks.closed(document)
             forgetKept(document)
@@ -343,23 +347,29 @@ open class HostDocuments(
      * ([HostSettings.keepUnsavedWork]). Each is kept as its type's, in its type's own form, which opens it again.
      */
     fun keepUnsaved() {
-        val recovery = recovery ?: return
+        keeping()
+    }
+
+    /** [keepUnsaved], each copy's writing as it goes: whether it was kept. */
+    private fun keeping(): List<Deferred<Boolean>> {
+        val recovery = recovery ?: return emptyList()
         if (!settings.keepUnsavedWork) {
             clearKeptUnsaved()
-            return
+            return emptyList()
         }
+        val writing = ArrayList<Deferred<Boolean>>()
         for (document in documents.toList()) {
             if (!document.canAutoSave) continue
             val untitled = document.untitled
-            if (!document.dirty && !(untitled && (document.undo?.canUndo == true || document in recovered))) continue
+            if (!document.dirty && !(untitled && (document.undo?.canUndo == true || recovered.any { it === document }))) continue
             val file = fileOf(document)
-            val save = document.snapshot() ?: continue
+            val save = document.crashCopy() ?: continue
             // In its type's own form, which holds all of it, whichever its file is in.
             val copy = recovery.copyOf(document, savedAs(document) ?: file.extension.ifEmpty { "copy" })
             val title = document.title
             val type = typeOf(document)?.id
             keptAny = true
-            scope.launch(opensOn) {
+            writing += scope.async(opensOn) {
                 runCatching {
                     if (!settings.keepUnsavedWork) return@runCatching
                     if (!untitled && recovery.tooLarge(file)) return@runCatching
@@ -375,9 +385,10 @@ open class HostDocuments(
                         val why = platform.reason(failure) ?: failure::class.simpleName
                         scope.launch { problem = "Unsaved work can't be kept against a crash ({why}). Save your work to keep it safe.".loc("why" to why) }
                     }
-                }
+                }.isSuccess
             }
         }
+        return writing
     }
 
     /** Whether keeping unsaved work failed the last time it was tried, so the problem is said once. */
@@ -389,7 +400,7 @@ open class HostDocuments(
     }
 
     /** Documents opened from work a crashed run left, kept again until saved, though nothing is undone or redone in them yet. */
-    private val recovered = IdentitySet<EditorDocument>()
+    private val recovered = mutableStateListOf<EditorDocument>()
 
     /** Opens the work [leftUnsaved] offers (and the program's own, [leftOwn], as it opens it), each as a document never saved, Save asking where, starting where it was. */
     fun openLeftUnsaved() {
@@ -424,7 +435,10 @@ open class HostDocuments(
                 show(document)
             }
             if (failed.isNotEmpty()) problem = failed.joinToString("; ")
-            recovery?.let { recovery -> tidy("the unsaved work opened again") { recovery.release(kept) } }
+            // Kept as this run's own before the copies it came from go: a crash now loses nothing of it either. Where that
+            // fails they stay, offered again should this run crash, and gone with its own as it quits.
+            val keptAgain = keeping().awaitAll().all { it }
+            if (keptAgain) recovery?.let { recovery -> tidy("the unsaved work opened again") { recovery.release(kept) } }
         }
     }
 
@@ -549,7 +563,7 @@ open class HostDocuments(
         // Pressed in last ([keysToFront] false), even beside a document its panels edit too ([EditorDocument.editedBeside]).
         if (!keysToFront && panel != null) {
             if (panel.step(back)) return true
-        } else if (front?.backForward?.step(back) == true) {
+        } else if (front?.backForward?.let { steps -> open.stepping(back) { steps.step(back) } } == true) {
             return true
         }
         return (if (back) open.goBack() else open.goForward()).also { if (it) problem = null }
@@ -890,7 +904,7 @@ open class HostDocuments(
             return false
         }
         save.savedAs(file)
-        recovered -= document
+        recovered.removeAll { it === document }
         forgetKept(document)
         problem = save.said
         noteRecent(file)
@@ -907,6 +921,7 @@ open class HostDocuments(
         if (elsewhere && byItself) return false
         return when (val outcome = if (elsewhere) document.saveAndWait(file) else if (byItself) document.saveByItself() else document.saveAndWait()) {
             com.isycat.editormodule.extension.SaveOutcome.Saved -> {
+                recovered.removeAll { it === document }
                 forgetKept(document)
                 problem = null
                 document.file?.let(::noteRecent)

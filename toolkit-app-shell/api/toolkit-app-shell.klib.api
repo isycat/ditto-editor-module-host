@@ -61,6 +61,7 @@ final class <#A: kotlin/Any> toolkit.appshell/OpenDocuments { // toolkit.appshel
     final fun moveInto(#A, toolkit.ui/TabWindow<#A>?, kotlin/Int) // toolkit.appshell/OpenDocuments.moveInto|moveInto(1:0;toolkit.ui.TabWindow<1:0>?;kotlin.Int){}[0]
     final fun saveAsked() // toolkit.appshell/OpenDocuments.saveAsked|saveAsked(){}[0]
     final fun show(#A) // toolkit.appshell/OpenDocuments.show|show(1:0){}[0]
+    final fun stepping(kotlin/Boolean, kotlin/Function0<kotlin/Boolean>): kotlin/Boolean // toolkit.appshell/OpenDocuments.stepping|stepping(kotlin.Boolean;kotlin.Function0<kotlin.Boolean>){}[0]
     final fun tearOff(#A, androidx.compose.ui.unit/IntOffset?) // toolkit.appshell/OpenDocuments.tearOff|tearOff(1:0;androidx.compose.ui.unit.IntOffset?){}[0]
     final fun title(#A): kotlin/String // toolkit.appshell/OpenDocuments.title|title(1:0){}[0]
     final fun unsaved(#A): kotlin/Boolean // toolkit.appshell/OpenDocuments.unsaved|unsaved(1:0){}[0]
@@ -90,6 +91,7 @@ final class <#A: kotlin/Any> toolkit.appshell/TabHistory { // toolkit.appshell/T
     final fun back(): #A? // toolkit.appshell/TabHistory.back|back(){}[0]
     final fun closed(#A) // toolkit.appshell/TabHistory.closed|closed(1:0){}[0]
     final fun forward(): #A? // toolkit.appshell/TabHistory.forward|forward(){}[0]
+    final fun stepped(#A, kotlin/Boolean) // toolkit.appshell/TabHistory.stepped|stepped(1:0;kotlin.Boolean){}[0]
     final fun visited(#A) // toolkit.appshell/TabHistory.visited|visited(1:0){}[0]
 
     final object Companion { // toolkit.appshell/TabHistory.Companion|null[0]

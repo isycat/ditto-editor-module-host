@@ -63,6 +63,7 @@ abstract interface com.isycat.editormodule.extension/DocumentModel : com.isycat.
         open fun <get-views>(): kotlin.collections/List<kotlin/String> // com.isycat.editormodule.extension/DocumentModel.views.<get-views>|<get-views>(){}[0]
 
     open fun close() // com.isycat.editormodule.extension/DocumentModel.close|close(){}[0]
+    open fun crashCopy(): com.isycat.editormodule.extension/DocumentSnapshot? // com.isycat.editormodule.extension/DocumentModel.crashCopy|crashCopy(){}[0]
     open fun discard() // com.isycat.editormodule.extension/DocumentModel.discard|discard(){}[0]
     open fun perform(com.isycat.editormodule/Command): kotlin/Boolean // com.isycat.editormodule.extension/DocumentModel.perform|perform(com.isycat.editormodule.Command){}[0]
     open fun showView(kotlin/String): kotlin/Boolean // com.isycat.editormodule.extension/DocumentModel.showView|showView(kotlin.String){}[0]

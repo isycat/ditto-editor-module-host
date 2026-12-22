@@ -1,0 +1,63 @@
+# Tests: a key event sent to one window of the test's own display, as the server would send it (XSendEvent), through
+# libX11.so.6 loaded as it is asked.
+package = com.isycat.editormodule.frame.x11keys
+linkerOpts = -ldl
+---
+#include <dlfcn.h>
+#include <string.h>
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    int send_event;
+    void *display;
+    unsigned long window, root, subwindow, time;
+    int x, y, x_root, y_root;
+    unsigned int state, keycode;
+    int same_screen;
+} test_xkey;
+
+typedef struct {
+    int max_keypermod;
+    unsigned char *modifiermap;
+} test_xmodifiers;
+
+// Presses the key of the keysym named `key` on `window`, held with Ctrl and Alt, or with AltGr, by the display's own
+// modifier for it (ISO_Level3_Shift). 0 where the display, the key or AltGr is not there.
+static int test_press(unsigned long window, const char *key, int ctrlAlt, int altGraph) {
+    void *lib = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
+    if (lib == NULL) return 0;
+    void *(*open)(const char *) = (void *(*)(const char *))dlsym(lib, "XOpenDisplay");
+    int (*close)(void *) = (int (*)(void *))dlsym(lib, "XCloseDisplay");
+    unsigned long (*keysym)(const char *) = (unsigned long (*)(const char *))dlsym(lib, "XStringToKeysym");
+    unsigned char (*keycode)(void *, unsigned long) = (unsigned char (*)(void *, unsigned long))dlsym(lib, "XKeysymToKeycode");
+    test_xmodifiers *(*modifiers)(void *) = (test_xmodifiers *(*)(void *))dlsym(lib, "XGetModifierMapping");
+    int (*freeModifiers)(test_xmodifiers *) = (int (*)(test_xmodifiers *))dlsym(lib, "XFreeModifiermap");
+    int (*send)(void *, unsigned long, int, long, void *) = (int (*)(void *, unsigned long, int, long, void *))dlsym(lib, "XSendEvent");
+    void *display = open(NULL);
+    if (display == NULL) return 0;
+    unsigned int state = ctrlAlt ? (1u << 2) | (1u << 3) : 0;
+    if (altGraph) {
+        unsigned char level3 = keycode(display, keysym("ISO_Level3_Shift"));
+        test_xmodifiers *map = modifiers(display);
+        for (int m = 0; m < 8; m++) for (int k = 0; k < map->max_keypermod; k++)
+            if (level3 != 0 && map->modifiermap[m * map->max_keypermod + k] == level3) state |= 1u << m;
+        freeModifiers(map);
+    }
+    unsigned char code = keycode(display, keysym(key));
+    int sent = 0;
+    if (code != 0 && state != 0) {
+        long event[24];
+        memset(event, 0, sizeof(event));
+        test_xkey *press = (test_xkey *)event;
+        press->type = 2;
+        press->display = display;
+        press->window = window;
+        press->state = state;
+        press->keycode = code;
+        press->same_screen = 1;
+        sent = send(display, window, 0, 1L, event) != 0;
+    }
+    close(display);
+    return sent;
+}

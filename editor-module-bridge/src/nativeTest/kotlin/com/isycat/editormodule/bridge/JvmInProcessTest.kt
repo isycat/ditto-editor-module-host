@@ -9,20 +9,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import platform.posix.getenv
 import kotlin.native.OsFamily
 import kotlin.native.Platform
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.measureTime
 
 /** A native host's call into a JVM it starts inside itself: this module's JVM classes and its tests' (the build gives them). */
 class JvmInProcessTest {
-    private val classPath = checkNotNull(getenv("DITTO_BRIDGE_TEST_CLASS_PATH")?.toKString()) { "the build gives the JVM part's class path" }.lines()
+    // Coroutines, which every call needs, come as a program's plugin's jar does: added once the JVM has started.
+    private val added = given.filter { "kotlinx-coroutines-core" in it }
+    private val classPath = given - added.toSet()
 
     // The process's one JVM starts with the options of the bridge that first needs it: the same in every test.
-    private val bridge = ModuleBridge(options = listOf("-Dcounting.mark=given", "-Xmx256m"))
+    private val bridge = ModuleBridge(options = listOf("-Dcounting.mark=given", "-Xmx256m"), added = added)
 
     @Test
     fun aNativeHostCallsItsJvmPartInAJvmItStarts() = runBlocking {
@@ -62,5 +66,27 @@ class JvmInProcessTest {
         holding.cancelAndJoin()
         // The hold ended in the JVM too.
         assertEquals(before + 1, counting.cancelled(before + 1))
+    }
+
+    /** What waits in the JVM for something to happen (a build read again) is a call of its own each time: many at once. */
+    @Test
+    fun manyLongCallsHoldBackNoOther() = runBlocking {
+        val counting = bridge.service(CountingCodec, ServicePart.Jvm(classPath, COUNTING_IMPLEMENTATION))
+        val started = counting.held(0)
+        val holding = List(16) { launch(Dispatchers.Default) { counting.hold() } }
+        withTimeout(30.seconds) { counting.held(started + 16) }
+        assertEquals(listOf("a", "java 21", "given"), counting.words("a"))
+        holding.forEach { it.cancelAndJoin() }
+    }
+
+    @Test
+    fun jarsAddedOnceTheJvmHasStartedAreAtTheEndOfItsClassPath() = runBlocking {
+        assertEquals(1, added.size, "one coroutines jar among $given")
+        val counting = bridge.service(CountingCodec, ServicePart.Jvm(classPath, COUNTING_IMPLEMENTATION))
+        assertEquals(classPath + added, counting.classPath())
+    }
+
+    private companion object {
+        val given = checkNotNull(getenv("DITTO_BRIDGE_TEST_CLASS_PATH")?.toKString()) { "the build gives the JVM part's class path" }.lines()
     }
 }

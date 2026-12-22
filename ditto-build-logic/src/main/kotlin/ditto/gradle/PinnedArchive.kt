@@ -15,13 +15,15 @@ object PinnedArchive {
      */
     fun install(what: String, url: String, sha256: String, home: File) {
         val name = url.substringAfterLast('/')
-        val archive = File.createTempFile("ditto-", if (name.endsWith(".zip")) ".zip" else ".tar")
+        // A NuGet package is a zip under a name of its own.
+        val zipped = name.endsWith(".zip") || name.endsWith(".nupkg")
+        val archive = File.createTempFile("ditto-", if (zipped) ".zip" else ".tar")
         try {
             URI(url).toURL().openStream().use { input -> Files.copy(input, archive.toPath(), StandardCopyOption.REPLACE_EXISTING) }
             val digest = sha256(archive)
             check(digest == sha256) { "$what download $url has SHA-256 $digest, expected $sha256" }
             val staging = File(home.parentFile, "${home.name}.partial").apply { deleteRecursively(); mkdirs() }
-            if (name.endsWith(".zip")) {
+            if (zipped) {
                 ZipFile(archive).use { zip ->
                     for (entry in zip.entries()) {
                         val target = File(staging, entry.name).canonicalFile

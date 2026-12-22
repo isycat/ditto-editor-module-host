@@ -1,0 +1,22 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.isycat:toolkit-webview>
+final val toolkit.web/toolkit_web_WebNews_Choice$stableprop // toolkit.web/toolkit_web_WebNews_Choice$stableprop|#static{}toolkit_web_WebNews_Choice$stableprop[0]
+final val toolkit.web/toolkit_web_WebNews_Choice_Option$stableprop // toolkit.web/toolkit_web_WebNews_Choice_Option$stableprop|#static{}toolkit_web_WebNews_Choice_Option$stableprop[0]
+final val toolkit.web/toolkit_web_WebNews_Failed$stableprop // toolkit.web/toolkit_web_WebNews_Failed$stableprop|#static{}toolkit_web_WebNews_Failed$stableprop[0]
+final val toolkit.web/toolkit_web_WebNews_Link$stableprop // toolkit.web/toolkit_web_WebNews_Link$stableprop|#static{}toolkit_web_WebNews_Link$stableprop[0]
+final val toolkit.web/toolkit_web_WebNews_Pointer$stableprop // toolkit.web/toolkit_web_WebNews_Pointer$stableprop|#static{}toolkit_web_WebNews_Pointer$stableprop[0]
+final val toolkit.web/webViews // toolkit.web/webViews|{}webViews[0]
+    final fun <get-webViews>(): kotlin/Boolean // toolkit.web/webViews.<get-webViews>|<get-webViews>(){}[0]
+
+final fun toolkit.web/WebView(toolkit.files/FilePath, kotlin/String, androidx.compose.ui/Modifier?, kotlin/Function1<kotlin/String, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.web/WebView|WebView(toolkit.files.FilePath;kotlin.String;androidx.compose.ui.Modifier?;kotlin.Function1<kotlin.String,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun toolkit.web/toolkit_web_WebNews_Choice$stableprop_getter(): kotlin/Int // toolkit.web/toolkit_web_WebNews_Choice$stableprop_getter|toolkit_web_WebNews_Choice$stableprop_getter(){}[0]
+final fun toolkit.web/toolkit_web_WebNews_Choice_Option$stableprop_getter(): kotlin/Int // toolkit.web/toolkit_web_WebNews_Choice_Option$stableprop_getter|toolkit_web_WebNews_Choice_Option$stableprop_getter(){}[0]
+final fun toolkit.web/toolkit_web_WebNews_Failed$stableprop_getter(): kotlin/Int // toolkit.web/toolkit_web_WebNews_Failed$stableprop_getter|toolkit_web_WebNews_Failed$stableprop_getter(){}[0]
+final fun toolkit.web/toolkit_web_WebNews_Link$stableprop_getter(): kotlin/Int // toolkit.web/toolkit_web_WebNews_Link$stableprop_getter|toolkit_web_WebNews_Link$stableprop_getter(){}[0]
+final fun toolkit.web/toolkit_web_WebNews_Pointer$stableprop_getter(): kotlin/Int // toolkit.web/toolkit_web_WebNews_Pointer$stableprop_getter|toolkit_web_WebNews_Pointer$stableprop_getter(){}[0]

@@ -26,7 +26,8 @@ import kotlin.test.assertTrue
 /**
  * The standard look's window, title bar and buttons included, with a note open, drawn on the CPU at a set size, scale
  * and frame time: the JVM's and the native program's pictures (`host-screen-<target>`) are the same pixels where the
- * frame draws the same on both (`:editor-module-frame:nativePicture` compares them on macOS; docs/editor-module-native.md).
+ * frame draws the same on both (`:editor-module-frame:nativePicture`, part of `check`, compares them on the system the build runs on;
+ * docs/editor-module-native.md).
  */
 class HostScreenPictureTest {
     private val dialogs = object : HostDialogs {

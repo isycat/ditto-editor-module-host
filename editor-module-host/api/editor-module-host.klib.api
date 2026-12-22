@@ -92,6 +92,10 @@ abstract interface com.isycat.editormodule.host/HostPlatform { // com.isycat.edi
         abstract fun <get-files>(): toolkit.files/FileStore // com.isycat.editormodule.host/HostPlatform.files.<get-files>|<get-files>(){}[0]
     abstract val opening // com.isycat.editormodule.host/HostPlatform.opening|{}opening[0]
         abstract fun <get-opening>(): kotlin.coroutines/CoroutineContext // com.isycat.editormodule.host/HostPlatform.opening.<get-opening>|<get-opening>(){}[0]
+    open val hasFileManager // com.isycat.editormodule.host/HostPlatform.hasFileManager|{}hasFileManager[0]
+        open fun <get-hasFileManager>(): kotlin/Boolean // com.isycat.editormodule.host/HostPlatform.hasFileManager.<get-hasFileManager>|<get-hasFileManager>(){}[0]
+    open val quits // com.isycat.editormodule.host/HostPlatform.quits|{}quits[0]
+        open fun <get-quits>(): kotlin/Boolean // com.isycat.editormodule.host/HostPlatform.quits.<get-quits>|<get-quits>(){}[0]
 
     abstract fun documentsDirectory(): toolkit.files/FilePath // com.isycat.editormodule.host/HostPlatform.documentsDirectory|documentsDirectory(){}[0]
     abstract fun reveal(toolkit.files/FilePath, kotlin/Function1<kotlin/String, kotlin/Unit>) // com.isycat.editormodule.host/HostPlatform.reveal|reveal(toolkit.files.FilePath;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
@@ -236,7 +240,7 @@ final class com.isycat.editormodule.host/EditorProgram { // com.isycat.editormod
 }
 
 final class com.isycat.editormodule.host/EditorSession { // com.isycat.editormodule.host/EditorSession|null[0]
-    constructor <init>(com.isycat.editormodule.host/EditorProgram, kotlin.collections/List<com.isycat.editormodule.extension/EditorExtension>, kotlinx.coroutines/CoroutineScope, com.isycat.editormodule.host/HostDialogs, com.isycat.editormodule.host/SessionHome, kotlin/Function0<kotlin/Unit>, com.isycat.editormodule.host/HostPlatform = ..., com.isycat.editormodule/Log = ..., com.isycat.editormodule.host/HostSettings<com.isycat.editormodule/Command>? = ..., kotlin/Function1<com.isycat.editormodule.host/EditorSession, com.isycat.editormodule.host/HostDocuments> = ...) // com.isycat.editormodule.host/EditorSession.<init>|<init>(com.isycat.editormodule.host.EditorProgram;kotlin.collections.List<com.isycat.editormodule.extension.EditorExtension>;kotlinx.coroutines.CoroutineScope;com.isycat.editormodule.host.HostDialogs;com.isycat.editormodule.host.SessionHome;kotlin.Function0<kotlin.Unit>;com.isycat.editormodule.host.HostPlatform;com.isycat.editormodule.Log;com.isycat.editormodule.host.HostSettings<com.isycat.editormodule.Command>?;kotlin.Function1<com.isycat.editormodule.host.EditorSession,com.isycat.editormodule.host.HostDocuments>){}[0]
+    constructor <init>(com.isycat.editormodule.host/EditorProgram, kotlin.collections/List<com.isycat.editormodule.extension/EditorExtension>, kotlinx.coroutines/CoroutineScope, com.isycat.editormodule.host/HostDialogs, com.isycat.editormodule.host/SessionHome, kotlin/Function0<kotlin/Unit>, com.isycat.editormodule.host/HostPlatform = ..., com.isycat.editormodule/Log = ..., com.isycat.editormodule.host/HostSettings<com.isycat.editormodule/Command>? = ..., com.isycat.editormodule.host/HostExtensions? = ..., kotlin/Function1<com.isycat.editormodule.host/EditorSession, com.isycat.editormodule.host/HostDocuments> = ...) // com.isycat.editormodule.host/EditorSession.<init>|<init>(com.isycat.editormodule.host.EditorProgram;kotlin.collections.List<com.isycat.editormodule.extension.EditorExtension>;kotlinx.coroutines.CoroutineScope;com.isycat.editormodule.host.HostDialogs;com.isycat.editormodule.host.SessionHome;kotlin.Function0<kotlin.Unit>;com.isycat.editormodule.host.HostPlatform;com.isycat.editormodule.Log;com.isycat.editormodule.host.HostSettings<com.isycat.editormodule.Command>?;com.isycat.editormodule.host.HostExtensions?;kotlin.Function1<com.isycat.editormodule.host.EditorSession,com.isycat.editormodule.host.HostDocuments>){}[0]
 
     final val dialogs // com.isycat.editormodule.host/EditorSession.dialogs|{}dialogs[0]
         final fun <get-dialogs>(): com.isycat.editormodule.host/HostDialogs // com.isycat.editormodule.host/EditorSession.dialogs.<get-dialogs>|<get-dialogs>(){}[0]
@@ -921,8 +925,12 @@ open class com.isycat.editormodule.host/BrowserHost : com.isycat.editormodule.ho
 
     open val files // com.isycat.editormodule.host/BrowserHost.files|{}files[0]
         open fun <get-files>(): toolkit.files/FileStore // com.isycat.editormodule.host/BrowserHost.files.<get-files>|<get-files>(){}[0]
+    open val hasFileManager // com.isycat.editormodule.host/BrowserHost.hasFileManager|{}hasFileManager[0]
+        open fun <get-hasFileManager>(): kotlin/Boolean // com.isycat.editormodule.host/BrowserHost.hasFileManager.<get-hasFileManager>|<get-hasFileManager>(){}[0]
     open val opening // com.isycat.editormodule.host/BrowserHost.opening|{}opening[0]
         open fun <get-opening>(): kotlin.coroutines/CoroutineContext // com.isycat.editormodule.host/BrowserHost.opening.<get-opening>|<get-opening>(){}[0]
+    open val quits // com.isycat.editormodule.host/BrowserHost.quits|{}quits[0]
+        open fun <get-quits>(): kotlin/Boolean // com.isycat.editormodule.host/BrowserHost.quits.<get-quits>|<get-quits>(){}[0]
 
     open fun documentsDirectory(): toolkit.files/FilePath // com.isycat.editormodule.host/BrowserHost.documentsDirectory|documentsDirectory(){}[0]
     open fun reveal(toolkit.files/FilePath, kotlin/Function1<kotlin/String, kotlin/Unit>) // com.isycat.editormodule.host/BrowserHost.reveal|reveal(toolkit.files.FilePath;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]

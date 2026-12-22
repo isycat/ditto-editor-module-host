@@ -28,6 +28,8 @@ class WindowsSpellTest {
     fun theSystemsCheckerFindsMisspellingsAndSuggestsOnWindows() {
         Assume.assumeTrue("Windows", Platform.get() == Platform.WINDOWS)
         val checker = WindowsChecker.open()
+        // CI's Windows runner has one: there a skip would leave this never run unnoticed.
+        if (System.getenv("GITHUB_ACTIONS") == "true") assertNotNull(checker, "CI's Windows has a spell checker")
         Assume.assumeTrue("a language with a checker is installed", checker != null)
         checker!!
         assertEquals("Windows Spell Checking", checker.name)

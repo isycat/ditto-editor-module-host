@@ -257,6 +257,11 @@ abstract class ZigWindowsProgram : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sources: ConfigurableFileCollection
 
+    /** Directories of others' headers the sources include, whose own warnings are theirs. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val includes: ConfigurableFileCollection
+
     @get:Input
     abstract val program: Property<String>
 
@@ -289,7 +294,7 @@ abstract class ZigWindowsProgram : DefaultTask() {
         val file = "${program.get()}.exe"
         val subsystem = if (gui.get()) listOf("-Wl,--subsystem,windows", "-municode") else listOf("-municode")
         val command = listOf(zig.absolutePath, "cc", "-target", "x86_64-windows-gnu", "-O2", ZigToolchain.STRICT_FLOATS, "-std=c11", "-fno-sanitize=all") +
-            flags.get() + subsystem + sources.files.map { it.absolutePath } + libraries.get().map { "-l$it" } +
+            flags.get() + subsystem + includes.files.flatMap { listOf("-isystem", it.absolutePath) } + sources.files.map { it.absolutePath } + libraries.get().map { "-l$it" } +
             listOf("-o", File(directory, file).absolutePath)
         val local = temporaryDir.resolve("zig-cache")
         val global = gradleUserHome.get().asFile.resolve("caches/ditto/zig-cache/${ZigToolchain.VERSION}")

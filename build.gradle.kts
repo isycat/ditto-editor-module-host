@@ -84,6 +84,7 @@ tasks.register("publicationManifest") {
     group = "publishing"
     val coordinates = publicationCoordinates
     val manifest = layout.buildDirectory.file("publication-manifest.txt")
+    inputs.property("coordinates", coordinates)
     outputs.file(manifest)
     doLast { manifest.get().asFile.apply { parentFile.mkdirs() }.writeText(coordinates.get().distinct().sorted().joinToString("\n", postfix = "\n")) }
 }

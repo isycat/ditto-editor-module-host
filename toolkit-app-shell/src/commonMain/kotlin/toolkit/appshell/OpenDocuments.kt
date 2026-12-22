@@ -56,12 +56,32 @@ class OpenDocuments<D : Any>(
     /** The tabs the person turned to, for Back and Forward ([goBack], [goForward]). */
     val history = TabHistory<D>()
 
+    /** The way a step the document in front takes itself goes ([stepping]), back or forward; null outside one. */
+    private var steppingBack: Boolean? = null
+
+    /**
+     * Runs [step], one the document in front takes [back] or forward itself, which may turn to another tab (a code
+     * editor going back to where a jump into another file started): the tabs' [history] moves with it, and keeps no new visit.
+     */
+    fun stepping(back: Boolean, step: () -> Boolean): Boolean {
+        steppingBack = back
+        try {
+            return step()
+        } finally {
+            steppingBack = null
+        }
+    }
+
+    private fun turnedTo(document: D) {
+        steppingBack?.let { history.stepped(document, it) } ?: history.visited(document)
+    }
+
     /** The document showing in the window in use ([active]), or null for none (a program's start). */
     var front: D?
         get() = windows.front
         set(value) {
             windows.front = value
-            if (value != null) history.visited(value)
+            if (value != null) turnedTo(value)
         }
 
     /** The document showing in [window], the main one for null. */
@@ -77,7 +97,7 @@ class OpenDocuments<D : Any>(
             windows.opened(document)
         }
         windows.show(document)
-        history.visited(document)
+        turnedTo(document)
     }
 
     /** Moves [document] out of its window into a window of its own, opening at [at] on the screen, in use and showing it. */
@@ -127,7 +147,15 @@ class OpenDocuments<D : Any>(
      * The documents a save prompt asks about, and what is done once each is saved or its work dropped; the window it
      * shows over, the main one for null.
      */
-    class Asking<D : Any>(val documents: List<D>, val over: TabWindow<D>?, val then: () -> Unit)
+    class Asking<D : Any> internal constructor(
+        val documents: List<D>,
+        val over: TabWindow<D>?,
+        val then: () -> Unit,
+        /** What is done once each was saved: looks again for work unsaved, as what was typed while they saved, before [then]. */
+        internal val saved: () -> Unit,
+    ) {
+        constructor(documents: List<D>, over: TabWindow<D>?, then: () -> Unit) : this(documents, over, then, then)
+    }
 
     /** What the save prompt asks now, or null while none is up. */
     var asking: Asking<D>? by mutableStateOf(null)
@@ -136,7 +164,7 @@ class OpenDocuments<D : Any>(
     /** Closes [document], asking first where it has work unsaved. */
     fun close(document: D) {
         if (document !in documents) return
-        if (kind.unsaved(document)) asking = Asking(listOf(document), windows.windowOf(document)) { drop(document) } else drop(document)
+        if (kind.unsaved(document)) asking = Asking(listOf(document), windows.windowOf(document), then = { drop(document) }, saved = { close(document) }) else drop(document)
     }
 
     /**
@@ -151,15 +179,18 @@ class OpenDocuments<D : Any>(
      */
     fun whenSaved(of: List<D>, then: () -> Unit) {
         val unsaved = of.filter { it in documents && kind.unsaved(it) }
-        if (unsaved.isEmpty()) then() else asking = Asking(unsaved, null, then)
+        if (unsaved.isEmpty()) then() else asking = Asking(unsaved, null, then, saved = { whenSaved(of, then) })
     }
 
-    /** Answers [asking]: saves each of its documents in turn, then does what was asked; a save failed or cancelled stops there. */
+    /**
+     * Answers [asking]: saves each of its documents in turn, then does what was asked; a save failed or cancelled stops
+     * there. A save takes a while, the window in use meanwhile: work done in it since is asked about in turn, never dropped.
+     */
     fun saveAsked() {
         val asked = asking ?: return
         asking = null
         fun saveFrom(index: Int) {
-            if (index == asked.documents.size) return asked.then()
+            if (index == asked.documents.size) return asked.saved()
             val document = asked.documents[index]
             if (document !in documents || !kind.unsaved(document)) saveFrom(index + 1) else kind.save(document) { saveFrom(index + 1) }
         }

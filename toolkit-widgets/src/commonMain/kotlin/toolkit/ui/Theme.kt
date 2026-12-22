@@ -158,8 +158,11 @@ fun EditorTheme(content: @Composable () -> Unit) {
         // A window's own theme hears every press in it: one away from a name being typed ends it ([TextFocus.pressed]).
         // The box lays its content out as the window does, one over another at the window's size; a theme within a
         // window adds nothing, so what it holds stays laid out by what holds it.
-        if (enclosing == null) androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { SystemDoubleClickTime(content) }
-        else content()
+        // The words its fields lay out, shared between them at the size it draws at.
+        CompositionLocalProvider(LocalFieldWords provides FieldWords(LocalDensity.current, rememberDrawnLabels(FIELD_WORDS))) {
+            if (enclosing == null) androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { SystemDoubleClickTime(content) }
+            else content()
+        }
     }
 }
 
@@ -214,3 +217,6 @@ fun AtWindowDensity(content: @Composable () -> Unit) {
 /** [size] at the interface size: windows open as large as their content is drawn. */
 @Composable
 fun scaled(size: androidx.compose.ui.unit.DpSize): androidx.compose.ui.unit.DpSize = size * LocalInterfaceSize.current
+
+/** How many of its fields' words a theme keeps laid out. */
+private const val FIELD_WORDS = 512
