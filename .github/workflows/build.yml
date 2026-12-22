@@ -19,6 +19,11 @@ on:
             - "**.md"
             - "LICENSE"
 
+# A run is never cut short; while one runs on a branch, only its newest push waits: 20 jobs run at once, five of them on a Mac.
+concurrency:
+    group: build-${{ github.ref }}-${{ inputs.repeat }}
+    cancel-in-progress: false
+
 jobs:
     build:
         # Every system the modules run on: a bug of one system's code shows only there. A job checks the JVM and its own
