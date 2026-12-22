@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.ui.InternalComposeUiApi::class)
+
 package toolkit.ui
 
 import androidx.compose.ui.text.TextMeasurer
@@ -12,7 +14,11 @@ import kotlin.test.assertSame
 
 /** Words a list draws at every opening: laid out once and handed back as they were, not copied, until crowded out. */
 class DrawnLabelsTest {
-    private fun labels(kept: Int) = DrawnLabels(TextMeasurer(createFontFamilyResolver(), Density(1f), LayoutDirection.Ltr, 0), kept)
+    // Laying out text needs Compose's Skia text, which a scene registers as it is made: this test makes none.
+    private fun labels(kept: Int): DrawnLabels {
+        androidx.compose.ui.platform.registerSkikoComposeImplementation()
+        return DrawnLabels(TextMeasurer(createFontFamilyResolver(), Density(1f), LayoutDirection.Ltr, 0), kept)
+    }
 
     @Test
     fun wordsAskedForAgainAreTheLayoutMadeBefore() {
