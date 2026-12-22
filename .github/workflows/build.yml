@@ -19,6 +19,11 @@ on:
             - "**.md"
             - "LICENSE"
 
+# A run is never cut short; while one runs on a branch, only its newest push waits: 20 jobs run at once, five of them on a Mac.
+concurrency:
+    group: build-${{ github.ref }}-${{ inputs.repeat }}
+    cancel-in-progress: false
+
 jobs:
     build:
         # Every system the modules run on: a bug of one system's code shows only there. A job checks the JVM and its own
@@ -104,20 +109,16 @@ jobs:
               shell: bash
               run: ./gradlew build ${{ runner.os != 'Windows' && 'integrationTest' || '' }} -Pditto.system=${{ matrix.system }} ${{ matrix.covered }}
 
-            # On Windows a build whose tasks open windows runs on a private desktop of its own (toolkit-single-native's
-            # desktop.c), and the windows draw with OpenGL, which a runner without a graphics card has from Mesa alone
-            # (llvmpipe, MSYS2's signed package), put beside the java that loads it with the libraries it needs.
+            # On Windows a build whose tasks open windows runs on a private desktop of its own (toolkit-single-native's desktop.c).
+            - name: OpenGL, which the interface draws with, on Windows' runner
+              if: runner.os == 'Windows' && matrix.part == 'jvm' && inputs.repeat == ''
+              shell: bash
+              run: .github/scripts/windows-opengl.sh
+
             - name: Integration tests on Windows
               if: runner.os == 'Windows' && matrix.part == 'jvm' && inputs.repeat == ''
               shell: bash
-              env:
-                  GALLIUM_DRIVER: llvmpipe
               run: |
-                  /c/msys64/usr/bin/pacman.exe -Sy --noconfirm --needed mingw-w64-x86_64-mesa
-                  mesa=/c/msys64/mingw64/bin
-                  java=$(cygpath "$JAVA_HOME")/bin
-                  cp $mesa/opengl32.dll "$java"
-                  PATH="$mesa:$PATH" ldd $mesa/opengl32.dll | sed -n 's|.*=> \(/c/msys64/mingw64/[^ ]*\).*|\1|p' | sort -u | xargs -I{} cp -n {} "$java"
                   ./gradlew :toolkit-single-native:desktopProgram
                   ./gradlew --stop
                   "$(find toolkit-single-native/build/native-desktop -name toolkit-desktop.exe | head -1)" gradlew.bat --no-daemon integrationTest -Pditto.system=windows -Pditto.part=jvm --continue

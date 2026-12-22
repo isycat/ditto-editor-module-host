@@ -89,11 +89,12 @@ ditto.gradle.WasmSkiko.add(project, libs.versions.skiko.get())
 
 tasks.named<Test>("integrationTest") {
     val desktop = when {
-        System.getProperty("os.name").startsWith("Windows") -> "sun.awt.windows"
-        System.getProperty("os.name").startsWith("Mac") -> "sun.lwawt.macosx"
-        else -> "sun.awt.X11"
+        System.getProperty("os.name").startsWith("Windows") -> listOf("sun.awt.windows")
+        // The embedded frame's package, and those the test reads its parent's view through.
+        System.getProperty("os.name").startsWith("Mac") -> listOf("sun.lwawt.macosx", "sun.lwawt", "sun.awt")
+        else -> listOf("sun.awt.X11")
     }
-    jvmArgs("--add-exports=java.desktop/$desktop=ALL-UNNAMED")
+    for (name in desktop) jvmArgs("--add-exports=java.desktop/$name=ALL-UNNAMED")
 }
 
 // Each desktop target's test draws the window (HostScreenPictureTest) into the build's pictures; nativePicture checks

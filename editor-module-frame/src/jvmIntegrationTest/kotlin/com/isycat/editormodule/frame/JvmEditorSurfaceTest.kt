@@ -102,7 +102,17 @@ class JvmEditorSurfaceTest {
                         isVisible = true
                     }
                 }.also { EventQueue.invokeLater(it) }.get(15, TimeUnit.SECONDS)
-                HostWindow(Native.getComponentID(frame.getComponent(0))) { frame.dispose() }
+                val mac = System.getProperty("os.name").orEmpty().startsWith("Mac")
+                HostWindow(if (mac) view(frame) else Native.getComponentID(frame.getComponent(0))) { frame.dispose() }
+            }
+
+            /** [frame]'s NSView, which a Mac's embedded frame goes into: AWT has it, and gives no component's by an id. */
+            private fun view(frame: Frame): Long {
+                val accessor = Class.forName("sun.awt.AWTAccessor").getMethod("getComponentAccessor").invoke(null)
+                val peer = Class.forName("sun.awt.AWTAccessor\$ComponentAccessor").getMethod("getPeer", java.awt.Component::class.java).invoke(accessor, frame)
+                val window = Class.forName("sun.lwawt.LWWindowPeer").getMethod("getPlatformWindow").invoke(peer)
+                val content = Class.forName("sun.lwawt.macosx.CPlatformWindow").getMethod("getContentView").invoke(window)
+                return Class.forName("sun.lwawt.macosx.CPlatformView").getMethod("getAWTView").invoke(content) as Long
             }
         }
     }
