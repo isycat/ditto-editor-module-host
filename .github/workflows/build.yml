@@ -32,8 +32,21 @@ jobs:
                   mkdir -p "$RUNNER_TEMP/mesa" && cd "$RUNNER_TEMP/mesa"
                   gh release download -R pal1000/mesa-dist-win -p 'mesa3d-*-release-msvc.7z'
                   7z x -y mesa3d-*.7z > /dev/null
-                  cp x64/opengl32.dll x64/libgallium_wgl.dll "$(cygpath "$JAVA_HOME")/bin/"
+                  ls x64
+                  cp x64/*.dll "$(cygpath "$JAVA_HOME")/bin/"
+                  rm "$(cygpath "$JAVA_HOME")/bin/opengl32.dll"
+                  cp x64/libgallium_wgl.dll x64/dxil.dll /c/Windows/System32/ || cp x64/libgallium_wgl.dll /c/Windows/System32/
                   echo "GALLIUM_DRIVER=llvmpipe" >> "$GITHUB_ENV"
+            - name: Mesa as the system's OpenGL driver
+              shell: pwsh
+              run: |
+                  $key = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\OpenGLDrivers\MSOGL'
+                  New-Item -Force $key | Out-Null
+                  New-ItemProperty -Force $key -Name DLL -PropertyType String -Value 'libgallium_wgl.dll' | Out-Null
+                  New-ItemProperty -Force $key -Name DriverVersion -PropertyType DWord -Value 1 | Out-Null
+                  New-ItemProperty -Force $key -Name Flags -PropertyType DWord -Value 1 | Out-Null
+                  New-ItemProperty -Force $key -Name Version -PropertyType DWord -Value 2 | Out-Null
+                  Get-ItemProperty $key
             - name: The embedded editor on Windows
               shell: bash
               run: ./gradlew :editor-module-frame:integrationTest --tests '*JvmEditorSurfaceTest' :toolkit-ui:integrationTest --tests '*SceneWindowTest' --continue -Pditto.system=windows
