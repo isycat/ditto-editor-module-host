@@ -76,7 +76,10 @@ class JvmEditorSurface(private val content: @Composable () -> Unit) : AutoClosea
             if (isMac) {
                 if (frame.bounds != logicalBounds) frame.bounds = logicalBounds
             } else {
-                if (sizeChanged) {
+                // Windows' peer moves an embedded frame to its parent's corner on every setSize (WM_AWT_RESHAPE_COMPONENT,
+                // CHECK_EMBEDDED), over the host's tabs until it is placed again: there the size goes with the place, and
+                // AWT takes it from the window, as it does where a person resizes one.
+                if (sizeChanged && !isWindows) {
                     frame.setSize(logicalWidth, logicalHeight)
                     frame.validate()
                 }
