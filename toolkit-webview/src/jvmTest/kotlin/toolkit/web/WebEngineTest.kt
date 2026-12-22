@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Image
+import org.junit.Assume
 import toolkit.files.Product
 import toolkit.files.filePath
 import java.nio.file.Files
@@ -23,7 +24,7 @@ import kotlin.test.assertTrue
 /**
  * A page drawn by this system's own web engine, through toolkit-web as a program starts it: its text and the style beside
  * it, a text typed over it, a click in it and a link out of it. A machine without the engine, or with no display for it,
- * says so in place of a page, which is all that is checked there.
+ * says so in place of a page: that is checked, and the test then counted as skipped.
  */
 class WebEngineTest {
     private val home = Files.createTempDirectory("web-engine-test")
@@ -82,9 +83,8 @@ class WebEngineTest {
                 if (first == null) {
                     val why = failed.receive()
                     assertTrue(why.why == WebFailure.NO_ENGINE || why.why == WebFailure.NO_DISPLAY, "the engine ended: ${why.said}")
-                    println("no page is drawn here: ${why.said}")
                     listening.cancel()
-                    return@runBlocking
+                    Assume.assumeTrue("no page is drawn on this machine: ${why.said}", false)
                 }
                 fun click(x: Float, y: Float) {
                     engine.ask(WebMessage.mouse(WebMessage.MOVE, 0, 0, 0, 0, x, y))
@@ -94,7 +94,7 @@ class WebEngineTest {
                 click(50f, 25f)
                 picture("what the click did") { colour(it, 5, 5) == 0xFF0000 }
 
-                while (news.tryReceive().isSuccess) Unit
+                while (news.tryReceive().isSuccess) continue
                 click(20f, 110f)
                 val link = withTimeout(20_000) { news.receiveAsFlow().filterIsInstance<WebNews.Link>().first() }
                 assertEquals(addressOf(home.resolve("other.html").filePath), link.address)

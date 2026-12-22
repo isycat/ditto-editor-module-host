@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import toolkit.files.Product
 import toolkit.files.filePath
 import toolkit.ui.EditorTheme
+import org.junit.Assume
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -32,7 +33,7 @@ import kotlin.test.assertEquals
 
 /**
  * The page as a view of the interface: drawn in its place, typed in, its choice opened in the interface's own menu, and a
- * link given to the program. Where this machine has no web engine or no display for it, the view says so.
+ * link given to the program. Where this machine has no web engine or no display for it, the view says so, and the test is counted as skipped.
  */
 @OptIn(ExperimentalTestApi::class)
 class WebViewTest {
@@ -62,7 +63,7 @@ class WebViewTest {
         val links = ArrayList<String>()
         setContent { EditorTheme { WebView(file, text, Modifier.size(320.dp, 240.dp).testTag("page")) { links += it } } }
         waitUntil("a page or why there is none", 60_000) { unshown() || colour(300, 200) == 0x204060 }
-        if (unshown()) return@runComposeUiTest
+        Assume.assumeFalse("no page is drawn on this machine", unshown())
         val page = onNodeWithTag("page")
 
         page.performMouseInput { click(Offset(60f, 30f)) }
