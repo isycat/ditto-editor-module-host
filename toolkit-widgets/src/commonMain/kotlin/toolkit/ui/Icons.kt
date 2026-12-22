@@ -1,6 +1,18 @@
 package toolkit.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.VectorPainter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.times
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -387,5 +399,67 @@ object Icons {
 /** An icon from [Icons], tinted. */
 @Composable
 fun Icon(icon: ImageVector, tint: Color = Theme.colors.textSecondary, size: Dp = Metrics.iconSize, modifier: Modifier = Modifier) {
-    Image(rememberVectorPainter(icon), contentDescription = null, modifier = modifier.size(size), colorFilter = ColorFilter.tint(tint))
+    Image(iconPainter(icon, size), contentDescription = null, modifier = modifier.size(size), colorFilter = ColorFilter.tint(tint))
+}
+
+/**
+ * The painters of the icons one theme shows: an icon is made ready and drawn once for every place that shows it at one
+ * size, whatever each tints it, where each place made and drew its own.
+ */
+internal class IconPainters(val density: Density) {
+    private class Kept(val icon: ImageVector, val size: Dp, val painter: VectorPainter)
+
+    /** The last [KEPT] asked for, the latest first: few enough to look through, icons being told apart by which they are. */
+    private val kept = ArrayList<Kept>()
+
+    operator fun get(icon: ImageVector, size: Dp): VectorPainter? {
+        val at = kept.indexOfFirst { it.icon === icon && it.size == size }
+        if (at < 0) return null
+        if (at > 0) kept.add(0, kept.removeAt(at))
+        return kept[0].painter
+    }
+
+    fun keep(icon: ImageVector, size: Dp, painter: VectorPainter) {
+        if (kept.size == KEPT) kept.removeAt(kept.lastIndex)
+        kept.add(0, Kept(icon, size, painter))
+    }
+
+    private companion object {
+        const val KEPT = 256
+    }
+}
+
+/** The icon painters of the theme this is in ([EditorTheme] provides them). */
+internal val LocalIconPainters = androidx.compose.runtime.staticCompositionLocalOf<IconPainters?> { null }
+
+/**
+ * [icon]'s painter for drawing it [size] across: its theme's, shared by every place that shows it so, or its own where
+ * it is drawn at another density or in no theme.
+ */
+@Composable
+internal fun iconPainter(icon: ImageVector, size: Dp): VectorPainter {
+    val shared = LocalIconPainters.current?.takeIf { it.density == androidx.compose.ui.platform.LocalDensity.current } ?: return rememberVectorPainter(icon)
+    shared[icon, size]?.let { return it }
+    return rememberVectorPainter(icon).also { shared.keep(icon, size, it) }
+}
+
+/**
+ * Draws [painter]'s icon [size] across at the middle of what this draws in, tinted: exactly as an [Icon] of that size
+ * laid out at its middle draws it, with no element made for it.
+ */
+internal fun DrawScope.drawIcon(painter: VectorPainter, size: Dp, tint: Color, left: Int? = null) {
+    // As an image's element is sized and placed: on whole pixels, no larger than what holds it.
+    val wide = size.roundToPx().coerceAtMost(this.size.width.toInt())
+    val tall = size.roundToPx().coerceAtMost(this.size.height.toInt())
+    val x = left ?: ((this.size.width.toInt() - wide) / 2f).roundToInt()
+    val y = ((this.size.height.toInt() - tall) / 2f).roundToInt()
+    // As an image draws its painter: scaled to fit what it is given, at its middle, cut to it.
+    val given = Size(wide.toFloat(), tall.toFloat())
+    val own = painter.intrinsicSize
+    val source = Size(if (own.isSpecified && own.width.isFinite()) own.width else given.width, if (own.isSpecified && own.height.isFinite()) own.height else given.height)
+    val scaled = if (wide != 0 && tall != 0) source * ContentScale.Fit.computeScaleFactor(source, given) else Size.Zero
+    val within = Alignment.Center.align(IntSize(scaled.width.roundToInt(), scaled.height.roundToInt()), IntSize(wide, tall), layoutDirection)
+    clipRect(x.toFloat(), y.toFloat(), (x + wide).toFloat(), (y + tall).toFloat()) {
+        translate((x + within.x).toFloat(), (y + within.y).toFloat()) { with(painter) { draw(scaled, colorFilter = ColorFilter.tint(tint)) } }
+    }
 }

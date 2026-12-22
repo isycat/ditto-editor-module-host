@@ -333,6 +333,15 @@ fun IconButton(
         hover.hovered && enabled -> colors.hover
         else -> Color.Transparent
     }
+    // Its icon is drawn by the button's own element, at its middle.
+    val painter = iconPainter(icon, iconSize)
+    val shown = when {
+        !enabled -> colors.textDisabled
+        tint != null -> tint
+        selected -> colors.accent
+        hover.hovered -> colors.text
+        else -> colors.textSecondary
+    }
     Tip(tooltip, modifier) {
         Box(
             Modifier.size(size).clip(Shape).background(background)
@@ -340,21 +349,9 @@ fun IconButton(
                 .clickable(hover.source, indication = null, enabled = enabled, onClick = onClick)
                 .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
                 // What it does, for screen readers and tests: its tooltip.
-                .let { if (tooltip != null) it.semantics { contentDescription = tooltip } else it },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                icon,
-                tint = when {
-                    !enabled -> colors.textDisabled
-                    tint != null -> tint
-                    selected -> colors.accent
-                    hover.hovered -> colors.text
-                    else -> colors.textSecondary
-                },
-                size = iconSize,
-            )
-        }
+                .let { if (tooltip != null) it.semantics { contentDescription = tooltip } else it }
+                .drawBehind { drawIcon(painter, iconSize, shown) },
+        )
     }
 }
 
@@ -1820,27 +1817,42 @@ fun <T> Dropdown(
     val colors = Theme.colors
     val hover = rememberHover()
     Box(modifier) {
-        Row(
+        // Its choice, its icon and its arrow are drawn by the one element that is pressed, laid out once for every
+        // dropdown of the window that shows the same.
+        val text = when {
+            !enabled -> colors.textDisabled
+            muted -> colors.textMuted
+            else -> colors.text
+        }
+        val words = fieldWords()
+        val named = label(selected)
+        val written = Theme.type.body.copy(color = text)
+        val arrow = iconPainter(Icons.ChevronDown, DROPDOWN_ICON)
+        val arrowTint = if (enabled) colors.textSecondary else colors.textDisabled
+        val lead = leading?.let { iconPainter(it, DROPDOWN_ICON) }
+        val leadTint = if (enabled && !muted) colors.textSecondary else text
+        Box(
             Modifier.fillMaxWidth().height(Metrics.fieldHeight).clip(if (outlined) Shape else androidx.compose.ui.graphics.RectangleShape)
                 .background(if (hover.hovered && enabled) colors.fieldHover else colors.field)
                 .then(if (outlined) Modifier.border(1.dp, if (open) colors.focus else colors.border, Shape) else Modifier)
                 .hoverable(hover.source)
                 .then(if (enabled) Modifier.clickable(hover.source, indication = null) { open = true }.pointerHoverIcon(PointerIcon.Hand) else Modifier)
-                .padding(start = 6.dp, end = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val text = when {
-                !enabled -> colors.textDisabled
-                muted -> colors.textMuted
-                else -> colors.text
-            }
-            if (leading != null) {
-                Icon(leading, size = 13.dp, tint = if (enabled && !muted) colors.textSecondary else text)
-                Spacer(Modifier.width(5.dp))
-            }
-            Label(label(selected), Modifier.weight(1f), color = text, maxLines = 1)
-            Icon(Icons.ChevronDown, size = 13.dp, tint = if (enabled) colors.textSecondary else colors.textDisabled)
-        }
+                .semantics { this[androidx.compose.ui.semantics.SemanticsProperties.Text] = listOf(androidx.compose.ui.text.AnnotatedString(named)) }
+                .drawBehind {
+                    // As a row lays them out: the icon and a gap, the choice in what room is left, the arrow at the end.
+                    val icon = DROPDOWN_ICON.roundToPx()
+                    var left = 6.dp.roundToPx()
+                    val right = size.width.toInt() - 3.dp.roundToPx() - icon
+                    if (lead != null) {
+                        drawIcon(lead, DROPDOWN_ICON, leadTint, left = left)
+                        left += icon + 5.dp.roundToPx()
+                    }
+                    val whole = words.layout(named, written, Constraints.Infinity)
+                    val laid = if (whole.size.width <= right - left && whole.lineCount == 1) whole else words.layout(named, written, right - left)
+                    if (right > left && size.height >= laid.size.height) drawText(laid, topLeft = androidx.compose.ui.geometry.Offset(left.toFloat(), ((size.height.toInt() - laid.size.height) / 2f).roundToInt().toFloat()))
+                    drawIcon(arrow, DROPDOWN_ICON, arrowTint, left = right)
+                },
+        )
         if (open) {
             PopupMenu(
                 options.map { option -> MenuItem(label(option), checked = option == selected) { onSelect(option) } },
@@ -1851,6 +1863,9 @@ fun <T> Dropdown(
         }
     }
 }
+
+/** A dropdown's icons: what it chooses among, and its arrow. */
+private val DROPDOWN_ICON = 13.dp
 
 /** A panel's title bar with actions on the right, on the panel colour like the dock tab strips. */
 @Composable
