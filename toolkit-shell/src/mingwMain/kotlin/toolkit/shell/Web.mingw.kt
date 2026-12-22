@@ -81,7 +81,7 @@ actual object Web {
                     } else {
                         WinHttpSendRequest(request, headers, (headers?.length ?: 0).convert(), null, 0u, 0u, 0u)
                     }
-                    if (sent == 0) { println("PROBE error ${platform.windows.GetLastError()} host [$host] of $url"); return@memScoped null }
+                    if (sent == 0) return@memScoped null
                     if (WinHttpReceiveResponse(request, null) == 0) return@memScoped null
                     val status = alloc<DWORDVar>()
                     val size = alloc<DWORDVar>().apply { value = 4u }
