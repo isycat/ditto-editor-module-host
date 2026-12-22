@@ -6,6 +6,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isAltPressed
@@ -500,7 +501,10 @@ fun TextInput(
     width: ((androidx.compose.ui.unit.Dp) -> androidx.compose.ui.unit.Dp)? = null,
     /** Where given, the hover it shows, for a field whose surroundings are its too, as a value's room is; its own otherwise. */
     hover: Hover? = null,
-) = Field(value, onCommit, modifier, placeholder, live, style, focusRequester, leading, trailing, control, fill, onEscape, selection, links, coloured, selectOnFocus, secret, onLeave, onSpace, autoFocus, onDraft, width, hover, takesNoPress = false, unit = null)
+) = Field(
+    value = value, onCommit = onCommit, modifier = modifier, placeholder = placeholder, live = live, style = style, focusRequester = focusRequester, leading = leading, trailing = trailing, control = control, fill = fill, onEscape = onEscape, selection = selection, links = links, coloured = coloured, selectOnFocus = selectOnFocus, secret = secret, onLeave = onLeave, onSpace = onSpace, autoFocus = autoFocus, onDraft = onDraft, width = width, hover = hover,
+    takesNoPress = false, unit = null,
+)
 
 /**
  * A field that waits for the keyboard, as one element: its box, its [text] at its right end and its [unit] after it,
@@ -513,21 +517,20 @@ private fun DrawnField(
     text: String, unit: String?, fill: Float?, style: TextStyle, hover: Hover, modifier: Modifier, requester: FocusRequester, onFocused: () -> Unit,
 ) {
     val colors = Theme.colors
-    val lines = LocalDrawnLabels.current ?: rememberDrawnLabels()
+    val lines = fieldWords()
     val written = style.copy(color = colors.text)
     val unitStyle = Theme.type.small.copy(color = colors.textMuted)
     val wide = lines.line(text, written).size.width
-    val fillColor = colors.text.copy(alpha = 0.075f)
-    val railColor = colors.text.copy(alpha = 0.08f)
-    val railFilled = colors.textSecondary.copy(alpha = 0.7f)
     /** Within a field [width] pixels wide: its unit laid out, if it has one, and the room left for its text. */
     fun Density.room(width: Int, laid: (TextLayoutResult, room: Int) -> Unit = { _, _ -> }): Int {
         val content = width - 2 * FIELD_PADDING.roundToPx()
         if (unit == null) return content
         val gap = FIELD_GAP.roundToPx()
-        val units = lines.layout(unit, unitStyle, content - gap)
+        // As wide as it is, so one layout serves fields of every width; within its room only where it is wider.
+        val units = lines.layout(unit, unitStyle, Constraints.Infinity).takeIf { it.size.width <= content - gap } ?: lines.layout(unit, unitStyle, content - gap)
         return (content - gap - units.size.width).also { laid(units, it) }
     }
+    // Known once it is laid out: a field cut short is then composed again under its tip, as few are.
     var cut by remember { mutableStateOf(false) }
     val box = Modifier.height(Metrics.fieldHeight).hoverable(hover.source)
         .focusRequester(requester)
@@ -541,15 +544,7 @@ private fun DrawnField(
         .semantics { this[androidx.compose.ui.semantics.SemanticsProperties.Text] = listOfNotNull(androidx.compose.ui.text.AnnotatedString(text), unit?.let { androidx.compose.ui.text.AnnotatedString(it) }) }
         .clip(Shape)
         .background(if (hover.hovered) colors.fieldHover else colors.field)
-        .let { field ->
-            if (fill == null) field else field.drawBehind {
-                val filled = size.width * fill.coerceIn(0f, 1f)
-                val rail = 2.dp.toPx()
-                drawRect(fillColor, size = Size(filled, size.height))
-                drawRect(railColor, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - rail), size = Size(size.width, rail))
-                drawRect(railFilled, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - rail), size = Size(filled, rail))
-            }
-        }
+        .filled(fill, colors)
         .border(1.dp, colors.border, Shape)
         .drawBehind {
             // Each as a row centres it on the field's height, the text against the unit at the right end.
@@ -574,6 +569,15 @@ private fun DrawnField(
 /** A field's padding at each side of what it holds, and the gap before what follows its text. */
 private val FIELD_PADDING = 6.dp
 private val FIELD_GAP = 4.dp
+
+/** A slider's [fill] behind a field: the part of its range its value has reached, and a rail under it. */
+private fun Modifier.filled(fill: Float?, colors: EditorColors): Modifier = if (fill == null) this else drawBehind {
+    val filled = size.width * fill.coerceIn(0f, 1f)
+    val rail = 2.dp.toPx()
+    drawRect(colors.text.copy(alpha = 0.075f), size = Size(filled, size.height))
+    drawRect(colors.text.copy(alpha = 0.08f), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - rail), size = Size(size.width, rail))
+    drawRect(colors.textSecondary.copy(alpha = 0.7f), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - rail), size = Size(filled, rail))
+}
 
 /**
  * A [TextInput], or a number's field ([NumberField]): one that [takesNoPress] of its own until it has the keyboard (a
@@ -621,8 +625,9 @@ private fun Field(
         ) { engaged = true }
         return
     }
-    @Suppress("NAME_SHADOWING")
-    val trailing = trailing ?: unit?.let { { Label(it, style = Theme.type.small, color = Theme.colors.textMuted) } }
+    // What stands after its text: its unit, where it has one.
+    require(trailing == null || unit == null) { "a field's unit stands where its trailing content would" }
+    val after = trailing ?: unit?.let { { Label(it, style = Theme.type.small, color = Theme.colors.textMuted) } }
     /** Whether [next] is [before] with a space typed into a field that takes none: the space is handed on, not taken. */
     fun spaced(before: String, next: String): Boolean {
         if (onSpace == null || ' ' in before || ' ' !in next) return false
@@ -639,9 +644,6 @@ private fun Field(
     val colors = Theme.colors
     // A slider's fill is the text's grey, faint, and its rail along the bottom shows even at nought: blue means
     // focus and selection, never an amount.
-    val fillColor = colors.text.copy(alpha = 0.075f)
-    val railColor = colors.text.copy(alpha = 0.08f)
-    val railFilled = colors.textSecondary.copy(alpha = 0.7f)
     val ownHover = rememberHover()
     val hover = hover ?: ownHover
     val commit = rememberUpdatedState(onCommit)
@@ -760,7 +762,7 @@ private fun Field(
     }
     // Whether the text is wider than the room the field has for it, while the field is not being typed in.
     var room by remember { mutableIntStateOf(0) }
-    val lines = LocalDrawnLabels.current ?: rememberDrawnLabels()
+    val lines = fieldWords()
     val written = remember(draft, transformation) { transformation.filter(androidx.compose.ui.text.AnnotatedString(draft)).text }
     val wide = rememberUpdatedState(remember(written, textStyle, lines) { lines.line(written, textStyle).size.width })
     // Read as one answer: the field is composed again as it changes, not as the room it is first given is known.
@@ -770,17 +772,9 @@ private fun Field(
             Row(
                 Modifier.fillMaxWidth().fillMaxHeight().clip(Shape)
                     .background(if (hover.hovered || focused) colors.fieldHover else colors.field)
-                    .let { field ->
-                        if (fill == null) field else field.drawBehind {
-                            val filled = size.width * fill.coerceIn(0f, 1f)
-                            val rail = 2.dp.toPx()
-                            drawRect(fillColor, size = Size(filled, size.height))
-                            drawRect(railColor, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - rail), size = Size(size.width, rail))
-                            drawRect(railFilled, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - rail), size = Size(filled, rail))
-                        }
-                    }
+                    .filled(fill, colors)
                     .border(1.dp, if (focused) colors.focus else colors.border, Shape)
-                    .padding(horizontal = 6.dp),
+                    .padding(horizontal = FIELD_PADDING),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (leading != null) {
@@ -800,9 +794,9 @@ private fun Field(
                     Box(Modifier.graphicsLayer { alpha = if (cut) 0f else 1f }.let { if (atEnd) it.fillMaxWidth() else it }, contentAlignment = if (atEnd) Alignment.CenterEnd else Alignment.TopStart) { inner() }
                     if (cut) BasicText(written, Modifier.testTag("cut short"), textStyle, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
-                if (trailing != null) {
-                    Spacer(Modifier.width(4.dp))
-                    trailing()
+                if (after != null) {
+                    Spacer(Modifier.width(FIELD_GAP))
+                    after()
                 }
                 if (reserve > 0.dp) Spacer(Modifier.width(reserve))
             }
@@ -1134,7 +1128,7 @@ fun NumberField(
     // padding and border, its unit, a caret's room, and its control as measured. Held while typed in or scrubbed, so the
     // box never moves under the pointer or the caret. A slider (a fill) keeps its room's width: its length is how finely
     // it reads.
-    val lines = LocalDrawnLabels.current ?: rememberDrawnLabels()
+    val lines = fieldWords()
     val density = androidx.compose.ui.platform.LocalDensity.current
     // Numbers stand against the unit at the field's right end, so a column of them reads down its digits (V10).
     val style = Theme.type.body.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End)
@@ -1145,7 +1139,7 @@ fun NumberField(
     val measured = remember(shown, unit, written, unitStyle, density, lines) {
         with(density) {
             val text = lines.line(shown, written).size.width.toDp()
-            val units = unit?.let { lines.line(it, unitStyle).size.width.toDp() + 4.dp } ?: 0.dp
+            val units = unit?.let { lines.line(it, unitStyle).size.width.toDp() + FIELD_GAP } ?: 0.dp
             text + units + NUMBER_FRAME
         }
     }

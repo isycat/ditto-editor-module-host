@@ -67,8 +67,18 @@ fun rememberDrawnLabels(kept: Int = 256): DrawnLabels {
     return remember(measurer, kept) { DrawnLabels(measurer, kept) }
 }
 
+/** The words the fields of one theme lay out once between them, laid out at [density]. */
+internal class FieldWords(val density: androidx.compose.ui.unit.Density, val words: DrawnLabels)
+
 /**
- * The words the widgets of one window lay out once between them ([EditorTheme] provides them): a field's text and its
- * unit, which an inspector's many fields show alike ("0", "1", "m").
+ * A field's text and its unit, which an inspector's many fields show alike ("0", "1", "m"), are laid out once for the
+ * theme they are in ([EditorTheme] provides them).
  */
-internal val LocalDrawnLabels = androidx.compose.runtime.staticCompositionLocalOf<DrawnLabels?> { null }
+internal val LocalFieldWords = androidx.compose.runtime.staticCompositionLocalOf<FieldWords?> { null }
+
+/** The words a field here lays out through: its theme's, or its own where it is drawn at another density or in no theme. */
+@Composable
+internal fun fieldWords(): DrawnLabels {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    return LocalFieldWords.current?.takeIf { it.density == density }?.words ?: rememberDrawnLabels()
+}

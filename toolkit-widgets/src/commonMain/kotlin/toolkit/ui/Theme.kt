@@ -159,7 +159,7 @@ fun EditorTheme(content: @Composable () -> Unit) {
         // The box lays its content out as the window does, one over another at the window's size; a theme within a
         // window adds nothing, so what it holds stays laid out by what holds it.
         // The words its fields lay out, shared between them at the size it draws at.
-        CompositionLocalProvider(LocalDrawnLabels provides rememberDrawnLabels(FIELD_WORDS)) {
+        CompositionLocalProvider(LocalFieldWords provides FieldWords(LocalDensity.current, rememberDrawnLabels(FIELD_WORDS))) {
             if (enclosing == null) androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { SystemDoubleClickTime(content) }
             else content()
         }
