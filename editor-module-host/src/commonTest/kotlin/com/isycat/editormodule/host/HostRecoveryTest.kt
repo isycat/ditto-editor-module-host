@@ -11,6 +11,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import toolkit.files.FilePath
+import toolkit.files.FileProblem
+import toolkit.files.FileStore
 import toolkit.ui.model.UndoStack
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,6 +43,22 @@ class HostRecoveryTest {
         next.release(taken)
         next.close()
         assertTrue(files.files.isEmpty(), "nothing left once it is opened again and the run quits")
+    }
+
+    /** The person asked for it: "Open it" may not end in nothing opened and nothing said. */
+    @Test
+    fun workThatDoesNotMoveOpensFromWhereItLies() = runTest {
+        val files = MemoryFiles()
+        val copy = FilePath.of("/recovery/crashed/1.note")
+        files.write(copy, "note: kept".encodeToByteArray())
+        val fixed = object : FileStore by files {
+            override suspend fun move(from: FilePath, to: FilePath) = throw FileProblem("$from does not move")
+        }
+        val next = HostRecovery(directory, fixed, Runs.ended("next"))
+        val taken = next.claim(next.left())
+        assertEquals(listOf(copy), taken.map { it.copy })
+        next.release(taken)
+        assertTrue(files.files.isEmpty(), "gone once it is opened again")
     }
 
     @Test
