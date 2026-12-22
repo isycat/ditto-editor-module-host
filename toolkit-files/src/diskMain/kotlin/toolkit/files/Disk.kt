@@ -12,8 +12,14 @@ expect object Disk {
     /** Up to [length] bytes of [file] from byte [from], fewer where it ends first. */
     fun read(file: FilePath, from: Long, length: Int): ByteArray
 
-    /** Writes [bytes] to [file] whole: beside it first, then moved over it in one step, its directories made on the way. */
+    /**
+     * Writes [bytes] to [file] whole: beside it first, then moved over it in one step, its directories made on the way.
+     * Returns once the disk has it, so a power cut after it loses nothing.
+     */
     fun write(file: FilePath, bytes: ByteArray)
+
+    /** As [write], but not waiting for the disk to have it: for the many files of a cook or a cache, made again if lost. */
+    fun writeUnflushed(file: FilePath, bytes: ByteArray)
 
     fun kind(path: FilePath): FileKind?
 

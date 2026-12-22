@@ -50,11 +50,11 @@ class HostRecovery(
      * its file [type]'s id. Off the interface's thread.
      */
     override suspend fun noted(copy: FilePath, file: FilePath?, title: String, type: String?) {
-        files.write(note(copy), ((file?.text ?: "") + "\n" + title + "\n" + (type ?: "") + "\n").encodeToByteArray())
+        files.writeUnflushed(note(copy), ((file?.text ?: "") + "\n" + title + "\n" + (type ?: "") + "\n").encodeToByteArray())
         locked(copyFiles) { for (written in listOf(copy, note(copy))) if (written !in copyFiles) copyFiles += written }
         val started = own.resolve(STARTED)
         val at = runs.started
-        if (at != null && files.kind(started) == null) files.write(started, "$at\n".encodeToByteArray())
+        if (at != null && files.kind(started) == null) files.writeUnflushed(started, "$at\n".encodeToByteArray())
     }
 
     /** The copy of [document] it has, if any, which goes now it is saved, closed or dropped: the files to delete. */

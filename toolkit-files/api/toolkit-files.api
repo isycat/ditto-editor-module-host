@@ -7,8 +7,10 @@ public final class toolkit/files/AtomicFiles {
 	public static final field INSTANCE Ltoolkit/files/AtomicFiles;
 	public static final field SAVING Ljava/lang/String;
 	public final fun replace (Ljava/nio/file/Path;Ljava/nio/file/Path;)V
-	public final fun write (Ljava/nio/file/Path;[BLjava/nio/file/Path;)V
+	public final synthetic fun write (Ljava/nio/file/Path;[BLjava/nio/file/Path;)V
+	public final fun write (Ljava/nio/file/Path;[BLjava/nio/file/Path;Z)V
 	public static synthetic fun write$default (Ltoolkit/files/AtomicFiles;Ljava/nio/file/Path;[BLjava/nio/file/Path;ILjava/lang/Object;)V
+	public static synthetic fun write$default (Ltoolkit/files/AtomicFiles;Ljava/nio/file/Path;[BLjava/nio/file/Path;ZILjava/lang/Object;)V
 }
 
 public final class toolkit/files/Disk {
@@ -31,6 +33,7 @@ public final class toolkit/files/Disk {
 	public final fun stat (Ltoolkit/files/FilePath;)Ltoolkit/files/FileStat;
 	public final fun temporaryDirectory (Ljava/lang/String;)Ltoolkit/files/FilePath;
 	public final fun write (Ltoolkit/files/FilePath;[B)V
+	public final fun writeUnflushed (Ltoolkit/files/FilePath;[B)V
 }
 
 public final class toolkit/files/DiskKt {
@@ -118,10 +121,16 @@ public abstract interface class toolkit/files/FileStore {
 	public abstract fun size (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun temporaryDirectory (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun write (Ltoolkit/files/FilePath;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun writeUnflushed (Ltoolkit/files/FilePath;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class toolkit/files/FileStore$DefaultImpls {
 	public static fun read (Ltoolkit/files/FileStore;Ltoolkit/files/FilePath;JILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun writeUnflushed (Ltoolkit/files/FileStore;Ltoolkit/files/FilePath;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class toolkit/files/FileStoreKt {
+	public static final fun unflushed (Ltoolkit/files/FileStore;)Ltoolkit/files/FileStore;
 }
 
 public final class toolkit/files/FileStores_jvmKt {
@@ -233,6 +242,7 @@ public final class toolkit/files/SystemFileStore : toolkit/files/FileStore {
 	public fun size (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun temporaryDirectory (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun write (Ltoolkit/files/FilePath;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun writeUnflushed (Ltoolkit/files/FilePath;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class toolkit/files/SystemFileStoreKt {

@@ -140,7 +140,7 @@ class OpeningCard private constructor(
         Thread({
             runCatching {
                 Files.createDirectories(file.parent)
-                toolkit.files.AtomicFiles.write(file, text.toByteArray())
+                toolkit.files.AtomicFiles.write(file, text.toByteArray(), flushed = false)
             }
         }, "opening card timings").start()
     }

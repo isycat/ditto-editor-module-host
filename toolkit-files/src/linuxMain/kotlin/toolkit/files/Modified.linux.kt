@@ -31,6 +31,8 @@ internal actual fun sizeOf(info: stat): Long = info.st_size
 /** rwxr-xr-x, less what the person's umask takes. */
 internal actual fun makeDirectory(path: String): Int = mkdir(path, 0b111_101_101u)
 
+internal actual fun flushToDisk(descriptor: Int): Int = platform.posix.fsync(descriptor)
+
 internal actual fun setTimes(path: String, millis: Long): Int = memScoped {
     val times = allocArray<timeval>(2)
     for (k in 0..1) {

@@ -117,30 +117,71 @@ internal actual object NativeFiles {
         }
     }
 
-    actual fun writeWhole(path: String, bytes: ByteArray) = memScoped {
-        val temporary = path + SAVING
-        val file = CreateFileW(temporary, GENERIC_WRITE.convert<UInt>() or DELETE_ACCESS, SHARE_ALL, null, CREATE_ALWAYS.convert(), FILE_ATTRIBUTE_NORMAL.convert(), null)
-        if (file == INVALID_HANDLE_VALUE) throw problem(temporary)
-        var renamed = false
-        try {
-            var at = 0
-            val wrote = alloc<DWORDVar>()
-            while (at < bytes.size) {
-                val ok = bytes.usePinned { WriteFile(file, it.addressOf(at), (bytes.size - at).convert(), wrote.ptr, null) }
-                if (ok == 0) throw problem(temporary)
-                at += wrote.value.toInt()
+    actual fun writeWhole(path: String, bytes: ByteArray, flushed: Boolean) = Steps(path, bytes).writeWhole(path, flushed)
+
+    /** [bytes] written whole to [path], by Windows' calls. */
+    private class Steps(private val path: String, private val bytes: ByteArray) : WholeSteps<String> {
+        override fun beside(target: String, ending: String) = target + ending
+
+        override fun make(file: String): Boolean {
+            val made = CreateFileW(file, GENERIC_WRITE.convert(), SHARE_ALL, null, platform.windows.CREATE_NEW.convert(), FILE_ATTRIBUTE_NORMAL.convert(), null)
+            if (made != INVALID_HANDLE_VALUE) {
+                CloseHandle(made)
+                return true
             }
-            renamed = renameOver(file, path)
-        } catch (failure: FileProblem) {
-            CloseHandle(file)
-            DeleteFileW(temporary)
-            throw failure
+            if (GetLastError() == platform.windows.ERROR_FILE_EXISTS.convert<UInt>()) return false
+            throw problem(file)
         }
-        CloseHandle(file)
-        if (!renamed && MoveFileExW(temporary, path, (MOVEFILE_REPLACE_EXISTING or MOVEFILE_WRITE_THROUGH).convert()) == 0) {
-            val failure = problem(path)
-            DeleteFileW(temporary)
-            throw failure
+
+        override fun modified(file: String) = NativeFiles.modified(file)
+
+        override fun now() = memScoped {
+            val time = alloc<platform.windows.FILETIME>()
+            platform.windows.GetSystemTimeAsFileTime(time.ptr)
+            ((time.dwHighDateTime.toLong() shl 32) or time.dwLowDateTime.toLong()) / 10_000 - EPOCH_MILLIS
+        }
+
+        override fun write(file: String, flushed: Boolean) = memScoped {
+            val to = CreateFileW(file, GENERIC_WRITE.convert(), SHARE_ALL, null, CREATE_ALWAYS.convert(), FILE_ATTRIBUTE_NORMAL.convert(), null)
+            if (to == INVALID_HANDLE_VALUE) throw problem(file)
+            try {
+                var at = 0
+                val wrote = alloc<DWORDVar>()
+                while (at < bytes.size) {
+                    val ok = bytes.usePinned { WriteFile(to, it.addressOf(at), (bytes.size - at).convert(), wrote.ptr, null) }
+                    if (ok == 0) throw problem(path)
+                    at += wrote.value.toInt()
+                }
+                if (flushed && platform.windows.FlushFileBuffers(to) == 0) throw problem(path)
+            } finally {
+                CloseHandle(to)
+            }
+        }
+
+        override fun rename(from: String, to: String) {
+            val file = CreateFileW(from, DELETE_ACCESS, SHARE_ALL, null, OPEN_EXISTING.convert(), FILE_ATTRIBUTE_NORMAL.convert(), null)
+            if (file != INVALID_HANDLE_VALUE) {
+                val renamed = renameOver(file, to)
+                CloseHandle(file)
+                if (renamed) return
+            }
+            if (MoveFileExW(from, to, (MOVEFILE_REPLACE_EXISTING or MOVEFILE_WRITE_THROUGH).convert()) == 0) throw problem(to)
+        }
+
+        /** NTFS keeps a rename in its directory, which only a flush of that directory puts on the disk. */
+        override fun flushDirectory(target: String) {
+            val directory = target.replace('\\', '/').substringBeforeLast('/', ".") + "/"
+            val opened = CreateFileW(directory, ADD_FILE, SHARE_ALL, null, OPEN_EXISTING.convert(), BACKUP_SEMANTICS, null)
+            // One the person may not open so, or a file system without such directories (a network's), can't be flushed.
+            if (opened == INVALID_HANDLE_VALUE) return
+            val flushed = platform.windows.FlushFileBuffers(opened) != 0
+            val code = GetLastError()
+            CloseHandle(opened)
+            if (!flushed && code !in UNFLUSHABLE) throw FileProblem(mayNotLast(target, "Windows error $code"))
+        }
+
+        override fun drop(file: String) {
+            DeleteFileW(file)
         }
     }
 
@@ -216,7 +257,7 @@ internal actual object NativeFiles {
     }
 
     actual fun copy(from: String, to: String) {
-        val temporary = to + SAVING
+        val temporary = Steps(to, ByteArray(0)).ownBeside(to)
         if (CopyFileW(from, temporary, 0) == 0) {
             val failure = problem(from)
             DeleteFileW(temporary)
@@ -398,6 +439,10 @@ internal actual object NativeFiles {
     private const val DELETE_ACCESS = 0x00010000u
     /** FILE_APPEND_DATA: writes go to the file's end. */
     private const val APPEND_DATA = 0x0004u
+    /** FILE_ADD_FILE: what flushing a directory asks of it, which whoever writes files there may do. */
+    private const val ADD_FILE = 0x0002u
+    /** What a file system that flushes no directories answers: ERROR_INVALID_FUNCTION, _ACCESS_DENIED, _INVALID_HANDLE, _NOT_SUPPORTED, _INVALID_PARAMETER. */
+    private val UNFLUSHABLE = setOf(1u, 5u, 6u, 50u, 87u)
     /** FILE_FLAG_BACKUP_SEMANTICS: a directory opened as a file is. */
     private const val BACKUP_SEMANTICS = 0x02000000u
     /** The longest path Windows names, in UTF-16 units, with its end. */

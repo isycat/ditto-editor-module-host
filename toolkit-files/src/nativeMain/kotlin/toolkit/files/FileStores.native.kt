@@ -23,6 +23,8 @@ class NativeFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileS
 
     override suspend fun write(file: FilePath, bytes: ByteArray) = withContext(on) { Disk.write(file, bytes) }
 
+    override suspend fun writeUnflushed(file: FilePath, bytes: ByteArray) = withContext(on) { Disk.writeUnflushed(file, bytes) }
+
     override suspend fun kind(path: FilePath): FileKind? = withContext(on) { Disk.kind(path) }
 
     override suspend fun entries(directory: FilePath): List<FileEntry> = withContext(on) { Disk.entries(directory) }
@@ -57,7 +59,12 @@ actual object Disk {
 
     actual fun write(file: FilePath, bytes: ByteArray) {
         file.parent?.let { NativeFiles.makeDirectories(it.text) }
-        NativeFiles.writeWhole(file.text, bytes)
+        NativeFiles.writeWhole(file.text, bytes, flushed = true)
+    }
+
+    actual fun writeUnflushed(file: FilePath, bytes: ByteArray) {
+        file.parent?.let { NativeFiles.makeDirectories(it.text) }
+        NativeFiles.writeWhole(file.text, bytes, flushed = false)
     }
 
     actual fun kind(path: FilePath): FileKind? = NativeFiles.kind(path.text)
@@ -130,8 +137,11 @@ internal expect object NativeFiles {
     /** Up to [length] bytes of [path] from byte [from], fewer where it ends first. */
     fun read(path: String, from: Long, length: Int): ByteArray
 
-    /** Writes [bytes] to a sibling ending in [SAVING], then moves it over [path] in one step: a reader sees the old file or the new. */
-    fun writeWhole(path: String, bytes: ByteArray)
+    /**
+     * Writes [bytes] to a sibling ending in [SAVING], then moves it over [path] in one step: a reader sees the old file
+     * or the new. Where [flushed], returns once the disk has it ([WholeSteps]).
+     */
+    fun writeWhole(path: String, bytes: ByteArray, flushed: Boolean)
 
     fun kind(path: String): FileKind?
 

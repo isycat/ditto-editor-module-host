@@ -37,6 +37,7 @@ abstract interface toolkit.files/FileStore { // toolkit.files/FileStore|null[0]
     abstract suspend fun temporaryDirectory(kotlin/String): toolkit.files/FilePath // toolkit.files/FileStore.temporaryDirectory|temporaryDirectory(kotlin.String){}[0]
     abstract suspend fun write(toolkit.files/FilePath, kotlin/ByteArray) // toolkit.files/FileStore.write|write(toolkit.files.FilePath;kotlin.ByteArray){}[0]
     open suspend fun read(toolkit.files/FilePath, kotlin/Long, kotlin/Int): kotlin/ByteArray // toolkit.files/FileStore.read|read(toolkit.files.FilePath;kotlin.Long;kotlin.Int){}[0]
+    open suspend fun writeUnflushed(toolkit.files/FilePath, kotlin/ByteArray) // toolkit.files/FileStore.writeUnflushed|writeUnflushed(toolkit.files.FilePath;kotlin.ByteArray){}[0]
 }
 
 final class toolkit.files/FileEntry { // toolkit.files/FileEntry|null[0]
@@ -180,6 +181,7 @@ final val toolkit.files/shownSeparator // toolkit.files/shownSeparator|{}shownSe
 final val toolkit.files/systemFiles // toolkit.files/systemFiles|{}systemFiles[0]
     final fun <get-systemFiles>(): toolkit.files/FileStore // toolkit.files/systemFiles.<get-systemFiles>|<get-systemFiles>(){}[0]
 
+final fun (toolkit.files/FileStore).toolkit.files/unflushed(): toolkit.files/FileStore // toolkit.files/unflushed|unflushed@toolkit.files.FileStore(){}[0]
 final fun toolkit.files/hexOf(kotlin/ByteArray): kotlin/String // toolkit.files/hexOf|hexOf(kotlin.ByteArray){}[0]
 final fun toolkit.files/programDirectory(): toolkit.files/FilePath? // toolkit.files/programDirectory|programDirectory(){}[0]
 final fun toolkit.files/userHome(): toolkit.files/FilePath? // toolkit.files/userHome|userHome(){}[0]
@@ -221,6 +223,7 @@ final class toolkit.files/NativeFileStore : toolkit.files/FileStore { // toolkit
     final suspend fun size(toolkit.files/FilePath): kotlin/Long? // toolkit.files/NativeFileStore.size|size(toolkit.files.FilePath){}[0]
     final suspend fun temporaryDirectory(kotlin/String): toolkit.files/FilePath // toolkit.files/NativeFileStore.temporaryDirectory|temporaryDirectory(kotlin.String){}[0]
     final suspend fun write(toolkit.files/FilePath, kotlin/ByteArray) // toolkit.files/NativeFileStore.write|write(toolkit.files.FilePath;kotlin.ByteArray){}[0]
+    final suspend fun writeUnflushed(toolkit.files/FilePath, kotlin/ByteArray) // toolkit.files/NativeFileStore.writeUnflushed|writeUnflushed(toolkit.files.FilePath;kotlin.ByteArray){}[0]
 }
 
 // Targets: [native]
@@ -243,6 +246,7 @@ final object toolkit.files/Disk { // toolkit.files/Disk|null[0]
     final fun stat(toolkit.files/FilePath): toolkit.files/FileStat? // toolkit.files/Disk.stat|stat(toolkit.files.FilePath){}[0]
     final fun temporaryDirectory(kotlin/String): toolkit.files/FilePath // toolkit.files/Disk.temporaryDirectory|temporaryDirectory(kotlin.String){}[0]
     final fun write(toolkit.files/FilePath, kotlin/ByteArray) // toolkit.files/Disk.write|write(toolkit.files.FilePath;kotlin.ByteArray){}[0]
+    final fun writeUnflushed(toolkit.files/FilePath, kotlin/ByteArray) // toolkit.files/Disk.writeUnflushed|writeUnflushed(toolkit.files.FilePath;kotlin.ByteArray){}[0]
 }
 
 // Targets: [native]

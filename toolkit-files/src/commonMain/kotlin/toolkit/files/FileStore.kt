@@ -19,9 +19,16 @@ interface FileStore {
 
     /**
      * Writes [bytes] as the whole of [file], making its directories, so that a reader, or a crash, sees the old file or
-     * the new one and nothing between.
+     * the new one and nothing between. On a computer's disk it returns once the disk has the new file, so a power cut
+     * after it loses nothing: a program says "saved" then.
      */
     suspend fun write(file: FilePath, bytes: ByteArray)
+
+    /**
+     * As [write], but not waiting for the disk to have it: quicker, for what a power cut may take without losing the
+     * person's work (a crash copy written every so often, a cache).
+     */
+    suspend fun writeUnflushed(file: FilePath, bytes: ByteArray) = write(file, bytes)
 
     /** What is at [path]: a file, a directory, or null for nothing. */
     suspend fun kind(path: FilePath): FileKind?
@@ -67,6 +74,14 @@ interface FileStore {
      * can't be opened.
      */
     fun appending(file: FilePath): Appending
+}
+
+/** This store, each [FileStore.write] to it one that does not wait for the disk ([FileStore.writeUnflushed]). */
+fun FileStore.unflushed(): FileStore {
+    val store = this
+    return object : FileStore by store {
+        override suspend fun write(file: FilePath, bytes: ByteArray) = store.writeUnflushed(file, bytes)
+    }
 }
 
 /**

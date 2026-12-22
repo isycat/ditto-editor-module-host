@@ -152,7 +152,7 @@ object LauncherSplash {
         if (share <= 0 || share > 1 || millis <= 0) return
         runCatching {
             Files.createDirectories(file.parent)
-            toolkit.files.AtomicFiles.write(file, "$share $millis\n".toByteArray())
+            toolkit.files.AtomicFiles.write(file, "$share $millis\n".toByteArray(), flushed = false)
         }
     }
 

@@ -81,31 +81,71 @@ internal actual object NativeFiles {
         }
     }
 
-    actual fun writeWhole(path: String, bytes: ByteArray) {
-        val temporary = path + SAVING
-        val file = fopen(temporary, "wb") ?: throw problem(temporary)
-        val wrote = try {
-            if (bytes.isEmpty()) 0 else bytes.usePinned { fwrite(it.addressOf(0), 1u, bytes.size.toULong().convert(), file) }.toInt()
-        } finally {
-            fclose(file)
+    actual fun writeWhole(path: String, bytes: ByteArray, flushed: Boolean) = Steps(path, bytes).writeWhole(path, flushed)
+
+    /** [bytes] written whole to [path], by POSIX's calls. */
+    private class Steps(private val path: String, private val bytes: ByteArray) : WholeSteps<String> {
+        override fun beside(target: String, ending: String) = target + ending
+
+        override fun make(file: String) = makeNew(file)
+
+        override fun modified(file: String) = NativeFiles.modified(file)
+
+        override fun now() = platform.posix.time(null) * 1000L
+
+        override fun write(file: String, flushed: Boolean) {
+            val to = fopen(file, "wb") ?: throw problem(file)
+            // A file written over keeps the permissions it had (an executable stays one, a private file stays private), as
+            // the JVM's save does; set once open, before any of it is written, and flushed with it.
+            keepPermissions(path, file)
+            var failure: FileProblem? = null
+            val wrote = if (bytes.isEmpty()) 0 else bytes.usePinned { fwrite(it.addressOf(0), 1u, bytes.size.toULong().convert(), to) }.toInt()
+            if (wrote != bytes.size) failure = FileProblem("$path can't be written: the disk took $wrote of ${bytes.size} bytes")
+            else if (flushed && (fflush(to) != 0 || flushToDisk(platform.posix.fileno(to)) != 0)) failure = problem(path)
+            // The last of it may only reach the disk, or be refused by it, as the file closes.
+            if (fclose(to) != 0 && failure == null) failure = problem(path)
+            failure?.let { throw it }
         }
-        if (wrote != bytes.size) {
-            remove(temporary)
-            throw FileProblem("$path can't be written: the disk took $wrote of ${bytes.size} bytes")
+
+        override fun rename(from: String, to: String) {
+            if (platform.posix.rename(from, to) != 0) throw problem(to)
         }
-        // A file written over keeps the permissions it had (an executable stays one, a private file stays private), as the JVM's save does.
-        keepPermissions(path, temporary)
-        if (rename(temporary, path) != 0) {
-            val failure = problem(path)
-            remove(temporary)
-            throw failure
+
+        override fun flushDirectory(target: String) {
+            val directory = target.substringBeforeLast('/', ".").ifEmpty { "/" }
+            // One that may be written to but not read can't be opened to flush it, nor can one gone since.
+            val opened = platform.posix.open(directory, platform.posix.O_RDONLY)
+            if (opened < 0) return
+            val flushed = flushToDisk(opened) == 0
+            val code = errno
+            platform.posix.close(opened)
+            // A file system that does not flush directories says so with these: a network's, mostly.
+            if (!flushed && code != platform.posix.EINVAL && code != platform.posix.ENOTSUP && code != platform.posix.EBADF && code != platform.posix.EROFS) {
+                throw FileProblem(mayNotLast(target, strerror(code)?.toKString() ?: "error $code"))
+            }
+        }
+
+        override fun drop(file: String) {
+            remove(file)
         }
     }
 
+    /** Makes [path], empty; false where it is there. */
+    private fun makeNew(path: String): Boolean {
+        val made = fopen(path, "wbx")
+        if (made != null) {
+            fclose(made)
+            return true
+        }
+        if (errno == EEXIST) return false
+        throw problem(path)
+    }
+
     actual fun copy(from: String, to: String) {
-        val temporary = to + SAVING
         val source = fopen(from, "rb") ?: throw problem(from)
+        val temporary: String
         try {
+            temporary = Steps(to, ByteArray(0)).ownBeside(to)
             val target = fopen(temporary, "wb") ?: throw problem(temporary)
             var failure: FileProblem? = null
             try {
@@ -323,3 +363,9 @@ internal expect fun makeDirectory(path: String): Int
 
 /** Sets when [path] last changed and was last read to [millis], ms since 1970 (utimes); 0 where it did, as utimes returns. */
 internal expect fun setTimes(path: String, millis: Long): Int
+
+/**
+ * Has the disk itself keep what was written to the open [descriptor], past the system's memory and the disk's own; 0
+ * where it did, as fsync returns.
+ */
+internal expect fun flushToDisk(descriptor: Int): Int

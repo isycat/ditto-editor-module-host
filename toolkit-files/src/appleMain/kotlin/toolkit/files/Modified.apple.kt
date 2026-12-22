@@ -31,6 +31,10 @@ internal actual fun sizeOf(info: stat): Long = info.st_size
 /** rwxr-xr-x, less what the person's umask takes. */
 internal actual fun makeDirectory(path: String): Int = mkdir(path, 0b111_101_101u)
 
+// fsync alone leaves it in the disk's own memory on macOS; a file system that knows no full flush (a network's) gets that.
+internal actual fun flushToDisk(descriptor: Int): Int =
+    if (platform.posix.fcntl(descriptor, platform.posix.F_FULLFSYNC) != -1) 0 else platform.posix.fsync(descriptor)
+
 internal actual fun setTimes(path: String, millis: Long): Int = memScoped {
     val times = allocArray<timeval>(2)
     for (k in 0..1) {

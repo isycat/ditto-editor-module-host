@@ -18,6 +18,7 @@ import toolkit.appshell.keys.Keymap
 import toolkit.files.FilePath
 import toolkit.files.Preferences
 import toolkit.files.shown
+import toolkit.files.unflushed
 import toolkit.text.loc
 
 /** Where a program asks which file to open or to save to: the system's own dialogs, or a test's answers. */
@@ -363,7 +364,8 @@ open class HostDocuments(
                     if (!settings.keepUnsavedWork) return@runCatching
                     if (!untitled && recovery.tooLarge(file)) return@runCatching
                     copy.parent?.let { platform.files.makeDirectories(it) }
-                    save.write(documentContext.files, copy)
+                    // Written over and over: what a crash of the program loses nothing of need not wait for the disk.
+                    save.write(documentContext.files.unflushed(), copy)
                     recovery.noted(copy, if (untitled) null else file, title, type)
                 }.onSuccess { keepFailed = false }.onFailure { failure ->
                     log.warning("Could not keep $title's unsaved work: ${failure.message}")

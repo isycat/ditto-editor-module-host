@@ -42,6 +42,8 @@ actual object Disk {
 
     actual fun write(file: FilePath, bytes: ByteArray) = io(file) { AtomicFiles.write(file.path, bytes) }
 
+    actual fun writeUnflushed(file: FilePath, bytes: ByteArray) = io(file) { AtomicFiles.write(file.path, bytes, flushed = false) }
+
     actual fun kind(path: FilePath): FileKind? = io(path) {
         val file = path.path
         when {
@@ -142,7 +144,7 @@ actual object Disk {
     actual fun copy(from: FilePath, to: FilePath) = io(from) {
         val target = to.path
         target.parent?.let { Files.createDirectories(it) }
-        val temporary = target.resolveSibling(target.fileName.toString() + SAVING)
+        val temporary = AtomicFiles.ownBeside(target)
         try {
             Files.copy(from.path, temporary, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
         } catch (failure: java.io.IOException) {
@@ -172,6 +174,8 @@ class SystemFileStore(private val on: CoroutineContext = Dispatchers.IO) : FileS
     override suspend fun read(file: FilePath, from: Long, length: Int): ByteArray = withContext(on) { Disk.read(file, from, length) }
 
     override suspend fun write(file: FilePath, bytes: ByteArray) = withContext(on) { Disk.write(file, bytes) }
+
+    override suspend fun writeUnflushed(file: FilePath, bytes: ByteArray) = withContext(on) { Disk.writeUnflushed(file, bytes) }
 
     override suspend fun kind(path: FilePath): FileKind? = withContext(on) { Disk.kind(path) }
 

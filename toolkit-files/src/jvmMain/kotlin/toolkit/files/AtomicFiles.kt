@@ -5,11 +5,18 @@ import org.lwjgl.system.MemoryUtil
 import org.lwjgl.system.windows.WindowsLibrary
 import toolkit.lwjgl.LwjglSetup
 import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.nio.file.StandardOpenOption.CREATE
+import java.nio.file.StandardOpenOption.READ
+import java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
+import java.nio.file.StandardOpenOption.WRITE
 
 /**
  * Files written whole: written beside, then moved over the old in one step, so a reader, or a crash, only ever sees the
@@ -19,12 +26,83 @@ object AtomicFiles {
     /** The suffix of a file being written; it exists only until the write lands. */
     const val SAVING = ".saving"
 
-    /** Writes [bytes] to [target] by way of a [temporary] sibling (ending in [SAVING]), which then replaces it in one step. */
-    fun write(target: Path, bytes: ByteArray, temporary: Path = target.resolveSibling(target.fileName.toString() + SAVING)) {
+    /**
+     * Writes [bytes] to [target] by way of a [temporary] sibling (ending in [SAVING]; one of this write's own where null),
+     * which then replaces it in one step. Returns once the disk has it, so a power cut after it loses nothing; where not
+     * [flushed], as soon as the system does, for what can be made again.
+     */
+    fun write(target: Path, bytes: ByteArray, temporary: Path? = null, flushed: Boolean = true) {
         target.parent?.let(Files::createDirectories)
-        Files.write(temporary, bytes)
-        replace(temporary, target)
+        Steps(bytes).writeWhole(target, flushed, temporary)
     }
+
+    /** As [write] with its own flush, for callers built before there was a choice. */
+    @Deprecated("Kept for programs already built", level = DeprecationLevel.HIDDEN)
+    fun write(target: Path, bytes: ByteArray, temporary: Path = beside(target, SAVING)) = write(target, bytes, temporary, flushed = true)
+
+    /** A new empty sibling of [target], ending in [SAVING], that no other writer has: what [replace] then moves over it. */
+    internal fun ownBeside(target: Path): Path = Steps(ByteArray(0)).ownBeside(target)
+
+    private fun beside(target: Path, ending: String): Path = target.resolveSibling(target.fileName.toString() + ending)
+
+    /** [bytes] written whole through java.nio. */
+    private class Steps(private val bytes: ByteArray) : WholeSteps<Path> {
+        override fun beside(target: Path, ending: String) = AtomicFiles.beside(target, ending)
+
+        override fun make(file: Path) = try {
+            Files.createFile(file)
+            true
+        } catch (_: FileAlreadyExistsException) {
+            false
+        }
+
+        override fun modified(file: Path) = try {
+            Files.getLastModifiedTime(file).toMillis()
+        } catch (_: IOException) {
+            null
+        }
+
+        override fun now() = System.currentTimeMillis()
+
+        override fun write(file: Path, flushed: Boolean) =
+            FileChannel.open(file, CREATE, WRITE, TRUNCATE_EXISTING).use { channel ->
+                val left = ByteBuffer.wrap(bytes)
+                while (left.hasRemaining()) channel.write(left)
+                if (flushed) channel.force(true)
+            }
+
+        override fun rename(from: Path, to: Path) = replace(from, to)
+
+        override fun flushDirectory(target: Path) = flushDirectoryOf(target)
+
+        override fun drop(file: Path) {
+            runCatching { Files.deleteIfExists(file) }
+        }
+    }
+
+    /** Has the disk keep the names in [target]'s directory; nothing where the directory can't be opened for it. */
+    private fun flushDirectoryOf(target: Path) {
+        val directory = target.toAbsolutePath().parent ?: return
+        if (onWindows) {
+            val error = Kernel.flushDirectory(directory)
+            if (error != 0) throw IOException(mayNotLast("$target", "Windows error $error"))
+            return
+        }
+        val opened = try {
+            FileChannel.open(directory, READ)
+        } catch (_: IOException) {
+            return
+        }
+        try {
+            opened.use { it.force(true) }
+        } catch (failure: IOException) {
+            // A file system that does not flush directories (a network's, mostly) says so with one of these.
+            if (UNFLUSHABLE.none { it in failure.message.orEmpty() }) throw IOException(mayNotLast("$target", failure.message ?: "the disk refused"), failure)
+        }
+    }
+
+    /** EINVAL and ENOTSUP, as the C library words them on Linux and macOS: Java gives no number. */
+    private val UNFLUSHABLE = listOf("Invalid argument", "not supported")
 
     /**
      * Moves the finished [temporary] over [target] in one step, as POSIX's rename does: what was there goes even while
@@ -36,7 +114,7 @@ object AtomicFiles {
      */
     fun replace(temporary: Path, target: Path) {
         try {
-            if (PosixRename.over(temporary, target)) return
+            if (Kernel.renameOver(temporary, target)) return
             try {
                 Files.move(temporary, target, REPLACE_EXISTING, ATOMIC_MOVE)
             } catch (_: AtomicMoveNotSupportedException) {
@@ -49,11 +127,13 @@ object AtomicFiles {
     }
 }
 
+private val onWindows = System.getProperty("os.name").orEmpty().startsWith("Windows")
+
 /**
- * Windows' rename with POSIX semantics, through kernel32 (SetFileInformationByHandle with FileRenameInfoEx), as Java
- * offers none: it replaces a file others hold open, so long as they let it be deleted.
+ * What Java offers none of on Windows, through kernel32: a rename with POSIX semantics (SetFileInformationByHandle with
+ * FileRenameInfoEx), which replaces a file others hold open, so long as they let it be deleted; and a directory's flush.
  */
-private object PosixRename {
+private object Kernel {
     private const val DELETE = 0x00010000
     private const val SYNCHRONIZE = 0x00100000
     private const val SHARE_ALL = 0x7
@@ -62,6 +142,18 @@ private object PosixRename {
     private const val FILE_RENAME_INFO_EX = 22
     private const val REPLACE_IF_EXISTS = 0x1
     private const val POSIX_SEMANTICS = 0x2
+
+    /** FILE_ADD_FILE: what flushing a directory asks of it, which whoever writes files there may do. */
+    private const val ADD_FILE = 0x2
+
+    /** FILE_FLAG_BACKUP_SEMANTICS: a directory opened as a file is. */
+    private const val BACKUP_SEMANTICS = 0x02000000
+
+    /** CREATEFILE2_EXTENDED_PARAMETERS: its size, attributes, flags and security flags, then two pointers. */
+    private const val EXTENDED_SIZE = 32
+
+    /** What a file system that flushes no directories answers: ERROR_INVALID_FUNCTION, _ACCESS_DENIED, _INVALID_HANDLE, _NOT_SUPPORTED, _INVALID_PARAMETER. */
+    private val UNFLUSHABLE = setOf(1, 5, 6, 50, 87)
 
     /** FILE_RENAME_INFO's name, after its flags, its root directory's handle and the name's length, in bytes. */
     private const val NAME_AT = 20
@@ -76,19 +168,21 @@ private object PosixRename {
         val createFile2 = library.getFunctionAddress("CreateFile2")
         val setFileInformation = library.getFunctionAddress("SetFileInformationByHandle")
         val closeHandle = library.getFunctionAddress("CloseHandle")
+        val flushFileBuffers = library.getFunctionAddress("FlushFileBuffers")
+        val getLastError = library.getFunctionAddress("GetLastError")
     }
 
     /** Windows' own calls, where this is Windows and LWJGL reaches them; null elsewhere. */
     private val kernel32: Kernel32? by lazy {
-        if (!System.getProperty("os.name").orEmpty().startsWith("Windows")) null
-        else runCatching { Kernel32().takeIf { it.createFile2 != 0L && it.setFileInformation != 0L && it.closeHandle != 0L } }.getOrNull()
+        if (!onWindows) null
+        else runCatching { Kernel32().takeIf { it.createFile2 != 0L && it.setFileInformation != 0L && it.closeHandle != 0L && it.flushFileBuffers != 0L } }.getOrNull()
     }
 
     /**
      * Renames [from] over [to] with POSIX semantics; false where it could not, as off Windows, on a file system without
      * them, or for any reason Java's own move then says.
      */
-    fun over(from: Path, to: Path): Boolean {
+    fun renameOver(from: Path, to: Path): Boolean {
         val calls = kernel32 ?: return false
         // On the heap, not LWJGL's per-thread stack, which is the GPU's.
         val source = MemoryUtil.memUTF16(win32(from))
@@ -111,6 +205,33 @@ private object PosixRename {
             MemoryUtil.memFree(source)
             MemoryUtil.memFree(target)
             MemoryUtil.memFree(info)
+        }
+    }
+
+    /**
+     * Has the disk keep the names in [directory], where NTFS keeps a rename: 0 where it did or the file system flushes
+     * no directories (a network's), else Windows' error.
+     */
+    fun flushDirectory(directory: Path): Int {
+        val calls = kernel32 ?: return 0
+        val name = MemoryUtil.memUTF16(win32(directory))
+        val extended = MemoryUtil.memCalloc(EXTENDED_SIZE)
+        try {
+            val at = MemoryUtil.memAddress(extended)
+            MemoryUtil.memPutInt(at, EXTENDED_SIZE)
+            MemoryUtil.memPutInt(at + 8, BACKUP_SEMANTICS)
+            val handle = JNI.invokePPP(MemoryUtil.memAddress(name), ADD_FILE, SHARE_ALL, OPEN_EXISTING, at, calls.createFile2)
+            if (handle == INVALID_HANDLE || handle == 0L) return 0
+            try {
+                if (JNI.invokePI(handle, calls.flushFileBuffers) != 0) return 0
+                val error = JNI.invokeI(calls.getLastError)
+                return if (error in UNFLUSHABLE) 0 else error
+            } finally {
+                JNI.invokePI(handle, calls.closeHandle)
+            }
+        } finally {
+            MemoryUtil.memFree(name)
+            MemoryUtil.memFree(extended)
         }
     }
 

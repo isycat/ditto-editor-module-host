@@ -12,7 +12,7 @@ actual open class Preferences(val directory: FilePath) {
         val file = directory.resolve(preferenceKey(key))
         runCatching {
             NativeFiles.makeDirectories(directory.text)
-            NativeFiles.writeWhole(file.text, value.encodeToByteArray())
+            NativeFiles.writeWhole(file.text, value.encodeToByteArray(), flushed = false)
         }
     }
 
