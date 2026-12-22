@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -37,6 +38,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -109,13 +111,15 @@ class IconsDrawnTest {
             dropdown("A choice far too long for it", Modifier.width(70.dp))
             Row { dropdown("One", Modifier.width(80.dp), outlined = false); dropdown("Off", Modifier.width(80.dp), leading = Icons.Game, enabled = false) }
             dropdown("Sign \u2192 there", Modifier.width(150.dp), muted = true)
+            // With room for less than it holds: each takes what those before it leave.
+            Row { dropdown("x", Modifier.width(24.dp)); dropdown("x", Modifier.width(30.dp), leading = Icons.Scene); dropdown("x", Modifier.width(16.dp), leading = Icons.Scene); dropdown("x", Modifier.width(44.dp), leading = Icons.Scene) }
         }
     }
 
-    private fun picture(drawn: Boolean, density: Float): IntArray {
+    private fun picture(drawn: Boolean, density: Float, direction: LayoutDirection): IntArray {
         var out = IntArray(0)
         runComposeUiTest {
-            setContent { CompositionLocalProvider(LocalDensity provides Density(density)) { EditorTheme { Shown(drawn) } } }
+            setContent { CompositionLocalProvider(LocalDensity provides Density(density), LocalLayoutDirection provides direction) { EditorTheme { Shown(drawn) } } }
             waitForIdle()
             val map = onNodeWithTag("shown").captureToImage().toPixelMap()
             out = IntArray(map.width * map.height) { map[it % map.width, it / map.width].hashCode() }
@@ -125,12 +129,12 @@ class IconsDrawnTest {
 
     @Test
     fun drawnTheyLookExactlyAsElementsOfTheirOwnDo() {
-        for (density in listOf(1f, 1.25f, 1.5f, 2f)) {
-            val drawn = picture(drawn = true, density)
-            val written = picture(drawn = false, density)
+        for (direction in LayoutDirection.entries) for (density in listOf(1f, 1.25f, 1.5f, 2f)) {
+            val drawn = picture(drawn = true, density, direction)
+            val written = picture(drawn = false, density, direction)
             assertEquals(written.size, drawn.size)
-            assertTrue(drawn.toSet().size > 8, "a picture of them at $density")
-            assertEquals(0, written.indices.count { written[it] != drawn[it] }, "pixels that differ at $density")
+            assertTrue(drawn.toSet().size > 8, "a picture of them at $density, $direction")
+            assertEquals(0, written.indices.count { written[it] != drawn[it] }, "pixels that differ at $density, $direction")
         }
     }
 

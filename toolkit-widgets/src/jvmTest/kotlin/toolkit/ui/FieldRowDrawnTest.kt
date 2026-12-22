@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -85,17 +87,21 @@ class FieldRowDrawnTest {
         Case("Sign \u2192 there") { Label("value") },
     )
 
-    private fun picture(drawn: Boolean, density: Float): IntArray {
+    private fun picture(drawn: Boolean, density: Float, direction: LayoutDirection): IntArray {
         var out = IntArray(0)
         runComposeUiTest {
             setContent {
-                CompositionLocalProvider(LocalDensity provides Density(density)) {
+                CompositionLocalProvider(LocalDensity provides Density(density), LocalLayoutDirection provides direction) {
                     EditorTheme {
                         Column(Modifier.testTag("rows").width(300.dp).wrapContentHeight(Alignment.Top, unbounded = true)) {
-                            for (case in cases) {
+                            @Composable fun row(case: Case) =
                                 if (drawn) FieldRow(case.label, unit = case.unit, labelColor = case.color, labelWidth = case.width, wraps = case.wraps, content = case.content)
                                 else Written(case.label, case.unit, case.color, case.width, case.wraps, case.content)
-                            }
+                            for (case in cases) row(case)
+                            // In a row narrower than its label column, and in one shorter than its name.
+                            Box(Modifier.width(70.dp)) { row(cases[1]) }
+                            Box(Modifier.width(50.dp)) { row(cases[3]) }
+                            Box(Modifier.height(9.dp)) { row(cases[1]) }
                         }
                     }
                 }
@@ -110,12 +116,12 @@ class FieldRowDrawnTest {
     @Test
     fun drawnItLooksExactlyAsARowOfTextElementsDoes() {
         // At whole and part pixels to a dp: each is placed on whole pixels as the row's elements are.
-        for (density in listOf(1f, 1.25f, 1.5f, 2f)) {
-            val drawn = picture(drawn = true, density)
-            val written = picture(drawn = false, density)
+        for (direction in LayoutDirection.entries) for (density in listOf(1f, 1.25f, 1.5f, 2f)) {
+            val drawn = picture(drawn = true, density, direction)
+            val written = picture(drawn = false, density, direction)
             assertEquals(written.size, drawn.size)
-            assertTrue(drawn.toSet().size > 8, "a picture of rows at $density")
-            assertEquals(0, written.indices.count { written[it] != drawn[it] }, "pixels that differ at $density")
+            assertTrue(drawn.toSet().size > 8, "a picture of rows at $density, $direction")
+            assertEquals(0, written.indices.count { written[it] != drawn[it] }, "pixels that differ at $density, $direction")
         }
     }
 

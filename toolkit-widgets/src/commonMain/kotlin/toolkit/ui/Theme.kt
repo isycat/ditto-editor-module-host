@@ -160,11 +160,12 @@ fun EditorTheme(content: @Composable () -> Unit) {
         // window adds nothing, so what it holds stays laid out by what holds it.
         // The words its fields lay out, shared between them at the size it draws at.
         val density = LocalDensity.current
+        val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
         val words = rememberDrawnLabels(FIELD_WORDS)
         CompositionLocalProvider(
-            LocalFieldWords provides androidx.compose.runtime.remember(density, words) { FieldWords(density, words) },
-            // The icons it shows, each made ready and drawn once for every place that shows it at one size.
-            LocalIconPainters provides androidx.compose.runtime.remember(density) { IconPainters(density) },
+            LocalFieldWords provides androidx.compose.runtime.remember(density, direction, words) { FieldWords(density, direction, words) },
+            // The icons it shows, each made ready once for every place that shows it at one size.
+            LocalIconPainters provides androidx.compose.runtime.remember(density, direction) { IconPainters(density, direction) },
         ) {
             if (enclosing == null) androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { SystemDoubleClickTime(content) }
             else content()

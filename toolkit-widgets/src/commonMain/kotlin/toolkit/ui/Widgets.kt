@@ -1,5 +1,8 @@
 package toolkit.ui
 
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.constrainHeight
 import toolkit.text.Languages
 import androidx.compose.runtime.derivedStateOf
@@ -350,7 +353,10 @@ fun IconButton(
                 .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
                 // What it does, for screen readers and tests: its tooltip.
                 .let { if (tooltip != null) it.semantics { contentDescription = tooltip } else it }
-                .drawBehind { drawIcon(painter, iconSize, shown) },
+                .drawBehind {
+                    val wide = iconSize.roundToPx().coerceAtMost(this.size.width.toInt())
+                    drawIcon(painter, shown, ((this.size.width.toInt() - wide) / 2f).roundToInt(), wide, iconSize.roundToPx().coerceAtMost(this.size.height.toInt()))
+                },
         )
     }
 }
@@ -575,17 +581,11 @@ private fun DrawnField(
         .filled(fill, colors)
         .border(1.dp, colors.border, Shape)
         .drawBehind {
-            // Each as a row centres it on the field's height, the text against the unit at the right end.
-            fun down(laid: TextLayoutResult) = ((size.height.toInt() - laid.size.height) / 2f).roundToInt().toFloat()
+            // Each as a row centres it on the field's height, the text against the unit at the field's far end.
             val left = FIELD_PADDING.roundToPx()
-            val room = room(size.width.toInt()) { units, room -> drawText(units, topLeft = androidx.compose.ui.geometry.Offset((left + room + FIELD_GAP.roundToPx()).toFloat(), down(units))) }
-            if (wide > room) {
-                val laid = lines.line(text, written, room)
-                drawText(laid, topLeft = androidx.compose.ui.geometry.Offset(left.toFloat(), down(laid)))
-            } else {
-                val laid = lines.line(text, written)
-                drawText(laid, topLeft = androidx.compose.ui.geometry.Offset((left + room - laid.size.width).toFloat(), down(laid)))
-            }
+            val room = room(size.width.toInt()) { units, room -> drawWords(units, left + room + FIELD_GAP.roundToPx()) }
+            if (wide > room) drawWords(lines.line(text, written, room), left)
+            else lines.line(text, written).let { drawWords(it, left + room - it.size.width) }
         }
     if (cut) {
         HoverTip(tip = { Box(Modifier.widthIn(max = 480.dp)) { TipText(text, wrap = true) } }, modifier = modifier) { Box(Modifier.fillMaxWidth().then(box).testTag("cut short")) }
@@ -597,6 +597,22 @@ private fun DrawnField(
 /** A field's padding at each side of what it holds, and the gap before what follows its text. */
 private val FIELD_PADDING = 6.dp
 private val FIELD_GAP = 4.dp
+
+/**
+ * Draws [laid] words [start] pixels from the side the language starts at, at the middle of this element's height: as a
+ * row places a text element there, which shows what of it fits where the element is shorter than its words.
+ */
+private fun DrawScope.drawWords(laid: TextLayoutResult, start: Int) {
+    val left = fromStart(start, laid.size.width)
+    val tall = laid.size.height.coerceAtMost(size.height.toInt())
+    val top = ((size.height.toInt() - tall) / 2f).roundToInt()
+    // Words that do not fit what they were laid out in are cut to it, as a text element cuts its own.
+    if (tall == laid.size.height && !laid.hasVisualOverflow) drawText(laid, topLeft = androidx.compose.ui.geometry.Offset(left.toFloat(), top.toFloat()))
+    else clipRect(left.toFloat(), top.toFloat(), (left + laid.size.width).toFloat(), (top + tall).toFloat()) { drawText(laid, topLeft = androidx.compose.ui.geometry.Offset(left.toFloat(), top.toFloat())) }
+}
+
+/** Where something [wide] pixels across is drawn that stands [start] pixels from the side the language starts at. */
+internal fun DrawScope.fromStart(start: Int, wide: Int): Int = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) size.width.toInt() - start - wide else start
 
 /** A slider's [fill] behind a field: the part of its range its value has reached, and a rail under it. */
 private fun Modifier.filled(fill: Float?, colors: EditorColors): Modifier = if (fill == null) this else drawBehind {
@@ -1415,15 +1431,17 @@ fun FieldRow(
     val named = Theme.type.label.copy(color = labelColor ?: Theme.colors.textSecondary)
     val unitStyle = Theme.type.small.copy(color = Theme.colors.textMuted)
     val density = androidx.compose.ui.platform.LocalDensity.current
+    val gap = with(density) { FIELD_GAP.roundToPx() }
     /** Within a column [room] pixels wide: the unit, if it has one, and the name in what is left, cut short where longer. */
     fun laid(room: Int): Pair<TextLayoutResult, TextLayoutResult?> {
-        val units = unit?.let { words.layout(it, unitStyle, Constraints.Infinity).takeIf { laid -> laid.size.width <= room - with(density) { FIELD_GAP.roundToPx() } } ?: words.layout(it, unitStyle, room - with(density) { FIELD_GAP.roundToPx() }) }
-        val left = if (units == null) room else room - with(density) { FIELD_GAP.roundToPx() } - units.size.width
-        val whole = words.layout(label, named, Constraints.Infinity)
-        return (if (whole.size.width <= left && whole.lineCount == 1) whole else words.layout(label, named, left)) to units
+        val units = unit?.let { words.within(it, unitStyle, room - gap) }
+        return words.within(label, named, if (units == null) room else room - gap - units.size.width) to units
     }
-    // A name too long for its column ends in an ellipsis and is said whole in the tooltip.
-    val cut = laid(with(density) { width.roundToPx() }).first.hasVisualOverflow
+    // A name too long for its column ends in an ellipsis and is said whole in the tooltip. The column is as wide as it
+    // asks to be, but in a row narrower than it: the room it was given then, known once it is laid out.
+    val asked = with(density) { width.roundToPx() }
+    var given by remember { mutableIntStateOf(-1) }
+    val cut = laid(if (given < 0) asked else given).first.hasVisualOverflow
     val tip = if (cut) listOfNotNull(label, tooltip).joinToString(": ") else tooltip
     val ends = reset == null && LocalRowEnds.current
     Row(
@@ -1449,16 +1467,15 @@ fun FieldRow(
                 val (name, units) = laid(constraints.maxWidth)
                 val tall = if (wraps) height.roundToPx() else maxOf(name.size.height, units?.size?.height ?: 0)
                 val placed = measurable.measure(Constraints.fixed(constraints.maxWidth, constraints.constrainHeight(tall)))
+                given = if (constraints.maxWidth == asked) -1 else constraints.maxWidth
                 layout(placed.width, placed.height) { placed.place(0, 0) }
             }.then(menu).semantics {
                 this[androidx.compose.ui.semantics.SemanticsProperties.Text] = listOfNotNull(androidx.compose.ui.text.AnnotatedString(label), unit?.let { androidx.compose.ui.text.AnnotatedString(it) })
             }.drawBehind {
+                // From the side its language starts at: the name, then its unit after a gap.
                 val (name, units) = laid(size.width.toInt())
-                fun down(laid: TextLayoutResult) = ((size.height.toInt() - laid.size.height) / 2f).roundToInt().toFloat()
-                // Given no height to stand in, as in a column with none left, nothing of it shows.
-                if (size.height < name.size.height) return@drawBehind
-                drawText(name, topLeft = androidx.compose.ui.geometry.Offset(0f, down(name)))
-                if (units != null) drawText(units, topLeft = androidx.compose.ui.geometry.Offset((name.size.width + FIELD_GAP.roundToPx()).toFloat(), down(units)))
+                drawWords(name, 0)
+                if (units != null) drawWords(units, name.size.width + gap)
             },
         ) {}
         if (column != null) LabelEdge(column)
@@ -1839,18 +1856,22 @@ fun <T> Dropdown(
                 .then(if (enabled) Modifier.clickable(hover.source, indication = null) { open = true }.pointerHoverIcon(PointerIcon.Hand) else Modifier)
                 .semantics { this[androidx.compose.ui.semantics.SemanticsProperties.Text] = listOf(androidx.compose.ui.text.AnnotatedString(named)) }
                 .drawBehind {
-                    // As a row lays them out: the icon and a gap, the choice in what room is left, the arrow at the end.
-                    val icon = DROPDOWN_ICON.roundToPx()
-                    var left = 6.dp.roundToPx()
-                    val right = size.width.toInt() - 3.dp.roundToPx() - icon
+                    // As a row gives them room, each what is left by those before it: the icon and a gap, then the arrow,
+                    // and the choice between them in what is left.
+                    var start = DROPDOWN_START.roundToPx()
+                    var room = (size.width.toInt() - start - DROPDOWN_END.roundToPx()).coerceAtLeast(0)
+                    val tall = DROPDOWN_ICON.roundToPx().coerceAtMost(size.height.toInt())
                     if (lead != null) {
-                        drawIcon(lead, DROPDOWN_ICON, leadTint, left = left)
-                        left += icon + 5.dp.roundToPx()
+                        val wide = DROPDOWN_ICON.roundToPx().coerceAtMost(room)
+                        drawIcon(lead, leadTint, fromStart(start, wide), wide, tall)
+                        val after = DROPDOWN_ICON_GAP.roundToPx().coerceAtMost(room - wide)
+                        start += wide + after
+                        room -= wide + after
                     }
-                    val whole = words.layout(named, written, Constraints.Infinity)
-                    val laid = if (whole.size.width <= right - left && whole.lineCount == 1) whole else words.layout(named, written, right - left)
-                    if (right > left && size.height >= laid.size.height) drawText(laid, topLeft = androidx.compose.ui.geometry.Offset(left.toFloat(), ((size.height.toInt() - laid.size.height) / 2f).roundToInt().toFloat()))
-                    drawIcon(arrow, DROPDOWN_ICON, arrowTint, left = right)
+                    val pointer = DROPDOWN_ICON.roundToPx().coerceAtMost(room)
+                    room -= pointer
+                    drawWords(words.within(named, written, room), start)
+                    drawIcon(arrow, arrowTint, fromStart(start + room, pointer), pointer, tall)
                 },
         )
         if (open) {
@@ -1864,8 +1885,11 @@ fun <T> Dropdown(
     }
 }
 
-/** A dropdown's icons: what it chooses among, and its arrow. */
+/** A dropdown's icons (what it chooses among, and its arrow), the gap after the first, and the room at its two ends. */
 private val DROPDOWN_ICON = 13.dp
+private val DROPDOWN_ICON_GAP = 5.dp
+private val DROPDOWN_START = 6.dp
+private val DROPDOWN_END = 3.dp
 
 /** A panel's title bar with actions on the right, on the panel colour like the dock tab strips. */
 @Composable
