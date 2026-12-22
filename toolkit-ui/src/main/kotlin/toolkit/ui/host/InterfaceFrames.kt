@@ -17,8 +17,19 @@ import org.lwjgl.system.Platform
  * compositor to show those, on a thread of its own, so AWT's event thread never waits for the screen.
  */
 internal object InterfaceFrames {
-    /** The composition every window's scene composes in, and the clock its animations and frame waits run on. */
-    val recomposer: FrameRecomposer by lazy { FrameRecomposer(Dispatchers.Swing, ::request) }
+    /**
+     * The composition every window's scene composes in, and the clock its animations and frame waits run on. An effect or
+     * a scope of a window that fails ends it, for every window: the application it belongs to ends with the failure. A
+     * failure that ends only its own work, as under a supervisor job, goes to its thread's handler as elsewhere.
+     */
+    val recomposer: FrameRecomposer by lazy {
+        val failing = kotlinx.coroutines.CoroutineExceptionHandler { _, failure ->
+            val thread = Thread.currentThread()
+            if (recomposer.compositionContext.effectCoroutineContext[kotlinx.coroutines.Job]?.isActive == false) java.awt.EventQueue.invokeLater { fail(failure) }
+            else thread.uncaughtExceptionHandler?.uncaughtException(thread, failure)
+        }
+        FrameRecomposer(Dispatchers.Swing + failing, ::request)
+    }
 
     /** [recomposer]'s own: its pending work is the composition's and its effects' frame waits, not its loop's tasks. */
     private val composer: androidx.compose.runtime.Recomposer by lazy { recomposer.compositionContext as androidx.compose.runtime.Recomposer }
@@ -48,6 +59,12 @@ internal object InterfaceFrames {
     /** Has [watcher] look as every frame starts, until [unwatch]. */
     fun watch(watcher: Watcher) {
         watchers += watcher
+    }
+
+    /** Takes every window away without closing it, where the composition its content is of has failed. */
+    fun dropWindows() {
+        for (window in windows.toTypedArray()) window.drop()
+        windows.clear()
     }
 
     fun unwatch(watcher: Watcher) {

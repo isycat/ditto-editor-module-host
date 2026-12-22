@@ -629,6 +629,16 @@ class SceneWindow(
         hosts.remove(window)
     }
 
+    /** Takes the window away without closing its content, whose composition failed: its effects' ends would run in pieces. */
+    internal fun drop() {
+        if (closed) return
+        closed = true
+        capturing?.completeExceptionally(IllegalStateException("the window's content failed before it drew again"))
+        capturing = null
+        window.dispose()
+        hosts.remove(window)
+    }
+
     companion object {
         /** How long a window waits hidden for its first frame before it shows without one. */
         private const val FIRST_FRAME_MOST_MS = 3000

@@ -55,8 +55,8 @@ interface AppDialogScope : WindowScope {
 /**
  * Runs an application's windows until it exits ([ApplicationScope.exitApplication]): blocks the calling thread, which is
  * not AWT's, until every window it opened has closed.
- * A failure composing it (a window that cannot be made, as where the system has no OpenGL for the interface) ends it,
- * thrown here, as Compose's own does, so the program says why and ends rather than waiting on windows that never come.
+ * A failure composing it (a window that cannot be made, as where the system has no OpenGL for the interface) or in an
+ * effect or a scope of its windows, which ends their composition, ends it, thrown here, as Compose's own does, so the program says why and ends rather than waiting on windows that never come.
  */
 fun runApplication(content: @Composable ApplicationScope.() -> Unit) {
     check(!EventQueue.isDispatchThread()) { "an application runs from a thread of its own, not AWT's" }
@@ -75,7 +75,8 @@ fun runApplication(content: @Composable ApplicationScope.() -> Unit) {
         // Ahead of the work the program starts beside it before its first window is drawn (InterfaceFrames keeps it so).
         UiThreadPriority.keep()
         InterfaceFrames.onFailure = { failure ->
-            failed = failure
+            // The first is what ended it; later ones come of a composition already ended.
+            if (failed == null) failed = failure
             ended.countDown()
         }
         var open by mutableStateOf(true)
@@ -104,7 +105,8 @@ fun runApplication(content: @Composable ApplicationScope.() -> Unit) {
     EventQueue.invokeAndWait {
         InterfaceFrames.onFailure = null
         // A composition that failed is not disposed of: its effects' ends would run on a composition in pieces.
-        if (failed == null) composition.dispose()
+        // Its windows go, so none stands dead, nor keeps the process from ending once its main does.
+        if (failed == null) composition.dispose() else InterfaceFrames.dropWindows()
     }
     failed?.let { throw it }
 }
