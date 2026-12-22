@@ -1164,7 +1164,8 @@ static const wchar_t *arguments(void) {
 // What a run that ended badly leaves, in apps\launches\<name> beside this program: <pid>.txt (how it ended, as Windows
 // numbers it) and <pid>.stderr.txt (what it wrote to its standard error, which an app started by a double click has
 // no console for), and where the JVM is told to leave its own report (hs_err_pid<pid>.log) and a heap dump where it ran
-// out of memory. A run that ends well leaves nothing. With the file "dumps" in that directory, or
+// out of memory. The record is there from the app's start, so a launcher that is itself ended leaves it; a run that ends well
+// leaves nothing. With the file "dumps" in that directory, or
 // TOOLKIT_LAUNCHER_DUMPS=1, this program also watches the app as a debugger does and writes a minidump of it (<pid>.dmp)
 // where it dies with an exception nothing handled, or by a fast fail (a C runtime's abort, a corrupted heap), which no
 // handler in the process sees; it costs the app a pause for each exception it raises, so it is for finding a crash.
@@ -1247,25 +1248,34 @@ static DWORD watch(HANDLE process, DWORD id, const wchar_t *dump) {
     }
 }
 
-/** Writes how the run [id] ended into [record]: its exit code, how long it ran, and where its other leavings are. */
-static void writeRecord(const wchar_t *record, const wchar_t *app, DWORD id, DWORD code, ULONGLONG milliseconds, const wchar_t *records, int watched, int dumped) {
+/** Writes [text], [n] characters, as the whole of [record]: UTF-8, as the launcher's other records are. */
+static void writeText(const wchar_t *record, const wchar_t *text, int n) {
     HANDLE out = CreateFileW(record, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (out == INVALID_HANDLE_VALUE) return;
+    char utf8[8192];
+    int bytes = n > 0 ? WideCharToMultiByte(CP_UTF8, 0, text, n, utf8, sizeof(utf8), NULL, NULL) : 0;
+    DWORD written;
+    if (bytes > 0) WriteFile(out, utf8, (DWORD)bytes, &written, NULL);
+    CloseHandle(out);
+}
+
+/** Writes that the run [id] started the app as [process] into [record], which stands where this program ends before the app does. */
+static void writeRunning(const wchar_t *record, const wchar_t *app, DWORD id, DWORD process) {
+    wchar_t text[1024];
+    writeText(record, text, _snwprintf(text, 1024,
+        L"launcher record\r\n\r\napp: %ls\r\nprocess: %lu\r\napp process: %lu\r\nrunning, or its launcher ended before it did\r\n", app, id, process));
+}
+
+/** Writes how the run [id], of the app as [process], ended into [record]: its exit code, how long it ran, and where its other leavings are. */
+static void writeRecord(const wchar_t *record, const wchar_t *app, DWORD id, DWORD process, DWORD code, ULONGLONG milliseconds, const wchar_t *records, int watched, int dumped) {
     wchar_t text[2048];
     int n = _snwprintf(text, 2048,
-        L"launcher record\r\n\r\napp: %ls\r\nprocess: %lu\r\nexit code: 0x%08lX (%lu) %ls\r\nran for: %llu ms\r\n"
+        L"launcher record\r\n\r\napp: %ls\r\nprocess: %lu\r\napp process: %lu\r\nexit code: 0x%08lX (%lu) %ls\r\nran for: %llu ms\r\n"
         L"watched for crashes (minidump on an unhandled exception): %ls\r\nminidump written: %ls\r\n"
         L"beside this file: <process>.stderr.txt (what the app wrote to its standard error), hs_err_pid<process>.log (the JVM's own report),\r\n"
         L"java_pid<process>.hprof (a heap dump where it ran out of memory), <process>.dmp (the minidump), in %ls\r\n",
-        app, id, code, code, exitName(code), milliseconds, watched ? L"yes" : L"no", dumped ? L"yes" : L"no", plain(records));
-    if (n > 0) {
-        // UTF-8, as the launcher's other records are.
-        char utf8[8192];
-        int bytes = WideCharToMultiByte(CP_UTF8, 0, text, n, utf8, sizeof(utf8), NULL, NULL);
-        DWORD written;
-        if (bytes > 0) WriteFile(out, utf8, (DWORD)bytes, &written, NULL);
-    }
-    CloseHandle(out);
+        app, id, process, code, code, exitName(code), milliseconds, watched ? L"yes" : L"no", dumped ? L"yes" : L"no", plain(records));
+    writeText(record, text, n);
 }
 
 #include "java.h"
@@ -1573,6 +1583,7 @@ static int start(void) {
     // waits for it to end.
     if (ownPath != NULL) SetConsoleCtrlHandler(NULL, TRUE);
     if (!CreateProcessW(path, command, NULL, NULL, inherit, CREATE_SUSPENDED | (ownPath != NULL ? 0 : CREATE_NO_WINDOW) | (watching ? DEBUG_ONLY_THIS_PROCESS : 0), NULL, NULL, &startup, &started)) fail(L"The launcher could not start this app.");
+    writeRunning(recordPath, name, runId, started.dwProcessId);
     reportStart(launched, splashing ? splash.shown : 0, unpacking, unpacked);
     if (errors != INVALID_HANDLE_VALUE) CloseHandle(errors);
     HANDLE job = CreateJobObjectW(NULL, NULL);
@@ -1611,7 +1622,8 @@ static int start(void) {
     int wrote = GetFileAttributesExW(stderrPath, GetFileExInfoStandard, &said) && (said.nFileSizeHigh != 0 || said.nFileSizeLow != 0);
     int dumped = GetFileAttributesW(dumpPath) != INVALID_FILE_ATTRIBUTES;
     int kept = code != 0 || dumped;
-    if (kept) writeRecord(recordPath, name, runId, code, ran, records, watching, dumped);
+    if (kept) writeRecord(recordPath, name, runId, started.dwProcessId, code, ran, records, watching, dumped);
+    else DeleteFileW(recordPath);
     if (!kept || !wrote) DeleteFileW(stderrPath);
     return (int)code;
 }

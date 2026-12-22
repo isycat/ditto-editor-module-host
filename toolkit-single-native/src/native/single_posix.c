@@ -1402,7 +1402,8 @@ int main(int argc, char **argv) {
     else unsetenv("TOOLKIT_SPLASH_TIMES");
 
     // A launch leaves its record in the apps directory (apps/launches/<name>): the JVM's crash log and heap dump go there, and
-    // an end by a signal or a non-zero code is written down below, so a death with no stack still has data.
+    // an end by a signal or a non-zero code is written down below, so a death with no stack still has data. It is there
+    // from the app's start, so a launcher that is itself ended leaves it.
     char *records = (char *)allocate(PATH_MAX);
     char *recordPath = (char *)allocate(PATH_MAX);
     snprintf(records, PATH_MAX, "%s/launches/%s", base, name);
@@ -1476,6 +1477,11 @@ int main(int argc, char **argv) {
         _exit(70);
     }
     child = started;
+    FILE *running = fopen(recordPath, "w");
+    if (running != NULL) {
+        fprintf(running, "app %s\nlauncher pid %ld\napp process: %ld\nstarted %llu\nrunning, or its launcher ended before it did\n", name, (long)getpid(), (long)started, (unsigned long long)launched);
+        fclose(running);
+    }
     reportStart(launched, splashing ? splash.shown : 0, unpacking, unpacked);
     close(file);
 
@@ -1494,13 +1500,15 @@ int main(int argc, char **argv) {
     if (code != 0) {
         FILE *record = fopen(recordPath, "w");
         if (record != NULL) {
-            fprintf(record, "app %s\nlauncher pid %ld\nstarted %llu\n", name, (long)getpid(), (unsigned long long)launched);
+            fprintf(record, "app %s\nlauncher pid %ld\napp process: %ld\nstarted %llu\n", name, (long)getpid(), (long)started, (unsigned long long)launched);
             if (WIFSIGNALED(status)) fprintf(record, "ended by signal %d (%s)%s\n", WTERMSIG(status), strsignal(WTERMSIG(status)),
                                              WCOREDUMP(status) ? ", core dumped" : "");
             else fprintf(record, "exit code %d\n", code);
             fprintf(record, "the JVM's crash log, where it wrote one, is %s/hs_err_pid<pid>.log\n", records);
             fclose(record);
         }
+    } else {
+        unlink(recordPath);
     }
     return code;
 }

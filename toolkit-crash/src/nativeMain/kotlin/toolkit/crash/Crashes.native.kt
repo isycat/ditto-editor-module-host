@@ -115,7 +115,10 @@ actual object Crashes {
     private class Session(val root: FilePath, val dir: FilePath, val app: String, val native: Boolean, private val lock: Long, private val mapped: PointerMemory) {
         private var closed = false
 
-        /** Moves the breadcrumbs back into memory, unmaps their file, frees the lock and removes the run's directory. */
+        /**
+         * Moves the breadcrumbs back into memory, unmaps their file, frees the lock and removes the run's directory. A run
+         * that wrote its report keeps its directory, which the next launch gathers.
+         */
         fun close() {
             if (closed) return
             closed = true
@@ -124,6 +127,7 @@ actual object Crashes {
             if (native) toolkit_crash_retarget(memory.bytes, CrashContext.SIZE.convert())
             unmapFile(mapped.at, mapped.size)
             releaseLock(lock)
+            if (now { kind(dir.resolve(REPORT)) } != null) return
             deleteAll(dir)
             for (empty in listOf(dir.parent!!, root)) runCatching { if (now { entries(empty) }.isEmpty()) now { delete(empty) } }
         }

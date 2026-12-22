@@ -114,6 +114,35 @@ class CrashGatheringTest {
     }
 
     @Test
+    fun itsLaunchersRecordSaysHowAndWhenItEnded() {
+        val launches = Files.createDirectories(root.resolve("launches").resolve("editor"))
+        fun session(pid: Long, parent: Long) = Files.writeString(
+            run(pid, clean = false).resolve(CrashGathering.SESSION),
+            "app=editor\npid=$pid\nparent=$parent\nstarted=2026-11-10T05:52:00Z\nexe=java\nerrorFile=${launches.resolve("hs_err_pid%p.log")}\n",
+        )
+        session(201, parent = 200)
+        val record = launches.resolve("200.txt")
+        Files.writeString(record, "launcher record\r\n\r\napp: editor\r\nprocess: 200\r\napp process: 201\r\nexit code: 0xC0000409 (3221226505) fast fail\r\n")
+        Files.setLastModifiedTime(record, java.nio.file.attribute.FileTime.from(java.time.Instant.parse("2026-11-10T06:30:00Z")))
+        Files.writeString(launches.resolve("200.stderr.txt"), "Uncaught Kotlin exception: no table\n")
+        // Another run's, its launcher given the process id this one's launcher had.
+        session(301, parent = 300)
+        val other = launches.resolve("300.txt")
+        Files.writeString(other, "launcher record\r\n\r\napp: editor\r\nprocess: 300\r\napp process: 302\r\nexit code: 0x00000001\r\n")
+
+        val reports = CrashGathering.gather(root).associateBy { it.dir.fileName.toString().substringBeforeLast("-crash").substringAfterLast('-') }
+        val told = reports.getValue("201")
+        assertTrue("exit code: 0xC0000409" in told.summary, told.text())
+        assertTrue("Uncaught Kotlin exception: no table" in told.text(), told.text())
+        val ended = java.time.LocalDateTime.ofInstant(java.time.Instant.parse("2026-11-10T06:30:00Z"), java.time.ZoneId.systemDefault())
+        assertTrue("time: ${ended.format(Crashes.TIME)}\n" in told.text(), told.text())
+        assertFalse(Files.exists(record), "gathered with the report")
+        assertTrue(Files.exists(told.dir.resolve("launcher.txt")) && Files.exists(told.dir.resolve("stderr.txt")))
+        assertFalse("exit code" in reports.getValue("301").text(), reports.getValue("301").text())
+        assertTrue(Files.exists(other))
+    }
+
+    @Test
     fun reportsListNewestFirstAndAreSeenOnce() {
         run(106, clean = false)
         CrashGathering.gather(root)

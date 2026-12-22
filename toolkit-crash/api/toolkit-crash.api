@@ -69,11 +69,13 @@ public final class toolkit/crash/Crashes {
 	public final fun gathered ()Ljava/util/List;
 	public final fun getContext ()Ltoolkit/crash/CrashContext;
 	public final fun getDir ()Ljava/nio/file/Path;
+	public final fun getEndsItself ()Z
 	public final fun getNative ()Z
 	public final fun install (Ljava/lang/String;)Z
 	public final fun install (Ljava/lang/String;Ljava/nio/file/Path;)Z
 	public final fun report (Ljava/lang/String;Ljava/lang/String;)Ljava/nio/file/Path;
 	public static synthetic fun report$default (Ltoolkit/crash/Crashes;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/nio/file/Path;
+	public final fun setEndsItself (Z)V
 	public final fun unseen ()Ljava/util/List;
 }
 
