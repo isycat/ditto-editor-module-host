@@ -77,25 +77,7 @@ class WebViewTest {
             pressKey(Key.A)
             pressKey(Key.B)
         }
-        fun probe(name: String) {
-            val bitmap = page.captureToImage().asSkiaBitmap()
-            val png = org.jetbrains.skia.Image.makeFromBitmap(bitmap).encodeToData()!!.bytes
-            println("PROBE $name " + java.util.Base64.getEncoder().encodeToString(png))
-        }
-        val typed = runCatching { waitUntil("what was typed", 5_000) { colour(300, 200) == 0x408020 } }
-        println("PROBE typed at once: ${typed.isSuccess}")
-        probe("first")
-        if (typed.isFailure) {
-            page.performKeyInput { pressKey(Key.A) }
-            runCatching { waitUntil("nothing", 2_000) { false } }
-            probe("another-a")
-            page.performMouseInput { click(Offset(60f, 70f)) }
-            runCatching { waitUntil("nothing", 2_000) { false } }
-            probe("clicked-again")
-            page.performKeyInput { pressKey(Key.B) }
-            runCatching { waitUntil("nothing", 2_000) { false } }
-            probe("another-b")
-        }
+        waitUntil("what was typed", 20_000) { colour(300, 200) == 0x408020 }
 
         page.performMouseInput { click(Offset(10f, 110f)) }
         waitUntil("the link", 20_000) { links.isNotEmpty() }

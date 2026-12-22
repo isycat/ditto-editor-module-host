@@ -1,33 +1,9 @@
 name: Build
 on:
     workflow_dispatch:
-        inputs:
-            repeat:
-                description: 'Runs one test class over and over instead of building (to see how a flake fails), as module:task:class:count, e.g. toolkit-ui:integrationTest:toolkit.ui.host.X11HiddenTest:30'
-                required: false
-                default: ''
-    push:
-        branches: [ dev, main ]
-        paths-ignore:
-            - "**.md"
-            - "LICENSE"
-    pull_request:
-        paths-ignore:
-            - "**.md"
-            - "LICENSE"
-
-# A run is never cut short; while one runs on a branch, only its newest push waits: 20 jobs run at once, five of them on a Mac.
-concurrency:
-    group: build-${{ github.ref }}-${{ inputs.repeat }}
-    cancel-in-progress: false
-
 jobs:
     probe:
-        strategy:
-            fail-fast: false
-            matrix:
-                os: [ ubuntu-24.04, macos-latest ]
-        runs-on: ${{ matrix.os }}
+        runs-on: windows-latest
         timeout-minutes: 25
         permissions:
             contents: read
@@ -40,9 +16,12 @@ jobs:
             - uses: gradle/actions/setup-gradle@v4
               with:
                   cache-read-only: true
-            - if: runner.os == 'Linux'
+            - shell: bash
               run: |
-                  sudo apt-get update && sudo apt-get install -y xvfb libegl1 libegl-mesa0 libwebkit2gtk-4.1-0
-                  env | cut -d= -f1 | grep -E "^(LC|LANG|XDG|DBUS|GTK|GDK|DISPLAY)"; echo "LANG=$LANG"
-                  ls /usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/immodules/; dpkg -l | grep -iE "ibus|at-spi|im-config" || true
-            - run: ./gradlew :toolkit-webview:jvmTest --continue -i > run.log 2>&1 || true; grep -vE "^(Picked|Transforming|Resolve|Build cache|Caching)" run.log | grep -E "PROBE|FAILED|not satisfied|AssertionError|PASSED|SKIPPED|Web.*Test|BUILD|went wrong" | grep -v "Task :" | cut -c1-30000
+                  ./gradlew :toolkit-shell:linkDebugTestMingwX64 > run.log 2>&1 || tail -40 run.log
+                  exe=$(find toolkit-shell/build/bin/mingwX64 -name 'test.exe' | head -1); echo "$exe"
+                  netsh winhttp show proxy
+                  echo "== quiet"; for i in $(seq 15); do "$exe" --ktest_filter='*WebTest*' 2>&1 | grep -E "PROBE|FAILED|Error|   at " ; done
+                  for c in $(seq 8); do (while :; do :; done) & done
+                  echo "== busy"; for i in $(seq 25); do "$exe" --ktest_filter='*WebTest*' 2>&1 | grep -E "PROBE|FAILED|Error|   at " ; done
+                  kill $(jobs -p) || true
