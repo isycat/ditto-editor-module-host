@@ -37,8 +37,10 @@ class PenWindowTest {
         return done.get(HUNG_SECONDS, TimeUnit.SECONDS)
     }
 
-    private fun withWindow(test: (had: MutableList<Had>, x: Int, y: Int) -> Unit) {
+    /** Opens a window, runs [test] with what its interface hears and a place in it on the screen; [pressed] runs at each press. */
+    private fun withWindow(pressed: (java.awt.Window) -> Unit = {}, test: (had: MutableList<Had>, x: Int, y: Int, window: java.awt.Window) -> Unit) {
         val had = CopyOnWriteArrayList<Had>()
+        lateinit var frame: java.awt.Window
         val window = onAwt {
             SceneWindow("pen test", java.awt.datatransfer.Clipboard("pen test")) {
                 Box(
@@ -48,11 +50,13 @@ class PenWindowTest {
                                 val event = awaitPointerEvent()
                                 val change = event.changes.first()
                                 had += Had(event.type, change.type, change.pressure, samples(event))
+                                if (event.type == PointerEventType.Press) pressed(frame)
                             }
                         }
                     },
                 )
             }.also {
+                frame = it.window
                 it.window.isAlwaysOnTop = true
                 it.show(java.awt.Rectangle(100, 100, 640, 480))
             }
@@ -61,7 +65,7 @@ class PenWindowTest {
             onAwt { window.capture() }.get(HUNG_SECONDS, TimeUnit.SECONDS)
             val at = onAwt { window.canvas.locationOnScreen }
             val scale = onAwt { window.canvas.graphicsConfiguration.defaultTransform.scaleX }
-            test(had, (at.x * scale).toInt() + 100, (at.y * scale).toInt() + 100)
+            test(had, (at.x * scale).toInt() + 100, (at.y * scale).toInt() + 100, window.window)
         } finally {
             onAwt { window.close() }
         }
@@ -93,7 +97,7 @@ class PenWindowTest {
         Assume.assumeTrue("Windows", System.getProperty("os.name").orEmpty().startsWith("Windows"))
         Assume.assumeTrue("a machine nobody uses", System.getenv("CI") != null)
         val pen = WindowsPen()
-        withWindow { had, x, y ->
+        withWindow { had, x, y, _ ->
             pen.say(x, y, touches = false)
             waitFor("pen in the air", had) { had.any { it.samples != null } }
             pen.say(x, y, touches = true, pressure = 256)
@@ -110,13 +114,47 @@ class PenWindowTest {
         }
     }
 
+    /** A press on the tab bar's empty part has the system move the window, which it does by the mouse it makes of the pen. */
+    @Test
+    fun aSyntheticPenMovesAWindowByItsOwnTitleBarOnWindows() {
+        Assume.assumeTrue("Windows", System.getProperty("os.name").orEmpty().startsWith("Windows"))
+        Assume.assumeTrue("a machine nobody uses", System.getenv("CI") != null)
+        val pen = WindowsPen()
+        withWindow(pressed = { toolkit.ui.CustomTitleBar.drag(it) }) { had, x, y, window ->
+            assertTrue(onAwt { toolkit.ui.CustomTitleBar.install(window) })
+            try {
+                val before = onAwt { window.location }
+                pen.say(x, y, touches = false)
+                pen.say(x, y, touches = true, pressure = 512)
+                waitFor("press", had) { had.any { it.type == PointerEventType.Press } }
+                Thread.sleep(200)
+                for (step in 1..20) {
+                    pen.say(x + step * 5, y + step * 3, touches = true, pressure = 512)
+                    Thread.sleep(16)
+                }
+                pen.say(x + 100, y + 60, touches = false)
+                waitFor("release", had) { had.any { it.type == PointerEventType.Release } }
+                settle()
+                val moved = onAwt { window.location }
+                assertTrue(moved.x - before.x > 50 && moved.y - before.y > 30, "moved from $before to $moved")
+                // The system's move is over: the next touch is a touch.
+                pen.say(x + 100, y + 60, touches = true, pressure = 512)
+                waitFor("second press", had) { had.count { it.type == PointerEventType.Press } == 2 }
+                pen.say(x + 100, y + 60, touches = false)
+                waitFor("second release", had) { had.count { it.type == PointerEventType.Release } == 2 }
+            } finally {
+                onAwt { toolkit.ui.CustomTitleBar.remove(window) }
+            }
+        }
+    }
+
     @Test
     fun aPenDrawsOnX11AndTheMouseStaysAMouse() {
         Assume.assumeTrue("X11", System.getProperty("os.name").orEmpty().startsWith("Linux") && System.getenv("DISPLAY") != null)
         Assume.assumeTrue("a private display", System.getenv("TOOLKIT_PRIVATE_DISPLAY") == "1")
         X11Pens.testPen = true
         try {
-            withWindow { had, x, y ->
+            withWindow { had, x, y, _ ->
                 // The server tells of the pen from when it was asked to, on another thread.
                 waitFor("pen in the air", had) {
                     X11Mouse.move(x, y)
