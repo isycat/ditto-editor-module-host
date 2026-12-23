@@ -4,6 +4,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -150,7 +157,7 @@ fun ColumnScope.HostBody(state: HostDocuments, program: EditorProgram, front: Ed
                     val geometry = remember(state) { DockGeometry<HostPanel>() }
                     Column(Modifier.fillMaxSize()) {
                         // A dock of one panel shows it alone, no tab strip over it, unless the program asks for its tab.
-                        DockedPanels(state.docks, geometry, centre = middle, loneTabs = program.loneTabs) { panel -> panel.panel.Content(state.panelPlace, Modifier.fillMaxSize()) }
+                        DockedPanels(state.docks, geometry, centre = middle, loneTabs = program.loneTabs) { panel -> PanelKeyboard(state, panel) { panel.panel.Content(state.panelPlace, Modifier.fillMaxSize()) } }
                     }
                     DockDropHighlight(state.docks, geometry)
                 } else {
@@ -164,6 +171,42 @@ fun ColumnScope.HostBody(state: HostDocuments, program: EditorProgram, front: Ed
         }
     }
     if (torn == null) program.statusBar?.invoke(state)
+}
+
+/**
+ * A panel's [content], which takes the keyboard as its show command asks ([HostDocks.keyboardAsked]): the first thing in
+ * it that can, as IntelliJ IDEA's tool windows do, else the panel itself, [raise] first bringing a window of its own to
+ * the front. It tells the docks while the keyboard is in it ([HostDocks.keyboardIn]), for the command to hide it then.
+ */
+@Composable
+internal fun PanelKeyboard(state: HostDocuments, panel: HostPanel, raise: () -> Unit = {}, content: @Composable () -> Unit) {
+    val docks = state.docks
+    val inside = remember { FocusRequester() }
+    val itself = remember { FocusRequester() }
+    // The panel itself takes the keyboard only where nothing in it does: Tab never stops at it.
+    val alone = remember { booleanArrayOf(false) }
+    val asked = docks.keyboardAsked
+    androidx.compose.runtime.LaunchedEffect(asked) {
+        // Once: the panel shown again later, by the person, keeps the keyboard where it is.
+        if (asked?.panel != panel) return@LaunchedEffect
+        docks.keyboardAsked = null
+        raise()
+        if (!inside.requestFocus(FocusDirection.Enter)) {
+            alone[0] = true
+            itself.requestFocus()
+            alone[0] = false
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(panel) { onDispose { if (docks.keyboardIn == panel) docks.keyboardIn = null } }
+    Box(
+        Modifier.fillMaxSize()
+            .focusRequester(inside)
+            .onFocusChanged { focus -> if (focus.hasFocus) docks.keyboardIn = panel else if (docks.keyboardIn == panel) docks.keyboardIn = null }
+            .focusGroup(),
+    ) {
+        content()
+        Box(Modifier.focusRequester(itself).focusProperties { canFocus = alone[0] }.focusTarget())
+    }
 }
 
 /** Work the program's last run left unsaved as it ended, crashed or killed: what it is, and whether to open it or let it go. */

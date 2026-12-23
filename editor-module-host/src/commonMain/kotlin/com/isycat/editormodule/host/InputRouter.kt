@@ -31,7 +31,7 @@ import kotlin.time.TimeSource
 
 /**
  * One window's keys, in the same order on every target. [first], before what has the keyboard sees the key: only the
- * program's commands that act whatever has it ([HOST_COMMANDS], as Save), but for a key the document in front has for an
+ * program's commands that act whatever has it ([HOST_COMMANDS], as Save, and the panels' show commands), but for a key the document in front has for an
  * action of its own that can act now, which is the document's before it is the program's. Then what has the keyboard, a text field
  * taking its own first. [last], for a key nothing took: the document in front's own actions, then the rest of the
  * program's commands. Where nothing in the interface has the keyboard (a view of a document's own), [only] takes the
@@ -69,7 +69,8 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
             return true
         }
         val command = keymap.command(pressed) ?: return false
-        if (command !in HOST_COMMANDS || !text.typing && frontAction(pressed, frontActions()) != null) return false
+        val anywhere = command in HOST_COMMANDS || state.docks.panelOf(command) != null
+        if (!anywhere || !text.typing && frontAction(pressed, frontActions()) != null) return false
         return perform(state, command, onSearch)
     }
 

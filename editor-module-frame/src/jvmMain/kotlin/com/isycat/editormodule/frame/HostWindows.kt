@@ -154,7 +154,10 @@ fun HostWindows(
             ) {
                 // What the program provides its windows' content, its panels' too.
                 CompositionLocalProvider(toolkit.ui.LocalCommandFailures provides state.log.failures) {
-                    around { panel.panel.Content(state.panelPlace, androidx.compose.ui.Modifier.fillMaxSize()) }
+                    val window = toolkit.ui.host.LocalSceneWindow.current?.window
+                    PanelKeyboard(state, panel, raise = { if (!OffScreen.running) window?.toFront() }) {
+                        around { panel.panel.Content(state.panelPlace, androidx.compose.ui.Modifier.fillMaxSize()) }
+                    }
                 }
             }
         }

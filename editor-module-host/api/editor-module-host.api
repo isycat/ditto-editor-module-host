@@ -265,10 +265,16 @@ public final class com/isycat/editormodule/host/HostDocks : com/isycat/editormod
 	public static final field $stable I
 	public fun <init> (Ljava/util/List;Lkotlin/jvm/functions/Function0;Ltoolkit/files/Preferences;Lkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Ljava/util/List;Lkotlin/jvm/functions/Function0;Ltoolkit/files/Preferences;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun call (Lcom/isycat/editormodule/host/HostPanel;)V
 	public final fun design (Lcom/isycat/editormodule/extension/EditorDocument;Z)V
 	public final fun designerOf (Lcom/isycat/editormodule/extension/EditorDocument;)Lcom/isycat/editormodule/host/HostPanel;
+	public final fun getKeyboardAsked ()Lcom/isycat/editormodule/host/KeyboardAsk;
+	public final fun getKeyboardIn ()Lcom/isycat/editormodule/host/HostPanel;
 	public final fun getPanels ()Ljava/util/List;
 	public final fun keep ()V
+	public final fun panelOf (Lcom/isycat/editormodule/Command;)Lcom/isycat/editormodule/host/HostPanel;
+	public final fun setKeyboardAsked (Lcom/isycat/editormodule/host/KeyboardAsk;)V
+	public final fun setKeyboardIn (Lcom/isycat/editormodule/host/HostPanel;)V
 	public synthetic fun visible (Lcom/isycat/editormodule/host/DockPanel;)Z
 	public fun visible (Lcom/isycat/editormodule/host/HostPanel;)Z
 }
@@ -411,6 +417,7 @@ public final class com/isycat/editormodule/host/HostExtensions : com/isycat/edit
 	public final fun getKeySections ()Ljava/util/List;
 	public final fun getKeys ()Ljava/util/List;
 	public final fun getLayers ()Ljava/util/List;
+	public final fun getPanelCommands ()Ljava/util/List;
 	public final fun getPanels ()Ljava/util/List;
 	public final fun getPreferencesPages ()Ljava/util/List;
 	public final fun getShortcuts ()Ljava/util/Map;
@@ -446,6 +453,7 @@ public final class com/isycat/editormodule/host/HostKeysKt {
 public final class com/isycat/editormodule/host/HostPanel : com/isycat/editormodule/host/DockPanel {
 	public static final field $stable I
 	public fun <init> (Lcom/isycat/editormodule/extension/EditorPanel;)V
+	public final fun getCommand ()Lcom/isycat/editormodule/Command;
 	public fun getDocument ()Z
 	public fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public fun getName ()Ljava/lang/String;
@@ -461,6 +469,11 @@ public final class com/isycat/editormodule/host/HostPanelPlace : com/isycat/edit
 	public fun getDocuments ()Lcom/isycat/editormodule/extension/DocumentContext;
 	public fun getFront ()Lcom/isycat/editormodule/extension/EditorDocument;
 	public fun getInMiddle ()Z
+}
+
+public final class com/isycat/editormodule/host/HostPanelsKt {
+	public static final field PANELS Ljava/lang/String;
+	public static final fun showCommand (Lcom/isycat/editormodule/extension/EditorPanel;)Lcom/isycat/editormodule/Command;
 }
 
 public abstract interface class com/isycat/editormodule/host/HostPlatform {
@@ -543,6 +556,12 @@ public final class com/isycat/editormodule/host/InputRouter {
 
 public final class com/isycat/editormodule/host/InputRouterKt {
 	public static final fun routesKeys (Landroidx/compose/ui/Modifier;Lcom/isycat/editormodule/host/InputRouter;)Landroidx/compose/ui/Modifier;
+}
+
+public final class com/isycat/editormodule/host/KeyboardAsk {
+	public static final field $stable I
+	public fun <init> (Lcom/isycat/editormodule/host/HostPanel;)V
+	public final fun getPanel ()Lcom/isycat/editormodule/host/HostPanel;
 }
 
 public final class com/isycat/editormodule/host/OverDocking {

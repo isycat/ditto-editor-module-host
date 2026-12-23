@@ -1,6 +1,10 @@
 package com.isycat.editormodule.host
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.isycat.editormodule.Command
 import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.extension.EditorPanel
 import com.isycat.editormodule.extension.PanelPlace
@@ -8,14 +12,59 @@ import com.isycat.editormodule.extension.PanelSide
 import toolkit.files.Preferences
 import toolkit.text.SourceText
 
-/** A module's panel ([EditorPanel]) as the host docks it round the documents. */
+/** A module's panel ([EditorPanel]) as the host docks it round the documents, with its show command ([showCommand]). */
 class HostPanel(val panel: EditorPanel<PanelPlace>) : DockPanel {
     override val name: String get() = panel.id
     override val title: SourceText get() = panel.title
     override val icon: ImageVector get() = panel.icon
     /** Whether it docks in the middle among the documents ([PanelSide.MIDDLE]), a tab of the tab bar. */
     override val document: Boolean get() = panel.side == PanelSide.MIDDLE
+
+    val command: Command = showCommand(panel)
 }
+
+/**
+ * The command that brings [panel] to the front of its dock, its pane shown, and gives it the keyboard; where it has the
+ * keyboard already, hides its pane and gives the keyboard back to the document in front: IntelliJ IDEA's tool window
+ * keys (Alt+7, the structure). One in a window of its own has that window brought to the front, and one docked in the
+ * middle shows there; neither is hidden. Its id is `panel-` and the panel's id in lower case; its keys the panel's
+ * ([EditorPanel.showKeys]). A program lists these in its keymap ([HostExtensions.panelCommands]).
+ */
+fun showCommand(panel: EditorPanel<*>): Command = Command(
+    "panel-" + panel.id.lowercase().map { if (it == '/' || it == '=' || it == ',' || it.isWhitespace()) '-' else it }.joinToString(""),
+    panel.title, SHOW_PANEL_EXPLAINS, PANELS, panel.showKeys, panel.macShowKeys,
+)
+
+/** Where the panels' show commands stand on the keys page, and the menu that lists them. */
+const val PANELS: SourceText = "View"
+
+private const val SHOW_PANEL_EXPLAINS: SourceText = "Brings the panel to the front with the keyboard, or hides it while it has the keyboard"
+
+/**
+ * Runs [panel]'s show command ([showCommand]). Whether it acted: not for a panel that shows only beside other documents
+ * than the one in front.
+ */
+internal fun showOrHide(state: HostDocuments, panel: HostPanel): Boolean {
+    val docks = state.docks
+    if (!docks.visible(panel)) return false
+    val dock = docks.dockOf(panel)
+    if (!panel.document && dock != null && docks.keyboardIn == panel && docks.paneShown(dock.pane) && docks.shown(dock) == panel) {
+        docks.showPane(dock.pane, false)
+        docks.keyboardIn = null
+        state.front?.takeKeyboard()
+    } else {
+        bring(state, panel)
+    }
+    return true
+}
+
+/** Brings [panel] to the front, in the middle where it docks there, and asks the frame to give it the keyboard. */
+internal fun bring(state: HostDocuments, panel: HostPanel) {
+    if (panel.document) state.showPanel(panel) else state.docks.call(panel)
+}
+
+/** A panel's show command's ask that it take the keyboard: a new one each time, for the frame to act on each. */
+class KeyboardAsk(val panel: HostPanel)
 
 /**
  * Where a program's modules' panels dock in its main window, each first on the side it names, in the order the modules
@@ -80,6 +129,21 @@ class HostDocks(
         if (before != START) layouts[before] = save()
         layBeside(layouts.remove(editor))
     }
+
+    /** The panel the keyboard is in, as the frame finds it; null where it is in none. */
+    var keyboardIn: HostPanel? by mutableStateOf(null)
+
+    /** The last ask that a panel take the keyboard ([showCommand]), which the frame gives it once the panel shows; null once given. */
+    var keyboardAsked: KeyboardAsk? by mutableStateOf(null)
+
+    /** Brings [panel], one docked beside the documents, to the front ([show]) and asks the frame to give it the keyboard ([keyboardAsked]). */
+    fun call(panel: HostPanel) {
+        show(panel)
+        keyboardAsked = KeyboardAsk(panel)
+    }
+
+    /** The panel whose show command [command] is ([showCommand]); null for any other command. */
+    fun panelOf(command: Command): HostPanel? = panels.firstOrNull { it.command == command }
 
     override fun visible(panel: HostPanel): Boolean = panel.document ||
         (front()?.let { front -> panel.panel.showsBeside(front) && !(designing(front) && panel.panel.designs(front)) }
