@@ -19,14 +19,18 @@ kotlin {
         compilations.getByName("main").cinterops { create("curl") { definitionFile.set(file("src/nativeInterop/cinterop/curl.def")) } }
     }
     mingwX64()
-    // A path read the same on macOS and Linux (stat); the file manager each system's own.
+    // A path read the same on macOS and Linux (stat); the file manager each system's own. The JVM and the native systems
+    // share what a page has not: the places a file picker lists (SystemPlaces).
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
         common {
-            group("native") {
-                group("posix") {
-                    group("apple") { withApple() }
-                    group("linux") { withLinux() }
+            group("desktop") {
+                withJvm()
+                group("native") {
+                    group("posix") {
+                        group("apple") { withApple() }
+                        group("linux") { withLinux() }
+                    }
                 }
             }
         }
@@ -46,6 +50,9 @@ kotlin {
             implementation(project(":toolkit-lwjgl"))
         }
         jvmTest.dependencies {
+            implementation(kotlin("test"))
+        }
+        getByName("desktopTest").dependencies {
             implementation(kotlin("test"))
         }
         nativeTest.dependencies {

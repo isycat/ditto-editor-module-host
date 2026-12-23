@@ -142,6 +142,27 @@ actual object Disk {
         }
     }
 
+    actual fun browse(directory: FilePath): List<BrowsedFile> = io(directory) {
+        Files.newDirectoryStream(directory.path).use { listing ->
+            listing.map { child ->
+                val attributes = runCatching { child.readAttributes<BasicFileAttributes>() }.getOrNull()
+                    ?: runCatching { child.readAttributes<BasicFileAttributes>(java.nio.file.LinkOption.NOFOLLOW_LINKS) }.getOrNull()
+                val name = child.fileName.toString()
+                BrowsedFile(
+                    directory.resolve(name),
+                    attributes?.isDirectory == true,
+                    if (attributes?.isDirectory == false) attributes.size() else -1L,
+                    attributes?.lastModifiedTime()?.toMillis() ?: 0L,
+                    name.startsWith(".") || runCatching { Files.isHidden(child) }.getOrDefault(false),
+                )
+            }
+        }
+    }
+
+    actual fun roots(): List<FilePath> = java.nio.file.FileSystems.getDefault().rootDirectories.map { it.filePath }
+
+    actual fun absolute(path: FilePath): FilePath = if (path.isAbsolute) path else Path("").toAbsolutePath().filePath.resolve(path)
+
     actual fun sameFile(a: FilePath, b: FilePath): Boolean = io(a) { Files.isSameFile(a.path, b.path) }
 
     private fun statOf(path: FilePath, attributes: BasicFileAttributes) = FileStat(
@@ -185,11 +206,12 @@ actual object Disk {
     private fun <T> io(path: FilePath, work: () -> T): T = try {
         work()
     } catch (missing: NoSuchFileException) {
-        throw FileProblem("There is no $path", missing)
+        throw FileProblem("There is no $path", missing, FileProblem.Reason.MISSING, null)
     } catch (failure: java.nio.file.AccessDeniedException) {
-        throw FileProblem("$path can't be read or written: ${failure.reason ?: "access is denied"}", failure)
+        throw FileProblem("$path can't be read or written: ${failure.reason ?: "access is denied"}", failure, FileProblem.Reason.DENIED, failure.reason)
     } catch (failure: IOException) {
-        throw FileProblem("$path can't be read or written: ${failure.message ?: failure::class.simpleName}", failure)
+        val why = (if (failure is java.nio.file.FileSystemException) failure.reason else failure.message) ?: failure::class.simpleName
+        throw FileProblem("$path can't be read or written: ${failure.message ?: failure::class.simpleName}", failure, FileProblem.Reason.OTHER, why)
     }
 }
 

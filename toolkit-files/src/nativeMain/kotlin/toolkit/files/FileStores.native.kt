@@ -93,6 +93,13 @@ actual object Disk {
     actual fun list(directory: FilePath): List<FileStat> =
         NativeFiles.listed(directory.text).map { (name, stat) -> FileStat(directory.resolve(name), stat.kind, stat.size, stat.modifiedNanos) }
 
+    actual fun browse(directory: FilePath): List<BrowsedFile> =
+        NativeFiles.browsed(directory.text).map { BrowsedFile(directory.resolve(it.name), it.isDirectory, it.size, it.modified, it.hidden) }
+
+    actual fun roots(): List<FilePath> = NativeFiles.roots().map(FilePath::of)
+
+    actual fun absolute(path: FilePath): FilePath = if (path.isAbsolute) path else FilePath.of(NativeFiles.workingDirectory()).resolve(path)
+
     actual fun sameFile(a: FilePath, b: FilePath): Boolean = NativeFiles.sameFile(a.text, b.text)
 
     actual fun sha256(file: FilePath): String {
@@ -120,6 +127,9 @@ internal class NativeStat(val kind: FileKind?, val size: Long, val modifiedNanos
 
 /** A file or directory as the system lists it: its name in its directory, its kind, size in bytes and last change in ms since 1970. */
 internal class NativeEntry(val name: String, val kind: FileKind, val size: Long, val modified: Long)
+
+/** An entry of a directory as [Disk.browse] gives it, by its name there. */
+internal class NativeBrowsed(val name: String, val isDirectory: Boolean, val size: Long, val modified: Long, val hidden: Boolean)
 
 /**
  * The system's own file calls, one implementation per system family: POSIX's on macOS and Linux, Windows' wide-character
@@ -178,6 +188,15 @@ internal expect object NativeFiles {
 
     /** What [directory] holds, by name, each as [stat] says it; one gone while listed left out. */
     fun listed(directory: String): List<Pair<String, NativeStat>>
+
+    /** What [directory] holds as a person browsing it sees it ([Disk.browse]). */
+    fun browsed(directory: String): List<NativeBrowsed>
+
+    /** The roots the system's paths start from ([Disk.roots]). */
+    fun roots(): List<String>
+
+    /** The directory the program runs in. */
+    fun workingDirectory(): String
 
     /** Copies [from] into a sibling of [to] ending in [SAVING], then moves it over [to] in one step ([Disk.copy]). */
     fun copy(from: String, to: String)

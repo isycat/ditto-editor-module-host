@@ -106,7 +106,25 @@ data class FileEntry(val path: FilePath, val kind: FileKind, val size: Long, val
  * A file that could not be read or written: [message] says which and why. On the JVM it is an IOException, so code that
  * catches the JVM's file failures catches it too, whichever API read the file.
  */
-class FileProblem(message: String, cause: Throwable? = null) : InputOutputProblem(message, cause)
+class FileProblem internal constructor(
+    message: String,
+    cause: Throwable?,
+    /** Which of the usual reasons it is, for a program that says them in the person's language. */
+    val reason: Reason,
+    /** Why alone, in the system's words, without the file's name; null where there is no more than [message]. */
+    val why: String?,
+) : InputOutputProblem(message, cause) {
+    constructor(message: String, cause: Throwable? = null) : this(message, cause, Reason.OTHER, null)
+
+    enum class Reason {
+        /** Nothing is there. */
+        MISSING,
+
+        /** The system does not let this person at it. */
+        DENIED,
+        OTHER,
+    }
+}
 
 /** What fails reading or writing: java.io.IOException on the JVM, an exception of its own elsewhere. */
 expect open class InputOutputProblem(message: String?, cause: Throwable?) : Exception

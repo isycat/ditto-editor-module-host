@@ -83,12 +83,70 @@ final const val toolkit.shell/APP_ICON_FILL // toolkit.shell/APP_ICON_FILL|{}APP
 final fun toolkit.shell/windowsCommandLine(kotlin.collections/List<kotlin/String>): kotlin/String // toolkit.shell/windowsCommandLine|windowsCommandLine(kotlin.collections.List<kotlin.String>){}[0]
 
 // Targets: [native]
+abstract interface toolkit.shell/SystemPlaces { // toolkit.shell/SystemPlaces|null[0]
+    abstract fun usual(): kotlin.collections/List<toolkit.shell/SystemPlace> // toolkit.shell/SystemPlaces.usual|usual(){}[0]
+    abstract fun volumes(): kotlin.collections/List<toolkit.shell/SystemPlace> // toolkit.shell/SystemPlaces.volumes|volumes(){}[0]
+
+    final object Companion { // toolkit.shell/SystemPlaces.Companion|null[0]
+        final val current // toolkit.shell/SystemPlaces.Companion.current|{}current[0]
+            final fun <get-current>(): toolkit.shell/SystemPlaces // toolkit.shell/SystemPlaces.Companion.current.<get-current>|<get-current>(){}[0]
+    }
+}
+
+// Targets: [native]
+final class toolkit.shell/LinuxPlaces : toolkit.shell/SystemPlaces { // toolkit.shell/LinuxPlaces|null[0]
+    constructor <init>(toolkit.files/FilePath = ..., toolkit.files/FilePath = ..., toolkit.files/FilePath = ..., toolkit.files/FilePath? = ...) // toolkit.shell/LinuxPlaces.<init>|<init>(toolkit.files.FilePath;toolkit.files.FilePath;toolkit.files.FilePath;toolkit.files.FilePath?){}[0]
+
+    final fun usual(): kotlin.collections/List<toolkit.shell/SystemPlace> // toolkit.shell/LinuxPlaces.usual|usual(){}[0]
+    final fun volumes(): kotlin.collections/List<toolkit.shell/SystemPlace> // toolkit.shell/LinuxPlaces.volumes|volumes(){}[0]
+}
+
+// Targets: [native]
+final class toolkit.shell/SystemPlace { // toolkit.shell/SystemPlace|null[0]
+    constructor <init>(kotlin/String, toolkit.files/FilePath, toolkit.shell/SystemPlace.Kind) // toolkit.shell/SystemPlace.<init>|<init>(kotlin.String;toolkit.files.FilePath;toolkit.shell.SystemPlace.Kind){}[0]
+
+    final val directory // toolkit.shell/SystemPlace.directory|{}directory[0]
+        final fun <get-directory>(): toolkit.files/FilePath // toolkit.shell/SystemPlace.directory.<get-directory>|<get-directory>(){}[0]
+    final val kind // toolkit.shell/SystemPlace.kind|{}kind[0]
+        final fun <get-kind>(): toolkit.shell/SystemPlace.Kind // toolkit.shell/SystemPlace.kind.<get-kind>|<get-kind>(){}[0]
+    final val name // toolkit.shell/SystemPlace.name|{}name[0]
+        final fun <get-name>(): kotlin/String // toolkit.shell/SystemPlace.name.<get-name>|<get-name>(){}[0]
+
+    final fun toString(): kotlin/String // toolkit.shell/SystemPlace.toString|toString(){}[0]
+
+    final enum class Kind : kotlin/Enum<toolkit.shell/SystemPlace.Kind> { // toolkit.shell/SystemPlace.Kind|null[0]
+        enum entry DESKTOP // toolkit.shell/SystemPlace.Kind.DESKTOP|null[0]
+        enum entry DOCUMENTS // toolkit.shell/SystemPlace.Kind.DOCUMENTS|null[0]
+        enum entry DOWNLOADS // toolkit.shell/SystemPlace.Kind.DOWNLOADS|null[0]
+        enum entry DRIVE // toolkit.shell/SystemPlace.Kind.DRIVE|null[0]
+        enum entry HOME // toolkit.shell/SystemPlace.Kind.HOME|null[0]
+        enum entry MUSIC // toolkit.shell/SystemPlace.Kind.MUSIC|null[0]
+        enum entry NETWORK // toolkit.shell/SystemPlace.Kind.NETWORK|null[0]
+        enum entry PICTURES // toolkit.shell/SystemPlace.Kind.PICTURES|null[0]
+        enum entry REMOVABLE // toolkit.shell/SystemPlace.Kind.REMOVABLE|null[0]
+        enum entry VIDEOS // toolkit.shell/SystemPlace.Kind.VIDEOS|null[0]
+
+        final val entries // toolkit.shell/SystemPlace.Kind.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<toolkit.shell/SystemPlace.Kind> // toolkit.shell/SystemPlace.Kind.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): toolkit.shell/SystemPlace.Kind // toolkit.shell/SystemPlace.Kind.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<toolkit.shell/SystemPlace.Kind> // toolkit.shell/SystemPlace.Kind.values|values#static(){}[0]
+    }
+}
+
+// Targets: [native]
 final object toolkit.shell/LauncherSplash { // toolkit.shell/LauncherSplash|null[0]
     final val launched // toolkit.shell/LauncherSplash.launched|{}launched[0]
         final fun <get-launched>(): kotlin/Boolean // toolkit.shell/LauncherSplash.launched.<get-launched>|<get-launched>(){}[0]
 
     final fun close() // toolkit.shell/LauncherSplash.close|close(){}[0]
     final fun handOver(kotlin/Long) // toolkit.shell/LauncherSplash.handOver|handOver(kotlin.Long){}[0]
+}
+
+// Targets: [native]
+final object toolkit.shell/MacPlaces : toolkit.shell/SystemPlaces { // toolkit.shell/MacPlaces|null[0]
+    final fun usual(): kotlin.collections/List<toolkit.shell/SystemPlace> // toolkit.shell/MacPlaces.usual|usual(){}[0]
+    final fun volumes(): kotlin.collections/List<toolkit.shell/SystemPlace> // toolkit.shell/MacPlaces.volumes|volumes(){}[0]
 }
 
 // Targets: [native]
@@ -125,3 +183,9 @@ final fun toolkit.shell/documentsDirectory(): toolkit.files/FilePath // toolkit.
 
 // Targets: [native]
 final fun toolkit.shell/moveToTrash(toolkit.files/FilePath): kotlin/Boolean // toolkit.shell/moveToTrash|moveToTrash(toolkit.files.FilePath){}[0]
+
+// Targets: [mingwX64]
+final object toolkit.shell/WindowsPlaces : toolkit.shell/SystemPlaces { // toolkit.shell/WindowsPlaces|null[0]
+    final fun usual(): kotlin.collections/List<toolkit.shell/SystemPlace> // toolkit.shell/WindowsPlaces.usual|usual(){}[0]
+    final fun volumes(): kotlin.collections/List<toolkit.shell/SystemPlace> // toolkit.shell/WindowsPlaces.volumes|volumes(){}[0]
+}

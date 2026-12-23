@@ -17,14 +17,27 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import toolkit.files.Disk
+import toolkit.files.FilePath
+import toolkit.ui.FileDialogs
+import toolkit.ui.FilePicker
+import toolkit.ui.FilesInWindow
+import toolkit.ui.LocalFileDialogs
+import toolkit.ui.SystemFileDialogs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
 
@@ -41,10 +54,14 @@ class WindowBecomesTest {
     /** Where each content was told it stands, as it was first composed. */
     private val coming = HashMap<String, WindowPlace?>()
 
+    /** The file dialogs each content is given. */
+    private val dialogs = HashMap<String, FileDialogs>()
+
     /** A content all of [color], saying when it comes and goes and each size it is laid out at. */
     @Composable
     private fun Plain(name: String, color: Color, sizes: MutableList<IntSize> = ArrayList()) {
         remember { events += "$name made" }
+        dialogs[name] = LocalFileDialogs.current
         DisposableEffect(Unit) { onDispose { events += "$name gone" } }
         Box(Modifier.fillMaxSize().background(color).onSizeChanged { sizes += it })
     }
@@ -65,11 +82,11 @@ class WindowBecomesTest {
         withTimeoutOrNull(10_000) { while (!ready()) delay(5) } ?: error("no $what in 10 s; $events, at ${NativeDesktop.place()}, showing ${seen()}")
     }
 
-    private fun run(test: suspend (OwnWindow) -> Unit) {
+    private fun run(files: FilesInWindow? = null, test: suspend (OwnWindow) -> Unit) {
         if (!mayOpenWindows()) return println("skipped: somebody may sit at this screen")
         var failure: Throwable? = null
         var done = false
-        runWindow("Browser", DpSize(400.dp, 300.dp), null) { window ->
+        runWindow("Browser", DpSize(400.dp, 300.dp), null, files = files) { window ->
             Plain("browser", Color.Red)
             // Outlives this content, as a test of its going does.
             remember {
@@ -224,6 +241,33 @@ class WindowBecomesTest {
         waitFor("hiding") { !onScreen() }
         // The run ends it as it is.
     }
+
+    @Test
+    fun eachContentAsksForFilesInTheWindow() = run(FilesInWindow()) { window ->
+        val directory = Disk.temporaryDirectory("window-files")
+        try {
+            val browsers = assertIs<FilePicker>(dialogs["browser"])
+            asks(browsers, Color.Red, directory)
+            become(window, "editor", Color.Blue, DpSize(700.dp, 500.dp))
+            val editors = assertIs<FilePicker>(dialogs["editor"])
+            assertNotSame(browsers, editors, "its own")
+            asks(editors, Color.Blue, directory)
+        } finally {
+            Disk.delete(directory)
+        }
+    }
+
+    /** [picker] draws over the window, all of [color], while it asks, and is gone once answered. */
+    private suspend fun asks(picker: FilePicker, color: Color, directory: FilePath) = coroutineScope {
+        val answer = async { picker.openFile("Open", directory, emptyList(), "All files") }
+        waitFor("the picker") { picker.showing && !seen().first.near(color) }
+        picker.cancel()
+        assertNull(withTimeout(10_000) { answer.await() })
+        waitFor("the window again") { seen().first.near(color) }
+    }
+
+    @Test
+    fun withNoneGivenItUsesTheSystemsFileDialogs() = run { assertSame(SystemFileDialogs, dialogs["browser"]) }
 
     @Test
     fun itsCaptionComesOffAndBack() = run { window ->

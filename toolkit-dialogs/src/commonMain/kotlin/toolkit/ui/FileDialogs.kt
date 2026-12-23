@@ -4,17 +4,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import java.nio.file.Path
+import toolkit.files.FilePath
 
 /**
  * A directory the file picker lists down its side, as the open project: [name] beside [icon], opening [directory].
  */
-class FilePlace(val name: String, val directory: Path, val icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Directory)
+class FilePlace(val name: String, val directory: FilePath, val icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Directory)
 
 /**
  * That the windows composed within draw their own file picker for opening and saving files and choosing directories ([FilePicker]), listing [places] first
- * down its side, as the editor's do. Each window ([toolkit.ui.host.AppWindow], [toolkit.ui.host.AppDialog]) reads
- * it as it composes ([WindowFileDialogs]); none set, they use the system's dialogs.
+ * down its side, as the editor's do. Each window reads it as it composes ([WindowFileDialogs]): the JVM's
+ * (toolkit.ui.host.AppWindow, AppDialog) and a native program's (the frame's runWindow, which is given it); none set, they
+ * use the system's dialogs.
  */
 class FilesInWindow(
     val places: () -> List<FilePlace> = { emptyList() },
@@ -41,7 +42,7 @@ fun WindowFileDialogs(given: FileDialogs? = null, content: @Composable () -> Uni
 /**
  * The file dialogs a window composed here uses: a [FilePicker] of its own where [LocalFilesInWindow] is set, otherwise
  * the system's. For a window whose own code, outside its content, asks for files: given to the window
- * ([toolkit.ui.host.AppWindow]'s `fileDialogs`), its content uses the same.
+ * (toolkit.ui.host.AppWindow's `fileDialogs`), its content uses the same.
  */
 @Composable
 fun rememberFileDialogs(): FileDialogs {

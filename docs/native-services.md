@@ -22,7 +22,7 @@ A new module, `toolkit-dialogs` (jvm, linuxX64, mingwX64, macosArm64), package `
 
 - `commonMain`: `FileDialogs` (`openFile`, `openFiles`, `saveFile`, `chooseDirectory`), `FileScope`, `LocalFileDialogs`
   (default `SystemFileDialogs`) and `expect object SystemFileDialogs : FileDialogs`, the system's own. Every path is a
-  `FilePath`. It needs Compose's runtime alone (published for every target), for the composition local.
+  `FilePath`. It needs Compose's runtime, for the composition local, and `toolkit-widgets` for the picker below.
 - `jvmMain`: `SystemFileDialogs` is today's `NativeDialogs` (nativefiledialog-extended through LWJGL), moved here and renamed:
   the same dialogs, the same behaviour. The AWT window a dialog belongs to is read by `toolkit.lwjgl.AwtHandles`, moved
   from toolkit-ui's `WindowFrames` so both modules use it.
@@ -32,8 +32,12 @@ A new module, `toolkit-dialogs` (jvm, linuxX64, mingwX64, macosArm64), package `
   `FOS_ALLOWMULTISELECT` and `GetResults` for `openFiles`.
 - `macosArm64Main`: AppKit's `NSOpenPanel` and `NSSavePanel`, moved from the frame's `MacDialogs`.
 
-`toolkit-ui` keeps what draws in the window (`FilePicker`, `FilesInWindow`, `WindowFileDialogs`) and takes
-`toolkit-dialogs` as an `api` dependency; `FilePicker` answers in `FilePath`. The frame's `SystemDialogs` (its `HostDialogs`, now
+What draws in the window (`FilePicker`, `FileBrowser`, `FilesInWindow`, `WindowFileDialogs`) is `commonMain`'s as well, one
+picker for the JVM and native programs, over `Disk` and `SystemPlaces` (toolkit-shell, the places each system lists). A JVM
+window reads `LocalFilesInWindow` (`AppWindow`); a native one is given it (`runWindow`'s `files`), for every content it
+becomes. On Linux and Windows a file dropped on the picker opens there where the window hands files over; the native macOS
+window (Compose's own) has no drops.
+`toolkit-ui` takes `toolkit-dialogs` as an `api` dependency. The frame's `SystemDialogs` (its `HostDialogs`, now
 in its desktop code for the JVM and native alike) asks `SystemFileDialogs`, so the program's dialogs and its modules' are one code. The browser keeps the frame's own
 `BrowserDialogs` (asked in the page).
 

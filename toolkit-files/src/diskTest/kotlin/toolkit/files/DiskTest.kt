@@ -74,4 +74,37 @@ class DiskTest {
         Disk.delete(dir)
         assertNull(Disk.kind(dir))
     }
+
+    @Test
+    fun aDirectoryBrowsedShowsWhatAPersonSees() {
+        val dir = Disk.temporaryDirectory("browse-test")
+        Disk.makeDirectories(dir.resolve("plants"))
+        val file = dir.resolve("Birch.plant")
+        Disk.write(file, byteArrayOf(1, 2, 3))
+        Disk.setModified(file, 1_700_000_000_123)
+        val rows = Disk.browse(dir).associateBy { it.path.name }
+        assertEquals(setOf("plants", "Birch.plant"), rows.keys)
+        val birch = rows.getValue("Birch.plant")
+        assertEquals(file, birch.path)
+        assertEquals(listOf<Any>(false, 3L, 1_700_000_000_123, false), listOf(birch.isDirectory, birch.size, birch.modified, birch.hidden))
+        val plants = rows.getValue("plants")
+        assertEquals(listOf<Any>(true, -1L, false), listOf(plants.isDirectory, plants.size, plants.hidden))
+        assertTrue(plants.modified > 1_700_000_000_123)
+        val gone = assertFailsWith<FileProblem> { Disk.browse(dir.resolve("gone")) }
+        assertEquals(FileProblem.Reason.MISSING, gone.reason)
+        Disk.delete(file)
+        Disk.delete(dir.resolve("plants"))
+        Disk.delete(dir)
+    }
+
+    @Test
+    fun aPathIsAbsoluteUnderARootOfTheComputers() {
+        val roots = Disk.roots()
+        val here = Disk.absolute(FilePath.of("some/file.txt"))
+        assertTrue(here.isAbsolute, "$here")
+        assertEquals("file.txt", here.name)
+        assertTrue(roots.any { here.startsWith(it) }, "$here under one of $roots")
+        assertEquals(here, Disk.absolute(here))
+        assertTrue(roots.any { Disk.kind(it) == FileKind.DIRECTORY }, "$roots")
+    }
 }

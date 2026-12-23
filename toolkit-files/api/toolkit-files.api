@@ -13,8 +13,20 @@ public final class toolkit/files/AtomicFiles {
 	public static synthetic fun write$default (Ltoolkit/files/AtomicFiles;Ljava/nio/file/Path;[BLjava/nio/file/Path;ZILjava/lang/Object;)V
 }
 
+public final class toolkit/files/BrowsedFile {
+	public fun <init> (Ltoolkit/files/FilePath;ZJJZ)V
+	public final fun getHidden ()Z
+	public final fun getModified ()J
+	public final fun getPath ()Ltoolkit/files/FilePath;
+	public final fun getSize ()J
+	public final fun isDirectory ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class toolkit/files/Disk {
 	public static final field INSTANCE Ltoolkit/files/Disk;
+	public final fun absolute (Ltoolkit/files/FilePath;)Ltoolkit/files/FilePath;
+	public final fun browse (Ltoolkit/files/FilePath;)Ljava/util/List;
 	public final fun copy (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;)V
 	public final fun delete (Ltoolkit/files/FilePath;)V
 	public final fun entries (Ltoolkit/files/FilePath;)Ljava/util/List;
@@ -26,6 +38,7 @@ public final class toolkit/files/Disk {
 	public final fun read (Ltoolkit/files/FilePath;)[B
 	public final fun read (Ltoolkit/files/FilePath;JI)[B
 	public final fun realPath (Ltoolkit/files/FilePath;)Ltoolkit/files/FilePath;
+	public final fun roots ()Ljava/util/List;
 	public final fun sameFile (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;)Z
 	public final fun setModified (Ltoolkit/files/FilePath;J)V
 	public final fun sha256 (Ltoolkit/files/FilePath;)Ljava/lang/String;
@@ -94,6 +107,17 @@ public final class toolkit/files/FilePath$Companion {
 public final class toolkit/files/FileProblem : java/io/IOException {
 	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getReason ()Ltoolkit/files/FileProblem$Reason;
+	public final fun getWhy ()Ljava/lang/String;
+}
+
+public final class toolkit/files/FileProblem$Reason : java/lang/Enum {
+	public static final field DENIED Ltoolkit/files/FileProblem$Reason;
+	public static final field MISSING Ltoolkit/files/FileProblem$Reason;
+	public static final field OTHER Ltoolkit/files/FileProblem$Reason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltoolkit/files/FileProblem$Reason;
+	public static fun values ()[Ltoolkit/files/FileProblem$Reason;
 }
 
 public final class toolkit/files/FileStat {

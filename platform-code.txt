@@ -67,9 +67,11 @@ covers toolkit-shell/src/jvmMain/kotlin/toolkit/shell/LauncherSplash.kt linux
 untested toolkit-shell/src/jvmMain/kotlin/toolkit/shell/LauncherSplash.kt macos
 # A file picker's places: Windows' known directories (shell32) and drive types (kernel32); Linux's XDG user directories and mount
 # table, macOS's fixed directories and /Volumes, read as plain files by Java (SystemPlacesTest runs Linux's).
-seam system-places = toolkit-shell/src/jvmMain/kotlin/toolkit/shell/WindowsPlaces.kt toolkit-shell/src/jvmMain/kotlin/toolkit/shell/SystemPlaces.kt
+seam system-places = toolkit-shell/src/jvmMain/kotlin/toolkit/shell/WindowsPlaces.kt toolkit-shell/src/desktopMain/kotlin/toolkit/shell/SystemPlaces.kt
 covers system-places linux
 untested system-places macos
+# A native program's places: the same tables and directories, volumes' types by statfs, Windows' known directories by shell32.
+seam native-system-places = toolkit-shell/src/linuxMain/kotlin/toolkit/shell/SystemPlaces.linux.kt toolkit-shell/src/mingwMain/kotlin/toolkit/shell/SystemPlaces.mingw.kt toolkit-shell/src/appleMain/kotlin/toolkit/shell/SystemPlaces.apple.kt
 # Showing a file in the file manager: Windows' shell by shell32, Finder by `open -R`, Linux's by its session bus (FileManager1).
 covers toolkit-shell/src/jvmMain/kotlin/toolkit/shell/FileManager.kt linux
 untested toolkit-shell/src/jvmMain/kotlin/toolkit/shell/FileManager.kt macos
@@ -174,6 +176,9 @@ seam native-desktop = editor-module-frame/src/mingwX64Main/kotlin/com/isycat/edi
 
 # The system's own file dialogs natively: xdg-desktop-portal over GIO on Linux, the Common Item Dialogs on Windows, AppKit's panels on macOS.
 seam native-file-dialogs = toolkit-dialogs/src/linuxX64Main/kotlin/toolkit/ui/SystemFileDialogs.linux.kt toolkit-dialogs/src/mingwX64Main/kotlin/toolkit/ui/SystemFileDialogs.mingw.kt toolkit-dialogs/src/mingwX64Main/klib.manifest toolkit-dialogs/src/macosArm64Main/kotlin/toolkit/ui/SystemFileDialogs.macos.kt
+
+# What the picker a window draws of its own asks of a native system: how it writes a number, and the files dropped on it.
+seam native-file-picker = toolkit-dialogs/src/linuxX64Main/kotlin/toolkit/ui/PickerPlatform.linux.kt toolkit-dialogs/src/mingwX64Main/kotlin/toolkit/ui/PickerPlatform.mingw.kt toolkit-dialogs/src/macosArm64Main/kotlin/toolkit/ui/PickerPlatform.macos.kt
 
 # A native program's own libraries, loaded with no JNI: POSIX's dlopen on Linux and macOS, LoadLibraryExW on Windows.
 seam native-libraries = toolkit-libraries/src/posixMain/kotlin/toolkit/libraries/NativeLibrary.posix.kt toolkit-libraries/src/mingwMain/kotlin/toolkit/libraries/NativeLibrary.mingw.kt
