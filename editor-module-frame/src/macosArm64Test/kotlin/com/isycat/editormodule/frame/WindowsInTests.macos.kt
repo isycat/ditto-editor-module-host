@@ -28,3 +28,12 @@ internal actual fun endWindow(quit: () -> Unit) {
 internal actual fun maximises() = true
 
 internal actual fun onScreen() = NativeDesktop.onScreen
+
+/**
+ * The application, there before any test, as it is in a program before it composes anything: AppKit has no cursors before
+ * it, and Compose keeps the first it gets, so what gives an element another cursor later would end the process.
+ */
+@Suppress("unused", "DEPRECATION")
+@OptIn(kotlin.ExperimentalStdlibApi::class)
+@kotlin.native.EagerInitialization
+private val application = NSApplication.sharedApplication
