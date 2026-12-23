@@ -1,7 +1,8 @@
 // Scrolls a web app's page as a person does, in headless Chromium, and checks the page answers as the
 // desktop app does: a wheel's notch, and a trackpad's glide, move what they are over by a desktop's notch (so turning
 // back as far brings the view back where it was, rather than to the end of its zoom), and the page itself never
-// scrolls, zooms or pulls to refresh under the app, by wheel, Ctrl and wheel, a finger's swipe or a pinch.
+// scrolls, zooms or pulls to refresh under the app, by wheel, Ctrl and wheel, a finger's swipe or a pinch. A file the
+// page asks for that is not beside it fails the check too.
 //
 //   node scroll.cjs <page> --at <x>,<y> [--open <hash>] [--file <path>] [--click <x>,<y>]... [--page-only] [--out <directory>]
 //
@@ -59,13 +60,16 @@ function chromium() {
 
 const types = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json' };
 
+/** What the page asked for that its directory does not hold: each a fault, as a font left out shows only in the text's look. */
+const missing = new Set();
+
 /** Serves the page's directory, and --file beside it as /open. */
 function serve(directory) {
   return new Promise((resolve) => {
     const server = http.createServer((request, response) => {
       const name = decodeURIComponent(new URL(request.url, 'http://x').pathname);
       const served = name === '/open' && file ? file : path.join(directory, name === '/' ? 'index.html' : name);
-      if (!fs.existsSync(served) || fs.statSync(served).isDirectory()) { response.statusCode = 404; return response.end(); }
+      if (!fs.existsSync(served) || fs.statSync(served).isDirectory()) { missing.add(name); response.statusCode = 404; return response.end(); }
       response.setHeader('content-type', types[path.extname(served)] || 'application/octet-stream');
       response.end(fs.readFileSync(served));
     }).listen(0, '127.0.0.1', () => resolve(server));
@@ -297,6 +301,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   } catch (failure) {
     fail(String(failure && failure.stack || failure));
   } finally {
+    for (const name of missing) fail(`the page asked for ${name}, which is not beside it`);
     await devtools.close();
     server.close();
   }
