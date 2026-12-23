@@ -99,13 +99,13 @@ class SceneWindowTest {
 
     /**
      * A key pressed and released as Windows' keyboard sends it: its press, the character it types (if any), its release.
-     * With Ctrl held a letter types its control character, Ctrl+C the end of text (3).
+     * With Ctrl held a letter types its control character, Ctrl+C the end of text (3); with Cmd held a Mac types nothing.
      */
     private fun SceneWindow.press(code: Int, letter: Char = KeyEvent.CHAR_UNDEFINED, modifiers: Int = 0) {
         val now = System.currentTimeMillis()
         val char = if (modifiers and InputEvent.CTRL_DOWN_MASK != 0 && letter in 'a'..'z') (letter - 'a' + 1).toChar() else letter
         canvas.dispatchEvent(KeyEvent(canvas, KeyEvent.KEY_PRESSED, now, modifiers, code, char, KeyEvent.KEY_LOCATION_STANDARD))
-        if (char != KeyEvent.CHAR_UNDEFINED) canvas.dispatchEvent(KeyEvent(canvas, KeyEvent.KEY_TYPED, now, modifiers, KeyEvent.VK_UNDEFINED, char))
+        if (char != KeyEvent.CHAR_UNDEFINED && modifiers and InputEvent.META_DOWN_MASK == 0) canvas.dispatchEvent(KeyEvent(canvas, KeyEvent.KEY_TYPED, now, modifiers, KeyEvent.VK_UNDEFINED, char))
         canvas.dispatchEvent(KeyEvent(canvas, KeyEvent.KEY_RELEASED, now, modifiers, code, char, KeyEvent.KEY_LOCATION_STANDARD))
     }
 
@@ -252,18 +252,19 @@ class SceneWindowTest {
                 BasicTextField(other, { other = it; second.set(it.text) }, Modifier.size(200.dp, 40.dp).background(Color.Gray))
             }
         }) { window ->
-            val ctrl = InputEvent.CTRL_DOWN_MASK
+            // Ctrl, or Cmd on a Mac.
+            val command = java.awt.Toolkit.getDefaultToolkit().menuShortcutKeyMaskEx
             onAwt { window.click(20, 20) }
             nextFrame(window)
-            onAwt { window.press(KeyEvent.VK_A, 'a', ctrl) }
+            onAwt { window.press(KeyEvent.VK_A, 'a', command) }
             nextFrame(window)
-            onAwt { window.press(KeyEvent.VK_C, 'c', ctrl) }
+            onAwt { window.press(KeyEvent.VK_C, 'c', command) }
             waitFor(window, "the copy on the clipboard") {
                 runCatching { clipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) }.getOrNull() == "copy me"
             }
             onAwt { window.click(20, 60) }
             nextFrame(window)
-            onAwt { window.press(KeyEvent.VK_V, 'v', ctrl) }
+            onAwt { window.press(KeyEvent.VK_V, 'v', command) }
             waitFor(window, "the paste in the other field") { second.get() == "copy me" }
         }
     }

@@ -9,6 +9,14 @@ on:
                 description: 'Runs one test class over and over instead of building (to see how a flake fails), as module:task:class:count, e.g. toolkit-ui:integrationTest:toolkit.ui.host.X11HiddenTest:30'
                 required: false
                 default: ''
+            only:
+                description: 'One part alone, such as "windows jvm"; empty for all'
+                required: false
+                default: ''
+            tests:
+                description: "Windows' integration tests alone, with 'windows jvm': such as :toolkit-ui:integrationTest --tests *TopEdge*"
+                required: false
+                default: ''
     push:
         branches: [ dev, main ]
         paths-ignore:
@@ -21,11 +29,12 @@ on:
 
 # A run is never cut short; while one runs on a branch, only its newest push waits: 20 jobs run at once, five of them on a Mac.
 concurrency:
-    group: build-${{ github.ref }}-${{ inputs.repeat }}
+    group: build-${{ github.ref }}-${{ inputs.repeat }}-${{ inputs.only }}-${{ inputs.tests }}
     cancel-in-progress: false
 
 jobs:
     build:
+        name: ${{ matrix.system }} ${{ matrix.part }}
         # Every system the modules run on: a bug of one system's code shows only there. A job checks the JVM and its own
         # system's native target (-Pditto.system, the root build.gradle.kts), as the others' jobs check theirs: a job that
         # built every system's target (the macOS runner's 3 cores, 12-10) took 17 to 55 minutes.
@@ -39,6 +48,29 @@ jobs:
                     # Windows' JVM tests and its native links and tests run apart, as the macOS ones do (-Pditto.part).
                     - { os: windows-latest, system: windows, part: jvm, covered: '-Pditto.part=jvm' }
                     - { os: windows-latest, system: windows, part: native, covered: '-Pditto.part=native' }
+        uses: ./.github/workflows/check.yml
+        permissions:
+            contents: read
+        with:
+            os: ${{ matrix.os }}
+            system: ${{ matrix.system }}
+            part: ${{ matrix.part }}
+            covered: ${{ matrix.covered || '' }}
+            repeat: ${{ inputs.repeat || '' }}
+            only: ${{ inputs.only || '' }}
+            tests: ${{ inputs.tests || '' }}
+
+    # The same on macOS once the others have passed: GitHub gives five Macs at once, for every repository and every publish,
+    # and a run that had failed already waited for one, holding back the newer push behind it.
+    mac:
+        name: ${{ matrix.system }} ${{ matrix.part }}
+        needs: build
+        # A run asked for by hand tells of every system, whatever failed.
+        if: ${{ success() || (github.event_name == 'workflow_dispatch' && !cancelled()) }}
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
                     - { os: macos-latest, system: macos, part: jvm, covered: '-Pditto.part=jvm -x :editor-module-frame:macosArm64Test -x :editor-module-desktop-app:linkReleaseExecutableMacosArm64' }
                     - { os: macos-latest, system: macos, part: native, covered: '-Pditto.part=native -x :editor-module-frame:macosArm64Test -x :editor-module-desktop-app:linkReleaseExecutableMacosArm64' }
                     # macOS's runner has 3 cores and Kotlin/Native links take 7 minutes each: the two checks that link
@@ -46,138 +78,14 @@ jobs:
                     # two they cover (the frame's native test, the notes program's release link).
                     - { os: macos-latest, system: macos, part: picture }
                     - { os: macos-latest, system: macos, part: start }
-        runs-on: ${{ matrix.os }}
-        # Stop stalled or starved runs instead of letting them hang indefinitely.
-        timeout-minutes: 30
+        uses: ./.github/workflows/check.yml
         permissions:
             contents: read
-        steps:
-            - uses: actions/checkout@v4
-
-            - uses: actions/setup-java@v4
-              with:
-                  java-version: '21'
-                  distribution: 'temurin'
-
-            # Gradle's build cache (every task's output: compiles, links, tests) is read by every run and written by the
-            # runs on dev and main, so a link whose inputs did not change is not made again: the action writes it only on
-            # the default branch otherwise, which is not dev.
-            - uses: gradle/actions/setup-gradle@v4
-              with:
-                  cache-read-only: ${{ github.ref != 'refs/heads/dev' && github.ref != 'refs/heads/main' }}
-
-            - name: Xvfb and EGL, which the integration tests open and draw their windows with (ditto.gradle.HeadlessDisplay, toolkit.ui.host.Egl), and the web engine toolkit-webview draws a page with
-              if: runner.os == 'Linux'
-              run: sudo apt-get update && sudo apt-get install -y xvfb libegl1 libegl-mesa0 libwebkit2gtk-4.1-0
-
-            # The native program's window against the JVM's, pixel for pixel (docs/editor-module-native.md); the pictures
-            # also in the log, for a reader that can fetch the run's log but not its artifacts.
-            - name: Native window's picture
-              if: matrix.part == 'picture' && inputs.repeat == ''
-              shell: bash
-              run: |
-                  status=0
-                  ./gradlew -Pditto.system=macos :editor-module-frame:nativePicture || status=$?
-                  for f in editor-module-frame/build/pictures/*.png; do echo "picture-base64 $(basename "$f") $(base64 -i "$f" | tr -d '\n')"; done
-                  exit $status
-
-            # The notes program's start, the JVM's against the native one's.
-            - name: Native program's start
-              if: matrix.part == 'start' && inputs.repeat == ''
-              shell: bash
-              run: .github/scripts/start-times.sh
-
-            # JVM, wasm and native compiles; the JVM unit tests; on Linux, the tests that open windows too (on Xvfb).
-            - name: One test over and over
-              if: inputs.repeat != '' && matrix.part == 'build'
-              shell: bash
-              run: |
-                  IFS=: read -r module task test count <<< "${{ inputs.repeat }}"
-                  # As the full build loads the machine: every core busy beside the test (a flake of a loaded run shows only so).
-                  for c in $(seq "$(nproc)"); do (while :; do :; done) & done
-                  failed=0
-                  for i in $(seq "$count"); do
-                      if ! ./gradlew -q ":$module:$task" --rerun --tests "$test" > run.log 2>&1; then
-                          failed=$((failed+1)); echo "run $i FAILED"; grep -E "FAILED|AssertionError|expected" run.log | head -5
-                      fi
-                  done
-                  echo "failed $failed of $count"
-                  kill $(jobs -p) 2>/dev/null || true
-
-            - name: Build and test
-              if: inputs.repeat == '' && matrix.part != 'picture' && matrix.part != 'start'
-              shell: bash
-              run: ./gradlew build ${{ runner.os == 'Linux' && 'integrationTest' || '' }} -Pditto.system=${{ matrix.system }} ${{ matrix.covered }}
-
-            # The single-file launcher's splash with real windows: shown, handed over, and closed at the first frame;
-            # a window hidden until its first frame is on it; and a pen of Windows' own making drawing on one.
-            - name: Launcher splash and first frame on Windows
-              if: runner.os == 'Windows' && matrix.part == 'jvm'
-              shell: bash
-              run: ./gradlew :toolkit-ui:integrationTest --tests toolkit.ui.LauncherSplashTest --tests toolkit.ui.host.FirstFrameCloakTest
-
-            # The pen's windows are drawn, and the runner has no GPU: Windows' own OpenGL is 1.1, which Skia does not draw
-            # on. Mesa's, drawn on the processor, is made the system's OpenGL driver, as mesa-dist-win's own installer does.
-            - name: Software OpenGL on Windows
-              if: runner.os == 'Windows'
-              shell: pwsh
-              run: |
-                  $version = '26.3.2'
-                  curl.exe -sSfL --retry 3 -o "$env:RUNNER_TEMP/mesa.7z" "https://github.com/pal1000/mesa-dist-win/releases/download/$version/mesa3d-$version-release-msvc.7z"
-                  7z x -y "-o$env:RUNNER_TEMP/mesa" "$env:RUNNER_TEMP/mesa.7z" | Out-Null
-                  Copy-Item "$env:RUNNER_TEMP/mesa/x64/libgallium_wgl.dll" "$env:windir/System32/mesadrv.dll"
-                  $key = 'HKLM:/SOFTWARE/Microsoft/Windows NT/CurrentVersion/OpenGLDrivers/MSOGL'
-                  New-Item $key -Force | Out-Null
-                  Set-ItemProperty $key DLL mesadrv.dll
-                  foreach ($name in 'DriverVersion', 'Flags') { Set-ItemProperty $key $name 1 -Type DWord }
-                  Set-ItemProperty $key Version 2 -Type DWord
-
-            - name: Pen on Windows
-              if: runner.os == 'Windows' && matrix.part == 'jvm'
-              shell: bash
-              run: ./gradlew :toolkit-ui:integrationTest --tests toolkit.ui.host.PenWindowTest
-              env:
-                  GALLIUM_DRIVER: llvmpipe
-                  # Nobody sits at the runner's screen: the test's window stands on it, where a pen can go.
-                  TOOLKIT_PRIVATE_DISPLAY: '1'
-
-            - name: Pen on Windows' native window
-              if: runner.os == 'Windows' && matrix.part == 'native'
-              shell: bash
-              run: ./gradlew :editor-module-frame:mingwX64Test --rerun --tests '*NativePenWindowTest' -Pditto.system=windows -Pditto.part=native
-              env:
-                  GALLIUM_DRIVER: llvmpipe
-                  TOOLKIT_PRIVATE_DISPLAY: '1'
-
-            # Each test class's count of tests run and skipped on this system: a test that runs on one system alone
-            # (MacSpellTest on macOS) skips elsewhere, and only this says it ran where it should.
-            - name: Tests run and skipped
-              if: always() && matrix.part != 'start'
-              shell: bash
-              run: shopt -s nullglob; for f in */build/test-results/*/TEST-*.xml; do sed -n 's/.*<testsuite name="\([^"]*\)" tests="\([0-9]*\)" skipped="\([0-9]*\)" failures="\([0-9]*\)".*/\1 tests=\2 skipped=\3 failures=\4/p' "$f" | head -1; done
-
-            # The browser host app in headless Chromium: its pictures are kept with the run.
-            - name: Browser host app's pictures
-              if: runner.os == 'Linux'
-              shell: bash
-              run: |
-                  ./gradlew :editor-module-browser-app:wasmJsBrowserDistribution
-                  mkdir -p build/browser-shots
-                  (cd editor-module-browser-app/build/dist/wasmJs/productionExecutable && python3 -m http.server 8137 >/dev/null 2>&1 &)
-                  npm install --no-save playwright@1
-                  npx playwright install --with-deps chromium
-                  node .github/scripts/browser-shot.mjs http://localhost:8137/ build/browser-shots
-                  # Also in the log, for a reader that can fetch the run's log but not its artifacts.
-                  for f in build/browser-shots/*.png; do echo "picture-base64 $(basename "$f") $(base64 -w0 "$f")"; done
-
-            - uses: actions/upload-artifact@v4
-              if: runner.os == 'Linux' && always()
-              with:
-                  name: browser-host-pictures
-                  path: build/browser-shots
-                  if-no-files-found: ignore
-
-            - name: Failed tests' output
-              if: failure()
-              shell: bash
-              run: shopt -s nullglob; for f in */build/test-results/*/*.xml; do grep -q "<failure" "$f" && sed -n '/<system-out>/,$p' "$f" | head -400; done; cat */build/crashes/* 2>/dev/null | head -200 || true
+        with:
+            os: ${{ matrix.os }}
+            system: ${{ matrix.system }}
+            part: ${{ matrix.part }}
+            covered: ${{ matrix.covered || '' }}
+            repeat: ${{ inputs.repeat || '' }}
+            only: ${{ inputs.only || '' }}
+            tests: ${{ inputs.tests || '' }}
