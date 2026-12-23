@@ -62,7 +62,7 @@ allprojects {
             // On Windows the window's two pictures are compared with `native` (:editor-module-frame:nativePicture); macOS' in
             // a job of their own.
             val picture = system == "windows" && path == ":editor-module-frame:jvmTest"
-            val ofJvm = (name == "test" || name == "jvmTest") && !bridgeProbe && !picture
+            val ofJvm = (name == "test" || name == "jvmTest" || name == "integrationTest") && !bridgeProbe && !picture
             val apart = (part == "jvm" && (ofOwn || bridgeProbe)) || (part == "native" && ofJvm)
             if (skipped || abi || apart) onlyIf("another job checks this") { false }
         }
