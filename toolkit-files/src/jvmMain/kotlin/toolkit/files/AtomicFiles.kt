@@ -36,7 +36,7 @@ object AtomicFiles {
      */
     fun write(target: Path, bytes: ByteArray, temporary: Path? = null, flushed: Boolean = true) {
         target.parent?.let(Files::createDirectories)
-        Steps(bytes).writeWhole(target, flushed, temporary)
+        Steps(bytes, target).writeWhole(target, flushed, temporary)
     }
 
     /** As [write] with its own flush, for callers built before there was a choice. */
@@ -44,12 +44,12 @@ object AtomicFiles {
     fun write(target: Path, bytes: ByteArray, temporary: Path = beside(target, SAVING)) = write(target, bytes, temporary, flushed = true)
 
     /** A new empty sibling of [target], ending in [SAVING], that no other writer has: what [replace] then moves over it. */
-    internal fun ownBeside(target: Path): Path = Steps(ByteArray(0)).ownBeside(target)
+    internal fun ownBeside(target: Path): Path = Steps(ByteArray(0), target).ownBeside(target)
 
     private fun beside(target: Path, ending: String): Path = target.resolveSibling(target.fileName.toString() + ending)
 
-    /** [bytes] written whole through java.nio. */
-    private class Steps(private val bytes: ByteArray) : WholeSteps<Path> {
+    /** [bytes] written whole to [path] through java.nio. */
+    private class Steps(private val bytes: ByteArray, private val path: Path) : WholeSteps<Path> {
         override fun beside(target: Path, ending: String) = AtomicFiles.beside(target, ending)
 
         override fun refuseReadOnly(target: Path) {
@@ -73,6 +73,8 @@ object AtomicFiles {
 
         override fun write(file: Path, flushed: Boolean) =
             FileChannel.open(file, CREATE, WRITE, TRUNCATE_EXISTING).use { channel ->
+                // Once open, before any of it is written, and flushed with it.
+                keepPermissions(path, file)
                 val left = ByteBuffer.wrap(bytes)
                 while (left.hasRemaining()) channel.write(left)
                 if (flushed) channel.force(true)
@@ -96,6 +98,27 @@ object AtomicFiles {
     } catch (_: UnsupportedOperationException) {
         false
     }
+
+    /**
+     * Puts the permission bits (rwx, setuid, setgid, sticky) of [from] on [to], so a file written over keeps those it had:
+     * an executable stays one, a private file stays private. Nothing where [from] is not there yet or the system has none.
+     */
+    private fun keepPermissions(from: Path, to: Path) {
+        if ("unix" !in from.fileSystem.supportedFileAttributeViews()) return
+        val mode = try {
+            Files.getAttribute(from, "unix:mode") as Int
+        } catch (_: IOException) {
+            return
+        }
+        try {
+            Files.setAttribute(to, "unix:mode", mode and PERMISSIONS)
+        } catch (_: IOException) {
+            // A file system that keeps no modes: the file is written all the same, as the native save does.
+        }
+    }
+
+    /** 07777: what of a file's mode is its permissions, not its type. */
+    private const val PERMISSIONS = 4095
 
     private val WRITES = setOf(PosixFilePermission.OWNER_WRITE, PosixFilePermission.GROUP_WRITE, PosixFilePermission.OTHERS_WRITE)
 

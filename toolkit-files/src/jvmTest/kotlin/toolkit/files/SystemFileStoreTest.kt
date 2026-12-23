@@ -57,6 +57,25 @@ class SystemFileStoreTest {
     }
 
     @Test
+    fun aFileWrittenOverKeepsItsPermissions() = runTest {
+        if ("unix" !in java.nio.file.FileSystems.getDefault().supportedFileAttributeViews()) return@runTest
+        val root = Files.createTempDirectory("toolkit-store").toRealPath().filePath
+        try {
+            for (bits in listOf(493, 384, 416, 1005)) { // 0755, 0600, 0640, 01755
+                val file = root.resolve("file-$bits")
+                store.write(file, byteArrayOf(1))
+                for (write in listOf<suspend () -> Unit>({ store.write(file, byteArrayOf(2)) }, { store.writeUnflushed(file, byteArrayOf(2)) })) {
+                    Files.setAttribute(file.path, "unix:mode", bits)
+                    write()
+                    assertEquals(bits, Files.getAttribute(file.path, "unix:mode") as Int and 4095, "written over, the file keeps its mode")
+                }
+            }
+        } finally {
+            root.path.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
     fun appendsAreInTheFileAsTheyReturnAndAddToWhatWasThere() = runTest {
         val root = Files.createTempDirectory("toolkit-store").toRealPath().filePath
         val log = root.resolve("logs/run.log")
