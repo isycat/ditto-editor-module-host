@@ -2,13 +2,43 @@ package toolkit.text
 
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.snapshots.Snapshot
+import kotlin.concurrent.Volatile
 
 /**
- * Snapshot state of a process-wide object (an `object`'s settings), readable in every snapshot, those taken before it
- * was made too. Such an object loads where it is first used, on any thread, often while a composition runs in a
- * snapshot taken earlier; state made outside a snapshot then has only a record newer than that snapshot, and reading it
- * there throws ("Reading a state that was created after the snapshot was taken"). Made in a snapshot of its own, it also
- * has the record every snapshot reads, as state a composition makes.
+ * State of a process-wide object (an `object`'s settings): one value for the whole process, on every thread and in every
+ * snapshot. What is set is what everything reads from then on, and what read it in composition is composed again.
+ *
+ * Snapshot state alone does not hold here. Such an object loads where it is first used, on any thread, often while a
+ * composition runs in a snapshot taken earlier. That composition can not read state made outside a snapshot since then
+ * ("Reading a state that was created after the snapshot was taken"), and what it sets on state made in one is dropped as
+ * the composition ends, without a word (EDITOR-25). So the value is kept outside snapshots, and only its changes are told
+ * through one, always the process's own.
  */
-fun <T> processStateOf(value: T): MutableState<T> = Snapshot.withMutableSnapshot { mutableStateOf(value) }
+fun <T> processStateOf(value: T): MutableState<T> = ProcessState(value)
+
+private class ProcessState<T>(initial: T) : MutableState<T> {
+    @Volatile
+    private var kept = initial
+
+    /** Set anew with each change, which is all it says. Made in a snapshot of its own, it has the record every snapshot reads. */
+    private val changes: MutableState<Unit> = Snapshot.withMutableSnapshot { mutableStateOf(Unit, neverEqualPolicy()) }
+
+    override var value: T
+        get() {
+            // First, so a change between the two has what reads this composed again.
+            changes.value
+            return kept
+        }
+        set(value) {
+            if (kept == value) return
+            // First, so whoever hears of the change reads the value it is about.
+            kept = value
+            Snapshot.global { changes.value = Unit }
+        }
+
+    override fun component1(): T = value
+    override fun component2(): (T) -> Unit = { value = it }
+    override fun toString() = "ProcessState($kept)"
+}
