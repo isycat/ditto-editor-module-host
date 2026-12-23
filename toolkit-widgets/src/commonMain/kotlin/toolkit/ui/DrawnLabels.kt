@@ -25,21 +25,29 @@ import androidx.compose.ui.unit.Constraints
 class DrawnLabels internal constructor(private val measurer: TextMeasurer, kept: Int) {
     private data class Asked(val text: String, val style: TextStyle, val width: Int, val maxLines: Int, val height: Int, val least: Int)
 
-    private val made = LruCache<Asked, TextLayoutResult>(kept)
+    /** How much of what is kept a text takes: one of a few words one, a paragraph as many as the memory it holds. */
+    private fun room(length: Int) = 1 + length / 50
 
-    private data class Line(val text: AnnotatedString, val style: TextStyle, val width: Int)
+    private val made = object : LruCache<Asked, TextLayoutResult>(kept) {
+        override fun sizeOf(key: Asked, value: TextLayoutResult) = room(key.text.length)
+    }
 
-    private val lines = LruCache<Line, TextLayoutResult>(kept)
+    private data class Line(val text: AnnotatedString, val style: TextStyle, val width: Int, val least: Int)
+
+    private val lines = object : LruCache<Line, TextLayoutResult>(kept) {
+        override fun sizeOf(key: Line, value: TextLayoutResult) = room(key.text.length)
+    }
 
     /**
      * [text] on one line in [style] as a field writes it: as wide as it is, or, within [width] pixels, ending in an
-     * ellipsis where it is longer. Never wrapped, and written as it is given.
+     * ellipsis where it is longer; at least [least] pixels wide, which what is not written from the left stands in. Never
+     * wrapped, and written as it is given.
      */
-    internal fun line(text: AnnotatedString, style: TextStyle, width: Int = Constraints.Infinity): TextLayoutResult {
-        val asked = Line(text, style, width.coerceAtLeast(0))
+    internal fun line(text: AnnotatedString, style: TextStyle, width: Int = Constraints.Infinity, least: Int = 0): TextLayoutResult {
+        val asked = Line(text, style, width.coerceAtLeast(0), least)
         lines[asked]?.takeUnless { it.stale }?.let { return it }
-        val laid = if (width == Constraints.Infinity) measurer.measure(text, style, maxLines = 1, softWrap = false, skipCache = true)
-        else measurer.measure(text, style, TextOverflow.Ellipsis, softWrap = false, maxLines = 1, constraints = Constraints(maxWidth = asked.width), skipCache = true)
+        val laid = if (width == Constraints.Infinity) measurer.measure(text, style, maxLines = 1, softWrap = false, constraints = Constraints(minWidth = least), skipCache = true)
+        else measurer.measure(text, style, TextOverflow.Ellipsis, softWrap = false, maxLines = 1, constraints = Constraints(minWidth = least, maxWidth = asked.width), skipCache = true)
         return laid.also { lines.put(asked, it) }
     }
 

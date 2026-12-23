@@ -135,11 +135,11 @@ fun Label(
     color: Color = Theme.colors.text,
     maxLines: Int = 1,
 ) {
-    // On one line its words are laid out once for every label of the theme that shows the same (EDITOR-5). Words a person
-    // can select are Compose's own text, which selecting works on; long ones, seldom shown twice, are not kept.
-    val words = if (maxLines == 1 && text.length <= SHARED_LABEL && !selectable()) sharedWords() else null
+    // Its words are laid out once for every label of the theme that shows the same in the same room (EDITOR-5). Words a
+    // person can select are Compose's own text, which selecting works on; very long ones, seldom shown twice, are not kept.
+    val words = if (text.length <= SHARED_LABEL && !selectable()) sharedWords() else null
     if (words != null) {
-        androidx.compose.ui.layout.Layout(modifier.then(SharedLine(text, style.copy(color = color), words))) { _, constraints -> layout(constraints.minWidth, constraints.minHeight) {} }
+        SharedText(SharedWords.OfLabel(text, style.copy(color = color), words, maxLines), modifier)
         return
     }
     val signed = remember(text) { signed(text) }
@@ -148,7 +148,7 @@ fun Label(
 }
 
 /** The longest text, in characters, a [Label] shares the layout of. */
-private const val SHARED_LABEL = 200
+private const val SHARED_LABEL = 1000
 
 @Composable
 fun Label(
@@ -862,7 +862,7 @@ private fun Field(
                     // within it, and this one then takes on that layer's offset, its text drawn elsewhere.
                     val hidden = cut
                     Box(Modifier.graphicsLayer { alpha = if (hidden) 0f else 1f }.let { if (atEnd) it.fillMaxWidth() else it }, contentAlignment = if (atEnd) Alignment.CenterEnd else Alignment.TopStart) { inner() }
-                    if (cut) BasicText(written, Modifier.testTag("cut short"), textStyle, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    if (cut) SharedText(SharedWords.OfField(written, textStyle, lines, ellipsis = true), Modifier.testTag("cut short"))
                 }
                 if (after != null) {
                     Spacer(Modifier.width(FIELD_GAP))
@@ -886,7 +886,7 @@ private fun Field(
                     .onFocusChanged { if (it.isFocused) engaged = true }
                     .focusable(),
             ) {
-                decoration(reserve)({ BasicText(written, style = textStyle, maxLines = 1, softWrap = false) })
+                decoration(reserve)({ SharedText(SharedWords.OfField(written, textStyle, lines, ellipsis = false), Modifier) })
             }
         } else if (links != null) {
             Box(if (control != null) Modifier.fillMaxWidth() else sized) {
@@ -1171,13 +1171,15 @@ fun NumberField(
     onSpace: (() -> Unit)? = null,
     /** A control inside it at its right end, after its unit, as a seed's die: its presses are its own, never a scrub. */
     trailing: (@Composable () -> Unit)? = null,
-) = forSubject {
+) = forSubject(keeps = trailing == null && LocalFieldsDrawnUntilFocused.current) { use ->
     val colors = Theme.colors
     val current = rememberUpdatedState(value)
     // Where the field and the control at its end are laid out, so a press on that control is left to it.
     val placed = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(2) }
     val change = rememberUpdatedState(onChange)
-    fun clamp(v: Double) = range?.let { v.coerceIn(it) } ?: v
+    // Read as it is needed: a scrub is watched for by what was composed first, for another object it may be ([FieldsOf]).
+    val bounds = rememberUpdatedState(range)
+    fun clamp(v: Double) = bounds.value?.let { v.coerceIn(it) } ?: v
     // Whether it has the keyboard, and what gives it: a click, never a drag.
     val focus = remember { FocusRequester() }
     var typing by remember { mutableStateOf(false) }
@@ -1231,6 +1233,7 @@ fun NumberField(
                 // Watch before the text field does: a sideways drag past the slop scrubs, a click edits text.
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    use.used = true
                     // A press on the control at its end is that control's.
                     val field = placed[0]
                     val end = placed[1]
@@ -1250,7 +1253,7 @@ fun NumberField(
                             if (!pointer.pressed) {
                                 if (scrubbing) {
                                     pointer.consume()
-                                    onScrubEnd?.invoke()
+                                    scrubEnd.value?.invoke()
                                 } else if (kept) {
                                     // A click: now it takes the keyboard, its number selected to type over.
                                     pointer.consume()
@@ -1263,7 +1266,7 @@ fun NumberField(
                                 scrubbing = true
                                 // Its width is held from before the first scrubbed value shows.
                                 scrubHeld = content.value
-                                onScrubStart?.invoke()
+                                scrubStart.value?.invoke()
                             }
                             if (scrubbing || kept) pointer.consume()
                             if (scrubbing) {
@@ -1317,6 +1320,7 @@ fun NumberField(
             modifier = (if (fill != null) Modifier.weight(1f) else Modifier)
                 .onFocusChanged {
                     // Typed in, its width is held from the value it had as the keyboard came.
+                    if (it.isFocused) use.used = true
                     typedHeld = if (it.isFocused) content.value else null
                     typing = it.isFocused
                 },

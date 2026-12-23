@@ -1,5 +1,6 @@
 package toolkit.ui
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -15,6 +16,7 @@ import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
@@ -37,51 +39,87 @@ import androidx.compose.ui.unit.constrain
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
-/**
- * [text] on one line, ending in an ellipsis where it is longer, as Compose's own text element lays it out, draws it and
- * says it, its layout shared through [words] with everything that shows the same: what a [Label] is.
- */
-internal data class SharedLine(val text: String, val style: TextStyle, val words: DrawnLabels) : ModifierNodeElement<SharedLineNode>() {
-    override fun create() = SharedLineNode(text, style, words)
+/** Words laid out through [DrawnLabels], shared with everything that shows the same, as an element lays them out in its room. */
+internal sealed interface SharedWords {
+    /** Laid out between [least] and [most] pixels wide and in [height] pixels, as Compose's own text element would. */
+    fun laid(least: Int, most: Int, height: Int = Constraints.Infinity): TextLayoutResult
 
-    override fun update(node: SharedLineNode) {
-        node.text = text
-        node.style = style
-        node.words = words
+    /** What it says. */
+    val said: AnnotatedString
+
+    /** Whether it is cut to its element where it ends in an ellipsis, as Compose's text of several styles is ([drawLabel]). */
+    val cut: Boolean
+
+    /** A [Label]'s [text], on [maxLines] lines at most, ending in an ellipsis where it is longer. */
+    data class OfLabel(val text: String, val style: TextStyle, val words: DrawnLabels, val maxLines: Int) : SharedWords {
+        override fun laid(least: Int, most: Int, height: Int): TextLayoutResult {
+            if (maxLines == 1) return words.placed(text, style, least, most)
+            val laid = words.layout(text, style, most, maxLines, Constraints.Infinity, least)
+            // As many of its lines as fit, where it is given less than it takes.
+            return if (laid.tall <= height) laid else words.layout(text, style, most, maxLines, height, least)
+        }
+
+        override val said get() = signed(text) ?: AnnotatedString(text)
+        override val cut get() = signed(text) != null
+    }
+
+    /** A field's [text] as it is styled, on one line never wrapped: ending in an ellipsis where it is longer ([ellipsis]), or cut off. */
+    data class OfField(val text: AnnotatedString, val style: TextStyle, val words: DrawnLabels, val ellipsis: Boolean) : SharedWords {
+        override fun laid(least: Int, most: Int, height: Int): TextLayoutResult {
+            val whole = words.line(text, style)
+            if (ellipsis && whole.wide > most) return words.line(text, style, most, least)
+            return if (least <= whole.wide || text.isNotEmpty() && whole.fromLeft) whole else words.line(text, style, least = least)
+        }
+
+        override val said get() = text
+        override val cut get() = true
     }
 }
 
-internal class SharedLineNode(var text: String, var style: TextStyle, var words: DrawnLabels) :
-    Modifier.Node(), LayoutModifierNode, DrawModifierNode, SemanticsModifierNode {
+/** [shared] words as Compose's own text element lays them out, draws them and says them, the layout shared. */
+internal data class SharedText(val shared: SharedWords) : ModifierNodeElement<SharedTextNode>() {
+    override fun create() = SharedTextNode(shared)
+
+    override fun update(node: SharedTextNode) {
+        node.shared = shared
+    }
+}
+
+/** An element of [shared] words alone. */
+@Composable
+internal fun SharedText(shared: SharedWords, modifier: Modifier) =
+    Layout(modifier.then(SharedText(shared))) { _, constraints -> layout(constraints.minWidth, constraints.minHeight) {} }
+
+internal class SharedTextNode(var shared: SharedWords) : Modifier.Node(), LayoutModifierNode, DrawModifierNode, SemanticsModifierNode {
     private var laid: TextLayoutResult? = null
 
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
-        val laid = words.placed(text, style, constraints.minWidth, constraints.maxWidth)
+        val laid = shared.laid(constraints.minWidth, constraints.maxWidth, constraints.maxHeight)
         // Read here, so a font that comes later has it measured again.
         laid.stale
         val size = constraints.constrain(IntSize(laid.wide, laid.tall))
-        this@SharedLineNode.laid = laid
+        this@SharedTextNode.laid = laid
         val placed = measurable.measure(Constraints.fixed(size.width, size.height))
         val baselines = mapOf<AlignmentLine, Int>(FirstBaseline to laid.firstBaseline.roundToInt(), LastBaseline to laid.lastBaseline.roundToInt())
         return layout(size.width, size.height, baselines) { placed.place(0, 0) }
     }
 
     override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
-        ceil(words.layout(text, style, Constraints.Infinity).multiParagraph.minIntrinsicWidth).toInt()
+        ceil(shared.laid(0, Constraints.Infinity).multiParagraph.minIntrinsicWidth).toInt()
 
     override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
-        ceil(words.layout(text, style, Constraints.Infinity).multiParagraph.maxIntrinsicWidth).toInt()
+        ceil(shared.laid(0, Constraints.Infinity).multiParagraph.maxIntrinsicWidth).toInt()
 
-    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int = words.placed(text, style, 0, width).tall
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int = shared.laid(0, width).tall
 
-    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int = words.placed(text, style, 0, width).tall
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int = shared.laid(0, width).tall
 
     override fun ContentDrawScope.draw() {
-        laid?.let { drawLabel(it, size) }
+        laid?.let { drawLabel(it, size, shared.cut) }
     }
 
     override fun SemanticsPropertyReceiver.applySemantics() {
-        text = signed(this@SharedLineNode.text) ?: AnnotatedString(this@SharedLineNode.text)
+        text = shared.said
         getTextLayoutResult { results -> laid?.let { results.add(it) } ?: false }
     }
 }
@@ -113,9 +151,9 @@ private val TextLayoutResult.fromLeft: Boolean
  * as Compose's text is; where they end in an ellipsis, only Compose's text of several styles is cut, which one with signs
  * in it is ([signed]): others keep what of their letters, as g's tail, reaches out of the line.
  */
-internal fun DrawScope.drawLabel(laid: TextLayoutResult, room: Size) {
+internal fun DrawScope.drawLabel(laid: TextLayoutResult, room: Size, styled: Boolean = laid.layoutInput.text.spanStyles.isNotEmpty()) {
     val cut = room.width < laid.multiParagraph.width || room.height < laid.multiParagraph.height ||
-        laid.multiParagraph.didExceedMaxLines && laid.layoutInput.text.spanStyles.isNotEmpty()
+        styled && laid.multiParagraph.didExceedMaxLines
     if (cut) clipRect(right = room.width, bottom = room.height) { write(laid) } else write(laid)
 }
 
