@@ -85,6 +85,11 @@ fun rememberHostWindowState(preferences: Preferences?): WindowState {
  * window holds, as a host with more to give its documents provides it; [main] is composed in the main window, before
  * what it holds, which is laid out once the window stands where it opens ([LocalWindowLaidOut]). [fileTypes], where the
  * program makes one, is the offer to open its files when they are double-clicked, which the main window shows in a bar.
+ *
+ * A program that shows something else first (a project browser) makes its windows ahead with [visible] false: the main
+ * window's content is composed, laid out at the size the window opens at, maximised too, and drawn, while the system
+ * has no window to show, nor an entry on the taskbar. Once [visible], the same content shows ([LocalWindowLaidOut] is
+ * false until then). [onSeen] runs once, when the main window's first frame is on the screen.
  */
 @Composable
 fun HostWindows(
@@ -94,6 +99,8 @@ fun HostWindows(
     icon: Painter?,
     fileTypes: toolkit.appshell.FileTypesOffer? = null,
     around: @Composable (content: @Composable () -> Unit) -> Unit = { it() },
+    visible: Boolean = true,
+    onSeen: () -> Unit = {},
     main: @Composable AppWindowScope.() -> Unit = {},
 ) {
     var searching by remember { mutableStateOf(false) }
@@ -123,16 +130,22 @@ fun HostWindows(
             focusable = !OffScreen.running,
             onKeyEvent = hostKeys(mainKeys),
             ownsKey = mainKeys::binds,
+            visible = visible,
+            onSeen = onSeen,
         ) {
+            // Made ahead, it is laid out at the size it opens at while nothing shows it.
+            val ahead = remember { !visible }
+            var asked by remember { mutableStateOf(visible) }
+            if (visible) asked = true
             // Laid out once the window stands where it opens: never first at its size before it is maximised.
-            val laidOut = rememberAtOpeningPlace(window, windowState)
             // Until then the window draws nothing and stays hidden: its first frame on the screen holds what it shows.
             val scene = toolkit.ui.host.LocalSceneWindow.current
-            androidx.compose.runtime.SideEffect { scene?.awaitsContent = !laidOut }
-            CompositionLocalProvider(LocalWindowLaidOut provides laidOut, LocalFrameWindows provides windows) { main() }
+            val placed = rememberAtOpeningPlace(window, windowState) { scene?.givenItsSize != false }
+            androidx.compose.runtime.SideEffect { scene?.awaitsContent = asked && !placed }
+            CompositionLocalProvider(LocalWindowLaidOut provides (asked && placed), LocalFrameWindows provides windows) { main() }
             // What an earlier run crashed of, where the program catches its crashes ([catchCrashes]) and has not shown it itself.
             EditorTheme { toolkit.ui.LastCrashNotice(program.name) }
-            HostFrame(state, program, null, mainKeys, windowState, windows, search, searching, around, fileTypes, laidOut) { searching = false }
+            HostFrame(state, program, null, mainKeys, windowState, windows, search, searching, around, fileTypes, laidOut = placed || ahead) { searching = false }
         }
         // The modules' panels dragged out of the main window, each in a window of its own.
         for (panel in state.docks.detached.toList()) androidx.compose.runtime.key(panel) {

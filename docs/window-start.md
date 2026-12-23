@@ -50,6 +50,21 @@ first frame. `OwnWindow.become` (`WindowContents`, native programs) turns the op
 `NothingBlankTest` watches the window's pixels on X11 while it changes: the old colour, then the new one, never another.
 What a program loads for its next window goes off the main thread, before `become` or beside it.
 
+## A JVM window after something else (a native browser, then the JVM editor)
+
+A program that shows something else first makes its JVM window meanwhile: `HostWindows(..., visible = false)` (or
+`AppWindow`) makes the native window, its surface and its scene (`SceneWindow.ready`), composes what it holds, lays it
+out at the size it opens at (`openingSize`; maximised, what the screen leaves free) and draws it off screen, so its text's
+glyphs and the GPU's programs are there. The system has no window to show: none on the taskbar, no focus, no input.
+With `visible = true` the same composition shows, laid out again only where the system gave another size than expected;
+`onSeen` runs once its first frame is on the screen.
+
+An empty editor in a new process, opening maximised (Linux, a virtual display, OpenGL in software, 3 runs each, 12-23): 94-112 ms
+from `visible = true` to its first frame made ahead, 958-1020 ms made then.
+
+On Windows a process that has run for a while may not bring its window to the front by itself. The one the person
+clicked in lets it (`AllowSetForegroundWindow` with its process id) before it asks for the window.
+
 ## What did not help, and why
 
 - **Driver setup on a separate thread while the main thread does its own work**, with the window waiting for the

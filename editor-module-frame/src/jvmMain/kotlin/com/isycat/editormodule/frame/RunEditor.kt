@@ -101,7 +101,7 @@ fun runEditor(
             // Its own icon, which its windows' title bars show too; none where it names none.
             val icon = program.icon?.let { appIcon(it, program.accent) }
             androidx.compose.runtime.CompositionLocalProvider(toolkit.ui.LocalAppIcon provides icon) {
-                HostWindows(state, program, rememberHostWindowState(kept.preferences), icon, fileTypes, around, main)
+                HostWindows(state, program, rememberHostWindowState(kept.preferences), icon, fileTypes, around, main = main)
             }
         }
         0

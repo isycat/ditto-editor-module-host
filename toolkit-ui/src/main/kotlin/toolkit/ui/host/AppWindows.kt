@@ -122,7 +122,9 @@ private object NoNodes : AbstractApplier<Unit>(Unit) {
 
 /**
  * A top-level window, as Compose's `Window`: placed, sized and maximised as [state] says, which follows the window as
- * the person moves, resizes and maximises it.
+ * the person moves, resizes and maximises it. Not [visible] from the start, it is made ahead ([SceneWindow.ready]): its
+ * content is composed, laid out at the size the window opens at and drawn, while the system has no window to show, and
+ * the same content shows once it is [visible]. [onSeen] runs once, when its first frame is on the screen.
  */
 @Composable
 fun AppWindow(
@@ -148,6 +150,7 @@ fun AppWindow(
     ownTitleBar: Boolean = false,
     /** Whether the window's program has a use of its own for a key now, which F12's bug report then leaves to it. */
     ownsKey: (KeyEvent) -> Boolean = { false },
+    onSeen: () -> Unit = {},
     content: @Composable AppWindowScope.() -> Unit,
 ) {
     val undecorated = undecorated || (ownTitleBar && toolkit.ui.CustomTitleBar.undecorates)
@@ -169,6 +172,7 @@ fun AppWindow(
         host.onCloseRequest = onCloseRequest
         host.onPreviewKeyEvent = { !ownsKey(it) && reporter.key(it) || onPreviewKeyEvent(it) }
         host.onKeyEvent = onKeyEvent
+        host.onSeen = onSeen
     }
     Placed(host, frame, state.size, state.position, visible, state)
 }
@@ -251,7 +255,8 @@ private fun <S : WindowScope> hosted(
 }
 
 /**
- * Places [window] where [size] and [position] say as it first shows, shows and hides it as [visible] says, and keeps
+ * Places [window] where [size] and [position] say as it first shows, shows and hides it as [visible] says, made ahead
+ * while it is not yet to be visible ([SceneWindow.ready]), and keeps
  * [state] (a frame's) following it as the person moves, resizes, maximises and minimises it, and it following [state]
  * as the application changes it.
  *
@@ -289,6 +294,9 @@ private fun Placed(host: SceneWindow, window: java.awt.Window, size: DpSize, pos
         }
         val placement = java.awt.event.WindowStateListener { event ->
             state ?: return@WindowStateListener
+            // Made ahead and not shown yet, no one changed it: Windows has a hidden window's every resize, as its caption
+            // coming off, say that it is not maximised.
+            if (host.waits) return@WindowStateListener
             state.placement = if (event.newState and Frame.MAXIMIZED_BOTH == Frame.MAXIMIZED_BOTH) WindowPlacement.Maximized else WindowPlacement.Floating
             state.isMinimized = event.newState and Frame.ICONIFIED != 0
             applied.extendedState = extendedState(state.placement == WindowPlacement.Maximized, state.isMinimized)
@@ -320,6 +328,7 @@ private fun Placed(host: SceneWindow, window: java.awt.Window, size: DpSize, pos
             applied.position = position
         }
         val frame = window as? Frame
+        host.opensMaximised = maximised
         if (frame != null && state != null) {
             val wanted = extendedState(maximised, iconified)
             if (wanted != applied.extendedState) {
@@ -329,12 +338,17 @@ private fun Placed(host: SceneWindow, window: java.awt.Window, size: DpSize, pos
         }
         // Shown after the frame applying this, as an event of its own: showing a modal dialog runs AWT's events until it
         // closes, which must not be inside a frame.
-        if (visible && !window.isShowing) EventQueue.invokeLater {
-            if (!visible || window.isShowing || host.closed) return@invokeLater
+        if (if (visible) !window.isShowing else !host.made) EventQueue.invokeLater {
+            if (window.isShowing || host.closed) return@invokeLater
             // A window that cannot be made (no OpenGL for its surface) ends the application, saying why.
             try {
-                if (host.shown) window.isVisible = true else host.show()
-                // Shown, it has the frame's edges AWT guesses until the window manager frames it.
+                // Its state as it opens, which the system may have dropped while it was hidden (the state's listener above).
+                if (visible && host.waits && frame != null && state != null) {
+                    val wanted = extendedState(maximised, iconified)
+                    if (frame.extendedState != wanted) frame.extendedState = wanted
+                }
+                if (!visible) host.ready() else if (host.shown) window.isVisible = true else host.show()
+                // Made, it has the frame's edges AWT guesses until the window manager frames it.
                 applied.edges = window.insets
             } catch (failure: Exception) {
                 InterfaceFrames.fail(failure)

@@ -319,7 +319,7 @@ public abstract interface class toolkit/ui/host/AppWindowScope : androidx/compos
 
 public final class toolkit/ui/host/AppWindowsKt {
 	public static final fun AppDialog (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/window/DialogState;Ljava/lang/String;Landroidx/compose/ui/graphics/painter/Painter;ZZZZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
-	public static final fun AppWindow (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/window/WindowState;Ljava/lang/String;Landroidx/compose/ui/graphics/painter/Painter;ZZZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ltoolkit/ui/FileDialogs;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun AppWindow (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/window/WindowState;Ljava/lang/String;Landroidx/compose/ui/graphics/painter/Painter;ZZZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ltoolkit/ui/FileDialogs;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun runApplication (Lkotlin/jvm/functions/Function3;)V
 }
 
@@ -446,18 +446,22 @@ public final class toolkit/ui/host/SceneWindow : java/lang/AutoCloseable {
 	public final fun getCanvas ()Ljava/awt/Canvas;
 	public final fun getClosed ()Z
 	public final fun getFrames ()J
+	public final fun getGivenItsSize ()Z
 	public final fun getLaidOut-bOM6tXw ()Landroidx/compose/ui/unit/IntSize;
 	public final fun getOnCloseRequest ()Lkotlin/jvm/functions/Function0;
 	public final fun getOnKeyEvent ()Lkotlin/jvm/functions/Function1;
 	public final fun getOnPreviewKeyEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getOnSeen ()Lkotlin/jvm/functions/Function0;
 	public final fun getSemanticsOwners ()Ljava/util/List;
 	public final fun getShown ()Z
 	public final fun getSurfaceSize ()Lkotlin/Pair;
 	public final fun getWindow ()Ljava/awt/Window;
+	public final fun ready ()V
 	public final fun setAwaitsContent (Z)V
 	public final fun setOnCloseRequest (Lkotlin/jvm/functions/Function0;)V
 	public final fun setOnKeyEvent (Lkotlin/jvm/functions/Function1;)V
 	public final fun setOnPreviewKeyEvent (Lkotlin/jvm/functions/Function1;)V
+	public final fun setOnSeen (Lkotlin/jvm/functions/Function0;)V
 	public final fun show ()V
 	public final fun show (Ljava/awt/Rectangle;)V
 }

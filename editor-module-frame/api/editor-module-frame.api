@@ -13,8 +13,8 @@ public final class com/isycat/editormodule/frame/ComposableSingletons$HostScreen
 public final class com/isycat/editormodule/frame/ComposableSingletons$HostWindowsKt {
 	public static final field INSTANCE Lcom/isycat/editormodule/frame/ComposableSingletons$HostWindowsKt;
 	public fun <init> ()V
-	public final fun getLambda$-848447738$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$1356203532$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1260898148$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1805053406$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class com/isycat/editormodule/frame/ComposableSingletons$OverPanelsLayoutKt {
@@ -279,7 +279,7 @@ public final class com/isycat/editormodule/frame/HostScreen_jvmKt {
 }
 
 public final class com/isycat/editormodule/frame/HostWindowsKt {
-	public static final fun HostWindows (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Landroidx/compose/ui/window/WindowState;Landroidx/compose/ui/graphics/painter/Painter;Ltoolkit/appshell/FileTypesOffer;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun HostWindows (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Landroidx/compose/ui/window/WindowState;Landroidx/compose/ui/graphics/painter/Painter;Ltoolkit/appshell/FileTypesOffer;Lkotlin/jvm/functions/Function3;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun rememberHostWindowState (Ltoolkit/files/Preferences;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/window/WindowState;
 }
 

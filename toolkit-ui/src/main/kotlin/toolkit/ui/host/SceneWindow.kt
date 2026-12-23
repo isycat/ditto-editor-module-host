@@ -142,6 +142,12 @@ class SceneWindow(
             }
         }
 
+    /** Whether it was asked to show ([show]); made ahead ([ready]) and not yet asked, nothing of it is on the screen. */
+    private var asked = false
+
+    /** Runs once, on AWT's event thread, when the window has been given its first frame on the screen. */
+    var onSeen: () -> Unit = {}
+
     /** Whether this is the program's first window shown, whose first frame a timed start prints the steps of ([toolkit.ui.StartSteps]). */
     private var firstWindow = false
 
@@ -249,15 +255,62 @@ class SceneWindow(
     }
 
     /** Whether it has been shown and draws: hidden since or not. */
-    val shown: Boolean get() = surface != null
+    val shown: Boolean get() = surface != null && asked
+
+    /** Whether what it is drawn with is made, shown or not ([ready]). */
+    internal val made: Boolean get() = surface != null
+
+    /** Whether it is made ahead and waits to be asked to show ([ready]). */
+    internal val waits: Boolean get() = surface != null && !asked
+
+    /** Whether it is to open maximised, which the system may not say of a window it has not shown: what [ready] lays it out for. */
+    internal var opensMaximised = false
+
+    /**
+     * Whether a window opening maximised has the size of one: macOS zooms it once it shows, over a time of its own, and
+     * X11's window manager may resize it after it opened. True on Windows, which opens it at its size. On AWT's event thread.
+     */
+    val givenItsSize: Boolean
+        get() {
+            if (!opensMaximised || org.lwjgl.system.Platform.get() == org.lwjgl.system.Platform.WINDOWS) return true
+            val (width, height) = surfaceSize ?: return true
+            val opens = openingSize(window, canvas, maximised = true)
+            return kotlin.math.abs(width - opens.width) <= NEAR && kotlin.math.abs(height - opens.height) <= NEAR
+        }
+
+    /**
+     * Makes the window ahead of [show], which then shows it at once: its native window, surface and scene are made and
+     * its content composed, laid out at the size the window opens at ([openingSize]) and drawn off screen, again as it
+     * changes. The system shows nothing of it: no window, no entry on the taskbar, no focus, no input. Where it stands
+     * and how large it is are set before, as for [show]. On AWT's event thread, outside any frame.
+     */
+    fun ready() {
+        if (surface == null) make()
+    }
 
     /**
      * Shows the window where it stands and starts drawing it: its surface and scene are made on its native window first,
-     * then it shows, which for a modal dialog runs AWT's events, frames among them, until it closes. On AWT's event
-     * thread, outside any frame.
+     * where [ready] has not made them, then it shows, which for a modal dialog runs AWT's events, frames among them,
+     * until it closes. On AWT's event thread, outside any frame.
      */
     fun show() {
-        check(surface == null) { "a window is shown once; it hides and shows again by its visibility" }
+        check(!shown) { "a window is shown once; it hides and shows again by its visibility" }
+        if (surface == null) make() else InterfaceFrames.windowSetsUp()
+        asked = true
+        changed()
+        cloaked = toolkit.ui.WindowFrames.cloak(window)
+        // A window whose first frame never comes (its content failing as it is first composed) is shown all the same.
+        // One still waiting for what it shows by then draws what it has, as it did before it waited.
+        if (cloaked) javax.swing.Timer(FIRST_FRAME_MOST_MS) {
+            awaitsContent = false
+            showUncloaked()
+        }.apply { isRepeats = false }.start()
+        window.isVisible = true
+        if (firstWindow) toolkit.ui.StartSteps.mark("first window made visible")
+    }
+
+    /** Makes what the window is drawn with on its native window, and composes its content. */
+    private fun make() {
         InterfaceFrames.windowSetsUp()
         firstWindow = !anyShown.getAndSet(true)
         if (firstWindow) toolkit.ui.StartSteps.mark("first window asked to show")
@@ -296,15 +349,6 @@ class SceneWindow(
         if (firstWindow) toolkit.ui.StartSteps.mark("first window composed")
         InterfaceFrames.add(this)
         if (window is java.awt.Frame) captureOnRequest()
-        cloaked = toolkit.ui.WindowFrames.cloak(window)
-        // A window whose first frame never comes (its content failing as it is first composed) is shown all the same.
-        // One still waiting for what it shows by then draws what it has, as it did before it waited.
-        if (cloaked) javax.swing.Timer(FIRST_FRAME_MOST_MS) {
-            awaitsContent = false
-            showUncloaked()
-        }.apply { isRepeats = false }.start()
-        window.isVisible = true
-        if (firstWindow) toolkit.ui.StartSteps.mark("first window made visible")
     }
 
     /** Shows the window hidden until its first frame, without one. */
@@ -344,7 +388,10 @@ class SceneWindow(
      * (AWT counts an iconified frame as showing).
      */
     private val canDraw: Boolean
-        get() = surface != null && !awaitsContent && window.isShowing && (((window as? java.awt.Frame)?.extendedState ?: 0) and java.awt.Frame.ICONIFIED) == 0
+        get() = shown && !awaitsContent && window.isShowing && (((window as? java.awt.Frame)?.extendedState ?: 0) and java.awt.Frame.ICONIFIED) == 0
+
+    /** Whether its frames are laid out at the size it opens at and drawn off screen, the window not shown yet ([ready]). */
+    private val preparing: Boolean get() = waits && !awaitsContent
 
     /**
      * Whether the window wants another frame: its scene changed while it drew. A window that cannot draw now (hidden, on
@@ -352,7 +399,7 @@ class SceneWindow(
      */
     internal fun wantsFrame(): Boolean {
         val laid = scene ?: return false
-        if (!canDraw) return false
+        if (!canDraw && !preparing) return false
         if (laid.hasInvalidations()) dirty = true
         return dirty
     }
@@ -399,19 +446,23 @@ class SceneWindow(
         val made = surface ?: return false
         val laid = scene ?: return false
         // Hidden or on the taskbar: nothing shows what it would draw; it draws as it shows again.
-        if (!canDraw) return false
+        if (!canDraw && !preparing) return false
         if (!dirty && !laid.hasInvalidations()) return laidThisFrame
         dirty = false
-        if (firstWindow && frames == 0L && !laidThisFrame) toolkit.ui.StartSteps.mark("first frame started")
+        if (firstWindow && frames == 0L && !preparing && !laidThisFrame) toolkit.ui.StartSteps.mark("first frame started")
         made.makeCurrent()
         // Laid out at the surface's size, from the one device-pixel size the system reports.
-        val (width, height) = made.deviceSize()
-        if (made.fit(width, height)) {
-            laid.size = IntSize(made.width, made.height)
-            sized(made.width, made.height)
+        val at = if (preparing) openingSize(window, canvas, opensMaximised) else made.deviceSize().let { (width, height) ->
+            made.fit(width, height)
+            IntSize(made.width, made.height)
+        }
+        // Kept where it is the size it was made ready at: what is laid out for it then stands.
+        if (laid.size != at) {
+            laid.size = at
+            sized(at.width, at.height)
         }
         laid.measureAndLayout()
-        if (firstWindow && frames == 0L && !laidThisFrame) toolkit.ui.StartSteps.mark("first frame laid out")
+        if (firstWindow && frames == 0L && !preparing && !laidThisFrame) toolkit.ui.StartSteps.mark("first frame laid out")
         laidThisFrame = true
         return true
     }
@@ -423,7 +474,7 @@ class SceneWindow(
         val made = surface ?: return false
         val laid = scene ?: return false
         made.makeCurrent()
-        val timedFrame = firstWindow && frames == 0L
+        val timedFrame = firstWindow && frames == 0L && !preparing
         for (drawing in InterfaceFrames.warmUp.take()) {
             val size = androidx.compose.ui.geometry.Size(drawing.size.width.toFloat(), drawing.size.height.toFloat())
             made.offscreen(
@@ -432,6 +483,12 @@ class SceneWindow(
                     { offscreen -> androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(Density(scale), LayoutDirection.Ltr, offscreen.asComposeCanvas(), size, part) }
                 },
             )
+        }
+        if (preparing) {
+            // Never seen: what it draws with (its text's glyphs, its pictures, the GPU's programs) is there once it shows.
+            val size = laid.size ?: return false
+            made.offscreen(size.width, size.height, listOf { offscreen -> laid.draw(offscreen.asComposeCanvas()) })
+            return true
         }
         val canvas = made.surface!!.canvas
         canvas.clear(0)
@@ -465,6 +522,8 @@ class SceneWindow(
         made.present()
         if (timedFrame) toolkit.ui.StartSteps.mark("first frame presented")
         frames++
+        // After the frame, as what it runs may change what the interface shows.
+        if (frames == 1L) EventQueue.invokeLater { if (!closed) onSeen() }
         return true
     }
 
@@ -750,6 +809,9 @@ class SceneWindow(
     companion object {
         /** How long a window waits hidden for its first frame before it shows without one. */
         private const val FIRST_FRAME_MOST_MS = 3000
+
+        /** How far a size, in device pixels, may be from the one reckoned for it. */
+        private const val NEAR = 8
 
         private val hosts = java.util.WeakHashMap<java.awt.Window, SceneWindow>()
         private val captureAsked = java.util.concurrent.atomic.AtomicBoolean(false)

@@ -221,6 +221,22 @@ object WindowFrames {
         return (argb shr 16 and 0xFF) or (argb and 0xFF00) or (argb and 0xFF shl 16)
     }
 
+    /**
+     * The size of what [window]'s screen leaves free for windows, in device pixels: on Windows, whose exact size AWT's
+     * whole logical pixels do not give at a scale such as 150%; null elsewhere, where a screen's scale is a whole number.
+     */
+    internal fun workArea(window: Window): androidx.compose.ui.unit.IntSize? {
+        if (Platform.get() != Platform.WINDOWS) return null
+        val hwnd = handleOf(window) ?: return null
+        return MemoryStack.stackPush().use { stack ->
+            val screen = org.lwjgl.system.windows.User32.MonitorFromWindow(hwnd, org.lwjgl.system.windows.User32.MONITOR_DEFAULTTONEAREST)
+            val info = org.lwjgl.system.windows.MONITORINFOEX.calloc(stack).cbSize(org.lwjgl.system.windows.MONITORINFOEX.SIZEOF)
+            if (!org.lwjgl.system.windows.User32.GetMonitorInfo(screen, info)) return null
+            val work = info.rcWork()
+            androidx.compose.ui.unit.IntSize(work.right() - work.left(), work.bottom() - work.top())
+        }
+    }
+
     /** [window]'s handle, through AWT's native interface, or null if it has none. */
     fun handleOf(window: java.awt.Component): Long? = AwtHandles.of(window)
 }

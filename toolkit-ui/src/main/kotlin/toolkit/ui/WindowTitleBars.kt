@@ -217,6 +217,9 @@ object CustomTitleBar {
         return true
     }
 
+    /** Whether [window]'s caption was taken off ([install]). On Windows; elsewhere false. */
+    internal fun has(window: Window): Boolean = WindowFrames.handleOf(window)?.let(installed::containsKey) ?: false
+
     /** Gives [window] its system title bar back, as it closes. */
     fun remove(window: Window) {
         if (Platform.get() == Platform.LINUX) return toolkit.ui.host.X11Frame.remove(window)
