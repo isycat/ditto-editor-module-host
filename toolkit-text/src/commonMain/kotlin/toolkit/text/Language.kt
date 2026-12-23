@@ -37,6 +37,12 @@ abstract class Language(val code: String, val name: String) {
     /** The mark between a number's whole part and its fraction as this language writes it (CLDR's): "0.5", "0,5" in German. */
     open val decimal: Char get() = '.'
 
+    /**
+     * How much room its words need for what English says in 1: what a layout multiplies a width by that was chosen for
+     * English names. Most translations of a short text are longer than it.
+     */
+    open val room: Float get() = 1f
+
     override fun toString() = "$name ($code)"
 
     protected companion object {
@@ -93,6 +99,9 @@ class Catalog private constructor(code: String, name: String, parse: () -> Parse
 
     // As CLDR writes one and a half in this language: the mark between its digits.
     override val decimal: Char by lazy { StringBuilder().also { BakedLocale(code).number(it, 1.5) }.first { !it.isDigit() } }
+
+    // English of another country is no longer than this one, and Chinese, Japanese and Korean say it in fewer, wider letters.
+    override val room: Float get() = if (code.substringBefore('-').lowercase() in SHORT) 1f else 1.25f
 
     /** One formatting's formatter and arguments, kept for the next: one thread at a time takes it, any other makes its own. */
     private class Formatting(val formatter: FluentFormatter, val arguments: FluentArgs)
@@ -175,6 +184,9 @@ class Catalog private constructor(code: String, name: String, parse: () -> Parse
             return if (end < 0) file.length else end + 1
         }
 
+        /** The languages whose names need no more room than the English, by their main code. */
+        private val SHORT = setOf("en", "ja", "ko", "yue", "zh")
+
         /** The languages written right to left (CLDR's character order), by their main code. */
         private val RIGHT_TO_LEFT = setOf("ar", "dv", "fa", "he", "ks", "ku", "ps", "sd", "ug", "ur", "yi")
     }
@@ -193,6 +205,9 @@ object Pseudo : Language("qps-ploc", "Pseudo") {
 
     /** As it was translated: its bracket first, the English rule would change nothing a picture shows. */
     override fun inSentence(text: String) = text
+
+    /** As a translation's, so that its pictures are laid out as one's are. */
+    override val room: Float get() = 1.25f
 
     private const val PLAIN = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
     private const val ACCENTED = "åƀçđéƒĝĥîĵķľɱñöþǫŕšţûṽŵẋýžÅƁÇĐÉƑĜĤÎĴĶĽṀÑÖÞǪŔŠŢÛṼŴẊÝŽ"

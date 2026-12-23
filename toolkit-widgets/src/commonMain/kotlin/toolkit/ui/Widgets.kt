@@ -1438,8 +1438,8 @@ fun FieldRow(
     /** Called with where in the window a right-click on the label landed, for [PopupMenu]'s `at`, to open a menu there. */
     onMenu: ((IntOffset) -> Unit)? = null,
     /**
-     * The label column's width: the panel's ([LocalLabelColumn]), which its edge drags, or the default; wider where
-     * labels are sentences, as in Preferences.
+     * The label column's width: the panel's ([LocalLabelColumn]), which its edge drags, or the default, wider in a
+     * language of longer words ([forWords]); given where labels are sentences, as in Preferences.
      */
     labelWidth: Dp? = null,
     /** Whether the row grows taller for content that wraps, as a long path's crumbs, its label beside the first line. */
@@ -1452,7 +1452,7 @@ fun FieldRow(
     content: @Composable RowScope.() -> Unit,
 ) {
     val column = LocalLabelColumn.current.takeIf { labelWidth == null }
-    val width = (labelWidth ?: column?.width ?: Metrics.labelWidth).coerceAtLeast(Metrics.labelMinWidth)
+    val width = (labelWidth ?: column?.width ?: Metrics.labelWidth.forWords()).coerceAtLeast(Metrics.labelMinWidth)
     val height = Metrics.rowHeight + 2.dp
     // Its name and unit are drawn by the one element that says them, laid out once for every row that shows the same.
     val words = fieldWords()

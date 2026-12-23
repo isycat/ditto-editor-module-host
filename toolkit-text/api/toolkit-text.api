@@ -2,6 +2,7 @@ public final class toolkit/text/Catalog : toolkit/text/Language {
 	public static final field $stable I
 	public static final field Companion Ltoolkit/text/Catalog$Companion;
 	public fun getDecimal ()C
+	public fun getRoom ()F
 	public final fun getSize ()I
 	public fun inSentence (Ljava/lang/String;)Ljava/lang/String;
 	public fun plural (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;[Lkotlin/Pair;)Ljava/lang/String;
@@ -39,6 +40,7 @@ public abstract class toolkit/text/Language {
 	public final fun getCode ()Ljava/lang/String;
 	public fun getDecimal ()C
 	public final fun getName ()Ljava/lang/String;
+	public fun getRoom ()F
 	public fun inSentence (Ljava/lang/String;)Ljava/lang/String;
 	public abstract fun plural (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;[Lkotlin/Pair;)Ljava/lang/String;
 	public abstract fun text (Ljava/lang/String;Ljava/lang/String;[Lkotlin/Pair;)Ljava/lang/String;
@@ -82,6 +84,7 @@ public final class toolkit/text/ProcessStateKt {
 public final class toolkit/text/Pseudo : toolkit/text/Language {
 	public static final field $stable I
 	public static final field INSTANCE Ltoolkit/text/Pseudo;
+	public fun getRoom ()F
 	public fun inSentence (Ljava/lang/String;)Ljava/lang/String;
 	public fun plural (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;[Lkotlin/Pair;)Ljava/lang/String;
 	public final fun pseudo (Ljava/lang/String;)Ljava/lang/String;

@@ -15,6 +15,8 @@ abstract class toolkit.text/Language { // toolkit.text/Language|null[0]
         final fun <get-name>(): kotlin/String // toolkit.text/Language.name.<get-name>|<get-name>(){}[0]
     open val decimal // toolkit.text/Language.decimal|{}decimal[0]
         open fun <get-decimal>(): kotlin/Char // toolkit.text/Language.decimal.<get-decimal>|<get-decimal>(){}[0]
+    open val room // toolkit.text/Language.room|{}room[0]
+        open fun <get-room>(): kotlin/Float // toolkit.text/Language.room.<get-room>|<get-room>(){}[0]
 
     abstract fun plural(kotlin/String, kotlin/String, kotlin/Int, kotlin/String?, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/Any?>>): kotlin/String // toolkit.text/Language.plural|plural(kotlin.String;kotlin.String;kotlin.Int;kotlin.String?;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.Any?>>){}[0]
     abstract fun text(kotlin/String, kotlin/String?, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/Any?>>): kotlin/String // toolkit.text/Language.text|text(kotlin.String;kotlin.String?;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.Any?>>){}[0]
@@ -29,6 +31,8 @@ abstract class toolkit.text/Language { // toolkit.text/Language|null[0]
 final class toolkit.text/Catalog : toolkit.text/Language { // toolkit.text/Catalog|null[0]
     final val decimal // toolkit.text/Catalog.decimal|{}decimal[0]
         final fun <get-decimal>(): kotlin/Char // toolkit.text/Catalog.decimal.<get-decimal>|<get-decimal>(){}[0]
+    final val room // toolkit.text/Catalog.room|{}room[0]
+        final fun <get-room>(): kotlin/Float // toolkit.text/Catalog.room.<get-room>|<get-room>(){}[0]
     final val size // toolkit.text/Catalog.size|{}size[0]
         final fun <get-size>(): kotlin/Int // toolkit.text/Catalog.size.<get-size>|<get-size>(){}[0]
 
@@ -60,6 +64,9 @@ final object toolkit.text/Languages { // toolkit.text/Languages|null[0]
 }
 
 final object toolkit.text/Pseudo : toolkit.text/Language { // toolkit.text/Pseudo|null[0]
+    final val room // toolkit.text/Pseudo.room|{}room[0]
+        final fun <get-room>(): kotlin/Float // toolkit.text/Pseudo.room.<get-room>|<get-room>(){}[0]
+
     final fun inSentence(kotlin/String): kotlin/String // toolkit.text/Pseudo.inSentence|inSentence(kotlin.String){}[0]
     final fun plural(kotlin/String, kotlin/String, kotlin/Int, kotlin/String?, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/Any?>>): kotlin/String // toolkit.text/Pseudo.plural|plural(kotlin.String;kotlin.String;kotlin.Int;kotlin.String?;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.Any?>>){}[0]
     final fun pseudo(kotlin/String): kotlin/String // toolkit.text/Pseudo.pseudo|pseudo(kotlin.String){}[0]

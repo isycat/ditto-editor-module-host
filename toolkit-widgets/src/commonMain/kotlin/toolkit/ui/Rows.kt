@@ -15,7 +15,7 @@ import toolkit.text.loc
 /** How tall a document's toolbar is, under its tab. */
 val DOCUMENT_TOOLBAR_HEIGHT = 36.dp
 
-/** How wide a preferences page's names are. */
+/** How wide a preferences page's names are in English ([forWords]). */
 private val LABELS = 200.dp
 
 /**
@@ -43,7 +43,19 @@ fun PreferenceRow(
     defaultName: String,
     onReset: () -> Unit,
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) = PreferenceRow(label, tooltip, changed, defaultName, onReset, wraps = false, content)
+
+/** As the other [PreferenceRow], growing taller for content that [wraps], as a sentence beside its name, which stands beside the first line. */
+@Composable
+fun PreferenceRow(
+    label: String,
+    tooltip: String,
+    changed: Boolean,
+    defaultName: String,
+    onReset: () -> Unit,
+    wraps: Boolean,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {
-    FieldRow(label, tooltip, labelWidth = LABELS, labelColor = if (changed) Theme.colors.text else null, reset = RowReset(defaultName, changed, onReset), content = content)
+    FieldRow(label, tooltip, labelWidth = LABELS.forWords(), labelColor = if (changed) Theme.colors.text else null, wraps = wraps, reset = RowReset(defaultName, changed, onReset), content = content)
 }
 

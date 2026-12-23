@@ -15,8 +15,10 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import toolkit.text.Languages
 
 /**
  * The editor look: a calm dark UI that leaves the environment the brightest thing on screen, with one moonlit
@@ -98,6 +100,8 @@ object Metrics {
     val radius = 4.dp
     val panelPadding = 8.dp
     val indent = 14.dp
+
+    /** A row's label column where English is shown; [forWords] in any other language. */
     val labelWidth = 112.dp
 
     /** The least a row's label is given, however narrow the panel (docs/ux-standards.md I13). */
@@ -107,6 +111,12 @@ object Metrics {
     val inputMaxWidth = 360.dp
     val iconSize = 16.dp
 }
+
+/**
+ * This width, chosen for English words, as wide as the language shown needs for its own ([toolkit.text.Language.room]):
+ * the same in English, a quarter wider in German.
+ */
+fun Dp.forWords(): Dp = this * Languages.current.room
 
 val LocalColors = staticCompositionLocalOf { EditorColors() }
 val LocalType = staticCompositionLocalOf { EditorType() }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -351,10 +352,10 @@ private fun KeyRow(
         if (capturing) KeyRecording.active = true
         onDispose { if (capturing) KeyRecording.active = false }
     }
-    Row(Modifier.fillMaxWidth().height(Metrics.rowHeight + 2.dp).hoverable(hover.source), verticalAlignment = Alignment.CenterVertically) {
-        // Its name as the menus call it, and what it does in a tooltip.
+    Row(Modifier.fillMaxWidth().heightIn(min = Metrics.rowHeight + 2.dp).hoverable(hover.source), verticalAlignment = Alignment.CenterVertically) {
+        // Its name as the menus call it, on a second line where one is too short for it, and what it does in a tooltip.
         Tip(entry.explains, Modifier.weight(1f)) {
-            Label(entry.title, color = if (changed) Theme.colors.text else Theme.colors.textSecondary, maxLines = 1)
+            Label(entry.title, color = if (changed) Theme.colors.text else Theme.colors.textSecondary, maxLines = 2)
         }
         Spacer(Modifier.width(8.dp))
         val edge = if (capturing) Theme.colors.accent else Theme.colors.border

@@ -917,6 +917,7 @@ public final class toolkit/ui/RowReset {
 
 public final class toolkit/ui/RowsKt {
 	public static final fun PreferenceRow (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public static final fun PreferenceRow (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
 	public static final fun PreferencesPageHeader (Ljava/lang/String;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
 	public static final fun getDOCUMENT_TOOLBAR_HEIGHT ()F
 }
@@ -1204,6 +1205,7 @@ public final class toolkit/ui/ThemeKt {
 	public static final fun AtWindowDensity (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun EditorTheme (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun WindowOfItsOwn (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun forWords-0680j_4 (F)F
 	public static final fun getInterfaceFamily ()Landroidx/compose/ui/text/font/FontFamily;
 	public static final fun getLocalColors ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalInterfaceSize ()Landroidx/compose/runtime/ProvidableCompositionLocal;
