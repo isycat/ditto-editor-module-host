@@ -25,6 +25,7 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -188,7 +189,9 @@ fun EditorWindow(
         )
         // A two-key chord's first key, pressed: what the next key is for, as VS Code says it in its status bar.
         keys.pending?.let { first -> PendingChordNote(state.settings.keymap.text(first)) }
-        if (searching && state.active === torn) {
+        // Over the window under its bar, quick search not shown, while the program still opens what the window shows.
+        state.waitingFor?.let { what -> WaitingOver(what) }
+        if (searching && state.active === torn && state.takesInput) {
             // Its own key pressed again puts it away (perform), however the window's keys reach the program.
             val dismiss = androidx.compose.runtime.rememberUpdatedState(onSearched)
             androidx.compose.runtime.DisposableEffect(state) {
@@ -257,6 +260,40 @@ private fun PendingChordNote(first: String) {
         )
     }
 }
+
+/**
+ * Over a window, under its bar, while the program still opens [what] it shows ([HostDocuments.waitingFor]): takes
+ * every press, wheel and move, so none reaches what is under it, and, once it has waited [WAITING_SAID], says low in
+ * the window what is being opened, so a slow one does not look like a window that hangs. An opening done sooner says
+ * nothing. The bar is left to itself: it moves, puts away and closes the window meanwhile, and does nothing else
+ * ([toolkit.ui.LocalWindowBarOwnOnly]).
+ */
+@Composable
+private fun WaitingOver(what: String) {
+    var said by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(WAITING_SAID)
+        said = true
+    }
+    Box(
+        Modifier.fillMaxSize().padding(top = toolkit.ui.TAB_BAR_HEIGHT).testTag("waiting").pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() }
+            }
+        }.padding(bottom = 28.dp),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        if (said) Label(
+            "Opening {what}…".loc("what" to what),
+            Modifier.testTag("waiting said").clip(toolkit.ui.Shape).background(Theme.colors.panelRaised)
+                .border(1.dp, Theme.colors.border, toolkit.ui.Shape).padding(horizontal = 10.dp, vertical = 5.dp),
+            style = Theme.type.small, color = Theme.colors.textSecondary, maxLines = 1,
+        )
+    }
+}
+
+/** How long a window waits for what the program still opens before it says so ([WaitingOver]). */
+private val WAITING_SAID = kotlin.time.Duration.parse("400ms")
 
 /** Whether a tab pulled off the bar goes to a window of its own: where [windows] opens them and [program] lets it. */
 internal fun tearsOffIn(windows: FrameWindows, program: EditorProgram): Boolean = windows.tearsOff && program.tearsOff

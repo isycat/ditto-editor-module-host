@@ -1712,6 +1712,8 @@ final val toolkit.ui/LocalTextFocus // toolkit.ui/LocalTextFocus|{}LocalTextFocu
     final fun <get-LocalTextFocus>(): androidx.compose.runtime/ProvidableCompositionLocal<toolkit.ui/TextFocus?> // toolkit.ui/LocalTextFocus.<get-LocalTextFocus>|<get-LocalTextFocus>(){}[0]
 final val toolkit.ui/LocalType // toolkit.ui/LocalType|{}LocalType[0]
     final fun <get-LocalType>(): androidx.compose.runtime/ProvidableCompositionLocal<toolkit.ui/EditorType> // toolkit.ui/LocalType.<get-LocalType>|<get-LocalType>(){}[0]
+final val toolkit.ui/LocalWindowBarOwnOnly // toolkit.ui/LocalWindowBarOwnOnly|{}LocalWindowBarOwnOnly[0]
+    final fun <get-LocalWindowBarOwnOnly>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Boolean> // toolkit.ui/LocalWindowBarOwnOnly.<get-LocalWindowBarOwnOnly>|<get-LocalWindowBarOwnOnly>(){}[0]
 final val toolkit.ui/MARK_COLOURS // toolkit.ui/MARK_COLOURS|{}MARK_COLOURS[0]
     final fun <get-MARK_COLOURS>(): kotlin.collections/List<androidx.compose.ui.graphics/Color> // toolkit.ui/MARK_COLOURS.<get-MARK_COLOURS>|<get-MARK_COLOURS>(){}[0]
 final val toolkit.ui/NAME_COLOURS // toolkit.ui/NAME_COLOURS|{}NAME_COLOURS[0]

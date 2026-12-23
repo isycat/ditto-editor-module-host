@@ -152,6 +152,8 @@ fun hostSearchables(state: HostDocuments, program: EditorProgram, onSearch: () -
  * the rest) on what is chosen in the front document; whether something took it.
  */
 fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): Boolean {
+    // None runs while the program still opens what it shows: there is nothing yet for it to act on.
+    if (!state.takesInput) return false
     val settings = state.settings
     val front = state.front
     if (command in state.ownCommands) return state.runs(command)

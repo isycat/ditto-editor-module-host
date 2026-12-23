@@ -39,6 +39,27 @@ class InputRouterTest {
     }
 
     @Test
+    fun noKeyNorCommandReachesTheProgramWhileItStillOpensWhatItShows() = runTest {
+        val documents = documents()
+        val keys = InputRouter(documents, TextFocus()) {}
+        documents.waitingFor = "the project"
+        assertFalse(documents.takesInput)
+        assertFalse(keys.only(delete), "the document's own key acts on nothing")
+        assertFalse(keys.first(ctrlK), "a chord's first key waits for no second")
+        assertEquals(null, keys.pending)
+        assertEquals(0, deleted)
+        assertFalse(perform(documents, com.isycat.editormodule.Command.SHORTCUTS), "nor does a command of the program's run")
+        assertFalse(documents.shortcutsOpen)
+        assertFalse(perform(documents, com.isycat.editormodule.Command.CLOSE_TAB))
+        assertEquals(1, documents.documents.size, "its document stays open")
+        documents.waitingFor = null
+        assertTrue(keys.only(delete), "all of it comes back as the opening ends")
+        assertEquals(1, deleted)
+        assertTrue(perform(documents, com.isycat.editormodule.Command.SHORTCUTS))
+        assertTrue(documents.shortcutsOpen)
+    }
+
+    @Test
     fun aFieldTypedInInOneWindowLeavesAnotherWindowsTextKeysToIt() = runTest {
         val documents = documents()
         val a = InputRouter(documents, TextFocus()) {}

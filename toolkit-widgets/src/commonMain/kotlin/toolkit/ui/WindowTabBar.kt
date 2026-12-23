@@ -17,14 +17,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -35,6 +38,14 @@ import toolkit.text.loc
  * program as it starts its interface (a product's logo); none where it gives none.
  */
 val LocalAppIcon = staticCompositionLocalOf<Painter?> { null }
+
+/**
+ * Whether, of a window's tab bar ([WindowTabBar]), only the window's own parts act: its buttons, and a press anywhere
+ * else on the bar, which then moves the window as a press on its empty part does. The menu, the tabs and the actions
+ * take no press meanwhile. For a program that still opens what the window shows: the window is the person's to move,
+ * put away or close all the same.
+ */
+val LocalWindowBarOwnOnly = androidx.compose.runtime.compositionLocalOf { false }
 
 /**
  * The window a title bar stands in for the system's: what its buttons and empty part do to it. Each system's window
@@ -99,9 +110,16 @@ fun WindowTabBar(
     strip: TabStrip? = null,
     onClose: () -> Unit,
 ) {
+    val ownOnly = LocalWindowBarOwnOnly.current
+    // Where the window's own buttons lie in the bar, which a press reaches whatever else takes none.
+    val bar = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(2) }
+    val buttons = {
+        val (whole, own) = bar
+        if (whole != null && own != null && whole.isAttached && own.isAttached) whole.localBoundingBoxOf(own) else null
+    }
     TabBar(
         menu, tabs, actions,
-        modifier = if (controls != null) Modifier.windowMoves(controls) else Modifier,
+        modifier = if (controls != null || ownOnly) Modifier.onGloballyPositioned { bar[0] = it }.windowMoves(controls, ownOnly, buttons) else Modifier,
         startTab = startTab,
         tabsArea = if (strip != null) Modifier.tabStripArea(strip) else Modifier,
         leading = {
@@ -114,7 +132,11 @@ fun WindowTabBar(
             }
         },
         trailing = if (controls != null) {
-            { WindowButtons(controls, if (wideButtons) WIDE_WINDOW_BUTTON else WINDOW_BUTTON, onClose) }
+            {
+                Row(Modifier.fillMaxHeight().onGloballyPositioned { bar[1] = it }) {
+                    WindowButtons(controls, if (wideButtons) WIDE_WINDOW_BUTTON else WINDOW_BUTTON, onClose)
+                }
+            }
         } else {
             null
         },
@@ -129,20 +151,30 @@ private const val NO_CLICK = Long.MIN_VALUE
  * the screen's edges, once the pointer moves while pressed; a double-click maximises it or puts it back. The move
  * starts only once the pointer moves: started on the press, the system's move took the pointer until the button went
  * up, and the second click of a double-click never reached the title bar, which took three or four clicks.
+ *
+ * With [ownOnly], every press on the bar but one on the window's own [buttons] is taken here, before what lies under
+ * it sees it: it moves the window, or maximises it, wherever on the bar it falls, and nothing else in the bar acts. A
+ * bar that is no window's title bar ([controls] null) then takes the presses and does nothing with them.
  */
-private fun Modifier.windowMoves(controls: WindowControls): Modifier = pointerInput(controls) {
+private fun Modifier.windowMoves(controls: WindowControls?, ownOnly: Boolean, buttons: () -> androidx.compose.ui.geometry.Rect?): Modifier = pointerInput(controls, ownOnly) {
     // None yet: a time of 0 is a real time, the first moment of a native window's clock.
     var lastClick = NO_CLICK
+    val pass = if (ownOnly) PointerEventPass.Initial else PointerEventPass.Main
     awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = true)
-        if (!currentEvent.buttons.isPrimaryPressed) return@awaitEachGesture
+        val down = awaitFirstDown(requireUnconsumed = true, pass = pass)
+        if (ownOnly) {
+            if (buttons()?.contains(down.position) == true) return@awaitEachGesture
+            down.consume()
+        }
+        if (controls == null || !currentEvent.buttons.isPrimaryPressed) return@awaitEachGesture
         if (lastClick != NO_CLICK && down.uptimeMillis - lastClick < viewConfiguration.doubleTapTimeoutMillis) {
             lastClick = NO_CLICK
             controls.toggleMaximised()
             return@awaitEachGesture
         }
         while (true) {
-            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+            val change = awaitPointerEvent(pass).changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+            if (ownOnly) change.consume()
             if (!change.pressed) {
                 lastClick = change.uptimeMillis
                 return@awaitEachGesture

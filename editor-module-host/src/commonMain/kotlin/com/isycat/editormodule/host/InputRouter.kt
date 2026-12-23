@@ -99,11 +99,14 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
     }
 
     /** Whether the document in front holds every key pressed in a view of its own ([EditorDocument.holdsKeys]). */
-    fun frontHoldsKeys(): Boolean = state.front?.holdsKeys == true
+    fun frontHoldsKeys(): Boolean = state.takesInput && state.front?.holdsKeys == true
 
-    /** Whether a keys page records the keys pressed ([KeyRecording]): they are its, none the program's. */
+    /**
+     * Whether a keys page records the keys pressed ([KeyRecording]): they are its, none the program's. And while the
+     * program still opens what it shows ([HostDocuments.takesInput]) no key is anything's.
+     */
     private fun standsAside(): Boolean {
-        if (!KeyRecording.active) return false
+        if (!KeyRecording.active && state.takesInput) return false
         pending = null
         return true
     }
@@ -125,6 +128,7 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
      */
     fun binds(event: KeyEvent): Boolean {
         val pressed = chordOf(event) ?: return false
+        if (!state.takesInput) return false
         if (state.settings.keymap.command(pressed) != null) return true
         val covered = state.preferencesOpen || state.shortcutsOpen || state.open.asking != null
         return !covered && !text.typing && frontAction(pressed, frontActions()) != null
@@ -152,7 +156,7 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
      * ([com.isycat.editormodule.extension.EditorDocument.keyLeft]) before [last]: never while a field is typed in.
      * Whether it was taken.
      */
-    fun left(event: KeyEvent): Boolean = !text.typing && state.frontTakesKeys && state.front?.keyLeft(event) == true
+    fun left(event: KeyEvent): Boolean = state.takesInput && !text.typing && state.frontTakesKeys && state.front?.keyLeft(event) == true
 
     /** [pressed] where nothing in the interface has the keyboard: every step at once. Whether it was taken. */
     fun only(pressed: KeyChord): Boolean = first(pressed) || last(pressed)
