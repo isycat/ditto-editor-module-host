@@ -189,7 +189,7 @@ fun EditorWindow(
         )
         // A two-key chord's first key, pressed: what the next key is for, as VS Code says it in its status bar.
         keys.pending?.let { first -> PendingChordNote(state.settings.keymap.text(first)) }
-        // Over the whole window, quick search not shown under it, while the program still opens what the window shows.
+        // Over the window under its bar, quick search not shown, while the program still opens what the window shows.
         state.waitingFor?.let { what -> WaitingOver(what) }
         if (searching && state.active === torn && state.takesInput) {
             // Its own key pressed again puts it away (perform), however the window's keys reach the program.
@@ -262,9 +262,11 @@ private fun PendingChordNote(first: String) {
 }
 
 /**
- * Over a window while the program still opens [what] it shows ([HostDocuments.waitingFor]): takes every press, wheel
- * and move, so none reaches what is under it, and, once it has waited [WAITING_SAID], says low in the window what is
- * being opened, so a slow one does not look like a window that hangs. An opening done sooner says nothing.
+ * Over a window, under its bar, while the program still opens [what] it shows ([HostDocuments.waitingFor]): takes
+ * every press, wheel and move, so none reaches what is under it, and, once it has waited [WAITING_SAID], says low in
+ * the window what is being opened, so a slow one does not look like a window that hangs. An opening done sooner says
+ * nothing. The bar is left to itself: it moves, puts away and closes the window meanwhile, and does nothing else
+ * ([toolkit.ui.LocalWindowBarOwnOnly]).
  */
 @Composable
 private fun WaitingOver(what: String) {
@@ -274,7 +276,7 @@ private fun WaitingOver(what: String) {
         said = true
     }
     Box(
-        Modifier.fillMaxSize().testTag("waiting").pointerInput(Unit) {
+        Modifier.fillMaxSize().padding(top = toolkit.ui.TAB_BAR_HEIGHT).testTag("waiting").pointerInput(Unit) {
             awaitPointerEventScope {
                 while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() }
             }

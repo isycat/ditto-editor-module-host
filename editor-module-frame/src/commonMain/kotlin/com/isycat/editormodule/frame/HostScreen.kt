@@ -78,7 +78,8 @@ fun HostScreen(
             .let { if (keys != null) it.routesKeys(keys) else it },
     ) {
         val barTitle = program.titleBar?.invoke(state) ?: androidx.compose.ui.text.AnnotatedString(program.workingOn(state) ?: hostTitle(program))
-        WindowTabBar(
+        // While the program still opens what the window shows, the bar is the window's alone: to move, put away or close.
+        androidx.compose.runtime.CompositionLocalProvider(toolkit.ui.LocalWindowBarOwnOnly provides !state.takesInput) { WindowTabBar(
             controls, barTitle, settings.wideWindowButtons,
             menu = { HostMenu(state, hostMenu(state, program, onSearch), letters = program.menuLetters) },
             tabs = {
@@ -111,7 +112,7 @@ fun HostScreen(
             },
             strip = strip,
             onClose = state::quit,
-        )
+        ) }
         // The first start's question which keys the person wants, where the program ships other programs' keys.
         if (torn == null) toolkit.appshell.keys.KeySchemeBar(keymap, program.name)
         banner()

@@ -1316,6 +1316,7 @@ public final class toolkit/ui/WindowTabBarKt {
 	public static final fun WindowTabBar-SPO2TK8 (Ltoolkit/ui/WindowControls;Landroidx/compose/ui/text/AnnotatedString;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/ui/graphics/vector/ImageVector;JLtoolkit/ui/StartTab;Ltoolkit/ui/TabStrip;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
 	public static final fun WindowTabBar-SPO2TK8 (Ltoolkit/ui/WindowControls;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/ui/graphics/vector/ImageVector;JLtoolkit/ui/StartTab;Ltoolkit/ui/TabStrip;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
 	public static final fun getLocalAppIcon ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalWindowBarOwnOnly ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getWIDE_WINDOW_BUTTON ()F
 	public static final fun getWINDOW_BUTTON ()F
 	public static final fun getWINDOW_GLYPH ()F

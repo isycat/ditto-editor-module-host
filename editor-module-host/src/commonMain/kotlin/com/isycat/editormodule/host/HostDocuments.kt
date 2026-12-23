@@ -248,7 +248,7 @@ open class HostDocuments(
      * What the program is still opening, as its window says it ("the project"), while what the window shows is not
      * there yet: a project being read as the window opens, so that the window need not wait for it. Until it is null
      * again nothing the person does reaches the program or its documents ([takesInput]): no key, no command, no result
-     * of quick search, no press, no file dropped. Closing the window from the system goes on. Null otherwise.
+     * of quick search, no press, no file dropped. The window itself stays the person's: moved, put away and closed as ever. Null otherwise.
      */
     var waitingFor: String? by mutableStateOf(null)
 

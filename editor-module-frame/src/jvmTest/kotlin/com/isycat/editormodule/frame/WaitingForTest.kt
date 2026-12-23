@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
@@ -133,5 +134,52 @@ class WaitingForTest {
         state.waitingFor = null
         mainClock.advanceTimeBy(50)
         onNodeWithTag("waiting said").assertDoesNotExist()
+    }
+
+    private class Recorded : toolkit.ui.WindowControls {
+        var minimised = 0
+        var toggles = 0
+        var moves = 0
+        override val maximised = false
+        override fun minimise() { minimised++ }
+        override fun toggleMaximised() { toggles++ }
+        override fun move() { moves++ }
+    }
+
+    /** A slow opening must not look like a window that hangs: the window is moved, put away and closed all the while. */
+    @Test
+    fun theWindowIsMovedPutAwayAndClosedWhileTheProgramStillOpensWhatItShows() = runComposeUiTest {
+        var quits = 0
+        val state = HostDocuments(
+            "Notes", HostExtensions.of(listOf(NoteModule())), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined), onQuit = { quits++ }, platform = DesktopHost(Dispatchers.Unconfined),
+        )
+        val controls = Recorded()
+        val keys = InputRouter(state, TextFocus()) {}
+        setContent {
+            EditorTheme {
+                Box(Modifier.size(1100.dp, 700.dp)) {
+                    EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}, controls = controls)
+                }
+            }
+        }
+        state.waitingFor = "the project"
+        waitForIdle()
+        mainClock.advanceTimeBy(1000)
+        onNodeWithContentDescription("Minimise").performMouseInput { click() }
+        waitForIdle()
+        assertEquals(1, controls.minimised, "minimise acts")
+        onNodeWithContentDescription("Maximise").performMouseInput { click() }
+        waitForIdle()
+        assertEquals(1, controls.toggles, "maximise acts")
+        // On the bar, left of the window's buttons and right of its title: its empty part or a tab, the same meanwhile.
+        onRoot().performMouseInput { moveTo(Offset(600f, 20f)); press(); moveBy(Offset(80f, 0f)); release() }
+        waitForIdle()
+        assertEquals(1, controls.moves, "a press dragged on the bar moves the window")
+        onRoot().performMouseInput { click(Offset(550f, 400f)) }
+        waitForIdle()
+        assertEquals(0, pressed, "while what is under the bar takes no press")
+        onNodeWithContentDescription("Close").performMouseInput { click() }
+        waitForIdle()
+        assertEquals(1, quits, "and close closes it")
     }
 }
