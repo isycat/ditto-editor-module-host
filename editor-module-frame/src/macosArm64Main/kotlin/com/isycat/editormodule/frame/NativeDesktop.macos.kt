@@ -185,6 +185,25 @@ internal actual object NativeDesktop {
         }
     }
 
+    /** Whether the window was taken off the screen and stays open: the last window going then ends nothing. */
+    internal var hidden = false
+        private set
+
+    actual suspend fun show(visible: Boolean) {
+        val window = mainWindow ?: return
+        if (visible != hidden) return
+        hidden = !visible
+        if (visible) {
+            window.makeKeyAndOrderFront(null)
+            NSApplication.sharedApplication.activateIgnoringOtherApps(true)
+        } else {
+            window.orderOut(null)
+        }
+    }
+
+    /** Whether AppKit has the window on the screen: for tests of [show]. */
+    internal val onScreen: Boolean get() = mainWindow?.visible == true
+
     private const val RESIZE_TIME = "NSWindowResizeTime"
 
     actual fun focusWindow() {
@@ -278,7 +297,7 @@ private class LastWindowEnds(private val onQuitAsked: () -> Unit) : NSObject(), 
     /** Whether the program said it ends: Quit then ends it at once. */
     var ending = false
 
-    override fun applicationShouldTerminateAfterLastWindowClosed(sender: NSApplication): Boolean = true
+    override fun applicationShouldTerminateAfterLastWindowClosed(sender: NSApplication): Boolean = !NativeDesktop.hidden
 
     override fun applicationShouldTerminate(sender: NSApplication): NSApplicationTerminateReply {
         if (ending) return NSTerminateNow

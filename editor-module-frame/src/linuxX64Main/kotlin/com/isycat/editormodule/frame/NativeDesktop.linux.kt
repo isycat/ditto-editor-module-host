@@ -31,7 +31,10 @@ import toolkit.files.FilePath
 import com.isycat.editormodule.frame.x11.toolkit_x11_capture
 import com.isycat.editormodule.frame.x11.toolkit_x11_capture_free
 import com.isycat.editormodule.frame.x11.toolkit_x11_capture_window
+import com.isycat.editormodule.frame.x11.toolkit_x11_hide
+import com.isycat.editormodule.frame.x11.toolkit_x11_on_screen
 import com.isycat.editormodule.frame.x11.toolkit_x11_put
+import com.isycat.editormodule.frame.x11.toolkit_x11_show
 import com.isycat.editormodule.frame.x11.toolkit_x11_standing
 import com.isycat.editormodule.frame.x11.toolkit_x11_stands
 import kotlin.time.Duration.Companion.milliseconds
@@ -96,10 +99,34 @@ internal actual object NativeDesktop {
         )
     }
 
+    /** Whether the X server has the window on the screen: for tests of [show]. */
+    internal val onScreen: Boolean get() = toolkit_x11_on_screen(mainWindowId) != 0
+
     /** Whether a window manager runs, which alone maximises windows. */
     internal val managed: Boolean get() = standing()?.managed == true
 
+    /** Where the window goes back to, while it is off the screen ([show]), where X11 forgets it. */
+    private var hidden: WindowPlace? = null
+
+    /** The size of its content there when not maximised: its window manager's frame went with it. */
+    private var hiddenContent = IntSize.Zero
+
+    actual suspend fun show(visible: Boolean) {
+        if (!visible) {
+            if (hidden != null) return
+            val now = standing() ?: return
+            hidden = place()
+            hiddenContent = now.usual().content.let { IntSize(it.width, it.height) }
+            toolkit_x11_hide(mainWindowId)
+        } else {
+            val to = hidden ?: return
+            toolkit_x11_show(mainWindowId, to.x, to.y, hiddenContent.width, hiddenContent.height, if (to.maximised) 1 else 0)
+            hidden = null
+        }
+    }
+
     actual fun place(): WindowPlace? {
+        hidden?.let { return it }
         val now = standing() ?: return null
         val at = if (now.maximised) unmaximised?.bounds ?: now.bounds else now.bounds
         return WindowPlace(at.x, at.y, at.width, at.height, now.maximised)

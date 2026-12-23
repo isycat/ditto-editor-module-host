@@ -290,6 +290,10 @@ final class com.isycat.editormodule.frame/OwnWindow { // com.isycat.editormodule
     final val seen // com.isycat.editormodule.frame/OwnWindow.seen|{}seen[0]
         final fun <get-seen>(): kotlin/Boolean // com.isycat.editormodule.frame/OwnWindow.seen.<get-seen>|<get-seen>(){}[0]
 
+    final var visible // com.isycat.editormodule.frame/OwnWindow.visible|{}visible[0]
+        final fun <get-visible>(): kotlin/Boolean // com.isycat.editormodule.frame/OwnWindow.visible.<get-visible>|<get-visible>(){}[0]
+        final fun <set-visible>(kotlin/Boolean) // com.isycat.editormodule.frame/OwnWindow.visible.<set-visible>|<set-visible>(kotlin.Boolean){}[0]
+
     final fun become(kotlin/String, androidx.compose.ui.unit/DpSize, com.isycat.editormodule.frame/WindowPlace? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Function1<kotlin/Function0<kotlin/Unit>, kotlin/Unit>? = ..., kotlin/Function3<com.isycat.editormodule.frame/OwnWindow, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // com.isycat.editormodule.frame/OwnWindow.become|become(kotlin.String;androidx.compose.ui.unit.DpSize;com.isycat.editormodule.frame.WindowPlace?;kotlin.Boolean;kotlin.Boolean;kotlin.Function1<kotlin.Function0<kotlin.Unit>,kotlin.Unit>?;kotlin.Function3<com.isycat.editormodule.frame.OwnWindow,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
     final fun colourFrame(androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color) // com.isycat.editormodule.frame/OwnWindow.colourFrame|colourFrame(androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color){}[0]
     final fun entitle(kotlin/String) // com.isycat.editormodule.frame/OwnWindow.entitle|entitle(kotlin.String){}[0]

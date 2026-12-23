@@ -58,6 +58,10 @@ layout may hold one frame of the first content up. Until it shows, `OwnWindow.se
 A sample editor (debug build, Linux, drawn in software, 12-23): 86-126 ms from the click prepared, 186-247 ms not; the first
 content's longest frame meanwhile was 111 ms.
 
+`OwnWindow.visible = false` takes the window off the screen and the taskbar without ending it: a browser steps aside for
+the editor's window and comes back (`visible = true`) where opening the project failed. Its composition goes on meanwhile.
+Shown again on Windows it is cloaked until it has drawn a frame, as when it opened.
+
 ## A JVM window after something else (a native browser, then the JVM editor)
 
 A program that shows something else first makes its JVM window meanwhile: `HostWindows(..., visible = false)` (or

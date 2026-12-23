@@ -65,6 +65,21 @@ class OwnWindow internal constructor(
     fun place(): WindowPlace? = coming?.let { NativeDesktop.placeAfter(it) } ?: NativeDesktop.place()
 
     /**
+     * Whether the window is on the screen, as it is from the start. Set false, it leaves the screen and the taskbar and
+     * gets no input, as a project browser behind the editor it opened, but stays open: its content keeps its composition
+     * and state, its effects go on, and [runWindow] returns only once it closes ([quit]). Set true, it is back where it
+     * stood, maximised where it was, in front and with the keyboard. Any thread may set it; a composition that reads it
+     * hears of it. One that is to [become] another while it is hidden shows first.
+     */
+    var visible: Boolean
+        get() = contents.visible
+        set(value) {
+            contents.visible = value
+            // What was asked last, as two may ask at once.
+            CoroutineScope(NativeDesktop.mainThread).launch { NativeDesktop.show(contents.visible) }
+        }
+
+    /**
      * Turns this window into another one of the program's, as a project browser into its editor, in less time than a new
      * window takes to open, and with nothing blank between: [content] is composed, laid out and drawn at the size it comes to while
      * the window still shows what it did. Then its [title], caption, place and content change as one, and the old content
@@ -144,6 +159,11 @@ class NextWindow internal constructor(
         main.launch {
             if (over) return@launch
             over = true
+            // On the screen first: a system may have a hidden window draw nothing, and this waits for a frame.
+            if (!contents.visible) {
+                contents.visible = true
+                NativeDesktop.show(true)
+            }
             // Its frame ends before the window changes, as the change draws one itself (Windows).
             contents.prepare(content, NativeDesktop.contentSize(change)) {
                 main.launch {

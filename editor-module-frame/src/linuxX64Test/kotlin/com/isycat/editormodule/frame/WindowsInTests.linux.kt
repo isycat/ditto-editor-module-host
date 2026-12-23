@@ -5,3 +5,5 @@ internal actual fun mayOpenWindows() = true
 internal actual fun endWindow(quit: () -> Unit) = quit()
 
 internal actual fun maximises() = NativeDesktop.managed
+
+internal actual fun onScreen() = NativeDesktop.onScreen

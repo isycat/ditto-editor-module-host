@@ -181,6 +181,37 @@ internal actual object NativeDesktop {
         Win32Place.change(hwnd, change) { captionOff = if (change.ownCaption) Win32TitleBar.own(hwnd) else Win32TitleBar.giveBack(hwnd) }
     }
 
+    actual suspend fun show(visible: Boolean) {
+        val hwnd = mainHwnd ?: return
+        if (!visible) {
+            platform.windows.ShowWindow(hwnd, platform.windows.SW_HIDE)
+            return
+        }
+        if (platform.windows.IsWindowVisible(hwnd) != 0) return
+        // Cloaked until it has drawn again, as when it opened: what it showed before it was hidden may be gone.
+        val cloaked = Win32TitleBar.attribute(hwnd, CLOAK, 1)
+        val drawn = frames?.second
+        try {
+            platform.windows.ShowWindow(hwnd, if (platform.windows.IsIconic(hwnd) != 0) platform.windows.SW_RESTORE else platform.windows.SW_SHOW)
+            platform.windows.InvalidateRect(hwnd, null, 0)
+            val asked = kotlin.time.TimeSource.Monotonic.markNow()
+            while (cloaked && frames?.second == drawn && asked.elapsedNow() < DRAWN_WITHIN) kotlinx.coroutines.delay(1)
+            if (cloaked) platform.windows.DwmFlush()
+        } finally {
+            if (cloaked) Win32TitleBar.attribute(hwnd, CLOAK, 0)
+        }
+        if (platform.windows.IsWindowVisible(hwnd) != 0) platform.windows.SetForegroundWindow(hwnd)
+    }
+
+    /** Whether Windows has the window on the screen: for tests of [show]. */
+    internal val onScreen: Boolean get() = mainHwnd?.let { platform.windows.IsWindowVisible(it) != 0 } == true
+
+    /** DWMWA_CLOAK. */
+    private const val CLOAK = 13
+
+    /** How long a window shown again waits for its frame before it is seen without one. */
+    private val DRAWN_WITHIN = kotlin.time.Duration.parse("500ms")
+
     private var captionOff: toolkit.ui.WindowControls? = null
 
     actual val controls: toolkit.ui.WindowControls? get() = captionOff

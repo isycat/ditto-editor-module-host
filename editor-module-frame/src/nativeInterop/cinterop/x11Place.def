@@ -59,6 +59,10 @@ static struct {
     int (*MoveResizeWindow)(void *, unsigned long, int, int, unsigned int, unsigned int);
     int (*SendEvent)(void *, unsigned long, int, long, void *);
     int (*ChangeWindowAttributes)(void *, unsigned long, unsigned long, toolkit_x11_set *);
+    int (*GetWindowAttributes)(void *, unsigned long, void *);
+    int (*WithdrawWindow)(void *, unsigned long, int);
+    int (*MapRaised)(void *, unsigned long);
+    int (*ChangeProperty)(void *, unsigned long, unsigned long, unsigned long, int, int, const unsigned char *, int);
     int (*Sync)(void *, int);
 } toolkit_x;
 
@@ -83,6 +87,10 @@ static int toolkit_x11_ready(void) {
     TOOLKIT_TAKE(MoveResizeWindow);
     TOOLKIT_TAKE(SendEvent);
     TOOLKIT_TAKE(ChangeWindowAttributes);
+    TOOLKIT_TAKE(GetWindowAttributes);
+    TOOLKIT_TAKE(WithdrawWindow);
+    TOOLKIT_TAKE(MapRaised);
+    TOOLKIT_TAKE(ChangeProperty);
     TOOLKIT_TAKE(Sync);
 #undef TOOLKIT_TAKE
     toolkit_x.display = open(NULL);
@@ -165,4 +173,61 @@ static int toolkit_x11_put(unsigned long window, int x, int y, int width, int he
     if (maximised) toolkit_x11_maximise(window, 1);
     toolkit_x.Sync(toolkit_x.display, 0);
     return 1;
+}
+
+typedef struct {
+    int x, y, width, height, border_width, depth;
+    void *visual;
+    unsigned long root;
+    int window_class, bit_gravity, win_gravity, backing_store;
+    unsigned long backing_planes, backing_pixel;
+    int save_under;
+    unsigned long colormap;
+    int map_installed, map_state;
+    long masks[3];
+    int override_redirect;
+    void *screen;
+} toolkit_x11_attributes;
+
+// Whether the window and all it lies in are mapped (IsViewable).
+static int toolkit_x11_on_screen(unsigned long window) {
+    toolkit_x11_attributes have;
+    return window != 0 && toolkit_x11_ready() && toolkit_x.GetWindowAttributes(toolkit_x.display, window, &have) && have.map_state == 2;
+}
+
+// Takes the window off the screen without closing it: withdrawn, its window manager forgets it.
+static void toolkit_x11_hide(unsigned long window) {
+    if (window == 0 || !toolkit_x11_ready()) return;
+    toolkit_x.WithdrawWindow(toolkit_x.display, window, toolkit_x.DefaultScreen(toolkit_x.display));
+    toolkit_x.Sync(toolkit_x.display, 0);
+}
+
+// Shows a window toolkit_x11_hide took away, its frame's corner at x, y and its content width by height when not
+// maximised: said before it shows, as its window manager places it anew. In front, with the keyboard.
+static void toolkit_x11_show(unsigned long window, int x, int y, int width, int height, int maximised) {
+    if (window == 0 || width <= 0 || height <= 0 || !toolkit_x11_ready()) return;
+    void *display = toolkit_x.display;
+    // WM_NORMAL_HINTS (WM_SIZE_HINTS): the place and size are the person's own (USPosition, USSize).
+    long hints[18] = {1 | 2, x, y, width, height};
+    toolkit_x.ChangeProperty(display, window, 40, 41, 32, 0, (unsigned char *)hints, 18);
+    toolkit_x.MoveResizeWindow(display, window, x, y, (unsigned int)width, (unsigned int)height);
+    if (maximised) {
+        long states[2] = {
+            (long)toolkit_x.InternAtom(display, "_NET_WM_STATE_MAXIMIZED_HORZ", 0),
+            (long)toolkit_x.InternAtom(display, "_NET_WM_STATE_MAXIMIZED_VERT", 0),
+        };
+        toolkit_x.ChangeProperty(display, window, toolkit_x.InternAtom(display, "_NET_WM_STATE", 0), 4, 32, 0, (unsigned char *)states, 2);
+    }
+    toolkit_x.MapRaised(display, window);
+    toolkit_x11_message message;
+    memset(&message, 0, sizeof(message));
+    message.type = 33; // ClientMessage
+    message.display = display;
+    message.window = window;
+    message.message_type = toolkit_x.InternAtom(display, "_NET_ACTIVE_WINDOW", 0);
+    message.format = 32;
+    message.l[0] = 1; // From a program, not a pager.
+    unsigned long root = toolkit_x.RootWindow(display, toolkit_x.DefaultScreen(display));
+    toolkit_x.SendEvent(display, root, 0, (1L << 20) | (1L << 19), &message); // SubstructureRedirect, SubstructureNotify
+    toolkit_x.Sync(display, 0);
 }

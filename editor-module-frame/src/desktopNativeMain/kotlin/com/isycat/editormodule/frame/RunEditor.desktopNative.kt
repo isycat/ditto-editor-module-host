@@ -302,6 +302,12 @@ internal expect object NativeDesktop {
      */
     suspend fun change(change: WindowChange)
 
+    /**
+     * Takes the open window off the screen and the taskbar without closing it, or puts it back where it stood, in front
+     * and with the keyboard ([OwnWindow.visible]); nothing where it is so already. On the main thread, outside a frame.
+     */
+    suspend fun show(visible: Boolean)
+
     /** Colours the system's frame of the window: [caption] under its edges, with [text] and [border], where it takes colours. */
     fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color)
 

@@ -10,3 +10,5 @@ internal actual fun mayOpenWindows() = getenv("TOOLKIT_PRIVATE_DISPLAY")?.toKStr
 internal actual fun endWindow(quit: () -> Unit) = quit()
 
 internal actual fun maximises() = true
+
+internal actual fun onScreen() = NativeDesktop.onScreen

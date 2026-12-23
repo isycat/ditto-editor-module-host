@@ -61,6 +61,9 @@ internal class WindowContents(first: WindowContent) {
     var scale = 1f
         private set
 
+    /** Whether the window is to be on the screen ([OwnWindow.visible]). */
+    var visible by mutableStateOf(true)
+
     private var next: Next? by mutableStateOf(null)
 
     /** A content on its way: laid out at [size], and seen once the window [arrives] there. */

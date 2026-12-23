@@ -26,3 +26,5 @@ internal actual fun endWindow(quit: () -> Unit) {
 }
 
 internal actual fun maximises() = true
+
+internal actual fun onScreen() = NativeDesktop.onScreen

@@ -180,6 +180,45 @@ class WindowBecomesTest {
     }
 
     @Test
+    fun aHiddenWindowKeepsItsContentAndComesBackWhereItStood() = run { window ->
+        val editor = become(window, "editor", Color.Blue, DpSize(700.dp, 500.dp))
+        val place = assertNotNull(editor.place()).let { it.copy(x = it.x + 30, y = it.y + 20) }
+        var now = become(editor, "again", Color.Green, DpSize(10.dp, 10.dp), place)
+        for (maximised in listOf(false, true)) {
+            if (maximised && !maximises()) break
+            if (maximised) now = become(now, "large", Color.Cyan, DpSize(10.dp, 10.dp), place.copy(maximised = true))
+            val made = events.toList()
+            now.visible = false
+            waitFor("hiding") { !onScreen() }
+            delay(200)
+            assertTrue(!onScreen() && !now.visible, "it stays hidden")
+            assertEquals(place.copy(maximised = maximised), now.place(), "where it goes back to")
+            now.visible = true
+            waitFor("showing") { onScreen() }
+            waitFor("its frame") { seen().first.near(if (maximised) Color.Cyan else Color.Green) }
+            waitFor("its place") { now.place() == place.copy(maximised = maximised) }
+            assertEquals(made, events, "the same composition")
+        }
+    }
+
+    @Test
+    fun aHiddenWindowThatBecomesAnotherShows() = run { window ->
+        window.visible = false
+        waitFor("hiding") { !onScreen() }
+        delay(200)
+        val editor = become(window, "editor", Color.Blue, DpSize(700.dp, 500.dp))
+        assertTrue(onScreen() && editor.visible, "on the screen")
+        assertEquals(listOf("browser made", "editor made", "browser gone"), events)
+    }
+
+    @Test
+    fun aHiddenWindowCloses() = run { window ->
+        window.visible = false
+        waitFor("hiding") { !onScreen() }
+        // The run ends it as it is.
+    }
+
+    @Test
     fun itsCaptionComesOffAndBack() = run { window ->
         val sizes = ArrayList<IntSize>()
         val editor = become(window, "editor", Color.Blue, DpSize(700.dp, 500.dp), ownCaption = true, sizes = sizes)
@@ -196,3 +235,6 @@ class WindowBecomesTest {
 
 /** Whether this system maximises windows: X11 only with a window manager. */
 internal expect fun maximises(): Boolean
+
+/** Whether the system has the program's window on the screen. */
+internal expect fun onScreen(): Boolean
