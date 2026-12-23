@@ -840,7 +840,10 @@ private fun Field(
                     if (draft.isEmpty() && placeholder.isNotEmpty()) Label(placeholder, style = style, color = colors.textMuted)
                     // Cut short, the field's own text steps aside for the same text ending in an ellipsis, drawn as it is styled.
                     val atEnd = style.textAlign == androidx.compose.ui.text.style.TextAlign.End
-                    Box(Modifier.graphicsLayer { alpha = if (cut) 0f else 1f }.let { if (atEnd) it.fillMaxWidth() else it }, contentAlignment = if (atEnd) Alignment.CenterEnd else Alignment.TopStart) { inner() }
+                    // Read here, not in the layer's block: derived state read there has the block of a layer round it run
+                    // within it, and this one then takes on that layer's offset, its text drawn elsewhere.
+                    val hidden = cut
+                    Box(Modifier.graphicsLayer { alpha = if (hidden) 0f else 1f }.let { if (atEnd) it.fillMaxWidth() else it }, contentAlignment = if (atEnd) Alignment.CenterEnd else Alignment.TopStart) { inner() }
                     if (cut) BasicText(written, Modifier.testTag("cut short"), textStyle, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
                 if (after != null) {
