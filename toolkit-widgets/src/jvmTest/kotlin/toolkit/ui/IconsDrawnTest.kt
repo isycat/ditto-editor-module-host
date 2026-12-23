@@ -134,7 +134,10 @@ class IconsDrawnTest {
             val written = picture(drawn = false, density, direction)
             assertEquals(written.size, drawn.size)
             assertTrue(drawn.toSet().size > 8, "a picture of them at $density, $direction")
-            assertEquals(0, written.indices.count { written[it] != drawn[it] }, "pixels that differ at $density, $direction")
+            val others = written.indices.filter { written[it] != drawn[it] }
+            val across = (300 * density).toInt()
+            val first = others.take(8).joinToString { "(${it % across}, ${it / across}) ${written[it].toUInt().toString(16)}, drawn ${drawn[it].toUInt().toString(16)}" }
+            assertEquals(0, others.size, "pixels that differ at $density, $direction: $first")
         }
     }
 

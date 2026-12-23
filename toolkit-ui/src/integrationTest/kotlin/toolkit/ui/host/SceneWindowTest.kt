@@ -252,18 +252,19 @@ class SceneWindowTest {
                 BasicTextField(other, { other = it; second.set(it.text) }, Modifier.size(200.dp, 40.dp).background(Color.Gray))
             }
         }) { window ->
-            val ctrl = InputEvent.CTRL_DOWN_MASK
+            // Ctrl, or Cmd on a Mac.
+            val command = java.awt.Toolkit.getDefaultToolkit().menuShortcutKeyMaskEx
             onAwt { window.click(20, 20) }
             nextFrame(window)
-            onAwt { window.press(KeyEvent.VK_A, 'a', ctrl) }
+            onAwt { window.press(KeyEvent.VK_A, 'a', command) }
             nextFrame(window)
-            onAwt { window.press(KeyEvent.VK_C, 'c', ctrl) }
+            onAwt { window.press(KeyEvent.VK_C, 'c', command) }
             waitFor(window, "the copy on the clipboard") {
                 runCatching { clipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) }.getOrNull() == "copy me"
             }
             onAwt { window.click(20, 60) }
             nextFrame(window)
-            onAwt { window.press(KeyEvent.VK_V, 'v', ctrl) }
+            onAwt { window.press(KeyEvent.VK_V, 'v', command) }
             waitFor(window, "the paste in the other field") { second.get() == "copy me" }
         }
     }

@@ -17,6 +17,7 @@ import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.rememberDialogState
+import org.junit.Assume
 import toolkit.ui.OffScreen
 import java.awt.EventQueue
 import java.awt.event.ComponentAdapter
@@ -44,9 +45,13 @@ class AppWindowsTest {
 
     @Test
     fun anApplicationsWindowsFollowTheirStateAskBeforeClosingAndEndWithIt() {
-        // On the main screen of a private desktop or display, which it never clamps as it clamps a window off every screen: moved, the
-        // window stands exactly where it is put.
-        val state = WindowState(position = OffScreen.position(WindowPosition.PlatformDefault), size = DpSize(500.dp, 400.dp))
+        // On the main screen of a private desktop or display, below a Mac's menu bar, which the system never clamps: moved, the
+        // window stands exactly where it is put. macOS pulls a window with a title bar back from off every screen.
+        val mac = System.getProperty("os.name").orEmpty().startsWith("Mac")
+        Assume.assumeTrue("a private display", OffScreen.privateDisplay || !mac)
+        OffScreen.position(WindowPosition.PlatformDefault)
+        val place = if (OffScreen.privateDisplay) ON_SCREEN else OffScreen.spot
+        val state = WindowState(position = WindowPosition(place.dp, place.dp), size = DpSize(500.dp, 400.dp))
         var dialogOpen by mutableStateOf(false)
         val closeAsked = CompletableFuture<Unit>()
         val window = AtomicReference<java.awt.Window>()
@@ -62,7 +67,7 @@ class AppWindowsTest {
                         if (dialogOpen) {
                             AppDialog(
                                 onCloseRequest = { dialogOpen = false },
-                                state = rememberDialogState(position = WindowPosition(OffScreen.spot.dp, OffScreen.spot.dp), size = DpSize(200.dp, 150.dp)),
+                                state = rememberDialogState(position = WindowPosition(place.dp, place.dp), size = DpSize(200.dp, 150.dp)),
                                 title = "a dialog",
                             ) {
                                 dialog.set(this.window)
@@ -95,7 +100,7 @@ class AppWindowsTest {
                     ((w.width to w.height) == (500 to 400)).also { sized ->
                         if (!sized) return@also
                         assertEquals(DpSize(500.dp, 400.dp), state.size, "the state kept the size it gave")
-                        assertEquals(OffScreen.spot to OffScreen.spot, w.x to w.y, "where its state says")
+                        assertEquals(place to place, w.x to w.y, "where its state says")
                     }
                 }) {
                 check(System.nanoTime() < until) { "the window never stood at the size its state says: ${onAwt { window.get().size }}" }
@@ -182,5 +187,6 @@ class AppWindowsTest {
 
     private companion object {
         const val HUNG_SECONDS = 120L
+        const val ON_SCREEN = 60
     }
 }
