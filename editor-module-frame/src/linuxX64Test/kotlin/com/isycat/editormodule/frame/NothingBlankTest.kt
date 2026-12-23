@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.Volatile
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -32,6 +33,10 @@ class NothingBlankTest {
     @Volatile
     private var watched = false
 
+    /** Whether the new content was seen on the screen. */
+    @Volatile
+    private var arrived = false
+
     @Test
     fun theOldContentStaysUntilTheNewOneIsThere() {
         // The colours where the old window's content stood, as they came.
@@ -42,6 +47,7 @@ class NothingBlankTest {
                 val picture = runCatching { NativeDesktop.captureWindow() }.getOrNull() ?: continue
                 val colour = picture.getColor(200, 150)
                 if (watched && colours.lastOrNull() != colour) colours += colour
+                if (colour == Color.Blue.toArgb()) arrived = true
             }
             ended = true
             colours
@@ -55,6 +61,8 @@ class NothingBlankTest {
                 window.become("Editor", DpSize(900.dp, 600.dp)) { editor ->
                     Box(Modifier.fillMaxSize().background(Color.Blue))
                     LaunchedEffect(Unit) {
+                        // Its effects run before it shows ([OwnWindow.seen]), on a busy machine long before.
+                        withTimeoutOrNull(10_000) { while (!arrived) delay(5) }
                         delay(500)
                         over = true
                         while (!ended) delay(5)
