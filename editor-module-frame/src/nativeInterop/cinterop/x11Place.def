@@ -5,6 +5,7 @@ linkerOpts = -ldl
 #include <dlfcn.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 typedef struct {
     // The window's content on the root window, in pixels.
@@ -64,6 +65,10 @@ static struct {
     int (*MapRaised)(void *, unsigned long);
     int (*ChangeProperty)(void *, unsigned long, unsigned long, unsigned long, int, int, const unsigned char *, int);
     int (*Sync)(void *, int);
+    char *(*ResourceManagerString)(void *);
+    unsigned long (*CreateSimpleWindow)(void *, unsigned long, int, int, unsigned int, unsigned int, unsigned int, unsigned long, unsigned long);
+    int (*DestroyWindow)(void *, unsigned long);
+    int (*QueryTree)(void *, unsigned long, unsigned long *, unsigned long *, unsigned long **, unsigned int *);
 } toolkit_x;
 
 static int toolkit_x11_ready(void) {
@@ -92,6 +97,10 @@ static int toolkit_x11_ready(void) {
     TOOLKIT_TAKE(MapRaised);
     TOOLKIT_TAKE(ChangeProperty);
     TOOLKIT_TAKE(Sync);
+    TOOLKIT_TAKE(ResourceManagerString);
+    TOOLKIT_TAKE(CreateSimpleWindow);
+    TOOLKIT_TAKE(DestroyWindow);
+    TOOLKIT_TAKE(QueryTree);
 #undef TOOLKIT_TAKE
     toolkit_x.display = open(NULL);
     return toolkit_x.display != NULL;
@@ -202,10 +211,9 @@ static void toolkit_x11_hide(unsigned long window) {
     toolkit_x.Sync(toolkit_x.display, 0);
 }
 
-// Shows a window toolkit_x11_hide took away, its frame's corner at x, y and its content width by height when not
-// maximised: said before it shows, as its window manager places it anew. In front, with the keyboard.
-static void toolkit_x11_show(unsigned long window, int x, int y, int width, int height, int maximised) {
-    if (window == 0 || width <= 0 || height <= 0 || !toolkit_x11_ready()) return;
+// Says where a window not on the screen is to show, its frame's corner at x, y and its content width by height when not
+// maximised: its window manager places it so as it is mapped.
+static void toolkit_x11_ask(unsigned long window, int x, int y, int width, int height, int maximised) {
     void *display = toolkit_x.display;
     // WM_NORMAL_HINTS (WM_SIZE_HINTS): the place and size are the person's own (USPosition, USSize).
     long hints[18] = {1 | 2, x, y, width, height};
@@ -218,6 +226,84 @@ static void toolkit_x11_show(unsigned long window, int x, int y, int width, int 
         };
         toolkit_x.ChangeProperty(display, window, toolkit_x.InternAtom(display, "_NET_WM_STATE", 0), 4, 32, 0, (unsigned char *)states, 2);
     }
+}
+
+// Device pixels per dp, as Compose's window reads it: Xft.dpi of the display's resources, over 96.
+static float toolkit_x11_scale(void) {
+    if (!toolkit_x11_ready()) return 1;
+    const char *line = toolkit_x.ResourceManagerString(toolkit_x.display);
+    while (line != NULL && strncmp(line, "Xft.dpi:", 8) != 0) {
+        line = strchr(line, '\n');
+        if (line != NULL) line++;
+    }
+    float dpi = line == NULL ? 0 : strtof(line + 8, NULL);
+    return dpi > 0 ? dpi / 96 : 1;
+}
+
+// How the desktop stands before the program's window opens: its area and screen, and in frame what its window manager is
+// to put around a window, asked of it for one that never shows (_NET_REQUEST_FRAME_EXTENTS); none where it does not say.
+static int toolkit_x11_desktop(toolkit_x11_standing *out) {
+    memset(out, 0, sizeof(*out));
+    if (!toolkit_x11_ready()) return 0;
+    void *display = toolkit_x.display;
+    unsigned long root = toolkit_x.RootWindow(display, toolkit_x.DefaultScreen(display));
+    unsigned long window = toolkit_x.CreateSimpleWindow(display, root, 0, 0, 1, 1, 0, 0, 0);
+    toolkit_x.Sync(display, 0);
+    int known = toolkit_x11_stands(window, out);
+    if (known && out->managed) {
+        long names[512], frame[4];
+        long asks = (long)toolkit_x.InternAtom(display, "_NET_REQUEST_FRAME_EXTENTS", 0);
+        int count = toolkit_x11_values(root, "_NET_SUPPORTED", names, 512), told = 0;
+        while (count > 0 && names[count - 1] != asks) count--;
+        if (count > 0) {
+            toolkit_x11_message message;
+            memset(&message, 0, sizeof(message));
+            message.type = 33; // ClientMessage
+            message.display = display;
+            message.window = window;
+            message.message_type = (unsigned long)asks;
+            message.format = 32;
+            toolkit_x.SendEvent(display, root, 0, (1L << 20) | (1L << 19), &message); // SubstructureRedirect, SubstructureNotify
+            toolkit_x.Sync(display, 0);
+            // It answers at once; one that hangs holds the program's start up for a tenth of a second.
+            for (int i = 0; i < 100 && !told; i++) {
+                told = toolkit_x11_values(window, "_NET_FRAME_EXTENTS", frame, 4) == 4;
+                if (!told) usleep(1000);
+            }
+        }
+        if (told) for (int i = 0; i < 4; i++) out->frame[i] = (int)frame[i];
+    }
+    toolkit_x.DestroyWindow(display, window);
+    toolkit_x.Sync(display, 0);
+    return known;
+}
+
+// Whether the server knows the window yet, whose program made it on another connection: asked of its parent, as asking
+// for a window there is not would end the program.
+static int toolkit_x11_made(unsigned long window) {
+    void *display = toolkit_x.display;
+    unsigned long root = toolkit_x.RootWindow(display, toolkit_x.DefaultScreen(display)), top, parent, *children = NULL;
+    unsigned int count = 0;
+    int found = 0;
+    if (toolkit_x.QueryTree(display, root, &top, &parent, &children, &count) == 0) return 0;
+    for (unsigned int i = 0; i < count; i++) if (children[i] == window) found = 1;
+    if (children != NULL) toolkit_x.Free(children);
+    return found;
+}
+
+// Has a window made just now and not yet shown show at x, y (toolkit_x11_ask); 0 where the server does not know it.
+static int toolkit_x11_open(unsigned long window, int x, int y, int width, int height, int maximised) {
+    if (window == 0 || width <= 0 || height <= 0 || !toolkit_x11_ready() || !toolkit_x11_made(window)) return 0;
+    toolkit_x11_ask(window, x, y, width, height, maximised);
+    toolkit_x.Sync(toolkit_x.display, 0);
+    return 1;
+}
+
+// Shows a window toolkit_x11_hide took away, where toolkit_x11_ask puts it. In front, with the keyboard.
+static void toolkit_x11_show(unsigned long window, int x, int y, int width, int height, int maximised) {
+    if (window == 0 || width <= 0 || height <= 0 || !toolkit_x11_ready()) return;
+    void *display = toolkit_x.display;
+    toolkit_x11_ask(window, x, y, width, height, maximised);
     toolkit_x.MapRaised(display, window);
     toolkit_x11_message message;
     memset(&message, 0, sizeof(message));

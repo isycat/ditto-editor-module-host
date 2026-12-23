@@ -1,10 +1,12 @@
 package com.isycat.editormodule.frame
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.DpSize
@@ -12,7 +14,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import toolkit.files.programDirectory
+import toolkit.ui.FilesInWindow
+import toolkit.ui.LocalFilesInWindow
 import toolkit.ui.WindowControls
+import toolkit.ui.WindowFileDialogs
 import toolkit.ui.useSymbolFont
 
 /** A program's own window, as [runWindow] gives it to what it draws. */
@@ -144,7 +149,7 @@ class OwnWindow internal constructor(
         val scale = contents.scale
         val change = WindowChange((size.width.value * scale).toInt(), (size.height.value * scale).toInt(), place, ownCaption, centred)
         val window = OwnWindow(quit, if (ownCaption) NativeDesktop.captionControls() else null, contents, change)
-        return NextWindow(title, change, window, contents, WindowContent(onCloseRequest) { content(window) })
+        return NextWindow(title, change, window, contents, WindowContent(onCloseRequest) { Filed(contents.files) { content(window) } })
     }
 }
 
@@ -205,7 +210,10 @@ class NextWindow internal constructor(
  * window may then become ([OwnWindow.become]). It is hidden
  * until its first frame is on it, as every window of the host's (docs/window-start.md). It runs the system's event loop
  * on the main thread and returns once the window closes, through [OwnWindow.quit] or the person closing it, which calls
- * [onCloseRequest] first where it is given (that decides whether to quit). Toolkit Symbols is read from
+ * [onCloseRequest] first where it is given (that decides whether to quit). Where [files] is given, [content] and every
+ * content the window becomes ask for files in the window itself (`LocalFileDialogs`, a toolkit.ui.FilePicker), as a JVM
+ * window does under `LocalFilesInWindow`; its places are asked for as the picker opens, so one serves the browser and the
+ * editor of whichever project is open. Without it they use the system's dialogs. Toolkit Symbols is read from
  * `fonts/toolkit-symbols.ttf` beside the program, as [runEditor] reads it.
  */
 fun runWindow(
@@ -217,6 +225,19 @@ fun runWindow(
     ownCaption: Boolean = false,
     /** Whether it opens in the middle of the main screen, where the system lets a program place its window ([NativeDesktop.window]). */
     centred: Boolean = false,
+    /**
+     * Where it opens, as [OwnWindow.place] told it another time, where a screen still shows that: maximised where it was,
+     * [size] and [centred] then not used, as in [OwnWindow.become]. A window manager may place it its own way (X11).
+     */
+    place: WindowPlace? = null,
+    /** How its contents draw their own file picker; null for the system's dialogs. */
+    files: FilesInWindow? = null,
+    /**
+     * Runs once on the main thread after the system's window is made, before [content] is first composed and before the
+     * window is seen: where a program waits for what it reads on another thread meanwhile, so that its first frame has it.
+     * The state it and that thread set by then is what [content] reads.
+     */
+    beforeContent: (() -> Unit)? = null,
     content: @Composable (OwnWindow) -> Unit,
 ) {
     // This run claimed from its launcher at once, so a program it starts in turn never takes its splash.
@@ -229,14 +250,19 @@ fun runWindow(
     var quitting: () -> Unit = {}
     var window: OwnWindow? = null
     lateinit var contents: WindowContents
-    contents = WindowContents(WindowContent(onCloseRequest) { content(checkNotNull(window)) })
-    NativeDesktop.window(title, size, icon, onCloseRequest = { contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred) { quit ->
+    contents = WindowContents(WindowContent(onCloseRequest) { Filed(files) { content(checkNotNull(window)) } }, files)
+    NativeDesktop.window(title, size, icon, onCloseRequest = { contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred, place = place, made = { beforeContent?.let { Snapshot.global(it) } }) { quit ->
         quitting = quit
         // One for as long as it shows its content, which may become the next from an effect of its own.
         window = remember { OwnWindow(quit, NativeDesktop.controls, contents) }
         contents.Show()
     }
 }
+
+/** [content] with its window's file dialogs: a picker of its own where the program gave [files], as the JVM's AppWindow. */
+@Composable
+private fun Filed(files: FilesInWindow?, content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalFilesInWindow provides files) { WindowFileDialogs(content = content) }
 
 /** 0.26.4's [runWindow], kept in the binary for programs built against it. */
 @Deprecated("Kept for programs built against 0.26.4", level = DeprecationLevel.HIDDEN)
@@ -247,4 +273,16 @@ fun runWindow(
     onCloseRequest: ((quit: () -> Unit) -> Unit)? = null,
     ownCaption: Boolean = false,
     content: @Composable (OwnWindow) -> Unit,
-) = runWindow(title, size, icon, onCloseRequest, ownCaption, centred = false, content)
+) = runWindow(title, size, icon, onCloseRequest, ownCaption, centred = false, place = null, files = null, beforeContent = null, content)
+
+/** 0.38.0's [runWindow], kept in the binary for programs built against it. */
+@Deprecated("Kept for programs built against 0.38.0", level = DeprecationLevel.HIDDEN)
+fun runWindow(
+    title: String,
+    size: DpSize,
+    icon: Painter?,
+    onCloseRequest: ((quit: () -> Unit) -> Unit)? = null,
+    ownCaption: Boolean = false,
+    centred: Boolean = false,
+    content: @Composable (OwnWindow) -> Unit,
+) = runWindow(title, size, icon, onCloseRequest, ownCaption, centred, place = null, files = null, beforeContent = null, content)

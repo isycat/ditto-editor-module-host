@@ -29,7 +29,7 @@ dependencies {
     implementation(project(":toolkit-frames"))
     // The product's desktop program (<product>-desktop), which an app run off the screen on Windows starts again on a private desktop through (PrivateDesktop).
     runtimeOnly(project(":toolkit-single-native"))
-    // The system's own file and directory dialogs, and what every window's file dialogs answer to (FileDialogs).
+    // The system's own file and directory dialogs, the picker a window draws of its own, and what both answer to (FileDialogs).
     api(project(":toolkit-dialogs"))
     // OpenGL, which the one-window host draws the interface through, on a surface it owns ([toolkit.ui.host.SceneWindow]).
     implementation(libs.lwjgl.opengl)

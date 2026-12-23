@@ -79,6 +79,17 @@ internal object Win32Place {
         }
     }
 
+    /**
+     * Has [window], made and not yet shown, open where [change] says. Its maximising waits until it is shown, still cloaked
+     * and before its first frame: Windows shows one maximised at once, and Compose shows its own not maximised.
+     */
+    fun open(window: HWND, change: WindowChange) {
+        val to = after(window, change)
+        // Twice where it comes to a monitor of another scale, as in [change].
+        repeat(2) { if (now(window) != to) SetWindowPos(window, null, to.x, to.y, to.width, to.height, (SWP_NOZORDER or SWP_NOACTIVATE).toUInt()) }
+        if (change.maximised) Win32TitleBar.asFirstPainted(window) { change(window, change) {} }
+    }
+
     /** Where [window] goes with [change], as it goes when not maximised. */
     fun after(window: HWND, change: WindowChange): Bounds = after(window, change, frame(window))
 

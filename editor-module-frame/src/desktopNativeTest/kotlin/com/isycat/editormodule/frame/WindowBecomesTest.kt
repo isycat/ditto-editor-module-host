@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -17,14 +18,29 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import toolkit.files.Disk
+import toolkit.files.FilePath
+import toolkit.ui.FileDialogs
+import toolkit.ui.FilePicker
+import toolkit.ui.FilesInWindow
+import toolkit.ui.LocalFileDialogs
+import toolkit.ui.SystemFileDialogs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
 
@@ -41,10 +57,14 @@ class WindowBecomesTest {
     /** Where each content was told it stands, as it was first composed. */
     private val coming = HashMap<String, WindowPlace?>()
 
+    /** The file dialogs each content is given. */
+    private val dialogs = HashMap<String, FileDialogs>()
+
     /** A content all of [color], saying when it comes and goes and each size it is laid out at. */
     @Composable
     private fun Plain(name: String, color: Color, sizes: MutableList<IntSize> = ArrayList()) {
         remember { events += "$name made" }
+        dialogs[name] = LocalFileDialogs.current
         DisposableEffect(Unit) { onDispose { events += "$name gone" } }
         Box(Modifier.fillMaxSize().background(color).onSizeChanged { sizes += it })
     }
@@ -65,12 +85,12 @@ class WindowBecomesTest {
         withTimeoutOrNull(10_000) { while (!ready()) delay(5) } ?: error("no $what in 10 s; $events, at ${NativeDesktop.place()}, showing ${seen()}")
     }
 
-    private fun run(test: suspend (OwnWindow) -> Unit) {
+    private fun run(files: FilesInWindow? = null, place: WindowPlace? = null, sizes: MutableList<IntSize> = ArrayList(), test: suspend (OwnWindow) -> Unit) {
         if (!mayOpenWindows()) return println("skipped: somebody may sit at this screen")
         var failure: Throwable? = null
         var done = false
-        runWindow("Browser", DpSize(400.dp, 300.dp), null) { window ->
-            Plain("browser", Color.Red)
+        runWindow("Browser", DpSize(400.dp, 300.dp), null, place = place, files = files) { window ->
+            Plain("browser", Color.Red, sizes)
             // Outlives this content, as a test of its going does.
             remember {
                 CoroutineScope(NativeDesktop.mainThread).launch {
@@ -187,6 +207,57 @@ class WindowBecomesTest {
     }
 
     @Test
+    fun whatAProgramWaitsForBeforeItsContentIsInItsFirstComposition() {
+        if (!mayOpenWindows()) return println("skipped: somebody may sit at this screen")
+        val project = mutableStateOf("none")
+        val seen = ArrayList<String>()
+        var made: WindowPlace? = null
+        runWindow("Editor", DpSize(400.dp, 300.dp), null, beforeContent = {
+            seen += "before"
+            made = NativeDesktop.place()
+            // Read on another thread, once the window is already being composed.
+            runBlocking { launch(Dispatchers.Default) { project.value = "read" }.join() }
+        }) { window ->
+            seen += project.value
+            LaunchedEffect(Unit) { endWindow(window.quit) }
+        }
+        assertEquals(listOf("before", "read"), seen)
+        assertNotNull(made, "the window is made by then")
+    }
+
+    @Test
+    fun aWindowOpensWhereItStood() {
+        val place = WindowPlace(130, 110, 640, 420)
+        val sizes = ArrayList<IntSize>()
+        run(place = place, sizes = sizes) { window ->
+            waitFor("its place") { window.place() == place }
+            assertEquals(1, sizes.size, "laid out at its size alone: $sizes")
+        }
+    }
+
+    @Test
+    fun aWindowOpensMaximisedWhereItWas() {
+        val place = WindowPlace(130, 110, 640, 420, maximised = true)
+        val sizes = ArrayList<IntSize>()
+        run(place = place, sizes = sizes) { window ->
+            println("opened at $sizes, ${window.place()}")
+            // Without a window manager nothing maximises.
+            if (!maximises()) return@run
+            waitFor("its place") { window.place() == place }
+            assertTrue(sizes.all { it.near(sizes.last()) }, "laid out at its size alone: $sizes")
+            val small = become(window, "small", Color.Cyan, DpSize(10.dp, 10.dp), place.copy(maximised = false))
+            assertEquals(place.copy(maximised = false), small.place())
+        }
+    }
+
+    @Test
+    fun aWindowWhosePlaceNoScreenShowsOpensOnOne() = run(place = WindowPlace(90_000, 90_000, 640, 420)) { window ->
+        val at = assertNotNull(window.place())
+        assertTrue(at.x < 80_000 && at.y < 80_000, "$at")
+        assertEquals(IntSize(640, 420), IntSize(at.width, at.height))
+    }
+
+    @Test
     fun aHiddenWindowKeepsItsContentAndComesBackWhereItStood() = run { window ->
         val editor = become(window, "editor", Color.Blue, DpSize(700.dp, 500.dp))
         val place = assertNotNull(editor.place()).let { it.copy(x = it.x + 30, y = it.y + 20) }
@@ -224,6 +295,33 @@ class WindowBecomesTest {
         waitFor("hiding") { !onScreen() }
         // The run ends it as it is.
     }
+
+    @Test
+    fun eachContentAsksForFilesInTheWindow() = run(FilesInWindow()) { window ->
+        val directory = Disk.temporaryDirectory("window-files")
+        try {
+            val browsers = assertIs<FilePicker>(dialogs["browser"])
+            asks(browsers, Color.Red, directory)
+            become(window, "editor", Color.Blue, DpSize(700.dp, 500.dp))
+            val editors = assertIs<FilePicker>(dialogs["editor"])
+            assertNotSame(browsers, editors, "its own")
+            asks(editors, Color.Blue, directory)
+        } finally {
+            Disk.delete(directory)
+        }
+    }
+
+    /** [picker] draws over the window, all of [color], while it asks, and is gone once answered. */
+    private suspend fun asks(picker: FilePicker, color: Color, directory: FilePath) = coroutineScope {
+        val answer = async { picker.openFile("Open", directory, emptyList(), "All files") }
+        waitFor("the picker") { picker.showing && !seen().first.near(color) }
+        picker.cancel()
+        assertNull(withTimeout(10_000) { answer.await() })
+        waitFor("the window again") { seen().first.near(color) }
+    }
+
+    @Test
+    fun withNoneGivenItUsesTheSystemsFileDialogs() = run { assertSame(SystemFileDialogs, dialogs["browser"]) }
 
     @Test
     fun itsCaptionComesOffAndBack() = run { window ->

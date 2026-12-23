@@ -54,6 +54,13 @@ internal object Win32TitleBar : WindowControls {
     override var maximised: Boolean by mutableStateOf(false)
         private set
 
+    private var firstPainted: (() -> Unit)? = null
+
+    /** Runs [act] once, as the system first asks [window] to paint: as it is shown, before its first frame. */
+    fun asFirstPainted(window: HWND, act: () -> Unit) {
+        if (wrap(window) != null) firstPainted = act
+    }
+
     /** Whether the caption is off: the system's stands on a window only wrapped ([wrap]). */
     private var own = false
 
@@ -84,6 +91,7 @@ internal object Win32TitleBar : WindowControls {
         own = false
         toggleAfterPress = false
         touched = false
+        firstPainted = null
         val procedure = staticCFunction(::procedure)
         val old = SetWindowLongPtrW(window, GWLP_WNDPROC, procedure.rawValue.toLong())
         if (old == 0L) return null
@@ -238,6 +246,10 @@ internal object Win32TitleBar : WindowControls {
             WM_CAPTURECHANGED -> if (toggleAfterPress && window != null) {
                 toggleAfterPress = false
                 PostMessageW(window, TOGGLE.toUInt(), 0u, 0)
+            }
+            WM_PAINT -> firstPainted?.let {
+                firstPainted = null
+                it()
             }
             WM_POINTERDOWN -> touched = true
             WM_POINTERUP, WM_POINTERLEAVE -> touched = false

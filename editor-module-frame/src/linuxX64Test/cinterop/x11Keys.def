@@ -46,7 +46,7 @@ static int test_press(unsigned long window, const char *key, int ctrlAlt, int al
     }
     unsigned char code = keycode(display, keysym(key));
     int sent = 0;
-    if (code != 0 && state != 0) {
+    if (code != 0 && (state != 0 || !(ctrlAlt || altGraph))) {
         long event[24];
         memset(event, 0, sizeof(event));
         test_xkey *press = (test_xkey *)event;

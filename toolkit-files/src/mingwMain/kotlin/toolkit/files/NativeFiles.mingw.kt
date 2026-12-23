@@ -414,6 +414,63 @@ internal actual object NativeFiles {
         return NativeStat(kind, size, (ticks - EPOCH_MILLIS * 10_000) * 100)
     }
 
+    actual fun browsed(directory: String): List<NativeBrowsed> = memScoped {
+        val found = alloc<WIN32_FIND_DATAW>()
+        val search = FindFirstFileW("${directory.trimEnd('/')}/*", found.ptr)
+        if (search == INVALID_HANDLE_VALUE) {
+            // An empty drive, whose root lists not even itself.
+            if (GetLastError() == ERROR_FILE_NOT_FOUND.convert<UInt>() && kind(directory) == FileKind.DIRECTORY) return emptyList()
+            throw problem(directory)
+        }
+        val out = ArrayList<NativeBrowsed>()
+        try {
+            do {
+                val name = found.cFileName.toKString()
+                if (name == "." || name == "..") continue
+                val attributes = found.dwFileAttributes
+                val isDirectory = attributes and FILE_ATTRIBUTE_DIRECTORY.convert() != 0u
+                // A link's listing tells of the link itself: the file it leads to is asked.
+                val isLink = attributes and FILE_ATTRIBUTE_REPARSE_POINT.convert() != 0u && found.dwReserved0 == SYMBOLIC_LINK
+                val linked = if (isLink && !isDirectory) linkedTo("${directory.trimEnd('/')}/$name") else null
+                val size = linked?.first ?: ((found.nFileSizeHigh.toLong() shl 32) or found.nFileSizeLow.toLong())
+                val ticks = linked?.second ?: ((found.ftLastWriteTime.dwHighDateTime.toLong() shl 32) or found.ftLastWriteTime.dwLowDateTime.toLong())
+                val hidden = name.startsWith(".") || attributes and platform.windows.FILE_ATTRIBUTE_HIDDEN.convert() != 0u
+                out += NativeBrowsed(name, isDirectory, if (isDirectory) -1L else size, ticks / 10_000 - EPOCH_MILLIS, hidden)
+            } while (FindNextFileW(search, found.ptr) != 0)
+        } finally {
+            FindClose(search)
+        }
+        out
+    }
+
+    /** The size and last change, in Windows' ticks, of the file the link at [path] leads to; null where it leads to nothing. */
+    private fun linkedTo(path: String): Pair<Long, Long>? = memScoped {
+        val opened = CreateFileW(path, 0u, SHARE_ALL, null, OPEN_EXISTING.convert(), BACKUP_SEMANTICS, null)
+        if (opened == INVALID_HANDLE_VALUE) return null
+        try {
+            val info = alloc<BY_HANDLE_FILE_INFORMATION>()
+            if (GetFileInformationByHandle(opened, info.ptr) == 0) return null
+            Pair(
+                (info.nFileSizeHigh.toLong() shl 32) or info.nFileSizeLow.toLong(),
+                (info.ftLastWriteTime.dwHighDateTime.toLong() shl 32) or info.ftLastWriteTime.dwLowDateTime.toLong(),
+            )
+        } finally {
+            CloseHandle(opened)
+        }
+    }
+
+    actual fun roots(): List<String> {
+        val drives = platform.windows.GetLogicalDrives()
+        return (0 until 26).filter { drives shr it and 1u != 0u }.map { "${'A' + it}:/" }
+    }
+
+    actual fun workingDirectory(): String = memScoped {
+        val buffer = allocArray<WCHARVar>(LONG_PATH)
+        val length = platform.windows.GetCurrentDirectoryW(LONG_PATH.convert(), buffer)
+        if (length == 0u || length >= LONG_PATH.toUInt()) throw problem(".")
+        buffer.toKString().replace('\\', '/')
+    }
+
     actual fun sameFile(a: String, b: String): Boolean = identity(a) == identity(b)
 
     /** The volume and file index naming [path]'s file, links followed: two names of one file have the same. */
@@ -437,8 +494,9 @@ internal actual object NativeFiles {
 
     private fun problem(path: String): FileProblem {
         val code = GetLastError()
-        return if (code == ERROR_FILE_NOT_FOUND.convert<UInt>() || code == ERROR_PATH_NOT_FOUND.convert<UInt>()) FileProblem("There is no $path")
-        else FileProblem("$path can't be read or written: Windows error $code")
+        if (code == ERROR_FILE_NOT_FOUND.convert<UInt>() || code == ERROR_PATH_NOT_FOUND.convert<UInt>()) return FileProblem("There is no $path", null, FileProblem.Reason.MISSING, null)
+        val reason = if (code == platform.windows.ERROR_ACCESS_DENIED.convert<UInt>()) FileProblem.Reason.DENIED else FileProblem.Reason.OTHER
+        return FileProblem("$path can't be read or written: Windows error $code", null, reason, "Windows error $code")
     }
 
     private val SHARE_ALL = (FILE_SHARE_READ or FILE_SHARE_WRITE or FILE_SHARE_DELETE).convert<UInt>()
@@ -451,6 +509,8 @@ internal actual object NativeFiles {
     private val UNFLUSHABLE = setOf(1u, 5u, 6u, 50u, 87u)
     /** FILE_FLAG_BACKUP_SEMANTICS: a directory opened as a file is. */
     private const val BACKUP_SEMANTICS = 0x02000000u
+    /** IO_REPARSE_TAG_SYMLINK: a symbolic link among the entries that stand for something else. */
+    private const val SYMBOLIC_LINK = 0xA000000Cu
     /** The longest path Windows names, in UTF-16 units, with its end. */
     private const val LONG_PATH = 32_768
     private const val FILE_RENAME_INFO_EX = 22

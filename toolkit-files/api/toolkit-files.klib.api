@@ -97,6 +97,23 @@ final class toolkit.files/FilePath : kotlin/Comparable<toolkit.files/FilePath> {
 
 final class toolkit.files/FileProblem : toolkit.files/InputOutputProblem { // toolkit.files/FileProblem|null[0]
     constructor <init>(kotlin/String, kotlin/Throwable? = ...) // toolkit.files/FileProblem.<init>|<init>(kotlin.String;kotlin.Throwable?){}[0]
+
+    final val reason // toolkit.files/FileProblem.reason|{}reason[0]
+        final fun <get-reason>(): toolkit.files/FileProblem.Reason // toolkit.files/FileProblem.reason.<get-reason>|<get-reason>(){}[0]
+    final val why // toolkit.files/FileProblem.why|{}why[0]
+        final fun <get-why>(): kotlin/String? // toolkit.files/FileProblem.why.<get-why>|<get-why>(){}[0]
+
+    final enum class Reason : kotlin/Enum<toolkit.files/FileProblem.Reason> { // toolkit.files/FileProblem.Reason|null[0]
+        enum entry DENIED // toolkit.files/FileProblem.Reason.DENIED|null[0]
+        enum entry MISSING // toolkit.files/FileProblem.Reason.MISSING|null[0]
+        enum entry OTHER // toolkit.files/FileProblem.Reason.OTHER|null[0]
+
+        final val entries // toolkit.files/FileProblem.Reason.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<toolkit.files/FileProblem.Reason> // toolkit.files/FileProblem.Reason.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): toolkit.files/FileProblem.Reason // toolkit.files/FileProblem.Reason.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<toolkit.files/FileProblem.Reason> // toolkit.files/FileProblem.Reason.values|values#static(){}[0]
+    }
 }
 
 final class toolkit.files/GitIgnore { // toolkit.files/GitIgnore|null[0]
@@ -189,6 +206,24 @@ final suspend fun (toolkit.files/FileStore).toolkit.files/copy(toolkit.files/Fil
 final suspend fun (toolkit.files/FileStore).toolkit.files/walk(toolkit.files/FilePath, kotlin/Function1<toolkit.files/FileEntry, kotlin/Boolean> = ...): kotlin.collections/List<toolkit.files/FileEntry> // toolkit.files/walk|walk@toolkit.files.FileStore(toolkit.files.FilePath;kotlin.Function1<toolkit.files.FileEntry,kotlin.Boolean>){}[0]
 
 // Targets: [native]
+final class toolkit.files/BrowsedFile { // toolkit.files/BrowsedFile|null[0]
+    constructor <init>(toolkit.files/FilePath, kotlin/Boolean, kotlin/Long, kotlin/Long, kotlin/Boolean) // toolkit.files/BrowsedFile.<init>|<init>(toolkit.files.FilePath;kotlin.Boolean;kotlin.Long;kotlin.Long;kotlin.Boolean){}[0]
+
+    final val hidden // toolkit.files/BrowsedFile.hidden|{}hidden[0]
+        final fun <get-hidden>(): kotlin/Boolean // toolkit.files/BrowsedFile.hidden.<get-hidden>|<get-hidden>(){}[0]
+    final val isDirectory // toolkit.files/BrowsedFile.isDirectory|{}isDirectory[0]
+        final fun <get-isDirectory>(): kotlin/Boolean // toolkit.files/BrowsedFile.isDirectory.<get-isDirectory>|<get-isDirectory>(){}[0]
+    final val modified // toolkit.files/BrowsedFile.modified|{}modified[0]
+        final fun <get-modified>(): kotlin/Long // toolkit.files/BrowsedFile.modified.<get-modified>|<get-modified>(){}[0]
+    final val path // toolkit.files/BrowsedFile.path|{}path[0]
+        final fun <get-path>(): toolkit.files/FilePath // toolkit.files/BrowsedFile.path.<get-path>|<get-path>(){}[0]
+    final val size // toolkit.files/BrowsedFile.size|{}size[0]
+        final fun <get-size>(): kotlin/Long // toolkit.files/BrowsedFile.size.<get-size>|<get-size>(){}[0]
+
+    final fun toString(): kotlin/String // toolkit.files/BrowsedFile.toString|toString(){}[0]
+}
+
+// Targets: [native]
 final class toolkit.files/FileStat { // toolkit.files/FileStat|null[0]
     constructor <init>(toolkit.files/FilePath, toolkit.files/FileKind?, kotlin/Long, kotlin/Long) // toolkit.files/FileStat.<init>|<init>(toolkit.files.FilePath;toolkit.files.FileKind?;kotlin.Long;kotlin.Long){}[0]
 
@@ -228,6 +263,8 @@ final class toolkit.files/NativeFileStore : toolkit.files/FileStore { // toolkit
 
 // Targets: [native]
 final object toolkit.files/Disk { // toolkit.files/Disk|null[0]
+    final fun absolute(toolkit.files/FilePath): toolkit.files/FilePath // toolkit.files/Disk.absolute|absolute(toolkit.files.FilePath){}[0]
+    final fun browse(toolkit.files/FilePath): kotlin.collections/List<toolkit.files/BrowsedFile> // toolkit.files/Disk.browse|browse(toolkit.files.FilePath){}[0]
     final fun copy(toolkit.files/FilePath, toolkit.files/FilePath) // toolkit.files/Disk.copy|copy(toolkit.files.FilePath;toolkit.files.FilePath){}[0]
     final fun delete(toolkit.files/FilePath) // toolkit.files/Disk.delete|delete(toolkit.files.FilePath){}[0]
     final fun entries(toolkit.files/FilePath): kotlin.collections/List<toolkit.files/FileEntry> // toolkit.files/Disk.entries|entries(toolkit.files.FilePath){}[0]
@@ -239,6 +276,7 @@ final object toolkit.files/Disk { // toolkit.files/Disk|null[0]
     final fun read(toolkit.files/FilePath): kotlin/ByteArray // toolkit.files/Disk.read|read(toolkit.files.FilePath){}[0]
     final fun read(toolkit.files/FilePath, kotlin/Long, kotlin/Int): kotlin/ByteArray // toolkit.files/Disk.read|read(toolkit.files.FilePath;kotlin.Long;kotlin.Int){}[0]
     final fun realPath(toolkit.files/FilePath): toolkit.files/FilePath // toolkit.files/Disk.realPath|realPath(toolkit.files.FilePath){}[0]
+    final fun roots(): kotlin.collections/List<toolkit.files/FilePath> // toolkit.files/Disk.roots|roots(){}[0]
     final fun sameFile(toolkit.files/FilePath, toolkit.files/FilePath): kotlin/Boolean // toolkit.files/Disk.sameFile|sameFile(toolkit.files.FilePath;toolkit.files.FilePath){}[0]
     final fun setModified(toolkit.files/FilePath, kotlin/Long) // toolkit.files/Disk.setModified|setModified(toolkit.files.FilePath;kotlin.Long){}[0]
     final fun sha256(toolkit.files/FilePath): kotlin/String // toolkit.files/Disk.sha256|sha256(toolkit.files.FilePath){}[0]

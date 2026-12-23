@@ -19,6 +19,7 @@ import platform.windows.IDCANCEL
 import platform.windows.IsWindow
 import platform.windows.PostMessageW
 import platform.windows.WM_COMMAND
+import toolkit.files.Disk
 import toolkit.files.FilePath
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,6 +46,18 @@ class SystemFileDialogsTest {
         while (DesktopNativeMainThread.hasWork) DesktopNativeMainThread.runs()
         assertTrue("shown" in ran, "$ran")
         assertEquals(listOf("asked", "click handled", "shown"), ran)
+    }
+
+    @Test
+    fun aDialogOpensInTheDirectoryItIsGiven() {
+        val directory = Disk.temporaryDirectory("dialogs opens in")
+        val within = directory.resolve("plants/trees")
+        Disk.makeDirectories(within)
+        for (given in listOf(directory, within, checkNotNull(Disk.roots().firstOrNull { directory.startsWith(it) }))) {
+            assertEquals(given, SystemFileDialogs.opensIn(given))
+        }
+        assertNull(SystemFileDialogs.opensIn(directory.resolve("gone")))
+        for (made in listOf(within, directory.resolve("plants"), directory)) Disk.delete(made)
     }
 
     /**

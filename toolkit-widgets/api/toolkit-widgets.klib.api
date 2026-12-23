@@ -2006,6 +2006,7 @@ final suspend fun (androidx.compose.ui.input.pointer/AwaitPointerEventScope).too
 
 // Targets: [native]
 final object toolkit.ui/SystemClipboard { // toolkit.ui/SystemClipboard|null[0]
+    final fun files(): kotlin.collections/List<toolkit.files/FilePath> // toolkit.ui/SystemClipboard.files|files(){}[0]
     final fun put(kotlin/String) // toolkit.ui/SystemClipboard.put|put(kotlin.String){}[0]
     final fun text(): kotlin/String? // toolkit.ui/SystemClipboard.text|text(){}[0]
 }

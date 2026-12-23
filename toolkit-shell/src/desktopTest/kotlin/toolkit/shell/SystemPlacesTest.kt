@@ -1,13 +1,14 @@
 package toolkit.shell
 
-import org.junit.Assume
-import java.nio.file.Files
-import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.writeText
+import toolkit.files.Disk
+import toolkit.files.FileKind
+import toolkit.files.FilePath
+import toolkit.files.shownSeparator
+import toolkit.files.userHome
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Linux's places as a file picker lists them: home's directories as the desktop names them in `user-dirs.dirs`, those not
@@ -15,12 +16,32 @@ import kotlin.test.assertEquals
  * with the desktop's own network mounts (GVFS) named as a person reads them.
  */
 class SystemPlacesTest {
-    private val root: Path = Files.createTempDirectory("sample-places").toRealPath()
+    private val root: FilePath = Disk.temporaryDirectory("sample-places")
     private val home = root.resolve("home").createDirectories()
 
     @AfterTest
     fun cleanUp() {
-        root.toFile().deleteRecursively()
+        delete(root)
+    }
+
+    private fun delete(path: FilePath) {
+        if (Disk.kind(path) == FileKind.DIRECTORY) Disk.entries(path).forEach { delete(it.path) }
+        Disk.delete(path)
+    }
+
+    private fun FilePath.createDirectories(): FilePath = also(Disk::makeDirectories)
+
+    private fun FilePath.writeText(text: String) = Disk.write(this, text.encodeToByteArray())
+
+    @Test
+    fun thisSystemsPlacesAreThere() {
+        val places = SystemPlaces.current
+        val usual = places.usual()
+        assertEquals(userHome()?.let(Disk::realPath), usual.firstOrNull { it.kind == SystemPlace.Kind.HOME }?.directory?.let(Disk::realPath), "$usual")
+        for (place in usual) assertEquals(FileKind.DIRECTORY, Disk.kind(place.directory), "$place")
+        val volumes = places.volumes()
+        assertTrue(volumes.any { it.kind == SystemPlace.Kind.DRIVE && it.directory in Disk.roots() }, "$volumes")
+        assertEquals(volumes.sortedBy { it.kind }, volumes, "drives, then removable, then network")
     }
 
     @Test
@@ -47,7 +68,8 @@ class SystemPlacesTest {
 
     @Test
     fun volumesAreTheRootThenRemovableThenNetwork() {
-        Assume.assumeTrue("GVFS names hold ':', which only Linux allows in a file name", System.getProperty("os.name") == "Linux")
+        // GVFS' names hold ':', which Windows does not allow in a file's.
+        if (shownSeparator == "\\") return
         val mounts = root.resolve("mounts")
         mounts.writeText(
             """

@@ -2,6 +2,8 @@ package toolkit.shell
 
 import org.junit.Assume
 import java.nio.file.Files
+import toolkit.files.path
+import toolkit.files.shown
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -18,8 +20,8 @@ class WindowsPlacesTest {
         Assume.assumeTrue("Windows' known directories", windows)
         val usual = WindowsPlaces.usual()
         val home = usual.firstOrNull { it.kind == SystemPlace.Kind.HOME }
-        assertEquals(System.getProperty("user.home").lowercase(), home?.directory?.toString()?.lowercase(), "home is the profile directory: $usual")
-        for (place in usual) assertTrue(Files.isDirectory(place.directory), "listed only where it is: $place")
+        assertEquals(System.getProperty("user.home").lowercase(), home?.directory?.shown?.lowercase(), "home is the profile directory: $usual")
+        for (place in usual) assertTrue(Files.isDirectory(place.directory.path), "listed only where it is: $place")
         assertTrue(usual.any { it.kind == SystemPlace.Kind.DOCUMENTS }, "documents, wherever moved to: $usual")
     }
 
@@ -28,7 +30,7 @@ class WindowsPlacesTest {
         Assume.assumeTrue("Windows' drives", windows)
         val volumes = WindowsPlaces.volumes()
         val system = System.getenv("SystemDrive") ?: "C:"
-        val drive = volumes.firstOrNull { it.directory.toString().equals("$system\\", ignoreCase = true) }
+        val drive = volumes.firstOrNull { it.directory.shown.equals("$system\\", ignoreCase = true) }
         assertEquals(SystemPlace.Kind.DRIVE, drive?.kind, "the system drive is a fixed drive: $volumes")
         assertTrue(drive!!.name == system || drive.name.endsWith(" ($system)"), "named \"Label ($system)\" or by its letter: ${drive.name}")
         assertEquals(volumes.sortedBy { it.kind }, volumes, "drives, then removable, then network")

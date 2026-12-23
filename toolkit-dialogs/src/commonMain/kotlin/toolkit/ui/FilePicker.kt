@@ -10,9 +10,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.isMetaPressed
 import toolkit.shell.SystemPlace
 import toolkit.shell.SystemPlaces
-import java.awt.datatransfer.DataFlavor
-import androidx.compose.ui.draganddrop.awtTransferable
-import kotlin.io.path.isRegularFile
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -78,20 +75,18 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.swing.Swing
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.nio.file.Path
+import toolkit.files.Disk
+import toolkit.files.FileKind
 import toolkit.files.FilePath
-import toolkit.files.filePath
-import toolkit.files.path
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import kotlin.io.path.isDirectory
+import toolkit.files.shown
+import toolkit.files.shownSeparator
+import toolkit.files.userHome
 import toolkit.text.loc
 
 /**
@@ -112,8 +107,8 @@ class FilePicker(
     private val roots: (FileScope) -> FilePlace? = { null },
     /** The system's places down its side, below [places]. */
     private val system: SystemPlaces = SystemPlaces.current,
-    /** The clipboard a path is pasted from: the system's. */
-    private val clipboard: () -> java.awt.datatransfer.Clipboard = { java.awt.Toolkit.getDefaultToolkit().systemClipboard },
+    /** The path a paste opens: a file copied in the file manager, or text naming one whole; null where the clipboard holds neither. */
+    private val pasted: () -> FilePath? = { SystemClipboard.files().firstOrNull() ?: SystemClipboard.text()?.let(::pathOf) },
     /** The icons of the program's own kinds of file, by extension, ahead of the picker's own. */
     private val kinds: Map<String, ImageVector> = emptyMap(),
 ) : FileDialogs {
@@ -130,7 +125,7 @@ class FilePicker(
         val mode: Mode,
         val browser: FileBrowser,
         val scope: FilePlace?,
-        val answer: CompletableDeferred<List<Path>>,
+        val answer: CompletableDeferred<List<FilePath>>,
         name: String = "",
     ) {
         /** The file name being given, saving, as typed. */
@@ -147,10 +142,10 @@ class FilePicker(
         }
 
         /** The file saving would replace, while the picker asks whether to; null otherwise. */
-        var replacing by mutableStateOf<Path?>(null)
+        var replacing by mutableStateOf<FilePath?>(null)
 
         /** The row being renamed (F2); null otherwise. */
-        var renaming by mutableStateOf<Path?>(null)
+        var renaming by mutableStateOf<FilePath?>(null)
 
         /** Where the keyboard is. */
         var pane by mutableStateOf(if (mode == Mode.SAVE) Pane.NAME else Pane.SEARCH)
@@ -159,7 +154,7 @@ class FilePicker(
         var focusing by mutableStateOf<Pane?>(null)
 
         /** The directories down the side, in order, as the keys move through them. */
-        var side by mutableStateOf<List<Path>>(emptyList())
+        var side by mutableStateOf<List<FilePath>>(emptyList())
 
         /** The place the keys move to down the side, while it has the keyboard. */
         var place by mutableStateOf(-1)
@@ -175,7 +170,7 @@ class FilePicker(
 
     /** Where it stands, for a report: the directory it shows, whether that is still being read, and its rows. */
     val state: String
-        get() = asking?.browser?.let { "${it.dir}${if (it.loading) " (being read)" else ""}: ${it.entries.map { e -> e.name }}${it.problem?.let { p -> ", $p" } ?: ""}" } ?: "not showing"
+        get() = asking?.browser?.let { "${it.dir?.shown}${if (it.loading) " (being read)" else ""}: ${it.entries.map { e -> e.name }}${it.problem?.let { p -> ", $p" } ?: ""}" } ?: "not showing"
 
     /** Answers what it is asking as cancelled, as its window closes. */
     fun cancel() {
@@ -183,24 +178,24 @@ class FilePicker(
     }
 
     override suspend fun openFile(title: String, start: FilePath?, patterns: List<String>, description: String, within: FileScope?): FilePath? =
-        ask(title, start?.path, patterns, description, Mode.OPEN, multiple = false, scope = within?.let(roots)).firstOrNull()?.filePath
+        ask(title, start, patterns, description, Mode.OPEN, multiple = false, scope = within?.let(roots)).firstOrNull()
 
     override suspend fun openFiles(title: String, start: FilePath?): List<FilePath> =
-        ask(title, start?.path, emptyList(), "All files".loc, Mode.OPEN, multiple = true).map { it.filePath }
+        ask(title, start, emptyList(), "All files".loc, Mode.OPEN, multiple = true)
 
     override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath? =
-        ask(title, suggested.parent?.path, patterns, description, Mode.SAVE, multiple = false, name = suggested.name, scope = within?.let(roots)).firstOrNull()?.filePath
+        ask(title, suggested.parent, patterns, description, Mode.SAVE, multiple = false, name = suggested.name, scope = within?.let(roots)).firstOrNull()
 
     override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath? =
-        ask(title, start?.path, emptyList(), "Directories".loc, Mode.DIRECTORY, multiple = false).firstOrNull()?.filePath
+        ask(title, start, emptyList(), "Directories".loc, Mode.DIRECTORY, multiple = false).firstOrNull()
 
     private suspend fun ask(
-        title: String, start: Path?, patterns: List<String>, description: String, mode: Mode, multiple: Boolean,
+        title: String, start: FilePath?, patterns: List<String>, description: String, mode: Mode, multiple: Boolean,
         scope: FilePlace? = null, name: String = "",
-    ): List<Path> = one.withLock {
+    ): List<FilePath> = one.withLock {
         val at = withContext(Dispatchers.IO) { FileBrowser.startDirectory(start, scope?.directory) }
-        withContext(Dispatchers.Swing) {
-            val answer = CompletableDeferred<List<Path>>()
+        onInterfaceThread {
+            val answer = CompletableDeferred<List<FilePath>>()
             val browser = FileBrowser(at, patterns, multiple, scope?.directory, directoriesOnly = mode == Mode.DIRECTORY)
             asking = Asking(title, description, mode, browser, scope, answer, name)
             try {
@@ -289,7 +284,7 @@ class FilePicker(
             // Kept to the project, files are renamed as assets are, in the editor's own browser, which mends what refers to them.
             event.key == Key.F2 && now.scope == null -> true.also { rows.getOrNull(browser.cursor)?.let { now.renaming = it.path } }
             // A path pasted where a name is searched for opens there, as a file copied in the file manager does.
-            (ctrl || command) && event.key == Key.V && pane == Pane.SEARCH -> pasted(clipboard())?.let { path -> true.also { later { reveal(now, path) } } } ?: false
+            (ctrl || command) && event.key == Key.V && pane == Pane.SEARCH -> pasted()?.let { path -> true.also { later { reveal(now, path) } } } ?: false
             pane == Pane.BUTTON -> false
             pane == Pane.PLACES -> placeKey(event, now)
             pane == Pane.NAME -> if (event.key == Key.Enter || event.key == Key.NumPadEnter) true.also { later { save(now) } } else false
@@ -365,12 +360,12 @@ class FilePicker(
     }
 
     /** The directory Choose directory takes: the one selected in the rows, else the one open; none for the drives' list. */
-    private fun chosenDirectory(browser: FileBrowser): Path? = browser.shown.firstOrNull { it.dir && it.path in browser.selected }?.path ?: browser.dir
+    private fun chosenDirectory(browser: FileBrowser): FilePath? = browser.shown.firstOrNull { it.dir && it.path in browser.selected }?.path ?: browser.dir
 
     /** Saves to the name given in the open directory, asking first where that would replace a file. */
     private suspend fun save(now: Asking) {
         val target = now.browser.saveTarget(now.name) ?: return
-        val exists = withContext(Dispatchers.IO) { runCatching { target.isRegularFile() }.getOrDefault(false) }
+        val exists = withContext(Dispatchers.IO) { runCatching { Disk.kind(target) == FileKind.FILE }.getOrDefault(false) }
         if (exists) now.replacing = target else now.answer.complete(listOf(target))
     }
 
@@ -381,14 +376,14 @@ class FilePicker(
     }
 
     /** Shows [path], dropped or pasted: its directory, or the file in its directory, whose name saving then takes. */
-    private suspend fun reveal(now: Asking, path: Path) {
+    private suspend fun reveal(now: Asking, path: FilePath) {
         val file = now.browser.reveal(path)
-        if (file != null && now.mode == Mode.SAVE) now.give(file.fileName.toString())
+        if (file != null && now.mode == Mode.SAVE) now.give(file.name)
     }
 
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
     @Composable
-    private fun Picker(now: Asking, given: List<FilePlace>, choose: (List<Path>) -> Unit, cancel: () -> Unit) {
+    private fun Picker(now: Asking, given: List<FilePlace>, choose: (List<FilePath>) -> Unit, cancel: () -> Unit) {
         val browser = now.browser
         val colors = Theme.colors
         val scope = rememberCoroutineScope()
@@ -403,14 +398,14 @@ class FilePicker(
         val drops = remember(now) {
             object : DragAndDropTarget {
                 override fun onDrop(event: DragAndDropEvent): Boolean {
-                    val path = droppedPath(event.awtTransferable) ?: return false
+                    val path = event.filesDropped().firstOrNull() ?: return false
                     scope.launch { reveal(now, path) }
                     return true
                 }
             }
         }
         BoxWithConstraints(
-            Modifier.fillMaxSize().background(colors.scrim).testTag("file picker").dragAndDropTarget(shouldStartDragAndDrop = { it.awtTransferable.isDataFlavorSupported(DataFlavor.javaFileListFlavor) }, target = drops),
+            Modifier.fillMaxSize().background(colors.scrim).testTag("file picker").dragAndDropTarget(shouldStartDragAndDrop = { it.bringsFiles() }, target = drops),
             contentAlignment = Alignment.Center,
         ) {
             val width = minOf(maxWidth - 48.dp, 1000.dp)
@@ -474,17 +469,17 @@ class FilePicker(
             Spacer(Modifier.width(4.dp))
             if (editingPath) {
                 TextInput(
-                    browser.dir?.toString().orEmpty(),
+                    browser.dir?.shown.orEmpty(),
                     onCommit = { text ->
                         now.focusing = Pane.SEARCH
-                        if (text != browser.dir?.toString().orEmpty()) typed(text)
+                        if (text != browser.dir?.shown.orEmpty()) typed(text)
                     },
                     Modifier.weight(1f).pane(now, Pane.PATH, pathField),
                     placeholder = "A directory or file".loc,
                     focusRequester = pathField,
                     leading = { Icon(Icons.Directory, size = 13.dp, tint = Theme.colors.textMuted) },
                     onEscape = { now.focusing = Pane.SEARCH },
-                    selection = androidx.compose.ui.text.TextRange(0, browser.dir?.toString().orEmpty().length),
+                    selection = androidx.compose.ui.text.TextRange(0, browser.dir?.shown.orEmpty().length),
                 )
             } else {
                 PathSteps(browser, now.scope, Modifier.weight(1f)) { now.focusing = Pane.PATH }
@@ -591,7 +586,7 @@ class FilePicker(
     private fun DirectoryTree(browser: FileBrowser, scope: FilePlace, modifier: Modifier) {
         val colors = Theme.colors
         val root = browser.root ?: return
-        val children = remember(root) { androidx.compose.runtime.mutableStateMapOf<Path, List<Path>>() }
+        val children = remember(root) { androidx.compose.runtime.mutableStateMapOf<FilePath, List<FilePath>>() }
         val open = remember(root) { androidx.compose.runtime.mutableStateMapOf(root to true) }
         // The directories down to the one open, opened as it changes, so it always shows in the tree.
         LaunchedEffect(browser.dir) {
@@ -612,7 +607,7 @@ class FilePicker(
                     }
                     val known = children[directory]
                     TreeRow(
-                        directory, if (depth == 0) scope.name else directory.fileName.toString(), if (depth == 0) scope.icon else Icons.Directory, depth,
+                        directory, if (depth == 0) scope.name else directory.name, if (depth == 0) scope.icon else Icons.Directory, depth,
                         here = browser.dir == directory, expanded = expanded, leaf = known != null && known.isEmpty(),
                         toggle = { open[directory] = !expanded },
                         choose = {
@@ -627,14 +622,14 @@ class FilePicker(
     }
 
     @Composable
-    private fun TreeRow(directory: Path, name: String, icon: ImageVector, depth: Int, here: Boolean, expanded: Boolean, leaf: Boolean, toggle: () -> Unit, choose: () -> Unit) {
+    private fun TreeRow(directory: FilePath, name: String, icon: ImageVector, depth: Int, here: Boolean, expanded: Boolean, leaf: Boolean, toggle: () -> Unit, choose: () -> Unit) {
         val hover = rememberHover()
         val colors = Theme.colors
         Row(
             Modifier.fillMaxWidth().height(Metrics.rowHeight).padding(horizontal = 6.dp).clip(Shape)
                 .background(if (here) colors.selection else if (hover.hovered) colors.hover else Color.Transparent)
                 .hoverable(hover.source).clickable(hover.source, indication = null, onClick = choose).pointerHoverIcon(PointerIcon.Hand)
-                .testTag("directory ${directory.fileName ?: directory}")
+                .testTag("directory ${directory.name.ifEmpty { directory.shown }}")
                 .padding(start = (depth * 12).dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -672,7 +667,7 @@ class FilePicker(
     }
 
     @Composable
-    private fun Rows(now: Asking, modifier: Modifier, choose: (List<Path>) -> Unit) {
+    private fun Rows(now: Asking, modifier: Modifier, choose: (List<FilePath>) -> Unit) {
         val browser = now.browser
         val colors = Theme.colors
         val scope = rememberCoroutineScope()
@@ -824,13 +819,13 @@ class FilePicker(
             } else {
                 Label(row.name, Modifier.weight(1f), color = if (row.hidden) colors.textMuted else colors.text)
             }
-            Label(if (row.modified > 0) DATES.format(Instant.ofEpochMilli(row.modified)) else "", Modifier.width(DATE_WIDTH), style = Theme.type.small, color = colors.textMuted)
+            Label(if (row.modified > 0) minuteOf(row.modified) else "", Modifier.width(DATE_WIDTH), style = Theme.type.small, color = colors.textMuted)
             Label(if (row.dir) "" else sizeOf(row.size), Modifier.width(SIZE_WIDTH), style = Theme.type.small.copy(textAlign = TextAlign.End), color = colors.textMuted)
         }
     }
 
     @Composable
-    private fun Footer(now: Asking, choose: (List<Path>) -> Unit, cancel: () -> Unit) {
+    private fun Footer(now: Asking, choose: (List<FilePath>) -> Unit, cancel: () -> Unit) {
         val browser = now.browser
         val colors = Theme.colors
         val scope = rememberCoroutineScope()
@@ -840,7 +835,7 @@ class FilePicker(
         Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (replacing != null) {
                 Icon(Icons.Warning, tint = colors.warning, size = 15.dp)
-                Label("{file} is already there. Replace it?".loc("file" to replacing.fileName), Modifier.weight(1f).testTag("replace question"))
+                Label("{file} is already there. Replace it?".loc("file" to replacing.name), Modifier.weight(1f).testTag("replace question"))
                 Button("Keep it".loc, button) { keep(now) }
                 Button("Replace".loc, button, primary = true) { choose(listOf(replacing)) }
                 return@Row
@@ -850,7 +845,7 @@ class FilePicker(
                     val chosen = browser.chosenFiles
                     val under = browser.shown.getOrNull(browser.cursor)
                     val said = when {
-                        chosen.size == 1 -> chosen.single().fileName.toString()
+                        chosen.size == 1 -> chosen.single().name
                         chosen.size > 1 -> "{count} file".loc(chosen.size, "{count} files")
                         else -> if (browser.multiple) "Choose files, Ctrl or Shift for more than one".loc else "Choose a file".loc
                     }
@@ -884,7 +879,7 @@ class FilePicker(
                 }
                 Mode.DIRECTORY -> {
                     val directory = chosenDirectory(browser)
-                    Label(directory?.let { "Choose {directory}".loc("directory" to (it.fileName ?: it)) } ?: "Open a drive to choose a directory in it".loc, Modifier.weight(1f), color = if (directory == null) colors.textMuted else colors.text)
+                    Label(directory?.let { "Choose {directory}".loc("directory" to it.name.ifEmpty { it.shown }) } ?: "Open a drive to choose a directory in it".loc, Modifier.weight(1f), color = if (directory == null) colors.textMuted else colors.text)
                     Button("Cancel".loc, button, onClick = cancel)
                     Button("Choose directory".loc, button, primary = true, enabled = directory != null) { confirm(now) }
                 }
@@ -911,8 +906,6 @@ class FilePicker(
         val DATE_WIDTH: Dp = 132.dp
         val SIZE_WIDTH: Dp = 72.dp
 
-        val DATES: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault())
-
         /** Lies over the whole window it is asked from. */
         val WholeWindow = object : PopupPositionProvider {
             override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) = IntOffset.Zero
@@ -922,28 +915,21 @@ class FilePicker(
          * [directory]'s steps from its drive down, or from [root] down, named [rootName], where it is kept within one; each
          * the directory it opens and its name; none for the drives.
          */
-        fun steps(directory: Path?, root: Path? = null, rootName: String? = null): List<Pair<Path, String>> {
+        fun steps(directory: FilePath?, root: FilePath? = null, rootName: String? = null): List<Pair<FilePath, String>> {
             directory ?: return emptyList()
-            if (root != null && directory.startsWith(root)) {
-                var at: Path = root
-                return listOf(root to (rootName ?: root.fileName?.toString() ?: root.toString())) + root.relativize(directory).filter { it.toString().isNotEmpty() }.map { name ->
-                    at = at.resolve(name)
-                    at to name.toString()
-                }
-            }
-            val root = directory.root ?: return listOf(directory to directory.toString())
-            val steps = mutableListOf(root to root.toString().removeSuffix("\\").removeSuffix("/").ifEmpty { "/" })
-            var at = root
-            for (name in directory) {
+            val within = root != null && directory.startsWith(root)
+            var at = if (root != null && within) root else FilePath.of(directory.root)
+            val steps = mutableListOf(at to if (within) rootName ?: at.name.ifEmpty { at.shown } else FileBrowser.driveName(at))
+            for (name in directory.names.drop(at.names.size)) {
                 at = at.resolve(name)
-                steps += at to name.toString()
+                steps += at to name
             }
             return steps
         }
 
         /** The tree's rows from [root] down: each directory shown and how deep it is, the directories of each open one under it. */
-        fun treeRows(root: Path, children: Map<Path, List<Path>>, open: Map<Path, Boolean>): List<Pair<Path, Int>> = buildList {
-            fun walk(directory: Path, depth: Int) {
+        fun treeRows(root: FilePath, children: Map<FilePath, List<FilePath>>, open: Map<FilePath, Boolean>): List<Pair<FilePath, Int>> = buildList {
+            fun walk(directory: FilePath, depth: Int) {
                 add(directory to depth)
                 if (open[directory] == true) children[directory]?.forEach { walk(it, depth + 1) }
             }
@@ -966,38 +952,30 @@ class FilePicker(
          * [text] as a path given whole, as one pasted or dropped is: absolute (`C:\Games`, `/home/me`, `\\\\server\\share`)
          * or from home (`~/Games`); null for text that names no path, which is searched for as typed.
          */
-        fun pathOf(text: String): Path? {
+        fun pathOf(text: String): FilePath? {
             val trimmed = text.trim().removeSurrounding("\"")
             if (trimmed.isEmpty() || '\n' in trimmed) return null
-            val home = System.getProperty("user.home")
-            val expanded = if (trimmed == "~" || trimmed.startsWith("~/") || trimmed.startsWith("~\\")) home + trimmed.substring(1) else trimmed
-            val path = runCatching { Path.of(expanded) }.getOrNull() ?: return null
-            return path.takeIf { it.isAbsolute }?.normalize()
+            val home = userHome()?.text.orEmpty()
+            val path = FilePath.of(if (trimmed == "~" || trimmed.startsWith("~/") || trimmed.startsWith("~\\")) home + trimmed.substring(1) else trimmed)
+            // On Windows a path is whole with its drive or share: one from `/` alone is on no drive yet.
+            return path.takeIf { it.isAbsolute && (shownSeparator == "/" || it.root != "/") }
         }
 
-        /** The first file or directory a drop or a copy from the file manager holds. */
-        fun droppedPath(transferable: java.awt.datatransfer.Transferable): Path? = runCatching {
-            (transferable.getTransferData(DataFlavor.javaFileListFlavor) as? List<*>)?.filterIsInstance<java.io.File>()?.firstOrNull()?.toPath()
-        }.getOrNull()
-
-        /** A path on the clipboard: a file copied in the file manager, or text naming one whole; null for anything else. */
-        fun pasted(clipboard: java.awt.datatransfer.Clipboard): Path? = runCatching {
-            if (clipboard.isDataFlavorAvailable(DataFlavor.javaFileListFlavor)) return@runCatching droppedPath(clipboard.getContents(null))
-            (clipboard.getData(DataFlavor.stringFlavor) as? String)?.let(::pathOf)
-        }.getOrNull()
-
         /** The keys the tooltips name, as this system's own dialog has them ([keyDown] takes every system's). */
-        val KEYS: PickerKeys = PickerKeys.of(System.getProperty("os.name").orEmpty())
+        val KEYS: PickerKeys = PickerKeys.of(systemName)
 
         /** Whether this is macOS, whose dialogs take Cmd where the others take Alt, and leave Option to type letters. */
-        private val MAC = System.getProperty("os.name").orEmpty().startsWith("Mac")
+        private val MAC = systemName.startsWith("Mac")
+
+        /** [value] to one decimal, a half rounded up, with the system's own sign between, as `%.1f` writes it. */
+        fun tenths(value: Double): String = (value * 10 + 0.5).toLong().let { "${it / 10}$decimalSign${it % 10}" }
 
         fun sizeOf(bytes: Long): String = when {
             bytes < 0 -> ""
             bytes < 1024 -> "$bytes B"
             bytes < 1024 * 1024 -> "${(bytes + 1023) / 1024} KB"
-            bytes < 1024L * 1024 * 1024 -> "%.1f MB".format(bytes / (1024.0 * 1024))
-            else -> "%.1f GB".format(bytes / (1024.0 * 1024 * 1024))
+            bytes < 1024L * 1024 * 1024 -> "${tenths(bytes / (1024.0 * 1024))} MB"
+            else -> "${tenths(bytes / (1024.0 * 1024 * 1024))} GB"
         }
 
         fun iconOf(row: FileEntry, kinds: Map<String, ImageVector>): ImageVector {

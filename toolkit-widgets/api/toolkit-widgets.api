@@ -1024,6 +1024,7 @@ public final class toolkit/ui/StartTab {
 public final class toolkit/ui/SystemClipboard {
 	public static final field $stable I
 	public static final field INSTANCE Ltoolkit/ui/SystemClipboard;
+	public final fun files ()Ljava/util/List;
 	public final fun put (Ljava/lang/String;)V
 	public final fun text ()Ljava/lang/String;
 }

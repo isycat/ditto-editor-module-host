@@ -318,6 +318,39 @@ internal actual object NativeFiles {
         }
     }
 
+    actual fun browsed(directory: String): List<NativeBrowsed> {
+        val listing = opendir(directory) ?: throw problem(directory)
+        try {
+            val out = ArrayList<NativeBrowsed>()
+            while (true) {
+                val entry = readdir(listing) ?: break
+                val name = entry.pointed.d_name.toKString()
+                if (name == "." || name == "..") continue
+                memScoped {
+                    val info = alloc<stat>()
+                    // A link to nothing is shown as the link; what neither call says anything of, by its name.
+                    val known = stat("$directory/$name", info.ptr) == 0 || platform.posix.lstat("$directory/$name", info.ptr) == 0
+                    val isDirectory = known && isDirectory(info)
+                    out += NativeBrowsed(name, isDirectory, if (known && !isDirectory) sizeOf(info) else -1L, if (known) modifiedMillis(info) else 0L, name.startsWith("."))
+                }
+            }
+            return out
+        } finally {
+            closedir(listing)
+        }
+    }
+
+    actual fun roots(): List<String> = listOf("/")
+
+    actual fun workingDirectory(): String {
+        val at = platform.posix.getcwd(null, 0u) ?: throw problem(".")
+        try {
+            return at.toKString()
+        } finally {
+            free(at)
+        }
+    }
+
     actual fun sameFile(a: String, b: String): Boolean = memScoped {
         val first = alloc<stat>()
         val second = alloc<stat>()
@@ -341,8 +374,9 @@ internal actual object NativeFiles {
 
     private fun problem(path: String): FileProblem {
         val code = errno
-        return if (code == ENOENT) FileProblem("There is no $path")
-        else FileProblem("$path can't be read or written: ${strerror(code)?.toKString() ?: "error $code"}")
+        if (code == ENOENT) return FileProblem("There is no $path", null, FileProblem.Reason.MISSING, null)
+        val why = strerror(code)?.toKString() ?: "error $code"
+        return FileProblem("$path can't be read or written: $why", null, if (code == platform.posix.EACCES) FileProblem.Reason.DENIED else FileProblem.Reason.OTHER, why)
     }
 
     private const val CHUNK = 64 * 1024

@@ -51,9 +51,10 @@ kotlin {
         commonMain.dependencies {
             api(project(":editor-module-host"))
         }
-        // The system's own file dialogs, which a desktop program's documents are opened and saved through.
+        // The system's own file dialogs, which a desktop program's documents are opened and saved through, and the picker a
+        // window draws of its own, which a native program gives its window (runWindow's files).
         getByName("desktopMain").dependencies {
-            implementation(project(":toolkit-dialogs"))
+            api(project(":toolkit-dialogs"))
         }
         // The native programs' own window loops pace their frames by the host's scheduler.
         getByName("desktopNativeMain").dependencies {

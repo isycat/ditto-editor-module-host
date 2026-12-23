@@ -8,6 +8,8 @@ import com.sun.jna.platform.win32.WinBase
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
+import toolkit.files.FilePath
+import toolkit.files.filePath
 
 /**
  * Windows' places: home's usual directories where the shell keeps them (its known directories, SHGetKnownFolderPath, in
@@ -40,9 +42,22 @@ object WindowsPlaces : SystemPlaces {
         // its label waits on its server, which may be away, and holds up every other drive listed.
         val label = if (kind == SystemPlace.Kind.NETWORK) null
         else runCatching { Files.getFileStore(root.toPath()).name() }.getOrNull()?.takeIf { it.isNotBlank() }
-        SystemPlace(if (label != null) "$label ($letter)" else letter, root.toPath(), kind)
+        SystemPlace(if (label != null) "$label ($letter)" else letter, root.toPath().filePath, kind)
     }.sortedBy { it.kind }
 
     private fun known(id: Guid.GUID, name: String, kind: SystemPlace.Kind): SystemPlace? =
-        runCatching { Shell32Util.getKnownFolderPath(id) }.getOrNull()?.let { SystemPlace(name, Path.of(it), kind) }
+        runCatching { Shell32Util.getKnownFolderPath(id) }.getOrNull()?.let { SystemPlace(name, FilePath.of(it), kind) }
 }
+
+internal actual fun thisSystemsPlaces(): SystemPlaces {
+    val os = System.getProperty("os.name").orEmpty()
+    return when {
+        os.startsWith("Windows") -> WindowsPlaces
+        os.startsWith("Mac") -> MacPlaces
+        else -> LinuxPlaces()
+    }
+}
+
+internal actual fun setting(name: String): String? = System.getenv(name)?.takeIf { it.isNotBlank() }
+
+internal actual fun fileSystemType(path: FilePath): String = runCatching { Files.getFileStore(Path.of(path.text)).type() }.getOrDefault("")

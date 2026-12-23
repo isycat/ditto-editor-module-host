@@ -168,8 +168,8 @@ public final class toolkit/shell/LinuxAssociations$Companion {
 
 public final class toolkit/shell/LinuxPlaces : toolkit/shell/SystemPlaces {
 	public fun <init> ()V
-	public fun <init> (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;)V
-	public synthetic fun <init> (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;)V
+	public synthetic fun <init> (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun usual ()Ljava/util/List;
 	public fun volumes ()Ljava/util/List;
 }
@@ -268,8 +268,8 @@ public final class toolkit/shell/RegistryValue {
 }
 
 public final class toolkit/shell/SystemPlace {
-	public fun <init> (Ljava/lang/String;Ljava/nio/file/Path;Ltoolkit/shell/SystemPlace$Kind;)V
-	public final fun getDirectory ()Ljava/nio/file/Path;
+	public fun <init> (Ljava/lang/String;Ltoolkit/files/FilePath;Ltoolkit/shell/SystemPlace$Kind;)V
+	public final fun getDirectory ()Ltoolkit/files/FilePath;
 	public final fun getKind ()Ltoolkit/shell/SystemPlace$Kind;
 	public final fun getName ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;

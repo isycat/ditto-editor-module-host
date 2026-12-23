@@ -7,6 +7,7 @@ import kotlinx.cinterop.*
 import kotlinx.coroutines.withContext
 import platform.windows.*
 import toolkit.files.FilePath
+import toolkit.files.shown
 
 /**
  * The system's own file dialogs on Windows, the Common Item Dialogs (IFileOpenDialog, IFileSaveDialog), as the JVM
@@ -82,7 +83,7 @@ actual object SystemFileDialogs : FileDialogs {
                 calls.SetFileTypes!!(dialog, 1u, spec.ptr)
                 patterns.first().removePrefix("*.").takeIf { it.isNotEmpty() }?.let { calls.SetDefaultExtension!!(dialog, it.wcstr.ptr) }
             }
-            directory?.let { item(it.text) }?.let { folder ->
+            directory?.let { item(it) }?.let { folder ->
                 calls.SetFolder!!(dialog, folder)
                 release(folder)
             }
@@ -128,10 +129,16 @@ actual object SystemFileDialogs : FileDialogs {
         }
     }
 
-    /** The shell's item for [path], where it names one. */
-    private fun MemScope.item(path: String): CPointer<IShellItem>? {
+    /** Where a dialog given [directory] opens; null where the shell does not know it, and the dialog opens where it last was. */
+    internal fun opensIn(directory: FilePath): FilePath? = memScoped {
+        CoInitializeEx(null, (COINIT_APARTMENTTHREADED or COINIT_DISABLE_OLE1DDE).convert())
+        item(directory)?.let(::pathOf)
+    }
+
+    /** The shell's item for [path], where it names one: the shell reads a path with backslashes alone (EDITOR-36). */
+    private fun MemScope.item(path: FilePath): CPointer<IShellItem>? {
         val item = alloc<COpaquePointerVar>()
-        if (SHCreateItemFromParsingName(path.wcstr.ptr, null, IID_IShellItem.ptr, item.ptr) != S_OK) return null
+        if (SHCreateItemFromParsingName(path.shown.wcstr.ptr, null, IID_IShellItem.ptr, item.ptr) != S_OK) return null
         return item.value?.reinterpret()
     }
 
