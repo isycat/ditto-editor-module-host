@@ -31,4 +31,22 @@ class FrameRecordCsvTest {
         }
         assertEquals(expected.toString(), record.csv())
     }
+
+    @Test
+    fun theInterfacesPartsShowOnlyWhereFramesGaveThem() {
+        val plain = FrameRecord(capacity = 4)
+        plain.add(1_000_000L, 0L, 0L, 0.0, resting = false)
+        assertEquals("frame,at ms,interval ms,cpu ms,handing to the window ms,editor between ms,gpu ms,resting", plain.csv().lineSequence().first())
+
+        val record = FrameRecord(capacity = 4)
+        record.add(1_000_000L, 0L, 0L, 0.0, resting = false, composeNanos = 12_345_678L, layoutNanos = 2_000_499L, drawNanos = 500L)
+        // One that gives none, between two that do: noughts, and the same after the record has gone round.
+        record.add(2_000_000L, 0L, 0L, 0.0, resting = false)
+        record.add(3_000_000L, 0L, 0L, 0.0, resting = false, composeNanos = 1_000_000L, layoutNanos = 0L, drawNanos = 3_000_000L)
+        val lines = record.copy().csv().lines()
+        assertEquals("frame,at ms,interval ms,cpu ms,handing to the window ms,editor between ms,gpu ms,resting,interface composing ms,interface laying out ms,interface drawing ms", lines[0])
+        assertEquals(listOf("12.346,2.000,0.001", "0.000,0.000,0.000", "1.000,0.000,3.000"), lines.subList(1, 4).map { it.substringAfter(",0,") })
+        repeat(4) { record.add(4_000_000L + it, 0L, 0L, 0.0, resting = false) }
+        assertEquals(List(4) { "0.000,0.000,0.000" }, record.csv().lines().subList(1, 5).map { it.substringAfter(",0,") })
+    }
 }

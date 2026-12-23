@@ -34,7 +34,11 @@ jobs:
             # Gradle's build cache (every task's output: compiles, links, tests) is read by every run and written by the
             # runs on dev and main, so a link whose inputs did not change is not made again: the action writes it only on
             # the default branch otherwise, which is not dev.
+            # Under a key of each part's own: they are all this workflow's one job, by whose name the action keeps it, so the first part
+            # to end kept its own alone and every other began with nothing.
             - uses: gradle/actions/setup-gradle@v4
+              env:
+                  GRADLE_BUILD_ACTION_CACHE_KEY_JOB: build-${{ inputs.system }}-${{ inputs.part }}
               with:
                   cache-read-only: ${{ github.ref != 'refs/heads/dev' && github.ref != 'refs/heads/main' }}
 
@@ -87,7 +91,7 @@ jobs:
 
             # On Windows a build whose tasks open windows runs on a private desktop of its own (toolkit-single-native's desktop.c).
             - name: OpenGL, which the interface draws with, on Windows' runner
-              if: runner.os == 'Windows' && inputs.part == 'jvm' && inputs.repeat == ''
+              if: runner.os == 'Windows' && inputs.repeat == ''
               shell: bash
               run: .github/scripts/windows-opengl.sh
 
@@ -105,6 +109,13 @@ jobs:
               if: runner.os == 'Windows' && inputs.part == 'jvm' && inputs.repeat == '' && inputs.tests == ''
               shell: bash
               run: ./gradlew :toolkit-ui:integrationTest --tests toolkit.ui.host.PenWindowTest -Pditto.system=windows -Pditto.part=jvm
+              env:
+                  TOOLKIT_PRIVATE_DISPLAY: '1'
+
+            - name: Pen on Windows' native window
+              if: runner.os == 'Windows' && inputs.part == 'native' && inputs.repeat == '' && inputs.tests == ''
+              shell: bash
+              run: ./gradlew :editor-module-frame:mingwX64Test --rerun --tests '*NativePenWindowTest' -Pditto.system=windows -Pditto.part=native
               env:
                   TOOLKIT_PRIVATE_DISPLAY: '1'
 

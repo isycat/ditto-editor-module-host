@@ -225,7 +225,7 @@ open class HostDocuments(
 
     /** Lays the panels out as the editor in front of the main window left them ([HostDocks.follow]). */
     private fun followEditor() {
-        docks.follow(open.windows.mainFront?.let(HostDocks::editorOf) ?: middle?.let { "panel ${it.name}" } ?: HostDocks.START)
+        docks.follow(open.windows.mainFront?.let(HostDocks::editorOf) ?: middle?.let { "panel ${it.name}" })
     }
 
     init {

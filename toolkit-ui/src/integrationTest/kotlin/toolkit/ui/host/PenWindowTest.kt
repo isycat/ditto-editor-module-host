@@ -133,8 +133,8 @@ class PenWindowTest {
                     comes(pen, had, x, y)
                     pen.say(x, y, touches = true, pressure = 512)
                     waitFor("press", had) { had.any { it.type == PointerEventType.Press } }
-                    // Held a while where it landed, still told of.
-                    repeat(12) {
+                    // Held a while where it landed, still told of: Windows may press the mouse only as the pen moves.
+                    repeat(40) {
                         pen.say(x, y, touches = true, pressure = 512)
                         Thread.sleep(16)
                     }

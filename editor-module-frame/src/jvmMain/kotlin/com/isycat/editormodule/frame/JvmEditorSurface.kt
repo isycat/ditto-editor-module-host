@@ -25,12 +25,19 @@ class JvmEditorSurface(private val content: @Composable () -> Unit) : AutoClosea
     private var lastBounds: EditorBounds? = null
     private var focusPending = false
     private var closed = false
+
+    /** Its content failed as it was first shown, which the caller of [place] heard: it has no window from then on. */
+    private var failed = false
     private var x11Display: X11.Display? = null
 
-    /** Call on the AWT thread. Hiding a tab retains its document and composition. */
+    /**
+     * Call on the AWT thread. Hiding a tab retains its document and composition. An editor that fails as it is first shown
+     * throws here once and leaves no window: an empty one would cover what the host says of it wherever it is placed next.
+     */
     fun place(bounds: EditorBounds?) {
         check(EventQueue.isDispatchThread())
         check(!closed)
+        if (failed) return
         if (bounds == null) {
             focusPending = false
             lastBounds = null
@@ -70,7 +77,19 @@ class JvmEditorSurface(private val content: @Composable () -> Unit) : AutoClosea
                 frame.validate()
                 placeNative(frame, view.canvas, bounds)
             }
-            view.show()
+            try {
+                view.show()
+            } catch (failure: Throwable) {
+                failed = true
+                focusPending = false
+                scene = null
+                try {
+                    view.close()
+                } catch (closing: Throwable) {
+                    failure.addSuppressed(closing)
+                }
+                throw failure
+            }
             if (!isMac) placeNative(frame, view.canvas, bounds)
         } else {
             if (isMac) {
@@ -97,6 +116,7 @@ class JvmEditorSurface(private val content: @Composable () -> Unit) : AutoClosea
     /** The embedded frame handles its own keyboard, pointer, clipboard and text input. */
     fun focus() {
         check(EventQueue.isDispatchThread())
+        if (failed) return
         val view = scene
         if (view == null || !view.window.isVisible) {
             focusPending = true

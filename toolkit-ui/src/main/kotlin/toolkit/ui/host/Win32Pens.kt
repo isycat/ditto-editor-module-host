@@ -45,6 +45,10 @@ internal class Win32Pens private constructor(private val calls: Calls, private v
 
     /** Whether it touches, and when it was last heard of (System.nanoTime). On the window's thread. */
     private var touching = false
+        set(value) {
+            field = value
+            touches = value
+        }
     private var heard = 0L
 
     /** Whether the last press of the mouse's left button was a copy of the pen's. */
@@ -66,6 +70,7 @@ internal class Win32Pens private constructor(private val calls: Calls, private v
     override fun copied(e: MouseEvent): List<PenMessage>? = null
 
     override fun close() {
+        if (touching) touches = false
         messages.close()
         // Taken out on the window's own thread, between its messages, so it is freed when none of them runs; left, passing
         // everything on, where another procedure was put in front of it since.
@@ -154,6 +159,11 @@ internal class Win32Pens private constructor(private val calls: Calls, private v
     }
 
     companion object {
+        /** Whether a pen touches one of the windows: the system has one pen at a time. */
+        @Volatile
+        var touches = false
+            private set
+
         private const val GWLP_WNDPROC = -4
         private const val NO_PEN = -1
 

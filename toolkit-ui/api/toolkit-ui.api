@@ -336,6 +336,14 @@ public final class toolkit/ui/host/InterfaceDevice {
 	public final fun getSharing ()Ljava/util/concurrent/CompletableFuture;
 }
 
+public final class toolkit/ui/host/InterfacePhases {
+	public static final field $stable I
+	public static final field INSTANCE Ltoolkit/ui/host/InterfacePhases;
+	public final fun getMeasured ()Z
+	public final fun setMeasured (Z)V
+	public final fun take ([J)V
+}
+
 public final class toolkit/ui/host/MacWindowPixels {
 	public static final field $stable I
 	public static final field INSTANCE Ltoolkit/ui/host/MacWindowPixels;

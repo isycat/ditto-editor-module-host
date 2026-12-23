@@ -106,10 +106,10 @@ object CustomTitleBar {
     private val DRAG = org.lwjgl.system.windows.User32.WM_APP + 0x31
 
     /**
-     * How long, in tries this many milliseconds apart, a move waits for the button to be down as the system has it: a pen's
-     * press is heard before the press the system makes the mouse do for it, without which its move would end at once.
+     * How often a move asked for by a pen looks whether the button is down as the system has it: a pen's press is heard
+     * before the press the system makes the mouse do for it, which may wait until the pen moves, and without which the
+     * system's move ends at once.
      */
-    private const val DRAG_TRIES = 20
     private const val DRAG_TRY_MS = 10L
     private const val VK_LBUTTON = 1
 
@@ -324,9 +324,9 @@ object CustomTitleBar {
             WM_SYSCOMMAND -> if (wParam and 0xFFF0L == SC_KEYMENU && lParam == ' '.code.toLong() && keepsWindowMenuKey()) return 0L
             DRAG -> {
                 if (JNI.callS(VK_LBUTTON, more.getKeyState) >= 0) {
-                    if (lParam < DRAG_TRIES) {
+                    if (toolkit.ui.host.Win32Pens.touches) {
                         java.util.concurrent.CompletableFuture.delayedExecutor(DRAG_TRY_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
-                            .execute { org.lwjgl.system.windows.User32.PostMessage(null, hwnd, DRAG, wParam, lParam + 1) }
+                            .execute { org.lwjgl.system.windows.User32.PostMessage(null, hwnd, DRAG, wParam, 0L) }
                     }
                     return 0L
                 }

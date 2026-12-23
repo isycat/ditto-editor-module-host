@@ -172,6 +172,32 @@ class HostDirectoriesTest {
     }
 
     @Test
+    fun thePanelsStayAsTheyAreAsTheLastDocumentClosesAndTheNextOpens() {
+        val documents = documents()
+        // Made wider at the start, before any document: the first keeps it so.
+        documents.docks.leftWidth = 400.dp
+        val code = Plain("Main.kt", editor = "code")
+        documents.show(code)
+        assertEquals(400.dp, documents.docks.leftWidth)
+        documents.docks.leftWidth = 500.dp
+        documents.close(code)
+        assertNull(documents.front)
+        assertEquals(500.dp, documents.docks.leftWidth, "the last document closed: nothing moves")
+        documents.docks.leftWidth = 600.dp
+        documents.show(Plain("Other.kt", editor = "code"))
+        assertEquals(600.dp, documents.docks.leftWidth, "nor as the next opens")
+        documents.close(documents.front!!)
+        documents.docks.keep()
+
+        val again = documents()
+        assertEquals(600.dp, again.docks.leftWidth, "the next run starts so, with no document")
+        again.show(Drawing("Sky.drawing"))
+        assertEquals(Docks.DEFAULT_LEFT, again.docks.leftWidth, "another editor's layout is its own")
+        again.show(Plain("Main.kt", editor = "code"))
+        assertEquals(600.dp, again.docks.leftWidth)
+    }
+
+    @Test
     fun aPreviewTabIsTakenOverByTheNextUnlessEditedOrKept() {
         val documents = documents()
         fun note(name: String) = scratch.resolve(name).also { Files.writeString(it, "note: $name") }

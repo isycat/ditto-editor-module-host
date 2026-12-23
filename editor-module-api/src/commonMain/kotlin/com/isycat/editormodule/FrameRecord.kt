@@ -20,6 +20,11 @@ class FrameRecord(val capacity: Int = CAPACITY) {
     private var handing = LongArray(presentedAt.size)
     private var gpu = FloatArray(presentedAt.size)
     private var rested = BooleanArray(presentedAt.size)
+
+    /** The interface's parts of each frame's interval, in thousandths of a millisecond; none until a frame gives them. */
+    private var composing: IntArray? = null
+    private var layingOut: IntArray? = null
+    private var drawing: IntArray? = null
     private var next = 0
 
     /** Frames recorded since it was made, of which the last [capacity] are kept. */
@@ -38,13 +43,36 @@ class FrameRecord(val capacity: Int = CAPACITY) {
         handing[next] = handingNanos
         gpu[next] = gpuMilliseconds.toFloat()
         rested[next] = resting
+        // A frame that gives no parts of the interface's shows none, not those of the frame its place held before.
+        composing?.set(next, 0)
+        layingOut?.set(next, 0)
+        drawing?.set(next, 0)
         next = if (next + 1 == capacity) 0 else next + 1
         recorded++
     }
 
+    /**
+     * Adds a frame as [add] does, with what the interface spent since the frame before it composing, laying out and
+     * drawing (toolkit.ui.host.InterfacePhases): parts of the editor's own time between the frames, which the record
+     * then shows beside it. A record no frame gives them to keeps nothing for them.
+     */
+    fun add(nowNanos: Long, cpuNanos: Long, handingNanos: Long, gpuMilliseconds: Double, resting: Boolean, composeNanos: Long, layoutNanos: Long, drawNanos: Long) {
+        if (next == presentedAt.size) grow()
+        val at = next
+        add(nowNanos, cpuNanos, handingNanos, gpuMilliseconds, resting)
+        (composing ?: IntArray(presentedAt.size).also { composing = it })[at] = micros(composeNanos)
+        (layingOut ?: IntArray(presentedAt.size).also { layingOut = it })[at] = micros(layoutNanos)
+        (drawing ?: IntArray(presentedAt.size).also { drawing = it })[at] = micros(drawNanos)
+    }
+
+    private fun micros(nanos: Long): Int = ((nanos + 500) / 1000).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
+
     // Until it first holds [capacity] frames, the frames fill the arrays from the start with none wrapped: they double.
     private fun grow() {
         val size = minOf(capacity, presentedAt.size * 2)
+        composing = composing?.copyOf(size)
+        layingOut = layingOut?.copyOf(size)
+        drawing = drawing?.copyOf(size)
         presentedAt = presentedAt.copyOf(size)
         cpu = cpu.copyOf(size)
         handing = handing.copyOf(size)
@@ -59,6 +87,9 @@ class FrameRecord(val capacity: Int = CAPACITY) {
         copy.handing = handing.copyOf()
         copy.gpu = gpu.copyOf()
         copy.rested = rested.copyOf()
+        copy.composing = composing?.copyOf()
+        copy.layingOut = layingOut?.copyOf()
+        copy.drawing = drawing?.copyOf()
         copy.next = next
         copy.recorded = recorded
     }
@@ -67,13 +98,19 @@ class FrameRecord(val capacity: Int = CAPACITY) {
      * The frames kept, oldest first, as comma-separated values under a line naming them: each one's number, the
      * milliseconds from the first kept to it, since the frame before it, of the processor's preparing and recording,
      * of handing it to the window, of the editor's own between (the interval less those), and of the GPU, and whether
-     * the editor rested in the background. Slow for a full record (tens of milliseconds): made from a [copy], elsewhere.
+     * the editor rested in the background; then, where frames gave them, the interface's composing, laying out and
+     * drawing within the interval. Slow for a full record (tens of milliseconds): made from a [copy], elsewhere.
      */
     fun csv(): String {
         val kept = minOf(recorded, capacity.toLong()).toInt()
         val first = if (recorded > capacity) next else 0
         val text = StringBuilder(64 + kept * 48)
-        text.append("frame,at ms,interval ms,cpu ms,handing to the window ms,editor between ms,gpu ms,resting\n")
+        text.append("frame,at ms,interval ms,cpu ms,handing to the window ms,editor between ms,gpu ms,resting")
+        val composing = composing
+        val layingOut = layingOut
+        val drawing = drawing
+        if (composing != null && layingOut != null && drawing != null) text.append(",interface composing ms,interface laying out ms,interface drawing ms")
+        text.append('\n')
         val start = presentedAt[first]
         var before = 0L
         for (k in 0 until kept) {
@@ -84,7 +121,11 @@ class FrameRecord(val capacity: Int = CAPACITY) {
             val hand = handing[i] / 1e6
             text.append(recorded - kept + k + 1).append(',')
             for (value in doubleArrayOf((at - start) / 1e6, interval, own, hand, interval - own - hand, gpu[i].toDouble())) text.thousandths(value).append(',')
-            text.append(if (rested[i]) '1' else '0').append('\n')
+            text.append(if (rested[i]) '1' else '0')
+            if (composing != null && layingOut != null && drawing != null) {
+                for (part in intArrayOf(composing[i], layingOut[i], drawing[i])) text.append(',').thousandths(part / 1000.0)
+            }
+            text.append('\n')
             before = at
         }
         return text.toString()

@@ -20,7 +20,9 @@ import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import toolkit.ui.OffScreen
 import toolkit.ui.host.SceneWindow
@@ -52,6 +54,32 @@ class JvmEditorSurfaceTest {
             awt { try { editor.close() } finally { parent.close() } }
         }
     }
+
+    /** An editor whose content fails as it is first composed leaves no window over what the host says of it, wherever it is placed after. */
+    @Test fun anEditorThatFailsLeavesNoWindow() {
+        val parent = HostWindow.make()
+        var composed = 0
+        val editor = JvmEditorSurface { composed++; error("no such method") }
+        try {
+            val area = EditorBounds(parent.handle, 42, 30, 360, 240, 1f)
+            assertFailsWith<IllegalStateException> { awtThrowing { editor.place(area) } }
+            awt {
+                assertNull(editor.window, "its window is gone")
+                editor.focus()
+                editor.place(area.copy(width = 400))
+                editor.place(null)
+                editor.place(area)
+                assertNull(editor.window, "it is not opened again")
+            }
+            assertEquals(1, composed)
+        } finally {
+            awt { try { editor.close() } finally { parent.close() } }
+        }
+    }
+
+    /** [awt], with what [block] throws as it is. */
+    private fun <T> awtThrowing(block: () -> T): T =
+        try { awt(block) } catch (failed: java.util.concurrent.ExecutionException) { throw checkNotNull(failed.cause) }
 
     /**
      * Resized, as while the person drags the window's edge, the editor is never anywhere but its place: AWT's own resize of
