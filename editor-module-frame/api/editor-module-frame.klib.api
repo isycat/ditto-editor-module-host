@@ -362,17 +362,38 @@ final fun com.isycat.editormodule.frame/runWindow(kotlin/String, androidx.compos
 final fun com.isycat.editormodule.frame/runWindow(kotlin/String, androidx.compose.ui.unit/DpSize, androidx.compose.ui.graphics.painter/Painter?, kotlin/Function1<kotlin/Function0<kotlin/Unit>, kotlin/Unit>? = ..., kotlin/Boolean = ..., kotlin/Function3<com.isycat.editormodule.frame/OwnWindow, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // com.isycat.editormodule.frame/runWindow|runWindow(kotlin.String;androidx.compose.ui.unit.DpSize;androidx.compose.ui.graphics.painter.Painter?;kotlin.Function1<kotlin.Function0<kotlin.Unit>,kotlin.Unit>?;kotlin.Boolean;kotlin.Function3<com.isycat.editormodule.frame.OwnWindow,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
 
 // Targets: [wasmJs]
+final enum class com.isycat.editormodule.frame/DirectoriesOpen : kotlin/Enum<com.isycat.editormodule.frame/DirectoriesOpen> { // com.isycat.editormodule.frame/DirectoriesOpen|null[0]
+    enum entry COPIED // com.isycat.editormodule.frame/DirectoriesOpen.COPIED|null[0]
+    enum entry IN_PLACE // com.isycat.editormodule.frame/DirectoriesOpen.IN_PLACE|null[0]
+    enum entry NOT // com.isycat.editormodule.frame/DirectoriesOpen.NOT|null[0]
+
+    final val entries // com.isycat.editormodule.frame/DirectoriesOpen.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.isycat.editormodule.frame/DirectoriesOpen> // com.isycat.editormodule.frame/DirectoriesOpen.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.isycat.editormodule.frame/DirectoriesOpen // com.isycat.editormodule.frame/DirectoriesOpen.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.isycat.editormodule.frame/DirectoriesOpen> // com.isycat.editormodule.frame/DirectoriesOpen.values|values#static(){}[0]
+}
+
+// Targets: [wasmJs]
 abstract interface com.isycat.editormodule.frame/ComputerFiles { // com.isycat.editormodule.frame/ComputerFiles|null[0]
+    open val directories // com.isycat.editormodule.frame/ComputerFiles.directories|{}directories[0]
+        open fun <get-directories>(): com.isycat.editormodule.frame/DirectoriesOpen // com.isycat.editormodule.frame/ComputerFiles.directories.<get-directories>|<get-directories>(){}[0]
+
     abstract suspend fun keep(com.isycat.editormodule.frame/ComputerFile): toolkit.files/FilePath // com.isycat.editormodule.frame/ComputerFiles.keep|keep(com.isycat.editormodule.frame.ComputerFile){}[0]
     abstract suspend fun pick(kotlin.collections/List<kotlin/String>): kotlin.collections/List<com.isycat.editormodule.frame/ComputerFile> // com.isycat.editormodule.frame/ComputerFiles.pick|pick(kotlin.collections.List<kotlin.String>){}[0]
+    open suspend fun pickDirectory(kotlin/Function2<kotlin/Int, kotlin/Int, kotlin/Unit> = ...): toolkit.files/FilePath? // com.isycat.editormodule.frame/ComputerFiles.pickDirectory|pickDirectory(kotlin.Function2<kotlin.Int,kotlin.Int,kotlin.Unit>){}[0]
 }
 
 // Targets: [wasmJs]
 final class com.isycat.editormodule.frame/BrowserComputerFiles : com.isycat.editormodule.frame/ComputerFiles { // com.isycat.editormodule.frame/BrowserComputerFiles|null[0]
     constructor <init>(com.isycat.editormodule.host/HostPlatform) // com.isycat.editormodule.frame/BrowserComputerFiles.<init>|<init>(com.isycat.editormodule.host.HostPlatform){}[0]
 
+    final val directories // com.isycat.editormodule.frame/BrowserComputerFiles.directories|{}directories[0]
+        final fun <get-directories>(): com.isycat.editormodule.frame/DirectoriesOpen // com.isycat.editormodule.frame/BrowserComputerFiles.directories.<get-directories>|<get-directories>(){}[0]
+
     final suspend fun keep(com.isycat.editormodule.frame/ComputerFile): toolkit.files/FilePath // com.isycat.editormodule.frame/BrowserComputerFiles.keep|keep(com.isycat.editormodule.frame.ComputerFile){}[0]
     final suspend fun pick(kotlin.collections/List<kotlin/String>): kotlin.collections/List<com.isycat.editormodule.frame/ComputerFile> // com.isycat.editormodule.frame/BrowserComputerFiles.pick|pick(kotlin.collections.List<kotlin.String>){}[0]
+    final suspend fun pickDirectory(kotlin/Function2<kotlin/Int, kotlin/Int, kotlin/Unit>): toolkit.files/FilePath? // com.isycat.editormodule.frame/BrowserComputerFiles.pickDirectory|pickDirectory(kotlin.Function2<kotlin.Int,kotlin.Int,kotlin.Unit>){}[0]
 }
 
 // Targets: [wasmJs]
@@ -382,9 +403,11 @@ final class com.isycat.editormodule.frame/BrowserDialogs : com.isycat.editormodu
     final val opening // com.isycat.editormodule.frame/BrowserDialogs.opening|{}opening[0]
         final fun <get-opening>(): kotlin/Boolean // com.isycat.editormodule.frame/BrowserDialogs.opening.<get-opening>|<get-opening>(){}[0]
 
+    final suspend fun answer(toolkit.files/FilePath) // com.isycat.editormodule.frame/BrowserDialogs.answer|answer(toolkit.files.FilePath){}[0]
     final suspend fun chooseDirectory(kotlin/String, toolkit.files/FilePath?): toolkit.files/FilePath? // com.isycat.editormodule.frame/BrowserDialogs.chooseDirectory|chooseDirectory(kotlin.String;toolkit.files.FilePath?){}[0]
     final suspend fun dropped(kotlin.collections/List<com.isycat.editormodule.frame/ComputerFile>) // com.isycat.editormodule.frame/BrowserDialogs.dropped|dropped(kotlin.collections.List<com.isycat.editormodule.frame.ComputerFile>){}[0]
     final suspend fun openFile(kotlin/String, toolkit.files/FilePath?, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/BrowserDialogs.openFile|openFile(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
+    final suspend fun pickDirectoryFromComputer() // com.isycat.editormodule.frame/BrowserDialogs.pickDirectoryFromComputer|pickDirectoryFromComputer(){}[0]
     final suspend fun pickFromComputer() // com.isycat.editormodule.frame/BrowserDialogs.pickFromComputer|pickFromComputer(){}[0]
     final suspend fun saveFile(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/BrowserDialogs.saveFile|saveFile(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
 }

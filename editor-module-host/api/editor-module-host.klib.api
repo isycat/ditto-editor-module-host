@@ -101,6 +101,7 @@ abstract interface com.isycat.editormodule.host/HostPlatform { // com.isycat.edi
     abstract fun reveal(toolkit.files/FilePath, kotlin/Function1<kotlin/String, kotlin/Unit>) // com.isycat.editormodule.host/HostPlatform.reveal|reveal(toolkit.files.FilePath;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
     abstract suspend fun filesOf(toolkit.files/FilePath, kotlin/Function0<kotlin/Boolean>): kotlin.collections/List<toolkit.files/FilePath> // com.isycat.editormodule.host/HostPlatform.filesOf|filesOf(toolkit.files.FilePath;kotlin.Function0<kotlin.Boolean>){}[0]
     open fun reason(kotlin/Throwable): kotlin/String? // com.isycat.editormodule.host/HostPlatform.reason|reason(kotlin.Throwable){}[0]
+    open suspend fun allow(toolkit.files/FilePath): kotlin/Boolean // com.isycat.editormodule.host/HostPlatform.allow|allow(toolkit.files.FilePath){}[0]
 }
 
 abstract interface com.isycat.editormodule.host/Runs { // com.isycat.editormodule.host/Runs|null[0]
@@ -956,6 +957,8 @@ final fun com.isycat.editormodule.host/com_isycat_editormodule_host_NativeHost$s
 open class com.isycat.editormodule.host/BrowserHost : com.isycat.editormodule.host/HostPlatform { // com.isycat.editormodule.host/BrowserHost|null[0]
     constructor <init>() // com.isycat.editormodule.host/BrowserHost.<init>|<init>(){}[0]
 
+    open val computer // com.isycat.editormodule.host/BrowserHost.computer|{}computer[0]
+        open fun <get-computer>(): toolkit.files/ComputerDirectories? // com.isycat.editormodule.host/BrowserHost.computer.<get-computer>|<get-computer>(){}[0]
     open val files // com.isycat.editormodule.host/BrowserHost.files|{}files[0]
         open fun <get-files>(): toolkit.files/FileStore // com.isycat.editormodule.host/BrowserHost.files.<get-files>|<get-files>(){}[0]
     open val hasFileManager // com.isycat.editormodule.host/BrowserHost.hasFileManager|{}hasFileManager[0]
@@ -967,7 +970,10 @@ open class com.isycat.editormodule.host/BrowserHost : com.isycat.editormodule.ho
 
     open fun documentsDirectory(): toolkit.files/FilePath // com.isycat.editormodule.host/BrowserHost.documentsDirectory|documentsDirectory(){}[0]
     open fun reveal(toolkit.files/FilePath, kotlin/Function1<kotlin/String, kotlin/Unit>) // com.isycat.editormodule.host/BrowserHost.reveal|reveal(toolkit.files.FilePath;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+    open suspend fun allow(toolkit.files/FilePath): kotlin/Boolean // com.isycat.editormodule.host/BrowserHost.allow|allow(toolkit.files.FilePath){}[0]
     open suspend fun filesOf(toolkit.files/FilePath, kotlin/Function0<kotlin/Boolean>): kotlin.collections/List<toolkit.files/FilePath> // com.isycat.editormodule.host/BrowserHost.filesOf|filesOf(toolkit.files.FilePath;kotlin.Function0<kotlin.Boolean>){}[0]
+    open suspend fun mount(kotlin/String, toolkit.files/DirectoryHandleStore): toolkit.files/FilePath // com.isycat.editormodule.host/BrowserHost.mount|mount(kotlin.String;toolkit.files.DirectoryHandleStore){}[0]
+    open suspend fun mounted(): kotlin.collections/List<toolkit.files/FilePath> // com.isycat.editormodule.host/BrowserHost.mounted|mounted(){}[0]
 }
 
 // Targets: [wasmJs]

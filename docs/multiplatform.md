@@ -82,6 +82,10 @@ Landing 6 (frame multiplatform) changes nothing a JVM program calls: the docks, 
 window's body (`HostEffects`, `HostBarActions`, `HostBody`, `TabWithMenu`) are common, `hostChord` is the common form of
 `hostKey`, and `SavePromptBody` is the save prompt's content. A page runs a program with `runBrowserEditor(program,
 modules)` (or composes `BrowserEditor`), its questions of where to open and save asked in the page (`BrowserDialogs`).
+A directory of the computer is worked in where it is, at `/computer/<name>` in the page's files (`ComputerDirectories`,
+mounted by `BrowserHost.mount`), in the browsers that let a page write to one (Chrome, Edge); elsewhere the frame copies
+it to `/<name> (copy)` and says so. The browser asks the person again in a later visit, from the click that opens or
+saves (`HostPlatform.allow`).
 `editor-module-browser-app` is the minimal page, not published; CI keeps its pictures (artifact `browser-host-pictures`).
 
 ## Landings

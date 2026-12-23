@@ -102,4 +102,39 @@ class BrowserDialogsTest {
         asked.answer.complete(null)
         assertNull(answer.await(), "cancelled")
     }
+
+    @Test
+    fun aDirectoryPickedOnTheComputerAnswersAndOneRefusedSaysWhy() = runTest {
+        val answers = ArrayDeque<() -> FilePath?>(listOf({ null }, { error("no room") }, { FilePath.of("/computer/project") }))
+        val computer = object : ComputerFiles by Computer(emptyList()) {
+            override val directories = DirectoriesOpen.IN_PLACE
+            override suspend fun pickDirectory(copied: (done: Int, of: Int) -> Unit) = answers.removeFirst()()
+        }
+        val dialogs = BrowserDialogs(platform, computer)
+        val answer = async(start = CoroutineStart.UNDISPATCHED) { dialogs.chooseDirectory("Open a directory", null) }
+        dialogs.pickDirectoryFromComputer()
+        assertNull(dialogs.asked!!.refused, "cancelled, it still asks")
+        dialogs.pickDirectoryFromComputer()
+        assertEquals("no room", dialogs.asked!!.refused)
+        dialogs.pickDirectoryFromComputer()
+        assertEquals("/computer/project", answer.await()?.text)
+    }
+
+    @Test
+    fun savingOverAFileThereIsAskedOnceMore() = runTest {
+        val there = toolkit.files.BrowserFileStore.temporaryDirectory("save").resolve("a.note")
+        toolkit.files.BrowserFileStore.write(there, byteArrayOf(1))
+        val dialogs = BrowserDialogs(com.isycat.editormodule.host.BrowserHost())
+        val answer = async(start = CoroutineStart.UNDISPATCHED) { dialogs.saveFile("Save", there, listOf("*.note"), "notes") }
+        dialogs.answer(there.parent!!)
+        assertEquals("${there.parent!!.name} is a directory", dialogs.asked!!.refused)
+        dialogs.answer(there)
+        assertEquals(there, dialogs.asked?.replacing, "still asking")
+        dialogs.answer(there)
+        assertEquals(there, answer.await())
+
+        val new = async(start = CoroutineStart.UNDISPATCHED) { dialogs.saveFile("Save", there, listOf("*.note"), "notes") }
+        dialogs.answer(there.sibling("b.note"))
+        assertEquals(there.sibling("b.note"), new.await(), "a new file is not asked about")
+    }
 }

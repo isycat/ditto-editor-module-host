@@ -20,6 +20,7 @@ fun main() {
     val program = EditorProgram(
         id = "notes",
         name = "Notes",
+        directories = true,
         start = { state ->
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 Label("Notes in the browser", style = Theme.type.heading)

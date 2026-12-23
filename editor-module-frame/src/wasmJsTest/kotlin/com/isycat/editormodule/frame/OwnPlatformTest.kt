@@ -52,6 +52,25 @@ class OwnPlatformTest {
     }
 
     @Test
+    fun aDirectoryIsCopiedWholeOrNotAtAllAndNamedACopy() = runTest {
+        val host = BrowserHost()
+        val computer = BrowserComputerFiles(host)
+        val name = "project" + kotlin.random.Random.nextInt().toUInt()
+        val files = listOf("$name/a.txt", "$name/src/b.txt").map { directoryFile(it, false) }
+        val steps = mutableListOf<Pair<Int, Int>>()
+        val first = computer.copyIn(files) { done, of -> steps += done to of }
+        assertEquals("/$name (copy)", first.text)
+        assertEquals(listOf(0 to 2, 1 to 2, 2 to 2), steps)
+        assertEquals("$name/src/b.txt", host.files.read(first.resolve("src/b.txt")).decodeToString())
+        assertEquals("/$name (copy) 2", computer.copyIn(files) { _, _ -> }.text, "a copy there is not written over")
+
+        val broken = listOf(directoryFile("$name/a.txt", false), directoryFile("$name/c.txt", true))
+        kotlin.test.assertFailsWith<toolkit.files.FileProblem> { computer.copyIn(broken) { _, _ -> } }
+        assertEquals(null, host.files.kind(FilePath.of("/$name (copy) 3")))
+        assertEquals(emptyList(), host.files.entries(FilePath.of("/.copying")), "nothing half copied is left")
+    }
+
+    @Test
     fun thePageRunsOnTheProgramsPlatformAndDocuments() = runTest {
         class Own(session: com.isycat.editormodule.host.EditorSession) : HostDocuments(
             session.program.name, session.extensions, session.log, session.dialogs, session.scope, settings = session.settings, platform = session.platform,
@@ -71,3 +90,13 @@ class OwnPlatformTest {
 
 /** A file as the browser hands one over, [size] bytes counting up from 0 to 250 over and over. */
 private fun pageFile(name: String, size: Int): JsAny = js("new File([Uint8Array.from({ length: size }, (_, i) => i % 251)], name)")
+
+/** A file of a directory picked, at [path] in it, its text its path; one the browser can't read where [broken]. */
+private fun directoryFile(path: String, broken: Boolean): JsAny = js(
+    """(() => {
+        const file = new File([path], path.split('/').pop());
+        Object.defineProperty(file, 'webkitRelativePath', { value: path });
+        if (broken) file.arrayBuffer = () => Promise.reject(new DOMException('gone', 'NotReadableError'));
+        return file;
+    })()""",
+)

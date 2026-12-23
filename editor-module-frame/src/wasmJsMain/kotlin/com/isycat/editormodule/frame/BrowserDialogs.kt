@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -46,12 +47,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.isycat.editormodule.host.BrowserHost
 import com.isycat.editormodule.host.HostDialogs
 import com.isycat.editormodule.host.HostPlatform
 import com.isycat.editormodule.host.systemHost
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
+import toolkit.files.FileKind
 import toolkit.files.FilePath
+import toolkit.files.FileProblem
 import toolkit.text.loc
 import toolkit.ui.Button
 import toolkit.ui.EditorPopup
@@ -63,7 +68,8 @@ import toolkit.ui.Theme
  * Where a page's program asks which file to open or to save to, and which directory to work in: in the page itself,
  * among the origin's own files ([HostPlatform.files]), as a browser has no file dialog that hands back a path. A file to
  * open can come from the person's computer too ([computer]): picked in the browser's file picker or dropped on the page,
- * it is kept among the origin's files and opened from there. [BrowserDialogLayer] shows each question as it is asked.
+ * it is kept among the origin's files and opened from there; a directory, worked in where it is or as a copy, as the
+ * browser allows ([DirectoriesOpen]). [BrowserDialogLayer] shows each question as it is asked.
  */
 class BrowserDialogs(
     private val platform: HostPlatform = systemHost,
@@ -75,7 +81,8 @@ class BrowserDialogs(
 
     /**
      * A question: its [title], the path it starts at, the files or directories to pick from, and where its answer goes.
-     * A question of a file to open ([opens]) takes one from the computer too, of its [patterns] (`*.note`).
+     * A question of a file to open ([opens]) takes one from the computer too, of its [patterns] (`*.note`); one of a
+     * directory, one picked there, opened as [directories] says.
      */
     internal class Asked(
         val title: String,
@@ -84,10 +91,24 @@ class BrowserDialogs(
         val action: String,
         val patterns: List<String> = emptyList(),
         val opens: Boolean = false,
+        val directories: DirectoriesOpen = DirectoriesOpen.NOT,
+        val saves: Boolean = false,
     ) {
         val answer = CompletableDeferred<FilePath?>()
 
-        /** Why the last file from the computer was not taken; null while none was refused. */
+        /** The file to save to that is there already, once answered with: answered again, it is written over. */
+        var replacing: FilePath? by mutableStateOf(null)
+            internal set
+
+        /** Whether the browser is asked for a directory now, or one is being copied. */
+        var picking: Boolean by mutableStateOf(false)
+            internal set
+
+        /** How many files of a directory being copied are, of how many; null while none is. */
+        var copied: Pair<Int, Int>? by mutableStateOf(null)
+            internal set
+
+        /** Why the last file or directory from the computer was not taken; null while none was refused. */
         var refused: String? by mutableStateOf(null)
             internal set
     }
@@ -96,11 +117,57 @@ class BrowserDialogs(
         ask(Asked(title, "", allFiles().filter { file -> matches(file.name, patterns) }, "Open".loc, patterns, opens = true))
 
     override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String): FilePath? =
-        ask(Asked(title, suggested.text, emptyList(), "Save".loc))
+        ask(Asked(title, suggested.text, emptyList(), "Save".loc, saves = true))
 
     override suspend fun chooseDirectory(title: String, directory: FilePath?): FilePath? {
         val directories = allFiles().mapNotNull { it.parent }.distinct().sorted()
-        return ask(Asked(title, directory?.text ?: ROOT.text, (listOf(ROOT) + directories).distinct(), "Open".loc))
+        val mounted = (platform as? BrowserHost)?.mounted().orEmpty()
+        return ask(
+            Asked(title, directory?.text ?: ROOT.text, (listOf(ROOT) + mounted + directories).distinct(), "Open".loc, directories = computer.directories),
+        )
+    }
+
+    /** Shows the browser's picker for the question of a directory, and answers it with the one picked, copied first where it must be. */
+    suspend fun pickDirectoryFromComputer() {
+        val question = asked?.takeIf { it.directories != DirectoriesOpen.NOT && !it.picking } ?: return
+        question.picking = true
+        question.refused = null
+        try {
+            computer.pickDirectory { done, of -> question.copied = done to of }?.let { question.answer.complete(it) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            question.refused = failure.message ?: failure::class.simpleName
+        } finally {
+            question.picking = false
+            question.copied = null
+        }
+    }
+
+    /**
+     * Answers the question with the path typed. One of a file to save to asks once more where there is a file already,
+     * as a system's own dialog does, and takes no directory.
+     */
+    suspend fun answer(path: FilePath) {
+        val question = asked ?: return
+        question.refused = null
+        if (question.saves && question.replacing != path) {
+            question.replacing = null
+            try {
+                if (!platform.allow(path)) throw FileProblem("The browser was not allowed to use {file}".loc("file" to path.name))
+                when (platform.files.kind(path)) {
+                    FileKind.DIRECTORY -> throw FileProblem("{file} is a directory".loc("file" to path.name))
+                    FileKind.FILE -> return run { question.replacing = path }
+                    null -> {}
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                question.refused = failure.message ?: failure::class.simpleName
+                return
+            }
+        }
+        question.answer.complete(path)
     }
 
     /** Whether a question of a file to open is being asked, which a file from the computer answers. */
@@ -157,7 +224,8 @@ class BrowserDialogs(
  * The question [dialogs] is asking, over the page dimmed beneath it, in a frame as the host's other dialogs stand in: its
  * title and close button on top, its buttons at the foot. A question of a file to open leads with the computer's files:
  * one place to drop a file on, or to choose one in the browser's picker, naming the types it takes; under it, any files
- * kept in this browser, each opened by a click. Any other question takes a typed path, or one of the kept files.
+ * kept in this browser, each opened by a click. A question of a directory leads with the computer's too, saying whether
+ * it is worked in where it is or copied. Any but that of a file takes a typed path, or one of those kept.
  */
 @Composable
 fun BrowserDialogLayer(dialogs: BrowserDialogs) {
@@ -168,7 +236,7 @@ fun BrowserDialogLayer(dialogs: BrowserDialogs) {
     fun cancel() = asked.answer.complete(null)
     fun answer() {
         val text = typed.trim()
-        asked.answer.complete(if (text.isEmpty()) null else FilePath.of(if (text.startsWith("/")) text else "/$text"))
+        if (text.isNotEmpty()) scope.launch { dialogs.answer(FilePath.of(if (text.startsWith("/")) text else "/$text")) }
     }
     Box(Modifier.fillMaxSize().background(Theme.colors.scrim))
     EditorPopup(
@@ -176,7 +244,8 @@ fun BrowserDialogLayer(dialogs: BrowserDialogs) {
         onPreviewKeyEvent = { event ->
             event.type == KeyEventType.KeyDown && when (event.key) {
                 Key.Escape -> true.also { cancel() }
-                Key.Enter, Key.NumPadEnter -> typing && typed.isNotBlank() && true.also { answer() }
+                // Replacing a file takes its button: a key held or pressed twice must not.
+                Key.Enter, Key.NumPadEnter -> typing && typed.isNotBlank() && true.also { if (asked.replacing == null) answer() }
                 else -> false
             }
         },
@@ -195,17 +264,23 @@ fun BrowserDialogLayer(dialogs: BrowserDialogs) {
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
                 if (asked.opens) {
                     DropZone(BrowserDialogs.typesOf(asked.patterns), dialogs.dropping) { scope.launch { dialogs.pickFromComputer() } }
-                    asked.refused?.let { why ->
-                        Spacer(Modifier.height(10.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Warning, tint = Theme.colors.error, size = 14.dp)
-                            Spacer(Modifier.width(6.dp))
-                            Label(why, color = Theme.colors.error, maxLines = 3)
-                        }
-                    }
+                }
+                if (asked.directories != DirectoriesOpen.NOT) DirectoryPick(asked) { scope.launch { dialogs.pickDirectoryFromComputer() } }
+                asked.refused?.let { why ->
+                    Spacer(Modifier.height(10.dp))
+                    Warning(why, Theme.colors.error)
+                }
+                if (asked.directories != DirectoriesOpen.NOT) {
+                    Spacer(Modifier.height(16.dp))
+                    Label("Or one the page has already".loc, style = Theme.type.small, color = Theme.colors.textMuted)
+                    Spacer(Modifier.height(6.dp))
                 }
                 if (typing) {
-                    TextInput(typed, onCommit = { typed = it }, Modifier.fillMaxWidth(), placeholder = "/name".loc, live = true)
+                    TextInput(typed, onCommit = { typed = it; asked.replacing = null }, Modifier.fillMaxWidth(), placeholder = "/name".loc, live = true)
+                }
+                asked.replacing?.let { file ->
+                    Spacer(Modifier.height(10.dp))
+                    Warning("{file} is there already. Replacing it loses what it holds now.".loc("file" to file.name), Theme.colors.warning)
                 }
                 if (asked.choices.isNotEmpty()) {
                     Spacer(Modifier.height(if (asked.opens) 16.dp else 10.dp))
@@ -216,7 +291,7 @@ fun BrowserDialogLayer(dialogs: BrowserDialogs) {
                     LazyColumn(Modifier.fillMaxWidth().heightIn(max = KEPT_HEIGHT)) {
                         items(asked.choices) { choice ->
                             // Opening, a click on a kept file opens it; otherwise it fills the path, to change or answer with.
-                            KeptFile(choice.text, chosen = typing && choice.text == typed) {
+                            KeptFile(choice.text, if (asked.directories == DirectoriesOpen.NOT) Icons.File else Icons.Directory, chosen = typing && choice.text == typed) {
                                 if (asked.opens) asked.answer.complete(choice) else typed = choice.text
                             }
                         }
@@ -228,7 +303,7 @@ fun BrowserDialogLayer(dialogs: BrowserDialogs) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
                 Button("Cancel".loc, onClick = ::cancel)
-                if (typing) Button(asked.action, primary = true, enabled = typed.isNotBlank(), onClick = ::answer)
+                if (typing) Button(if (asked.replacing != null) "Replace".loc else asked.action, primary = asked.directories == DirectoriesOpen.NOT, enabled = typed.isNotBlank(), onClick = ::answer)
             }
         }
     }
@@ -268,9 +343,32 @@ private fun DropZone(types: String, dropping: Boolean, pick: () -> Unit) {
     }
 }
 
-/** One of the files kept in this browser, [chosen] where it is the path typed; a click [choose]s it. */
 @Composable
-private fun KeptFile(name: String, chosen: Boolean, choose: () -> Unit) {
+private fun Warning(text: String, color: Color) = Row(verticalAlignment = Alignment.CenterVertically) {
+    Icon(Icons.Warning, tint = color, size = 14.dp)
+    Spacer(Modifier.width(6.dp))
+    Label(text, color = color, maxLines = 3)
+}
+
+/** The button that picks a directory on the computer, and what opening it does to the files there; while it is copied, how far that is. */
+@Composable
+private fun DirectoryPick(asked: BrowserDialogs.Asked, pick: () -> Unit) {
+    Button("Choose a directory on this computer".loc, icon = Icons.Directory, primary = true, enabled = !asked.picking, onClick = pick)
+    Spacer(Modifier.height(8.dp))
+    val copied = asked.copied
+    Label(
+        when {
+            copied != null -> "Copying: {done} of {count} files".loc("done" to copied.first, "count" to copied.second)
+            asked.directories == DirectoriesOpen.IN_PLACE -> "Its files are opened and saved where they are.".loc
+            else -> "This page works on a copy. What you save stays in this browser, and the files on your computer don't change.".loc
+        },
+        style = Theme.type.small, color = Theme.colors.textSecondary, maxLines = 3,
+    )
+}
+
+/** One of the files or directories kept in this browser, [chosen] where it is the path typed; a click [choose]s it. */
+@Composable
+private fun KeptFile(name: String, icon: ImageVector, chosen: Boolean, choose: () -> Unit) {
     val hover = rememberHover()
     Row(
         Modifier.fillMaxWidth().height(28.dp).clip(Shape)
@@ -287,9 +385,9 @@ private fun KeptFile(name: String, chosen: Boolean, choose: () -> Unit) {
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.File, size = 14.dp)
+        Icon(icon, size = 14.dp)
         Spacer(Modifier.width(8.dp))
-        Label(name.removePrefix("/"))
+        Label(name.removePrefix("/").ifEmpty { "/" })
     }
 }
 

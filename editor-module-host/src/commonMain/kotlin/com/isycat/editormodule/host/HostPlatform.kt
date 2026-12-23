@@ -22,6 +22,14 @@ interface HostPlatform {
      */
     suspend fun filesOf(directory: FilePath, going: () -> Boolean): List<FilePath>
 
+    /**
+     * Has the person allow the program to use [path] where the platform asks them each run, as a browser does for a
+     * directory of the computer: called from the click or key that opens or saves it, as a browser asks only then.
+     * Whether it may be used: always where the program may use what the person may. A failure where it can't be, as a
+     * directory no longer there.
+     */
+    suspend fun allow(path: FilePath): Boolean = true
+
     /** Whether there is a file manager to show a file in ([reveal]); without one, no menu offers it. */
     val hasFileManager: Boolean get() = true
 
