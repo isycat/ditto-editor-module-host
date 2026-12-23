@@ -1135,6 +1135,19 @@ val NUMBER_MOST = 168.dp
 /** What a number's box holds round its text: its padding and border on both sides, and a caret's room. */
 private val NUMBER_FRAME = 18.dp
 
+/**
+ * How far sideways a press on a number moves and is still a click: past it, it scrubs (EDITOR-24). A mouse is held still
+ * as it clicks, but for a pixel or two; a pen's tip slides a little as it taps, though less than a finger rolls.
+ */
+private val MOUSE_CLICK_SLOP = 3.dp
+private val PEN_TAP_SLOP = 8.dp
+
+private fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.scrubSlop(type: androidx.compose.ui.input.pointer.PointerType): Float = when (type) {
+    androidx.compose.ui.input.pointer.PointerType.Mouse -> MOUSE_CLICK_SLOP.toPx()
+    androidx.compose.ui.input.pointer.PointerType.Stylus, androidx.compose.ui.input.pointer.PointerType.Eraser -> PEN_TAP_SLOP.toPx()
+    else -> viewConfiguration.touchSlop
+}
+
 /** How long a number typed waits for another key before it is previewed. */
 const val PREVIEW_DELAY_MS = 300L
 
@@ -1243,6 +1256,8 @@ fun NumberField(
                     // to do neither. Being typed in, a press is the text's own, to put the caret down.
                     val kept = !typing && (down.type != androidx.compose.ui.input.pointer.PointerType.Mouse || currentEvent.buttons.isPrimaryPressed)
                     if (kept) down.consume()
+                    // Being typed in, a drag selects some of its text first, and scrubs only once it goes well past that.
+                    val slop = if (kept) scrubSlop(down.type) else viewConfiguration.touchSlop
                     val start = current.value
                     var travelled = 0f
                     var scrubbing = false
@@ -1262,7 +1277,7 @@ fun NumberField(
                                 break
                             }
                             travelled += pointer.positionChange().x
-                            if (!scrubbing && abs(travelled) > viewConfiguration.touchSlop) {
+                            if (!scrubbing && abs(travelled) > slop) {
                                 scrubbing = true
                                 // Its width is held from before the first scrubbed value shows.
                                 scrubHeld = content.value
