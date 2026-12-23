@@ -176,47 +176,33 @@ internal object CrashGathering {
     }
 }
 
-/**
- * What an installed program's single-file launcher (toolkit-single-native) kept of a run in `apps/launches/<name>`, where
- * it also has the JVM put its hs_err file: [file], how the run ended, and what the run wrote to its standard error.
- */
-internal class LauncherRecord private constructor(private val file: Path, private val errors: Path, private val lines: List<String>) {
-    /** How it ended, as the system numbers it; null where the launcher ended first, and saw no end. */
-    val how: String? = lines.firstOrNull { it.startsWith("exit code") || it.startsWith("ended by") }
+/** The [LaunchRecord] of a run, in [file]: how the run ended, and what it wrote to its standard error ([errors]). */
+internal class LauncherRecord private constructor(private val file: Path, private val errors: Path, private val record: LaunchRecord) {
+    /** How it ended ([LaunchRecord.how]). */
+    val how: String? get() = record.how
 
     /** When the launcher saw it end. */
     val ended: Instant? = how?.let { runCatching { Files.getLastModifiedTime(file).toInstant() }.getOrNull() }
 
     /** Moves both into the report's directory [target]; returns what they say, for the report. */
-    fun moveTo(target: Path): String = buildString {
-        append("Its launcher's record of it:\n")
-        for (line in lines) append("  ").append(line).append('\n')
-        runCatching { Files.move(file, target.resolve("launcher.txt"), StandardCopyOption.REPLACE_EXISTING) }
-        val said = target.resolve("stderr.txt")
-        if (runCatching { Files.move(errors, said, StandardCopyOption.REPLACE_EXISTING) }.isFailure) return@buildString
-        val last = runCatching { String(Files.readAllBytes(said), Charsets.UTF_8).trimEnd().lines().takeLast(LAST_LINES) }.getOrElse { emptyList() }
-        append("The last it wrote to its standard error (stderr.txt):\n")
-        for (line in last) append("  ").append(line).append('\n')
+    fun moveTo(target: Path): String {
+        runCatching { Files.move(file, target.resolve(LaunchRecord.FILE), StandardCopyOption.REPLACE_EXISTING) }
+        val said = target.resolve(LaunchRecord.ERRORS)
+        val kept = runCatching { Files.move(errors, said, StandardCopyOption.REPLACE_EXISTING) }.isSuccess
+        return record.describe(if (kept) runCatching { String(Files.readAllBytes(said), Charsets.UTF_8) }.getOrDefault("") else null)
     }
 
     companion object {
-        private const val LAST_LINES = 40
-
-        /** The environment variable the launcher names the run's record to the app by. */
-        const val VARIABLE = "TOOLKIT_LAUNCH_RECORD"
-
         /** The record of the run [session] tells of, by its launcher's process and its own; null where it has none. */
         fun of(session: Map<String, String>): LauncherRecord? = runCatching {
-            val parent = session["parent"]?.toLongOrNull() ?: return null
             // Named by the launcher, or absolutely by its options; a program started otherwise has neither.
             val file = session["record"]?.let { Path.of(it) }
-                ?: session["errorFile"]?.takeIf { it.isNotBlank() }?.let { Path.of(it) }?.takeIf { it.isAbsolute }?.parent?.normalize()?.resolve("$parent.txt")
+                ?: session["errorFile"]?.takeIf { it.isNotBlank() }?.let { Path.of(it) }?.takeIf { it.isAbsolute }?.parent?.normalize()
+                    ?.resolve("${session["parent"]?.toLongOrNull() ?: return null}.txt")
                 ?: return null
             if (!Files.isRegularFile(file)) return null
-            val lines = String(Files.readAllBytes(file), Charsets.UTF_8).lines().map { it.trimEnd() }.filter { it.isNotEmpty() }
-            // Another launch's, whose launcher was given the same process id, is left to it.
-            if ("app process: ${session["pid"]}" !in lines) return null
-            LauncherRecord(file, file.resolveSibling("$parent.stderr.txt"), lines)
+            val record = LaunchRecord.of(String(Files.readAllBytes(file), Charsets.UTF_8), session["pid"]?.toLongOrNull() ?: return null) ?: return null
+            LauncherRecord(file, file.resolveSibling(LaunchRecord.errorsBeside(file.fileName.toString())), record)
         }.getOrNull()
     }
 }

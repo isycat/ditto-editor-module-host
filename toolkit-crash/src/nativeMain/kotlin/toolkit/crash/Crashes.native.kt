@@ -7,6 +7,7 @@ import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.runBlocking
 import toolkit.crash.handler.toolkit_crash_install
 import toolkit.crash.handler.toolkit_crash_on_purpose
+import toolkit.crash.handler.toolkit_crash_report
 import toolkit.crash.handler.toolkit_crash_retarget
 import toolkit.crash.handler.toolkit_crash_tell
 import toolkit.files.FileKind
@@ -39,7 +40,15 @@ actual object Crashes {
     /** The reports the last launch gathered, newest first: each a directory with its `report.txt`. */
     fun gathered(): List<FilePath> = gathered
 
-    /** What [report], one of [gathered], says; empty where it cannot be read. */
+    /** The reports not shown yet, newest first: what the last launch gathered, and what runs kept as they went on ([report]). */
+    fun unseen(): List<FilePath> = runCatching {
+        val root = session?.root ?: return gathered
+        now { entries(root) }.filter { it.kind == FileKind.DIRECTORY && it.path.name != RUNNING }.map { it.path }
+            .filter { now { kind(it.resolve(REPORT)) != null && kind(it.resolve(SEEN)) == null } }
+            .sortedByDescending { it.name }
+    }.getOrDefault(gathered)
+
+    /** What [report], one of [unseen], says; empty where it cannot be read. */
     fun text(report: FilePath): String = runCatching { now { read(report.resolve(REPORT)) }.decodeToString() }.getOrDefault("")
 
     /** Marks [report] shown, so no later start shows it, the JVM's program's of the same directory included. */
@@ -106,6 +115,27 @@ actual object Crashes {
         }
     }
 
+    /**
+     * Keeps the process as it is now, for [reason], without ending it: every thread's native stack, the breadcrumbs and,
+     * on Windows, a minidump, in a report of its own, shown on the next launch. As a lost graphics device does, which the
+     * program may survive but should not have met. Returns its directory, or null where none was kept.
+     */
+    fun report(reason: String, name: String = "report"): FilePath? = runCatching {
+        val started = session ?: return null
+        val target = newDirectory(started.root, name)
+        now { makeDirectories(target) }
+        if (!started.native || toolkit_crash_report(target.text, reason) != 1 || now { kind(target.resolve(REPORT)) } == null) {
+            write(target.resolve(REPORT), buildString {
+                append("Crash report: ").append(reason).append("\n\n")
+                append("app: ").append(started.app).append('\n')
+                append("time: ").append(localTime().second).append('\n')
+                append("process: ").append(processId()).append("\n\n")
+                append(CrashContext.describe(context.snapshot()))
+            })
+        }
+        target
+    }.getOrNull()
+
     actual fun crashOnPurpose(kind: CrashKind) {
         check(native) { "the native crash handler is not installed" }
         toolkit_crash_on_purpose(kind.code)
@@ -162,6 +192,8 @@ actual object Crashes {
                     write(dir.resolve(SESSION), buildString {
                         append("app=").append(app).append('\n')
                         append("pid=").append(pid).append('\n')
+                        // Its single-file launcher's record of this run, where one started it (LaunchRecord).
+                        environment(LaunchRecord.VARIABLE)?.takeIf { it.isNotBlank() }?.let { append("record=").append(it).append('\n') }
                         append("started=").append(localTime().second).append('\n')
                         append("os=").append(systemName()).append('\n')
                         append("exe=").append(programDirectory()?.text.orEmpty()).append('\n')
@@ -206,7 +238,11 @@ actual object Crashes {
             deleteAll(run)
             return null
         }
-        val lastAlive = listOf(REPORT, CONTEXT, SESSION).firstNotNullOfOrNull { now { modified(run.resolve(it)) } }
+        val recordFile = session["record"]?.let(FilePath::of)
+        val record = recordFile?.let { file -> runCatching { LaunchRecord.of(now { read(file) }.decodeToString(), pid) }.getOrNull() }
+        // The launcher outlived the run, and wrote its record as it ended.
+        val seenToEnd = if (record?.how != null) runCatching { now { modified(recordFile) } }.getOrNull() else null
+        val lastAlive = seenToEnd ?: listOf(REPORT, CONTEXT, SESSION).firstNotNullOfOrNull { now { modified(run.resolve(it)) } }
         val stamp = localTime(lastAlive)
         var target = root.resolve("${stamp.first}-$pid-crash")
         var n = 2
@@ -214,17 +250,28 @@ actual object Crashes {
         now { move(run, target) }
         now { delete(target.resolve(LOCK)) }
         now { delete(target.resolve(CONTEXT)) }
+        val launcher = record?.let {
+            runCatching { now { move(recordFile, target.resolve(LaunchRecord.FILE)) } }
+            val said = target.resolve(LaunchRecord.ERRORS)
+            val kept = runCatching { now { move(recordFile.parent!!.resolve(LaunchRecord.errorsBeside(recordFile.name)), said) } }.isSuccess
+            it.describe(if (kept) runCatching { now { read(said) }.decodeToString() }.getOrDefault("") else null)
+        }
         if (!reported) {
             write(target.resolve(REPORT), buildString {
                 append("Crash report: ").append(if (clean) "the program crashed as it ended" else "the process ended without saying why").append("\n\n")
                 append("app: ").append(session["app"] ?: "?").append('\n')
-                append("time: ").append(stamp.second).append(" (its last sign of life)\n")
+                append("time: ").append(stamp.second).append(if (seenToEnd != null) "\n" else " (its last sign of life)\n")
                 append("process: ").append(pid).append(" (").append(session["exe"].orEmpty()).append(")\n")
                 append("started: ").append(session["started"] ?: "?").append('\n')
-                append("\nWhat happened: the process ended without running its shutdown: it was killed, ran out of memory, or failed where no handler could run\n")
+                append("\nWhat happened: the process ended without running its shutdown: ")
+                append(record?.how ?: "it was killed, ran out of memory, or failed where no handler could run").append('\n')
+                if (launcher != null) append('\n').append(launcher)
                 if (breadcrumbs != null) append('\n').append(CrashContext.describe(CrashContext.read(breadcrumbs)))
                 append("\nThe run: ").append(SESSION).append('\n')
             })
+        } else if (launcher != null) {
+            val report = target.resolve(REPORT)
+            runCatching { write(report, now { read(report) }.decodeToString() + "\n" + launcher) }
         }
         return target
     }

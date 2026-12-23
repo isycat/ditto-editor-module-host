@@ -14,7 +14,7 @@ internal actual object RunCrashes {
     }
 
     actual fun unseen(): NativeCrash? {
-        val reports = Crashes.gathered()
+        val reports = Crashes.unseen()
         val newest = reports.firstOrNull() ?: return null
         val report = Crashes.text(newest)
         fun said(field: String) = report.lineSequence().firstOrNull { it.startsWith(field) }?.removePrefix(field)

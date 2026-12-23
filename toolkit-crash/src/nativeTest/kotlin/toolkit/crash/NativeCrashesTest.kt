@@ -72,6 +72,53 @@ class NativeCrashesTest {
     }
 
     @Test
+    fun aReportIsKeptWithoutEndingTheRun() {
+        val pid = run("report", crashes = false)
+        assertEquals(emptyList(), Crashes.gather(root), "the run itself ended well")
+        val kept = runBlocking { systemFiles.entries(root) }.single { it.kind == FileKind.DIRECTORY && it.path.name != "running" }
+        assertTrue(kept.path.name.endsWith("-$pid-report"), kept.path.name)
+        val report = text(kept.path.resolve("report.txt"))
+        assertTrue("the graphics device was lost" in report, report)
+        assertTrue("open requested: README.md" in report, report)
+        assertEquals(null, kind(kept.path.resolve(".seen")), "the next launch shows it")
+    }
+
+    @Test
+    fun itsLaunchersRecordSaysHowAKilledRunEnded() {
+        // The program's own process is not known before it runs: the launcher writes its record after.
+        val record = root.resolve("launches/400.txt")
+        val pid = run("exit")
+        runBlocking {
+            systemFiles.makeDirectories(record.parent!!)
+            systemFiles.write(record, "launcher record\r\n\r\napp: crash-test\r\nprocess: 400\r\napp process: $pid\r\nended by signal 9 (Killed)\r\n".encodeToByteArray())
+            systemFiles.write(record.parent!!.resolve("400.stderr.txt"), "out of memory\n".encodeToByteArray())
+            val session = root.resolve("running/$pid/session.txt")
+            systemFiles.write(session, (text(session) + "record=${record.text}\n").encodeToByteArray())
+        }
+        val gathered = Crashes.gather(root).single()
+        val report = text(gathered.resolve("report.txt"))
+        assertTrue("What happened: the process ended without running its shutdown: ended by signal 9 (Killed)" in report, report)
+        assertTrue("  out of memory" in report, report)
+        assertTrue("its last sign of life" !in report, report)
+        assertEquals(null, kind(record), "gathered with the report")
+        assertEquals(FileKind.FILE, kind(gathered.resolve("launcher.txt")))
+    }
+
+    @Test
+    fun anotherLaunchsRecordIsLeftToIt() {
+        val record = root.resolve("500.txt")
+        val pid = run("exit")
+        runBlocking {
+            systemFiles.write(record, "launcher record\n\napp: crash-test\nprocess: 500\napp process: ${pid + 1}\nexit code 1\n".encodeToByteArray())
+            val session = root.resolve("running/$pid/session.txt")
+            systemFiles.write(session, (text(session) + "record=${record.text}\n").encodeToByteArray())
+        }
+        val report = text(Crashes.gather(root).single().resolve("report.txt"))
+        assertTrue("exit code" !in report, report)
+        assertEquals(FileKind.FILE, kind(record))
+    }
+
+    @Test
     fun aRunThatEndsWellLeavesNothing() {
         run("clean", crashes = false)
         assertEquals(emptyList(), Crashes.gather(root))
@@ -116,6 +163,10 @@ class CrashChild {
             "null-call" -> Crashes.crashOnPurpose(CrashKind.NullCall)
             "exception" -> processUnhandled(IllegalStateException("on purpose"))
             "exit" -> exitNow(3)
+            "report" -> {
+                checkNotNull(Crashes.report("the graphics device was lost")) { "no report was kept" }
+                Crashes.ended()
+            }
             "clean" -> Crashes.ended()
         }
     }

@@ -289,7 +289,7 @@ actual object Crashes {
                     // What started it: its single-file launcher in an installed app, whose record is named by this.
                     append("parent=").append(ProcessHandle.current().parent().map { it.pid() }.orElse(0L)).append('\n')
                     // The record itself, where the launcher names it: a run given its own home has it there.
-                    System.getenv(LauncherRecord.VARIABLE)?.takeIf { it.isNotBlank() }?.let { append("record=").append(it).append('\n') }
+                    System.getenv(LaunchRecord.VARIABLE)?.takeIf { it.isNotBlank() }?.let { append("record=").append(it).append('\n') }
                     // The process's start, which a later launch compares with the process of that id (CrashGathering.stillRunning).
                     append("started=").append(info.startInstant().orElseGet(Instant::now)).append('\n')
                     append("java=").append(System.getProperty("java.vm.name")).append(' ').append(System.getProperty("java.runtime.version")).append('\n')

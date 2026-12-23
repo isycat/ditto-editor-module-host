@@ -68,7 +68,8 @@ convert), `NativeDialogs` is `SystemFileDialogs` (in toolkit-dialogs, which tool
   (tests); the JVM's as before. Nothing in AppData, nothing in the system's temporary directory.
 
 Gathering natively takes what the run itself kept: its report where the handler wrote one, else its session and
-breadcrumbs. The JVM's hs_err file and Windows Error Reporting's copy are JVM-side today; Windows Error Reporting for a
+breadcrumbs, with what its single-file launcher recorded of its end (`TOOLKIT_LAUNCH_RECORD`), as the JVM's gathering
+does. `Crashes.report(reason)` keeps a report of a run that goes on, shown on the next launch. The JVM's hs_err file and Windows Error Reporting's copy are JVM-side today; Windows Error Reporting for a
 native run is a row of its own (HOST-NATIVE-CRASH-WER).
 
 ## 3. Native libraries: `toolkit-libraries` multiplatform
