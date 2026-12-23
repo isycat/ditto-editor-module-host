@@ -37,6 +37,8 @@ if (!pageArg || pageArg.startsWith('--')) { console.log('usage: node scroll.cjs 
 const CHANGED = 24;
 /** Turning in and back out as far may leave this share of the picture changed: edges drawn a sub-pixel apart. */
 const RETURNED = 0.02;
+/** How long, in milliseconds, a page may take to hold still once it started, and after each click: a view's first pictures on a software GPU. */
+const STILL_WITHIN = 90000;
 
 function chromium() {
   const candidates = [process.env.TOOLKIT_CHROMIUM];
@@ -171,6 +173,16 @@ function changed(a, b) {
   return count / (p.width * p.height);
 }
 
+/** Whether a picture is one colour all over: the page not drawn yet. */
+function blank(a) {
+  const p = pixels(Buffer.from(a, 'base64'));
+  const first = p.image.subarray(0, p.channels);
+  for (let i = 0; i < p.width * p.height; i++) {
+    for (let c = 0; c < 3; c++) if (p.image[i * p.channels + c] !== first[c]) return false;
+  }
+  return true;
+}
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 (async () => {
@@ -199,7 +211,25 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
         if (Date.now() - started > 90000) { fail(`${view.name}: the page never started: ${await evaluate(`document.getElementById('note')?.innerText`)}`); break; }
         await sleep(250);
       }
-      await sleep(4000);
+      /**
+       * Waits until what the page shows holds still: two pictures half a second apart alike, and not the one [from]
+       * (what it showed before a click). Without a graphics card a view's first pictures take many seconds, and a click
+       * or a turn made meanwhile is made over a page not there yet.
+       */
+      const still = async (what, from) => {
+        const end = Date.now() + STILL_WITHIN;
+        const shown = async () => (await send('Page.captureScreenshot', { format: 'png' })).data;
+        let last = await shown();
+        while (Date.now() < end) {
+          await sleep(500);
+          const now = await shown();
+          if (changed(last, now) <= RETURNED && !(from && changed(from, now) === 0) && !blank(now)) return now;
+          last = now;
+        }
+        fail(`${view.name}: ${what}`);
+        return last;
+      };
+      let showing = await still('the page never held still once it started');
       for (const [x, y] of clicks) {
         const where = { x: Math.round(view.width * x), y: Math.round(view.height * y) };
         if (view.touch) {
@@ -210,7 +240,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
           await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...where, button: 'left', buttons: 1, clickCount: 1 });
           await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...where, button: 'left', buttons: 0, clickCount: 1 });
         }
-        await sleep(2000);
+        showing = await still(`a click at ${x}, ${y} changed nothing, or the page never held still after it`, showing);
       }
       // A mark that is gone if the page reloads. No listener of the check's own: one, even passive, changes how
       // Chromium hands the page its wheels, and the page must answer them as it ships.
