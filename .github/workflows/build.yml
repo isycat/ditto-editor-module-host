@@ -119,7 +119,7 @@ jobs:
             # The pen's windows are drawn, and the runner has no GPU: Windows' own OpenGL is 1.1, which Skia does not draw
             # on. Mesa's, drawn on the processor, is made the system's OpenGL driver, as mesa-dist-win's own installer does.
             - name: Software OpenGL on Windows
-              if: runner.os == 'Windows' && matrix.part == 'jvm'
+              if: runner.os == 'Windows'
               shell: pwsh
               run: |
                   $version = '26.3.2'
@@ -139,6 +139,14 @@ jobs:
               env:
                   GALLIUM_DRIVER: llvmpipe
                   # Nobody sits at the runner's screen: the test's window stands on it, where a pen can go.
+                  TOOLKIT_PRIVATE_DISPLAY: '1'
+
+            - name: Pen on Windows' native window
+              if: runner.os == 'Windows' && matrix.part == 'native'
+              shell: bash
+              run: ./gradlew :editor-module-frame:mingwX64Test --rerun --tests '*NativePenWindowTest' -Pditto.system=windows -Pditto.part=native
+              env:
+                  GALLIUM_DRIVER: llvmpipe
                   TOOLKIT_PRIVATE_DISPLAY: '1'
 
             # Each test class's count of tests run and skipped on this system: a test that runs on one system alone
