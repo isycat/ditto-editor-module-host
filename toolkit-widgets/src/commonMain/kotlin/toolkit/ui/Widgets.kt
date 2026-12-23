@@ -555,14 +555,17 @@ private fun DrawnField(
     val written = style.copy(color = colors.text)
     val unitStyle = Theme.type.small.copy(color = colors.textMuted)
     val wide = lines.line(text, written).size.width
-    /** Within a field [width] pixels wide: its unit laid out, if it has one, and the room left for its text. */
-    fun Density.room(width: Int, laid: (TextLayoutResult, room: Int) -> Unit = { _, _ -> }): Int {
-        val content = width - 2 * FIELD_PADDING.roundToPx()
+    /**
+     * Within a field [width] pixels wide: its unit laid out, if it has one, and the room left for its text. One too narrow
+     * for both gives its unit the room, as a row does, and has none for its text.
+     */
+    fun Density.room(width: Int, laid: (TextLayoutResult, start: Int) -> Unit = { _, _ -> }): Int {
+        val content = (width - 2 * FIELD_PADDING.roundToPx()).coerceAtLeast(0)
         if (unit == null) return content
-        val gap = FIELD_GAP.roundToPx()
+        val gap = FIELD_GAP.roundToPx().coerceAtMost(content)
         // As wide as it is, so one layout serves fields of every width; within its room only where it is wider.
         val units = lines.layout(unit, unitStyle, Constraints.Infinity).takeIf { it.size.width <= content - gap } ?: lines.layout(unit, unitStyle, content - gap)
-        return (content - gap - units.size.width).also { laid(units, it) }
+        return (content - gap - units.size.width).coerceAtLeast(0).also { laid(units, it + gap) }
     }
     // Known once it is laid out: a field cut short is then composed again under its tip, as few are.
     var cut by remember { mutableStateOf(false) }
@@ -583,7 +586,9 @@ private fun DrawnField(
         .drawBehind {
             // Each as a row centres it on the field's height, the text against the unit at the field's far end.
             val left = FIELD_PADDING.roundToPx()
-            val room = room(size.width.toInt()) { units, room -> drawWords(units, left + room + FIELD_GAP.roundToPx()) }
+            val room = room(size.width.toInt()) { units, start -> drawWords(units, left + start) }
+            // With no room at all it draws nothing, never over its unit or its edge.
+            if (room == 0) return@drawBehind
             if (wide > room) drawWords(lines.line(text, written, room), left)
             else lines.line(text, written).let { drawWords(it, left + room - it.size.width) }
         }

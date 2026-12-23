@@ -1,6 +1,7 @@
 package toolkit.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -57,7 +58,19 @@ class NumberFieldDrawnTest {
         { FieldRow("Reach") { NumberField(12.25, {}, Modifier.weight(1f), unit = "m", fill = 0.4f) } },
     )
 
-    private fun ComposeUiTest.picture(drawn: Boolean, density: Float, direction: LayoutDirection): IntArray {
+    /** Fields with too little room for what they hold, down to none, and numbers alike in one row, as a vector's on a graph's card. */
+    private val narrow: List<@androidx.compose.runtime.Composable () -> Unit> = listOf(
+        {
+            for (width in 8..44 step 2) Row {
+                NumberField(0.0, {}, Modifier.width(width.dp))
+                NumberField(12.5, {}, Modifier.width(width.dp), unit = "m")
+                NumberField(110.0, {}, Modifier.width(width.dp), unit = "Hz", fill = 0.5f)
+            }
+        },
+        { for (width in listOf(24, 60, 120)) Row(Modifier.width(width.dp)) { repeat(3) { NumberField(0.0, {}, Modifier.weight(1f)) } } },
+    )
+
+    private fun ComposeUiTest.picture(drawn: Boolean, density: Float, direction: LayoutDirection, cases: List<@androidx.compose.runtime.Composable () -> Unit> = this@NumberFieldDrawnTest.cases): IntArray {
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(density), LocalLayoutDirection provides direction) {
                 EditorTheme {
@@ -75,6 +88,14 @@ class NumberFieldDrawnTest {
     @Test
     fun drawnAsItsTextItLooksExactlyAsTheTextFieldDoes() = assertDrawnAsWritten(width = 240) { drawn, density, direction ->
         runComposeUiTestFor { picture(drawn, density, direction) }
+    }
+
+    /** However little room a graph's card or a crowded row leaves: what fits, and nothing over anything else. */
+    @Test
+    fun narrowerThanItsNumberOrItsUnitItLooksAsTheTextFieldDoesToo() = assertDrawnAsWritten(width = 240) { drawn, density, direction ->
+        runComposeUiTestFor {
+            picture(drawn, density, direction, narrow)
+        }
     }
 
     private fun runComposeUiTestFor(block: ComposeUiTest.() -> IntArray): IntArray {
