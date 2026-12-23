@@ -182,6 +182,8 @@ internal object InterfaceFrames {
         UiThreadPriority.keep()
         var presented = false
         rendering = true
+        // Where the frame's time goes, read from the clock only for a program that asked (InterfacePhases).
+        val times = PhaseTimes(InterfacePhases.measured, System::nanoTime)
         try {
             try {
                 recomposer.performFrame(nanos)
@@ -196,9 +198,11 @@ internal object InterfaceFrames {
             val settled = !composer.hasPendingWork
             // After the frame's composition, as views drawn in it have drawn their pictures.
             for (watcher in watchers.toTypedArray()) watcher.frameStarts()
+            times.composed()
             val shown = windows.toTypedArray()
             var laid = false
             for (window in shown) laid = window.layOut() or laid
+            times.laid()
             // State that layout wrote (a popup shows once its anchor is placed, Compose 1.13's Popup) is composed and laid
             // out again before anything draws, so what it changes shows in this frame and not the next. A frame whose
             // layout writes nothing pays one apply of the global snapshot; one with an animation running, nothing.
@@ -211,7 +215,9 @@ internal object InterfaceFrames {
                         fail(failure)
                         return toolkit.frames.FrameEnd(drew = false, again = false)
                     }
+                    times.composed()
                     for (window in shown) window.layOut()
+                    times.laid()
                 }
             }
             for (window in shown) presented = window.draw() or presented
@@ -219,8 +225,10 @@ internal object InterfaceFrames {
                 if (!presented) windows.first().makeCurrent()
                 runEnding()
             }
+            times.drawn()
         } finally {
             rendering = false
+            times.end()
         }
         if (presented) frames++
         return toolkit.frames.FrameEnd(drew = presented, again = recomposer.hasPendingWork() || windows.any { it.wantsFrame() })
