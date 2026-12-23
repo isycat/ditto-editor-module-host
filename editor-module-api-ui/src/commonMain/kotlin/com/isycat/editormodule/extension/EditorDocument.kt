@@ -82,7 +82,10 @@ interface EditorDocument : DocumentModel {
     val keptComposed: Boolean get() = false
 }
 
-/** Whether the document whose content reads it shows, false while it is kept composed behind another ([EditorDocument.keptComposed]). */
+/**
+ * Whether the document or panel whose content reads it shows, false while it is kept composed out of sight
+ * ([EditorDocument.keptComposed], [EditorPanel.keptComposed]).
+ */
 val LocalDocumentShown = androidx.compose.runtime.compositionLocalOf { true }
 
 /** A document of text, as code, with what it shows ([TextModel]). */

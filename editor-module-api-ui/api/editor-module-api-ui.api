@@ -147,6 +147,7 @@ public abstract interface class com/isycat/editormodule/extension/EditorPanel {
 	public fun designs (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public abstract fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public abstract fun getId ()Ljava/lang/String;
+	public fun getKeptComposed ()Z
 	public fun getMacShowKeys ()Ljava/util/List;
 	public fun getShowKeys ()Ljava/util/List;
 	public fun getShowsAlone ()Z
@@ -160,6 +161,7 @@ public abstract interface class com/isycat/editormodule/extension/EditorPanel {
 public final class com/isycat/editormodule/extension/EditorPanel$DefaultImpls {
 	public static fun commands (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
 	public static fun designs (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/EditorDocument;)Z
+	public static fun getKeptComposed (Lcom/isycat/editormodule/extension/EditorPanel;)Z
 	public static fun getMacShowKeys (Lcom/isycat/editormodule/extension/EditorPanel;)Ljava/util/List;
 	public static fun getShowKeys (Lcom/isycat/editormodule/extension/EditorPanel;)Ljava/util/List;
 	public static fun getShowsAlone (Lcom/isycat/editormodule/extension/EditorPanel;)Z
