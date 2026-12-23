@@ -1,5 +1,5 @@
 // Compose says whether text here can be selected (SelectionContainer, DisableSelection) only through a local of its own.
-// Were it gone, this would not compile; DrawnLabelTest checks that it still tells the two apart.
+// Were it gone, this would not compile; LabelSharedTest checks that it still tells the two apart.
 @file:Suppress("INVISIBLE_REFERENCE")
 
 package toolkit.ui
