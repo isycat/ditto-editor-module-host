@@ -59,7 +59,15 @@ internal object X11Frame {
         val pending = x("XPending", INT, POINTER)
         val nextEvent = x("XNextEvent", INT, POINTER, POINTER)
         val connectionNumber = x("XConnectionNumber", INT, POINTER)
-        val poll = NativeFunction(LinuxLibrary("libc.so.6").getFunctionAddress("poll"), INT, POINTER, ULONG, INT)
+        private val c = LinuxLibrary("libc.so.6")
+
+        private fun c(name: String, returns: NativeFunction.Type, vararg arguments: NativeFunction.Type): NativeFunction =
+            NativeFunction(c.getFunctionAddress(name).also { check(it != NULL) { "libc has no $name" } }, returns, *arguments)
+
+        val poll = c("poll", INT, POINTER, ULONG, INT)
+        val pipe = c("pipe", INT, POINTER)
+        val write = c("write", LONG, INT, POINTER, ULONG)
+        val read = c("read", LONG, INT, POINTER, ULONG)
     }
 
     private val calls: Calls? by lazy { runCatching { LwjglSetup.ensure(); Calls() }.getOrNull() }
@@ -390,38 +398,53 @@ internal object X11Frame {
         companion object {
             private val work = ConcurrentLinkedQueue<(Edges) -> Unit>()
 
-            /** Has [task] done on the edges' thread, started the first time. */
-            fun post(task: (Edges) -> Unit) {
-                work += task
-                thread
-            }
-
-            private val thread: Thread by lazy {
-                Thread(::run, "window edges").apply {
+            /** The end of a pipe the thread waits on beside X's events, which a byte written to wakes; null where there is none. */
+            private val wake: Int? by lazy {
+                val ends = IntArray(2)
+                val calls = calls ?: return@lazy null
+                MemoryStack.stackPush().use { stack ->
+                    val made = stack.callocInt(2)
+                    if (calls.pipe.call(MemoryUtil.memAddress(made)).toInt() != 0) return@lazy null
+                    made.get(ends)
+                }
+                Thread({ run(calls, ends[0]) }, "window edges").apply {
                     isDaemon = true
                     start()
                 }
+                ends[1]
             }
 
-            private fun run() {
-                LwjglSetup.ensure()
-                val calls = calls ?: return
+            /** Has [task] done on the edges' thread, started the first time. */
+            fun post(task: (Edges) -> Unit) {
+                work += task
+                val wake = wake ?: return
+                MemoryStack.stackPush().use { calls?.write?.call(wake.toLong(), MemoryUtil.memAddress(it.bytes(1)), 1L) }
+            }
+
+            /** Sleeps until X tells of an event or [woken], the pipe's other end, of work: a window at rest wakes it never. */
+            private fun run(calls: Calls, woken: Int) {
                 val display = Xlib.openDisplay()
                 if (display == NULL) return
                 val edges = Edges(calls, display)
-                val fd = calls.connectionNumber.call(display).toInt()
                 val event = MemoryUtil.nmemCalloc(1, XEVENT_SIZE)
-                val poll = MemoryUtil.nmemCalloc(1, 8)
+                // Two pollfds: fd, events (POLLIN), revents.
+                val polled = MemoryUtil.nmemCalloc(2, 8)
+                MemoryUtil.memPutInt(polled, calls.connectionNumber.call(display).toInt())
+                MemoryUtil.memPutShort(polled + 4, POLLIN)
+                MemoryUtil.memPutInt(polled + 8, woken)
+                MemoryUtil.memPutShort(polled + 12, POLLIN)
                 while (true) {
                     while (true) (work.poll() ?: break).let { task -> runCatching { task(edges) } }
                     while (calls.pending.call(display) > 0) {
                         calls.nextEvent.call(display, event)
                         runCatching { edges.handle(event) }
                     }
-                    MemoryUtil.memPutInt(poll, fd)
-                    MemoryUtil.memPutShort(poll + 4, POLLIN)
-                    MemoryUtil.memPutShort(poll + 6, 0)
-                    calls.poll.call(poll, 1, POLL_MILLISECONDS)
+                    calls.poll.call(polled, 2, -1)
+                    if (MemoryUtil.memGetShort(polled + 14) != 0.toShort()) {
+                        MemoryStack.stackPush().use { calls.read.call(woken.toLong(), MemoryUtil.memAddress(it.malloc(64)), 64L) }
+                    }
+                    // The server is gone, and the program's windows with it.
+                    if (MemoryUtil.memGetShort(polled + 6).toInt() and (POLLERR or POLLHUP) != 0) return
                 }
             }
         }
@@ -462,5 +485,6 @@ internal object X11Frame {
     private const val CLIENT_MESSAGE = 33
     private const val XEVENT_SIZE = 192L
     private const val POLLIN: Short = 1
-    private const val POLL_MILLISECONDS = 100L
+    private const val POLLERR = 8
+    private const val POLLHUP = 16
 }
