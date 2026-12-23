@@ -77,7 +77,35 @@ kotlin {
 // Skia's wasm runtime beside the browser tests' bundle, which the widgets' code imports there.
 ditto.gradle.WasmSkiko.add(project, libs.versions.skiko.get())
 
+/**
+ * What a page drawn with the widgets fetches from beside it (toolkit.ui.PageFonts): the interface's fonts and the signs
+ * they lack, with their licences, published beside the wasm library as its `page` jar
+ * (`com.isycat:toolkit-widgets-wasm-js:<version>:page`), which a program's page build unpacks beside its page.
+ */
+val page by tasks.registering(Jar::class) {
+    archiveClassifier.set("page")
+    from("src/web")
+    from("src/commonMain/resources") { include("fonts/**") }
+}
+
+/** The runner a program checks its page's scrolling with (scroll.cjs), as the wasm library's `page-check` jar: apart from [page], as no page ships it. */
+val pageCheck by tasks.registering(Jar::class) {
+    archiveClassifier.set("page-check")
+    from("src/runner")
+}
+
+publishing.publications.withType<MavenPublication>().matching { it.name == "wasmJs" }.configureEach {
+    artifact(page)
+    artifact(pageCheck)
+}
+
 tasks.withType<Test>().configureEach {
+    // The jars a page's build takes, which PageJarTest opens.
+    for ((property, jar) in mapOf("toolkit.page" to page, "toolkit.pageCheck" to pageCheck)) {
+        val file = jar.flatMap { it.archiveFile }
+        inputs.file(file).withPropertyName(property).withPathSensitivity(PathSensitivity.NONE)
+        jvmArgumentProviders += CommandLineArgumentProvider { listOf("-D$property=${file.get().asFile.absolutePath}") }
+    }
     // Windows the tests open stand off every screen: a test never shows anything on the screen of whoever uses the machine.
     systemProperty("toolkit.offScreen", "true")
     // Where MarkupUiTest keeps the pictures it draws for a person to look at: -Ptoolkit.markup.pictures=<dir>.
