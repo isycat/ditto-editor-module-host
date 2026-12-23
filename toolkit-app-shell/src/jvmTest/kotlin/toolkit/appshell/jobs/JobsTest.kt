@@ -1,22 +1,17 @@
 package toolkit.appshell.jobs
 
-import toolkit.files.filePath
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asSkiaBitmap
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
-import toolkit.ui.EditorTheme
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.exists
@@ -27,6 +22,17 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import toolkit.files.filePath
+import toolkit.ui.EditorTheme
+import toolkit.ui.Label
 
 /**
  * The jobs list (F14): a job reports its progress, Cancel stops it and leaves nothing it began, one that finishes puts
@@ -266,5 +272,41 @@ class JobsTest {
         val image = roots[roots.fetchSemanticsNodes().size - 1].captureToImage()
         val skia = org.jetbrains.skia.Image.makeFromBitmap(image.asSkiaBitmap())
         Files.write(file, skia.encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)!!.bytes)
+    }
+
+    /**
+     * Said from the work's thread in the middle of the composition that first shows it, just before that reads it
+     * (EDITOR-32). In a row of the test's own: [JobsList]'s is composed again each second, with its clock.
+     */
+    @Test
+    fun whatAJobSaysAsItIsFirstShownIsShown() = runComposeUiTest {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val jobs = Jobs(shownAfter = 0)
+        val say = CompletableDeferred<Unit>()
+        val said = CompletableDeferred<Unit>()
+        val job = jobs.start("Bake", "terrain", scope) {
+            say.await()
+            progress(0.42f, "Baking the light")
+            said.complete(Unit)
+            awaitCancellation()
+        }
+        var shows by mutableStateOf(false)
+        setContent {
+            EditorTheme {
+                if (shows) {
+                    remember {
+                        say.complete(Unit)
+                        runBlocking { withTimeout(10_000) { said.await() } }
+                    }
+                    Label("${job.step}: ${job.progress}")
+                }
+            }
+        }
+        waitForIdle()
+        shows = true
+        waitForIdle()
+        onNodeWithText("Baking the light: 0.42").assertExists()
+        assertEquals(listOf("Baking the light"), job.log.toList())
+        scope.cancel()
     }
 }

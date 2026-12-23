@@ -61,8 +61,8 @@ internal class WindowContents(first: WindowContent) {
     var scale = 1f
         private set
 
-    /** Whether the window is to be on the screen ([OwnWindow.visible]). */
-    var visible by mutableStateOf(true)
+    /** Whether the window is to be on the screen ([OwnWindow.visible]), which any thread sets. */
+    var visible by toolkit.text.processStateOf(true)
 
     private var next: Next? by mutableStateOf(null)
 

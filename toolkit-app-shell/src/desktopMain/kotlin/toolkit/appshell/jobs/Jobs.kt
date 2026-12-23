@@ -2,7 +2,6 @@ package toolkit.appshell.jobs
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -20,8 +19,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import toolkit.text.SourceText
+import toolkit.text.processStateOf
 import toolkit.files.FilePath
-import androidx.compose.runtime.snapshots.Snapshot
 import kotlin.concurrent.Volatile
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -226,7 +225,11 @@ enum class JobState { RUNNING, DONE, FAILED, CANCELLED }
  */
 class JobResult(val summary: String, val output: FilePath? = null, val log: List<String> = emptyList())
 
-/** One job of the list: what it does ([name]), on what ([target]), who started it, and how far it has come. */
+/**
+ * One job of the list: what it does ([name]), on what ([target]), who started it, and how far it has come. Its work says
+ * so from threads of its own, while the interface may be composing its row for the first time: state that every thread
+ * sees at once ([processStateOf]), as that composition would never hear of a change to other state (EDITOR-32).
+ */
 class Job internal constructor(
     val name: String,
     val target: String?,
@@ -262,22 +265,32 @@ class Job internal constructor(
     /** What shows it once it has run a moment, cancelled as it ends. */
     internal var showing: kotlinx.coroutines.Job? = null
 
+    /** How far it is and the step it is on, which change as one. */
+    private class Report(val progress: Float?, val step: String?)
+
+    private var report by processStateOf(Report(null, null))
+
     /** How far it is, 0 to 1, or null where that is not known (the list then shows it busy). */
-    var progress: Float? by mutableStateOf(null)
-        internal set
+    val progress: Float? get() = report.progress
 
     /** The step it is on, in a few words ("Compiling the game code"), or null. */
-    var step: String? by mutableStateOf(null)
-        internal set
+    val step: String? get() = report.step
 
-    var state: JobState by mutableStateOf(JobState.RUNNING)
+    /** It is [progress] of the way through [step], or through the step it was on where that is null. */
+    internal fun report(progress: Float?, step: String?) {
+        val before = this.step
+        report = Report(progress, step ?: before)
+        if (step != null && step != before) log += step
+    }
+
+    var state: JobState by processStateOf(JobState.RUNNING)
         private set
 
     /** When it ended, or null while it runs. */
-    var endedAt: Long? by mutableStateOf(null)
+    var endedAt: Long? by processStateOf(null)
         private set
 
-    var result: JobResult? by mutableStateOf(null)
+    var result: JobResult? by processStateOf(null)
         private set
 
     /** Every step it went through, oldest first. */
@@ -286,11 +299,11 @@ class Job internal constructor(
     internal var coroutine: kotlinx.coroutines.Job? = null
 
     /** Whether the list shows it: once it has run a moment ([Jobs]), or failed. */
-    var shown: Boolean by mutableStateOf(false)
+    var shown: Boolean by processStateOf(false)
         internal set
 
     /** Whether it was cancelled and its work is still stopping: the list shows it stopping, with no Cancel. */
-    var cancelling: Boolean by mutableStateOf(false)
+    var cancelling: Boolean by processStateOf(false)
         private set
 
     /** Cancels it, where it still runs: its work stops and leaves nothing half-done. */
@@ -307,10 +320,11 @@ class Job internal constructor(
 
     internal fun end(state: JobState, result: JobResult?) {
         // State is set on the interface's thread: the coroutine ends in the scope it started in.
-        this.state = state
         this.result = result
-        cancelling = false
         endedAt = nowMillis()
+        // Last, so whoever sees that it ended sees what it came to.
+        this.state = state
+        cancelling = false
     }
 
     /** How long it has run, or ran, in milliseconds, as of [now]. */
@@ -348,16 +362,7 @@ class JobContext internal constructor(private val job: Job) {
     val isCancelled: Boolean get() = job.coroutine?.isCancelled == true
 
     /** Says how far the job is ([fraction] 0 to 1, or null where not known) and, where given, the [step] it is on. */
-    fun progress(fraction: Float?, step: String? = null) {
-        // In one snapshot, as the list draws it whole: from the work's thread, as the interface's draws.
-        Snapshot.withMutableSnapshot {
-            job.progress = fraction?.coerceIn(0f, 1f)
-            if (step != null && step != job.step) {
-                job.step = step
-                job.log += step
-            }
-        }
-    }
+    fun progress(fraction: Float?, step: String? = null) = job.report(fraction?.coerceIn(0f, 1f), step)
 
     /** Where the job makes its output aside, to put in place as it finishes ([stage]); none where it makes none. */
     internal var stages: JobStages? = null

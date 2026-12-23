@@ -57,6 +57,20 @@ class ProcessStateTest {
         assertEquals(3, own.value)
     }
 
+    /** As a job's worker does while the job's row is first composed (EDITOR-32). */
+    @Test
+    fun whatIsSetAndSaidBeforeAnEarlierSnapshotFirstReadsItIsWhatThatReads() {
+        val own = processStateOf(1)
+        val earlier = Snapshot.takeMutableSnapshot()
+        try {
+            Snapshot.withMutableSnapshot { own.value = 2 }
+            Snapshot.sendApplyNotifications()
+            assertEquals(2, earlier.enter { own.value })
+        } finally {
+            earlier.dispose()
+        }
+    }
+
     @Test
     fun whatReadItHearsOfAChangeAlone() {
         val own = processStateOf(1)

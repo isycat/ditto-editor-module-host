@@ -1,7 +1,6 @@
 package toolkit.ui.spell
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -52,9 +51,10 @@ class SpellSession(private val checker: SpellChecker, val lexicon: SpellLexicon 
     /**
      * Bumps with each change of what is misspelled (an ignore, an addition, the project's words read), so views read
      * the words again. Compose state, so a view that reads it (a `snapshotFlow`, a composition) is told when it changes:
-     * a plain field was not, and the underlines of a word just added stayed until the text was next edited.
+     * a plain field was not, and the underlines of a word just added stayed until the text was next edited. Set from
+     * whatever thread reads the project's words.
      */
-    var revision: Int by mutableIntStateOf(0)
+    var revision: Int by toolkit.text.processStateOf(0)
         private set
 
     /**
@@ -101,8 +101,8 @@ class SpellSession(private val checker: SpellChecker, val lexicon: SpellLexicon 
     }
 
     private fun changed() {
-        synchronized(lock) { generation++ }
-        revision++
+        // Each change a number of its own, whichever threads make them: two at once are never taken for one.
+        revision = synchronized(lock) { ++generation }
     }
 
     /** What is said of [word] with no regard to where it stands. */
