@@ -79,7 +79,7 @@ internal actual object NativeDesktop {
 
     private var mainHwnd: HWND? = null
 
-    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, content: @Composable (quit: () -> Unit) -> Unit) =
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, made: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) =
         windows.window(title, size, icon, onCloseRequest, opened = { window ->
             val hwnd = window.id.toLong().toCPointer<platform.windows.HWND__>()
             mainHwnd = hwnd
@@ -96,6 +96,7 @@ internal actual object NativeDesktop {
             toolkit.ui.SystemFileDialogs.owner = hwnd
             if (ownCaption) hwnd?.let { captionOff = Win32TitleBar.install(it) }
             if (place != null) hwnd?.let { Win32Place.open(it, WindowChange(0, 0, place, ownCaption, centred)) }
+            made()
         }, content)
 
     actual fun focusWindow() {

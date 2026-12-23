@@ -264,7 +264,7 @@ internal actual object NativeDesktop {
     private var closeAsks: CloseAsks? = null
 
     /** Compose's macOS window opens centred, [centred] or not; given a [place], it goes there before its first frame. */
-    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, content: @Composable (quit: () -> Unit) -> Unit) {
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, made: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) {
         val application = NSApplication.sharedApplication
         application.setActivationPolicy(NSApplicationActivationPolicy.NSApplicationActivationPolicyRegular)
         val delegate = LastWindowEnds(onCloseRequest)
@@ -279,7 +279,13 @@ internal actual object NativeDesktop {
         val ui = CoroutineScope(Dispatchers.Main)
         // macOS shows no window's icon: the Dock shows the app's bundle's, as for the JVM host's windows. So no [icon].
         Window(title, size) {
-            androidx.compose.runtime.remember(window) { place?.let { put(window, WindowChange(0, 0, it, ownCaption, centred)) } }
+            androidx.compose.runtime.remember(window) {
+                place?.let { put(window, WindowChange(0, 0, it, ownCaption, centred)) }
+                // Compose has it on the screen already, where it is not to be seen blank however long [made] takes.
+                window.alphaValue = 0.0
+                made()
+                window.alphaValue = 1.0
+            }
             DisposableEffect(window) {
                 mainWindow = window
                 window.delegate = closing

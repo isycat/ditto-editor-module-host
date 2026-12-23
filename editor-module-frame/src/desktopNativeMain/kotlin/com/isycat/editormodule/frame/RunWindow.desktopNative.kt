@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.DpSize
@@ -231,6 +232,12 @@ fun runWindow(
     place: WindowPlace? = null,
     /** How its contents draw their own file picker; null for the system's dialogs. */
     files: FilesInWindow? = null,
+    /**
+     * Runs once on the main thread after the system's window is made, before [content] is first composed and before the
+     * window is seen: where a program waits for what it reads on another thread meanwhile, so that its first frame has it.
+     * The state it and that thread set by then is what [content] reads.
+     */
+    beforeContent: (() -> Unit)? = null,
     content: @Composable (OwnWindow) -> Unit,
 ) {
     // This run claimed from its launcher at once, so a program it starts in turn never takes its splash.
@@ -244,7 +251,7 @@ fun runWindow(
     var window: OwnWindow? = null
     lateinit var contents: WindowContents
     contents = WindowContents(WindowContent(onCloseRequest) { Filed(files) { content(checkNotNull(window)) } }, files)
-    NativeDesktop.window(title, size, icon, onCloseRequest = { contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred, place = place) { quit ->
+    NativeDesktop.window(title, size, icon, onCloseRequest = { contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred, place = place, made = { beforeContent?.let { Snapshot.global(it) } }) { quit ->
         quitting = quit
         // One for as long as it shows its content, which may become the next from an effect of its own.
         window = remember { OwnWindow(quit, NativeDesktop.controls, contents) }
@@ -266,7 +273,7 @@ fun runWindow(
     onCloseRequest: ((quit: () -> Unit) -> Unit)? = null,
     ownCaption: Boolean = false,
     content: @Composable (OwnWindow) -> Unit,
-) = runWindow(title, size, icon, onCloseRequest, ownCaption, centred = false, place = null, files = null, content)
+) = runWindow(title, size, icon, onCloseRequest, ownCaption, centred = false, place = null, files = null, beforeContent = null, content)
 
 /** 0.38.0's [runWindow], kept in the binary for programs built against it. */
 @Deprecated("Kept for programs built against 0.38.0", level = DeprecationLevel.HIDDEN)
@@ -278,4 +285,4 @@ fun runWindow(
     ownCaption: Boolean = false,
     centred: Boolean = false,
     content: @Composable (OwnWindow) -> Unit,
-) = runWindow(title, size, icon, onCloseRequest, ownCaption, centred, place = null, files = null, content)
+) = runWindow(title, size, icon, onCloseRequest, ownCaption, centred, place = null, files = null, beforeContent = null, content)

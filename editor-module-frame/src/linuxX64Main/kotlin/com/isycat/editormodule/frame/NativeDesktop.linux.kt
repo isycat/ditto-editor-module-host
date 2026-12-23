@@ -208,7 +208,7 @@ internal actual object NativeDesktop {
     }
 
     /** [centred] or not, the window manager places a new window: X11 takes a program's place for it only as a hint, and a person's own ([place]) as it is. */
-    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, content: @Composable (quit: () -> Unit) -> Unit) {
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, made: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) {
         val change = place?.let { WindowChange(0, 0, it, ownCaption, centred) }
         val remembered = change?.let { standing(::toolkit_x11_desktop)?.placed(it) }
         val opens = remembered?.opensAt(change.maximised)
@@ -223,6 +223,7 @@ internal actual object NativeDesktop {
                 if (toolkit_x11_open(it.id, at.x, at.y, content.width, content.height, if (change.maximised && remembered.managed) 1 else 0) != 0) unmaximised = remembered
             }
             toolkit.ui.SystemFileDialogs.parent = "x11:" + it.id.toString(16)
+            made()
         }) { quit ->
             // Looked at once each new size settled, as the window manager says it is maximised only after giving it the size.
             val size = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize

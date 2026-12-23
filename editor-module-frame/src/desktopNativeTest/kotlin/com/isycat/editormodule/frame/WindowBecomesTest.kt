@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -17,10 +18,12 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import toolkit.files.Disk
@@ -201,6 +204,25 @@ class WindowBecomesTest {
         assertTrue(sizes.all { it.near(sizes.last()) }, "laid out at its size alone: $sizes")
         val small = become(large, "small", Color.Cyan, DpSize(10.dp, 10.dp), place.copy(maximised = false))
         assertEquals(place.copy(maximised = false), small.place())
+    }
+
+    @Test
+    fun whatAProgramWaitsForBeforeItsContentIsInItsFirstComposition() {
+        if (!mayOpenWindows()) return println("skipped: somebody may sit at this screen")
+        val project = mutableStateOf("none")
+        val seen = ArrayList<String>()
+        var made: WindowPlace? = null
+        runWindow("Editor", DpSize(400.dp, 300.dp), null, beforeContent = {
+            seen += "before"
+            made = NativeDesktop.place()
+            // Read on another thread, once the window is already being composed.
+            runBlocking { launch(Dispatchers.Default) { project.value = "read" }.join() }
+        }) { window ->
+            seen += project.value
+            LaunchedEffect(Unit) { endWindow(window.quit) }
+        }
+        assertEquals(listOf("before", "read"), seen)
+        assertNotNull(made, "the window is made by then")
     }
 
     @Test

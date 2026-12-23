@@ -63,7 +63,7 @@ internal class ComposeNativeFrames {
         this.scheduler = scheduler
         Window(title, size, onCloseRequest = { onCloseRequest() }, icon = icon) {
             shown = window
-            opened(window)
+            androidx.compose.runtime.remember(window) { opened(window) }
             // The launcher's splash, the opening card drawn at the build, stands until the window's first frame.
             androidx.compose.runtime.LaunchedEffect(Unit) {
                 androidx.compose.runtime.withFrameNanos {}
