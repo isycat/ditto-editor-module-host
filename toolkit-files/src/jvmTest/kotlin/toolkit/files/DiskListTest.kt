@@ -50,4 +50,20 @@ class DiskListTest {
             dir.toFile().deleteRecursively()
         }
     }
+
+    @Test
+    fun anEntryThatCannotBeReadFailsTheListingAndIsNotLeftOut() {
+        val dir = Files.createTempDirectory("toolkit-list").toRealPath()
+        try {
+            dir.resolve("a.txt").writeText("one")
+            // On Linux and macOS such a directory gives its names and nothing about them.
+            if (!dir.toFile().setExecutable(false)) return
+            // Whoever runs the tests may read it all the same: Windows' users, and root.
+            if (runCatching { Files.size(dir.resolve("a.txt")) }.isSuccess) return
+            assertFailsWith<FileProblem> { Disk.list(dir.filePath) }
+        } finally {
+            dir.toFile().setExecutable(true)
+            dir.toFile().deleteRecursively()
+        }
+    }
 }

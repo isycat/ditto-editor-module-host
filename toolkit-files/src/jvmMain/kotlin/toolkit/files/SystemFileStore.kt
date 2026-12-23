@@ -105,30 +105,29 @@ actual object Disk {
     /**
      * By a walk one level deep, which hands each entry over with the attributes the listing itself came with where the
      * system's listing carries them (Windows): reading them again entry by entry is a call to the system for every file.
-     * A walk does not go into a link, so a directory reached by one is listed entry by entry.
+     * A walk does not go into a link, so what is no directory itself is listed entry by entry, which says what it is.
      */
     actual fun list(directory: FilePath): List<FileStat> = io(directory) {
         val start = directory.path
         val entries = ArrayList<FileStat>()
-        var link = false
+        var walked = true
         Files.walkFileTree(start, emptySet(), 1, object : java.nio.file.SimpleFileVisitor<java.nio.file.Path>() {
             override fun visitFile(file: java.nio.file.Path, attributes: BasicFileAttributes): java.nio.file.FileVisitResult {
                 if (file == start) {
-                    if (!attributes.isSymbolicLink) throw java.nio.file.NotDirectoryException(start.toString())
-                    link = true
+                    walked = false
                     return java.nio.file.FileVisitResult.TERMINATE
                 }
                 entries += statOf(directory.resolve(file.fileName.toString()), attributes)
                 return java.nio.file.FileVisitResult.CONTINUE
             }
 
-            // An entry gone since it was listed is left out; a directory that cannot be listed fails the call.
+            // An entry gone since it was listed is left out; one that cannot be read fails the call, as the directory does.
             override fun visitFileFailed(file: java.nio.file.Path, problem: IOException): java.nio.file.FileVisitResult {
-                if (file == start) throw problem
+                if (file == start || problem !is NoSuchFileException) throw problem
                 return java.nio.file.FileVisitResult.CONTINUE
             }
         })
-        if (link) listedEach(directory) else entries
+        if (walked) entries else listedEach(directory)
     }
 
     private fun listedEach(directory: FilePath): List<FileStat> = Files.newDirectoryStream(directory.path).use { listing ->
