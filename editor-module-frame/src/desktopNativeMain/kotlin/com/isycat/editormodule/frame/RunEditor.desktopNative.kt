@@ -274,7 +274,7 @@ internal expect object NativeDesktop {
     fun focusWindow()
 
     /**
-     * Opens a dialog's window over [over]'s, or over the main window, in the middle of the screen that is on, as [look]
+     * Opens a dialog's window over [over]'s, or over the main window, in the middle of that and whole on its screen, as [look]
      * says, with the caption's buttons a dialog has, and shows it with its first frame of [content] on it. The person's
      * asking the system to close it calls [onCloseRequest] alone. On the main thread, outside a frame, as all of [DialogWindow].
      */

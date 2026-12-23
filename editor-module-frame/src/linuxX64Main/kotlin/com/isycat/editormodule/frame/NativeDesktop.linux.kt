@@ -35,6 +35,7 @@ import com.isycat.editormodule.frame.x11.toolkit_x11_capture_free
 import com.isycat.editormodule.frame.x11.toolkit_x11_capture_window
 import com.isycat.editormodule.frame.x11.toolkit_x11_desktop
 import com.isycat.editormodule.frame.x11.toolkit_x11_dialog
+import com.isycat.editormodule.frame.x11.toolkit_x11_monitor
 import com.isycat.editormodule.frame.x11.toolkit_x11_front
 import com.isycat.editormodule.frame.x11.toolkit_x11_hide
 import com.isycat.editormodule.frame.x11.toolkit_x11_on_screen
@@ -203,13 +204,26 @@ internal actual object NativeDesktop {
         val desktop = standing(::toolkit_x11_desktop)
         val width = (look.size.width.value * scale).roundToInt() - (desktop?.frameWidth ?: 0)
         val height = (look.size.height.value * scale).roundToInt() - (desktop?.frameHeight ?: 0)
+        val at = overOwner(owner, width + (desktop?.frameWidth ?: 0), height + (desktop?.frameHeight ?: 0))
         // Half a pixel over, as Compose rounds the size down to device pixels.
         val inside = DpSize(((width + 0.5f) / scale).dp, ((height + 0.5f) / scale).dp)
         val window = windows.beside(look.title, inside, look.icon, onCloseRequest, opened = {
             val dark = look.caption.luminance() < 0.5f
-            toolkit_x11_dialog(it.id, owner, width, height, desktop?.frameWidth ?: 0, desktop?.frameHeight ?: 0, if (look.resizable) 0 else 1, if (dark) 1 else 0)
+            toolkit_x11_dialog(it.id, owner, at.x, at.y, width, height, if (look.resizable) 0 else 1, if (dark) 1 else 0)
         }, content)
         return X11Dialog(window)
+    }
+
+    /** Where a dialog [width] by [height] with its frame opens over [owner]. */
+    private fun overOwner(owner: ULong, width: Int, height: Int): Bounds {
+        val stands = standing { toolkit_x11_stands(owner, it) } ?: return Bounds(0, 0, width, height)
+        val monitor = memScoped {
+            val on = allocArray<IntVar>(4)
+            toolkit_x11_monitor(owner, on)
+            Bounds(on[0], on[1], on[2], on[3])
+        }
+        // The desktop's panels are told of all its monitors as one.
+        return stands.bounds.dialog(width, height, monitor.on(stands.area) ?: monitor)
     }
 
     private class X11Dialog(private val window: androidx.compose.ui.window.NativeWindow) : DialogWindow {

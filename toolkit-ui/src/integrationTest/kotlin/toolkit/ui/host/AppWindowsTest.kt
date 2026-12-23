@@ -185,7 +185,61 @@ class AppWindowsTest {
         }
     }
 
+    /** Opened as the host's dialogs are where a person runs it, centred: over its window, wherever that stands. */
+    @Test
+    fun aDialogOpensInTheMiddleOfItsWindowWholeOnItsScreen() {
+        Assume.assumeTrue("a private display", OffScreen.privateDisplay)
+        val screen = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration.bounds
+        for ((x, wholeAt) in listOf(200 to 300, screen.width - 250 to screen.width - 400)) {
+            val state = WindowState(position = WindowPosition(100.dp, 100.dp), size = DpSize(600.dp, 400.dp))
+            val window = AtomicReference<java.awt.Window>()
+            val dialog = AtomicReference<java.awt.Window>()
+            val exit = AtomicReference<() -> Unit>()
+            var open by mutableStateOf(false)
+            val application = Thread {
+                runApplication {
+                    exit.set(::exitApplication)
+                    AppWindow(onCloseRequest = {}, state = state, title = "owner") {
+                        window.set(this.window)
+                        Box(Modifier.fillMaxSize().background(Color.DarkGray))
+                        if (open) AppDialog(
+                            onCloseRequest = {}, title = "in the middle",
+                            state = rememberDialogState(position = WindowPosition(androidx.compose.ui.Alignment.Center), size = DpSize(400.dp, 200.dp)),
+                        ) {
+                            dialog.set(this.window)
+                            Box(Modifier.fillMaxSize().background(Color.Gray))
+                        }
+                    }
+                }
+            }.apply { isDaemon = true; start() }
+            val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(HUNG_SECONDS)
+            while (window.get()?.isShowing != true) {
+                check(System.nanoTime() < until) { "the window never showed" }
+                onAwt { InterfaceFrames.request() }
+            }
+            // Moved there as a person would: a window manager keeps one that opens on the screen.
+            java.awt.Robot().waitForIdle()
+            onAwt { window.get().setLocation(x, 150) }
+            while (onAwt { kotlin.math.abs(window.get().x - x) > NEAR }) check(System.nanoTime() < until) { "the window never moved" }
+            java.awt.Robot().waitForIdle()
+            onAwt { open = true }
+            while (dialog.get()?.isShowing != true) {
+                check(System.nanoTime() < until) { "the dialog never showed" }
+                onAwt { InterfaceFrames.request() }
+            }
+            java.awt.Robot().waitForIdle()
+            val over = onAwt { window.get().bounds }
+            val at = onAwt { dialog.get().bounds }
+            onAwt { exit.get()() }
+            application.join(TimeUnit.SECONDS.toMillis(HUNG_SECONDS))
+            assertTrue(kotlin.math.abs(at.x - wholeAt) <= NEAR, "$at over $over")
+            assertTrue(kotlin.math.abs(at.y - 250) <= NEAR, "$at over $over")
+        }
+    }
+
     private companion object {
+        /** How far the frame a window manager puts around a window may move it. */
+        const val NEAR = 30
         const val HUNG_SECONDS = 120L
         const val ON_SCREEN = 60
     }

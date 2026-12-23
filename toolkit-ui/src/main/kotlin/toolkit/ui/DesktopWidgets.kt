@@ -185,7 +185,7 @@ object OffScreen {
         return screens.none { it.intersects(window.bounds) }
     }
 
-    /** Where a dialog opens, as [position]: in the middle of the screen as the person runs it, as Compose opens one. */
+    /** Where a dialog opens, as [position]: in the middle of the window it opens from as the person runs it ([toolkit.ui.host.AppDialog]). */
     val dialogPosition: androidx.compose.ui.window.WindowPosition get() = position(androidx.compose.ui.window.WindowPosition(Alignment.Center))
 }
 

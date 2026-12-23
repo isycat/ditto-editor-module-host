@@ -93,7 +93,7 @@ internal object Win32Place {
 
     /**
      * Has [window], made and not yet shown, open as a dialog over [owner], which it stays over and closes with: as large as
-     * [look] says with its frame, in the middle of [owner]'s screen, without the buttons a dialog lacks, its frame coloured.
+     * [look] says with its frame, in the middle of [owner] and whole on its screen, without the buttons a dialog lacks, its frame coloured.
      */
     fun dialog(window: HWND, owner: HWND?, look: DialogLook) {
         val lacks = WS_MINIMIZEBOX or WS_MAXIMIZEBOX or if (look.resizable) 0 else WS_THICKFRAME
@@ -102,14 +102,14 @@ internal object Win32Place {
         Win32TitleBar.colour(window, look.caption, look.text, look.border)
         val beside = owner ?: window
         val scale = Win32TitleBar.dpi(beside) / 96f
-        val screen = screen(MonitorFromWindow(beside, MONITOR_DEFAULTTONEAREST.toUInt())).all
+        val work = screen(MonitorFromWindow(beside, MONITOR_DEFAULTTONEAREST.toUInt())).work
         val width = (look.size.width.value * scale).roundToInt()
         val height = (look.size.height.value * scale).roundToInt()
-        // Its title bar on the screen, however small that is.
-        val x = screen.x + (screen.width - width) / 2
-        val y = screen.y + ((screen.height - height) / 2).coerceAtLeast(0)
+        // A minimised window stands nowhere: the middle of its screen then.
+        val stands = if (owner == null || IsIconic(owner) != 0) work else now(owner)
+        val to = stands.dialog(width, height, work)
         // Twice where it comes to a monitor of another scale, as in [change].
-        repeat(2) { SetWindowPos(window, null, x, y, width, height, (SWP_NOZORDER or SWP_NOACTIVATE or SWP_FRAMECHANGED).toUInt()) }
+        repeat(2) { SetWindowPos(window, null, to.x, to.y, to.width, to.height, (SWP_NOZORDER or SWP_NOACTIVATE or SWP_FRAMECHANGED).toUInt()) }
     }
 
     /** Where [window] goes with [change], as it goes when not maximised. */

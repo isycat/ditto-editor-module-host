@@ -55,8 +55,8 @@ class DialogWindowsTest {
 
     private fun Bitmap.middle() = Color(getColor(width / 2, height * 3 / 4))
 
-    /** By its left bottom corner, which no dialog here is large enough to cover: X11 has no picture of what another window covers. */
-    private fun Bitmap.corner() = Color(getColor(4, height - 5))
+    /** By its right bottom corner, which no dialog here covers: X11 has no picture of what another window covers. */
+    private fun Bitmap.corner() = Color(getColor(width - 5, height - 5))
     private fun Color.near(other: Color) = abs(red - other.red) + abs(green - other.green) + abs(blue - other.blue) < 0.2f
 
     private suspend fun waitFor(what: String, ready: () -> Boolean) {
@@ -65,11 +65,11 @@ class DialogWindowsTest {
 
     private fun shows(window: Int, color: Color) = NativeDialogs.windows.getOrNull(window)?.let { runCatching { it.capture() }.getOrNull() }?.middle()?.near(color) == true
 
-    private fun run(test: suspend (OwnWindow) -> Unit) {
+    private fun run(place: WindowPlace? = null, test: suspend (OwnWindow) -> Unit) {
         if (!mayOpenWindows()) return println("skipped: somebody may sit at this screen")
         var failure: Throwable? = null
         var done = false
-        runWindow("Program", DpSize(640.dp, 480.dp), null) { window ->
+        runWindow("Program", DpSize(640.dp, 480.dp), null, place = place) { window ->
             Box(Modifier.fillMaxSize().background(Color.Red))
             CompositionLocalProvider(LocalWord provides word) { Dialogs() }
             LaunchedEffect(Unit) {
@@ -134,6 +134,32 @@ class DialogWindowsTest {
         open = true
         waitFor("dialog") { shows(0, Color.Blue) }
         // The window closes with it open; runWindow returns once neither is left.
+    }
+
+    @Test
+    fun aDialogOpensInTheMiddleOfItsWindow() = run(WindowPlace(40, 60, 700, 560)) { window ->
+        open = true
+        waitFor("dialog") { shows(0, Color.Blue) }
+        val over = assertNotNull(window.place())
+        val dialog = assertNotNull(NativeDialogs.windows.single().place())
+        println("dialog at $dialog over $over")
+        assertTrue(abs(2 * dialog.x + dialog.width - 2 * over.x - over.width) <= 4, "$dialog in the middle of $over across")
+        assertTrue(abs(2 * dialog.y + dialog.height - 2 * over.y - over.height) <= 4, "$dialog in the middle of $over down")
+    }
+
+    @Test
+    fun aDialogIsWholeOnTheScreenItsWindowIsPartlyOff() = run { window ->
+        NativeDesktop.change(WindowChange(0, 0, WindowPlace(-400, 60, 700, 560), ownCaption = false, centred = false))
+        // As its system has moved it.
+        withTimeoutOrNull(2_000) { while (window.place()!!.x > -200) delay(20) }
+        val over = assertNotNull(window.place())
+        // Some window managers keep a window on the screen: then there is nothing to see here.
+        if (over.x > -200) return@run println("not tested: the window stands at $over")
+        open = true
+        waitFor("dialog") { shows(0, Color.Blue) }
+        val dialog = assertNotNull(NativeDialogs.windows.single().place())
+        println("dialog at $dialog over $over")
+        assertTrue(dialog.x in 0..20, "$dialog at the screen's edge over $over")
     }
 
     private companion object {

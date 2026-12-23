@@ -27,6 +27,25 @@ internal data class Bounds(val x: Int, val y: Int, val width: Int, val height: I
         )
     }
 
+    /**
+     * Where a dialog [width] by [height] opens over this window: around its middle and whole on [area], what the window's
+     * screen has free; one larger than that keeps its size, and its title bar on it.
+     */
+    fun dialog(width: Int, height: Int, area: Bounds) = Bounds(
+        (x + (this.width - width) / 2).coerceAtMost(area.x + area.width - width).coerceAtLeast(area.x),
+        (y + (this.height - height) / 2).coerceAtMost(area.y + area.height - height).coerceAtLeast(area.y),
+        width, height,
+    )
+
+    /** What of it is on [other]; null where nothing is. */
+    fun on(other: Bounds): Bounds? {
+        val left = maxOf(x, other.x)
+        val top = maxOf(y, other.y)
+        val right = minOf(x + width, other.x + other.width)
+        val bottom = minOf(y + height, other.y + other.height)
+        return if (right > left && bottom > top) Bounds(left, top, right - left, bottom - top) else null
+    }
+
     private companion object {
         /** How much of a window has to be on a screen for the person to reach it, in the system's units. */
         const val REACHABLE = 64
