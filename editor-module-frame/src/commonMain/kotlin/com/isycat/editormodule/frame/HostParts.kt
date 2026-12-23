@@ -135,15 +135,18 @@ fun RowScope.HostBarActions(
  */
 @Composable
 fun ColumnScope.HostBody(state: HostDocuments, program: EditorProgram, front: EditorDocument?, torn: toolkit.ui.TabWindow<EditorDocument>?) {
+    val panels = remember(state) {
+        KeptPanels(state) { panel ->
+            // One docked in the middle has the keyboard as a document does.
+            if (panel.document) panel.panel.Content(state.panelPlace, Modifier.fillMaxSize())
+            else PanelKeyboard(state, panel) { panel.panel.Content(state.panelPlace, Modifier.fillMaxSize()) }
+        }
+    }
     val middle: @Composable () -> Unit = {
         Box(Modifier.fillMaxSize()) {
             // Each document in a composition of its own: what it remembers, a view's own window among it, is its own,
             // never the document shown before it in the same place.
-            ShownOrKept(state, front, torn) {
-                // With no document in front, the panel docked in the middle the main window shows, else the program's start.
-                val middle = state.middle.takeIf { torn == null }
-                if (middle != null) key(middle) { middle.panel.Content(state.panelPlace, Modifier.fillMaxSize()) } else program.start(state)
-            }
+            ShownOrKept(state, front, torn, panels) { program.start(state) }
             state.problem?.let { problem -> ProblemBar(problem, Modifier.align(Alignment.TopCenter)) { state.problem = null } }
             if (torn == null && state.leftTitles.isNotEmpty() && state.problem == null) LeftUnsavedBar(state, Modifier.align(Alignment.TopCenter))
         }
@@ -157,7 +160,7 @@ fun ColumnScope.HostBody(state: HostDocuments, program: EditorProgram, front: Ed
                     val geometry = remember(state) { DockGeometry<HostPanel>() }
                     Column(Modifier.fillMaxSize()) {
                         // A dock of one panel shows it alone, no tab strip over it, unless the program asks for its tab.
-                        DockedPanels(state.docks, geometry, centre = middle, loneTabs = program.loneTabs) { panel -> PanelKeyboard(state, panel) { panel.panel.Content(state.panelPlace, Modifier.fillMaxSize()) } }
+                        DockedPanels(state.docks, geometry, centre = middle, loneTabs = program.loneTabs, keeps = panels::keeps) { panel -> panels.Content(panel) }
                     }
                     DockDropHighlight(state.docks, geometry)
                 } else {
@@ -355,16 +358,19 @@ private class KeptDocument {
 }
 
 /**
- * The document in front, or the program's [start], and the one last shown that keeps itself composed (in the main window,
- * [torn] null): that one stays composed while another shows, unplaced, so it takes no pointer and draws nothing, and is
- * laid out and drawn again as it shows, nothing composed anew; kept behind, it tells the semantics nothing. Each document in a composition of its own: what it
- * remembers, a view's own window among it, is its own, never the document shown before it in the same place.
+ * The document in front; with none, the panel docked in the middle the main window ([torn] null) shows, else the
+ * program's [start]; and those kept out of sight: the document last shown that keeps itself composed, in the main
+ * window, and the middle's panels that do ([panels]). Such a document stays composed while another shows, unplaced, so
+ * it takes no pointer and draws nothing, and is laid out and drawn again as it shows, nothing composed anew; kept behind,
+ * it tells the semantics nothing. Each document in a composition of its own: what it remembers, a view's own window among
+ * it, is its own, never the document shown before it in the same place.
  */
 @Composable
-private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: toolkit.ui.TabWindow<EditorDocument>?, start: @Composable () -> Unit) {
+private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: toolkit.ui.TabWindow<EditorDocument>?, panels: KeptPanels, start: @Composable () -> Unit) {
     val kept = remember { KeptDocument() }
     if (torn == null) kept.document = (front?.takeIf { it.keptComposed } ?: kept.document)?.takeIf { it in state.documentsIn(null) }
     val keptShown = front != null && front === kept.document
+    val middle = state.middle.takeIf { torn == null && front == null }
     // Come forward, it has the editing keys, until a press elsewhere takes them.
     androidx.compose.runtime.LaunchedEffect(front) { state.keysToFront = true }
     androidx.compose.ui.layout.Layout(
@@ -381,7 +387,7 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
             }
             Box(Modifier.fillMaxSize()) {
                 when {
-                    front == null -> start()
+                    front == null -> if (middle == null) start()
                     // A document in design shows its designing panel in its place (EditorPanel.designs).
                     !keptShown -> key(front) {
                         val designer = state.docks.designerOf(front)
@@ -389,10 +395,12 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
                     }
                 }
             }
+            val docked = if (torn == null) state.docks.tabs.getValue(com.isycat.editormodule.host.Dock.CENTER).filter { it === middle || panels.keeps(it) } else emptyList()
+            OneShown(docked, middle, Modifier.fillMaxSize()) { panel -> panels.Content(panel) }
         },
         modifier = Modifier.fillMaxSize().pressesGiveKeys(state, toFront = true),
     ) { screens, constraints ->
-        val shown = screens[if (keptShown) 0 else 1].measure(constraints)
+        val shown = screens[if (keptShown) 0 else if (middle != null) 2 else 1].measure(constraints)
         layout(constraints.maxWidth, constraints.maxHeight) { shown.place(0, 0) }
     }
 }
