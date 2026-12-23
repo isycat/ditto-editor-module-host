@@ -4,7 +4,9 @@ import toolkit.files.FilePath
 import toolkit.ui.EditorTheme
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import com.isycat.editormodule.CodeLocation
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.isycat.editormodule.Log
@@ -58,6 +61,35 @@ class ConsoleUiTest {
         onAllNodesWithText("Spinner: boom").assertCountEquals(0)
         onNodeWithContentDescription("errors: 2").performClick()
         onAllNodesWithText("Spinner: boom").assertCountEquals(1)
+    }
+
+    /** The newest message stays in view however many come in one frame, until the person scrolls up, and again once they are back (EDITOR-28). */
+    @Test
+    fun theNewestMessageStaysInViewHoweverManyComeAtOnce() = runComposeUiTest {
+        val log = Log(capacity = 60)
+        setContent { EditorTheme { ConsolePanel(log, Modifier.size(700.dp, 300.dp)) } }
+        var said = 0
+        fun say(count: Int) = runOnIdle { repeat(count) { log.info("Line ${++said}") } }
+        // One at a time, then many in a frame, then past what the log keeps.
+        for (count in listOf(1, 3, 20, 4, 40, 25, 1)) {
+            say(count)
+            waitForIdle()
+            onNodeWithText("Line $said").assertIsDisplayed()
+        }
+        onNodeWithText("Line $said").performMouseInput { moveTo(center); scroll(-5f) }
+        waitForIdle()
+        val away = said
+        onAllNodesWithText("Line $away").assertCountEquals(0)
+        runOnIdle { log.warning("Unread") }
+        waitForIdle()
+        onAllNodesWithText("Unread").assertCountEquals(0)
+        onNodeWithContentDescription("information: 59").assertExists()
+        onRoot().performMouseInput { moveTo(center); scroll(100f) }
+        waitForIdle()
+        onNodeWithText("Unread").assertIsDisplayed()
+        say(12)
+        waitForIdle()
+        onNodeWithText("Line $said").assertIsDisplayed()
     }
 
     /** W3: a message's button comes over its row's end as it is pointed at; the message keeps its place and width. */

@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -83,10 +84,18 @@ fun ConsolePanel(
         } && (query.isBlank() || entry.message.contains(query.trim(), ignoreCase = true))
     }
     val list = rememberLazyListState()
-    LaunchedEffect(entries.size) {
-        // Follow new messages while the view is at the bottom.
-        val atBottom = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= shown.size - 3 } ?: true
-        if (atBottom && shown.isNotEmpty()) list.scrollToItem(shown.lastIndex)
+    LaunchedEffect(list) {
+        // The newest message stays in view, however many come at once, until the person scrolls away from it: messages
+        // alone make the list longer below what shows and move nothing.
+        var following = true
+        var left = 0 to 0
+        fun position() = list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset
+        snapshotFlow { Triple(position(), list.canScrollForward, list.layoutInfo.totalItemsCount) }.collect { (position, below, count) ->
+            if (!below) following = true
+            else if (position != left) following = false
+            if (following && below) list.scrollToItem(count - 1)
+            left = position()
+        }
     }
     Column(modifier.background(Theme.colors.panel)) {
         Row(Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
