@@ -66,6 +66,7 @@ abstract interface com.isycat.editormodule.host/DocumentRecovery { // com.isycat
     abstract suspend fun release(kotlin.collections/List<com.isycat.editormodule.host/DocumentRecovery.Kept>) // com.isycat.editormodule.host/DocumentRecovery.release|release(kotlin.collections.List<com.isycat.editormodule.host.DocumentRecovery.Kept>){}[0]
     abstract suspend fun setAside(com.isycat.editormodule.host/DocumentRecovery.Kept): toolkit.files/FilePath // com.isycat.editormodule.host/DocumentRecovery.setAside|setAside(com.isycat.editormodule.host.DocumentRecovery.Kept){}[0]
     abstract suspend fun tooLarge(toolkit.files/FilePath): kotlin/Boolean // com.isycat.editormodule.host/DocumentRecovery.tooLarge|tooLarge(toolkit.files.FilePath){}[0]
+    open fun leave(com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.host/DocumentRecovery.leave|leave(com.isycat.editormodule.extension.EditorDocument){}[0]
 
     final class Kept { // com.isycat.editormodule.host/DocumentRecovery.Kept|null[0]
         constructor <init>(toolkit.files/FilePath, toolkit.files/FilePath?, kotlin/String, kotlin/String? = ...) // com.isycat.editormodule.host/DocumentRecovery.Kept.<init>|<init>(toolkit.files.FilePath;toolkit.files.FilePath?;kotlin.String;kotlin.String?){}[0]
@@ -419,6 +420,7 @@ final class com.isycat.editormodule.host/HostRecovery : com.isycat.editormodule.
 
     final fun copyOf(com.isycat.editormodule.extension/EditorDocument, kotlin/String): toolkit.files/FilePath // com.isycat.editormodule.host/HostRecovery.copyOf|copyOf(com.isycat.editormodule.extension.EditorDocument;kotlin.String){}[0]
     final fun forget(com.isycat.editormodule.extension/EditorDocument): kotlin.collections/List<toolkit.files/FilePath> // com.isycat.editormodule.host/HostRecovery.forget|forget(com.isycat.editormodule.extension.EditorDocument){}[0]
+    final fun leave(com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.host/HostRecovery.leave|leave(com.isycat.editormodule.extension.EditorDocument){}[0]
     final suspend fun claim(kotlin.collections/List<com.isycat.editormodule.host/DocumentRecovery.Kept>): kotlin.collections/List<com.isycat.editormodule.host/DocumentRecovery.Kept> // com.isycat.editormodule.host/HostRecovery.claim|claim(kotlin.collections.List<com.isycat.editormodule.host.DocumentRecovery.Kept>){}[0]
     final suspend fun close() // com.isycat.editormodule.host/HostRecovery.close|close(){}[0]
     final suspend fun delete(kotlin.collections/List<toolkit.files/FilePath>) // com.isycat.editormodule.host/HostRecovery.delete|delete(kotlin.collections.List<toolkit.files.FilePath>){}[0]

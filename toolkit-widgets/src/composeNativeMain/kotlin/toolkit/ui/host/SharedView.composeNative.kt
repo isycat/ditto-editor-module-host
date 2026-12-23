@@ -49,9 +49,9 @@ object InterfaceDevice {
     private var asked = false
 
     /**
-     * The device the interface's OpenGL context draws on, once a window has drawn with it; null where the context
-     * cannot import pictures by the platform's handles: GL_EXT_memory_object_fd and GL_EXT_semaphore_fd on Linux,
-     * GL_EXT_memory_object_win32 and GL_EXT_semaphore_win32 on Windows.
+     * The device the interface's OpenGL context draws on, once a window, shown or not, has drawn with it;
+     * null where the context cannot import pictures by the platform's handles: GL_EXT_memory_object_fd and
+     * GL_EXT_semaphore_fd on Linux, GL_EXT_memory_object_win32 and GL_EXT_semaphore_win32 on Windows.
      */
     val sharing: Deferred<SharedPictures.Device?>
         get() {
@@ -59,11 +59,23 @@ object InterfaceDevice {
             return device
         }
 
-    /** On the main thread: reads the device as the next frame ends, its context current, once. */
+    /** On the main thread: has the device read, once. */
     private fun ask() {
         if (asked) return
         asked = true
-        WindowGraphics.afterFrame { device.complete(SharingGl.find()?.device()) }
+        readAfterNextFrame()
+    }
+
+    /**
+     * On the main thread: reads the device as the next frame OpenGL draws ends, its context current. A frame the CPU
+     * draws, before the window's OpenGL is ready (Windows), knows no device: asked again after the next, of any window,
+     * so out of this frame, whose window's own next one may never come.
+     */
+    private fun readAfterNextFrame() {
+        WindowGraphics.afterFrame {
+            if (WindowGraphics.context != null) device.complete(SharingGl.find()?.device())
+            else DesktopNativeMainThread.dispatcher.dispatch(EmptyCoroutineContext, Runnable { readAfterNextFrame() })
+        }
     }
 }
 

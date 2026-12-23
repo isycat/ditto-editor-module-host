@@ -31,6 +31,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import toolkit.text.SourceText
 import toolkit.text.loc
 
 /**
@@ -63,6 +64,21 @@ class CrashSending(private val scope: CoroutineScope, private val onSent: () -> 
     }
 }
 
+/** The cause of a run that was killed, as its launcher saw it end (toolkit-crash's gathering writes it). */
+private const val KILLED: SourceText = "the process ended without running its shutdown: {how}"
+
+/**
+ * A crash's cause ([CrashShown.summary], as its report says it in English) in the language in use, where the language
+ * has it: the whole sentence, or [KILLED] around how the system says the run ended. Any other, as an exception's
+ * message, reads as it is; so does one with braces doubled, which a text's placeholders would lose.
+ */
+private fun causeShown(summary: String): String {
+    if ("{{" in summary || "}}" in summary) return summary
+    val whole = summary.loc
+    val start = KILLED.removeSuffix("{how}")
+    return if (whole == summary && summary.startsWith(start)) KILLED.loc("how" to summary.removePrefix(start)) else whole
+}
+
 /**
  * What the notice of [crash] says, and its buttons: its directory's path copied ([copy]) or shown in the file manager
  * ([reveal]), and the crash submitted ([sending], none where the program sends none).
@@ -73,7 +89,7 @@ fun CrashCard(program: String, crash: CrashShown, sending: CrashSending?, copy: 
         Label("{program} closed unexpectedly".loc("program" to program.loc), style = Theme.type.heading)
         Spacer(Modifier.height(8.dp))
         Label(
-            "Its last run ended {time}: {summary}".loc("time" to crash.time, "summary" to crash.summary),
+            "Its last run ended {time}: {summary}".loc("time" to crash.time, "summary" to causeShown(crash.summary)),
             style = Theme.type.body, color = Theme.colors.textSecondary, maxLines = 3,
         )
         Spacer(Modifier.height(10.dp))

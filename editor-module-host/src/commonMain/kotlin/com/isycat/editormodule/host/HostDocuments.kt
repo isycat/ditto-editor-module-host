@@ -11,6 +11,7 @@ import com.isycat.editormodule.extension.FileDocumentType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.currentCoroutineContext
@@ -58,6 +59,10 @@ open class HostDocuments(
     /** Where it says what went wrong. */
     val log: Log,
     private val dialogs: HostDialogs,
+    /**
+     * What its work runs in, on the interface's thread. Ended without [quit], as by a program that opens another project in
+     * place of this one, it has nothing that outlives it hold the documents.
+     */
     internal val scope: CoroutineScope,
     /** Where it keeps the files opened lately, and its documents their own choices, or nowhere. */
     private val preferences: Preferences? = null,
@@ -334,12 +339,23 @@ open class HostDocuments(
     /** Whether this run has queued or written any recovery copy that should be cleaned up if recovery is turned off. */
     private var keptAny = false
 
-    private val stopListeningRecovery: (() -> Unit)? = if (recovery != null) {
-        settings.interfaceSettings.onKeepUnsavedWorkChanged { keep ->
-            if (!keep) clearKeptUnsaved()
+    /**
+     * What stops these documents hearing of the choice to keep unsaved work, which the settings, shared by every window,
+     * would hold them by. Run as the program quits, and as [scope] ends without it, on whatever thread that is: the
+     * documents of a project closed for another are held by nothing that outlives them.
+     */
+    private val stopListeningRecovery: () -> Unit = recovery?.let(::listenForRecovery) ?: {}
+
+    private fun listenForRecovery(recovery: DocumentRecovery): () -> Unit {
+        val stop = settings.interfaceSettings.onKeepUnsavedWorkChanged { keep -> if (!keep && scope.isActive) clearKeptUnsaved() }
+        val ending = scope.coroutineContext[Job]?.invokeOnCompletion {
+            stop()
+            for (document in documents.toList()) recovery.leave(document)
         }
-    } else {
-        null
+        return {
+            stop()
+            ending?.dispose()
+        }
     }
 
     init {
@@ -373,6 +389,8 @@ open class HostDocuments(
     /** [keepUnsaved], each copy's writing as it goes: whether it was kept. */
     private fun keeping(): List<Deferred<Boolean>> {
         val recovery = recovery ?: return emptyList()
+        // Ended, they keep nothing more: nothing could be written, and the recovery would hold them ([stopListeningRecovery]).
+        if (!scope.isActive) return emptyList()
         if (!settings.keepUnsavedWork) {
             clearKeptUnsaved()
             return emptyList()
@@ -958,7 +976,7 @@ open class HostDocuments(
 
     /** Quits, asking first, once, about every document with work unsaved, each having finished what it had under way ([EditorDocument.settle]). */
     fun quit() = open.whenSaved {
-        stopListeningRecovery?.invoke()
+        stopListeningRecovery()
         // What was let go unsaved closes with its kept work, so none of it is offered back as the program next starts.
         open.unsaved.forEach(open::drop)
         documentContext.close()

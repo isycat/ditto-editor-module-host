@@ -158,7 +158,7 @@ internal class OpenDialog(val look: DialogLook) {
         // Nothing of the dialog's before those are there: its content needs what its program provides.
         if (LocalOpenDialog.current !== this) return
         WindowOfItsOwn {
-            CompositionLocalProvider(LocalEditorParent provides { window?.parent ?: 0L }, LocalEmbeddedObscured provides false, LocalHostFocus provides { window?.raise() }) {
+            CompositionLocalProvider(LocalEditorParent provides { window?.parent ?: 0L }, LocalEmbeddedObscured provides { false }, LocalHostFocus provides { window?.raise() }) {
                 WindowFileDialogs { EditorTheme { Content() } }
             }
         }

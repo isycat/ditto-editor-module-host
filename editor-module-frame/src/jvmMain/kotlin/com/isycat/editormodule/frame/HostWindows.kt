@@ -113,10 +113,11 @@ fun HostWindows(
                 version = "desktop",
                 name = program.name,
                 reportsTo = program.reportsTo,
-                project = { state.front?.file?.text },
+                project = { ReportedDocuments.shown?.front?.file?.text },
             )
         }
     }
+    ReportsTellOf(state, visible)
     // Each window's keys, routed with its own text field's.
     val mainKeys = remember(state) { InputRouter(state, toolkit.ui.TextFocus(), search) }
     CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), *programColors(program)) {

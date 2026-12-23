@@ -153,24 +153,35 @@ fun EditorWindow(
     banner: @Composable () -> Unit = {},
 ) {
     val focusHost = LocalHostFocus.current
+    val nowSearching = androidx.compose.runtime.rememberUpdatedState(searching)
+    // Whether anything is open over this window, followed only by what gives way to it: all the window holds is composed
+    // again with whatever changes in what is provided to it below.
     // The save prompt is over this window only while it asks: no question is over the main window too ([torn] null).
-    fun dialogsOpen() = (torn == null && (state.preferencesOpen || state.shortcutsOpen)) || state.open.asking?.let { it.over === torn } == true
-    fun popupsOpen() = (searching && state.active === torn) || state.menuOpen
-    fun overlaid() = dialogsOpen() || popupsOpen()
-    val overlayOpen = overlaid()
+    val dialogsOpen = remember(state, torn) {
+        androidx.compose.runtime.derivedStateOf {
+            (torn == null && (state.preferencesOpen || state.shortcutsOpen)) || state.open.asking?.let { it.over === torn } == true
+        }
+    }
+    val popupsOpen = remember(state, torn) {
+        androidx.compose.runtime.derivedStateOf { (nowSearching.value && state.active === torn) || state.menuOpen }
+    }
+    val overlaid = remember(dialogsOpen, popupsOpen) { androidx.compose.runtime.derivedStateOf { dialogsOpen.value || popupsOpen.value } }
     // The document whose embedded editor had the keyboard as a key pressed in it opened an overlay: it gets it back after.
     val lender = remember(state) { mutableStateOf<EditorDocument?>(null) }
-    androidx.compose.runtime.LaunchedEffect(overlayOpen) {
-        if (overlayOpen) return@LaunchedEffect
+    androidx.compose.runtime.LaunchedEffect(overlaid.value) {
+        if (overlaid.value) return@LaunchedEffect
         val document = lender.value ?: return@LaunchedEffect
         lender.value = null
         if (state.front === document) document.takeKeyboard()
     }
-    val embeddedKey: (toolkit.appshell.keys.KeyChord, Boolean) -> Unit = { chord, preview ->
+    val obscured = remember(windows, dialogsOpen, popupsOpen) {
+        { windows.popupsAreLayers && popupsOpen.value || windows === LayerWindows && dialogsOpen.value }
+    }
+    val embeddedKey = remember(state, keys, overlaid, focusHost) { { chord: toolkit.appshell.keys.KeyChord, preview: Boolean ->
         val beforeFront = state.front
-        val beforeOverlay = overlayOpen
+        val beforeOverlay = overlaid.value
         val handled = if (preview) keys.first(chord) else keys.only(chord)
-        val afterOverlay = overlaid()
+        val afterOverlay = overlaid.value
         val command = state.settings.keymap.command(chord)
         val keepsFocus = command == com.isycat.editormodule.Command.SAVE ||
             command == com.isycat.editormodule.Command.UNDO ||
@@ -179,12 +190,12 @@ fun EditorWindow(
             if (!beforeOverlay && afterOverlay) lender.value = beforeFront
             focusHost()
         }
-    }
+    } }
     CompositionLocalProvider(
         toolkit.ui.LocalCommandFailures provides state.log.failures,
         toolkit.ui.LocalTextFocus provides keys.text,
         LocalFrameWindows provides windows,
-        LocalEmbeddedObscured provides (windows.popupsAreLayers && popupsOpen() || windows === LayerWindows && dialogsOpen()),
+        LocalEmbeddedObscured provides obscured,
         LocalEmbeddedKeyHandler provides embeddedKey,
         toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() },
     ) {

@@ -42,20 +42,39 @@ object ClassArchive {
             File(app, "${cache.name}.config").delete()
         }
         Packaging.resign(image)
-        val log = File(scratch, "check.log")
-        val check = ProcessBuilder(exe.absolutePath).directory(scratch).redirectErrorStream(true).redirectOutput(log).apply {
-            val given = environment()["JAVA_TOOL_OPTIONS"].orEmpty()
-            environment()["JAVA_TOOL_OPTIONS"] = "$given -XX:AOTMode=on -XX:+PrintSharedArchiveAndExit -Xlog:aot=warning,class+path=warning".trim()
-        }.start()
-        try {
-            CHECK.await(check, "checking $launcher's class cache")
-        } catch (over: IllegalStateException) {
-            error("${over.message}; ${said(log, scratch)}")
-        }
-        check(check.exitValue() == 0 && log.readText().contains("archive is valid")) {
-            "the JVM does not take $launcher's class cache in $image (exit ${check.exitValue()}):\n" + log.readLines().filterNot { "_loader" in it }.takeLast(20).joinToString("\n")
-        }
+        checkTaken(image, launcher, scratch)
         scratch.deleteRecursively()
+    }
+
+    /**
+     * Fails, saying why, unless a start of [image]'s [launcher] takes its class cache: the launcher itself, with its own
+     * options and class path, told to say its Java's version and nothing more (`-version`), and to fail where it cannot
+     * use the cache (`-XX:AOTMode=on`), as for a jar changed since, a cache cut short or none. Nothing of the program's
+     * runs. Not `-XX:+PrintSharedArchiveAndExit`, which prints every class in the cache: 570 MB of text for a large
+     * program, and more processor time than a check is given on GitHub's Windows machines (EDITOR-34). Leaves the options as they were.
+     */
+    internal fun checkTaken(image: File, launcher: String, scratch: File) {
+        val options = File(File(image, Packaging.APP_DIRECTORY), "$launcher.cfg")
+        val original = options.readBytes()
+        scratch.mkdirs()
+        val log = File(scratch, "check.log")
+        val exit = try {
+            options.writeText(withLastOptions(String(original), listOf("-XX:AOTMode=on", "-version")))
+            val check = ProcessBuilder(File(image, Packaging.launcher(launcher)).absolutePath).directory(scratch).redirectErrorStream(true).redirectOutput(log).start()
+            try {
+                CHECK.await(check, "checking $launcher's class cache")
+            } catch (over: IllegalStateException) {
+                error("${over.message}; ${said(log, scratch)}")
+            }
+            check.exitValue()
+        } finally {
+            options.writeBytes(original)
+        }
+        val said = log.readLines()
+        // Its version said is a JVM that came up, not a program that ran or a launcher that did nothing.
+        check(exit == 0 && said.any { "Server VM" in it }) {
+            "the JVM does not take $launcher's class cache in $image (exit $exit):\n" + said.takeLast(20).joinToString("\n")
+        }
     }
 
     /** The toolkit's desktop program, which runs a start on a private desktop: written into [into] from the jar among [jars] that holds it; null off Windows. */
@@ -89,6 +108,16 @@ object ClassArchive {
         require(at >= 0) { "the launcher's options file has no [JavaOptions]" }
         val end = text.indexOf('\n', at) + 1
         return text.substring(0, end) + extra.joinToString("") { "java-options=$it\n" } + text.substring(end)
+    }
+
+    /** [text] with [last] after every Java option it has: Java reads none after `-version`. */
+    internal fun withLastOptions(text: String, last: List<String>): String {
+        val lines = text.lines()
+        val from = lines.indexOf("[JavaOptions]")
+        require(from >= 0) { "the launcher's options file has no [JavaOptions]" }
+        val next = (from + 1 until lines.size).firstOrNull { lines[it].startsWith("[") } ?: lines.size
+        val end = (from until next).last { lines[it].isNotBlank() } + 1
+        return (lines.take(end) + last.map { "java-options=$it" } + lines.drop(end)).joinToString("\n")
     }
 
     private fun run(command: List<String>, scratch: File, display: String?, what: String) {

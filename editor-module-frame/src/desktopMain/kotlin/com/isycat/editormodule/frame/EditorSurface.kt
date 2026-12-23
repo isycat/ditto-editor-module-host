@@ -51,7 +51,7 @@ internal class Placement(private val surface: EditorSurface) {
 fun EmbeddedEditor(surface: EditorSurface, modifier: Modifier = Modifier) {
     val parent = LocalEditorParent.current
     val popups = LocalPopupPlaces.current
-    val shown = LocalDocumentShown.current && !LocalEmbeddedObscured.current
+    val shown = LocalDocumentShown.current && !LocalEmbeddedObscured.current()
     val focusHost = LocalHostFocus.current
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     val placement = remember(surface, parent, shown) { Placement(surface) }

@@ -119,6 +119,7 @@ public abstract interface class com/isycat/editormodule/host/DocumentRecovery {
 	public abstract fun copyOf (Lcom/isycat/editormodule/extension/EditorDocument;Ljava/lang/String;)Ltoolkit/files/FilePath;
 	public abstract fun delete (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun forget (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
+	public fun leave (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public abstract fun left (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun noted (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun noted$default (Lcom/isycat/editormodule/host/DocumentRecovery;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -128,6 +129,7 @@ public abstract interface class com/isycat/editormodule/host/DocumentRecovery {
 }
 
 public final class com/isycat/editormodule/host/DocumentRecovery$DefaultImpls {
+	public static fun leave (Lcom/isycat/editormodule/host/DocumentRecovery;Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public static synthetic fun noted$default (Lcom/isycat/editormodule/host/DocumentRecovery;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
@@ -515,6 +517,7 @@ public final class com/isycat/editormodule/host/HostRecovery : com/isycat/editor
 	public fun forget (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
 	public final fun getDirectory ()Ltoolkit/files/FilePath;
 	public final fun getOwn ()Ltoolkit/files/FilePath;
+	public fun leave (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public fun left (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun noted (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun release (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

@@ -465,9 +465,10 @@ class Keymap<C : KeyCommand>(
     /**
      * The chords the system keeps for itself on this machine, which never reach the program, each with what the system
      * does with it ("the window menu"): shown for what they are on the keyboard page, and passed over in menus' labels
-     * for a chord that works (UX-05). Learnt as the program starts ([learnHeld]); none until then, and in tests.
+     * for a chord that works (UX-05). Learnt as the program starts ([learnHeld]), off the interface's
+     * thread, while its menus may be composed ([toolkit.text.processStateOf]); none until then, and in tests.
      */
-    var held: Map<KeyChord, String> by mutableStateOf(emptyMap())
+    var held: Map<KeyChord, String> by toolkit.text.processStateOf(emptyMap())
 
     /**
      * Asks [system] which of [asked]'s chords it keeps, with what it does with each, into [held]: every key a program

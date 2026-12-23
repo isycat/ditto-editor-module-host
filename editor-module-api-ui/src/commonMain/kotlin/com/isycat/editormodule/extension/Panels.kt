@@ -74,6 +74,16 @@ interface EditorPanel<in P : PanelPlace> {
      */
     fun designs(document: EditorDocument): Boolean = false
 
+    /**
+     * Whether it stays as it was left while its dock shows another panel or its pane is hidden, or while what is in front
+     * is nothing it shows beside: composed, but neither laid out nor drawn, so that coming back to it builds nothing anew
+     * and finds what it remembers, as how far its lists are scrolled. For one slow to build, as an outline of a large
+     * project. It reads whether it shows from [LocalDocumentShown], and stops then what it need not do. It is let go once
+     * nothing open is what it shows beside, as it is put in a window of its own and as it designs a document in the middle.
+     * False by default.
+     */
+    val keptComposed: Boolean get() = false
+
     /** Its commands, in a menu of its name beside the editor's while it shows, as a document's are (docs/ux-standards.md W7). */
     fun commands(place: P): List<MenuItem> = emptyList()
 

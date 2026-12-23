@@ -30,6 +30,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -74,12 +75,23 @@ fun <P : DockPanel> androidx.compose.foundation.layout.ColumnScope.DockedPanels(
     centre: @Composable () -> Unit,
     loneTabs: Boolean = true,
     content: @Composable (P) -> Unit,
+) = DockedPanels(layout, geometry, centre, loneTabs, keeps = { false }, content)
+
+/** [DockedPanels], where a panel that [keeps] says stays composed in its dock while that shows another or nothing, out of sight. */
+@Composable
+internal fun <P : DockPanel> androidx.compose.foundation.layout.ColumnScope.DockedPanels(
+    layout: Docks<P>,
+    geometry: DockGeometry<P>,
+    centre: @Composable () -> Unit,
+    loneTabs: Boolean,
+    keeps: (P) -> Boolean,
+    content: @Composable (P) -> Unit,
 ) {
     val density = LocalDensity.current
     fun Dp.plus(pixels: Float) = this + with(density) { pixels.toDp() }
     Row(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { geometry.workspace = it.boundsInRoot() }) {
+        SidePane(Pane.LEFT, layout, geometry, loneTabs, keeps, Modifier.width(layout.leftWidth).fillMaxHeight(), content)
         if (layout.paneShown(Pane.LEFT)) {
-            SidePane(Pane.LEFT, layout, geometry, loneTabs, Modifier.width(layout.leftWidth).fillMaxHeight(), content)
             Splitter(vertical = true) { layout.leftWidth = layout.leftWidth.plus(it).coerceIn(140.dp, 900.dp) }
         }
         Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -88,59 +100,56 @@ fun <P : DockPanel> androidx.compose.foundation.layout.ColumnScope.DockedPanels(
             }
             if (layout.paneShown(Pane.BOTTOM)) {
                 Splitter(vertical = false) { layout.bottomHeight = layout.bottomHeight.plus(-it).coerceIn(90.dp, 900.dp) }
-                SidePane(Pane.BOTTOM, layout, geometry, loneTabs, Modifier.height(layout.bottomHeight).fillMaxWidth(), content)
             }
+            SidePane(Pane.BOTTOM, layout, geometry, loneTabs, keeps, Modifier.height(layout.bottomHeight).fillMaxWidth(), content)
         }
         if (layout.paneShown(Pane.RIGHT)) {
             Splitter(vertical = true) { layout.rightWidth = layout.rightWidth.plus(-it).coerceIn(180.dp, 900.dp) }
-            SidePane(Pane.RIGHT, layout, geometry, loneTabs, Modifier.width(layout.rightWidth).fillMaxHeight(), content)
         }
+        SidePane(Pane.RIGHT, layout, geometry, loneTabs, keeps, Modifier.width(layout.rightWidth).fillMaxHeight(), content)
     }
 }
 
 /**
- * A pane round the documents: its dock, or its two halves with a splitter between them wherever both have something to
- * show, the left and right panes' one over the other, the bottom pane's side by side.
+ * A pane round the documents, where it shows: its dock, or its two halves with a splitter between them wherever both
+ * have something to show, the left and right panes' one over the other, the bottom pane's side by side. Each half has
+ * its own place in the composition whatever shows, so the panels it keeps ([keeps]) stay as they are through it all.
  */
 @Composable
-private fun <P : DockPanel> SidePane(pane: Pane, layout: Docks<P>, geometry: DockGeometry<P>, loneTabs: Boolean, modifier: Modifier, content: @Composable (P) -> Unit) {
+private fun <P : DockPanel> SidePane(
+    pane: Pane, layout: Docks<P>, geometry: DockGeometry<P>, loneTabs: Boolean, keeps: (P) -> Boolean, modifier: Modifier, content: @Composable (P) -> Unit,
+) {
     val (first, second) = Dock.of(pane)
-    val showsFirst = layout.shownTabs(first).isNotEmpty()
-    val showsSecond = layout.shownTabs(second).isNotEmpty()
-    if (!(showsFirst && showsSecond)) {
-        DockArea(if (showsFirst) first else second, layout, geometry, loneTabs, modifier, content)
-        return
+    val shown = layout.paneShown(pane)
+    if (!shown && Dock.of(pane).none { dock -> layout.tabs.getValue(dock).any(keeps) }) return
+    val showsFirst = shown && layout.shownTabs(first).isNotEmpty()
+    val showsSecond = shown && layout.shownTabs(second).isNotEmpty()
+    val across = pane == Pane.BOTTOM
+    // How long it is across its halves, as laid out last, in pixels.
+    val length = remember { floatArrayOf(1f) }
+    val sized = modifier.onSizeChanged { length[0] = (if (across) it.width else it.height).coerceAtLeast(1).toFloat() }
+    fun share(): Float = when (pane) {
+        Pane.LEFT -> layout.leftSplit
+        Pane.RIGHT -> layout.rightSplit
+        else -> layout.bottomSplit
     }
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
-        val across = pane == Pane.BOTTOM
-        val wide = maxWidth
-        val tall = maxHeight
-        val length = with(LocalDensity.current) { (if (across) wide else tall).toPx() }.coerceAtLeast(1f)
-        fun share(): Float = when (pane) {
-            Pane.LEFT -> layout.leftSplit
-            Pane.RIGHT -> layout.rightSplit
-            else -> layout.bottomSplit
+    fun drag(pixels: Float) {
+        val next = (share() + pixels / length[0]).coerceIn(Docks.SPLITS)
+        when (pane) {
+            Pane.LEFT -> layout.leftSplit = next
+            Pane.RIGHT -> layout.rightSplit = next
+            else -> layout.bottomSplit = next
         }
-        fun drag(pixels: Float) {
-            val next = (share() + pixels / length).coerceIn(Docks.SPLITS)
-            when (pane) {
-                Pane.LEFT -> layout.leftSplit = next
-                Pane.RIGHT -> layout.rightSplit = next
-                else -> layout.bottomSplit = next
-            }
-        }
-        if (across) {
-            Row(Modifier.fillMaxSize()) {
-                DockArea(first, layout, geometry, loneTabs, Modifier.width(wide * share()).fillMaxHeight(), content)
-                Splitter(vertical = true) { drag(it) }
-                DockArea(second, layout, geometry, loneTabs, Modifier.weight(1f).fillMaxHeight(), content)
-            }
-        } else {
-            Column(Modifier.fillMaxSize()) {
-                DockArea(first, layout, geometry, loneTabs, Modifier.height(tall * share()).fillMaxWidth(), content)
-                Splitter(vertical = false) { drag(it) }
-                DockArea(second, layout, geometry, loneTabs, Modifier.weight(1f).fillMaxWidth(), content)
-            }
+    }
+    InSight(shown, sized) {
+        if (across) Row(Modifier.fillMaxSize()) {
+            DockArea(first, showsFirst, layout, geometry, loneTabs, keeps, if (showsSecond) Modifier.fillMaxWidth(share()).fillMaxHeight() else Modifier.fillMaxSize(), content)
+            if (showsFirst && showsSecond) Splitter(vertical = true) { drag(it) }
+            DockArea(second, showsSecond, layout, geometry, loneTabs, keeps, Modifier.weight(1f).fillMaxHeight(), content)
+        } else Column(Modifier.fillMaxSize()) {
+            DockArea(first, showsFirst, layout, geometry, loneTabs, keeps, if (showsSecond) Modifier.fillMaxHeight(share()).fillMaxWidth() else Modifier.fillMaxSize(), content)
+            if (showsFirst && showsSecond) Splitter(vertical = false) { drag(it) }
+            DockArea(second, showsSecond, layout, geometry, loneTabs, keeps, Modifier.weight(1f).fillMaxWidth(), content)
         }
     }
 }
@@ -173,18 +182,24 @@ fun <P : DockPanel> DockDropHighlight(layout: Docks<P>, geometry: DockGeometry<P
     }
 }
 
-/** One dock: the tabs that show now, and the panel in front below them. */
+/** One dock: where it is [shown], the tabs that show now, and the panel in front below them; out of sight behind it, those it [keeps]. */
 @Composable
-private fun <P : DockPanel> DockArea(dock: Dock, layout: Docks<P>, geometry: DockGeometry<P>, loneTabs: Boolean, modifier: Modifier, content: @Composable (P) -> Unit) {
+private fun <P : DockPanel> DockArea(
+    dock: Dock, shown: Boolean, layout: Docks<P>, geometry: DockGeometry<P>, loneTabs: Boolean, keeps: (P) -> Boolean, modifier: Modifier, content: @Composable (P) -> Unit,
+) {
     val tabs = layout.shownTabs(dock)
-    val active = layout.shown(dock) ?: return
-    Column(modifier.background(Theme.colors.panel).onGloballyPositioned { geometry.docks[dock] = it.boundsInRoot() }) {
-        // No background of its own: the strip shows the panel colour; the active tab is marked by its accent bar.
-        if (loneTabs || tabs.size > 1) Row(Modifier.fillMaxWidth().height(Metrics.headerHeight), verticalAlignment = Alignment.Bottom) {
-            for (panel in tabs) Tab(panel, panel == active, layout, geometry)
-            Spacer(Modifier.weight(1f))
+    val active = if (shown) layout.shown(dock) else null
+    val composed = layout.tabs.getValue(dock).filter { it == active || keeps(it) }
+    if (composed.isEmpty()) return
+    InSight(active != null, modifier.background(Theme.colors.panel).onGloballyPositioned { geometry.docks[dock] = it.boundsInRoot() }) {
+        Column(Modifier.fillMaxSize()) {
+            // No background of its own: the strip shows the panel colour; the active tab is marked by its accent bar.
+            if (active != null && (loneTabs || tabs.size > 1)) Row(Modifier.fillMaxWidth().height(Metrics.headerHeight), verticalAlignment = Alignment.Bottom) {
+                for (panel in tabs) Tab(panel, panel == active, layout, geometry)
+                Spacer(Modifier.weight(1f))
+            }
+            OneShown(composed, active, Modifier.weight(1f).fillMaxWidth(), content)
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) { content(active) }
     }
 }
 

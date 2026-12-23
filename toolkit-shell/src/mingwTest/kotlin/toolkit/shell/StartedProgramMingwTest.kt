@@ -23,8 +23,9 @@ class StartedProgramMingwTest {
             assertEquals(null, Disk.kind(root.resolve("ran.txt")), "nothing in a word is run")
             assertEquals(FileKind.FILE, Disk.kind(FilePath.of("${root.text}/editor.cmd")))
         } finally {
-            for (entry in Disk.entries(root)) Disk.delete(entry.path)
-            Disk.delete(root)
+            // The batch file and its directory are cmd.exe's until it ends, a moment after its last line.
+            var tries = 0
+            while (runCatching { for (entry in Disk.entries(root)) Disk.delete(entry.path); Disk.delete(root) }.isFailure && tries++ < 200) usleep(50_000u)
         }
     }
 

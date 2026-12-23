@@ -29,7 +29,7 @@ class NothingBlankTest {
     @Volatile
     private var ended = false
 
-    /** Whether the old content is there to be watched. */
+    /** Whether the old content was seen on the screen, from when on it is watched: on a busy machine its first frame may come late. */
     @Volatile
     private var watched = false
 
@@ -46,6 +46,7 @@ class NothingBlankTest {
                 // None before the window opens; and between two looks a resize may take the window from under one.
                 val picture = runCatching { NativeDesktop.captureWindow() }.getOrNull() ?: continue
                 val colour = picture.getColor(200, 150)
+                if (colour == Color.Red.toArgb()) watched = true
                 if (watched && colours.lastOrNull() != colour) colours += colour
                 if (colour == Color.Blue.toArgb()) arrived = true
             }
@@ -55,8 +56,7 @@ class NothingBlankTest {
         runWindow("Browser", DpSize(400.dp, 300.dp), null) { window ->
             Box(Modifier.fillMaxSize().background(Color.Red))
             LaunchedEffect(Unit) {
-                delay(300)
-                watched = true
+                withTimeoutOrNull(10_000) { while (!watched) delay(5) }
                 delay(100)
                 window.become("Editor", DpSize(900.dp, 600.dp)) { editor ->
                     Box(Modifier.fillMaxSize().background(Color.Blue))
@@ -72,6 +72,8 @@ class NothingBlankTest {
             }
         }
         val seen = runBlocking { watching.await() }
+        // A native test's failure reaches the build's log without its message.
+        println("NothingBlankTest saw ${seen.map { it.toUInt().toString(16) }}")
         assertTrue(seen == listOf(Color.Red.toArgb(), Color.Blue.toArgb()), "red, then blue, and nothing else: ${seen.map { it.toUInt().toString(16) }}")
     }
 }

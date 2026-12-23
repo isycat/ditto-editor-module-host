@@ -20,7 +20,7 @@ jobs:
         if: ${{ inputs.only == '' || inputs.only == format('{0} {1}', inputs.system, inputs.part) }}
         runs-on: ${{ inputs.os }}
         # Stop stalled or starved runs instead of letting them hang indefinitely.
-        timeout-minutes: 45
+        timeout-minutes: 60
         permissions:
             contents: read
         steps:
@@ -117,10 +117,10 @@ jobs:
               env:
                   TOOLKIT_PRIVATE_DISPLAY: '1'
 
-            - name: Pen on Windows' native window, its becoming another, and its dialogs
+            - name: Pen on Windows' native window, its becoming another, its dialogs and its graphics device
               if: runner.os == 'Windows' && inputs.part == 'native' && inputs.repeat == '' && inputs.tests == ''
               shell: bash
-              run: ./gradlew :editor-module-frame:mingwX64Test --rerun --tests '*NativePenWindowTest' --tests '*WindowBecomesTest' --tests '*DialogWindowsTest' -Pditto.system=windows -Pditto.part=native
+              run: ./gradlew :editor-module-frame:mingwX64Test --rerun --tests '*NativePenWindowTest' --tests '*WindowBecomesTest' --tests '*DialogWindowsTest' --tests '*InterfaceDeviceEarlyTest' -Pditto.system=windows -Pditto.part=native
               env:
                   TOOLKIT_PRIVATE_DISPLAY: '1'
 

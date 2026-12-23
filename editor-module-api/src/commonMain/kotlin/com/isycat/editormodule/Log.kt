@@ -27,7 +27,7 @@ class Log(private val capacity: Int = 5000, private val file: LogWriter? = null)
     fun error(message: String, failure: Throwable? = null) = add(Level.ERROR, message, failure?.stackTraceToString())
 
     /** This console as where the interface says a command a person chose failed. */
-    val failures: CommandFailures get() = CommandFailures { message, failure -> error(message, failure) }
+    val failures: CommandFailures = CommandFailures { message, failure -> error(message, failure) }
 
     /**
      * Repeats of the last message fold into it with a count, so a failure every frame stays one line. From any thread:

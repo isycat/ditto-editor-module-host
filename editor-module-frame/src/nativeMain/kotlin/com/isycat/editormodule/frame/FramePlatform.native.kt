@@ -26,6 +26,3 @@ internal actual fun timeOfDay(millis: Long): String = memScoped {
 // A native program's interface is one window, its popups layers of it (toolkit.ui's InWindow): a panel let go out of
 // it has no window of its own to float in.
 internal actual fun pointerOnScreen(): DpOffset? = null
-
-// A native window takes no drops from the system's file manager yet (docs/editor-module-native.md).
-internal actual fun Modifier.filesDropped(onDrop: (List<FilePath>) -> Boolean): Modifier = this

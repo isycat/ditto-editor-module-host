@@ -91,4 +91,12 @@ val testOnPinnedJava by tasks.registering(ditto.gradle.PinnedJavaTest::class) {
     classpath.from(jvmJar, configurations.named(test.runtimeDependencyConfigurationName!!))
     gradleUserHome.set(gradle.gradleUserHomeDir)
 }
-tasks.named("check") { dependsOn(testOnPinnedJava) }
+
+// Beside it as it needs the pinned Java too: the class cache programs on the toolkit are packaged with (EDITOR-34).
+val classArchive by tasks.registering(ditto.gradle.ClassArchiveCheck::class) {
+    description = "Packages a small program and checks its class cache, as packaging does."
+    group = "verification"
+    gradleUserHome.set(gradle.gradleUserHomeDir)
+    directory.set(layout.buildDirectory.dir("class-archive"))
+}
+tasks.named("check") { dependsOn(testOnPinnedJava, classArchive) }
