@@ -92,6 +92,7 @@ final class <#A: kotlin/Any> toolkit.appshell/TabHistory { // toolkit.appshell/T
     final fun back(): #A? // toolkit.appshell/TabHistory.back|back(){}[0]
     final fun closed(#A) // toolkit.appshell/TabHistory.closed|closed(1:0){}[0]
     final fun forward(): #A? // toolkit.appshell/TabHistory.forward|forward(){}[0]
+    final fun last(kotlin/Function1<#A, kotlin/Boolean>): #A? // toolkit.appshell/TabHistory.last|last(kotlin.Function1<1:0,kotlin.Boolean>){}[0]
     final fun stepped(#A, kotlin/Boolean) // toolkit.appshell/TabHistory.stepped|stepped(1:0;kotlin.Boolean){}[0]
     final fun visited(#A) // toolkit.appshell/TabHistory.visited|visited(1:0){}[0]
 

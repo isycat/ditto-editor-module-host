@@ -28,7 +28,8 @@ fun hostTitle(program: EditorProgram, state: HostDocuments): String = toolkit.ap
 /**
  * A program's menu: New, the program's own entries ([EditorProgram.menu]), Open and the files opened lately, Save, Save
  * as and Close for the document in front, quick search, Preferences, the keyboard shortcuts, and Quit; each with the key
- * the keymap gives its command. What the platform cannot do ([HostPlatform.hasFileManager], [HostPlatform.quits]) is not offered.
+ * the keymap gives its command. The modules' panels are in a View menu ([PANELS]): the program's own where it has one of
+ * that name, before what that lists, else one of the host's. What the platform cannot do ([HostPlatform.hasFileManager], [HostPlatform.quits]) is not offered.
  */
 fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit): List<MenuItem> {
     val keys = state.settings.keymap
@@ -38,7 +39,11 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
     return buildList {
         if (Command.NEW in state.ownCommands) add(MenuItem(ownTitle(state, Command.NEW), keys.label(Command.NEW), Icons.Plus) { state.runs(Command.NEW) })
         else add(MenuItem(if (state.newMakesDocument) "New file".loc else "New…".loc, keys.label(Command.NEW), Icons.Plus, searchAs = "New".loc) { state.newDocument() })
-        addAll(program.menu(state))
+        val own = program.menu(state)
+        val panels = panelEntries(state)
+        // The program's own View menu, where it has one, lists the panels too, first: one menu of that name, not two.
+        val view = if (panels.isEmpty()) null else own.firstOrNull { it.children != null && (it.label == PANELS.loc || it.label == PANELS) }
+        addAll(own.map { if (it === view) it.after(panels) else it })
         add(MenuItem.SEPARATOR)
         if (Command.OPEN in state.ownCommands) add(MenuItem(ownTitle(state, Command.OPEN), keys.label(Command.OPEN), Icons.Directory) { state.runs(Command.OPEN) })
         else add(MenuItem("Open…".loc, keys.label(Command.OPEN), Icons.Directory) { state.chooseFile() })
@@ -73,14 +78,7 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
             val shown = state.docks.paneShown(Pane.LEFT)
             add(MenuItem(if (shown) "Hide the left panels".loc else "Show the left panels".loc, keys.label(Command.LEFT_PANELS)) { state.docks.showPane(Pane.LEFT, !shown) })
         }
-        // Each panel, brought to the front with the keyboard, with its show command's key where the keymap has it.
-        if (state.docks.panels.isNotEmpty()) {
-            val panels = state.docks.panels.map { panel ->
-                val key = keys.label(panel.command).takeIf { panel.command in keys.commands }
-                MenuItem(panel.title.loc, key, panel.icon, enabled = state.docks.visible(panel)) { bring(state, panel) }
-            }
-            add(MenuItem(PANELS.loc, children = panels))
-        }
+        if (panels.isNotEmpty() && view == null) add(MenuItem(PANELS.loc, children = panels))
         // The panels over the documents, each ticked while it is open, folded to its title or opened by its row.
         state.settings.overPanels?.let { over ->
             over.panels.forEach { panel ->
@@ -95,6 +93,24 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
             add(MenuItem("Quit".loc) { state.quit() })
         }
     }
+}
+
+/** Each panel, brought to the front with the keyboard, with its show command's key where the keymap has it. */
+private fun panelEntries(state: HostDocuments): List<MenuItem> {
+    val keys = state.settings.keymap
+    return state.docks.panels.map { panel ->
+        val key = keys.label(panel.command).takeIf { panel.command in keys.commands }
+        MenuItem(panel.title.loc, key, panel.icon, enabled = showable(state, panel)) { bring(state, panel) }
+    }
+}
+
+/** This submenu with [first] before its own entries, a line between them. */
+private fun MenuItem.after(first: List<MenuItem>): MenuItem {
+    val own = children.orEmpty()
+    return MenuItem(
+        label, shortcut, icon, enabled = true, checked, if (own.isEmpty()) first else first + MenuItem.SEPARATOR + own,
+        searchAs, detail = detail, header = header, prefab = prefab, action = action,
+    )
 }
 
 /**

@@ -27,7 +27,8 @@ class HostPanel(val panel: EditorPanel<PanelPlace>) : DockPanel {
  * The command that brings [panel] to the front of its dock, its pane shown, and gives it the keyboard; where it has the
  * keyboard already, hides its pane and gives the keyboard back to the document in front: IntelliJ IDEA's tool window
  * keys (Alt+7, the structure). One in a window of its own has that window brought to the front, and one docked in the
- * middle shows there; neither is hidden. Its id is `panel-` and the panel's id in lower case; its keys the panel's
+ * middle shows there; neither is hidden. One that shows only beside some documents brings forward the one of those turned
+ * to last. Its id is `panel-` and the panel's id in lower case; its keys the panel's
  * ([EditorPanel.showKeys]). A program lists these in its keymap ([HostExtensions.panelCommands]).
  */
 fun showCommand(panel: EditorPanel<*>): Command = Command(
@@ -41,14 +42,14 @@ const val PANELS: SourceText = "View"
 private const val SHOW_PANEL_EXPLAINS: SourceText = "Brings the panel to the front with the keyboard, or hides it while it has the keyboard"
 
 /**
- * Runs [panel]'s show command ([showCommand]). Whether it acted: not for a panel that shows only beside other documents
- * than the one in front.
+ * Runs [panel]'s show command ([showCommand]). Whether it acted: not for a panel that shows only beside documents of
+ * which none is open ([showable]).
  */
 internal fun showOrHide(state: HostDocuments, panel: HostPanel): Boolean {
     val docks = state.docks
-    if (!docks.visible(panel)) return false
+    if (!showable(state, panel)) return false
     val dock = docks.dockOf(panel)
-    if (!panel.document && dock != null && docks.keyboardIn == panel && docks.paneShown(dock.pane) && docks.shown(dock) == panel) {
+    if (!panel.document && docks.visible(panel) && dock != null && docks.keyboardIn == panel && docks.paneShown(dock.pane) && docks.shown(dock) == panel) {
         docks.showPane(dock.pane, false)
         docks.keyboardIn = null
         state.front?.takeKeyboard()
@@ -58,10 +59,26 @@ internal fun showOrHide(state: HostDocuments, panel: HostPanel): Boolean {
     return true
 }
 
-/** Brings [panel] to the front, in the middle where it docks there, and asks the frame to give it the keyboard. */
+/**
+ * Brings [panel] to the front, in the middle where it docks there, and asks the frame to give it the keyboard. One that
+ * does not show beside what is in front brings forward what it shows beside: the document turned to last of those, else
+ * a panel docked in the middle. One designing that document ([EditorPanel.designs]) shows in its place then.
+ */
 internal fun bring(state: HostDocuments, panel: HostPanel) {
-    if (panel.document) state.showPanel(panel) else state.docks.call(panel)
+    if (panel.document) return state.showPanel(panel)
+    if (!state.docks.visible(panel)) besideDocument(state, panel)?.let(state::show) ?: besideMiddle(state, panel)?.let(state::showPanel)
+    if (state.docks.visible(panel)) state.docks.call(panel)
 }
+
+/** Whether [bring] can show [panel]: beside what is in front, or beside something open it then brings forward. */
+internal fun showable(state: HostDocuments, panel: HostPanel): Boolean =
+    state.docks.visible(panel) || besideDocument(state, panel) != null || besideMiddle(state, panel) != null
+
+private fun besideDocument(state: HostDocuments, panel: HostPanel): EditorDocument? =
+    state.open.history.last { it in state.documents && panel.panel.showsBeside(it) } ?: state.documents.firstOrNull(panel.panel::showsBeside)
+
+private fun besideMiddle(state: HostDocuments, panel: HostPanel): HostPanel? =
+    state.docks.panels.firstOrNull { it.document && panel.panel.showsBesidePanel(it.panel) }
 
 /** A panel's show command's ask that it take the keyboard: a new one each time, for the frame to act on each. */
 class KeyboardAsk(val panel: HostPanel)

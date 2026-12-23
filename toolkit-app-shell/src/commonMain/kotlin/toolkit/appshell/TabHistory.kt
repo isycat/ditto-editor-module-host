@@ -49,6 +49,9 @@ class TabHistory<D : Any> {
         if (at < 0 && visits.isNotEmpty()) at = 0
     }
 
+    /** The tab turned to last of those that are [wanted], the one in front first and those ahead of it last; null with none. */
+    fun last(wanted: (D) -> Boolean): D? = (at downTo 0).firstNotNullOfOrNull { k -> visits[k].takeIf(wanted) } ?: visits.drop(at + 1).firstOrNull(wanted)
+
     /** The tab before the one in front, which is in front from now on; null with none. */
     fun back(): D? = if (canGoBack) visits[--at] else null
 

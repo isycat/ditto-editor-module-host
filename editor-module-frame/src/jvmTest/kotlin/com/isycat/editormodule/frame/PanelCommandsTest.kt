@@ -16,6 +16,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.Command
 import com.isycat.editormodule.Log
+import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.extension.EditorExtension
 import com.isycat.editormodule.extension.EditorExtensionHost
 import com.isycat.editormodule.extension.EditorModuleApi
@@ -41,8 +42,14 @@ import toolkit.appshell.keys.KeyChord
 import toolkit.appshell.keys.KeyCodes
 import toolkit.files.FilePath
 import toolkit.files.filePath
+import toolkit.text.Catalog
+import toolkit.text.English
+import toolkit.text.Languages
+import toolkit.text.loc
+import toolkit.text.messageId
 import toolkit.ui.EditorTheme
 import toolkit.ui.Icons
+import toolkit.ui.MenuItem
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -82,6 +89,12 @@ class PanelCommandsTest {
     /** One docked in the middle, and one with nothing in it that takes the keyboard. */
     private val world = Said("WORLD", "World", PanelSide.MIDDLE)
     private val numbers = Said("NUMBERS", "Numbers", PanelSide.RIGHT)
+
+    /** One that shows beside the shopping list alone. */
+    private val list = object : Said("LIST", "List", PanelSide.RIGHT) {
+        override fun showsBeside(front: EditorDocument) = front.title.startsWith("Shopping")
+        override fun showsBesidePanel(middle: EditorPanel<*>) = false
+    }
     private val module = object : EditorExtension {
         override val id = "test.outline"
         override val name = "Outline"
@@ -90,6 +103,7 @@ class PanelCommandsTest {
             host.panel(outline)
             host.panel(world)
             host.panel(numbers)
+            host.panel(list)
         }
     }
     private val extensions = HostExtensions.of(listOf(NoteModule(), module))
@@ -117,11 +131,57 @@ class PanelCommandsTest {
     @Test
     fun theViewMenuListsEachPanelWithItsKeyAndQuickSearchFindsIt() {
         val view = hostMenu(state, program) {}.single { it.label == PANELS }
-        assertEquals(listOf("Outline", "World", "Numbers"), view.children!!.map { it.label })
+        assertEquals(listOf("Outline", "World", "Numbers", "List"), view.children!!.map { it.label })
         val entry = view.children!!.first()
         assertEquals("Outline", entry.label)
         assertEquals(state.settings.keymap.label(command), entry.shortcut)
         assertTrue(hostSearchables(state, program) {}.any { it.title == "Outline" })
+    }
+
+    @Test
+    fun aProgramsOwnViewMenuListsThePanelsFirstInAnyLanguage() {
+        val program = EditorProgram("notes", "Notes", menu = { listOf(MenuItem("Tools".loc), MenuItem("View".loc, children = listOf(MenuItem("Reset layout")))) }) {}
+        fun check(view: String) {
+            val menu = hostMenu(state, program) {}
+            assertEquals(1, menu.count { it.label == view }, "one $view menu")
+            assertEquals(listOf("Outline", "World", "Numbers", "List", null, "Reset layout"), menu[2].children!!.map { it.label })
+            assertEquals(1, hostSearchables(state, program) {}.count { it.title == "Outline" })
+        }
+        check("View")
+        try {
+            Languages.current = Catalog.of("de", listOf("${messageId("View", null)} = Ansicht\n"))
+            check("Ansicht")
+        } finally {
+            Languages.current = English
+        }
+    }
+
+    @Test
+    fun aPanelOfOneDocumentBringsThatDocumentForward() = runComposeUiTest {
+        fun entry() = hostMenu(state, program) {}.single { it.label == PANELS }.children!!.single { it.label == "List" }
+        fun open(name: String) = state.open(scratch.resolve("$name.note").also { Files.writeString(it, "note: eggs") }.filePath)
+        val command = extensions.panelCommands[3]
+        open("Diary")
+        assertFalse(entry().enabled, "greyed with no document open that it shows beside")
+        assertFalse(perform(state, command))
+        for (name in listOf("Shopping", "Shopping more", "Diary")) open(name)
+        state.show(state.documents.single { it.title.startsWith("Shopping.") })
+        state.show(state.documents.single { it.title.startsWith("Diary") })
+        setContent { EditorTheme { Box(Modifier.size(1100.dp, 640.dp)) { HostScreen(state, program, null, {}) } } }
+        assertTrue(entry().enabled)
+        entry().action()
+        waitForIdle()
+        assertEquals("Shopping.note", state.front?.title, "the one turned to last of those it shows beside")
+        onNodeWithText("List here").assertExists()
+        assertEquals("LIST", state.docks.keyboardIn?.name)
+        // From the view in the middle, by its command.
+        state.showPanel(state.docks.panels[1])
+        waitForIdle()
+        onNodeWithText("List here").assertDoesNotExist()
+        assertTrue(perform(state, command))
+        waitForIdle()
+        assertEquals("Shopping.note", state.front?.title)
+        onNodeWithText("List here").assertExists()
     }
 
     @Test

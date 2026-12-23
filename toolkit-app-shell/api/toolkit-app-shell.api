@@ -176,6 +176,7 @@ public final class toolkit/appshell/TabHistory {
 	public final fun forward ()Ljava/lang/Object;
 	public final fun getCanGoBack ()Z
 	public final fun getCanGoForward ()Z
+	public final fun last (Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 	public final fun stepped (Ljava/lang/Object;Z)V
 	public final fun visited (Ljava/lang/Object;)V
 }
