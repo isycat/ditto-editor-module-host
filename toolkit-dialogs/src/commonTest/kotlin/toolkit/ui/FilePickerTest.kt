@@ -24,6 +24,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import toolkit.files.Disk
 import toolkit.files.FileKind
 import toolkit.files.FilePath
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,9 +56,9 @@ class FilePickerTest {
         Disk.delete(path)
     }
 
-    /** A window's content, drawn frame after frame with nobody at it. */
-    private class Drawn(content: @Composable () -> Unit) {
-        private val scene = ImageComposeScene(1000, 700, Density(1f)) { EditorTheme { Box(Modifier.fillMaxSize()) { content() } } }
+    /** A window's content, drawn frame after frame with nobody at it, its effects run by [thread] as a window's own are, never where what they waited for ended. */
+    private class Drawn(thread: CoroutineScope, content: @Composable () -> Unit) {
+        private val scene = ImageComposeScene(1000, 700, Density(1f), checkNotNull(thread.coroutineContext[ContinuationInterceptor])) { EditorTheme { Box(Modifier.fillMaxSize()) { content() } } }
         private var time = 0L
 
         fun frame() = scene.render(time).also { time += 16_000_000 }
@@ -89,7 +90,7 @@ class FilePickerTest {
     /** Asks a window's picker with [ask] and gives the picker, showing its directory's rows, to [answer]; what was asked for. */
     private fun <T> asked(ask: suspend FileDialogs.() -> T, answer: suspend (Drawn, FilePicker) -> Unit): T = atTheWindow {
         var dialogs: FileDialogs? = null
-        val drawn = Drawn {
+        val drawn = Drawn(this) {
             CompositionLocalProvider(LocalFilesInWindow provides FilesInWindow({ listOf(FilePlace("Sample", root)) })) {
                 WindowFileDialogs { dialogs = LocalFileDialogs.current }
             }
@@ -158,7 +159,7 @@ class FilePickerTest {
     @Test
     fun aWindowGoneAnswersNothing() = atTheWindow {
         var dialogs: FileDialogs? = null
-        val drawn = Drawn { CompositionLocalProvider(LocalFilesInWindow provides FilesInWindow()) { WindowFileDialogs { dialogs = LocalFileDialogs.current } } }
+        val drawn = Drawn(this) { CompositionLocalProvider(LocalFilesInWindow provides FilesInWindow()) { WindowFileDialogs { dialogs = LocalFileDialogs.current } } }
         drawn.until("composed") { dialogs != null }
         val picker = assertIs<FilePicker>(dialogs)
         val answered = async(Dispatchers.Default) { picker.openFile("Open", root, emptyList(), "All files") }
@@ -170,7 +171,7 @@ class FilePickerTest {
     @Test
     fun withNoneGivenTheSystemsDialogsAreUsed() = atTheWindow {
         var dialogs: FileDialogs? = null
-        val drawn = Drawn { WindowFileDialogs { dialogs = LocalFileDialogs.current } }
+        val drawn = Drawn(this) { WindowFileDialogs { dialogs = LocalFileDialogs.current } }
         drawn.until("composed") { dialogs != null }
         assertSame(SystemFileDialogs, dialogs)
         drawn.close()
