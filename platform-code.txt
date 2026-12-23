@@ -223,6 +223,11 @@ untested resize-pointers macos
 seam run-crashes = editor-module-frame/src/composeNativeMain/kotlin/com/isycat/editormodule/frame/RunCrashes.composeNative.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/RunCrashes.macos.kt
 covers run-crashes linux windows
 
+# Files dropped on a native program's window: Linux and Windows on compose-kmp's window; Compose's macOS window has no drops.
+seam files-dropped = editor-module-frame/src/composeNativeMain/kotlin/com/isycat/editormodule/frame/FilesDropped.composeNative.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/FilesDropped.macos.kt
+covers files-dropped linux windows
+untested files-dropped macos
+
 # Which handles carry a view's pictures between two graphics APIs on each native system (toolkit.pictures'
 # SharedPictures.Transport.native): file descriptors on Linux, Windows handles, Metal objects on macOS; constants, no call.
 seam picture-transport = toolkit-pictures/src/linuxMain/kotlin/toolkit/pictures/Transport.linux.kt toolkit-pictures/src/mingwMain/kotlin/toolkit/pictures/Transport.mingw.kt toolkit-pictures/src/macosMain/kotlin/toolkit/pictures/Transport.macos.kt
