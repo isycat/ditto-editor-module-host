@@ -61,6 +61,13 @@ interface EditorPanel<in P : PanelPlace> {
     fun showsBesidePanel(middle: EditorPanel<*>): Boolean = true
 
     /**
+     * Whether it shows while neither a document nor a middle panel is in front, as before a program's project is open:
+     * false for one that belongs to certain documents ([showsBeside]), which then comes with the first of them. True by
+     * default.
+     */
+    val showsAlone: Boolean get() = true
+
+    /**
      * Whether it designs [document] in the middle in place of what the document shows, as an interface editor its
      * interface's code: shown there while the document is in design, as it is when it first shows, and in its dock
      * beside the document while it shows as itself ([PanelPlace.design]). False by default.

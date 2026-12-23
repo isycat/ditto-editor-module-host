@@ -86,6 +86,12 @@ class PanelCommandsTest {
         override fun Content(place: PanelPlace, modifier: Modifier) = toolkit.ui.Label("$title here")
     }
 
+    /** One that belongs to the shopping list and does not show with nothing in front. */
+    private val prices = object : Said("PRICES", "Prices", PanelSide.RIGHT) {
+        override val showsAlone get() = false
+        override fun showsBeside(front: EditorDocument) = front.title.startsWith("Shopping")
+    }
+
     /** One docked in the middle, and one with nothing in it that takes the keyboard. */
     private val world = Said("WORLD", "World", PanelSide.MIDDLE)
     private val numbers = Said("NUMBERS", "Numbers", PanelSide.RIGHT)
@@ -182,6 +188,34 @@ class PanelCommandsTest {
         waitForIdle()
         assertEquals("Shopping.note", state.front?.title)
         onNodeWithText("List here").assertExists()
+    }
+
+    @Test
+    fun aPanelThatDoesNotShowAloneComesWithItsDocument() {
+        val extensions = HostExtensions.of(listOf(NoteModule(), object : EditorExtension {
+            override val id = "test.prices"
+            override val name = "Prices"
+            override val apiVersion = EditorModuleApi.VERSION
+            override fun install(host: EditorExtensionHost) {
+                host.panel(numbers)
+                host.panel(prices)
+            }
+        }))
+        val state = HostDocuments(
+            "Notes", extensions, Log(), dialogs, CoroutineScope(Dispatchers.Unconfined),
+            settings = HostSettings(null, Command.STANDARD + extensions.panelCommands, EditorProgram.SCOPES), platform = DesktopHost(Dispatchers.Unconfined),
+        )
+        fun open(name: String) = state.open(scratch.resolve("$name.note").also { Files.writeString(it, "note: eggs") }.filePath)
+        fun shown() = state.docks.panels.filter(state.docks::visible).map { it.name }
+        assertEquals(listOf("NUMBERS"), shown(), "nothing in front")
+        open("Shopping")
+        assertEquals(listOf("NUMBERS", "PRICES"), shown())
+        open("Diary")
+        assertEquals(listOf("NUMBERS"), shown())
+        // Asked for by its command, it comes with its document.
+        assertTrue(perform(state, extensions.panelCommands[1]))
+        assertEquals("Shopping.note", state.front?.title)
+        assertEquals(listOf("NUMBERS", "PRICES"), shown())
     }
 
     @Test

@@ -86,7 +86,7 @@ class KeyboardAsk(val panel: HostPanel)
 /**
  * Where a program's modules' panels dock in its main window, each first on the side it names, in the order the modules
  * added them; one that shows only beside some documents ([EditorPanel.showsBeside]) or middle panels
- * ([EditorPanel.showsBesidePanel]) shows while one of those is in front.
+ * ([EditorPanel.showsBesidePanel]) shows while one of those is in front, and while nothing is unless it says no ([EditorPanel.showsAlone]).
  * Each editor ([EditorDocument.editor]) keeps a layout of its own, which the panels follow as one of its documents comes
  * in front of the main window: where they dock, their sizes, the panes hidden and the windows they float in; the
  * documents' tabs are the window's, whichever is in front. With no document in front the panels stay as they are, in the
@@ -164,7 +164,7 @@ class HostDocks(
 
     override fun visible(panel: HostPanel): Boolean = panel.document ||
         (front()?.let { front -> panel.panel.showsBeside(front) && !(designing(front) && panel.panel.designs(front)) }
-            ?: middle()?.let { panel.panel.showsBesidePanel(it.panel) } ?: true)
+            ?: middle()?.let { panel.panel.showsBesidePanel(it.panel) } ?: panel.panel.showsAlone)
 
     /** The documents shown as themselves rather than in design ([HostDocuments.design]). */
     private val asThemselves = androidx.compose.runtime.mutableStateMapOf<EditorDocument, Boolean>()
