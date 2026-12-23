@@ -28,7 +28,7 @@ class FilePath private constructor(
     val names: List<String> get() = text.substring(root.length).split('/').filter { it.isNotEmpty() }
 
     /** The last name: the file's or directory's own, "" for a root. */
-    val name: String get() = names.lastOrNull().orEmpty()
+    val name: String get() = text.substring(maxOf(rootLength(text, windows), text.lastIndexOf('/') + 1))
 
     /** What follows the name's last `.`, "" where there is none (or only a leading one, as in `.gitignore`). */
     val extension: String get() = name.lastIndexOf('.').takeIf { it > 0 }?.let { name.substring(it + 1) }.orEmpty()
@@ -39,13 +39,25 @@ class FilePath private constructor(
     /** The directory it is in; null for a root and for a relative path of one name. */
     val parent: FilePath?
         get() {
-            val names = names
-            if (names.isEmpty() || (names.size == 1 && root.isEmpty())) return null
-            return FilePath(root + names.dropLast(1).joinToString("/"), windows)
+            val root = rootLength(text, windows)
+            val end = text.lastIndexOf('/')
+            return when {
+                text.length == root -> null
+                end >= root -> FilePath(text.substring(0, end), windows)
+                root > 0 -> FilePath(text.substring(0, root), windows)
+                else -> null
+            }
         }
 
     /** [other] read from here: itself where it is absolute, else its names after these. */
-    fun resolve(other: String): FilePath = of(other, windows).let { if (it.isAbsolute || text.isEmpty()) it else of("$text/${it.text}", windows) }
+    fun resolve(other: String): FilePath {
+        // A name, or names, as they are written already: nothing of either is to be read again, as when a directory is listed.
+        if (text.isNotEmpty() && isPlain(other)) return FilePath(joined(other), windows)
+        return of(other, windows).let { if (it.isAbsolute || text.isEmpty()) it else of(joined(it.text), windows) }
+    }
+
+    /** [names] after these, one `/` between: after the root `/` too, where two would start a share on Windows. */
+    private fun joined(names: String): String = if (text.endsWith('/')) text + names else "$text/$names"
 
     /** [other] read from here, as [resolve] reads a text. */
     fun resolve(other: FilePath): FilePath = resolve(other.text)
@@ -96,6 +108,20 @@ class FilePath private constructor(
                 }
             }
             return FilePath(root + names.joinToString("/"), windows)
+        }
+
+        /** Whether [text] is names after no root, as [of] writes them: each with one `/` between, none `.` or `..`. */
+        private fun isPlain(text: String): Boolean {
+            if (text.length >= 2 && text[1] == ':' && text[0].isLetter()) return false
+            var start = 0
+            for (at in 0..text.length) {
+                if (at < text.length && text[at] == '\\') return false
+                if (at < text.length && text[at] != '/') continue
+                val length = at - start
+                if (length == 0 || length <= 2 && text[start] == '.' && text[at - 1] == '.') return false
+                start = at + 1
+            }
+            return true
         }
 
         /**

@@ -44,6 +44,24 @@ class FilePathTest {
         assertFalse(FilePath.of("w/x").isAbsolute)
     }
 
+    /** A path put together from two that are read already is the one the whole text reads as, with its name and parent (EDITOR-27). */
+    @Test
+    fun resolvingIsReadingTheTwoAsOne() {
+        val froms = listOf("/", "/home/me", "C:/", "C:/w", "a", "a/b", "..", "../a", "//server/share/", "//server/share/w")
+        val others = listOf("b", "b/c.txt", ".git", "..", "../c", ".", "./b", "b/", "b//c", "b/./c", "b/../c", "b\\c", "...", "a..", "b:c", "x/C:", "")
+        for (windows in listOf(false, true)) for (from in froms) for (other in others) {
+            val base = FilePath.of(from, windows)
+            val whole = FilePath.of(if (base.text.endsWith('/')) base.text + other else "${base.text}/$other", windows)
+            val resolved = base.resolve(other)
+            assertEquals(whole.text, resolved.text, "$from and $other, windows $windows")
+            assertEquals(whole, resolved)
+            assertEquals(resolved.names.lastOrNull().orEmpty(), resolved.name)
+            val above = resolved.names.dropLast(1)
+            assertEquals(if (resolved.names.isEmpty() || above.isEmpty() && !resolved.isAbsolute) null else resolved.root + above.joinToString("/"), resolved.parent?.text)
+        }
+        assertEquals("/server/share", FilePath.of("/", windows = true).resolve("server/share").text, "a directory of the root's, not a share")
+    }
+
     @Test
     fun aDriveNamedWithoutItsSlashIsItsRoot() {
         assertEquals("C:/", FilePath.of("c:").text)
