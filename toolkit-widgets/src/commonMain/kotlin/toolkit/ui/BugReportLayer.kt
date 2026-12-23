@@ -157,7 +157,7 @@ class BugReporter(
         val source = source()?.let { from ->
             val open = runCatching(from.project).getOrNull()
             val attached = runCatching(from.attachments).getOrDefault(emptyMap())
-            BugSource(from.app, from.version, from.name, attachments = { attached }, project = { open })
+            BugSource(from.app, from.version, from.name, attachments = { attached }, reportsTo = from.reportsTo, project = { open })
         } ?: return
         capturing = true
         scope.launch {

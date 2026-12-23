@@ -116,6 +116,8 @@ class BugReportLayerTest {
     fun saveReportAndSubmitReportButtonsBothWork() = runComposeUiTest {
         var submittedDesc: String? = null
         var submittedApp: String? = null
+        var submittedTo: String? = null
+        BugReports.source = BugSource("editor", "abc1234", "the sample editor", reportsTo = "sample")
         val submitReporter = BugReporter(
             CoroutineScope(Dispatchers.Swing),
             capture = { picture() },
@@ -125,6 +127,7 @@ class BugReportLayerTest {
                 toolkit.bugs.BugSubmitter { description, source, _, _, _, _, _, _ ->
                     submittedDesc = description
                     submittedApp = source.app
+                    submittedTo = source.reportsTo
                     "https://dittospace.isy.cat/report/test123"
                 }
             },
@@ -140,6 +143,7 @@ class BugReportLayerTest {
         waitUntil(timeoutMillis = 5_000) { settle(); submitReporter.note?.text == "Bug report opened in your browser" }
         assertEquals("Submit me to dittoSPACE", submittedDesc)
         assertEquals("editor", submittedApp)
+        assertEquals("sample", submittedTo, "the project the program names")
         assertEquals(emptyList(), store.list(), "Submit does not write a local copy")
     }
 
