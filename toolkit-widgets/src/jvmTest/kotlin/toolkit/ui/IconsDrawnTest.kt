@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * An icon is made ready and drawn once for its theme, and an [IconButton] and a [Dropdown] draw theirs, and the
@@ -128,18 +127,7 @@ class IconsDrawnTest {
     }
 
     @Test
-    fun drawnTheyLookExactlyAsElementsOfTheirOwnDo() {
-        for (direction in LayoutDirection.entries) for (density in listOf(1f, 1.25f, 1.5f, 2f)) {
-            val drawn = picture(drawn = true, density, direction)
-            val written = picture(drawn = false, density, direction)
-            assertEquals(written.size, drawn.size)
-            assertTrue(drawn.toSet().size > 8, "a picture of them at $density, $direction")
-            val others = written.indices.filter { written[it] != drawn[it] }
-            val across = (300 * density).toInt()
-            val first = others.take(8).joinToString { "(${it % across}, ${it / across}) ${written[it].toUInt().toString(16)}, drawn ${drawn[it].toUInt().toString(16)}" }
-            assertEquals(0, others.size, "pixels that differ at $density, $direction: $first")
-        }
-    }
+    fun drawnTheyLookExactlyAsElementsOfTheirOwnDo() = assertDrawnAsWritten(width = 300, ::picture)
 
     @Test
     fun anIconButtonIsPressedByWhatItDoesAndADropdownByItsChoice() = runComposeUiTest {

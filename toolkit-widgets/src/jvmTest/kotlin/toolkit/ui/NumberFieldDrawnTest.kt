@@ -73,16 +73,8 @@ class NumberFieldDrawnTest {
     }
 
     @Test
-    fun drawnAsItsTextItLooksExactlyAsTheTextFieldDoes() {
-        // At whole and part pixels to a dp: each is placed on whole pixels as the text field's rows place theirs.
-        for (direction in LayoutDirection.entries) for (density in listOf(1f, 1.25f, 1.5f, 2f)) {
-            val drawn = runComposeUiTestFor { picture(drawn = true, density, direction) }
-            val field = runComposeUiTestFor { picture(drawn = false, density, direction) }
-            assertEquals(field.size, drawn.size)
-            assertTrue(drawn.toSet().size > 8, "a picture of fields at $density")
-            val differing = field.indices.count { field[it] != drawn[it] }
-            assertEquals(0, differing, "pixels that differ at $density, $direction")
-        }
+    fun drawnAsItsTextItLooksExactlyAsTheTextFieldDoes() = assertDrawnAsWritten(width = 240) { drawn, density, direction ->
+        runComposeUiTestFor { picture(drawn, density, direction) }
     }
 
     private fun runComposeUiTestFor(block: ComposeUiTest.() -> IntArray): IntArray {

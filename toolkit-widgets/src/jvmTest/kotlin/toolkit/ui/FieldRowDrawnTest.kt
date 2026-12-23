@@ -35,8 +35,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * A [FieldRow] draws its name and unit itself (PERF-35): exactly where a row of text elements lays them out, which
@@ -114,16 +112,7 @@ class FieldRowDrawnTest {
     }
 
     @Test
-    fun drawnItLooksExactlyAsARowOfTextElementsDoes() {
-        // At whole and part pixels to a dp: each is placed on whole pixels as the row's elements are.
-        for (direction in LayoutDirection.entries) for (density in listOf(1f, 1.25f, 1.5f, 2f)) {
-            val drawn = picture(drawn = true, density, direction)
-            val written = picture(drawn = false, density, direction)
-            assertEquals(written.size, drawn.size)
-            assertTrue(drawn.toSet().size > 8, "a picture of rows at $density, $direction")
-            assertEquals(0, written.indices.count { written[it] != drawn[it] }, "pixels that differ at $density, $direction")
-        }
-    }
+    fun drawnItLooksExactlyAsARowOfTextElementsDoes() = assertDrawnAsWritten(width = 300, ::picture)
 
     @Test
     fun itsNameAndUnitAreSaidAsText() = runComposeUiTest {
