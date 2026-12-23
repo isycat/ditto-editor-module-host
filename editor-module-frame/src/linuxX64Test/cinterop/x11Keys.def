@@ -1,9 +1,11 @@
-# Tests: a key event sent to one window of the test's own display, as the server would send it (XSendEvent), through
+# Tests: a key event sent to one window of the test's own display, as the server would send it (XSendEvent), and files
+# dropped on one as a file manager drops them (XDND), through
 # libX11.so.6 loaded as it is asked.
 package = com.isycat.editormodule.frame.x11keys
 linkerOpts = -ldl
 ---
 #include <dlfcn.h>
+#include <poll.h>
 #include <string.h>
 
 typedef struct {
@@ -60,4 +62,96 @@ static int test_press(unsigned long window, const char *key, int ctrlAlt, int al
     }
     close(display);
     return sent;
+}
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    int send_event;
+    void *display;
+    unsigned long window, message_type;
+    int format;
+    long l[5];
+} test_xclient;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    int send_event;
+    void *display;
+    unsigned long owner, requestor, selection, target, property, time;
+} test_xrequest;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    int send_event;
+    void *display;
+    unsigned long requestor, selection, target, property, time;
+} test_xselection;
+
+// Drops the files of `uris` (a text/uri-list) on `window`, `x` and `y` from its corner: enters it, moves there, and lets
+// go once it answers, giving it the names as it asks. 1 where it took them, 0 where it did not, -1 with no answer in 10 s.
+static int test_drop(unsigned long window, int x, int y, const char *uris) {
+    void *lib = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
+    if (lib == NULL) return -1;
+    void *(*open)(const char *) = (void *(*)(const char *))dlsym(lib, "XOpenDisplay");
+    int (*close)(void *) = (int (*)(void *))dlsym(lib, "XCloseDisplay");
+    unsigned long (*root)(void *) = (unsigned long (*)(void *))dlsym(lib, "XDefaultRootWindow");
+    unsigned long (*create)(void *, unsigned long, int, int, unsigned, unsigned, unsigned, unsigned long, unsigned long) =
+        (unsigned long (*)(void *, unsigned long, int, int, unsigned, unsigned, unsigned, unsigned long, unsigned long))dlsym(lib, "XCreateSimpleWindow");
+    unsigned long (*atom)(void *, const char *, int) = (unsigned long (*)(void *, const char *, int))dlsym(lib, "XInternAtom");
+    int (*own)(void *, unsigned long, unsigned long, unsigned long) = (int (*)(void *, unsigned long, unsigned long, unsigned long))dlsym(lib, "XSetSelectionOwner");
+    int (*translate)(void *, unsigned long, unsigned long, int, int, int *, int *, unsigned long *) =
+        (int (*)(void *, unsigned long, unsigned long, int, int, int *, int *, unsigned long *))dlsym(lib, "XTranslateCoordinates");
+    int (*change)(void *, unsigned long, unsigned long, unsigned long, int, int, const unsigned char *, int) =
+        (int (*)(void *, unsigned long, unsigned long, unsigned long, int, int, const unsigned char *, int))dlsym(lib, "XChangeProperty");
+    int (*send)(void *, unsigned long, int, long, void *) = (int (*)(void *, unsigned long, int, long, void *))dlsym(lib, "XSendEvent");
+    int (*pending)(void *) = (int (*)(void *))dlsym(lib, "XPending");
+    int (*next)(void *, void *) = (int (*)(void *, void *))dlsym(lib, "XNextEvent");
+    int (*connection)(void *) = (int (*)(void *))dlsym(lib, "XConnectionNumber");
+    void *display = open(NULL);
+    if (display == NULL) return -1;
+    unsigned long source = create(display, root(display), 0, 0, 1, 1, 0, 0, 0), child;
+    unsigned long names = atom(display, "text/uri-list", 0), selection = atom(display, "XdndSelection", 0), copy = atom(display, "XdndActionCopy", 0);
+    unsigned long status = atom(display, "XdndStatus", 0), finished = atom(display, "XdndFinished", 0);
+    own(display, selection, source, 0);
+    int screenX = 0, screenY = 0, taken = -1, dropped = 0;
+    translate(display, window, root(display), x, y, &screenX, &screenY, &child);
+    long event[24];
+    test_xclient *message = (test_xclient *)event;
+#define TELL(name, a, b, c, d) do { \
+        memset(event, 0, sizeof(event)); \
+        message->type = 33; message->display = display; message->window = window; message->format = 32; \
+        message->message_type = atom(display, name, 0); \
+        message->l[0] = (long)source; message->l[1] = (a); message->l[2] = (b); message->l[3] = (c); message->l[4] = (d); \
+        send(display, window, 0, 0, event); \
+    } while (0)
+    TELL("XdndEnter", 5L << 24, (long)names, 0, 0);
+    TELL("XdndPosition", 0, ((long)screenX << 16) | screenY, 0, (long)copy);
+    for (int waited = 0; waited < 1000 && taken < 0;) {
+        if (!pending(display)) {
+            struct pollfd ready = { connection(display), POLLIN, 0 };
+            poll(&ready, 1, 10);
+            waited++;
+            continue;
+        }
+        next(display, event);
+        int type = *(int *)event;
+        if (type == 30) {
+            test_xrequest asked = *(test_xrequest *)event;
+            change(display, asked.requestor, asked.property, names, 8, 0, (const unsigned char *)uris, (int)strlen(uris));
+            memset(event, 0, sizeof(event));
+            test_xselection *answer = (test_xselection *)event;
+            answer->type = 31; answer->display = display; answer->requestor = asked.requestor; answer->selection = asked.selection;
+            answer->target = asked.target; answer->property = asked.property; answer->time = asked.time;
+            send(display, asked.requestor, 0, 0, event);
+        } else if (type == 33 && message->message_type == status && !dropped) {
+            if (!(message->l[1] & 1)) taken = 0;
+            else { dropped = 1; TELL("XdndDrop", 0, 0, 0, 0); }
+        } else if (type == 33 && message->message_type == finished) taken = (int)(message->l[1] & 1);
+    }
+#undef TELL
+    close(display);
+    return taken;
 }
