@@ -10,7 +10,8 @@
                                           at one version, and every artifact it redirects to or depends on at that version
                                           is promised too
   keeps    <manifest> <stage-dir> <repo> <allowed>
-                                          nothing the last releases offered is gone: no capability (test fixtures), file kind
+                                          nothing the last releases before this version offered is gone (a patch of an
+                                          older line is not asked for what later lines added): no capability (test fixtures), file kind
                                           (sources) or target, unless <allowed> names it with its reason: "artifact feature"
                                           for a loss on purpose, "artifact feature moved-to other" for what now is the other
                                           artifact (which must be staged and, for a file, hold every class the old one held)
@@ -365,7 +366,7 @@ def keeps(manifest, stage_dir, repo, allowed_file):
         body = read(f"{repo}/{path}/{artifact}/maven-metadata.xml")
         if body is None:
             return problems
-        older = sorted((v for v in re.findall(r"<version>([^<]+)</version>", body.decode("utf-8", "replace")) if v != version and not v.endswith(SNAPSHOT)), key=version_key)
+        older = sorted((v for v in re.findall(r"<version>([^<]+)</version>", body.decode("utf-8", "replace")) if version_key(v) < version_key(version) and not v.endswith(SNAPSHOT)), key=version_key)
         def ours_load(art):
             module = os.path.join(stage_dir, path, art, version, f"{art}-{version}.module")
             return json.load(open(module, encoding="utf-8")) if os.path.isfile(module) else None
@@ -388,7 +389,7 @@ def keeps(manifest, stage_dir, repo, allowed_file):
         return problems
 
     problems = [p for found in each(one, read_manifest(manifest)) for p in found]
-    finish(sorted(set(problems)), f"keeps: nothing the last {RELEASES_COMPARED} releases offered is lost, but what {allowed_file} allows")
+    finish(sorted(set(problems)), f"keeps: nothing the last {RELEASES_COMPARED} releases before it offered is lost, but what {allowed_file} allows")
 
 
 CHECKSUMS = {".md5": hashlib.md5, ".sha1": hashlib.sha1, ".sha256": hashlib.sha256, ".sha512": hashlib.sha512}
