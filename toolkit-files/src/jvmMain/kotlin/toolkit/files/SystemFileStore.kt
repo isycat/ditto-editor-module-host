@@ -122,9 +122,9 @@ actual object Disk {
                 return java.nio.file.FileVisitResult.CONTINUE
             }
 
-            // An entry gone since it was listed is left out; a directory that cannot be listed fails the call.
+            // Only an entry gone since it was listed is left out: one that cannot be read fails the call, as the directory does.
             override fun visitFileFailed(file: java.nio.file.Path, problem: IOException): java.nio.file.FileVisitResult {
-                if (file == start) throw problem
+                if (file == start || problem !is NoSuchFileException) throw problem
                 return java.nio.file.FileVisitResult.CONTINUE
             }
         })

@@ -50,4 +50,22 @@ class DiskListTest {
             dir.toFile().deleteRecursively()
         }
     }
+
+    /** A directory that may be listed but not gone into (r--): its entries' names can be read, and nothing more. */
+    @Test
+    fun aDirectoryWhoseEntriesCannotBeReadFailsAndDoesNotComeBackEmpty() {
+        val dir = Files.createTempDirectory("toolkit-list").toRealPath()
+        try {
+            dir.resolve("a.txt").writeText("one")
+            val view = Files.getFileAttributeView(dir, java.nio.file.attribute.PosixFileAttributeView::class.java) ?: return
+            view.setPermissions(java.nio.file.attribute.PosixFilePermissions.fromString("r--------"))
+            // Root reads everything.
+            if (Files.exists(dir.resolve("a.txt"))) return println("skipped: this user reads every file")
+            assertFailsWith<FileProblem> { Disk.list(dir.filePath) }
+        } finally {
+            Files.getFileAttributeView(dir, java.nio.file.attribute.PosixFileAttributeView::class.java)
+                ?.setPermissions(java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"))
+            dir.toFile().deleteRecursively()
+        }
+    }
 }
