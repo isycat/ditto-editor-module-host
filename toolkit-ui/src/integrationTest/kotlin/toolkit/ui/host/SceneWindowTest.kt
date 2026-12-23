@@ -99,13 +99,13 @@ class SceneWindowTest {
 
     /**
      * A key pressed and released as Windows' keyboard sends it: its press, the character it types (if any), its release.
-     * With Ctrl held a letter types its control character, Ctrl+C the end of text (3).
+     * With Ctrl held a letter types its control character, Ctrl+C the end of text (3); with Cmd held a Mac types nothing.
      */
     private fun SceneWindow.press(code: Int, letter: Char = KeyEvent.CHAR_UNDEFINED, modifiers: Int = 0) {
         val now = System.currentTimeMillis()
         val char = if (modifiers and InputEvent.CTRL_DOWN_MASK != 0 && letter in 'a'..'z') (letter - 'a' + 1).toChar() else letter
         canvas.dispatchEvent(KeyEvent(canvas, KeyEvent.KEY_PRESSED, now, modifiers, code, char, KeyEvent.KEY_LOCATION_STANDARD))
-        if (char != KeyEvent.CHAR_UNDEFINED) canvas.dispatchEvent(KeyEvent(canvas, KeyEvent.KEY_TYPED, now, modifiers, KeyEvent.VK_UNDEFINED, char))
+        if (char != KeyEvent.CHAR_UNDEFINED && modifiers and InputEvent.META_DOWN_MASK == 0) canvas.dispatchEvent(KeyEvent(canvas, KeyEvent.KEY_TYPED, now, modifiers, KeyEvent.VK_UNDEFINED, char))
         canvas.dispatchEvent(KeyEvent(canvas, KeyEvent.KEY_RELEASED, now, modifiers, code, char, KeyEvent.KEY_LOCATION_STANDARD))
     }
 
