@@ -106,7 +106,7 @@ fun CrashCard(program: String, crash: CrashShown, sending: CrashSending?, copy: 
         Spacer(Modifier.weight(1f))
         if (sending != null) {
             Label(
-                "Submit this report to dittoSPACE? Your browser shows it first, with your name taken out of its paths.".loc,
+                "Submit this report to dittoSPACE? It uploads the error, stack traces and recent log lines, with the file names and paths in them. Your user name is taken out of the paths.".loc,
                 style = Theme.type.body, color = Theme.colors.text, maxLines = 2,
             )
             Spacer(Modifier.height(10.dp))
