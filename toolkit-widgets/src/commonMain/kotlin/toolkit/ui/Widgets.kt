@@ -134,10 +134,20 @@ fun Label(
     color: Color = Theme.colors.text,
     maxLines: Int = 1,
 ) {
+    // On one line its words are laid out once for every label of the theme that shows the same (EDITOR-5). Words a person
+    // can select are Compose's own text, which selecting works on; long ones, seldom shown twice, are not kept.
+    val words = if (maxLines == 1 && text.length <= SHARED_LABEL && !selectable()) sharedWords() else null
+    if (words != null) {
+        androidx.compose.ui.layout.Layout(modifier.then(SharedLine(text, style.copy(color = color), words))) { _, constraints -> layout(constraints.minWidth, constraints.minHeight) {} }
+        return
+    }
     val signed = remember(text) { signed(text) }
     if (signed == null) BasicText(text, modifier, style.copy(color = color), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
     else BasicText(signed, modifier, style.copy(color = color), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
+
+/** The longest text, in characters, a [Label] shares the layout of. */
+private const val SHARED_LABEL = 200
 
 @Composable
 fun Label(

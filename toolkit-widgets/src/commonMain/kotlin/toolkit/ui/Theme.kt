@@ -225,5 +225,5 @@ fun AtWindowDensity(content: @Composable () -> Unit) {
 @Composable
 fun scaled(size: androidx.compose.ui.unit.DpSize): androidx.compose.ui.unit.DpSize = size * LocalInterfaceSize.current
 
-/** How many of its fields' words a theme keeps laid out. */
-private const val FIELD_WORDS = 512
+/** How many of its fields' and labels' words a theme keeps laid out. */
+private const val FIELD_WORDS = 1024

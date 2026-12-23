@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.Constraints
  */
 @Stable
 class DrawnLabels internal constructor(private val measurer: TextMeasurer, kept: Int) {
-    private data class Asked(val text: String, val style: TextStyle, val width: Int, val maxLines: Int, val height: Int)
+    private data class Asked(val text: String, val style: TextStyle, val width: Int, val maxLines: Int, val height: Int, val least: Int)
 
     private val made = LruCache<Asked, TextLayoutResult>(kept)
 
@@ -37,7 +37,7 @@ class DrawnLabels internal constructor(private val measurer: TextMeasurer, kept:
      */
     internal fun line(text: AnnotatedString, style: TextStyle, width: Int = Constraints.Infinity): TextLayoutResult {
         val asked = Line(text, style, width.coerceAtLeast(0))
-        lines[asked]?.let { return it }
+        lines[asked]?.takeUnless { it.stale }?.let { return it }
         val laid = if (width == Constraints.Infinity) measurer.measure(text, style, maxLines = 1, softWrap = false, skipCache = true)
         else measurer.measure(text, style, TextOverflow.Ellipsis, softWrap = false, maxLines = 1, constraints = Constraints(maxWidth = asked.width), skipCache = true)
         return laid.also { lines.put(asked, it) }
@@ -49,16 +49,23 @@ class DrawnLabels internal constructor(private val measurer: TextMeasurer, kept:
      * [text] laid out as a [Label] lays it out in [style] within [width] pixels: on [maxLines] lines, as many as fit in
      * [height] pixels, ending in an ellipsis where it is longer, with its signs drawn from Toolkit Symbols.
      */
-    fun layout(text: String, style: TextStyle, width: Int, maxLines: Int = 1, height: Int = Constraints.Infinity): TextLayoutResult {
-        val asked = Asked(text, style, width.coerceAtLeast(0), maxLines, height.coerceAtLeast(0))
-        made[asked]?.let { return it }
+    fun layout(text: String, style: TextStyle, width: Int, maxLines: Int = 1, height: Int = Constraints.Infinity): TextLayoutResult =
+        layout(text, style, width, maxLines, height, least = 0)
+
+    /** As [layout], at least [least] pixels wide, which what is not written from the left stands in. */
+    internal fun layout(text: String, style: TextStyle, width: Int, maxLines: Int, height: Int, least: Int): TextLayoutResult {
+        val asked = Asked(text, style, width.coerceAtLeast(0), maxLines, height.coerceAtLeast(0), least)
+        made[asked]?.takeUnless { it.stale }?.let { return it }
         return measurer.measure(
             signed(text) ?: AnnotatedString(text), style, TextOverflow.Ellipsis, softWrap = true, maxLines = maxLines,
-            constraints = Constraints(maxWidth = asked.width, maxHeight = asked.height),
+            constraints = Constraints(minWidth = least, maxWidth = asked.width, maxHeight = asked.height),
             skipCache = true,
         ).also { made.put(asked, it) }
     }
 }
+
+/** Whether a font it was laid out in has come since, as a page's fonts do: it is laid out again then. */
+internal val TextLayoutResult.stale: Boolean get() = multiParagraph.intrinsics.hasStaleResolvedFonts
 
 /** Words laid out once and drawn as often as they show, keeping the [kept] last used. */
 @Composable
@@ -76,12 +83,12 @@ internal fun DrawnLabels.within(text: String, style: TextStyle, width: Int): Tex
     return if (whole.size.width <= width && whole.lineCount == 1) whole else layout(text, style, width)
 }
 
-/** The words the fields of one theme lay out once between them, laid out at [density] in [direction]. */
+/** The words the fields and labels of one theme lay out once between them, laid out at [density] in [direction]. */
 internal class FieldWords(val density: androidx.compose.ui.unit.Density, val direction: androidx.compose.ui.unit.LayoutDirection, val words: DrawnLabels)
 
 /**
- * A field's text and its unit, which an inspector's many fields show alike ("0", "1", "m"), are laid out once for the
- * theme they are in ([EditorTheme] provides them).
+ * A field's text and its unit, which an inspector's many fields show alike ("0", "1", "m"), and the words of a [Label]
+ * are laid out once for the theme they are in ([EditorTheme] provides them).
  */
 internal val LocalFieldWords = androidx.compose.runtime.staticCompositionLocalOf<FieldWords?> { null }
 
@@ -90,8 +97,12 @@ internal val LocalFieldWords = androidx.compose.runtime.staticCompositionLocalOf
  * direction or in no theme.
  */
 @Composable
-internal fun fieldWords(): DrawnLabels {
+internal fun fieldWords(): DrawnLabels = sharedWords() ?: rememberDrawnLabels()
+
+/** The words of the theme here; null where it is drawn at another density, in another direction or in no theme. */
+@Composable
+internal fun sharedWords(): DrawnLabels? {
     val density = androidx.compose.ui.platform.LocalDensity.current
     val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
-    return LocalFieldWords.current?.takeIf { it.density == density && it.direction == direction }?.words ?: rememberDrawnLabels()
+    return LocalFieldWords.current?.takeIf { it.density == density && it.direction == direction }?.words
 }
