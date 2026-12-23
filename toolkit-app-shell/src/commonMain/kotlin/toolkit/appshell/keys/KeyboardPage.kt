@@ -7,6 +7,7 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -112,7 +113,8 @@ fun KeyboardPage(
         val foundSections = modules.map { section -> section to section.keys.filter { matches(it, keymap, query) } }.filter { it.second.isNotEmpty() }
         val shown = groups.filter { group -> found.any { it.heading == group } } + foundSections.map { it.first.title }.distinct()
         if (shown.size > 1) {
-            Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            // On a second line where the groups' names, longer in some languages, do not fit on one.
+            FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 2.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Label("Go to".loc, Modifier.padding(start = 4.dp, end = 2.dp), style = Theme.type.small, color = Theme.colors.textMuted)
                 for (group in shown) {
                     Crumb(group.loc, current = false) {
