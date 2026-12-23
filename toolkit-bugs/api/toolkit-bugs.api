@@ -1,5 +1,5 @@
 public abstract interface class toolkit/bugs/BugFiler {
-	public abstract fun file (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;)Ljava/lang/String;
+	public abstract fun file (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;)Ljava/lang/String;
 }
 
 public final class toolkit/bugs/BugFiling {
@@ -31,12 +31,13 @@ public final class toolkit/bugs/BugPlatform_jvmKt {
 public final class toolkit/bugs/BugReport {
 	public static final field Companion Ltoolkit/bugs/BugReport$Companion;
 	public static final field FORMAT I
-	public fun <init> (Ljava/lang/String;Ljava/time/OffsetDateTime;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/time/OffsetDateTime;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/time/OffsetDateTime;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ltoolkit/bugs/Feedback;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/time/OffsetDateTime;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ltoolkit/bugs/Feedback;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun changed (Ltoolkit/bugs/BugStatus;Ljava/time/OffsetDateTime;Ljava/lang/String;)Ltoolkit/bugs/BugReport;
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ljava/util/List;
 	public final fun component11 ()Ljava/util/List;
+	public final fun component12 ()Ltoolkit/bugs/Feedback;
 	public final fun component2 ()Ljava/time/OffsetDateTime;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
@@ -45,12 +46,13 @@ public final class toolkit/bugs/BugReport {
 	public final fun component7 ()Ltoolkit/bugs/PixelArea;
 	public final fun component8 ()Ltoolkit/bugs/PixelArea;
 	public final fun component9 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/time/OffsetDateTime;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Ltoolkit/bugs/BugReport;
-	public static synthetic fun copy$default (Ltoolkit/bugs/BugReport;Ljava/lang/String;Ljava/time/OffsetDateTime;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ltoolkit/bugs/BugReport;
+	public final fun copy (Ljava/lang/String;Ljava/time/OffsetDateTime;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ltoolkit/bugs/Feedback;)Ltoolkit/bugs/BugReport;
+	public static synthetic fun copy$default (Ltoolkit/bugs/BugReport;Ljava/lang/String;Ljava/time/OffsetDateTime;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ltoolkit/bugs/Feedback;ILjava/lang/Object;)Ltoolkit/bugs/BugReport;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getApp ()Ljava/lang/String;
 	public final fun getCrop ()Ltoolkit/bugs/PixelArea;
 	public final fun getDescription ()Ljava/lang/String;
+	public final fun getFeedback ()Ltoolkit/bugs/Feedback;
 	public final fun getHistory ()Ljava/util/List;
 	public final fun getId ()Ljava/lang/String;
 	public final fun getMarks ()Ljava/util/List;
@@ -96,8 +98,8 @@ public final class toolkit/bugs/BugReports {
 	public fun <init> (Ljava/nio/file/Path;)V
 	public synthetic fun <init> (Ljava/nio/file/Path;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun directory (Ljava/lang/String;)Ljava/nio/file/Path;
-	public final fun file (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[BLjava/time/OffsetDateTime;[BLjava/util/List;)Ltoolkit/bugs/BugReport;
-	public static synthetic fun file$default (Ltoolkit/bugs/BugReports;Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[BLjava/time/OffsetDateTime;[BLjava/util/List;ILjava/lang/Object;)Ltoolkit/bugs/BugReport;
+	public final fun file (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[BLjava/time/OffsetDateTime;[BLjava/util/List;Ltoolkit/bugs/Feedback;)Ltoolkit/bugs/BugReport;
+	public static synthetic fun file$default (Ltoolkit/bugs/BugReports;Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[BLjava/time/OffsetDateTime;[BLjava/util/List;Ltoolkit/bugs/Feedback;ILjava/lang/Object;)Ltoolkit/bugs/BugReport;
 	public final fun find (Ljava/lang/String;)Ltoolkit/bugs/BugReport;
 	public final fun getFiler ()Ltoolkit/bugs/BugFiler;
 	public final fun getRoot ()Ljava/nio/file/Path;
@@ -141,7 +143,7 @@ public final class toolkit/bugs/BugStatus$Companion {
 }
 
 public abstract interface class toolkit/bugs/BugSubmitter {
-	public abstract fun submit (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;)Ljava/lang/String;
+	public abstract fun submit (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;)Ljava/lang/String;
 }
 
 public final class toolkit/bugs/BugsCli {
@@ -172,7 +174,7 @@ public final class toolkit/bugs/DittoSpaceBugSubmitter : toolkit/bugs/BugSubmitt
 	public fun <init> ()V
 	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun submit (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;)Ljava/lang/String;
+	public fun submit (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;)Ljava/lang/String;
 	public fun submit (Ltoolkit/bugs/CrashFiling;Ltoolkit/bugs/BugSource;)Ljava/lang/String;
 }
 
@@ -183,6 +185,37 @@ public final class toolkit/bugs/DittoSpaceBugSubmitter$Companion {
 public final class toolkit/bugs/DittoSpaceBugSubmitterKt {
 	public static final fun defaultBugSubmitter ()Ltoolkit/bugs/BugSubmitter;
 	public static final fun defaultCrashSubmitter ()Ltoolkit/bugs/CrashSubmitter;
+}
+
+public final class toolkit/bugs/Feedback {
+	public fun <init> (Ltoolkit/bugs/FeedbackType;Ltoolkit/bugs/Vibe;)V
+	public synthetic fun <init> (Ltoolkit/bugs/FeedbackType;Ltoolkit/bugs/Vibe;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ltoolkit/bugs/FeedbackType;
+	public final fun component2 ()Ltoolkit/bugs/Vibe;
+	public final fun copy (Ltoolkit/bugs/FeedbackType;Ltoolkit/bugs/Vibe;)Ltoolkit/bugs/Feedback;
+	public static synthetic fun copy$default (Ltoolkit/bugs/Feedback;Ltoolkit/bugs/FeedbackType;Ltoolkit/bugs/Vibe;ILjava/lang/Object;)Ltoolkit/bugs/Feedback;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getType ()Ltoolkit/bugs/FeedbackType;
+	public final fun getVibe ()Ltoolkit/bugs/Vibe;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class toolkit/bugs/FeedbackType : java/lang/Enum {
+	public static final field BUG Ltoolkit/bugs/FeedbackType;
+	public static final field Companion Ltoolkit/bugs/FeedbackType$Companion;
+	public static final field FEATURE Ltoolkit/bugs/FeedbackType;
+	public static final field GENERAL Ltoolkit/bugs/FeedbackType;
+	public static final field QUESTION Ltoolkit/bugs/FeedbackType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltoolkit/bugs/FeedbackType;
+	public static fun values ()[Ltoolkit/bugs/FeedbackType;
+}
+
+public final class toolkit/bugs/FeedbackType$Companion {
+	public final fun of (Ljava/lang/String;)Ltoolkit/bugs/FeedbackType;
 }
 
 public final class toolkit/bugs/PixelArea {
@@ -200,5 +233,22 @@ public final class toolkit/bugs/PixelArea {
 	public final fun getY ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class toolkit/bugs/Vibe {
+	public static final field Companion Ltoolkit/bugs/Vibe$Companion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEmoji ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class toolkit/bugs/Vibe$Companion {
+	public final fun custom (Ljava/lang/String;)Ltoolkit/bugs/Vibe;
+	public final fun getCONFUSED ()Ltoolkit/bugs/Vibe;
+	public final fun getFACES ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Ltoolkit/bugs/Vibe;
 }
 

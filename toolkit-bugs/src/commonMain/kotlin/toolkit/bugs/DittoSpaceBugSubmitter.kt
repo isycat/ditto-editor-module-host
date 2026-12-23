@@ -42,6 +42,7 @@ class DittoSpaceBugSubmitter(
         screenshot: ByteArray,
         original: ByteArray?,
         marks: List<BugMark>,
+        feedback: Feedback,
     ): String {
         val openProject = runCatching(source.project).getOrNull()?.takeIf { it.isNotBlank() }
         val attached = runCatching(source.attachments).getOrDefault(emptyMap())
@@ -49,6 +50,8 @@ class DittoSpaceBugSubmitter(
         val payload = buildJsonObject {
             from(source)
             put("description", description.trim())
+            put("type", feedback.type.id)
+            feedback.vibe?.let { put("vibe", it.id) }
             if (screenshot.isNotEmpty()) {
                 put(SCREENSHOT, Base64.encode(screenshot))
             }
@@ -100,6 +103,7 @@ class DittoSpaceBugSubmitter(
         buildJsonObject {
             from(source)
             put("title", "Crash: ${crash.summary}")
+            put("type", FeedbackType.BUG.id)
             put("description", "${source.name} closed unexpectedly at ${crash.time}: ${crash.summary}")
             put("attachments", buildJsonArray {
                 for ((name, text) in crash.files.entries.take(MAX_ATTACHMENTS)) {

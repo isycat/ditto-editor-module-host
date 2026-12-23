@@ -2,12 +2,18 @@ package toolkit.ui
 
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
@@ -19,7 +25,10 @@ import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.IntRect
 import toolkit.bugs.BugReports
 import toolkit.bugs.BugSource
+import toolkit.bugs.Feedback
+import toolkit.bugs.FeedbackType
 import toolkit.bugs.PixelArea
+import toolkit.bugs.Vibe
 import toolkit.text.Catalog
 import toolkit.text.English
 import toolkit.text.Languages
@@ -97,6 +106,7 @@ class BugReportLayerTest {
         settle()
         waitUntil { reporter.draft != null }
         onNode(hasSetTextAction()).performTextInput("The menu draws behind the view")
+        onNodeWithText("Bug").performClick()
         onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
         waitUntil(timeoutMillis = 5_000) { settle(); reporter.note != null }
         val note = assertNotNull(reporter.note)
@@ -105,11 +115,12 @@ class BugReportLayerTest {
         assertNull(reporter.draft)
         assertEquals("The menu draws behind the view", filed.description)
         assertEquals("editor", filed.app)
+        assertEquals(Feedback(FeedbackType.BUG), filed.feedback)
         assertEquals("/projects/witchy", filed.project)
         assertEquals(PixelArea(0, 0, PICTURE_WIDTH, PICTURE_HEIGHT), filed.crop)
         assertTrue(store.directory(filed.id).resolve(BugReports.SCREENSHOT).exists())
         assertTrue(note.text.contains(note.directory!!), note.text)
-        onNodeWithText("Bug report saved in ${note.directory}").assertExists()
+        onNodeWithText("Feedback saved in ${note.directory}").assertExists()
     }
 
     @Test
@@ -117,6 +128,7 @@ class BugReportLayerTest {
         var submittedDesc: String? = null
         var submittedApp: String? = null
         var submittedTo: String? = null
+        var submittedFeedback: Feedback? = null
         BugReports.source = BugSource("editor", "abc1234", "the sample editor", reportsTo = "sample")
         val submitReporter = BugReporter(
             CoroutineScope(Dispatchers.Swing),
@@ -124,7 +136,8 @@ class BugReportLayerTest {
             filer = { store.filer },
             source = { BugReports.source },
             submitter = {
-                toolkit.bugs.BugSubmitter { description, source, _, _, _, _, _, _ ->
+                toolkit.bugs.BugSubmitter { description, source, _, _, _, _, _, _, feedback ->
+                    submittedFeedback = feedback
                     submittedDesc = description
                     submittedApp = source.app
                     submittedTo = source.reportsTo
@@ -136,15 +149,96 @@ class BugReportLayerTest {
         java.awt.EventQueue.invokeAndWait(submitReporter::start)
         settle()
         waitUntil { submitReporter.draft != null }
-        onNodeWithText("Save report").assertExists()
-        onNodeWithText("Submit report").assertExists()
+        onNodeWithText("Save feedback").assertExists()
+        onNodeWithText("Submit feedback").assertExists()
         onNode(hasSetTextAction()).performTextInput("Submit me to dittoSPACE")
-        onNodeWithText("Submit report").performClick()
-        waitUntil(timeoutMillis = 5_000) { settle(); submitReporter.note?.text == "Bug report opened in your browser" }
+        onNodeWithText("Submit feedback").performClick()
+        waitForIdle()
+        assertNotNull(submitReporter.draft, "nothing is sent before a type is chosen")
+        onNodeWithText("Choose a type first").assertExists()
+        // The keyboard is on the first type now; the next is a Tab away, and Space chooses it.
+        onNodeWithText("Bug").assertIsFocused()
+        onNodeWithText("Bug").performKeyInput { pressKey(Key.Tab); pressKey(Key.Spacebar) }
+        waitForIdle()
+        assertEquals(FeedbackType.FEATURE, submitReporter.draft?.type)
+        onNodeWithText("What would you like to tell us?").assertDoesNotExist()
+        onNodeWithContentDescription("Happy").performClick()
+        onNodeWithText("Submit feedback").performClick()
+        waitUntil(timeoutMillis = 5_000) { settle(); submitReporter.note?.text == "Your feedback is open in the browser" }
         assertEquals("Submit me to dittoSPACE", submittedDesc)
         assertEquals("editor", submittedApp)
+        assertEquals(Feedback(FeedbackType.FEATURE, Vibe.FACES[3]), submittedFeedback)
         assertEquals("sample", submittedTo, "the project the program names")
         assertEquals(emptyList(), store.list(), "Submit does not write a local copy")
+    }
+
+    @Test
+    fun oneVibeAtMostIsChosenAndASecondPressTakesItBack() = runComposeUiTest {
+        setContent { BugReportLayer(reporter) }
+        java.awt.EventQueue.invokeAndWait(reporter::start)
+        settle()
+        waitUntil { reporter.draft != null }
+        val draft = reporter.draft!!
+        assertNull(draft.type)
+        assertNull(draft.vibe)
+        onNodeWithContentDescription("Confused").performClick()
+        assertEquals(Vibe.CONFUSED, draft.vibe)
+        onNodeWithContentDescription("Very happy").performClick()
+        assertEquals("very_happy", draft.vibe?.id)
+        onNodeWithContentDescription("Very happy").performClick()
+        assertNull(draft.vibe)
+        if (Emoji.font == null) return@runComposeUiTest
+        onNodeWithContentDescription("Another emoji").performClick()
+        onNodeWithContentDescription("🚀").requestFocus().performKeyInput { pressKey(Key.Escape) }
+        onNodeWithContentDescription("🚀").assertDoesNotExist()
+        assertNotNull(reporter.draft, "Escape closes the list alone")
+        onNodeWithContentDescription("Another emoji").performClick()
+        onNodeWithContentDescription("🚀").performClick()
+        assertEquals("🚀", draft.vibe?.id)
+        onNodeWithContentDescription("🚀").assertDoesNotExist()
+        onNodeWithContentDescription("Another emoji").performClick()
+        assertNull(draft.vibe)
+    }
+
+    @Test
+    fun tabLeavesTheWordsForTheChoices() = runComposeUiTest {
+        setContent { BugReportLayer(reporter) }
+        java.awt.EventQueue.invokeAndWait(reporter::start)
+        settle()
+        waitUntil { reporter.draft != null }
+        val field = onNode(hasSetTextAction())
+        field.performTextInput("words")
+        field.performKeyInput { pressKey(Key.Tab) }
+        waitForIdle()
+        field.assertIsNotFocused()
+        assertEquals("words", reporter.draft?.description)
+    }
+
+    @Test
+    fun everyEmojiOfferedIsOneThatTheSystemDraws() {
+        val offered = Vibe.FACES.map { it.emoji } + Vibe.CONFUSED.emoji + Emoji.OFFERED
+        assertEquals(offered.size, offered.toSet().size, "one is offered twice")
+        val font = Emoji.typeface ?: return
+        for (emoji in offered) assertTrue(font.getUTF32Glyph(emoji.codePointAt(0)) != 0.toShort(), "$emoji is not in ${font.familyName}")
+    }
+
+    /** Windows and macOS always have a font of coloured emoji; a Linux may have none, where the faces read as their names. */
+    @Test
+    fun theFacesAreDrawnInColour() = runComposeUiTest {
+        val linux = System.getProperty("os.name").startsWith("Linux")
+        assertTrue(linux || Emoji.font != null, "no font of emoji was found")
+        if (Emoji.font == null) return@runComposeUiTest
+        setContent { BugReportLayer(reporter) }
+        java.awt.EventQueue.invokeAndWait(reporter::start)
+        settle()
+        waitUntil { reporter.draft != null }
+        waitForIdle()
+        for (vibe in Vibe.FACES + Vibe.CONFUSED) {
+            val drawn = onNodeWithContentDescription(vibe.label).captureToImage().toPixelMap()
+            var yellow = 0
+            for (y in 0 until drawn.height) for (x in 0 until drawn.width) drawn[x, y].let { if (it.red > 0.8f && it.green > 0.5f && it.blue < 0.5f) yellow++ }
+            assertTrue(yellow > 60, "${vibe.label} has $yellow yellow pixels")
+        }
     }
 
     @Test

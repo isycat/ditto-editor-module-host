@@ -6,12 +6,33 @@
 // - Show declarations: true
 
 // Library unique name: <com.isycat:toolkit-bugs>
+final enum class toolkit.bugs/FeedbackType : kotlin/Enum<toolkit.bugs/FeedbackType> { // toolkit.bugs/FeedbackType|null[0]
+    enum entry BUG // toolkit.bugs/FeedbackType.BUG|null[0]
+    enum entry FEATURE // toolkit.bugs/FeedbackType.FEATURE|null[0]
+    enum entry GENERAL // toolkit.bugs/FeedbackType.GENERAL|null[0]
+    enum entry QUESTION // toolkit.bugs/FeedbackType.QUESTION|null[0]
+
+    final val entries // toolkit.bugs/FeedbackType.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<toolkit.bugs/FeedbackType> // toolkit.bugs/FeedbackType.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val id // toolkit.bugs/FeedbackType.id|{}id[0]
+        final fun <get-id>(): kotlin/String // toolkit.bugs/FeedbackType.id.<get-id>|<get-id>(){}[0]
+    final val label // toolkit.bugs/FeedbackType.label|{}label[0]
+        final fun <get-label>(): kotlin/String // toolkit.bugs/FeedbackType.label.<get-label>|<get-label>(){}[0]
+
+    final fun valueOf(kotlin/String): toolkit.bugs/FeedbackType // toolkit.bugs/FeedbackType.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<toolkit.bugs/FeedbackType> // toolkit.bugs/FeedbackType.values|values#static(){}[0]
+
+    final object Companion { // toolkit.bugs/FeedbackType.Companion|null[0]
+        final fun of(kotlin/String): toolkit.bugs/FeedbackType? // toolkit.bugs/FeedbackType.Companion.of|of(kotlin.String){}[0]
+    }
+}
+
 abstract fun interface toolkit.bugs/BugFiler { // toolkit.bugs/BugFiler|null[0]
-    abstract fun file(kotlin/String, toolkit.bugs/BugSource, toolkit.bugs/PixelArea, toolkit.bugs/PixelArea, kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?, kotlin.collections/List<toolkit.bugs/BugMark>): kotlin/String // toolkit.bugs/BugFiler.file|file(kotlin.String;toolkit.bugs.BugSource;toolkit.bugs.PixelArea;toolkit.bugs.PixelArea;kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?;kotlin.collections.List<toolkit.bugs.BugMark>){}[0]
+    abstract fun file(kotlin/String, toolkit.bugs/BugSource, toolkit.bugs/PixelArea, toolkit.bugs/PixelArea, kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?, kotlin.collections/List<toolkit.bugs/BugMark>, toolkit.bugs/Feedback): kotlin/String // toolkit.bugs/BugFiler.file|file(kotlin.String;toolkit.bugs.BugSource;toolkit.bugs.PixelArea;toolkit.bugs.PixelArea;kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?;kotlin.collections.List<toolkit.bugs.BugMark>;toolkit.bugs.Feedback){}[0]
 }
 
 abstract fun interface toolkit.bugs/BugSubmitter { // toolkit.bugs/BugSubmitter|null[0]
-    abstract fun submit(kotlin/String, toolkit.bugs/BugSource, toolkit.bugs/PixelArea, toolkit.bugs/PixelArea, kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?, kotlin.collections/List<toolkit.bugs/BugMark>): kotlin/String // toolkit.bugs/BugSubmitter.submit|submit(kotlin.String;toolkit.bugs.BugSource;toolkit.bugs.PixelArea;toolkit.bugs.PixelArea;kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?;kotlin.collections.List<toolkit.bugs.BugMark>){}[0]
+    abstract fun submit(kotlin/String, toolkit.bugs/BugSource, toolkit.bugs/PixelArea, toolkit.bugs/PixelArea, kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?, kotlin.collections/List<toolkit.bugs/BugMark>, toolkit.bugs/Feedback): kotlin/String // toolkit.bugs/BugSubmitter.submit|submit(kotlin.String;toolkit.bugs.BugSource;toolkit.bugs.PixelArea;toolkit.bugs.PixelArea;kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?;kotlin.collections.List<toolkit.bugs.BugMark>;toolkit.bugs.Feedback){}[0]
 }
 
 abstract fun interface toolkit.bugs/CrashSubmitter { // toolkit.bugs/CrashSubmitter|null[0]
@@ -68,7 +89,7 @@ final class toolkit.bugs/CrashFiling { // toolkit.bugs/CrashFiling|null[0]
 final class toolkit.bugs/DittoSpaceBugSubmitter : toolkit.bugs/BugSubmitter, toolkit.bugs/CrashSubmitter { // toolkit.bugs/DittoSpaceBugSubmitter|null[0]
     constructor <init>(kotlin/Function0<kotlin/String> = ..., kotlin/Function3<kotlin/String, kotlin/String, kotlin/ByteArray, toolkit.shell/WebResponse?> = ..., kotlin/Function1<kotlin/String, kotlin/Boolean> = ...) // toolkit.bugs/DittoSpaceBugSubmitter.<init>|<init>(kotlin.Function0<kotlin.String>;kotlin.Function3<kotlin.String,kotlin.String,kotlin.ByteArray,toolkit.shell.WebResponse?>;kotlin.Function1<kotlin.String,kotlin.Boolean>){}[0]
 
-    final fun submit(kotlin/String, toolkit.bugs/BugSource, toolkit.bugs/PixelArea, toolkit.bugs/PixelArea, kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?, kotlin.collections/List<toolkit.bugs/BugMark>): kotlin/String // toolkit.bugs/DittoSpaceBugSubmitter.submit|submit(kotlin.String;toolkit.bugs.BugSource;toolkit.bugs.PixelArea;toolkit.bugs.PixelArea;kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?;kotlin.collections.List<toolkit.bugs.BugMark>){}[0]
+    final fun submit(kotlin/String, toolkit.bugs/BugSource, toolkit.bugs/PixelArea, toolkit.bugs/PixelArea, kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?, kotlin.collections/List<toolkit.bugs/BugMark>, toolkit.bugs/Feedback): kotlin/String // toolkit.bugs/DittoSpaceBugSubmitter.submit|submit(kotlin.String;toolkit.bugs.BugSource;toolkit.bugs.PixelArea;toolkit.bugs.PixelArea;kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?;kotlin.collections.List<toolkit.bugs.BugMark>;toolkit.bugs.Feedback){}[0]
     final fun submit(toolkit.bugs/CrashFiling, toolkit.bugs/BugSource): kotlin/String // toolkit.bugs/DittoSpaceBugSubmitter.submit|submit(toolkit.bugs.CrashFiling;toolkit.bugs.BugSource){}[0]
 
     final object Companion { // toolkit.bugs/DittoSpaceBugSubmitter.Companion|null[0]
@@ -79,6 +100,22 @@ final class toolkit.bugs/DittoSpaceBugSubmitter : toolkit.bugs/BugSubmitter, too
 
         final fun resolveDittoSpaceUrl(): kotlin/String // toolkit.bugs/DittoSpaceBugSubmitter.Companion.resolveDittoSpaceUrl|resolveDittoSpaceUrl(){}[0]
     }
+}
+
+final class toolkit.bugs/Feedback { // toolkit.bugs/Feedback|null[0]
+    constructor <init>(toolkit.bugs/FeedbackType, toolkit.bugs/Vibe? = ...) // toolkit.bugs/Feedback.<init>|<init>(toolkit.bugs.FeedbackType;toolkit.bugs.Vibe?){}[0]
+
+    final val type // toolkit.bugs/Feedback.type|{}type[0]
+        final fun <get-type>(): toolkit.bugs/FeedbackType // toolkit.bugs/Feedback.type.<get-type>|<get-type>(){}[0]
+    final val vibe // toolkit.bugs/Feedback.vibe|{}vibe[0]
+        final fun <get-vibe>(): toolkit.bugs/Vibe? // toolkit.bugs/Feedback.vibe.<get-vibe>|<get-vibe>(){}[0]
+
+    final fun component1(): toolkit.bugs/FeedbackType // toolkit.bugs/Feedback.component1|component1(){}[0]
+    final fun component2(): toolkit.bugs/Vibe? // toolkit.bugs/Feedback.component2|component2(){}[0]
+    final fun copy(toolkit.bugs/FeedbackType = ..., toolkit.bugs/Vibe? = ...): toolkit.bugs/Feedback // toolkit.bugs/Feedback.copy|copy(toolkit.bugs.FeedbackType;toolkit.bugs.Vibe?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // toolkit.bugs/Feedback.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // toolkit.bugs/Feedback.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // toolkit.bugs/Feedback.toString|toString(){}[0]
 }
 
 final class toolkit.bugs/PixelArea { // toolkit.bugs/PixelArea|null[0]
@@ -101,6 +138,29 @@ final class toolkit.bugs/PixelArea { // toolkit.bugs/PixelArea|null[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // toolkit.bugs/PixelArea.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // toolkit.bugs/PixelArea.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // toolkit.bugs/PixelArea.toString|toString(){}[0]
+}
+
+final class toolkit.bugs/Vibe { // toolkit.bugs/Vibe|null[0]
+    final val emoji // toolkit.bugs/Vibe.emoji|{}emoji[0]
+        final fun <get-emoji>(): kotlin/String // toolkit.bugs/Vibe.emoji.<get-emoji>|<get-emoji>(){}[0]
+    final val id // toolkit.bugs/Vibe.id|{}id[0]
+        final fun <get-id>(): kotlin/String // toolkit.bugs/Vibe.id.<get-id>|<get-id>(){}[0]
+    final val label // toolkit.bugs/Vibe.label|{}label[0]
+        final fun <get-label>(): kotlin/String // toolkit.bugs/Vibe.label.<get-label>|<get-label>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // toolkit.bugs/Vibe.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // toolkit.bugs/Vibe.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // toolkit.bugs/Vibe.toString|toString(){}[0]
+
+    final object Companion { // toolkit.bugs/Vibe.Companion|null[0]
+        final val CONFUSED // toolkit.bugs/Vibe.Companion.CONFUSED|{}CONFUSED[0]
+            final fun <get-CONFUSED>(): toolkit.bugs/Vibe // toolkit.bugs/Vibe.Companion.CONFUSED.<get-CONFUSED>|<get-CONFUSED>(){}[0]
+        final val FACES // toolkit.bugs/Vibe.Companion.FACES|{}FACES[0]
+            final fun <get-FACES>(): kotlin.collections/List<toolkit.bugs/Vibe> // toolkit.bugs/Vibe.Companion.FACES.<get-FACES>|<get-FACES>(){}[0]
+
+        final fun custom(kotlin/String): toolkit.bugs/Vibe // toolkit.bugs/Vibe.Companion.custom|custom(kotlin.String){}[0]
+        final fun of(kotlin/String): toolkit.bugs/Vibe // toolkit.bugs/Vibe.Companion.of|of(kotlin.String){}[0]
+    }
 }
 
 final object toolkit.bugs/BugFiling { // toolkit.bugs/BugFiling|null[0]

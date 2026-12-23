@@ -46,6 +46,7 @@ class DittoSpaceBugSubmitterTest {
             screenshot = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47),
             original = null,
             marks = listOf(BugMark("arrow", PixelArea(10, 20, 50, 30))),
+            feedback = Feedback(FeedbackType.FEATURE, Vibe.custom("🚀")),
         )
 
         assertEquals("https://dittospace.isy.cat/api/reports/stage", postedUrl)
@@ -58,6 +59,8 @@ class DittoSpaceBugSubmitterTest {
         assertEquals("/Users/[user]/scene.ditto3d", json["context"]!!.jsonObject["Open file / project"]!!.jsonPrimitive.content)
         assertEquals("Viewport flickers on zoom", json["description"]?.jsonPrimitive?.content)
         assertTrue(!json["screenshot_png_base64"]?.jsonPrimitive?.content.isNullOrBlank())
+        assertEquals("feature", json["type"]?.jsonPrimitive?.content)
+        assertEquals("🚀", json["vibe"]?.jsonPrimitive?.content)
         assertEquals(1, json["marks"]?.jsonArray?.size)
         assertEquals(1, json["attachments"]?.jsonArray?.size)
     }
@@ -84,6 +87,8 @@ class DittoSpaceBugSubmitterTest {
         fun text(name: String) = json[name]?.jsonPrimitive?.content
         assertEquals("dittocode", text("project"))
         assertEquals("ide", text("app"))
+        assertEquals("bug", text("type"))
+        assertEquals(null, text("vibe"))
         assertEquals("Crash: access violation at 0x0", text("title"))
         assertEquals("dittoCODE closed unexpectedly at 2026-12-22 16:57: access violation at 0x0", text("description"))
         assertEquals(null, json["screenshot_png_base64"])
@@ -101,7 +106,7 @@ class DittoSpaceBugSubmitterTest {
         )
         val source = BugSource("ditto3d", "0.1.0", "ditto3D")
         val err = assertFailsWith<IllegalStateException> {
-            offline.submit("bug", source, PixelArea(0, 0, 10, 10), PixelArea(0, 0, 10, 10), byteArrayOf(1), byteArrayOf(1), null, emptyList())
+            offline.submit("bug", source, PixelArea(0, 0, 10, 10), PixelArea(0, 0, 10, 10), byteArrayOf(1), byteArrayOf(1), null, emptyList(), Feedback(FeedbackType.BUG))
         }
         assertTrue(err.message.orEmpty().contains("could not reach dittoSPACE"))
     }
@@ -124,7 +129,7 @@ class DittoSpaceBugSubmitterTest {
                 browse = { browseCalled = true; true },
             )
             assertFailsWith<IllegalStateException>("should reject $body") {
-                submitter.submit("bug", source, PixelArea(0, 0, 10, 10), PixelArea(0, 0, 10, 10), byteArrayOf(1), byteArrayOf(1), null, emptyList())
+                submitter.submit("bug", source, PixelArea(0, 0, 10, 10), PixelArea(0, 0, 10, 10), byteArrayOf(1), byteArrayOf(1), null, emptyList(), Feedback(FeedbackType.BUG))
             }
             assertTrue(!browseCalled, "browse() must never be called for unsafe response: $body")
         }
@@ -138,7 +143,7 @@ class DittoSpaceBugSubmitterTest {
                 browse = { error("must not browse unsafe base") },
             )
             assertFailsWith<IllegalStateException>("should reject base $badBase") {
-                submitter.submit("bug", source, PixelArea(0, 0, 10, 10), PixelArea(0, 0, 10, 10), byteArrayOf(1), byteArrayOf(1), null, emptyList())
+                submitter.submit("bug", source, PixelArea(0, 0, 10, 10), PixelArea(0, 0, 10, 10), byteArrayOf(1), byteArrayOf(1), null, emptyList(), Feedback(FeedbackType.BUG))
             }
         }
     }

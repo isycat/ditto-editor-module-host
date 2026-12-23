@@ -120,8 +120,12 @@ public final class toolkit/ui/BugDraft {
 	public final fun getDescription ()Ljava/lang/String;
 	public final fun getImage ()Landroidx/compose/ui/graphics/ImageBitmap;
 	public final fun getMarkup ()Ltoolkit/ui/Markup;
+	public final fun getType ()Ltoolkit/bugs/FeedbackType;
+	public final fun getVibe ()Ltoolkit/bugs/Vibe;
 	public final fun setCrop (Landroidx/compose/ui/unit/IntRect;)V
 	public final fun setDescription (Ljava/lang/String;)V
+	public final fun setType (Ltoolkit/bugs/FeedbackType;)V
+	public final fun setVibe (Ltoolkit/bugs/Vibe;)V
 }
 
 public final class toolkit/ui/BugNote {
@@ -397,6 +401,7 @@ public final class toolkit/ui/Icons {
 	public final fun getExport ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getEye ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getEyeOff ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getFeedback ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getFile ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getFilter ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getFixedJoint ()Landroidx/compose/ui/graphics/vector/ImageVector;

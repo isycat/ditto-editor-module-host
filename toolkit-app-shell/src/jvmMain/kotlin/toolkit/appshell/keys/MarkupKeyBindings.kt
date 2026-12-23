@@ -5,12 +5,12 @@ import toolkit.ui.MarkupCommand
 import toolkit.ui.MarkupKeys
 
 /**
- * The bug report's markup keys (F12's card, [toolkit.ui.MarkupCommand]) as keys of the keymap: one context of its
- * own, listed and rebound on the keys page like a module's, and heard only while the report's picture has the keyboard.
+ * The feedback card's markup keys (F12's card, [toolkit.ui.MarkupCommand]) as keys of the keymap: one context of its
+ * own, listed and rebound on the keys page like a module's, and heard only while the card's picture has the keyboard.
  * Every program with F12 binds them so, from the one keymap file.
  */
 object MarkupKeyBindings {
-    val CONTEXT = KeyContext("bug-report", "Bug report picture")
+    val CONTEXT = KeyContext("bug-report", "Feedback picture")
 
     val DECLARED: Map<MarkupCommand, KeyDeclaration> = MarkupCommand.entries.associateWith { command ->
         KeyDeclaration(command.id, command.title, command.explains, CONTEXT, command.defaults.map { KeyChord(it.key, it.control, it.shift, it.alt) })

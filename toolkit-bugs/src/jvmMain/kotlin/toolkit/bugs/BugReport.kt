@@ -52,6 +52,8 @@ data class BugReport(
     val history: List<Change>,
     /** The marks drawn on the picture, flattened into `screenshot.png` and `full.png`; `original.png` is without them. */
     val marks: List<BugMark> = emptyList(),
+    /** Its type and the person's vibe; null where it was filed before they were asked, or names a type this program does not know. */
+    val feedback: Feedback? = null,
 ) {
     /** One change of status, [note] saying why or where (a commit, a thread). */
     data class Change(val status: BugStatus, val time: OffsetDateTime, val note: String?)
@@ -77,6 +79,10 @@ data class BugReport(
         put("version", version)
         put("project", project)
         put("description", description)
+        if (feedback != null) {
+            put("type", feedback.type.id)
+            if (feedback.vibe != null) put("vibe", feedback.vibe.id)
+        }
         put("status", status.id)
         put("window", area(window))
         put("crop", area(crop))
@@ -137,6 +143,9 @@ data class BugReport(
                         area(entry["area"]), entry["text"]?.jsonPrimitive?.contentOrNull,
                     )
                 }.orEmpty(),
+                feedback = json["type"]?.jsonPrimitive?.contentOrNull?.let(FeedbackType::of)?.let { type ->
+                    Feedback(type, json["vibe"]?.jsonPrimitive?.contentOrNull?.let(Vibe::of))
+                },
             )
         }
 

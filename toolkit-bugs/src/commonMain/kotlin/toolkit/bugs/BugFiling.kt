@@ -14,6 +14,53 @@ data class PixelArea(val x: Int, val y: Int, val width: Int, val height: Int) {
  */
 data class BugMark(val kind: String, val area: PixelArea, val text: String? = null)
 
+/** What a person's feedback is, which they say before it is sent: [label] as they read it, [id] as a report says it. */
+enum class FeedbackType(val id: String, val label: String) {
+    BUG("bug", "Bug"),
+    FEATURE("feature", "Feature request"),
+    QUESTION("question", "Question"),
+    GENERAL("general", "General");
+
+    companion object {
+        /** The type a report says, or null where this program does not know it. */
+        fun of(id: String): FeedbackType? = entries.firstOrNull { it.id == id }
+    }
+}
+
+/**
+ * How a person feels about it, as an [emoji]: one of [FACES] or [CONFUSED], each with a [label] to read, or an emoji of
+ * their own ([custom]). A report says it as [id], a custom one as the emoji itself.
+ */
+class Vibe private constructor(val id: String, val emoji: String, val label: String) {
+    override fun equals(other: Any?) = other is Vibe && other.id == id
+
+    override fun hashCode() = id.hashCode()
+
+    override fun toString() = id
+
+    companion object {
+        /** From very unhappy to very happy. */
+        val FACES: List<Vibe> = listOf(
+            Vibe("very_unhappy", "\uD83D\uDE1E", "Very unhappy"),
+            Vibe("unhappy", "\uD83D\uDE41", "Unhappy"),
+            Vibe("neutral", "\uD83D\uDE10", "Neither happy nor unhappy"),
+            Vibe("happy", "\uD83D\uDE42", "Happy"),
+            Vibe("very_happy", "\uD83D\uDE04", "Very happy"),
+        )
+
+        val CONFUSED: Vibe = Vibe("confused", "\uD83E\uDD14", "Confused")
+
+        /** An [emoji] of the person's own: exactly one, with nothing round it. */
+        fun custom(emoji: String): Vibe = Vibe(emoji, emoji, emoji)
+
+        /** The vibe a report says: a face's id, or the emoji itself. */
+        fun of(id: String): Vibe = (FACES + CONFUSED).firstOrNull { it.id == id } ?: custom(id)
+    }
+}
+
+/** What a person chose beside their words: the [type] of feedback, and their [vibe] where they gave one. */
+data class Feedback(val type: FeedbackType, val vibe: Vibe? = null)
+
 /**
  * Where a program's bug reports come from, as each report records it: the [app] (`editor`, or an app's id), its
  * [version] (the commit it was built from), and what it has open as F12 is pressed ([project]); [name] is what the
@@ -44,6 +91,7 @@ fun interface BugFiler {
         screenshot: ByteArray,
         original: ByteArray?,
         marks: List<BugMark>,
+        feedback: Feedback,
     ): String
 }
 
@@ -61,6 +109,7 @@ fun interface BugSubmitter {
         screenshot: ByteArray,
         original: ByteArray?,
         marks: List<BugMark>,
+        feedback: Feedback,
     ): String
 }
 

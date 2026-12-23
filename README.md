@@ -184,7 +184,7 @@ fun main(args: Array<String>) {
 ```
 
 Whatever ends the program is kept in a crash report (`~/.notes/crashes/notes`), which its next start shows. Each time, the
-notice asks whether to submit it to dittoSPACE, through the browser as F12's bug reports go, with people's names taken out
+notice asks whether to submit it to dittoSPACE, through the browser as F12's feedback goes, with people's names taken out
 of the paths in it. `EditorProgram.reportsTo` names the dittoSPACE project where it is not the program's `id`. A program
 with a `main` of its own calls `catchCrashes(program)` first thing.
 

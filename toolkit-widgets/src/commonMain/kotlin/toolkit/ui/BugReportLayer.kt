@@ -42,6 +42,7 @@ import toolkit.text.loc
 import toolkit.ui.spell.SpellChecking
 import toolkit.ui.spell.SpellChecker
 import toolkit.ui.spell.squiggle
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -62,6 +63,7 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -88,6 +90,7 @@ import kotlinx.coroutines.withContext
 import toolkit.bugs.BugFiler
 import toolkit.bugs.BugSource
 import toolkit.bugs.BugSubmitter
+import toolkit.bugs.Feedback
 import toolkit.bugs.PixelArea
 import kotlin.math.abs
 import kotlin.math.max
@@ -95,8 +98,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * F12 in a window: a bug report. The window's picture is taken from its own surface as F12 goes down ([capture]),
- * before anything changes on it; a card over the window then asks what went wrong and lets the picture be cropped, and
+ * F12 in a window: a person's feedback, a bug or anything else. The window's picture is taken from its own surface as F12 goes down ([capture]),
+ * before anything changes on it; a card over the window then asks what they have to say and what it is ([Feedback]), and lets the picture be cropped, and
  * Enter files it ([filer]) while Escape puts it away. Encoding the pictures and writing the report happen off the
  * interface's thread, so the window never waits on them; a note at the window's foot says it was filed.
  */
@@ -203,6 +206,7 @@ class BugReporter(
 
     private fun sendDraft(open: BugDraft, submitOnline: Boolean) {
         if (open.description.isBlank() || draft !== open) return
+        val feedback = Feedback(open.type ?: return open.askType(), open.vibe)
         open.markup.finishText()
         draft = null
         val source = open.source
@@ -217,7 +221,7 @@ class BugReporter(
         val noted = marks.map { it.note(open.picture.width, open.picture.height) }
         open.hold()
         if (submitOnline) {
-            note = BugNote(true, "Opening bug report in your browser…".loc)
+            note = BugNote(true, "Opening your feedback in the browser…".loc)
         }
         scope.launch {
             // Written to its end even where the window closes or the program quits meanwhile ([filing]).
@@ -234,11 +238,11 @@ class BugReporter(
                         val originalPng = marked?.let { png(original ?: open.picture) }
                         if (submitOnline) {
                             checkNotNull(submitter)().submit(
-                                description, source, windowArea, cropArea, full, shotPng, originalPng, noted,
+                                description, source, windowArea, cropArea, full, shotPng, originalPng, noted, feedback,
                             )
                         } else {
                             filer().file(
-                                description, source, windowArea, cropArea, full, shotPng, originalPng, noted,
+                                description, source, windowArea, cropArea, full, shotPng, originalPng, noted, feedback,
                             )
                         }
                     } finally {
@@ -251,13 +255,13 @@ class BugReporter(
             open.release()
             note = if (submitOnline) {
                 result.fold(
-                    { BugNote(true, "Bug report opened in your browser".loc) },
-                    { BugNote(false, "The bug report could not be submitted: {why}".loc("why" to it.message)) },
+                    { BugNote(true, "Your feedback is open in the browser".loc) },
+                    { BugNote(false, "The feedback could not be submitted: {why}".loc("why" to it.message)) },
                 )
             } else {
                 result.fold(
-                    { BugNote(true, "Bug report saved in {directory}".loc("directory" to it), it) },
-                    { BugNote(false, "The bug report could not be saved: {why}".loc("why" to it.message)) },
+                    { BugNote(true, "Feedback saved in {directory}".loc("directory" to it), it) },
+                    { BugNote(false, "The feedback could not be saved: {why}".loc("why" to it.message)) },
                 )
             }
         }
@@ -296,6 +300,20 @@ class BugDraft internal constructor(
         set(value) = markup.cropTo(value)
 
     var description: String by mutableStateOf("")
+
+    /** What it is, which the person says before it is sent; null until then. */
+    var type: toolkit.bugs.FeedbackType? by mutableStateOf(null)
+
+    /** How they feel about it, where they say so. */
+    var vibe: toolkit.bugs.Vibe? by mutableStateOf(null)
+
+    /** How often it was to be sent with no [type] chosen: the card asks for one then. */
+    internal var typeAsked: Int by mutableStateOf(0)
+        private set
+
+    internal fun askType() {
+        typeAsked++
+    }
 
     /** How the card draws the marks, made as it first shows (it lays text out as the window does); null until then. */
     internal var drawing: MarkupDrawing? = null
@@ -336,7 +354,7 @@ class BugDraft internal constructor(
 class BugNote(val filed: Boolean, val text: String, val directory: String? = null)
 
 /**
- * The bug report card over the window [reporter] reports from, while one is being written, and the note that one was
+ * The feedback card over the window [reporter] reports from, while one is being written, and the note that one was
  * filed. The window composes it over its content.
  */
 @Composable
@@ -359,7 +377,7 @@ fun BugReportLayer(reporter: BugReporter) {
     }
 }
 
-/** The card: the picture to mark up and crop, what went wrong, and Save report / Submit report / Cancel. */
+/** The card: the picture to mark up and crop, what kind of feedback it is, the words, and Save / Submit / Cancel. */
 @Composable
 private fun BugReportCard(
     draft: BugDraft,
@@ -402,9 +420,9 @@ private fun BugReportCard(
                     .background(colors.panel).border(1.dp, colors.borderStrong, RoundedCornerShape(8.dp)).padding(16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Bug, tint = colors.accent, size = 18.dp)
+                    Icon(Icons.Feedback, tint = colors.accent, size = 18.dp)
                     Spacer(Modifier.width(8.dp))
-                    Label("Report a bug".loc, style = Theme.type.heading)
+                    Label("Give feedback".loc, style = Theme.type.heading)
                     Spacer(Modifier.width(8.dp))
                     Label(
                         if (onSubmit != null) "in {program}".loc("program" to appName.loc)
@@ -438,21 +456,25 @@ private fun BugReportCard(
                     if (crop != null) Button("Keep the whole window".loc, icon = Icons.Reset) { draft.crop = null }
                 }
                 Spacer(Modifier.height(10.dp))
+                val types = remember { FocusRequester() }
+                LaunchedEffect(draft.typeAsked) { if (draft.typeAsked > 0) types.requestFocus() }
+                FeedbackChoices(draft, types)
+                Spacer(Modifier.height(8.dp))
                 DescriptionField(draft)
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Label(
                         if (onSubmit != null) "Enter submits it  ·  Shift+Enter starts a new line  ·  Esc cancels".loc
                         else "Enter saves it  ·  Shift+Enter starts a new line  ·  Esc cancels".loc,
-                        color = colors.textMuted, style = Theme.type.small,
+                        // In a narrow window the keys' line gives way, never the buttons.
+                        Modifier.weight(1f).padding(end = 8.dp), color = colors.textMuted, style = Theme.type.small,
                     )
-                    Spacer(Modifier.weight(1f))
                     Button("Cancel".loc, onClick = onCancel)
                     Spacer(Modifier.width(8.dp))
-                    Button("Save report".loc, primary = onSubmit == null, enabled = draft.description.isNotBlank(), onClick = onFile)
+                    Button("Save feedback".loc, primary = onSubmit == null, enabled = draft.description.isNotBlank(), onClick = onFile)
                     if (onSubmit != null) {
                         Spacer(Modifier.width(8.dp))
-                        Button("Submit report".loc, primary = true, enabled = draft.description.isNotBlank(), onClick = onSubmit)
+                        Button("Submit feedback".loc, primary = true, enabled = draft.description.isNotBlank(), onClick = onSubmit)
                     }
                 }
             }
@@ -460,18 +482,19 @@ private fun BugReportCard(
     }
 }
 
-/** What went wrong, typed straight away: the card opens with the keyboard here. */
+/** What the person has to say, typed straight away: the card opens with the keyboard here. Tab leaves it, as no words need one. */
 @Composable
 private fun DescriptionField(draft: BugDraft) {
     val colors = Theme.colors
     val focus = remember { FocusRequester() }
+    val focuses = androidx.compose.ui.platform.LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Box(
         Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(Metrics.radius)).background(colors.field)
             .border(1.dp, if (focused) colors.focus else colors.border, RoundedCornerShape(Metrics.radius)).padding(8.dp),
     ) {
-        if (draft.description.isEmpty()) Label("What went wrong, and what did you expect?".loc, color = colors.textMuted)
+        if (draft.description.isEmpty()) Label(asking(draft.type).loc, color = colors.textMuted)
         // The misspelled words of the text, read again once typing has rested, away from the interface's thread.
         var marked by remember { mutableStateOf(emptyList<toolkit.ui.spell.SpellWord>() to "") }
         var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
@@ -507,6 +530,11 @@ private fun DescriptionField(draft: BugDraft) {
             draft.description,
             onValueChange = { draft.description = it },
             modifier = Modifier.fillMaxSize().focusRequester(focus).onFocusChanged { focused = it.isFocused }
+                .onPreviewKeyEvent { event ->
+                    if (event.key != Key.Tab || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) return@onPreviewKeyEvent false
+                    if (event.type == KeyEventType.KeyDown) focuses.moveFocus(if (event.isShiftPressed) FocusDirection.Previous else FocusDirection.Next)
+                    true
+                }
                 .windowPlace(place)
                 .pointerInput(words) {
                     awaitEachGesture {

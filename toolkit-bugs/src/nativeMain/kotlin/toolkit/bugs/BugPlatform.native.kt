@@ -40,7 +40,7 @@ private val PRETTY = Json { prettyPrint = true }
 private val RESERVED = setOf("report.json", "screenshot.png", "full.png", "original.png")
 
 @OptIn(ExperimentalTime::class)
-actual fun defaultBugFiler(): BugFiler? = BugFiler { description, source, window, crop, full, screenshot, original, marks ->
+actual fun defaultBugFiler(): BugFiler? = BugFiler { description, source, window, crop, full, screenshot, original, marks, feedback ->
     val root = Product.home().resolve("bug-reports")
     val now = Clock.System.now()
     val stamp = now.toString().replace(":", "").replace("-", "").replace(".", "").take(18)
@@ -56,6 +56,8 @@ actual fun defaultBugFiler(): BugFiler? = BugFiler { description, source, window
         put("version", source.version)
         put("project", openProject)
         put("description", description.trim())
+        put("type", feedback.type.id)
+        feedback.vibe?.let { put("vibe", it.id) }
         put("status", "new")
         put("window", buildJsonObject {
             put("x", window.x); put("y", window.y); put("width", window.width); put("height", window.height)

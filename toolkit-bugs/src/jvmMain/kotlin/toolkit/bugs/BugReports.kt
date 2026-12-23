@@ -69,13 +69,14 @@ class BugReports(val root: Path = defaultRoot()) {
         time: OffsetDateTime = OffsetDateTime.now(),
         original: ByteArray? = null,
         marks: List<BugMark> = emptyList(),
+        feedback: Feedback? = null,
     ): BugReport = locked {
         require(crop.x + crop.width <= window.width && crop.y + crop.height <= window.height) { "the crop $crop is outside the window $window" }
         val id = freeId(time, source.app)
         val report = BugReport(
             id = id, time = time, app = source.app, version = source.version, project = runCatching(source.project).getOrNull(),
             description = description.trim(), window = window, crop = crop, system = SYSTEM,
-            history = listOf(BugReport.Change(BugStatus.NEW, time, null)), marks = marks,
+            history = listOf(BugReport.Change(BugStatus.NEW, time, null)), marks = marks, feedback = feedback,
         )
         // A directory half-filed by a program that ended part way, which no one else writes while this holds the lock.
         root.listDirectoryEntries(".filing-*").forEach { it.toFile().deleteRecursively() }
@@ -96,8 +97,8 @@ class BugReports(val root: Path = defaultRoot()) {
 
     /** These reports as the F12 card files into them ([BugFiler]): each filed now and named by its [directory]. */
     val filer: BugFiler
-        get() = BugFiler { description, source, window, crop, full, screenshot, original, marks ->
-            directory(file(description, source, window, crop, full, screenshot, original = original, marks = marks).id).toString()
+        get() = BugFiler { description, source, window, crop, full, screenshot, original, marks, feedback ->
+            directory(file(description, source, window, crop, full, screenshot, original = original, marks = marks, feedback = feedback).id).toString()
         }
 
     /** Changes report [id]'s status to [status], [note] saying why or where (a commit); returns it changed. */

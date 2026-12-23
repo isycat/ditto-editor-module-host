@@ -63,11 +63,13 @@ class BugReportsTest {
         val report = reports.file(
             "Seam", source, window = PixelArea(0, 0, 1920, 1080), crop = PixelArea(100, 50, 640, 360),
             full = byteArrayOf(1), screenshot = byteArrayOf(2), time = at, original = byteArrayOf(3), marks = marks,
+            feedback = Feedback(FeedbackType.QUESTION, Vibe.custom("🚀")),
         )
         val directory = root.resolve(report.id)
         assertContentEquals(byteArrayOf(3), directory.resolve(BugReports.ORIGINAL).readBytes())
         val read = BugReport.parse(directory.resolve(BugReports.REPORT).readText())
         assertEquals(marks, read.marks)
+        assertEquals(Feedback(FeedbackType.QUESTION, Vibe.custom("🚀")), read.feedback)
         assertEquals(report, read)
         // An unmarked report has no original beside its pictures, and no marks in its JSON.
         val plain = file(time = at.plusSeconds(1))

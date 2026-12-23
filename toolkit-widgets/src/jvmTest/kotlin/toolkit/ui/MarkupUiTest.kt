@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
@@ -179,6 +180,7 @@ class MarkupUiTest {
         waitForIdle()
         pictures?.let { directory -> save(directory.resolve("bug-report-markup.png")) }
         onNode(hasSetTextAction() and !hasTestTagOf(TEXT_MARK_TAG)).performTextInput("The light panel covers the list")
+        onNodeWithText("Bug").performClick()
         onNode(hasSetTextAction() and !hasTestTagOf(TEXT_MARK_TAG)).performKeyInput { pressKey(Key.Enter) }
         waitUntil(timeoutMillis = 5_000) { settle(); reporter.note != null }
         val note = assertNotNull(reporter.note)
