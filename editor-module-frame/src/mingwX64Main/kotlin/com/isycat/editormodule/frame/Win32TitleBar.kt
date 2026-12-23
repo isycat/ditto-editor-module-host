@@ -54,17 +54,42 @@ internal object Win32TitleBar : WindowControls {
     override var maximised: Boolean by mutableStateOf(false)
         private set
 
+    /** Whether the caption is off: the system's stands on a window only wrapped ([wrap]). */
+    private var own = false
+
     /** Takes [window]'s caption off: this, its controls, once it has; null where it cannot. */
     fun install(window: HWND): WindowControls? {
-        if (hwnd != null) return this.takeIf { hwnd == window }
+        if (own(window) == null) return null
+        // The frame measured again, without the caption.
+        SetWindowPos(window, null, 0, 0, 0, 0, (SWP_FRAMECHANGED or SWP_NOMOVE or SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE).toUInt())
+        return this
+    }
+
+    /** As [install], from the next time the system measures [window]'s frame. */
+    fun own(window: HWND): WindowControls? = wrap(window)?.also { own = true }
+
+    /** Gives [window] its caption back, in the system's own colours, from the next time the system measures its frame. */
+    fun giveBack(window: HWND): WindowControls? {
+        if (own && hwnd == window) {
+            own = false
+            for (name in listOf(CAPTION_COLOR, TEXT_COLOR, BORDER_COLOR)) attribute(window, name, DEFAULT_COLOR)
+        }
+        return null
+    }
+
+    /** Wraps [window]'s procedure, its caption still on: this, its controls once it comes off; null where it cannot. */
+    fun wrap(window: HWND): WindowControls? {
+        // One window at a time: another's place is taken once that has closed.
+        if (hwnd != null && IsWindow(hwnd) != 0) return this.takeIf { hwnd == window }
+        own = false
+        toggleAfterPress = false
+        touched = false
         val procedure = staticCFunction(::procedure)
         val old = SetWindowLongPtrW(window, GWLP_WNDPROC, procedure.rawValue.toLong())
         if (old == 0L) return null
         previous = old.toCPointer()
         hwnd = window
         maximised = IsZoomed(window) != 0
-        // The frame measured again, without the caption.
-        SetWindowPos(window, null, 0, 0, 0, 0, (SWP_FRAMECHANGED or SWP_NOMOVE or SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE).toUInt())
         return this
     }
 
@@ -86,18 +111,19 @@ internal object Win32TitleBar : WindowControls {
      */
     fun colour(caption: Color, text: Color, border: Color) {
         val window = hwnd ?: return
-        val set = dwmSetWindowAttribute ?: return
-        memScoped {
-            val value = alloc<IntVar>()
-            fun attribute(name: Int, to: Int): Boolean {
-                value.value = to
-                return set(window, name.toUInt(), value.ptr, Int.SIZE_BYTES.toUInt()) == 0
-            }
-            if (!attribute(IMMERSIVE_DARK_MODE, 1)) attribute(IMMERSIVE_DARK_MODE_BEFORE_20H1, 1)
-            attribute(CAPTION_COLOR, colorRef(caption))
-            attribute(TEXT_COLOR, colorRef(text))
-            attribute(BORDER_COLOR, colorRef(border))
-        }
+        if (!own) return
+        if (!attribute(window, IMMERSIVE_DARK_MODE, 1)) attribute(window, IMMERSIVE_DARK_MODE_BEFORE_20H1, 1)
+        attribute(window, CAPTION_COLOR, colorRef(caption))
+        attribute(window, TEXT_COLOR, colorRef(text))
+        attribute(window, BORDER_COLOR, colorRef(border))
+    }
+
+    /** DwmSetWindowAttribute with a 32-bit value; whether Windows took it. */
+    fun attribute(window: HWND, name: Int, to: Int): Boolean = memScoped {
+        val set = dwmSetWindowAttribute ?: return false
+        val value = alloc<IntVar>()
+        value.value = to
+        set(window, name.toUInt(), value.ptr, Int.SIZE_BYTES.toUInt()) == 0
     }
 
     private const val IMMERSIVE_DARK_MODE = 20
@@ -105,6 +131,9 @@ internal object Win32TitleBar : WindowControls {
     private const val BORDER_COLOR = 34
     private const val CAPTION_COLOR = 35
     private const val TEXT_COLOR = 36
+
+    /** DWMWA_COLOR_DEFAULT: the system's own. */
+    private const val DEFAULT_COLOR = -1
 
     /** [color] as Windows' COLORREF: 0x00BBGGRR. */
     private fun colorRef(color: Color): Int {
@@ -120,6 +149,9 @@ internal object Win32TitleBar : WindowControls {
         GetProcAddress(GetModuleHandleW("user32.dll"), "GetDpiForWindow")?.reinterpret()
     }
 
+    /** The dots per inch [window] is drawn at. */
+    fun dpi(window: HWND): Int = dpiForWindow?.invoke(window)?.toInt()?.takeIf { it > 0 } ?: 96
+
     /** What the system takes the screen point in a WM_NCHITTEST's [lParam] to be along the client area's top: a resize edge, or null. */
     private fun topEdge(window: HWND, lParam: LPARAM): Int? = memScoped {
         if (IsZoomed(window) != 0) return null
@@ -129,7 +161,7 @@ internal object Win32TitleBar : WindowControls {
         point.y = (lParam shr 16).toShort().toInt()
         val client = alloc<RECT>()
         if (ScreenToClient(window, point.ptr) == 0 || GetClientRect(window, client.ptr) == 0) return null
-        val dpi = dpiForWindow?.invoke(window)?.toInt()?.takeIf { it > 0 } ?: 96
+        val dpi = dpi(window)
         val edge = (EDGE * dpi + 48) / 96
         val corner = (CORNER * dpi + 48) / 96
         val width = client.right - client.left
@@ -170,7 +202,7 @@ internal object Win32TitleBar : WindowControls {
     internal fun handle(window: HWND?, message: UINT, wParam: WPARAM, lParam: LPARAM): LRESULT {
         val old = previous
         when (message.toInt()) {
-            WM_NCCALCSIZE -> if (wParam != 0uL && window != null) {
+            WM_NCCALCSIZE -> if (own && wParam != 0uL && window != null) {
                 // The frame as the system measures it, but for the caption: the client area runs to the window's top,
                 // and when maximised, which puts the frame past the screen's edges, from just inside it.
                 val rect = lParam.toCPointer<RECT>()!!.pointed
@@ -181,7 +213,7 @@ internal object Win32TitleBar : WindowControls {
                 rect.top = top + if (IsZoomed(window) != 0) frame else 0
                 return result
             }
-            WM_NCHITTEST -> if (window != null) {
+            WM_NCHITTEST -> if (own && window != null) {
                 // The frame's own sides and bottom stay the system's; along the client area's top, the top edge.
                 val result = CallWindowProcW(old, window, message, wParam, lParam)
                 if (result != HTCLIENT.toLong()) return result

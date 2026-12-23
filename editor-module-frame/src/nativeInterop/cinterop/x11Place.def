@@ -1,0 +1,168 @@
+# Linux: where an X11 window stands and its being placed, through its window manager (EWMH), via libX11.so.6, loaded at runtime as x11Capture's.
+package = com.isycat.editormodule.frame.x11
+linkerOpts = -ldl
+---
+#include <dlfcn.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+    // The window's content on the root window, in pixels.
+    int x, y, width, height;
+    // What the window manager put around it: left, right, top, bottom.
+    int frame[4];
+    // The desktop less its panels, and the whole of it.
+    int area[4];
+    int screen[4];
+    int maximised;
+    // Whether a window manager runs, without which nothing maximises.
+    int managed;
+} toolkit_x11_standing;
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    int send_event;
+    void *display;
+    unsigned long window;
+    unsigned long message_type;
+    int format;
+    long l[5];
+    // As large as Xlib's XEvent.
+    long pad[24];
+} toolkit_x11_message;
+
+typedef struct {
+    unsigned long background_pixmap, background_pixel, border_pixmap, border_pixel;
+    int bit_gravity;
+    int win_gravity;
+    int backing_store;
+    unsigned long backing_planes, backing_pixel;
+    int save_under;
+    long event_mask, do_not_propagate_mask;
+    int override_redirect;
+    unsigned long colormap, cursor;
+} toolkit_x11_set;
+
+static struct {
+    // A connection of its own, kept as long as the process.
+    void *display;
+    int (*DefaultScreen)(void *);
+    unsigned long (*RootWindow)(void *, int);
+    int (*DisplayWidth)(void *, int);
+    int (*DisplayHeight)(void *, int);
+    unsigned long (*InternAtom)(void *, const char *, int);
+    int (*GetGeometry)(void *, unsigned long, unsigned long *, int *, int *, unsigned int *, unsigned int *, unsigned int *, unsigned int *);
+    int (*TranslateCoordinates)(void *, unsigned long, unsigned long, int, int, int *, int *, unsigned long *);
+    int (*GetWindowProperty)(void *, unsigned long, unsigned long, long, long, int, unsigned long, unsigned long *, int *, unsigned long *, unsigned long *, unsigned char **);
+    int (*Free)(void *);
+    int (*MoveResizeWindow)(void *, unsigned long, int, int, unsigned int, unsigned int);
+    int (*SendEvent)(void *, unsigned long, int, long, void *);
+    int (*ChangeWindowAttributes)(void *, unsigned long, unsigned long, toolkit_x11_set *);
+    int (*Sync)(void *, int);
+} toolkit_x;
+
+static int toolkit_x11_ready(void) {
+    static int asked = 0;
+    if (asked) return toolkit_x.display != NULL;
+    asked = 1;
+    void *lib = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
+    if (lib == NULL) return 0;
+    void *(*open)(const char *) = (void *(*)(const char *))dlsym(lib, "XOpenDisplay");
+    if (open == NULL) return 0;
+#define TOOLKIT_TAKE(name) if ((*(void **)&toolkit_x.name = dlsym(lib, "X" #name)) == NULL) return 0
+    TOOLKIT_TAKE(DefaultScreen);
+    TOOLKIT_TAKE(RootWindow);
+    TOOLKIT_TAKE(DisplayWidth);
+    TOOLKIT_TAKE(DisplayHeight);
+    TOOLKIT_TAKE(InternAtom);
+    TOOLKIT_TAKE(GetGeometry);
+    TOOLKIT_TAKE(TranslateCoordinates);
+    TOOLKIT_TAKE(GetWindowProperty);
+    TOOLKIT_TAKE(Free);
+    TOOLKIT_TAKE(MoveResizeWindow);
+    TOOLKIT_TAKE(SendEvent);
+    TOOLKIT_TAKE(ChangeWindowAttributes);
+    TOOLKIT_TAKE(Sync);
+#undef TOOLKIT_TAKE
+    toolkit_x.display = open(NULL);
+    return toolkit_x.display != NULL;
+}
+
+// Up to max values of window's property name (32 bits each, a C long per value as Xlib gives them); how many there are.
+static int toolkit_x11_values(unsigned long window, const char *name, long *out, int max) {
+    unsigned long type = 0, count = 0, left = 0;
+    int format = 0;
+    unsigned char *data = NULL;
+    unsigned long atom = toolkit_x.InternAtom(toolkit_x.display, name, 0);
+    if (toolkit_x.GetWindowProperty(toolkit_x.display, window, atom, 0, max, 0, 0, &type, &format, &count, &left, &data) != 0 || data == NULL) return 0;
+    int n = 0;
+    if (format == 32) for (; n < (int)count && n < max; n++) out[n] = ((long *)data)[n];
+    toolkit_x.Free(data);
+    return n;
+}
+
+static int toolkit_x11_stands(unsigned long window, toolkit_x11_standing *out) {
+    memset(out, 0, sizeof(*out));
+    if (window == 0 || !toolkit_x11_ready()) return 0;
+    void *display = toolkit_x.display;
+    int screen = toolkit_x.DefaultScreen(display);
+    unsigned long root = toolkit_x.RootWindow(display, screen);
+    unsigned long top, child;
+    int x, y;
+    unsigned int width, height, border, depth;
+    if (!toolkit_x.GetGeometry(display, window, &top, &x, &y, &width, &height, &border, &depth)) return 0;
+    if (!toolkit_x.TranslateCoordinates(display, window, root, 0, 0, &out->x, &out->y, &child)) return 0;
+    out->width = (int)width;
+    out->height = (int)height;
+    out->screen[2] = toolkit_x.DisplayWidth(display, screen);
+    out->screen[3] = toolkit_x.DisplayHeight(display, screen);
+    long values[32];
+    out->managed = toolkit_x11_values(root, "_NET_SUPPORTING_WM_CHECK", values, 1) == 1;
+    if (toolkit_x11_values(window, "_NET_FRAME_EXTENTS", values, 4) == 4) for (int i = 0; i < 4; i++) out->frame[i] = (int)values[i];
+    memcpy(out->area, out->screen, sizeof(out->area));
+    // Four values a desktop.
+    long desktop = 0;
+    if (toolkit_x11_values(root, "_NET_CURRENT_DESKTOP", values, 1) == 1 && values[0] >= 0 && values[0] < 8) desktop = values[0];
+    if (toolkit_x11_values(root, "_NET_WORKAREA", values, 32) >= (desktop + 1) * 4) for (int i = 0; i < 4; i++) out->area[i] = (int)values[desktop * 4 + i];
+    unsigned long wide = toolkit_x.InternAtom(display, "_NET_WM_STATE_MAXIMIZED_HORZ", 0);
+    unsigned long tall = toolkit_x.InternAtom(display, "_NET_WM_STATE_MAXIMIZED_VERT", 0);
+    int states = toolkit_x11_values(window, "_NET_WM_STATE", values, 32), found = 0;
+    for (int i = 0; i < states; i++) if ((unsigned long)values[i] == wide || (unsigned long)values[i] == tall) found++;
+    out->maximised = found == 2;
+    return 1;
+}
+
+// Asks the window manager for the window maximised, or not.
+static void toolkit_x11_maximise(unsigned long window, int on) {
+    void *display = toolkit_x.display;
+    toolkit_x11_message message;
+    memset(&message, 0, sizeof(message));
+    message.type = 33; // ClientMessage
+    message.display = display;
+    message.window = window;
+    message.message_type = toolkit_x.InternAtom(display, "_NET_WM_STATE", 0);
+    message.format = 32;
+    message.l[0] = on ? 1 : 0;
+    message.l[1] = (long)toolkit_x.InternAtom(display, "_NET_WM_STATE_MAXIMIZED_HORZ", 0);
+    message.l[2] = (long)toolkit_x.InternAtom(display, "_NET_WM_STATE_MAXIMIZED_VERT", 0);
+    message.l[3] = 1; // From a program, not a pager.
+    unsigned long root = toolkit_x.RootWindow(display, toolkit_x.DefaultScreen(display));
+    toolkit_x.SendEvent(display, root, 0, (1L << 20) | (1L << 19), &message); // SubstructureRedirect, SubstructureNotify
+}
+
+// Puts the window's frame at x, y with its content width by height, then maximised or not. What it shows stays on it
+// at the left top as it grows, until its next frame.
+static int toolkit_x11_put(unsigned long window, int x, int y, int width, int height, int maximised) {
+    toolkit_x11_standing now;
+    if (width <= 0 || height <= 0 || !toolkit_x11_stands(window, &now)) return 0;
+    toolkit_x11_set set;
+    memset(&set, 0, sizeof(set));
+    set.bit_gravity = 1; // NorthWestGravity
+    toolkit_x.ChangeWindowAttributes(toolkit_x.display, window, 1UL << 4, &set); // CWBitGravity
+    if (now.maximised) toolkit_x11_maximise(window, 0);
+    toolkit_x.MoveResizeWindow(toolkit_x.display, window, x, y, (unsigned int)width, (unsigned int)height);
+    if (maximised) toolkit_x11_maximise(window, 1);
+    toolkit_x.Sync(toolkit_x.display, 0);
+    return 1;
+}

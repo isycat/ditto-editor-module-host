@@ -6,8 +6,10 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.window.Window
 import com.isycat.editormodule.host.HostDialogs
+import kotlinx.cinterop.CValue
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.convert
@@ -26,6 +28,7 @@ import platform.AppKit.NSApplicationDelegateProtocol
 import platform.AppKit.NSApplicationTerminateReply
 import platform.AppKit.NSTerminateCancel
 import platform.AppKit.NSTerminateNow
+import platform.AppKit.NSScreen
 import platform.AppKit.NSWindow
 import platform.AppKit.NSWindowDelegateProtocol
 import platform.darwin.CTL_KERN
@@ -42,12 +45,17 @@ import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.readValue
 import kotlinx.cinterop.toKString
+import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.ImageInfo
 import platform.CoreGraphics.CGBitmapContextCreate
+import platform.CoreGraphics.CGRect
+import platform.Foundation.NSNumber
+import platform.Foundation.NSUserDefaults
+import kotlin.math.roundToInt
 import platform.CoreGraphics.CGColorSpaceCreateDeviceRGB
 import platform.CoreGraphics.CGColorSpaceRelease
 import platform.CoreGraphics.CGContextDrawImage
@@ -105,7 +113,79 @@ internal actual object NativeDesktop {
 
     actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) {}
 
+    actual val mainThread: kotlinx.coroutines.CoroutineDispatcher get() = Dispatchers.Main
+
+    actual fun captionControls(): toolkit.ui.WindowControls? = null
+
     private var mainWindow: NSWindow? = null
+
+    /** Where the window stood before it was last zoomed: AppKit keeps the place it goes back to for itself. */
+    internal var unzoomed: Bounds? = null
+
+    /** The first screen's height, which AppKit counts places up from the bottom of. */
+    private fun desktopHeight(): Double = (NSScreen.screens.firstOrNull() as NSScreen?)?.frame?.useContents { size.height } ?: 0.0
+
+    private fun bounds(rect: CValue<CGRect>): Bounds = rect.useContents {
+        Bounds(origin.x.roundToInt(), (desktopHeight() - origin.y - size.height).roundToInt(), size.width.roundToInt(), size.height.roundToInt())
+    }
+
+    private fun rect(bounds: Bounds): CValue<CGRect> =
+        CGRectMake(bounds.x.toDouble(), desktopHeight() - bounds.y - bounds.height, bounds.width.toDouble(), bounds.height.toDouble())
+
+    /** Where [window] stands, its frame included. */
+    internal fun standing(window: NSWindow): Bounds = bounds(window.frame)
+
+    private fun visible(screen: NSScreen): Bounds = bounds(screen.visibleFrame)
+
+    actual fun place(): WindowPlace? {
+        val window = mainWindow ?: return null
+        val zoomed = window.zoomed
+        val at = if (zoomed) unzoomed ?: standing(window) else standing(window)
+        return WindowPlace(at.x, at.y, at.width, at.height, zoomed)
+    }
+
+    private fun after(window: NSWindow, change: WindowChange): Bounds {
+        val area = (window.screen ?: NSScreen.mainScreen)?.let(::visible) ?: standing(window)
+        // The size asked for is in device pixels, the desktop in points.
+        val scale = window.backingScaleFactor
+        val content = window.contentRectForFrameRect(window.frame).useContents { size.height }
+        val title = (window.frame.useContents { size.height } - content).roundToInt()
+        val points = WindowChange((change.width / scale).roundToInt(), (change.height / scale).roundToInt(), change.place, change.ownCaption, change.centred)
+        val now = if (window.zoomed) unzoomed ?: standing(window) else standing(window)
+        return points.bounds(NSScreen.screens.map { visible(it as NSScreen) }, area, now, 0, title)
+    }
+
+    actual fun placeAfter(change: WindowChange): WindowPlace? = mainWindow?.let { after(it, change).place(change.maximised) }
+
+    actual fun contentSize(change: WindowChange): IntSize {
+        val window = mainWindow ?: return IntSize(change.width, change.height)
+        val to = after(window, change)
+        // Zoomed, a window fills the screen it is most on.
+        val outer = if (change.maximised) NSScreen.screens.map { visible(it as NSScreen) }.maxByOrNull { it.shared(to) } ?: to else to
+        val scale = window.backingScaleFactor
+        return window.contentRectForFrameRect(rect(outer)).useContents { IntSize((size.width * scale).roundToInt(), (size.height * scale).roundToInt()) }
+    }
+
+    private fun Bounds.shared(other: Bounds): Long =
+        (minOf(x + width, other.x + other.width) - maxOf(x, other.x)).coerceAtLeast(0).toLong() *
+            (minOf(y + height, other.y + other.height) - maxOf(y, other.y)).coerceAtLeast(0)
+
+    actual suspend fun change(change: WindowChange) {
+        val window = mainWindow ?: return
+        val to = after(window, change)
+        window.setFrame(rect(to), display = !change.maximised)
+        unzoomed = to
+        if (change.maximised && !window.zoomed) {
+            // AppKit animates a zoom, over a time it reads here: this one is to be over at once.
+            val defaults = NSUserDefaults.standardUserDefaults
+            val before = defaults.objectForKey(RESIZE_TIME)
+            defaults.setObject(NSNumber(double = 0.001), forKey = RESIZE_TIME)
+            window.zoom(null)
+            if (before == null) defaults.removeObjectForKey(RESIZE_TIME) else defaults.setObject(before, forKey = RESIZE_TIME)
+        }
+    }
+
+    private const val RESIZE_TIME = "NSWindowResizeTime"
 
     actual fun focusWindow() {
         mainWindow?.makeKeyWindow()
@@ -212,5 +292,10 @@ internal class CloseAsks(private val onCloseRequest: () -> Unit) : NSObject(), N
     override fun windowShouldClose(sender: NSWindow): Boolean {
         onCloseRequest()
         return false
+    }
+
+    override fun windowShouldZoom(window: NSWindow, toFrame: CValue<CGRect>): Boolean {
+        if (!window.zoomed) NativeDesktop.unzoomed = NativeDesktop.standing(window)
+        return true
     }
 }

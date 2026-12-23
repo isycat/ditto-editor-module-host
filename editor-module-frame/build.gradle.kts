@@ -22,6 +22,7 @@ kotlin {
     linuxX64 {
         compilations.getByName("main").cinterops {
             create("x11Capture") { definitionFile.set(file("src/nativeInterop/cinterop/x11Capture.def")) }
+            create("x11Place") { definitionFile.set(file("src/nativeInterop/cinterop/x11Place.def")) }
         }
         compilations.getByName("test").cinterops {
             create("x11Keys") { definitionFile.set(file("src/linuxX64Test/cinterop/x11Keys.def")) }

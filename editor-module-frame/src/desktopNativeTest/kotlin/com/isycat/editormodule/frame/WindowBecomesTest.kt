@@ -1,0 +1,160 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
+package com.isycat.editormodule.frame
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlin.time.TimeSource
+
+/** Whether a test may open windows here: where nobody sits at the screen (TOOLKIT_PRIVATE_DISPLAY), and on Linux, whose build has a display of its own. */
+internal expect fun mayOpenWindows(): Boolean
+
+/** Ends the run of the window, and lets the tests go on: on macOS quitting would end their process. */
+internal expect fun endWindow(quit: () -> Unit)
+
+/** One window that becomes another ([OwnWindow.become]), as the system has it. */
+class WindowBecomesTest {
+    private val events = ArrayList<String>()
+
+    /** Where each content was told it stands, as it was first composed. */
+    private val coming = HashMap<String, WindowPlace?>()
+
+    /** A content all of [color], saying when it comes and goes and each size it is laid out at. */
+    @Composable
+    private fun Plain(name: String, color: Color, sizes: MutableList<IntSize> = ArrayList()) {
+        remember { events += "$name made" }
+        DisposableEffect(Unit) { onDispose { events += "$name gone" } }
+        Box(Modifier.fillMaxSize().background(color).onSizeChanged { sizes += it })
+    }
+
+    private fun seen(): Pair<Color, IntSize> {
+        val picture = NativeDesktop.captureWindow()
+        // Below a caption the picture may have.
+        return Color(picture.getColor(picture.width / 2, picture.height * 3 / 4)) to IntSize(picture.width, picture.height)
+    }
+
+    private fun Color.near(other: Color) = kotlin.math.abs(red - other.red) + kotlin.math.abs(green - other.green) + kotlin.math.abs(blue - other.blue) < 0.2f
+
+    private fun IntSize.near(other: IntSize) = kotlin.math.abs(width - other.width) <= 12 && kotlin.math.abs(height - other.height) <= 12
+
+    private suspend fun waitFor(what: String, ready: () -> Boolean) {
+        withTimeoutOrNull(10_000) { while (!ready()) delay(5) } ?: error("no $what in 10 s; $events, at ${NativeDesktop.place()}, showing ${seen()}")
+    }
+
+    private fun run(test: suspend (OwnWindow) -> Unit) {
+        if (!mayOpenWindows()) return println("skipped: somebody may sit at this screen")
+        var failure: Throwable? = null
+        var done = false
+        runWindow("Browser", DpSize(400.dp, 300.dp), null) { window ->
+            Plain("browser", Color.Red)
+            // Outlives this content, as a test of its going does.
+            remember {
+                CoroutineScope(NativeDesktop.mainThread).launch {
+                    try {
+                        waitFor("first frame") { seen().first.near(Color.Red) }
+                        test(window)
+                        done = true
+                    } catch (thrown: Throwable) {
+                        failure = thrown
+                    } finally {
+                        endWindow(window.quit)
+                    }
+                }
+            }
+        }
+        failure?.let { throw it }
+        assertTrue(done, "the test ran to its end: $events")
+    }
+
+    /** [window] becomes a content of [color]: its own window, once that is what it shows. */
+    private suspend fun become(window: OwnWindow, name: String, color: Color, size: DpSize, place: WindowPlace? = null, ownCaption: Boolean = false, sizes: MutableList<IntSize> = ArrayList()): OwnWindow {
+        val given = CompletableDeferred<OwnWindow>()
+        val asked = TimeSource.Monotonic.markNow()
+        window.become(name, size, place, ownCaption) { own ->
+            remember { coming += name to own.place() }
+            Plain(name, color, sizes)
+            LaunchedEffect(Unit) { given.complete(own) }
+        }
+        val own = withTimeout(10_000) { given.await() }
+        waitFor("$name alone") { events.any { it.endsWith("gone") && events.indexOf(it) > events.indexOf("$name made") } }
+        println("$name after ${asked.elapsedNow()}")
+        waitFor("$name's frame") { seen().first.near(color) }
+        return own
+    }
+
+    @Test
+    fun aWindowBecomesAnotherOfItsOwnSize() = run { window ->
+        val sizes = ArrayList<IntSize>()
+        become(window, "editor", Color.Blue, DpSize(800.dp, 500.dp), sizes = sizes)
+        assertEquals(listOf("browser made", "editor made", "browser gone"), events, "the new content is made once, before the old one goes")
+        val scale = sizes.last().width / 800f
+        assertEquals(IntSize((800 * scale).toInt(), (500 * scale).toInt()), sizes.last(), "its content's size")
+        assertEquals(1, sizes.size, "laid out at its size alone: $sizes")
+    }
+
+    @Test
+    fun aRememberedPlaceComesBack() = run { window ->
+        val editor = become(window, "editor", Color.Blue, DpSize(700.dp, 500.dp))
+        val place = assertNotNull(editor.place())
+        assertEquals(place, coming["editor"], "known before it is seen, and not the browser's")
+        val moved = place.copy(x = place.x + 40, y = place.y + 30, width = place.width - 50)
+        val again = become(editor, "again", Color.Green, DpSize(10.dp, 10.dp), moved)
+        assertEquals(moved, again.place())
+        assertEquals(moved, coming["again"], "known before it is seen")
+    }
+
+    @Test
+    fun aMaximisedPlaceComesBackMaximised() = run { window ->
+        val editor = become(window, "editor", Color.Blue, DpSize(700.dp, 500.dp))
+        val place = assertNotNull(editor.place()).copy(maximised = true)
+        val sizes = ArrayList<IntSize>()
+        val large = become(editor, "large", Color.Green, DpSize(10.dp, 10.dp), place, sizes = sizes)
+        println("maximised at $sizes, ${large.place()}")
+        // Without a window manager nothing maximises.
+        if (!maximises()) return@run
+        assertEquals(place, coming["large"], "known before it is seen")
+        assertEquals(place, large.place(), "maximised, and where it goes back to")
+        // X11's window managers may frame a maximised window with less, a few pixels a side.
+        assertTrue(sizes.all { it.near(sizes.last()) }, "laid out at its size alone: $sizes")
+        val small = become(large, "small", Color.Cyan, DpSize(10.dp, 10.dp), place.copy(maximised = false))
+        assertEquals(place.copy(maximised = false), small.place())
+    }
+
+    @Test
+    fun itsCaptionComesOffAndBack() = run { window ->
+        val sizes = ArrayList<IntSize>()
+        val editor = become(window, "editor", Color.Blue, DpSize(700.dp, 500.dp), ownCaption = true, sizes = sizes)
+        assertEquals(NativeDesktop.captionControls() != null, editor.controls != null)
+        assertEquals(1, sizes.size, "laid out at its size alone: $sizes")
+        val place = assertNotNull(editor.place()).copy(maximised = true)
+        sizes.clear()
+        val large = become(editor, "large", Color.Green, DpSize(10.dp, 10.dp), place, ownCaption = true, sizes = sizes)
+        assertTrue(sizes.all { it.near(sizes.last()) }, "maximised, laid out at its size alone: $sizes")
+        val back = become(large, "back", Color.Cyan, DpSize(600.dp, 400.dp))
+        assertEquals(null, back.controls)
+    }
+}
+
+/** Whether this system maximises windows: X11 only with a window manager. */
+internal expect fun maximises(): Boolean

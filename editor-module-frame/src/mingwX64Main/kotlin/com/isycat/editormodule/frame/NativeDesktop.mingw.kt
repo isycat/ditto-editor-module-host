@@ -83,6 +83,7 @@ internal actual object NativeDesktop {
         windows.window(title, size, icon, onCloseRequest, opened = { window ->
             val hwnd = window.id.toLong().toCPointer<platform.windows.HWND__>()
             mainHwnd = hwnd
+            captionOff = null
             // Clip child HWNDs (embedded JVM editors) so the parent's OpenGL swaps never paint over them and flicker.
             hwnd?.let { handle ->
                 val style = GetWindowLongPtrW(handle, GWL_STYLE)
@@ -93,7 +94,7 @@ internal actual object NativeDesktop {
             // Before it is shown: it stays hidden until its first frame.
             if (centred) hwnd?.let(::centre)
             toolkit.ui.SystemFileDialogs.owner = hwnd
-            if (ownCaption && captionOff == null) hwnd?.let { captionOff = Win32TitleBar.install(it) }
+            if (ownCaption) hwnd?.let { captionOff = Win32TitleBar.install(it) }
         }, content)
 
     actual fun focusWindow() {
@@ -161,6 +162,23 @@ internal actual object NativeDesktop {
             hwnd, null, area.left + (area.right - area.left - width) / 2, area.top + (area.bottom - area.top - height) / 2, 0, 0,
             (platform.windows.SWP_NOSIZE or platform.windows.SWP_NOZORDER or platform.windows.SWP_NOACTIVATE).toUInt(),
         )
+    }
+
+    actual val mainThread: kotlinx.coroutines.CoroutineDispatcher get() = androidx.compose.ui.util.DesktopNativeMainThread.dispatcher
+
+    actual fun captionControls(): toolkit.ui.WindowControls? = mainHwnd?.let { Win32TitleBar.wrap(it) }
+
+    actual fun place(): WindowPlace? = mainHwnd?.let(Win32Place::of)
+
+    actual fun placeAfter(change: WindowChange): WindowPlace? = mainHwnd?.let { Win32Place.after(it, change).place(change.maximised) }
+
+    actual fun contentSize(change: WindowChange): androidx.compose.ui.unit.IntSize =
+        mainHwnd?.let { Win32Place.contentSize(it, change) } ?: androidx.compose.ui.unit.IntSize(change.width, change.height)
+
+    actual suspend fun change(change: WindowChange) {
+        val hwnd = mainHwnd ?: return
+        // The window draws within the change, as each size comes to it (WM_SIZE), so no size is seen without its frame.
+        Win32Place.change(hwnd, change) { captionOff = if (change.ownCaption) Win32TitleBar.own(hwnd) else Win32TitleBar.giveBack(hwnd) }
     }
 
     private var captionOff: toolkit.ui.WindowControls? = null

@@ -5,8 +5,12 @@ package com.isycat.editormodule.frame
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
 import com.isycat.editormodule.host.HostDialogs
 import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.CPointer
+import kotlinx.cinterop.IntVar
+import kotlinx.cinterop.get
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.convert
@@ -14,6 +18,7 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.toKString
+import kotlinx.coroutines.delay
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
@@ -26,6 +31,11 @@ import toolkit.files.FilePath
 import com.isycat.editormodule.frame.x11.toolkit_x11_capture
 import com.isycat.editormodule.frame.x11.toolkit_x11_capture_free
 import com.isycat.editormodule.frame.x11.toolkit_x11_capture_window
+import com.isycat.editormodule.frame.x11.toolkit_x11_put
+import com.isycat.editormodule.frame.x11.toolkit_x11_standing
+import com.isycat.editormodule.frame.x11.toolkit_x11_stands
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 /** Linux: an X11 window drawn with OpenGL (compose-native's Window), the portal's dialogs, and /proc's record of the process. */
 internal actual object NativeDesktop {
@@ -57,7 +67,85 @@ internal actual object NativeDesktop {
 
     actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) {}
 
-    private var mainWindowId: ULong = 0uL
+    actual val mainThread: kotlinx.coroutines.CoroutineDispatcher get() = androidx.compose.ui.util.DesktopNativeMainThread.dispatcher
+
+    actual fun captionControls(): toolkit.ui.WindowControls? = null
+
+    private var mainWindow: androidx.compose.ui.window.NativeWindow? = null
+
+    /** The open window's id; 0 where none is, as the X server ends a program that asks it for a window that closed. */
+    private val mainWindowId: ULong get() = mainWindow?.takeIf { it.isOpen }?.id ?: 0uL
+
+    /** The window as it last stood when it was not maximised: X11 tells no window where it goes back to. */
+    private var unmaximised: Standing? = null
+
+    /** Where the window stands, as the X server and its window manager have it. */
+    private class Standing(val content: Bounds, val frame: List<Int>, val area: Bounds, val screen: Bounds, val maximised: Boolean, val managed: Boolean) {
+        val frameWidth get() = frame[0] + frame[1]
+        val frameHeight get() = frame[2] + frame[3]
+        val bounds get() = Bounds(content.x - frame[0], content.y - frame[2], content.width + frameWidth, content.height + frameHeight)
+    }
+
+    private fun standing(): Standing? = memScoped {
+        val read = alloc<toolkit_x11_standing>()
+        if (toolkit_x11_stands(mainWindowId, read.ptr) == 0) return null
+        fun of(four: CPointer<IntVar>) = Bounds(four[0], four[1], four[2], four[3])
+        Standing(
+            Bounds(read.x, read.y, read.width, read.height), List(4) { read.frame[it] }, of(read.area), of(read.screen),
+            read.maximised != 0, read.managed != 0,
+        )
+    }
+
+    /** Whether a window manager runs, which alone maximises windows. */
+    internal val managed: Boolean get() = standing()?.managed == true
+
+    actual fun place(): WindowPlace? {
+        val now = standing() ?: return null
+        val at = if (now.maximised) unmaximised?.bounds ?: now.bounds else now.bounds
+        return WindowPlace(at.x, at.y, at.width, at.height, now.maximised)
+    }
+
+    /** This window as it stands when not maximised: a maximised one has less of a frame. */
+    private fun Standing.usual(): Standing = if (maximised) unmaximised ?: this else this
+
+    private fun Standing.after(change: WindowChange): Bounds =
+        usual().let { change.bounds(listOf(screen), area, it.bounds, it.frameWidth, it.frameHeight) }
+
+    actual fun placeAfter(change: WindowChange): WindowPlace? = standing()?.let { it.after(change).place(change.maximised && it.managed) }
+
+    actual fun contentSize(change: WindowChange): IntSize {
+        val now = standing() ?: return IntSize(change.width, change.height)
+        val outer = if (change.maximised && now.managed) now.area else now.after(change)
+        return now.usual().let { IntSize(outer.width - it.frameWidth, outer.height - it.frameHeight) }
+    }
+
+    actual suspend fun change(change: WindowChange) {
+        val before = standing() ?: return
+        val to = before.after(change)
+        val usual = before.usual()
+        val width = to.width - usual.frameWidth
+        val height = to.height - usual.frameHeight
+        val maximised = change.maximised && before.managed
+        if (toolkit_x11_put(mainWindowId, to.x, to.y, width, height, if (maximised) 1 else 0) == 0) return
+        unmaximised = Standing(Bounds(to.x + usual.frame[0], to.y + usual.frame[2], width, height), usual.frame, before.area, before.screen, false, before.managed)
+        // The window manager gives the size asked for, its own (a tiling one), or none: known by the size it has and keeps.
+        val asked = TimeSource.Monotonic.markNow()
+        var last = before.content
+        var since = asked
+        while (asked.elapsedNow() < GIVEN_WITHIN) {
+            val now = standing() ?: return
+            if (now.maximised == maximised && (maximised || (now.content.width == width && now.content.height == height))) return
+            if (now.content != last) {
+                last = now.content
+                since = TimeSource.Monotonic.markNow()
+            } else if (last != before.content && since.elapsedNow() > KEPT_FOR) return
+            delay(2.milliseconds)
+        }
+    }
+
+    /** How long the window manager has to place the window; and how long a size it was not asked for stands to be its last. */
+    private val GIVEN_WITHIN = 300.milliseconds
+    private val KEPT_FOR = 60.milliseconds
 
     actual fun focusWindow() {}
 
@@ -89,9 +177,17 @@ internal actual object NativeDesktop {
     /** [centred] or not, the window manager places a new window: X11 takes a program's place for it only as a hint. */
     actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, content: @Composable (quit: () -> Unit) -> Unit) =
         windows.window(title, size, icon, onCloseRequest, opened = {
-            mainWindowId = it.id
+            mainWindow = it
             toolkit.ui.SystemFileDialogs.parent = "x11:" + it.id.toString(16)
-        }, content)
+        }) { quit ->
+            // Looked at once each new size settled, as the window manager says it is maximised only after giving it the size.
+            val size = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
+            androidx.compose.runtime.LaunchedEffect(size) {
+                delay(250.milliseconds)
+                standing()?.let { if (!it.maximised) unmaximised = it }
+            }
+            content(quit)
+        }
 
     private fun procText(path: String): String? {
         val file = platform.posix.fopen(path, "r") ?: return null

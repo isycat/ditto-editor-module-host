@@ -280,6 +280,28 @@ internal expect object NativeDesktop {
     /** Titles the open window [title], as the system shows it: in its own title bar, on the taskbar, among the windows. */
     fun entitle(title: String)
 
+    /** The main thread's queue: what runs between the window's frames, never within one. */
+    val mainThread: kotlinx.coroutines.CoroutineDispatcher
+
+    /** [controls] as they are once the open window's caption comes off ([change]); null where the system keeps its own. */
+    fun captionControls(): toolkit.ui.WindowControls?
+
+    /** Where the open window stands ([OwnWindow.place]). */
+    fun place(): WindowPlace?
+
+    /** Where the open window will stand after [change]. */
+    fun placeAfter(change: WindowChange): WindowPlace?
+
+    /** The size in device pixels the open window's content will have after [change], as nearly as the system tells before. */
+    fun contentSize(change: WindowChange): androidx.compose.ui.unit.IntSize
+
+    /**
+     * Makes the open window what [change] says, its caption, place and size in one step where the system can, and returns
+     * once it is so: at once, but on X11, whose window manager is asked and waited for a while. On the main thread, outside
+     * a frame.
+     */
+    suspend fun change(change: WindowChange)
+
     /** Colours the system's frame of the window: [caption] under its edges, with [text] and [border], where it takes colours. */
     fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color)
 

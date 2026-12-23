@@ -35,6 +35,21 @@ The OpenGL driver is most of it. The driver loads its own libraries and checks t
 
 Every program on the host gets this with nothing to turn on.
 
+## A second window (a project browser, then the editor)
+
+A program that shows one window and then another pays for a window twice: the system's window, its OpenGL context, its
+first frame. `OwnWindow.become` (`WindowContents`, native programs) turns the open window into the next one instead:
+
+1. The new content is composed, laid out at the size it comes to and drawn under the old content, in one frame that
+   still shows the old one. This is the long part, and the window shows no other frame meanwhile.
+2. Between frames, the window's caption, place and size change together. On Windows the window draws within the change
+   (`WM_SIZE`), right after one of the compositor's frames (`DwmFlush`), with the system's animation off. On X11 the
+   window manager is asked, and the old content stays until it has given the size. On macOS AppKit changes the frame at once.
+3. The first frame at the new size shows the new content alone, already laid out. The old content leaves the composition.
+
+`NothingBlankTest` watches the window's pixels on X11 while it changes: the old colour, then the new one, never another.
+What a program loads for its next window goes off the main thread, before `become` or beside it.
+
 ## What did not help, and why
 
 - **Driver setup on a separate thread while the main thread does its own work**, with the window waiting for the

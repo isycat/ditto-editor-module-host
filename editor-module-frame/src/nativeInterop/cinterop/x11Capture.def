@@ -68,6 +68,15 @@ typedef int (*fn_XCloseDisplay)(void *);
 typedef int (*fn_XGetWindowAttributes)(void *, unsigned long, toolkit_xwin_attrs *);
 typedef toolkit_ximage *(*fn_XGetImage)(void *, unsigned long, int, int, unsigned int, unsigned int, unsigned long, int);
 
+typedef int (*toolkit_x_error_handler)(void *, void *);
+typedef toolkit_x_error_handler (*fn_XSetErrorHandler)(toolkit_x_error_handler);
+
+static int toolkit_x11_no_picture(void *display, void *error) {
+    (void)display;
+    (void)error;
+    return 0;
+}
+
 static int toolkit_x11_capture_window(unsigned long windowId, toolkit_x11_capture *out) {
     out->bgra = NULL;
     out->width = 0;
@@ -80,10 +89,14 @@ static int toolkit_x11_capture_window(unsigned long windowId, toolkit_x11_captur
     fn_XCloseDisplay closeDisplay = (fn_XCloseDisplay)dlsym(lib, "XCloseDisplay");
     fn_XGetWindowAttributes getAttrs = (fn_XGetWindowAttributes)dlsym(lib, "XGetWindowAttributes");
     fn_XGetImage getImage = (fn_XGetImage)dlsym(lib, "XGetImage");
-    if (openDisplay == NULL || closeDisplay == NULL || getAttrs == NULL || getImage == NULL) return 0;
+    fn_XSetErrorHandler setErrorHandler = (fn_XSetErrorHandler)dlsym(lib, "XSetErrorHandler");
+    if (setErrorHandler == NULL || openDisplay == NULL || closeDisplay == NULL || getAttrs == NULL || getImage == NULL) return 0;
 
     void *display = openDisplay(NULL);
     if (display == NULL) return 0;
+    // The server gives no picture of a window partly off the screen, or resized or closed meanwhile, and Xlib's own
+    // answer to that ends the program: here it is only no picture.
+    toolkit_x_error_handler before = setErrorHandler(toolkit_x11_no_picture);
     int ok = 0;
     toolkit_xwin_attrs attrs;
     memset(&attrs, 0, sizeof(attrs));
@@ -111,6 +124,7 @@ static int toolkit_x11_capture_window(unsigned long windowId, toolkit_x11_captur
         }
     }
     closeDisplay(display);
+    setErrorHandler(before);
     return ok;
 }
 
