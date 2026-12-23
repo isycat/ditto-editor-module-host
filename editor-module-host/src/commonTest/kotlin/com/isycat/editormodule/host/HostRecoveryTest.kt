@@ -9,6 +9,8 @@ import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.extension.TextSnapshot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.runTest
 import toolkit.files.FilePath
 import toolkit.files.FileProblem
@@ -154,6 +156,40 @@ class HostRecoveryTest {
         assertEquals(2, doc.snapshotsTaken)
         val copy = host.files.files.keys.single { it.startsWith(recovery.own) && it.name.endsWith(".note") }
         assertEquals("draft-2", host.files.files.getValue(copy).decodeToString())
+    }
+
+    /** A program that opens one project after another ends each one's scope without quitting (EDITOR-47). */
+    @Test
+    fun documentsWhoseScopeEndedHearNothingAndAreHeldNoMore() {
+        val host = MemoryHost()
+        val settings = HostSettings(null, Command.STANDARD, EditorProgram.SCOPES)
+        val kept = HostRecovery(directory, host.files, Runs.ended("run"))
+        val forgotten = ArrayList<EditorDocument>()
+        val left = ArrayList<EditorDocument>()
+        val recovery = object : DocumentRecovery by kept {
+            override fun forget(document: EditorDocument) = kept.forget(document).also { forgotten += document }
+            override fun leave(document: EditorDocument) = kept.leave(document).also { left += document }
+        }
+        fun documents(scope: CoroutineScope) = HostDocuments("Notes", HostExtensions(), Log(), NoDialogs, scope, settings = settings, platform = host, recovery = recovery)
+        val ended = CoroutineScope(Dispatchers.Unconfined + Job())
+        val first = documents(ended)
+        val second = documents(CoroutineScope(Dispatchers.Unconfined + Job()))
+        val old = GuardedDocument(FilePath.of("/notes/old.note"), "old")
+        val new = GuardedDocument(FilePath.of("/notes/new.note"), "new")
+        first.show(old)
+        second.show(new)
+        first.keepUnsaved()
+        second.keepUnsaved()
+        fun copies() = host.files.files.entries.filter { it.key.startsWith(kept.own) && it.key.name.endsWith(".note") }.map { it.value.decodeToString() }.toSet()
+        assertEquals(setOf("old", "new"), copies())
+
+        ended.cancel()
+        assertEquals(listOf<EditorDocument>(old), left, "the recovery holds the ended documents no more")
+        assertEquals(setOf("old", "new"), copies(), "their work kept against a crash stays")
+        first.keepUnsaved()
+        assertEquals(1, old.snapshotsTaken, "ended, they keep nothing more")
+        settings.keepUnsavedWork = false
+        assertEquals(listOf<EditorDocument>(new), forgotten, "only those still open hear that nothing is kept any more")
     }
 
     /** Undone back to what its file holds, or saved by the program itself, a document has nothing a crash could lose. */

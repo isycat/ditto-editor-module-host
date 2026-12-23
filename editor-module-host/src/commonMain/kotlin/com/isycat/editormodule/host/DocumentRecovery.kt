@@ -25,6 +25,12 @@ interface DocumentRecovery {
     /** The copy of [document] it has, if any, which goes now it is saved, closed or dropped: the files to delete. */
     fun forget(document: EditorDocument): List<FilePath>
 
+    /**
+     * Holds [document] no longer, its copy kept as it is, as the program lets its documents go without quitting (another
+     * project opened in place of theirs). From any thread. Nothing by default.
+     */
+    fun leave(document: EditorDocument) {}
+
     /** Deletes [files], as [forget] names them. */
     suspend fun delete(files: List<FilePath>)
 
