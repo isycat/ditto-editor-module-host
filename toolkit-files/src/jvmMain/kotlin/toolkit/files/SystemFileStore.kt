@@ -102,16 +102,43 @@ actual object Disk {
         throw FileProblem("$path can't be read: ${failure.message ?: failure::class.simpleName}", failure)
     }
 
+    /**
+     * By a walk one level deep, which hands each entry over with the attributes the listing itself came with where the
+     * system's listing carries them (Windows): reading them again entry by entry is a call to the system for every file.
+     * A walk does not go into a link, so a directory reached by one is listed entry by entry.
+     */
     actual fun list(directory: FilePath): List<FileStat> = io(directory) {
-        Files.newDirectoryStream(directory.path).use { listing ->
-            listing.mapNotNull { child ->
-                val attributes = try {
-                    Files.readAttributes(child, BasicFileAttributes::class.java, java.nio.file.LinkOption.NOFOLLOW_LINKS)
-                } catch (_: NoSuchFileException) {
-                    return@mapNotNull null
+        val start = directory.path
+        val entries = ArrayList<FileStat>()
+        var link = false
+        Files.walkFileTree(start, emptySet(), 1, object : java.nio.file.SimpleFileVisitor<java.nio.file.Path>() {
+            override fun visitFile(file: java.nio.file.Path, attributes: BasicFileAttributes): java.nio.file.FileVisitResult {
+                if (file == start) {
+                    if (!attributes.isSymbolicLink) throw java.nio.file.NotDirectoryException(start.toString())
+                    link = true
+                    return java.nio.file.FileVisitResult.TERMINATE
                 }
-                statOf(directory.resolve(child.fileName.toString()), attributes)
+                entries += statOf(directory.resolve(file.fileName.toString()), attributes)
+                return java.nio.file.FileVisitResult.CONTINUE
             }
+
+            // An entry gone since it was listed is left out; a directory that cannot be listed fails the call.
+            override fun visitFileFailed(file: java.nio.file.Path, problem: IOException): java.nio.file.FileVisitResult {
+                if (file == start) throw problem
+                return java.nio.file.FileVisitResult.CONTINUE
+            }
+        })
+        if (link) listedEach(directory) else entries
+    }
+
+    private fun listedEach(directory: FilePath): List<FileStat> = Files.newDirectoryStream(directory.path).use { listing ->
+        listing.mapNotNull { child ->
+            val attributes = try {
+                Files.readAttributes(child, BasicFileAttributes::class.java, java.nio.file.LinkOption.NOFOLLOW_LINKS)
+            } catch (_: NoSuchFileException) {
+                return@mapNotNull null
+            }
+            statOf(directory.resolve(child.fileName.toString()), attributes)
         }
     }
 

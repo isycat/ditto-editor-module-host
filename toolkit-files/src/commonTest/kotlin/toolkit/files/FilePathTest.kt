@@ -43,4 +43,69 @@ class FilePathTest {
         assertTrue(FilePath.of("D:/w").isAbsolute)
         assertFalse(FilePath.of("w/x").isAbsolute)
     }
+
+    @Test
+    fun aDriveNamedWithoutItsSlashIsItsRoot() {
+        assertEquals("C:/", FilePath.of("c:").text)
+        assertEquals(FilePath.of("C:/"), FilePath.of("C:"))
+        assertEquals(FilePath.of("C:/games"), FilePath.of("C:").resolve("games"))
+    }
+
+    @Test
+    fun onWindowsANetworkShareIsARoot() {
+        val project = FilePath.of("\\\\server\\share\\projects\\witchy", windows = true)
+        assertEquals("//server/share/projects/witchy", project.text)
+        assertEquals("//server/share/", project.root)
+        assertTrue(project.isAbsolute)
+        assertEquals(listOf("projects", "witchy"), project.names)
+        assertEquals("//server/share/projects", project.parent?.text)
+        assertEquals("//server/share/", project.parent?.parent?.text)
+        assertNull(project.parent?.parent?.parent, "nothing is above a share")
+        assertEquals("//server/share/", FilePath.of("//server/share/..", windows = true).text)
+        assertEquals(FilePath.of("//server/share/", windows = true), FilePath.of("\\\\server\\share", windows = true), "with or without its last slash")
+        assertEquals("//server/share/projects/witchy/assets/a.png", project.resolve("assets/a.png").text)
+        assertEquals("assets/a.png", project.resolve("assets/a.png").relativeTo(project))
+        assertEquals("//server/share/projects/tetris", project.sibling("tetris").text)
+        assertEquals("//server/share/other", FilePath.of("//server/share/", windows = true).sibling("other").text)
+        assertEquals(project, project.resolve("C:/games").resolve("//server/share/projects/witchy"), "an absolute path is itself")
+        assertFalse(FilePath.of("//server/other/projects", windows = true).startsWith(FilePath.of("//server/share", windows = true)))
+        assertEquals("//wsl$/Ubuntu/home/me", FilePath.of("\\\\wsl$\\Ubuntu\\home\\me", windows = true).text)
+        assertEquals("/server", FilePath.of("//server", windows = true).text, "a server without a share is no root")
+    }
+
+    @Test
+    fun onWindowsAPathWrittenForItsOwnCallsIsThePathItNames() {
+        assertEquals("D:/w/witchy", FilePath.of("\\\\?\\D:\\w\\witchy", windows = true).text)
+        assertEquals("D:/", FilePath.of("\\\\?\\d:", windows = true).text)
+        assertEquals("//server/share/witchy", FilePath.of("\\\\?\\UNC\\server\\share\\witchy", windows = true).text)
+        val volume = FilePath.of("\\\\?\\Volume{4c1b02c1-d990-11dc-99ae-806e6f6e6963}\\w", windows = true)
+        assertEquals("//?/Volume{4c1b02c1-d990-11dc-99ae-806e6f6e6963}/", volume.root, "a volume by its number is a root as it is")
+        assertEquals("w", volume.name)
+    }
+
+    @Test
+    fun onWindowsCaseDoesNotTellPathsApart() {
+        val typed = FilePath.of("d:\\W\\Witchy", windows = true)
+        val listed = FilePath.of("D:/w/witchy", windows = true)
+        assertEquals("D:/W/Witchy", typed.text, "the letters stay as they were given")
+        assertEquals(listed, typed)
+        assertEquals(listed.hashCode(), typed.hashCode())
+        assertEquals(0, listed.compareTo(typed))
+        assertTrue(setOf(listed).contains(typed))
+        val asset = FilePath.of("D:/w/witchy/Assets/Tree.plant", windows = true)
+        assertTrue(asset.startsWith(typed))
+        assertEquals("Assets/Tree.plant", asset.relativeTo(typed))
+        assertFalse(FilePath.of("D:/w/witchy2", windows = true).startsWith(typed))
+        assertEquals(FilePath.of("//SERVER/Share/a", windows = true), FilePath.of("//server/share/A", windows = true))
+        assertEquals(FilePath.of("D:/w/STRASSE", windows = true), FilePath.of("D:/w/strasse", windows = true))
+        assertTrue(FilePath.of("D:/w/straße", windows = true) != FilePath.of("D:/w/strasse", windows = true), "letter for letter, as Windows compares")
+    }
+
+    @Test
+    fun elsewhereCaseTellsPathsApartAndTwoSlashesStartAtTheRoot() {
+        assertTrue(FilePath.of("/home/Me", windows = false) != FilePath.of("/home/me", windows = false))
+        assertFalse(FilePath.of("/home/Me/a", windows = false).startsWith(FilePath.of("/home/me", windows = false)))
+        assertEquals("/server/share/a", FilePath.of("//server/share/a", windows = false).text)
+        assertEquals("/", FilePath.of("//server/share/a", windows = false).root)
+    }
 }
