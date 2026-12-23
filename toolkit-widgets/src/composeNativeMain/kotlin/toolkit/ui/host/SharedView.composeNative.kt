@@ -97,6 +97,9 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
     /** The OpenGL functions of the window's context, looked up as it first draws a picture. */
     private var gl: SharingGl? = null
 
+    /** The window's context, which the pictures are imported into, and let go of in. */
+    private var window: WindowGl? = null
+
     fun show(pictures: SharedPictures) {
         if (pictures === source) return
         letGo()
@@ -132,6 +135,7 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
     private fun newest(): Image? {
         val skia = WindowGraphics.context ?: return null
         val gl = gl ?: SharingGl.find()?.also { gl = it } ?: return null
+        if (window == null) window = WindowGl.drawing()
         taken = source.finished
         val newer = source.takeNewer()
         if (newer != null) {
@@ -169,15 +173,16 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
         gl.deleteMemoryObject(made.memory)
     }
 
-    /** Hands back the picture shown and forgets every one imported, as the frame ends. */
+    /** Hands back the picture shown and forgets every one imported, as the window's frame ends, else at once. */
     private fun letGo() {
         val gl = gl ?: return
+        val window = window ?: return
         val from = source
         val before = shown
         shown = null
         // Those imported until now: a source shown next imports its own in the same frame, which stay.
         val leaving = imported.keys.toList()
-        WindowGraphics.afterFrame {
+        window.free {
             before?.let { handBack(gl, from, it) }
             for (picture in leaving) forget(gl, picture)
         }

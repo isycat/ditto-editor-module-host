@@ -1,6 +1,8 @@
 // The widgets, for every platform its interface draws on: the theme, fields, dials, buttons, menus and icons,
 // and the undo stack. What differs by platform (where a tip or popup shows) is the platform's: toolkit-ui gives the
 // desktop's, as windows of their own; a browser page draws them as layers of its one canvas (WidgetPlatform).
+import ditto.gradle.opensWindows
+
 plugins {
     kotlin("multiplatform")
     kotlin("plugin.compose")
@@ -111,6 +113,9 @@ tasks.withType<Test>().configureEach {
     // Where MarkupUiTest keeps the pictures it draws for a person to look at: -Ptoolkit.markup.pictures=<dir>.
     providers.gradleProperty("toolkit.markup.pictures").orNull?.let { systemProperty("toolkit.markup.pictures", it) }
 }
+
+// Two windows' OpenGL, on the build's private display (WindowGlTest).
+tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().configureEach { opensWindows() }
 
 // compose-native publishes each native desktop's library alone: Compose's common metadata stays JetBrains', which has no
 // Linux or Windows window. So the code shared by Linux and Windows on compose-native's window (composeNativeMain)
