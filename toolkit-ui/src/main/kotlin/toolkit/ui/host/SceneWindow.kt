@@ -83,6 +83,13 @@ class SceneWindow(
     var onPreviewKeyEvent: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { false }
     var onKeyEvent: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { false }
 
+    /**
+     * Whether something over the window's content has every key pressed in it now, as F12's card while a person writes in
+     * it: what hears the window's keys from the system itself, ahead of [onPreviewKeyEvent], leaves them alone then.
+     */
+    var keysTaken: () -> Boolean = { false }
+        internal set
+
     private val textInput: SceneTextInput
 
     /** The one native window everything is drawn on; the system's input methods compose text for it. */

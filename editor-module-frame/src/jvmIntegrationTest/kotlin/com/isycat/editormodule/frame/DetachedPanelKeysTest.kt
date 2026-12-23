@@ -70,7 +70,19 @@ class DetachedPanelKeysTest {
                 canvas.dispatchEvent(KeyEvent(canvas, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, KeyEvent.VK_F9, KeyEvent.CHAR_UNDEFINED))
             }
             assertTrue(awt { state.shortcutsOpen }, "the shortcuts' key opens them from the panel's window")
+            // Pressed while F12's card shows over the window, it is the card's.
+            awt { state.shortcutsOpen = false }
+            toolkit.bugs.BugReports.source = toolkit.bugs.BugSource("notes", "1", "Notes")
+            fun press(code: Int) = awt {
+                val canvas = scene.get().canvas
+                canvas.dispatchEvent(KeyEvent(canvas, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, code, KeyEvent.CHAR_UNDEFINED))
+            }
+            press(KeyEvent.VK_F12)
+            while (!awt { scene.get().keysTaken() }) check(System.nanoTime() < until) { "the card never opened" }
+            press(KeyEvent.VK_F9)
+            assertEquals(false, awt { state.shortcutsOpen }, "nothing opens behind the card")
         } finally {
+            toolkit.bugs.BugReports.source = null
             awt { exit.get()?.invoke() }
             application.join(TimeUnit.SECONDS.toMillis(60))
         }

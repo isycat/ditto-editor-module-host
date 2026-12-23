@@ -447,6 +447,7 @@ public final class toolkit/ui/host/SceneWindow : java/lang/AutoCloseable {
 	public final fun getClosed ()Z
 	public final fun getFrames ()J
 	public final fun getGivenItsSize ()Z
+	public final fun getKeysTaken ()Lkotlin/jvm/functions/Function0;
 	public final fun getLaidOut-bOM6tXw ()Landroidx/compose/ui/unit/IntSize;
 	public final fun getOnCloseRequest ()Lkotlin/jvm/functions/Function0;
 	public final fun getOnKeyEvent ()Lkotlin/jvm/functions/Function1;

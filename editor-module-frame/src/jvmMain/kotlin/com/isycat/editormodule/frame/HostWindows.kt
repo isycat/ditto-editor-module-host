@@ -207,6 +207,8 @@ internal fun AppWindowScope.KeysReach(keys: InputRouter) {
         val window = window
         val dispatcher = java.awt.KeyEventDispatcher { key ->
             if (javax.swing.SwingUtilities.getWindowAncestor(key.component) !== window && key.component !== window) return@KeyEventDispatcher false
+            // Pressed while F12's card shows, it is the card's; one let go may be one the program had held.
+            if (key.id != java.awt.event.KeyEvent.KEY_RELEASED && toolkit.ui.host.SceneWindow.of(window)?.keysTaken?.invoke() == true) return@KeyEventDispatcher false
             // The key goes to what has the keyboard: the interface's surface, which the scene then hands it to, or else
             // the window itself or a view of a document's own.
             hostKey(keys, key, interfaceHasKeys = toolkit.ui.host.SceneWindow.drawsInterface(key.component))

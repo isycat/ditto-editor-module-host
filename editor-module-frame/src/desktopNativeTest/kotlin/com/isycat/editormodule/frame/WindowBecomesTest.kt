@@ -75,7 +75,8 @@ class WindowBecomesTest {
             remember {
                 CoroutineScope(NativeDesktop.mainThread).launch {
                     try {
-                        waitFor("first frame") { seen().first.near(Color.Red) }
+                        // A window opened just now may have no picture yet (macOS).
+                        waitFor("first frame") { runCatching { seen() }.getOrNull()?.first?.near(Color.Red) == true }
                         test(window)
                         done = true
                     } catch (thrown: Throwable) {

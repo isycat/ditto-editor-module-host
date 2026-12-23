@@ -19,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.DpSize
@@ -170,8 +172,9 @@ fun AppWindow(
         frame.focusableWindowState = focusable
         frame.isAlwaysOnTop = alwaysOnTop
         host.onCloseRequest = onCloseRequest
-        host.onPreviewKeyEvent = { !ownsKey(it) && reporter.key(it) || onPreviewKeyEvent(it) }
-        host.onKeyEvent = onKeyEvent
+        host.onPreviewKeyEvent = { !ownsKey(it) && reporter.key(it) || reporter.leaves(it) && onPreviewKeyEvent(it) }
+        host.onKeyEvent = { reporter.leaves(it) && onKeyEvent(it) }
+        host.keysTaken = { reporter.draft != null }
         host.onSeen = onSeen
     }
     Placed(host, frame, state.size, state.position, visible, state)
@@ -209,11 +212,18 @@ fun AppDialog(
         dialog.isResizable = resizable
         dialog.focusableWindowState = focusable
         host.onCloseRequest = onCloseRequest
-        host.onPreviewKeyEvent = { reporter.key(it) || onPreviewKeyEvent(it) }
-        host.onKeyEvent = onKeyEvent
+        host.onPreviewKeyEvent = { reporter.key(it) || reporter.leaves(it) && onPreviewKeyEvent(it) }
+        host.onKeyEvent = { reporter.leaves(it) && onKeyEvent(it) }
+        host.keysTaken = { reporter.draft != null }
     }
     Placed(host, dialog, state.size, state.position, visible, null)
 }
+
+/**
+ * Whether [event] is still the window's program's: while F12's card shows, what is pressed is the card's, typed into it
+ * or not. A key let go stays the program's, which may have had it held as the card opened.
+ */
+private fun toolkit.ui.BugReporter.leaves(event: KeyEvent): Boolean = draft == null || event.type == KeyEventType.KeyUp
 
 /** Bug reporter wired for any desktop window or dialog ([AppWindow], [AppDialog]), supporting both Save and Submit to dittoSPACE. */
 @Composable
