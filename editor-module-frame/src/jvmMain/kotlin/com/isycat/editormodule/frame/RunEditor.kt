@@ -30,7 +30,8 @@ import com.isycat.editormodule.host.sessionHome
  *
  * It opens the files given, as a file association passes them. What the person chose (their keys, the interface's size,
  * where the window was, the files opened lately) is kept in [home]'s `preferences`, and unsaved work against a crash in
- * its `recovery`. `--off-screen` runs it where no one sees it and it takes no input, as a check does, keeping nothing:
+ * its `recovery`. Whatever ends it otherwise is kept in a crash report, which its next start shows ([catchCrashes]).
+ * `--off-screen` runs it where no one sees it and it takes no input, as a check does, keeping nothing:
  * on Windows a private desktop, where it starts again. `--quit-after` ends it after that many seconds. `--timed` says on
  * its output how long after the process started its window composed its first frame.
  */
@@ -71,6 +72,8 @@ fun runEditor(
     // The log's oldest runs go on the IO threads, for as long as the program runs.
     val kept = if (run.offScreen) SessionHome.NOTHING else sessionHome(home.filePath, program.id, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO))
     val log = com.isycat.editormodule.Log(file = kept.log)
+    // A run off the screen is a check's: its end is never shown to the person as a crash of theirs.
+    if (!run.offScreen) catchCrashes(program, log)
     javax.swing.SwingUtilities.invokeAndWait(toolkit.ui.SwingPainting::dark)
     if (!run.offScreen) javax.swing.SwingUtilities.invokeAndWait(toolkit.ui.SwingPainting::tiled)
     val status = try {
@@ -104,9 +107,12 @@ fun runEditor(
     } catch (failure: Throwable) {
         log.error("${program.name} failed", failure)
         System.err.println("${program.name}: it failed: $failure")
+        if (!run.offScreen) toolkit.crash.Crashes.exception(Thread.currentThread(), failure)
         failed(failure)
         1
     }
+    // Its windows closed as the person closed them: the run ended well, and leaves no report.
+    if (status == 0) toolkit.crash.Crashes.ended()
     exitProcess(status)
 }
 

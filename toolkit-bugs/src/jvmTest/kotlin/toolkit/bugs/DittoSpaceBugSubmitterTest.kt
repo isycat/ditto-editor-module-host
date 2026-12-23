@@ -35,7 +35,7 @@ class DittoSpaceBugSubmitterTest {
             version = "0.2.0",
             name = "ditto3D",
             attachments = { mapOf("frames.csv" to "f,ms\n1,8.3".encodeToByteArray()) },
-            project = { "scene.ditto3d" },
+            project = { "/Users/ada/scene.ditto3d" },
         )
         val resultUrl = submitter.submit(
             description = "Viewport flickers on zoom",
@@ -55,10 +55,41 @@ class DittoSpaceBugSubmitterTest {
         val json = Json.parseToJsonElement(postedBody!!).jsonObject
         assertEquals("ditto3d", json["project"]?.jsonPrimitive?.content)
         assertEquals("ditto3D", json["app_name"]?.jsonPrimitive?.content)
+        assertEquals("/Users/[user]/scene.ditto3d", json["context"]!!.jsonObject["Open file / project"]!!.jsonPrimitive.content)
         assertEquals("Viewport flickers on zoom", json["description"]?.jsonPrimitive?.content)
         assertTrue(!json["screenshot_png_base64"]?.jsonPrimitive?.content.isNullOrBlank())
         assertEquals(1, json["marks"]?.jsonArray?.size)
         assertEquals(1, json["attachments"]?.jsonArray?.size)
+    }
+
+    @Test
+    fun aCrashIsStagedForTheProgramsOwnProjectWithTheStartOfItsFiles() {
+        var postedBody: String? = null
+        var openedUrl: String? = null
+        val submitter = DittoSpaceBugSubmitter(
+            baseUrlProvider = { "https://dittospace.isy.cat" },
+            post = { _, _, body ->
+                postedBody = body.decodeToString()
+                WebResponse(201, """{"token":"tok_abc12345"}""".encodeToByteArray())
+            },
+            browse = { url -> true.also { openedUrl = url } },
+        )
+        val long = "x".repeat(200_000)
+        submitter.submit(
+            CrashFiling("access violation at 0x0", "2026-12-22 16:57", mapOf("report.txt" to "Crash report: \"it\" crashed\nexe: C:\\Users\\ada\\ide.exe", "java-threads.txt" to long)),
+            BugSource("ide", "0.33.0", "dittoCODE", reportsTo = "dittocode"),
+        )
+        assertEquals("https://dittospace.isy.cat/report/tok_abc12345", openedUrl)
+        val json = Json.parseToJsonElement(postedBody!!).jsonObject
+        fun text(name: String) = json[name]?.jsonPrimitive?.content
+        assertEquals("dittocode", text("project"))
+        assertEquals("ide", text("app"))
+        assertEquals("Crash: access violation at 0x0", text("title"))
+        assertEquals("dittoCODE closed unexpectedly at 2026-12-22 16:57: access violation at 0x0", text("description"))
+        assertEquals(null, json["screenshot_png_base64"])
+        val files = json["attachments"]!!.jsonArray.associate { it.jsonObject["name"]!!.jsonPrimitive.content to it.jsonObject["text"]!!.jsonPrimitive.content }
+        assertEquals("Crash report: \"it\" crashed\nexe: C:\\Users\\[user]\\ide.exe", files["report.txt"])
+        assertTrue(files.getValue("java-threads.txt").length < 50_000 && files.getValue("java-threads.txt").endsWith("(cut here: 200000 characters in all)"))
     }
 
     @Test

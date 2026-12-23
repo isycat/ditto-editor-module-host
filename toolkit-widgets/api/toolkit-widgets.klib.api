@@ -551,6 +551,30 @@ final class toolkit.ui/BugReporter { // toolkit.ui/BugReporter|null[0]
     final fun submit(toolkit.ui/BugDraft) // toolkit.ui/BugReporter.submit|submit(toolkit.ui.BugDraft){}[0]
 }
 
+final class toolkit.ui/CrashSending { // toolkit.ui/CrashSending|null[0]
+    constructor <init>(kotlinx.coroutines/CoroutineScope, kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>) // toolkit.ui/CrashSending.<init>|<init>(kotlinx.coroutines.CoroutineScope;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>){}[0]
+
+    final var failed // toolkit.ui/CrashSending.failed|{}failed[0]
+        final fun <get-failed>(): kotlin/String? // toolkit.ui/CrashSending.failed.<get-failed>|<get-failed>(){}[0]
+    final var sending // toolkit.ui/CrashSending.sending|{}sending[0]
+        final fun <get-sending>(): kotlin/Boolean // toolkit.ui/CrashSending.sending.<get-sending>|<get-sending>(){}[0]
+
+    final fun start() // toolkit.ui/CrashSending.start|start(){}[0]
+}
+
+final class toolkit.ui/CrashShown { // toolkit.ui/CrashShown|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/Int) // toolkit.ui/CrashShown.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.Int){}[0]
+
+    final val directory // toolkit.ui/CrashShown.directory|{}directory[0]
+        final fun <get-directory>(): kotlin/String // toolkit.ui/CrashShown.directory.<get-directory>|<get-directory>(){}[0]
+    final val others // toolkit.ui/CrashShown.others|{}others[0]
+        final fun <get-others>(): kotlin/Int // toolkit.ui/CrashShown.others.<get-others>|<get-others>(){}[0]
+    final val summary // toolkit.ui/CrashShown.summary|{}summary[0]
+        final fun <get-summary>(): kotlin/String // toolkit.ui/CrashShown.summary.<get-summary>|<get-summary>(){}[0]
+    final val time // toolkit.ui/CrashShown.time|{}time[0]
+        final fun <get-time>(): kotlin/String // toolkit.ui/CrashShown.time.<get-time>|<get-time>(){}[0]
+}
+
 final class toolkit.ui/DrawnLabels { // toolkit.ui/DrawnLabels|null[0]
     final fun layout(kotlin/String, androidx.compose.ui.text/TextStyle, kotlin/Int, kotlin/Int = ..., kotlin/Int = ...): androidx.compose.ui.text/TextLayoutResult // toolkit.ui/DrawnLabels.layout|layout(kotlin.String;androidx.compose.ui.text.TextStyle;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
 }
@@ -1716,6 +1740,8 @@ final val toolkit.ui/toolkit_ui_BoxMark$stableprop // toolkit.ui/toolkit_ui_BoxM
 final val toolkit.ui/toolkit_ui_BugDraft$stableprop // toolkit.ui/toolkit_ui_BugDraft$stableprop|#static{}toolkit_ui_BugDraft$stableprop[0]
 final val toolkit.ui/toolkit_ui_BugNote$stableprop // toolkit.ui/toolkit_ui_BugNote$stableprop|#static{}toolkit_ui_BugNote$stableprop[0]
 final val toolkit.ui/toolkit_ui_BugReporter$stableprop // toolkit.ui/toolkit_ui_BugReporter$stableprop|#static{}toolkit_ui_BugReporter$stableprop[0]
+final val toolkit.ui/toolkit_ui_CrashSending$stableprop // toolkit.ui/toolkit_ui_CrashSending$stableprop|#static{}toolkit_ui_CrashSending$stableprop[0]
+final val toolkit.ui/toolkit_ui_CrashShown$stableprop // toolkit.ui/toolkit_ui_CrashShown$stableprop|#static{}toolkit_ui_CrashShown$stableprop[0]
 final val toolkit.ui/toolkit_ui_DrawnLabels$stableprop // toolkit.ui/toolkit_ui_DrawnLabels$stableprop|#static{}toolkit_ui_DrawnLabels$stableprop[0]
 final val toolkit.ui/toolkit_ui_EditorColors$stableprop // toolkit.ui/toolkit_ui_EditorColors$stableprop|#static{}toolkit_ui_EditorColors$stableprop[0]
 final val toolkit.ui/toolkit_ui_EditorType$stableprop // toolkit.ui/toolkit_ui_EditorType$stableprop|#static{}toolkit_ui_EditorType$stableprop[0]
@@ -1822,6 +1848,8 @@ final fun toolkit.ui/BugReportLayer(toolkit.ui/BugReporter, androidx.compose.run
 final fun toolkit.ui/Button(kotlin/String, androidx.compose.ui/Modifier?, kotlin/Boolean, kotlin/Boolean, androidx.compose.ui.graphics.vector/ImageVector?, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.ui/Button|Button(kotlin.String;androidx.compose.ui.Modifier?;kotlin.Boolean;kotlin.Boolean;androidx.compose.ui.graphics.vector.ImageVector?;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun toolkit.ui/Checkbox(kotlin/Boolean, kotlin/Function1<kotlin/Boolean, kotlin/Unit>, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.ui/Checkbox|Checkbox(kotlin.Boolean;kotlin.Function1<kotlin.Boolean,kotlin.Unit>;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun toolkit.ui/ColourSwatch(androidx.compose.ui.graphics/Color, kotlin/Boolean, kotlin/String, androidx.compose.ui/Modifier?, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.ui/ColourSwatch|ColourSwatch(androidx.compose.ui.graphics.Color;kotlin.Boolean;kotlin.String;androidx.compose.ui.Modifier?;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun toolkit.ui/CrashCard(kotlin/String, toolkit.ui/CrashShown, toolkit.ui/CrashSending?, kotlin/Function1<kotlin/String, kotlin/Unit>, kotlin/Function1<kotlin/String, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.ui/CrashCard|CrashCard(kotlin.String;toolkit.ui.CrashShown;toolkit.ui.CrashSending?;kotlin.Function1<kotlin.String,kotlin.Unit>;kotlin.Function1<kotlin.String,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun toolkit.ui/CrashLayer(kotlin/String, toolkit.ui/CrashShown, toolkit.ui/CrashSending?, kotlin/Function1<kotlin/String, kotlin/Unit>, kotlin/Function1<kotlin/String, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.ui/CrashLayer|CrashLayer(kotlin.String;toolkit.ui.CrashShown;toolkit.ui.CrashSending?;kotlin.Function1<kotlin.String,kotlin.Unit>;kotlin.Function1<kotlin.String,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun toolkit.ui/Crumb(kotlin/String, kotlin/Boolean, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.ui/Crumb|Crumb(kotlin.String;kotlin.Boolean;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun toolkit.ui/DialField(kotlin/Double, kotlin/String, kotlin/Double?, kotlin/String?, kotlin/Function0<kotlin/Unit>, kotlin/Function1<kotlin/Double, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, kotlin/Function1<kotlin/Double, kotlin/Unit>, androidx.compose.ui/Modifier?, kotlin/String?, kotlin/Boolean, kotlin/Function1<kotlin/String, kotlin/String?>?, kotlin.collections/List<kotlin/String>?, kotlin/Function1<kotlin/String, kotlin/Boolean>?, kotlin/Function1<kotlin/String?, kotlin/Unit>?, kotlin/Function1<kotlin/String, kotlin/Boolean>?, kotlin/Function0<kotlin/Unit>?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int, kotlin/Int) // toolkit.ui/DialField|DialField(kotlin.Double;kotlin.String;kotlin.Double?;kotlin.String?;kotlin.Function0<kotlin.Unit>;kotlin.Function1<kotlin.Double,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;kotlin.Function1<kotlin.Double,kotlin.Unit>;androidx.compose.ui.Modifier?;kotlin.String?;kotlin.Boolean;kotlin.Function1<kotlin.String,kotlin.String?>?;kotlin.collections.List<kotlin.String>?;kotlin.Function1<kotlin.String,kotlin.Boolean>?;kotlin.Function1<kotlin.String?,kotlin.Unit>?;kotlin.Function1<kotlin.String,kotlin.Boolean>?;kotlin.Function0<kotlin.Unit>?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
 final fun toolkit.ui/DiceButton(kotlin/Function0<kotlin/Unit>, androidx.compose.ui/Modifier?, androidx.compose.ui.unit/Dp, androidx.compose.ui.unit/Dp, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.ui/DiceButton|DiceButton(kotlin.Function0<kotlin.Unit>;androidx.compose.ui.Modifier?;androidx.compose.ui.unit.Dp;androidx.compose.ui.unit.Dp;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
@@ -1901,6 +1929,8 @@ final fun toolkit.ui/toolkit_ui_BoxMark$stableprop_getter(): kotlin/Int // toolk
 final fun toolkit.ui/toolkit_ui_BugDraft$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_BugDraft$stableprop_getter|toolkit_ui_BugDraft$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_BugNote$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_BugNote$stableprop_getter|toolkit_ui_BugNote$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_BugReporter$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_BugReporter$stableprop_getter|toolkit_ui_BugReporter$stableprop_getter(){}[0]
+final fun toolkit.ui/toolkit_ui_CrashSending$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_CrashSending$stableprop_getter|toolkit_ui_CrashSending$stableprop_getter(){}[0]
+final fun toolkit.ui/toolkit_ui_CrashShown$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_CrashShown$stableprop_getter|toolkit_ui_CrashShown$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_DrawnLabels$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_DrawnLabels$stableprop_getter|toolkit_ui_DrawnLabels$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_EditorColors$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_EditorColors$stableprop_getter|toolkit_ui_EditorColors$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_EditorType$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_EditorType$stableprop_getter|toolkit_ui_EditorType$stableprop_getter(){}[0]

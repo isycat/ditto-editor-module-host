@@ -19,8 +19,8 @@ class CrashNoticeTest {
     @Test
     fun theNoticeDrawsWhatHappenedAndWhereTheReportIs() {
         val density = 2f
-        val width = (560 * density).toInt()
-        val height = (238 * density).toInt()
+        val width = (600 * density).toInt()
+        val height = (268 * density).toInt()
         var pixels: IntArray? = null
         var png: ByteArray? = null
         javax.swing.SwingUtilities.invokeAndWait {
@@ -31,6 +31,7 @@ class CrashNoticeTest {
                     summary = "access violation (0xC0000005) at 0x0000000000000000, address 0",
                     directory = Path.of("C:\\Users\\you\\AppData\\Local\\sample\\editor\\crashes\\20261110-165728-58452-crash"),
                     others = 1,
+                    sending = CrashSending(kotlinx.coroutines.CoroutineScope(Dispatchers.Swing), onSent = {}) {},
                     onClose = {},
                 )
             }
