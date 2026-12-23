@@ -224,6 +224,11 @@ fun runWindow(
     ownCaption: Boolean = false,
     /** Whether it opens in the middle of the main screen, where the system lets a program place its window ([NativeDesktop.window]). */
     centred: Boolean = false,
+    /**
+     * Where it opens, as [OwnWindow.place] told it another time, where a screen still shows that: maximised where it was,
+     * [size] and [centred] then not used, as in [OwnWindow.become]. A window manager may place it its own way (X11).
+     */
+    place: WindowPlace? = null,
     /** How its contents draw their own file picker; null for the system's dialogs. */
     files: FilesInWindow? = null,
     content: @Composable (OwnWindow) -> Unit,
@@ -239,7 +244,7 @@ fun runWindow(
     var window: OwnWindow? = null
     lateinit var contents: WindowContents
     contents = WindowContents(WindowContent(onCloseRequest) { Filed(files) { content(checkNotNull(window)) } }, files)
-    NativeDesktop.window(title, size, icon, onCloseRequest = { contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred) { quit ->
+    NativeDesktop.window(title, size, icon, onCloseRequest = { contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred, place = place) { quit ->
         quitting = quit
         // One for as long as it shows its content, which may become the next from an effect of its own.
         window = remember { OwnWindow(quit, NativeDesktop.controls, contents) }
@@ -261,7 +266,7 @@ fun runWindow(
     onCloseRequest: ((quit: () -> Unit) -> Unit)? = null,
     ownCaption: Boolean = false,
     content: @Composable (OwnWindow) -> Unit,
-) = runWindow(title, size, icon, onCloseRequest, ownCaption, centred = false, files = null, content)
+) = runWindow(title, size, icon, onCloseRequest, ownCaption, centred = false, place = null, files = null, content)
 
 /** 0.38.0's [runWindow], kept in the binary for programs built against it. */
 @Deprecated("Kept for programs built against 0.38.0", level = DeprecationLevel.HIDDEN)
@@ -273,4 +278,4 @@ fun runWindow(
     ownCaption: Boolean = false,
     centred: Boolean = false,
     content: @Composable (OwnWindow) -> Unit,
-) = runWindow(title, size, icon, onCloseRequest, ownCaption, centred, files = null, content)
+) = runWindow(title, size, icon, onCloseRequest, ownCaption, centred, place = null, files = null, content)

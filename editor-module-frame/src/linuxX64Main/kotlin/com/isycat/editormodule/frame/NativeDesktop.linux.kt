@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.host.HostDialogs
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.CPointer
@@ -31,9 +32,12 @@ import toolkit.files.FilePath
 import com.isycat.editormodule.frame.x11.toolkit_x11_capture
 import com.isycat.editormodule.frame.x11.toolkit_x11_capture_free
 import com.isycat.editormodule.frame.x11.toolkit_x11_capture_window
+import com.isycat.editormodule.frame.x11.toolkit_x11_desktop
 import com.isycat.editormodule.frame.x11.toolkit_x11_hide
 import com.isycat.editormodule.frame.x11.toolkit_x11_on_screen
+import com.isycat.editormodule.frame.x11.toolkit_x11_open
 import com.isycat.editormodule.frame.x11.toolkit_x11_put
+import com.isycat.editormodule.frame.x11.toolkit_x11_scale
 import com.isycat.editormodule.frame.x11.toolkit_x11_show
 import com.isycat.editormodule.frame.x11.toolkit_x11_standing
 import com.isycat.editormodule.frame.x11.toolkit_x11_stands
@@ -89,9 +93,11 @@ internal actual object NativeDesktop {
         val bounds get() = Bounds(content.x - frame[0], content.y - frame[2], content.width + frameWidth, content.height + frameHeight)
     }
 
-    private fun standing(): Standing? = memScoped {
+    private fun standing(): Standing? = standing { toolkit_x11_stands(mainWindowId, it) }
+
+    private fun standing(asked: (CPointer<toolkit_x11_standing>) -> Int): Standing? = memScoped {
         val read = alloc<toolkit_x11_standing>()
-        if (toolkit_x11_stands(mainWindowId, read.ptr) == 0) return null
+        if (asked(read.ptr) == 0) return null
         fun of(four: CPointer<IntVar>) = Bounds(four[0], four[1], four[2], four[3])
         Standing(
             Bounds(read.x, read.y, read.width, read.height), List(4) { read.frame[it] }, of(read.area), of(read.screen),
@@ -201,10 +207,21 @@ internal actual object NativeDesktop {
         }
     }
 
-    /** [centred] or not, the window manager places a new window: X11 takes a program's place for it only as a hint. */
-    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, content: @Composable (quit: () -> Unit) -> Unit) =
-        windows.window(title, size, icon, onCloseRequest, opened = {
+    /** [centred] or not, the window manager places a new window: X11 takes a program's place for it only as a hint, and a person's own ([place]) as it is. */
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, content: @Composable (quit: () -> Unit) -> Unit) {
+        val change = place?.let { WindowChange(0, 0, it, ownCaption, centred) }
+        val remembered = change?.let { standing(::toolkit_x11_desktop)?.placed(it) }
+        val opens = remembered?.opensAt(change.maximised)
+        // Half a pixel over, as Compose rounds the size down to device pixels.
+        val scale = toolkit_x11_scale()
+        val sized = opens?.let { DpSize(((it.width + 0.5f) / scale).dp, ((it.height + 0.5f) / scale).dp) } ?: size
+        windows.window(title, sized, icon, onCloseRequest, opened = {
             mainWindow = it
+            if (remembered != null && opens != null) {
+                val at = remembered.bounds
+                val content = remembered.content
+                if (toolkit_x11_open(it.id, at.x, at.y, content.width, content.height, if (change.maximised && remembered.managed) 1 else 0) != 0) unmaximised = remembered
+            }
             toolkit.ui.SystemFileDialogs.parent = "x11:" + it.id.toString(16)
         }) { quit ->
             // Looked at once each new size settled, as the window manager says it is maximised only after giving it the size.
@@ -215,6 +232,18 @@ internal actual object NativeDesktop {
             }
             content(quit)
         }
+    }
+
+    /** Where a window goes with [change] on a desktop that stands so, when not maximised. */
+    private fun Standing.placed(change: WindowChange): Standing {
+        val to = after(change)
+        return Standing(Bounds(to.x + frame[0], to.y + frame[2], to.width - frameWidth, to.height - frameHeight), frame, area, screen, false, managed)
+    }
+
+    /** The size its content first has, maximised or not. */
+    private fun Standing.opensAt(maximised: Boolean): IntSize? =
+        (if (maximised && managed) IntSize(area.width - frameWidth, area.height - frameHeight) else IntSize(content.width, content.height))
+            .takeIf { it.width > 0 && it.height > 0 }
 
     private fun procText(path: String): String? {
         val file = platform.posix.fopen(path, "r") ?: return null

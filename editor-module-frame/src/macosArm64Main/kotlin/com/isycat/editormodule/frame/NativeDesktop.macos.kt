@@ -171,7 +171,10 @@ internal actual object NativeDesktop {
             (minOf(y + height, other.y + other.height) - maxOf(y, other.y)).coerceAtLeast(0)
 
     actual suspend fun change(change: WindowChange) {
-        val window = mainWindow ?: return
+        put(mainWindow ?: return, change)
+    }
+
+    private fun put(window: NSWindow, change: WindowChange) {
         val to = after(window, change)
         window.setFrame(rect(to), display = !change.maximised)
         unzoomed = to
@@ -260,8 +263,8 @@ internal actual object NativeDesktop {
     /** The window's delegate, held here: AppKit holds a window's delegate weakly. */
     private var closeAsks: CloseAsks? = null
 
-    /** Compose's macOS window opens centred, [centred] or not. */
-    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, content: @Composable (quit: () -> Unit) -> Unit) {
+    /** Compose's macOS window opens centred, [centred] or not; given a [place], it goes there before its first frame. */
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, content: @Composable (quit: () -> Unit) -> Unit) {
         val application = NSApplication.sharedApplication
         application.setActivationPolicy(NSApplicationActivationPolicy.NSApplicationActivationPolicyRegular)
         val delegate = LastWindowEnds(onCloseRequest)
@@ -276,6 +279,7 @@ internal actual object NativeDesktop {
         val ui = CoroutineScope(Dispatchers.Main)
         // macOS shows no window's icon: the Dock shows the app's bundle's, as for the JVM host's windows. So no [icon].
         Window(title, size) {
+            androidx.compose.runtime.remember(window) { place?.let { put(window, WindowChange(0, 0, it, ownCaption, centred)) } }
             DisposableEffect(window) {
                 mainWindow = window
                 window.delegate = closing

@@ -82,12 +82,12 @@ class WindowBecomesTest {
         withTimeoutOrNull(10_000) { while (!ready()) delay(5) } ?: error("no $what in 10 s; $events, at ${NativeDesktop.place()}, showing ${seen()}")
     }
 
-    private fun run(files: FilesInWindow? = null, test: suspend (OwnWindow) -> Unit) {
+    private fun run(files: FilesInWindow? = null, place: WindowPlace? = null, sizes: MutableList<IntSize> = ArrayList(), test: suspend (OwnWindow) -> Unit) {
         if (!mayOpenWindows()) return println("skipped: somebody may sit at this screen")
         var failure: Throwable? = null
         var done = false
-        runWindow("Browser", DpSize(400.dp, 300.dp), null, files = files) { window ->
-            Plain("browser", Color.Red)
+        runWindow("Browser", DpSize(400.dp, 300.dp), null, place = place, files = files) { window ->
+            Plain("browser", Color.Red, sizes)
             // Outlives this content, as a test of its going does.
             remember {
                 CoroutineScope(NativeDesktop.mainThread).launch {
@@ -201,6 +201,38 @@ class WindowBecomesTest {
         assertTrue(sizes.all { it.near(sizes.last()) }, "laid out at its size alone: $sizes")
         val small = become(large, "small", Color.Cyan, DpSize(10.dp, 10.dp), place.copy(maximised = false))
         assertEquals(place.copy(maximised = false), small.place())
+    }
+
+    @Test
+    fun aWindowOpensWhereItStood() {
+        val place = WindowPlace(130, 110, 640, 420)
+        val sizes = ArrayList<IntSize>()
+        run(place = place, sizes = sizes) { window ->
+            waitFor("its place") { window.place() == place }
+            assertEquals(1, sizes.size, "laid out at its size alone: $sizes")
+        }
+    }
+
+    @Test
+    fun aWindowOpensMaximisedWhereItWas() {
+        val place = WindowPlace(130, 110, 640, 420, maximised = true)
+        val sizes = ArrayList<IntSize>()
+        run(place = place, sizes = sizes) { window ->
+            println("opened at $sizes, ${window.place()}")
+            // Without a window manager nothing maximises.
+            if (!maximises()) return@run
+            waitFor("its place") { window.place() == place }
+            assertTrue(sizes.all { it.near(sizes.last()) }, "laid out at its size alone: $sizes")
+            val small = become(window, "small", Color.Cyan, DpSize(10.dp, 10.dp), place.copy(maximised = false))
+            assertEquals(place.copy(maximised = false), small.place())
+        }
+    }
+
+    @Test
+    fun aWindowWhosePlaceNoScreenShowsOpensOnOne() = run(place = WindowPlace(90_000, 90_000, 640, 420)) { window ->
+        val at = assertNotNull(window.place())
+        assertTrue(at.x < 80_000 && at.y < 80_000, "$at")
+        assertEquals(IntSize(640, 420), IntSize(at.width, at.height))
     }
 
     @Test
