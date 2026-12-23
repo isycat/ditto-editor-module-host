@@ -72,6 +72,16 @@ interface DocumentModel : AutoCloseable, DocumentSaving {
     suspend fun saveByItself(): SaveOutcome = saveAndWait()
 
     /**
+     * Finishes what it has under way that would still change it, as a game playing in it whose kept edits reach it only
+     * as it stops: on the interface's thread, returning once done. The host waits for it, its window in use meanwhile,
+     * before it decides whether anything is unsaved, whichever way the program quits (the window's close button, its menu,
+     * the system), and as the document's tab closes or another directory opens. The person may still cancel then, so
+     * it stays usable after. Asked again while it runs, the host waits for the same run. One that fails, or takes longer
+     * than ten seconds, stops the close and the host says so; closing again then goes on without it. Nothing by default.
+     */
+    suspend fun settle() {}
+
+    /**
      * Don't Save ([DocumentSaving]): lets go of its unsaved work as its tab closes; nothing by default, for a document
      * whose work goes with it as it [close]s. One whose work is held elsewhere lets that go here.
      */

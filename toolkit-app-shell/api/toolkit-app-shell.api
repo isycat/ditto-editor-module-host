@@ -2,12 +2,14 @@ public abstract interface class toolkit/appshell/DocumentKind {
 	public abstract fun closed (Ljava/lang/Object;)V
 	public fun discard (Ljava/lang/Object;)V
 	public abstract fun save (Ljava/lang/Object;Lkotlin/jvm/functions/Function0;)V
+	public fun settle (Ljava/util/List;Lkotlin/jvm/functions/Function0;)V
 	public abstract fun title (Ljava/lang/Object;)Ljava/lang/String;
 	public abstract fun unsaved (Ljava/lang/Object;)Z
 }
 
 public final class toolkit/appshell/DocumentKind$DefaultImpls {
 	public static fun discard (Ltoolkit/appshell/DocumentKind;Ljava/lang/Object;)V
+	public static fun settle (Ltoolkit/appshell/DocumentKind;Ljava/util/List;Lkotlin/jvm/functions/Function0;)V
 }
 
 public final class toolkit/appshell/FileTypesBarKt {

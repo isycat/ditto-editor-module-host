@@ -112,6 +112,7 @@ public final class com/isycat/editormodule/extension/EditorDocument$DefaultImpls
 	public static fun saveAndWait (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun saveAndWait (Lcom/isycat/editormodule/extension/EditorDocument;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun saveByItself (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun settle (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun showView (Lcom/isycat/editormodule/extension/EditorDocument;Ljava/lang/String;)Z
 	public static fun snapshot (Lcom/isycat/editormodule/extension/EditorDocument;)Lcom/isycat/editormodule/extension/DocumentSnapshot;
 	public static fun takeKeyboard (Lcom/isycat/editormodule/extension/EditorDocument;)V
@@ -226,6 +227,7 @@ public final class com/isycat/editormodule/extension/TextDocument$DefaultImpls {
 	public static fun saveAndWait (Lcom/isycat/editormodule/extension/TextDocument;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun saveByItself (Lcom/isycat/editormodule/extension/TextDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun select (Lcom/isycat/editormodule/extension/TextDocument;II)V
+	public static fun settle (Lcom/isycat/editormodule/extension/TextDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun showView (Lcom/isycat/editormodule/extension/TextDocument;Ljava/lang/String;)Z
 	public static fun snapshot (Lcom/isycat/editormodule/extension/TextDocument;)Lcom/isycat/editormodule/extension/DocumentSnapshot;
 	public static fun takeKeyboard (Lcom/isycat/editormodule/extension/TextDocument;)V

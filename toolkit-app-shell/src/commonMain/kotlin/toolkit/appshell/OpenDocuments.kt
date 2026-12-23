@@ -25,6 +25,13 @@ interface DocumentKind<D> {
     /** Don't Save: [document] lets go of its unsaved work, as it says that goes, before it closes. Nothing by default. */
     fun discard(document: D) {}
 
+    /**
+     * Lets [documents] finish what they have under way that would still change them (a game playing in one, whose edits
+     * reach it as it stops), then does [then]: before it is decided whether any is unsaved, as they close or the program
+     * quits. Never doing [then] leaves everything open. Does [then] at once by default.
+     */
+    fun settle(documents: List<D>, then: () -> Unit) = then()
+
     /** Releases what [document] holds, its tab gone. */
     fun closed(document: D)
 }
@@ -161,11 +168,21 @@ class OpenDocuments<D : Any>(
     var asking: Asking<D>? by mutableStateOf(null)
         private set
 
-    /** Closes [document], asking first where it has work unsaved. */
+    /** Closes [document] once it has settled ([DocumentKind.settle]), asking first where it has work unsaved. */
     fun close(document: D) {
         if (document !in documents) return
-        if (kind.unsaved(document)) asking = Asking(listOf(document), windows.windowOf(document), then = { drop(document) }, saved = { close(document) }) else drop(document)
+        kind.settle(listOf(document)) {
+            when {
+                // Closed meanwhile, as by a second press of its close button.
+                document !in documents -> {}
+                kind.unsaved(document) -> asking = Asking(listOf(document), windows.windowOf(document), then = { drop(document) }, saved = { close(document) })
+                else -> drop(document)
+            }
+        }
     }
+
+    /** How often [whenSaved] was asked: a later ask, as a second press of Quit, takes the place of one still waiting for documents to settle. */
+    private var leaving = 0
 
     /**
      * Does [then] (quitting, or leaving the workspace) at once where nothing open is unsaved; else once the save prompt has
@@ -175,11 +192,16 @@ class OpenDocuments<D : Any>(
 
     /**
      * Does [then] (as leaving what [of] holds, where the rest stays open) at once where none of [of] is unsaved; else
-     * once the save prompt has asked about those unsaved, in one question, and each has been saved or let go.
+     * once the save prompt has asked about those unsaved, in one question, and each has been saved or let go. Looked at
+     * only once they have settled ([DocumentKind.settle]).
      */
     fun whenSaved(of: List<D>, then: () -> Unit) {
-        val unsaved = of.filter { it in documents && kind.unsaved(it) }
-        if (unsaved.isEmpty()) then() else asking = Asking(unsaved, null, then, saved = { whenSaved(of, then) })
+        val asked = ++leaving
+        kind.settle(of.filter { it in documents }) {
+            if (asked != leaving) return@settle
+            val unsaved = of.filter { it in documents && kind.unsaved(it) }
+            if (unsaved.isEmpty()) then() else asking = Asking(unsaved, null, then, saved = { whenSaved(of, then) })
+        }
     }
 
     /**

@@ -83,6 +83,7 @@ fun runEditor(
                 EditorSession(program, modules, scope, dialogs, kept, onQuit = ::exitApplication, log = log, shared = settings).also { session ->
                     session.open(run.files.map { it.filePath })
                     FinderFiles.openWith { session.documents.open(it.filePath) }.forEach { session.documents.open(it.filePath) }
+                    if (!run.offScreen) SystemQuit.asks(session::quit)
                 }
             }
             val state = session.documents

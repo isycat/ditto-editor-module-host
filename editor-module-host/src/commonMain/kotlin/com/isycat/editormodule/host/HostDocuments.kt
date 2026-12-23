@@ -9,12 +9,17 @@ import com.isycat.editormodule.Log
 import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.extension.FileDocumentType
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import toolkit.appshell.DocumentKind
 import toolkit.appshell.OpenDocuments
 import toolkit.appshell.keys.Keymap
@@ -138,9 +143,12 @@ open class HostDocuments(
         override fun unsaved(document: EditorDocument) = document.dirty || recovered.any { it === document }
         override fun save(document: EditorDocument, then: () -> Unit) = this@HostDocuments.save(document, then)
         override fun discard(document: EditorDocument) = document.discard()
+        override fun settle(documents: List<EditorDocument>, then: () -> Unit) = this@HostDocuments.settle(documents, then)
         override fun closed(document: EditorDocument) {
             recovered.removeAll { it === document }
             pinnedDocuments.remove(document)
+            settling.remove(document)
+            unsettled.remove(document)
             docks.closed(document)
             forgetKept(document)
             locked(typed) { typed.removeAll { it.first === document } }
@@ -870,7 +878,52 @@ open class HostDocuments(
         if (closes(document)) open.close(document)
     }
 
-    /** Quits, asking first, once, about every document with work unsaved. */
+    /** The documents finishing what they have under way ([EditorDocument.settle]), each with whether it did. */
+    private val settling = HashMap<EditorDocument, Deferred<Boolean>>()
+
+    /** The documents that last did not finish, which the person was told: asked to close again, they no longer hold it up. */
+    private val unsettled = HashSet<EditorDocument>()
+
+    /**
+     * Has [of] finish what they have under way, then does [then]: at once where none has anything. Where one does not
+     * finish, [problem] says so in place of [then], once: the person who closes again means it.
+     */
+    private fun settle(of: List<EditorDocument>, then: () -> Unit) {
+        val runs = of.map { document ->
+            document to (settling[document] ?: scope.async(start = CoroutineStart.UNDISPATCHED) { settled(document) }.also { if (!it.isCompleted) settling[document] = it })
+        }
+        val waiting = runs.map { it.second }
+        fun done() {
+            for ((document, run) in runs) if (settling[document] === run) settling.remove(document)
+            val failed = runs.filter { (document, run) -> document in documents && (run.isCancelled || !run.getCompleted()) }.map { it.first }
+            val told = unsettled.containsAll(failed)
+            unsettled.removeAll(of.toSet())
+            unsettled.addAll(failed)
+            if (told) then() else problem = "{file} did not finish what it was doing, so it stays open. Close again to close it anyway; what it was doing may be lost".loc("file" to failed.first().title)
+        }
+        // Nothing to wait for is done here and now, as the press that asked expects.
+        if (waiting.all { it.isCompleted }) done() else scope.launch {
+            waiting.joinAll()
+            done()
+        }
+    }
+
+    /** Whether [document] finished what it had under way, in time and without failing. */
+    private suspend fun settled(document: EditorDocument): Boolean = try {
+        val inTime = withTimeoutOrNull(SETTLE_MILLIS) {
+            document.settle()
+            true
+        }
+        if (inTime == null) log.warning("${document.title} did not finish what it was doing in ${SETTLE_MILLIS / 1000} seconds")
+        inTime == true
+    } catch (failure: Exception) {
+        // The program's own end is no failure of the document's.
+        currentCoroutineContext().ensureActive()
+        log.warning("${document.title} did not finish what it was doing: ${failure.message}")
+        false
+    }
+
+    /** Quits, asking first, once, about every document with work unsaved, each having finished what it had under way ([EditorDocument.settle]). */
     fun quit() = open.whenSaved {
         stopListeningRecovery?.invoke()
         // What was let go unsaved closes with its kept work, so none of it is offered back as the program next starts.
@@ -965,6 +1018,9 @@ open class HostDocuments(
     companion object {
         /** How many files opened lately it keeps. */
         const val RECENT = 8
+
+        /** How long a document closing may take to finish what it has under way ([EditorDocument.settle]). */
+        private const val SETTLE_MILLIS = 10_000L
 
         private const val RECENT_KEY = "recent-files"
         private const val RECENT_DIRECTORIES_KEY = "recent-directories"

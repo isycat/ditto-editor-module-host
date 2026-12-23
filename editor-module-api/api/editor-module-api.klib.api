@@ -71,6 +71,7 @@ abstract interface com.isycat.editormodule.extension/DocumentModel : com.isycat.
     open suspend fun saveAndWait(): com.isycat.editormodule.extension/SaveOutcome // com.isycat.editormodule.extension/DocumentModel.saveAndWait|saveAndWait(){}[0]
     open suspend fun saveAndWait(toolkit.files/FilePath): com.isycat.editormodule.extension/SaveOutcome // com.isycat.editormodule.extension/DocumentModel.saveAndWait|saveAndWait(toolkit.files.FilePath){}[0]
     open suspend fun saveByItself(): com.isycat.editormodule.extension/SaveOutcome // com.isycat.editormodule.extension/DocumentModel.saveByItself|saveByItself(){}[0]
+    open suspend fun settle() // com.isycat.editormodule.extension/DocumentModel.settle|settle(){}[0]
 }
 
 abstract interface com.isycat.editormodule.extension/DocumentSaving { // com.isycat.editormodule.extension/DocumentSaving|null[0]

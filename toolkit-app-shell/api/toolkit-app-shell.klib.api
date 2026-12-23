@@ -13,6 +13,7 @@ abstract interface <#A: kotlin/Any?> toolkit.appshell/DocumentKind { // toolkit.
     abstract fun title(#A): kotlin/String // toolkit.appshell/DocumentKind.title|title(1:0){}[0]
     abstract fun unsaved(#A): kotlin/Boolean // toolkit.appshell/DocumentKind.unsaved|unsaved(1:0){}[0]
     open fun discard(#A) // toolkit.appshell/DocumentKind.discard|discard(1:0){}[0]
+    open fun settle(kotlin.collections/List<#A>, kotlin/Function0<kotlin/Unit>) // toolkit.appshell/DocumentKind.settle|settle(kotlin.collections.List<1:0>;kotlin.Function0<kotlin.Unit>){}[0]
 }
 
 abstract interface toolkit.appshell/FileTypesChoice { // toolkit.appshell/FileTypesChoice|null[0]

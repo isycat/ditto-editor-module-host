@@ -199,6 +199,7 @@ public final class com/isycat/editormodule/frame/EmbeddedDocument : com/isycat/e
 	public fun saveAndWait (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun saveAndWait (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun saveByItself (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun settle (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun showView (Ljava/lang/String;)Z
 	public fun snapshot ()Lcom/isycat/editormodule/extension/DocumentSnapshot;
 	public fun takeKeyboard ()V
