@@ -9,7 +9,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -181,5 +184,31 @@ class WaitingForTest {
         onNodeWithContentDescription("Close").performMouseInput { click() }
         waitForIdle()
         assertEquals(1, quits, "and close closes it")
+    }
+
+    /** What has the keyboard hears no key either: Tab and Enter would press a button of the program's start. */
+    @Test
+    fun noKeyReachesWhatHasTheKeyboardWhileTheProgramStillOpensWhatItShows() = runComposeUiTest {
+        val field = androidx.compose.ui.focus.FocusRequester()
+        val typed = ArrayList<Key>()
+        val program = EditorProgram("notes", "Notes") {
+            Box(Modifier.fillMaxSize().onKeyEvent { typed += it.key; false }.focusRequester(field).clickable { pressed++ })
+        }
+        val keys = InputRouter(state, TextFocus()) {}
+        setContent {
+            EditorTheme { Box(Modifier.size(1100.dp, 700.dp)) { EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}) } }
+        }
+        runOnIdle { field.requestFocus() }
+        state.waitingFor = "the project"
+        waitForIdle()
+        onRoot().performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals(0, pressed, "Enter presses nothing while it waits")
+        assertEquals(emptyList(), typed, "and what has the keyboard hears no key")
+        state.waitingFor = null
+        waitForIdle()
+        onRoot().performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals(1, pressed, "and presses it once it waits no more")
     }
 }

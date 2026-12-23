@@ -21,6 +21,9 @@ import com.isycat.editormodule.extension.EditorDocument
 import toolkit.ui.Icons
 import toolkit.ui.MenuItem
 import toolkit.ui.Theme
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import com.isycat.editormodule.host.routesKeys
 import com.isycat.editormodule.host.EditorProgram
@@ -72,7 +75,11 @@ fun HostScreen(
     HostEffects(state, program, front, torn)
     Column(
         Modifier.fillMaxSize().background(Theme.colors.window).filesDropped { files -> state.takesInput && state.openDropped(files) > 0 }
-            .onPreviewKeyEvent(onPreviewKey).sideButtons { back -> program.sideButton(state, back) || state.step(back) }
+            .onPreviewKeyEvent(onPreviewKey)
+            // Nor does what has the keyboard hear a key while the program still opens what the window shows: Enter would
+            // press a button of its start. The system's own key that closes the window (Alt+F4) goes on to it.
+            .onPreviewKeyEvent { event -> !state.takesInput && !(event.isAltPressed && event.key == Key.F4) }
+            .sideButtons { back -> state.takesInput && (program.sideButton(state, back) || state.step(back)) }
             // A press anywhere but in the document in front takes the editing keys from it.
             .pressesGiveKeys(state, toFront = false)
             .let { if (keys != null) it.routesKeys(keys) else it },
