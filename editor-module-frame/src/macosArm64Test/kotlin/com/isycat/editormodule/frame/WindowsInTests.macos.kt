@@ -19,6 +19,8 @@ internal actual fun endWindow(quit: () -> Unit) {
     val application = NSApplication.sharedApplication
     // Its delegate ends the program as the last window goes, which here is the tests'.
     application.delegate = null
+    // As quitting does first: a dialog still open would be the next test's.
+    NativeDialogs.end()
     for (window in application.windows) (window as NSWindow).orderOut(null)
     application.stop(null)
     NSEvent.otherEventWithType(NSEventTypeApplicationDefined, NSZeroPoint.readValue(), 0u, 0.0, 0, null, 0, 0, 0)
