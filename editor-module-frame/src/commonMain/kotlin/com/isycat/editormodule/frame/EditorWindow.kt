@@ -48,12 +48,18 @@ import toolkit.ui.WindowControls
 
 /**
  * What a platform gives the frame for what a program's window opens over itself: a window of its own where the platform
- * opens windows (the desktop's), a layer of the window where it has one surface ([LayerWindows]: a page, a native
- * program of one window). The frame's content is the same on every platform ([EditorWindow]); only this differs.
+ * opens windows (the desktop's, the JVM's and the native programs'), a layer of the window where it has one surface
+ * ([LayerWindows]: a page). The frame's content is the same on every platform ([EditorWindow]); only this differs.
  */
 interface FrameWindows {
     /** Whether a tab pulled off the bar goes to a window of its own, or to another of the program's windows. */
     val tearsOff: Boolean
+
+    /**
+     * Whether menus and quick search are layers of the window, which a view of another process embedded in it would
+     * cover, as they are wherever [Dialog] is one too ([LayerWindows]), and in a native program, whose dialogs are windows.
+     */
+    val popupsAreLayers: Boolean get() = this === LayerWindows
 
     /**
      * [content] as a dialog over its window, [title]d on [titleColor], [size] large at first: Preferences, the keyboard
@@ -76,7 +82,7 @@ interface FrameWindows {
  * How the program's window opens what opens over it ([FrameWindows.Dialog]), as the frame's own Preferences: a program's
  * own dialogs (a game editor's export, its project's settings) open through it, as windows on the desktop and layers on
  * a page alike. Provided in each window a program's frame holds, to its content and to what [HostWindows]'s main slot
- * composes; layers where none is.
+ * composes, and in a native program's own window (`runWindow`); layers where none is.
  */
 val LocalFrameWindows = androidx.compose.runtime.staticCompositionLocalOf<FrameWindows> { LayerWindows }
 
@@ -148,10 +154,9 @@ fun EditorWindow(
 ) {
     val focusHost = LocalHostFocus.current
     // The save prompt is over this window only while it asks: no question is over the main window too ([torn] null).
-    fun overlaid() = (searching && state.active === torn) ||
-        (torn == null && (state.preferencesOpen || state.shortcutsOpen)) ||
-        state.open.asking?.let { it.over === torn } == true ||
-        state.menuOpen
+    fun dialogsOpen() = (torn == null && (state.preferencesOpen || state.shortcutsOpen)) || state.open.asking?.let { it.over === torn } == true
+    fun popupsOpen() = (searching && state.active === torn) || state.menuOpen
+    fun overlaid() = dialogsOpen() || popupsOpen()
     val overlayOpen = overlaid()
     // The document whose embedded editor had the keyboard as a key pressed in it opened an overlay: it gets it back after.
     val lender = remember(state) { mutableStateOf<EditorDocument?>(null) }
@@ -179,7 +184,7 @@ fun EditorWindow(
         toolkit.ui.LocalCommandFailures provides state.log.failures,
         toolkit.ui.LocalTextFocus provides keys.text,
         LocalFrameWindows provides windows,
-        LocalEmbeddedObscured provides (windows === LayerWindows && overlayOpen),
+        LocalEmbeddedObscured provides (windows.popupsAreLayers && popupsOpen() || windows === LayerWindows && dialogsOpen()),
         LocalEmbeddedKeyHandler provides embeddedKey,
         toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() },
     ) {

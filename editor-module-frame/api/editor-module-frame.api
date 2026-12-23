@@ -243,7 +243,12 @@ public final class com/isycat/editormodule/frame/FinderFiles {
 
 public abstract interface class com/isycat/editormodule/frame/FrameWindows {
 	public abstract fun Dialog-HtpoLs0 (Ljava/lang/String;JJZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public fun getPopupsAreLayers ()Z
 	public abstract fun getTearsOff ()Z
+}
+
+public final class com/isycat/editormodule/frame/FrameWindows$DefaultImpls {
+	public static fun getPopupsAreLayers (Lcom/isycat/editormodule/frame/FrameWindows;)Z
 }
 
 public final class com/isycat/editormodule/frame/HistoryPanelKt {
@@ -309,6 +314,7 @@ public final class com/isycat/editormodule/frame/LayerWindows : com/isycat/edito
 	public static final field $stable I
 	public static final field INSTANCE Lcom/isycat/editormodule/frame/LayerWindows;
 	public fun Dialog-HtpoLs0 (Ljava/lang/String;JJZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public fun getPopupsAreLayers ()Z
 	public fun getTearsOff ()Z
 }
 

@@ -2,6 +2,7 @@
 
 package com.isycat.editormodule.frame
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
@@ -33,6 +34,8 @@ import com.isycat.editormodule.frame.x11.toolkit_x11_capture
 import com.isycat.editormodule.frame.x11.toolkit_x11_capture_free
 import com.isycat.editormodule.frame.x11.toolkit_x11_capture_window
 import com.isycat.editormodule.frame.x11.toolkit_x11_desktop
+import com.isycat.editormodule.frame.x11.toolkit_x11_dialog
+import com.isycat.editormodule.frame.x11.toolkit_x11_front
 import com.isycat.editormodule.frame.x11.toolkit_x11_hide
 import com.isycat.editormodule.frame.x11.toolkit_x11_on_screen
 import com.isycat.editormodule.frame.x11.toolkit_x11_open
@@ -41,6 +44,7 @@ import com.isycat.editormodule.frame.x11.toolkit_x11_scale
 import com.isycat.editormodule.frame.x11.toolkit_x11_show
 import com.isycat.editormodule.frame.x11.toolkit_x11_standing
 import com.isycat.editormodule.frame.x11.toolkit_x11_stands
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
@@ -104,6 +108,9 @@ internal actual object NativeDesktop {
             read.maximised != 0, read.managed != 0,
         )
     }
+
+    /** The open window, for a test to send keys to. */
+    internal val mainId: ULong get() = mainWindowId
 
     /** Whether the X server has the window on the screen: for tests of [show]. */
     internal val onScreen: Boolean get() = toolkit_x11_on_screen(mainWindowId) != 0
@@ -182,8 +189,52 @@ internal actual object NativeDesktop {
 
     actual fun focusWindow() {}
 
-    actual fun captureWindow(): Bitmap = memScoped {
-        val windowId = mainWindowId
+    actual fun captureWindow(): Bitmap = capture(mainWindowId)
+
+    /** The X server gives a window its input whatever dialog is over it: what the window draws takes it there ([NativeDialogs.Blocking]). */
+    actual fun takesInput(takes: Boolean) {
+        if (takes) toolkit.ui.SystemFileDialogs.parent = "x11:" + mainWindowId.toString(16)
+    }
+
+    actual fun dialog(look: DialogLook, over: DialogWindow?, onCloseRequest: () -> Unit, content: @Composable () -> Unit): DialogWindow {
+        val owner = (over as? X11Dialog)?.id ?: mainWindowId
+        val scale = toolkit_x11_scale()
+        // The size asked for is the whole window's: its content's is what its window manager's frame leaves.
+        val desktop = standing(::toolkit_x11_desktop)
+        val width = (look.size.width.value * scale).roundToInt() - (desktop?.frameWidth ?: 0)
+        val height = (look.size.height.value * scale).roundToInt() - (desktop?.frameHeight ?: 0)
+        // Half a pixel over, as Compose rounds the size down to device pixels.
+        val inside = DpSize(((width + 0.5f) / scale).dp, ((height + 0.5f) / scale).dp)
+        val window = windows.beside(look.title, inside, look.icon, onCloseRequest, opened = {
+            val dark = look.caption.luminance() < 0.5f
+            toolkit_x11_dialog(it.id, owner, width, height, desktop?.frameWidth ?: 0, desktop?.frameHeight ?: 0, if (look.resizable) 0 else 1, if (dark) 1 else 0)
+        }, content)
+        return X11Dialog(window)
+    }
+
+    private class X11Dialog(private val window: androidx.compose.ui.window.NativeWindow) : DialogWindow {
+        val id: ULong get() = if (window.isOpen) window.id else 0uL
+        override val parent: Long get() = id.toLong()
+
+        override fun entitle(title: String) {
+            if (window.isOpen) window.title = title
+        }
+
+        override fun takesInput(takes: Boolean) {
+            // The system's own dialogs belong to the window that asks for them.
+            if (takes) toolkit.ui.SystemFileDialogs.parent = "x11:" + id.toString(16)
+        }
+
+        override fun raise() = toolkit_x11_front(id)
+
+        override fun capture(): Bitmap = capture(id)
+
+        override fun place(): WindowPlace? = standing { toolkit_x11_stands(id, it) }?.let { it.bounds.place(it.maximised) }
+
+        override fun close() = window.close()
+    }
+
+    private fun capture(windowId: ULong): Bitmap = memScoped {
         check(windowId != 0uL) { "the window is not open yet" }
         val captured = alloc<toolkit_x11_capture>()
         captured.bgra = null

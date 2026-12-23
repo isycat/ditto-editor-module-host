@@ -299,12 +299,9 @@ static int toolkit_x11_open(unsigned long window, int x, int y, int width, int h
     return 1;
 }
 
-// Shows a window toolkit_x11_hide took away, where toolkit_x11_ask puts it. In front, with the keyboard.
-static void toolkit_x11_show(unsigned long window, int x, int y, int width, int height, int maximised) {
-    if (window == 0 || width <= 0 || height <= 0 || !toolkit_x11_ready()) return;
+// In front, with the keyboard, on the current desktop: asked of the window manager.
+static void toolkit_x11_activate(unsigned long window) {
     void *display = toolkit_x.display;
-    toolkit_x11_ask(window, x, y, width, height, maximised);
-    toolkit_x.MapRaised(display, window);
     toolkit_x11_message message;
     memset(&message, 0, sizeof(message));
     message.type = 33; // ClientMessage
@@ -315,5 +312,75 @@ static void toolkit_x11_show(unsigned long window, int x, int y, int width, int 
     message.l[0] = 1; // From a program, not a pager.
     unsigned long root = toolkit_x.RootWindow(display, toolkit_x.DefaultScreen(display));
     toolkit_x.SendEvent(display, root, 0, (1L << 20) | (1L << 19), &message); // SubstructureRedirect, SubstructureNotify
+    toolkit_x.Sync(display, 0);
+}
+
+// Shows a window toolkit_x11_hide took away, where toolkit_x11_ask puts it. In front, with the keyboard.
+static void toolkit_x11_show(unsigned long window, int x, int y, int width, int height, int maximised) {
+    if (window == 0 || width <= 0 || height <= 0 || !toolkit_x11_ready()) return;
+    void *display = toolkit_x.display;
+    toolkit_x11_ask(window, x, y, width, height, maximised);
+    toolkit_x.MapRaised(display, window);
+    toolkit_x11_activate(window);
+}
+
+// Brings a window on the screen to the front.
+static void toolkit_x11_front(unsigned long window) {
+    if (window != 0 && toolkit_x11_ready()) toolkit_x11_activate(window);
+}
+
+// The monitor the middle of a window is on, in out (x, y, width, height), of those that make up the display (Xinerama);
+// all of the display where it does not say.
+static void toolkit_x11_monitor(unsigned long window, int *out) {
+    typedef struct { int number; short x, y, width, height; } monitor;
+    toolkit_x11_standing at;
+    if (!toolkit_x11_stands(window, &at)) toolkit_x11_desktop(&at);
+    memcpy(out, at.screen, sizeof(at.screen));
+    void *lib = dlopen("libXinerama.so.1", RTLD_NOW | RTLD_LOCAL);
+    if (lib == NULL) return;
+    int (*active)(void *) = (int (*)(void *))dlsym(lib, "XineramaIsActive");
+    monitor *(*screens)(void *, int *) = (monitor *(*)(void *, int *))dlsym(lib, "XineramaQueryScreens");
+    if (active == NULL || screens == NULL || !active(toolkit_x.display)) return;
+    int count = 0, x = at.x + at.width / 2, y = at.y + at.height / 2;
+    monitor *all = screens(toolkit_x.display, &count);
+    if (all == NULL) return;
+    for (int i = 0; i < count; i++) {
+        if (x < all[i].x || y < all[i].y || x >= all[i].x + all[i].width || y >= all[i].y + all[i].height) continue;
+        out[0] = all[i].x;
+        out[1] = all[i].y;
+        out[2] = all[i].width;
+        out[3] = all[i].height;
+        break;
+    }
+    toolkit_x.Free(all);
+}
+
+// Has a window made just now and not yet shown show as a dialog over owner: its content width by height, with its
+// window manager's frame, frameWidth and frameHeight more, in the middle of the monitor owner is on. It stays over
+// owner (WM_TRANSIENT_FOR), modal to it; fixed, no one resizes it; dark, its frame is of the desktop's dark variant.
+static void toolkit_x11_dialog(unsigned long window, unsigned long owner, int width, int height, int frameWidth, int frameHeight, int fixed, int dark) {
+    if (window == 0 || width <= 0 || height <= 0 || !toolkit_x11_ready() || !toolkit_x11_made(window)) return;
+    void *display = toolkit_x.display;
+    int on[4];
+    toolkit_x11_monitor(owner, on);
+    int x = on[0] + (on[2] - width - frameWidth) / 2, y = on[1] + (on[3] - height - frameHeight) / 2;
+    toolkit_x11_ask(window, x, y, width, height, 0);
+    if (fixed) {
+        // As toolkit_x11_ask's, its least and its largest size (PMinSize, PMaxSize) the one it has.
+        long hints[18] = {1 | 2 | 16 | 32, x, y, width, height, width, height, width, height};
+        toolkit_x.ChangeProperty(display, window, 40, 41, 32, 0, (unsigned char *)hints, 18);
+    }
+    long over = (long)owner, type = (long)toolkit_x.InternAtom(display, "_NET_WM_WINDOW_TYPE_DIALOG", 0);
+    long states[2] = {(long)toolkit_x.InternAtom(display, "_NET_WM_STATE_MODAL", 0), (long)toolkit_x.InternAtom(display, "_NET_WM_STATE_SKIP_TASKBAR", 0)};
+    // _MOTIF_WM_HINTS, as AWT gives a dialog: moved, closed and resized or not; an edge, a title and a menu, and no buttons
+    // to minimise or maximise it, where its window manager heeds them.
+    long motif[5] = {1 | 2, fixed ? 0x24 : 0x26, fixed ? 0x1a : 0x1e, 0, 0};
+    unsigned long hinted = toolkit_x.InternAtom(display, "_MOTIF_WM_HINTS", 0);
+    toolkit_x.ChangeProperty(display, window, hinted, hinted, 32, 0, (unsigned char *)motif, 5);
+    toolkit_x.ChangeProperty(display, window, 68, 33, 32, 0, (unsigned char *)&over, 1); // WM_TRANSIENT_FOR, a WINDOW
+    toolkit_x.ChangeProperty(display, window, toolkit_x.InternAtom(display, "_NET_WM_WINDOW_TYPE", 0), 4, 32, 0, (unsigned char *)&type, 1); // ATOM
+    toolkit_x.ChangeProperty(display, window, toolkit_x.InternAtom(display, "_NET_WM_STATE", 0), 4, 32, 0, (unsigned char *)states, 2);
+    const char *variant = dark ? "dark" : "light";
+    toolkit_x.ChangeProperty(display, window, toolkit_x.InternAtom(display, "_GTK_THEME_VARIANT", 0), toolkit_x.InternAtom(display, "UTF8_STRING", 0), 8, 0, (const unsigned char *)variant, (int)strlen(variant));
     toolkit_x.Sync(display, 0);
 }

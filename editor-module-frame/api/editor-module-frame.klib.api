@@ -10,6 +10,8 @@
 abstract interface com.isycat.editormodule.frame/FrameWindows { // com.isycat.editormodule.frame/FrameWindows|null[0]
     abstract val tearsOff // com.isycat.editormodule.frame/FrameWindows.tearsOff|{}tearsOff[0]
         abstract fun <get-tearsOff>(): kotlin/Boolean // com.isycat.editormodule.frame/FrameWindows.tearsOff.<get-tearsOff>|<get-tearsOff>(){}[0]
+    open val popupsAreLayers // com.isycat.editormodule.frame/FrameWindows.popupsAreLayers|{}popupsAreLayers[0]
+        open fun <get-popupsAreLayers>(): kotlin/Boolean // com.isycat.editormodule.frame/FrameWindows.popupsAreLayers.<get-popupsAreLayers>|<get-popupsAreLayers>(){}[0]
 
     abstract fun Dialog(kotlin/String, androidx.compose.ui.unit/DpSize, androidx.compose.ui.graphics/Color, kotlin/Boolean, kotlin/Function0<kotlin/Unit>, kotlin/Function1<androidx.compose.ui.input.key/KeyEvent, kotlin/Boolean>, kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.frame/FrameWindows.Dialog|Dialog(kotlin.String;androidx.compose.ui.unit.DpSize;androidx.compose.ui.graphics.Color;kotlin.Boolean;kotlin.Function0<kotlin.Unit>;kotlin.Function1<androidx.compose.ui.input.key.KeyEvent,kotlin.Boolean>;kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }

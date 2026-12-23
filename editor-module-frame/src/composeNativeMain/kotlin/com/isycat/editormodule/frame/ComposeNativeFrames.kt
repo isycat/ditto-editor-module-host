@@ -73,7 +73,12 @@ internal class ComposeNativeFrames {
             // it, and one closed from another stayed on the screen with no thread taking its events.
             val parent = androidx.compose.runtime.remember(window) { { window.id.toLong() } }
             androidx.compose.runtime.CompositionLocalProvider(LocalEditorParent provides parent) {
-                content { ui.launch { window.close() } }
+                content {
+                    ui.launch {
+                        NativeDialogs.end()
+                        window.close()
+                    }
+                }
             }
         }
         scheduler.request()
@@ -81,6 +86,22 @@ internal class ComposeNativeFrames {
         windowFrames = null
         windowPrefetch = null
         ui.cancel()
+    }
+
+    /**
+     * Opens another window beside the program's, its frames paced with that one's, until it is closed; [opened] is told
+     * of the system's window before it shows. On the main thread, outside a frame, as it draws its first as it opens.
+     */
+    fun beside(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, opened: (NativeWindow) -> Unit, content: @Composable () -> Unit): NativeWindow {
+        var made: NativeWindow? = null
+        Window(title, size, onCloseRequest = { onCloseRequest() }, icon = icon) {
+            androidx.compose.runtime.remember(window) {
+                made = window
+                opened(window)
+            }
+            content()
+        }
+        return checkNotNull(made) { "the window's content was not composed as it opened" }
     }
 
     /** The screen's refreshes as the system tells them ([atNextRefresh]); by time ([timed]) where it tells none. */

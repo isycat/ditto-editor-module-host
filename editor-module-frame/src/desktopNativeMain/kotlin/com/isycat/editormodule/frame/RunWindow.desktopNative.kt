@@ -213,7 +213,9 @@ class NextWindow internal constructor(
  * [onCloseRequest] first where it is given (that decides whether to quit). Where [files] is given, [content] and every
  * content the window becomes ask for files in the window itself (`LocalFileDialogs`, a toolkit.ui.FilePicker), as a JVM
  * window does under `LocalFilesInWindow`; its places are asked for as the picker opens, so one serves the browser and the
- * editor of whichever project is open. Without it they use the system's dialogs. Toolkit Symbols is read from
+ * editor of whichever project is open. Without it they use the system's dialogs. What a content opens through
+ * [LocalFrameWindows] is a window of its own over this one, wearing [icon]; an [EditorWindow] drawn in it is given
+ * those as its `windows`. Toolkit Symbols is read from
  * `fonts/toolkit-symbols.ttf` beside the program, as [runEditor] reads it.
  */
 fun runWindow(
@@ -250,12 +252,14 @@ fun runWindow(
     var quitting: () -> Unit = {}
     var window: OwnWindow? = null
     lateinit var contents: WindowContents
+    val windows = NativeWindows(icon)
+    NativeDialogs.begin()
     contents = WindowContents(WindowContent(onCloseRequest) { Filed(files) { content(checkNotNull(window)) } }, files)
     NativeDesktop.window(title, size, icon, onCloseRequest = { contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred, place = place, made = { beforeContent?.let { Snapshot.global(it) } }) { quit ->
         quitting = quit
         // One for as long as it shows its content, which may become the next from an effect of its own.
         window = remember { OwnWindow(quit, NativeDesktop.controls, contents) }
-        contents.Show()
+        WithDialogWindows(windows) { contents.Show() }
     }
 }
 

@@ -5,6 +5,13 @@ package com.isycat.editormodule.frame
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.window.Window
@@ -22,6 +29,9 @@ import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.value
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import platform.AppKit.NSAppearance
+import platform.AppKit.NSAppearanceNameAqua
+import platform.AppKit.NSAppearanceNameDarkAqua
 import platform.AppKit.NSApplication
 import platform.AppKit.NSApplicationActivationPolicy
 import platform.AppKit.NSApplicationDelegateProtocol
@@ -30,6 +40,10 @@ import platform.AppKit.NSTerminateCancel
 import platform.AppKit.NSTerminateNow
 import platform.AppKit.NSScreen
 import platform.AppKit.NSWindow
+import platform.AppKit.NSWindowAbove
+import platform.AppKit.NSWindowStyleMaskClosable
+import platform.AppKit.NSWindowStyleMaskResizable
+import platform.AppKit.NSWindowStyleMaskTitled
 import platform.AppKit.NSWindowDelegateProtocol
 import platform.darwin.CTL_KERN
 import platform.darwin.KERN_PROC
@@ -213,8 +227,102 @@ internal actual object NativeDesktop {
         mainWindow?.makeKeyWindow()
     }
 
-    actual fun captureWindow(): Bitmap {
-        val window = mainWindow ?: error("the window is not open yet")
+    actual fun captureWindow(): Bitmap = capture(mainWindow ?: error("the window is not open yet"))
+
+    /** AppKit gives a window its input whatever dialog is over it: what the window draws takes it there ([NativeDialogs.Blocking]). */
+    actual fun takesInput(takes: Boolean) {}
+
+    /** The dialogs' windows that closed, for the next ones: Compose's own window on macOS cannot be let go of. */
+    private val closed = ArrayList<MacDialog>()
+
+    actual fun dialog(look: DialogLook, over: DialogWindow?, onCloseRequest: () -> Unit, content: @Composable () -> Unit): DialogWindow {
+        val dialog = closed.removeLastOrNull() ?: MacDialog()
+        dialog.open(look, (over as? MacDialog)?.window ?: mainWindow, onCloseRequest, content)
+        return dialog
+    }
+
+    /** A dialog's window: Compose's own on AppKit, a child of the window it is over, which keeps it in front of that. */
+    private class MacDialog : DialogWindow {
+        private var shown: (@Composable () -> Unit)? by mutableStateOf(null)
+        private var onCloseRequest: () -> Unit = {}
+
+        /** Held here: AppKit holds a window's delegate weakly. */
+        private val asks = object : NSObject(), NSWindowDelegateProtocol {
+            override fun windowShouldClose(sender: NSWindow): Boolean {
+                onCloseRequest()
+                return false
+            }
+        }
+        var window: NSWindow? = null
+            private set
+
+        fun open(look: DialogLook, over: NSWindow?, onCloseRequest: () -> Unit, content: @Composable () -> Unit) {
+            this.onCloseRequest = onCloseRequest
+            shown = content
+            if (window == null) {
+                val ui = CoroutineScope(Dispatchers.Main)
+                Window(look.title, look.size) {
+                    androidx.compose.runtime.remember(window) {
+                        this@MacDialog.window = window
+                        // Compose has it on the screen already: unseen until its content is on it.
+                        window.alphaValue = 0.0
+                        window.delegate = asks
+                    }
+                    shown?.let { content ->
+                        key(content) {
+                            IdlePrefetched(ui) { content() }
+                            LaunchedEffect(Unit) {
+                                // The first frame composes what it shows, the second is after that is drawn.
+                                repeat(2) { withFrameNanos {} }
+                                window.alphaValue = 1.0
+                            }
+                        }
+                    }
+                }
+            }
+            val window = checkNotNull(window) { "the window's content was not composed as it opened" }
+            window.title = look.title
+            var style = NSWindowStyleMaskTitled or NSWindowStyleMaskClosable
+            if (look.resizable) style = style or NSWindowStyleMaskResizable
+            window.styleMask = style
+            window.appearance = NSAppearance.appearanceNamed(if (look.caption.luminance() < 0.5f) NSAppearanceNameDarkAqua else NSAppearanceNameAqua)
+            // In points, as the desktop is, its title bar included; in the middle of the screen the window it is over is on.
+            val screen = (over?.screen ?: NSScreen.mainScreen)?.let { bounds(it.frame) } ?: standing(window)
+            val width = look.size.width.value.roundToInt()
+            val height = look.size.height.value.roundToInt()
+            window.setFrame(rect(Bounds(screen.x + (screen.width - width) / 2, screen.y + (screen.height - height) / 2, width, height)), display = false)
+            over?.addChildWindow(window, NSWindowAbove)
+            window.makeKeyAndOrderFront(null)
+        }
+
+        override val parent: Long get() = window?.contentView?.objcPtr()?.toLong() ?: 0L
+
+        override fun entitle(title: String) {
+            window?.title = title
+        }
+
+        override fun takesInput(takes: Boolean) {}
+
+        override fun raise() {
+            window?.makeKeyAndOrderFront(null)
+        }
+
+        override fun capture(): Bitmap = capture(checkNotNull(window))
+
+        override fun place(): WindowPlace? = window?.let { standing(it).place(it.zoomed) }
+
+        override fun close() {
+            val window = window ?: return
+            window.alphaValue = 0.0
+            window.parentWindow?.removeChildWindow(window)
+            window.orderOut(null)
+            shown = null
+            onCloseRequest = {}
+            closed += this
+        }
+    }
+
+    private fun capture(window: NSWindow): Bitmap {
         val number = window.windowNumber.toUInt()
         val cgImage = CGWindowListCreateImage(
             CGRectNull.readValue(),
@@ -270,6 +378,7 @@ internal actual object NativeDesktop {
         val delegate = LastWindowEnds(onCloseRequest)
         application.delegate = delegate
         val quit = {
+            NativeDialogs.end()
             delegate.ending = true
             application.terminate(null)
         }

@@ -103,8 +103,53 @@ internal actual object NativeDesktop {
         mainHwnd?.let { if (GetFocus() != it) SetFocus(it) }
     }
 
-    actual fun captureWindow(): Bitmap = memScoped {
-        val hwnd = mainHwnd ?: error("the window is not open yet")
+    actual fun captureWindow(): Bitmap = capture(mainHwnd ?: error("the window is not open yet"))
+
+    actual fun takesInput(takes: Boolean) {
+        mainHwnd?.let { takesInput(it, takes) }
+    }
+
+    /** The system's own dialogs belong to the window that asks for them, the one that takes input. */
+    private fun takesInput(hwnd: HWND, takes: Boolean) {
+        platform.windows.EnableWindow(hwnd, if (takes) 1 else 0)
+        if (takes) toolkit.ui.SystemFileDialogs.owner = hwnd
+    }
+
+    actual fun dialog(look: DialogLook, over: DialogWindow?, onCloseRequest: () -> Unit, content: @Composable () -> Unit): DialogWindow {
+        val owner = (over as? Win32Dialog)?.hwnd ?: mainHwnd
+        val window = windows.beside(look.title, look.size, look.icon, onCloseRequest, opened = { window ->
+            window.id.toLong().toCPointer<platform.windows.HWND__>()?.let { Win32Place.dialog(it, owner, look) }
+        }, content)
+        return Win32Dialog(window)
+    }
+
+    private class Win32Dialog(private val window: androidx.compose.ui.window.NativeWindow) : DialogWindow {
+        val hwnd: HWND? get() = if (window.isOpen) window.id.toLong().toCPointer() else null
+        override val parent: Long get() = if (window.isOpen) window.id.toLong() else 0L
+
+        override fun entitle(title: String) {
+            if (window.isOpen) window.title = title
+        }
+
+        override fun takesInput(takes: Boolean) {
+            hwnd?.let { takesInput(it, takes) }
+        }
+
+        override fun raise() {
+            hwnd?.let {
+                platform.windows.SetForegroundWindow(it)
+                SetFocus(it)
+            }
+        }
+
+        override fun capture(): Bitmap = capture(hwnd ?: error("the dialog is closed"))
+
+        override fun place(): WindowPlace? = hwnd?.let(Win32Place::of)
+
+        override fun close() = window.close()
+    }
+
+    private fun capture(hwnd: HWND): Bitmap = memScoped {
         val rect = alloc<RECT>()
         check(GetClientRect(hwnd, rect.ptr) != 0) { "could not read window size" }
         val width = rect.right - rect.left

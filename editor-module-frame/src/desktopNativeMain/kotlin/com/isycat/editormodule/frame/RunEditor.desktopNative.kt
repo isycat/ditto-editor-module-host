@@ -48,8 +48,8 @@ import kotlin.system.exitProcess
  *
  * It opens the files given (for a program with [EditorProgram.directories], a directory given is worked in, and a file opens in its project). What the person chose (their keys, the interface's size, the files opened lately) is kept in
  * [home]'s `preferences`. `--quit-after` ends it after that many seconds; `--timed` says on its output how long after
- * the process started its window composed its first frame. Its popups, quick search and save prompt are layers of its window
- * ([LayerWindows]); its tabs stay on its bar. Toolkit Symbols is read from `fonts/toolkit-symbols.ttf` beside it.
+ * the process started its window composed its first frame. Its popups and quick search are layers of its
+ * window, Preferences, the shortcuts and the save prompt windows of their own over it, as the JVM host's; its tabs stay on its bar. Toolkit Symbols is read from `fonts/toolkit-symbols.ttf` beside it.
  */
 fun runEditor(
     program: EditorProgram,
@@ -87,6 +87,8 @@ fun runEditor(
     RunCrashes.report(program.id, kept.log)
     // The system's close goes through the session's Quit, which asks about unsaved work first, as on the JVM.
     var closeAsked: () -> Unit = {}
+    val windows = NativeWindows(icon)
+    NativeDialogs.begin()
     NativeDesktop.window(hostTitle(program), SIZE, icon, onCloseRequest = { closeAsked() }) { quit ->
         val scope = rememberCoroutineScope()
         val session = remember {
@@ -112,7 +114,7 @@ fun runEditor(
         fileTypes?.let { offer -> LaunchedEffect(offer) { offer.look() } }
         // Its own icon beside its name in its bar, as the JVM frame's (none where it names none), and its own colours.
         CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), toolkit.ui.LocalAppIcon provides titleBarIcon, LocalHostFocus provides { NativeDesktop.focusWindow() }, *programColors(program)) {
-            EditorTheme {
+            WithDialogWindows(windows) { EditorTheme {
                 val text = checkNotNull(toolkit.ui.LocalTextFocus.current)
                 val keys = remember(state, text) { InputRouter(state, text, search) }
                 // Where its caption came off ([NativeDesktop.controls]) the tab bar is its title bar, as the JVM host's on
@@ -138,14 +140,14 @@ fun runEditor(
                 // A run that ends by itself is a check's, and shows no crash.
                 val reports = rememberWindowReports(crashes = run.quitAfter == null)
                 EditorWindow(
-                    state, program, LayerWindows, keys, composeKeys = true, search, searching,
+                    state, program, windows, keys, composeKeys = true, search, searching,
                     onSearched = { searching = false },
                     controls = NativeDesktop.controls,
                     onPreviewKey = { !keys.binds(it) && reports.key(it) },
                     banner = { fileTypes?.let { offer -> toolkit.appshell.FileTypesBar(offer) { lines -> lines.forEach(state.log::info) } } },
                 )
                 reports.Show()
-            }
+            } }
         }
     }
     if (run.timed) NativeDesktop.frames?.let { (frames, drawn) -> println("${program.name}: $frames frames ran, $drawn drew") }
@@ -270,6 +272,16 @@ internal expect object NativeDesktop {
 
     /** Returns keyboard focus to the host window (for example after an embedded child surface hides or closes). */
     fun focusWindow()
+
+    /**
+     * Opens a dialog's window over [over]'s, or over the main window, in the middle of the screen that is on, as [look]
+     * says, with the caption's buttons a dialog has, and shows it with its first frame of [content] on it. The person's
+     * asking the system to close it calls [onCloseRequest] alone. On the main thread, outside a frame, as all of [DialogWindow].
+     */
+    fun dialog(look: DialogLook, over: DialogWindow?, onCloseRequest: () -> Unit, content: @Composable () -> Unit): DialogWindow
+
+    /** Whether the main window takes input, where the system keeps it from one that does not ([DialogWindow.takesInput]). */
+    fun takesInput(takes: Boolean)
 
     /** Captures the entire window's current rendered pixels (including dialogs, settings, and child viewports) as a Skia Bitmap. */
     fun captureWindow(): org.jetbrains.skia.Bitmap

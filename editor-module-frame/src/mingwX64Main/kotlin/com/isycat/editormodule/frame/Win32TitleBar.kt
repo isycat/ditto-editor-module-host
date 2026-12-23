@@ -119,7 +119,11 @@ internal object Win32TitleBar : WindowControls {
      */
     fun colour(caption: Color, text: Color, border: Color) {
         val window = hwnd ?: return
-        if (!own) return
+        if (own) colour(window, caption, text, border)
+    }
+
+    /** The frame of any [window] of the program's, in the same way. */
+    fun colour(window: HWND, caption: Color, text: Color, border: Color) {
         if (!attribute(window, IMMERSIVE_DARK_MODE, 1)) attribute(window, IMMERSIVE_DARK_MODE_BEFORE_20H1, 1)
         attribute(window, CAPTION_COLOR, colorRef(caption))
         attribute(window, TEXT_COLOR, colorRef(text))
