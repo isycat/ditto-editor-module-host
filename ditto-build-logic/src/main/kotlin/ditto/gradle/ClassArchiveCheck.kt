@@ -7,6 +7,8 @@ import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.attribute.FileTime
 
 /**
  * Checks [ClassArchive] on this system: packages a program of a few lines with the pinned Java, makes its class cache,
@@ -54,11 +56,12 @@ abstract class ClassArchiveCheck : DefaultTask() {
             check(taken.exceptionOrNull() is IllegalStateException) { "the check passes with $what" }
             check(options.readText() == trained) { "a failed check left the launcher's options changed" }
         }
-        val jar = File(image, "${Packaging.APP_DIRECTORY}/main.jar")
-        val modified = jar.lastModified()
-        check(jar.setLastModified(modified - 60_000)) { "$jar's time did not change" }
+        val jar = File(image, "${Packaging.APP_DIRECTORY}/main.jar").toPath()
+        // Whole, as the file system keeps it: Windows' Java compares more than its milliseconds.
+        val modified = Files.getLastModifiedTime(jar)
+        Files.setLastModifiedTime(jar, FileTime.from(modified.toInstant().minusSeconds(60)))
         refused("a jar changed since")
-        jar.setLastModified(modified)
+        Files.setLastModifiedTime(jar, modified)
         ClassArchive.checkTaken(image, APP, scratch)
         val cache = ClassArchive.cache(image, APP)
         val whole = cache.readBytes()
