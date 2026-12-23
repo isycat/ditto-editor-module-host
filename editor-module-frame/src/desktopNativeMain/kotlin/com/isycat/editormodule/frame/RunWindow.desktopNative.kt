@@ -80,6 +80,17 @@ class OwnWindow internal constructor(
         }
 
     /**
+     * The window's picture as it is now, its dialogs and child views in it, in device pixels: what a program tests its
+     * own interface by. On the main thread, outside a frame, as from an effect after a frame was drawn. It fails where
+     * there is no picture of this content: before the window opened, and while another content still shows ([seen]). Of a
+     * window off the screen ([visible]) not every system has one.
+     */
+    fun capture(): org.jetbrains.skia.Bitmap {
+        check(seen) { "this content does not show yet: the window has not become it" }
+        return NativeDesktop.captureWindow()
+    }
+
+    /**
      * Turns this window into another one of the program's, as a project browser into its editor, in less time than a new
      * window takes to open, and with nothing blank between: [content] is composed, laid out and drawn at the size it comes to while
      * the window still shows what it did. Then its [title], caption, place and content change as one, and the old content

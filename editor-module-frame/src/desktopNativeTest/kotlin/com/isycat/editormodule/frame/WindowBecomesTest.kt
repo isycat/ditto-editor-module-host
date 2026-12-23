@@ -23,6 +23,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
@@ -50,9 +51,11 @@ class WindowBecomesTest {
 
     private fun seen(): Pair<Color, IntSize> {
         val picture = NativeDesktop.captureWindow()
-        // Below a caption the picture may have.
-        return Color(picture.getColor(picture.width / 2, picture.height * 3 / 4)) to IntSize(picture.width, picture.height)
+        return picture.middle() to IntSize(picture.width, picture.height)
     }
+
+    /** Its colour in the middle, below a caption it may have. */
+    private fun org.jetbrains.skia.Bitmap.middle() = Color(getColor(width / 2, height * 3 / 4))
 
     private fun Color.near(other: Color) = kotlin.math.abs(red - other.red) + kotlin.math.abs(green - other.green) + kotlin.math.abs(blue - other.blue) < 0.2f
 
@@ -125,6 +128,8 @@ class WindowBecomesTest {
         delay(100)
         assertEquals(listOf("browser made", "editor made"), events, "composed beside the browser")
         assertTrue(seen().first.near(Color.Red) && own?.seen == false, "the browser still seen")
+        assertTrue(window.capture().middle().near(Color.Red), "the browser's picture")
+        assertFailsWith<IllegalStateException>("no picture of what does not show yet") { own!!.capture() }
         val before = assertNotNull(window.place())
         assertTrue(before.width < 800, "the browser's own size: $before")
         next.become()
@@ -133,6 +138,7 @@ class WindowBecomesTest {
         assertEquals(listOf("browser made", "editor made", "browser gone"), events, "the same composition")
         assertEquals(1, sizes.size, "laid out once: $sizes")
         assertEquals(true, own?.seen)
+        assertTrue(own!!.capture().middle().near(Color.Blue), "the editor's picture")
     }
 
     @Test
