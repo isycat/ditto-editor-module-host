@@ -68,7 +68,8 @@ jobs:
 
             # JVM, wasm and native compiles; the JVM unit tests and those that open windows (on Linux, on Xvfb).
             - name: One test over and over
-              if: inputs.repeat != '' && inputs.part == 'build'
+              # On Linux's build, or on the one part the run asks for ('only').
+              if: inputs.repeat != '' && (inputs.part == 'build' || inputs.only != '')
               shell: bash
               run: |
                   IFS=: read -r module task test count <<< "${{ inputs.repeat }}"
@@ -76,8 +77,8 @@ jobs:
                   for c in $(seq "$(nproc)"); do (while :; do :; done) & done
                   failed=0
                   for i in $(seq "$count"); do
-                      if ! ./gradlew -q ":$module:$task" --rerun --tests "$test" > run.log 2>&1; then
-                          failed=$((failed+1)); echo "run $i FAILED"; grep -E "FAILED|AssertionError|expected" run.log | head -5
+                      if ! ./gradlew -q ":$module:$task" --rerun --tests "$test" -Pditto.system=${{ inputs.system }} ${{ inputs.covered }} > run.log 2>&1; then
+                          failed=$((failed+1)); echo "run $i FAILED"; grep -E "FAILED|AssertionError|expected|Exception|Failure" run.log | head -5
                       fi
                   done
                   echo "failed $failed of $count"
