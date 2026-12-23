@@ -138,8 +138,7 @@ internal actual object NativeFiles {
     private fun isReadOnly(path: String): Boolean = memScoped {
         val info = alloc<platform.posix.stat>()
         if (platform.posix.stat(path, info.ptr) != 0) return@memScoped false
-        val writes = platform.posix.S_IWUSR or platform.posix.S_IWGRP or platform.posix.S_IWOTH
-        info.st_mode.toInt() and writes == 0 || platform.posix.access(path, platform.posix.W_OK) != 0
+        permissionsOf(info) and ANY_WRITE == 0 || platform.posix.access(path, platform.posix.W_OK) != 0
     }
 
     /** Makes [path], empty; false where it is there. */
@@ -347,6 +346,9 @@ internal actual object NativeFiles {
     }
 
     private const val CHUNK = 64 * 1024
+
+    /** The write bits of owner, group and others (0222). */
+    private const val ANY_WRITE = 146
 }
 
 /** The permission bits of the file [info] describes (07777: rwx for owner, group and others, setuid, setgid, sticky), without its type. */
