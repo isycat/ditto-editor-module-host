@@ -61,9 +61,21 @@ object English : Language("en", "English") {
  * message is named by its English ([messageId]); its plural forms are those of the language's CLDR rules, selected by
  * `$count`. Two messages of its own say what the files cannot: `language-name` (its name in itself, "Deutsch") and
  * `language-sentence-case`, `keep` where its words keep their capitals inside a sentence ([inSentence]).
+ *
+ * One added to [Languages] is parsed as it is first asked for a text, from any thread: a program ships many languages and
+ * shows one, and parsing them all held its start (EDITOR-11). Until then only its name is read.
  */
 @OptIn(ExperimentalAtomicApi::class)
-class Catalog private constructor(code: String, name: String, private val bundle: FluentBundle, private val keepsCapitals: Boolean) : Language(code, name) {
+class Catalog private constructor(code: String, name: String, parse: () -> Parsed) : Language(code, name) {
+    /** What its files say: their messages, whether its words keep their capitals, and what does not read, with its file's index. */
+    private class Parsed(val bundle: FluentBundle, val keepsCapitals: Boolean, val problems: List<Pair<Int, String>>)
+
+    private val parsed by lazy(parse)
+    private val bundle: FluentBundle get() = parsed.bundle
+
+    /** What of its files does not read as Fluent and is left out, with the file's index: asked for, it parses them. */
+    internal val problems: List<Pair<Int, String>> get() = parsed.problems
+
     /** How many texts it translates. */
     val size: Int get() = bundle.messageIds.count { it != NAME && it != SENTENCE_CASE }
 
@@ -77,10 +89,10 @@ class Catalog private constructor(code: String, name: String, private val bundle
         return format(pattern, arguments, count)
     }
 
-    override fun inSentence(text: String): String = if (keepsCapitals) text else lowerFirst(text)
+    override fun inSentence(text: String): String = if (parsed.keepsCapitals) text else lowerFirst(text)
 
     // As CLDR writes one and a half in this language: the mark between its digits.
-    override val decimal: Char = StringBuilder().also { BakedLocale(code).number(it, 1.5) }.first { !it.isDigit() }
+    override val decimal: Char by lazy { StringBuilder().also { BakedLocale(code).number(it, 1.5) }.first { !it.isDigit() } }
 
     /** One formatting's formatter and arguments, kept for the next: one thread at a time takes it, any other makes its own. */
     private class Formatting(val formatter: FluentFormatter, val arguments: FluentArgs)
@@ -109,14 +121,58 @@ class Catalog private constructor(code: String, name: String, private val bundle
          * file has that does not read as Fluent is left out, and said to [problem] with the file's index.
          */
         fun of(code: String, files: List<String>, problem: (file: Int, problem: String) -> Unit = { _, _ -> }): Catalog {
+            val parsed = parse(code, files)
+            for ((file, message) in parsed.problems) problem(file, message)
+            return Catalog(code, name(parsed.bundle) ?: code) { parsed }
+        }
+
+        /** As [of], its [files] parsed once a text of it is asked for. */
+        internal fun later(code: String, files: List<String>): Catalog = Catalog(code, nameIn(code, files) ?: code) { parse(code, files) }
+
+        private fun parse(code: String, files: List<String>): Parsed {
             // Isolation marks keep a name of the other direction in its place: needed in a right-to-left language, and in a
             // left-to-right one only marks in copied text, titles and logs.
             val bundle = FluentBundle(code, useIsolating = code.substringBefore('-').lowercase() in RIGHT_TO_LEFT)
+            val problems = mutableListOf<Pair<Int, String>>()
             for ((i, file) in files.withIndex()) for (error in bundle.addResource(file)) {
-                if (error.kind != FluentError.Kind.OVERRIDE) problem(i, error.message)
+                if (error.kind != FluentError.Kind.OVERRIDE) problems += i to error.message
             }
-            fun meta(id: String) = bundle.getMessage(id)?.value?.let { bundle.format(it) }
-            return Catalog(code, meta(NAME) ?: code, bundle, meta(SENTENCE_CASE)?.trim() == "keep")
+            return Parsed(bundle, bundle.said(SENTENCE_CASE)?.trim() == "keep", problems)
+        }
+
+        private fun name(bundle: FluentBundle): String? = bundle.said(NAME)
+
+        private fun FluentBundle.said(id: String): String? = getMessage(id)?.value?.let { format(it) }
+
+        /**
+         * The language's name as its [files] say it, without parsing the rest of them: its message alone, from where a line
+         * starts with it to the next line that is not indented, which is where a Fluent message ends.
+         */
+        private fun nameIn(code: String, files: List<String>): String? {
+            for (file in files) {
+                var at = file.indexOf(NAME)
+                while (at >= 0) {
+                    val end = if (at == 0 || file[at - 1] == '\n') messageEnd(file, at) else at
+                    if (end > at) {
+                        val message = file.substring(at, end)
+                        // One made of other messages is read with them.
+                        if ('{' in message) return name(parse(code, files).bundle)
+                        val alone = FluentBundle(code, useIsolating = false)
+                        alone.addResource(message)
+                        // The first there is stands, whatever it says, as in the bundle.
+                        if (alone.getMessage(NAME) != null) return name(alone)
+                    }
+                    at = file.indexOf(NAME, at + NAME.length)
+                }
+            }
+            return null
+        }
+
+        /** Where the message whose name starts at [start] of [file] ends: before the next line that is neither indented nor blank. */
+        private fun messageEnd(file: String, start: Int): Int {
+            var end = file.indexOf('\n', start)
+            while (end >= 0 && end + 1 < file.length && file[end + 1] in " \r\n") end = file.indexOf('\n', end + 1)
+            return if (end < 0) file.length else end + 1
         }
 
         /** The languages written right to left (CLDR's character order), by their main code. */
@@ -192,7 +248,8 @@ object Languages {
     /**
      * Adds the Fluent files [ftl] to the language [code]: shipped with a program, whose messages already added are kept
      * where both have one, or a person's [own], which stand before every shipped one. Returns what of them does not read
-     * as Fluent, which is left out, with each file's index in [ftl].
+     * as Fluent, which is left out, with each file's index in [ftl]: looking at it parses them, which otherwise waits until a
+     * text in the language is asked for.
      */
     fun add(code: String, ftl: List<String>, own: Boolean = false): List<Pair<Int, String>> {
         val kept = if (own) this.own else shipped
@@ -201,11 +258,17 @@ object Languages {
         val all = this.own.getOrElse(code) { emptyList() } + shipped.getOrElse(code) { emptyList() }
         // Where the new files stand among all, so their problems alone are said.
         val first = (if (own) 0 else this.own.getOrElse(code) { emptyList() }.size) + before.size
-        val problems = mutableListOf<Pair<Int, String>>()
-        val catalog = Catalog.of(code, all) { file, problem -> if (file - first in ftl.indices) problems += (file - first) to problem }
+        val catalog = Catalog.later(code, all)
         catalogs = catalogs + (code to catalog)
         if (current.code == code) current = catalog
-        return problems
+        return Problems(catalog, first until first + ftl.size)
+    }
+
+    /** What of the files at [among] in [catalog]'s does not read, each by its place among them: known once it is looked at. */
+    private class Problems(private val catalog: Catalog, private val among: IntRange) : AbstractList<Pair<Int, String>>() {
+        private val found by lazy { catalog.problems.filter { it.first in among }.map { (file, problem) -> file - among.first to problem } }
+        override val size: Int get() = found.size
+        override fun get(index: Int) = found[index]
     }
 
     /** The language whose [code][Language.code] is [code], or null where there is none. */

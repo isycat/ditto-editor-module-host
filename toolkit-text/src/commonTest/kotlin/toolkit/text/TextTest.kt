@@ -154,4 +154,44 @@ class TextTest {
         assertSame(English, Languages.closest("sv-SE"))
         assertSame(Pseudo, Languages.available.last())
     }
+
+    /** Languages added are parsed only as they are asked for a text, and say all they did parsed at once. */
+    @Test
+    fun aLanguageAddedReadsAsOneParsedAtOnce() {
+        val names = listOf(
+            "language-name = Deutsch\n", "# A comment\r\n\r\nlanguage-name = Deutsch\r\nlanguage-sentence-case = keep\r\n", "language-name=Deutsch", "language-name =\n    Deutsch\n    von hier\n",
+            "language-name =\n\n    Deutsch\n", "language-names = Viele\nlanguage-name = Deutsch\n", "${id("Save")} = Sichern\n    language-name = kein Name\n", "language-name =\nlanguage-name = Deutsch\n",
+            "language-name = Deutsch\nlanguage-name = Later\n", "language-name = { language-word } eins\nlanguage-word = Deutsch\n", "language-name = {\"Deutsch\"}\n", "language-name = Deutsch\n    .short = DE\n", "language-name =\n    .short = DE\n",
+            "\uFEFFlanguage-name = Deutsch\n", "language-name\n", "language-name", "",
+        )
+        for ((i, first) in names.withIndex()) for (second in listOf(null, "language-name = Zweite\n")) {
+            val code = "de-x-name$i${if (second == null) "" else "b"}"
+            val files = listOfNotNull(first + "${id("Open")} = Öffnen\n", second)
+            Languages.add(code, files)
+            val added = Languages.named(code)!!
+            val whole = Catalog.of(code, files)
+            assertEquals(whole.name, added.name, "the name in $files")
+            for (text in listOf("Open", "Save", "Missing")) assertEquals(whole.text(text, null, emptyArray()), added.text(text, null, emptyArray()), "$text in $files")
+            assertEquals(whole.inSentence("Ebenen"), added.inSentence("Ebenen"))
+            assertEquals(whole.decimal, added.decimal)
+        }
+    }
+
+    @Test
+    fun whatIsShownAndWhatDoesNotReadFollowWhatIsAdded() {
+        val code = "de-x-added"
+        Languages.add(code, listOf("language-name = Eins\n${id("Save")} = Speichern\n"))
+        Languages.current = Languages.named(code)!!
+        assertEquals("Speichern", "Save".loc)
+        assertEquals("Sketch", "Sketch".loc, "English where it has none")
+        // More of the language shown, its own standing before what is shipped: shown at once, its problems by its own files.
+        val problems = Languages.add(code, listOf("${id("Save")} = Sichern\n", "${id("Sketch")} = Skizze\n${id("Open")} = { \n"), own = true)
+        assertEquals("Sichern", "Save".loc)
+        assertEquals("Skizze", "Sketch".loc)
+        assertEquals("Eins", Languages.current.name)
+        assertEquals(listOf(1), problems.map { it.first })
+        // Its problems were said: files added after say theirs alone.
+        assertEquals(emptyList(), Languages.add(code, listOf("${id("Close")} = Zu\n")))
+        assertEquals("Zu", "Close".loc)
+    }
 }
