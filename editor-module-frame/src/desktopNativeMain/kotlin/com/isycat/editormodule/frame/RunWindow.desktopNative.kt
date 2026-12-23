@@ -123,8 +123,10 @@ class OwnWindow internal constructor(
     /**
      * Composes and lays out what this window is to [become], while it still shows and answers with what it has, so that
      * [NextWindow.become] only has to show it. It is done in the time between the window's frames, and piece by piece: Compose
-     * may stop between two composables, not within one, nor within the layout, so a long one of those holds a frame up.
-     * Until it is shown [content] is not drawn and gets neither input nor the keyboard, but its effects run once it is
+     * may stop between two composables, not within one, nor within the layout, so a long one of those holds a frame up. Then
+     * it is drawn once off screen (Linux, Windows), at the size it comes to: what a first drawing makes, the GPU's programs
+     * and the text's glyphs, is there before it shows. That holds one frame up too.
+     * Until it is shown nobody sees [content] and it gets neither input nor the keyboard, but its effects run once it is
      * composed ([OwnWindow.seen]). The rest is as [become]'s. Of a window that closes, nothing prepared stays.
      */
     fun prepare(
@@ -171,27 +173,40 @@ class NextWindow internal constructor(
     }
 
     /** Shows it, as [OwnWindow.become] does, with what is composed of it already; does nothing the second time, or once let go of. */
-    fun become() {
+    fun become() = become(null)
+
+    /**
+     * As [become], and [onSteps] is told once, on the main thread, when each of its steps was done, after the frame that
+     * shows this content alone: for a program that logs how long its window takes. Not where it does nothing, nor where
+     * another content took the window meanwhile.
+     */
+    fun become(onSteps: (List<WindowStep>) -> Unit) = become(WindowSteps(onSteps))
+
+    private fun become(steps: WindowSteps?) {
         main.launch {
             if (over) return@launch
             over = true
+            steps?.done("taken up")
             // On the screen first: a system may have a hidden window draw nothing, and this waits for a frame.
             if (!contents.visible) {
                 contents.visible = true
                 NativeDesktop.show(true)
             }
-            // Its frame ends before the window changes, as the change draws one itself (Windows).
-            contents.prepare(content, NativeDesktop.contentSize(change)) {
-                main.launch {
-                    if (!contents.awaits(content)) return@launch
-                    contents.changing()
-                    NativeDesktop.change(change)
-                    if (!contents.awaits(content)) return@launch
-                    window.arrived(title)
-                    contents.arrived()
-                }
-            }
+            // Drawn ahead, the window changes now, before a frame under the old content comes between. Otherwise after that
+            // frame has ended, as the change draws one itself (Windows).
+            if (contents.prepare(content, NativeDesktop.contentSize(change), steps) { main.launch { change(steps) } }) change(steps)
         }
+    }
+
+    private suspend fun change(steps: WindowSteps?) {
+        if (!contents.awaits(content)) return
+        steps?.done("ready to change")
+        contents.changing()
+        NativeDesktop.change(change) { steps?.done(it) }
+        if (!contents.awaits(content)) return
+        steps?.done("window changed")
+        window.arrived(title)
+        contents.arrived { main.launch { steps?.run { done("alone"); report() } } }
     }
 
     /** Lets go of it, where it will not be shown; one asked to be shown already stays. */

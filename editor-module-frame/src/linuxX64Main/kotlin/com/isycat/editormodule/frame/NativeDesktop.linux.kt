@@ -159,7 +159,7 @@ internal actual object NativeDesktop {
         return now.usual().let { IntSize(outer.width - it.frameWidth, outer.height - it.frameHeight) }
     }
 
-    actual suspend fun change(change: WindowChange) {
+    actual suspend fun change(change: WindowChange, step: (String) -> Unit) {
         val before = standing() ?: return
         val to = before.after(change)
         val usual = before.usual()

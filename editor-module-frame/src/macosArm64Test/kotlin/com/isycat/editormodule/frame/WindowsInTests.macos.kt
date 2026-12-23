@@ -39,3 +39,5 @@ internal actual fun onScreen() = NativeDesktop.onScreen
 @OptIn(kotlin.ExperimentalStdlibApi::class)
 @kotlin.native.EagerInitialization
 private val application = NSApplication.sharedApplication
+
+internal actual fun drawsAhead() = false

@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.DpSize
@@ -160,6 +161,32 @@ class WindowBecomesTest {
         assertEquals(1, sizes.size, "laid out once: $sizes")
         assertEquals(true, own?.seen)
         assertTrue(own!!.capture().middle().near(Color.Blue), "the editor's picture")
+    }
+
+    @Test
+    fun aContentPreparedIsDrawnBeforeItIsAskedFor() = run { window ->
+        var drawn = 0
+        val next = window.prepare("Editor", DpSize(800.dp, 500.dp)) {
+            Plain("editor", Color.Blue)
+            Box(Modifier.fillMaxSize().drawBehind { drawn++ })
+        }
+        waitFor("editor made") { "editor made" in events }
+        if (drawsAhead()) waitFor("editor drawn") { drawn > 0 }
+        delay(200)
+        assertEquals(if (drawsAhead()) 1 else 0, drawn, "drawn once ahead")
+        assertTrue(seen().first.near(Color.Red), "the browser still seen")
+        val told = CompletableDeferred<List<WindowStep>>()
+        next.become { steps -> told.complete(steps) }
+        val steps = withTimeout(10_000) { told.await() }
+        println(steps)
+        assertEquals("taken up", steps.first().name)
+        assertEquals("alone", steps.last().name)
+        assertEquals(steps.map { it.at }.sorted(), steps.map { it.at }, "in the order they were done")
+        // Drawn ahead, it changes the window without a frame under the old content first.
+        val names = steps.map { it.name }
+        assertEquals(!drawsAhead(), "drawn" in names.take(names.indexOf("ready to change")), "$names")
+        waitFor("the editor's frame") { seen().first.near(Color.Blue) }
+        assertEquals(listOf("browser made", "editor made", "browser gone"), events, "the same composition")
     }
 
     @Test
@@ -340,6 +367,9 @@ class WindowBecomesTest {
 
 /** Whether this system maximises windows: X11 only with a window manager. */
 internal expect fun maximises(): Boolean
+
+/** Whether what a window is to become is drawn before it does ([drawOffScreen]). */
+internal expect fun drawsAhead(): Boolean
 
 /** Whether the system has the program's window on the screen. */
 internal expect fun onScreen(): Boolean

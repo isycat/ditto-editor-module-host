@@ -233,6 +233,11 @@ seam files-dropped = editor-module-frame/src/composeNativeMain/kotlin/com/isycat
 covers files-dropped linux windows
 untested files-dropped macos
 
+# Drawing what a window is to become before it shows: on Compose's native window for Linux and Windows; on macOS none,
+# as Compose's own window gives nobody its context.
+seam off-screen = editor-module-frame/src/composeNativeMain/kotlin/com/isycat/editormodule/frame/OffScreen.composeNative.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/OffScreen.macos.kt
+covers off-screen linux windows
+
 # Which handles carry a view's pictures between two graphics APIs on each native system (toolkit.pictures'
 # SharedPictures.Transport.native): file descriptors on Linux, Windows handles, Metal objects on macOS; constants, no call.
 seam picture-transport = toolkit-pictures/src/linuxMain/kotlin/toolkit/pictures/Transport.linux.kt toolkit-pictures/src/mingwMain/kotlin/toolkit/pictures/Transport.mingw.kt toolkit-pictures/src/macosMain/kotlin/toolkit/pictures/Transport.macos.kt

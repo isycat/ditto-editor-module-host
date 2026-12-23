@@ -51,12 +51,20 @@ first frame. `OwnWindow.become` (`WindowContents`, native programs) turns the op
 What a program loads for its next window goes off the main thread, before `become` or beside it.
 
 `OwnWindow.prepare` does the first step before the person asks: the next content is composed and laid out in the time
-between the window's frames, while the window shows and answers with what it has, and `NextWindow.become` then only has to
-draw it and change the window. Compose may stop between two composables, not within one, nor within the layout, so the
+between the window's frames, while the window shows and answers with what it has, then drawn once off screen at its final
+size (Linux, Windows), and `NextWindow.become` then only has to change the window: step 1 falls away. Compose may stop between two composables, not within one, nor within the layout, so the
 layout may hold one frame of the first content up. Until it shows, `OwnWindow.seen` is false in the next content.
 
 A sample editor (debug build, Linux, drawn in software, 12-23): 86-126 ms from the click prepared, 186-247 ms not; the first
 content's longest frame meanwhile was 111 ms.
+
+The drawing off screen is needed because step 1's drawing makes nothing. The cover between the two contents fills the
+window, so Skia is taken to drop what was drawn under it, and the GPU's programs and the glyphs were made in the first
+frame at the new size, after the click. A note open in the standard frame (debug build, Linux, drawn in software, 1600 x 900,
+4 runs each): 84-89 ms from `become` to the new content alone before, 28-48 ms since. The drawing itself moves into one
+frame of the first content.
+
+`NextWindow.become { steps -> ... }` tells a program when each step was done (`WindowStep`), for its log.
 
 `OwnWindow.visible = false` takes the window off the screen and the taskbar without ending it: a browser steps aside for
 the editor's window and comes back (`visible = true`) where opening the project failed. Its composition goes on meanwhile.

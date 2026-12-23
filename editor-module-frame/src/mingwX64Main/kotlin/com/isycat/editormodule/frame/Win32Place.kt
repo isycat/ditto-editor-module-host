@@ -47,14 +47,16 @@ internal object Win32Place {
     }
 
     /** Makes [window] what [change] says; [caption] takes its caption off or gives it back, as the system next measures its frame. */
-    fun change(window: HWND, change: WindowChange, caption: () -> Unit) = memScoped {
+    fun change(window: HWND, change: WindowChange, step: (String) -> Unit = {}, caption: () -> Unit) = memScoped {
         val to = after(window, change, frame(window))
         val still = SWP_NOZORDER or SWP_NOACTIVATE
         Win32TitleBar.attribute(window, TRANSITIONS_OFF, 1)
         try {
             caption()
+            step("caption changed")
             // From the start of one of the compositor's frames, so that the change and the frame drawn in it fall in one.
             DwmFlush()
+            step("compositor's frame")
             val minimised = IsIconic(window) != 0
             if (change.maximised || minimised || IsZoomed(window) != 0) {
                 val screen = screenOf(to)
