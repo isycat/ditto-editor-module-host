@@ -32,6 +32,10 @@ internal actual fun showInFileManager(path: String): Boolean {
 internal actual fun openForPerson(target: String, isLink: Boolean): Boolean =
     startApart(openCommand(target, isLink))
 
+/** [command] as one command line ([windowsCommandLine]), started apart from the program's job in [directory]. */
+internal actual fun startForPerson(command: List<String>, directory: String?): Boolean =
+    command.isNotEmpty() && startApart(windowsCommandLine(command), directory?.replace('/', '\\'))
+
 internal fun openCommand(target: String, isLink: Boolean): String {
     if (isLink) {
         val encoded = target.replace(" ", "%20").replace("\"", "%22")

@@ -12,6 +12,7 @@ import platform.posix.getenv
 import platform.posix.getpid
 import platform.posix.mkdir
 import platform.posix.setenv
+import platform.posix.usleep
 import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.memScoped
@@ -33,6 +34,7 @@ class FileManagerLinuxTest {
     @BeforeTest
     fun programs() {
         mkdir(dir, 0x1edu)
+        platform.posix.remove(said)
         path = getenv("PATH")?.toKString()
         setenv("PATH", "$dir:${path.orEmpty()}", 1)
     }
@@ -96,5 +98,39 @@ class FileManagerLinuxTest {
         program("xdg-open", 3)
         write("$dir/e.txt", "x")
         assertEquals(false, showInFileManager("$dir/e.txt"))
+    }
+
+    /** What the stand-in programs wrote once there are [count] lines of it: what a program left running writes later. */
+    private fun linesOnce(count: Int): List<String> {
+        repeat(100) {
+            lines().takeIf { it.size >= count }?.let { return it }
+            usleep(50_000u)
+        }
+        return lines()
+    }
+
+    @Test
+    fun aProgramIsStartedWithItsWordsAndLeftRunning() {
+        write("$dir/editor", "#!/bin/sh\nsleep 0.3\necho \"editor in $(pwd): $1|$2|$3\" >> $said\n")
+        chmod("$dir/editor", 0x1edu)
+        mkdir("$dir/a project", 0x1edu)
+        assertTrue(startForPerson(listOf("editor", "--line", "12", "$dir/a b.kt"), "$dir/a project"))
+        assertEquals(emptyList(), lines(), "the program is not waited for")
+        assertEquals(listOf("editor in $dir/a project: --line|12|$dir/a b.kt"), linesOnce(1))
+    }
+
+    @Test
+    fun aProgramStartedWithoutADirectoryRunsInTheProgramsOwn() {
+        write("$dir/editor", "#!/bin/sh\necho \"editor: $1\" >> $said\n")
+        chmod("$dir/editor", 0x1edu)
+        assertTrue(startForPerson(listOf("$dir/editor", "x y"), null))
+        assertEquals(listOf("editor: x y"), linesOnce(1))
+    }
+
+    @Test
+    fun aDirectoryThatIsNotThereStartsNothing() {
+        program("editor", 0)
+        assertEquals(false, startForPerson(listOf("editor"), "$dir/none"))
+        assertEquals(emptyList(), lines())
     }
 }

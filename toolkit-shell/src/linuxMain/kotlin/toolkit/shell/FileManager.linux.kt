@@ -28,6 +28,21 @@ internal actual fun openForPerson(target: String, isLink: Boolean): Boolean = op
 private fun open(target: String): Boolean =
     OwnProcesses.startForPerson(listOf("xdg-open", target)) || waitFor(listOf("xdg-open", target)) == 0
 
+/**
+ * [command] started by OwnProcesses' keeper where it runs; else by a shell that leaves it behind (`"$@" &`, in
+ * [directory] first where one is named), so it is no child of the program's, as the JVM's Outside starts it.
+ */
+internal actual fun startForPerson(command: List<String>, directory: String?): Boolean {
+    if (command.isEmpty()) return false
+    if (OwnProcesses.startForPerson(command, directory)) return true
+    return waitFor(leftBehind(command, directory)) == 0
+}
+
+/** The shell command that starts [command] in [directory] and leaves it running, its input and output nowhere. */
+internal fun leftBehind(command: List<String>, directory: String?): List<String> =
+    if (directory == null) listOf("/bin/sh", "-c", "\"\$@\" </dev/null >/dev/null 2>&1 &", "sh") + command
+    else listOf("/bin/sh", "-c", "cd -- \"\$0\" || exit 127; \"\$@\" </dev/null >/dev/null 2>&1 &", directory) + command
+
 /** [path] as a `file:` URI, each byte outside the unreserved ones written as %XX, as Java's Path.toUri writes it. */
 internal fun fileUri(path: String): String = buildString {
     append("file://")

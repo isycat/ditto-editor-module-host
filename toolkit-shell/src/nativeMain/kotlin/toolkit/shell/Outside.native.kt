@@ -26,7 +26,7 @@ object Outside {
 
     private val kept = AtomicReference<List<String>>(emptyList())
 
-    /** What was asked for and not done, oldest first: `browse` and a link, `open` or `reveal` and a path. */
+    /** What was asked for and not done, oldest first: a command as its words, `browse` and a link, `open` or `reveal` and a path. */
     val refused: List<String> get() = kept.value
 
     /** Forgets what was [refused], as a test does before it looks at what it asked for itself. */
@@ -73,6 +73,19 @@ object Outside {
         return true
     }
 
+    /**
+     * Starts [command], a program and what it is given, in [directory] where one is named, as the person's own
+     * ([startForPerson]), off the caller's thread; it goes on running on its own, what it prints unread. [failed] says
+     * why where it could not start. False where it is refused.
+     */
+    fun start(command: List<String>, directory: FilePath? = null, failed: (String) -> Unit = {}): Boolean {
+        if (!allowed) return refuse(command.joinToString(" "))
+        work.launch {
+            if (!startForPerson(command, directory?.text)) failed("Could not start ${command.first()}")
+        }
+        return true
+    }
+
     private fun refuse(what: String): Boolean {
         while (true) {
             val now = kept.value
@@ -89,6 +102,12 @@ internal expect fun showInFileManager(path: String): Boolean
  * took it. Each system's own way ([Outside.browse], [Outside.open]).
  */
 internal expect fun openForPerson(target: String, isLink: Boolean): Boolean
+
+/**
+ * Starts [command] in [directory] (the program's own where null) apart from the program's processes ([OwnProcesses]), so
+ * it outlives the program: true once it started. Each system's own way ([Outside.start]).
+ */
+internal expect fun startForPerson(command: List<String>, directory: String?): Boolean
 
 /** The person's documents directory, else their home directory. */
 expect fun documentsDirectory(): FilePath
