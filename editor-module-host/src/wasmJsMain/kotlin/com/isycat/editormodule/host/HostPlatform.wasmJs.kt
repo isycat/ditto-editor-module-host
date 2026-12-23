@@ -3,17 +3,34 @@ package com.isycat.editormodule.host
 import kotlinx.coroutines.Dispatchers
 import kotlin.coroutines.CoroutineContext
 import toolkit.files.BrowserFileStore
+import toolkit.files.ComputerDirectories
+import toolkit.files.DirectoryHandleStore
 import toolkit.files.FileKind
 import toolkit.files.FilePath
 import toolkit.files.FileStore
 import toolkit.text.loc
 
 /**
- * A browser's: the origin's private files, every call answered later on the page's one thread. A directory's files are
- * those not hidden (no dotfiles); its files are no git checkout.
+ * A browser's: the origin's private files, and over them the directories of the computer the person picks
+ * ([ComputerDirectories]), every call answered later on the page's one thread. A directory's files are those not hidden
+ * (no dotfiles); its files are no git checkout. A program with [files] of its own takes picked directories by giving them
+ * as `ComputerDirectories(its own)`, or, with its files over a [ComputerDirectories] instead, by naming that in [computer];
+ * [mount] and [allow] are then where it learns of one opened.
  */
 open class BrowserHost : HostPlatform {
-    override val files: FileStore = BrowserFileStore
+    override val files: FileStore = ComputerDirectories(BrowserFileStore)
+
+    /** The picked directories in [files], each worked in where it is; null where [files] take none, and the frame copies one instead. */
+    open val computer: ComputerDirectories? get() = files as? ComputerDirectories
+
+    /** Has [files] read and write [directory], picked by the person and called [name] there, in place; where in [files] it is from now on. */
+    open suspend fun mount(name: String, directory: DirectoryHandleStore): FilePath =
+        checkNotNull(computer) { "the program's files take no directory of the computer" }.mount(name, directory)
+
+    /** Where the directories picked in this visit and those before are, the latest used first. */
+    open suspend fun mounted(): List<FilePath> = computer?.mounted().orEmpty()
+
+    override suspend fun allow(path: FilePath): Boolean = computer?.allow(path) ?: true
 
     override val opening: CoroutineContext = Dispatchers.Default
 

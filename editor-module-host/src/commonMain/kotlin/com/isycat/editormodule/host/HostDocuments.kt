@@ -628,9 +628,32 @@ open class HostDocuments(
 
     /**
      * Works in [directory] from now on: once every document is saved or let go, as quitting asks, they close and the
-     * documents' context is made anew for it ([documentContext]); kept first among the directories opened lately.
+     * documents' context is made anew for it ([documentContext]); kept first among the directories opened lately. One
+     * the platform may not use ([HostPlatform.allow]) is not worked in, and [problem] says why.
      */
-    fun openDirectory(directory: FilePath) = open.whenSaved {
+    fun openDirectory(directory: FilePath) {
+        // Undispatched, so a browser asks within the click, and a platform with nothing to ask works in it at once.
+        scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { if (allowed(directory)) workIn(directory) }
+    }
+
+    /** Whether the platform lets [path] be used, asking the person where it must; [problem] says why not. */
+    private suspend fun allowed(path: FilePath): Boolean = try {
+        allow(path)
+        true
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        problem = "{file} does not open: {why}".loc("file" to path.name, "why" to (failure.message ?: failure::class.simpleName))
+        log.error(problem!!, failure)
+        false
+    }
+
+    /** Has the platform let [path] be used, asking the person where it must; a failure where it may not be. */
+    private suspend fun allow(path: FilePath) {
+        if (!platform.allow(path)) throw toolkit.files.FileProblem("the browser was not allowed to use it".loc)
+    }
+
+    private fun workIn(directory: FilePath) = open.whenSaved {
         val normal = directory
         for (document in documents.toList()) if (closes(document)) open.drop(document)
         val last = documentContext
@@ -694,12 +717,13 @@ open class HostDocuments(
             opening.add(file)
             scope.launch {
                 val directory = try {
+                    if (!allowed(file)) return@launch
                     withContext(opensOn) { runCatching { directoryOf(file) }.getOrNull() }
                 } finally {
                     opening.remove(file)
                 }
                 if (directory != null && workspace == null && documents.isEmpty() && opening.isEmpty()) {
-                    openDirectory(directory)
+                    if (allowed(directory)) workIn(directory)
                     if (workspace == directory) return@launch open(file)
                 }
                 openHere(file)
@@ -733,7 +757,10 @@ open class HostDocuments(
         opening.add(normal)
         scope.launch {
             val opened = try {
-                withContext(opensOn) { read(normal) }
+                withContext(opensOn) {
+                    allow(normal)
+                    read(normal)
+                }
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -959,7 +986,11 @@ open class HostDocuments(
         // One that writes only its own file saves as it saves itself.
         val save = document.snapshot() ?: return saveItself(document, file, byItself)
         try {
-            withContext(opensOn) { save.write(documentContext.files, file) }
+            withContext(opensOn) {
+                // Saving by itself comes from no click, in which alone a browser asks.
+                if (!byItself) allow(file)
+                save.write(documentContext.files, file)
+            }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
