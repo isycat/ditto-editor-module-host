@@ -21,6 +21,7 @@ quiet toolkit-ui/src/main/kotlin/toolkit/ui/host/PrivateDesktop.kt this app agai
 # The system's own settings: file types registered, a file put in the bin, files Finder hands over. None opens a window.
 quiet toolkit-shell/src/jvmMain/kotlin/toolkit/shell/FileAssociations.kt reg, xdg-mime and lsregister, registering the app's file types
 quiet editor-module-frame/src/jvmMain/kotlin/com/isycat/editormodule/frame/FinderFiles.kt no program: the handler for files Finder opens with the app
+quiet editor-module-frame/src/jvmMain/kotlin/com/isycat/editormodule/frame/SystemQuit.kt no program: the handler for macOS's own quit, which asks the program's
 
 # A program's processes end with it (OwnProcesses): toolkit-keeper, which shows nothing, ends them once it has ended.
 quiet toolkit-shell/src/jvmMain/kotlin/toolkit/shell/OwnProcesses.jvm.kt toolkit-keeper, ending the program's processes once it has ended
