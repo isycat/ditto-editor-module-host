@@ -8,8 +8,11 @@ import androidx.compose.runtime.setValue
 import com.isycat.editormodule.host.HostPlatform
 import kotlinx.browser.document
 import kotlinx.coroutines.await
+import org.khronos.webgl.Int8Array
 import org.w3c.dom.events.Event
+import toolkit.files.BrowserFileStore
 import toolkit.files.FilePath
+import toolkit.ui.WebBytes
 import kotlin.js.Promise
 
 /** A file the browser handed over from the person's computer: its [name], and the browser's own handle on its bytes. */
@@ -40,11 +43,10 @@ class BrowserComputerFiles(private val platform: HostPlatform) : ComputerFiles {
 
     override suspend fun keep(file: ComputerFile): FilePath {
         val path = freePath(file.name) { platform.files.kind(it) == null }
-        if (platform.files === toolkit.files.BrowserFileStore) {
+        if (platform.files === BrowserFileStore) {
             writeAtRoot(path.name, file.handle).await<JsAny?>()
         } else {
-            val bytes = bytesOf(file.handle).await<JsAny>()
-            platform.files.write(path, ByteArray(byteLength(bytes)) { byteAt(bytes, it) })
+            platform.files.write(path, WebBytes.kotlin(bytesOf(file.handle).await()))
         }
         return path
     }
@@ -137,8 +139,4 @@ private fun writeAtRoot(name: String, file: JsAny): Promise<JsAny?> = js(
         .then((stream) => stream.write(file).then(() => stream.close()))""",
 )
 
-private fun bytesOf(file: JsAny): Promise<JsAny> = js("file.arrayBuffer().then(b => new Uint8Array(b))")
-
-private fun byteLength(bytes: JsAny): Int = js("bytes.length")
-
-private fun byteAt(bytes: JsAny, index: Int): Byte = js("bytes[index]")
+private fun bytesOf(file: JsAny): Promise<Int8Array> = js("file.arrayBuffer().then(b => new Int8Array(b))")

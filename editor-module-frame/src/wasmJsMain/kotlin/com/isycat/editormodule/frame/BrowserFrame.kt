@@ -95,10 +95,7 @@ fun BrowserEditor(
     val scope = rememberCoroutineScope()
     val computer = remember { BrowserComputerFiles(platform) }
     val dialogs = remember { BrowserDialogs(platform, computer) }
-    // A page has no quit of its own: it goes as the person closes it, asked first while anything is unsaved.
-    val state = remember {
-        EditorSession(program, modules, scope, dialogs, sessionHome(FilePath.of("/"), program.id, scope), onQuit = {}, platform = platform, shared = settings, makeDocuments = makeDocuments).documents
-    }
+    val state = remember { pageSession(program, modules, scope, dialogs, settings, platform, makeDocuments).documents }
     // While anything is unsaved, the page asks before it closes or goes elsewhere, as the desktop's window asks as it closes.
     val leaving = remember { LeavingPage() }
     val unsaved = state.documents.any { state.unsaved(it) }
@@ -120,6 +117,21 @@ fun BrowserEditor(
         }
     }
 }
+
+/** The page's run of [program], on [platform]'s files, its choices and unsaved work in the page's storage. */
+internal fun pageSession(
+    program: EditorProgram,
+    modules: List<EditorExtension>,
+    scope: CoroutineScope,
+    dialogs: BrowserDialogs,
+    settings: HostSettings<Command>?,
+    platform: HostPlatform,
+    makeDocuments: (EditorSession) -> HostDocuments,
+): EditorSession = EditorSession(
+    program, modules, scope, dialogs, sessionHome(FilePath.of("/"), program.id, scope),
+    // A page has no quit of its own: it goes as the person closes it, asked first while anything is unsaved.
+    onQuit = {}, platform = platform, shared = settings, makeDocuments = makeDocuments,
+)
 
 /**
  * Opens [files] dropped on the page: the answer to the Open [dialogs] is asking, where it asks; otherwise each that the
