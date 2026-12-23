@@ -8,6 +8,12 @@ internal interface WholeSteps<P> {
     /** [target]'s sibling whose name ends in [ending]. */
     fun beside(target: P, ending: String): P
 
+    /**
+     * Fails where the file at [target] was made read-only: putting another in its place asks only for its directory, so
+     * the system would let it go, its mode with it.
+     */
+    fun refuseReadOnly(target: P)
+
     /** Makes [file], empty; false where something is there already. */
     fun make(file: P): Boolean
 
@@ -33,11 +39,12 @@ internal interface WholeSteps<P> {
 /**
  * Writes [target] whole: beside it, then over it in one step. Where [flushed], the disk has the new content before it takes
  * the old one's place, and the new name before this returns, so a power cut after it loses nothing. Until the
- * rename a failure leaves the old file as it was and nothing beside it; a directory that fails to flush after it
+ * rename a failure, one the person made read-only among them, leaves the old file as it was and nothing beside it; a directory that fails to flush after it
  * leaves the new file, and says it may not last. [temporary] is the file written beside it, one of this write's own
  * where null, so two writers of one file never mix.
  */
 internal fun <P> WholeSteps<P>.writeWhole(target: P, flushed: Boolean, temporary: P? = null) {
+    refuseReadOnly(target)
     val written = temporary ?: ownBeside(target)
     try {
         write(written, flushed)
@@ -66,6 +73,9 @@ internal fun <P> WholeSteps<P>.ownBeside(target: P): P {
 
 /** How long a file being written lies untouched, in ms, before it is one a crash left: ten minutes. */
 internal const val LEFT_AFTER = 600_000L
+
+/** What a save over a read-only file says. */
+internal const val READ_ONLY = "the file is read-only"
 
 /** What a save says where the new file is in place but its directory would not flush. */
 internal fun mayNotLast(path: String, why: String) = "$path was written, but may not survive a power cut: $why"

@@ -7,6 +7,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SystemFileStoreTest {
     private val store = SystemFileStore()
@@ -28,6 +29,29 @@ class SystemFileStoreTest {
             assertNull(store.kind(oak))
             assertFailsWith<FileProblem> { store.read(oak) }
         } finally {
+            root.path.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aFileMadeReadOnlyIsNotReplaced() = runTest {
+        val root = Files.createTempDirectory("toolkit-store").toRealPath().filePath
+        val file = root.resolve("plant")
+        try {
+            store.write(file, byteArrayOf(1))
+            assertTrue(file.path.toFile().setReadOnly())
+            for (write in listOf<suspend () -> Unit>({ store.write(file, byteArrayOf(2)) }, { store.writeUnflushed(file, byteArrayOf(2)) })) {
+                val failure = assertFailsWith<FileProblem> { write() }
+                assertEquals("$file can't be read or written: the file is read-only", failure.message)
+                assertContentEquals(byteArrayOf(1), store.read(file))
+                assertEquals(listOf("plant"), store.entries(root).map { it.path.name }, "nothing is left beside it")
+            }
+            // Made writable again, it is written, by the same way.
+            assertTrue(file.path.toFile().setWritable(true))
+            store.write(file, byteArrayOf(3))
+            assertContentEquals(byteArrayOf(3), store.read(file))
+        } finally {
+            file.path.toFile().setWritable(true)
             root.path.toFile().deleteRecursively()
         }
     }

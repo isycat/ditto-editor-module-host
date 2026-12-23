@@ -186,6 +186,8 @@ actual object Disk {
         work()
     } catch (missing: NoSuchFileException) {
         throw FileProblem("There is no $path", missing)
+    } catch (failure: java.nio.file.AccessDeniedException) {
+        throw FileProblem("$path can't be read or written: ${failure.reason ?: "access is denied"}", failure)
     } catch (failure: IOException) {
         throw FileProblem("$path can't be read or written: ${failure.message ?: failure::class.simpleName}", failure)
     }

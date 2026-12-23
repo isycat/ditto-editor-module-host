@@ -87,6 +87,10 @@ internal actual object NativeFiles {
     private class Steps(private val path: String, private val bytes: ByteArray) : WholeSteps<String> {
         override fun beside(target: String, ending: String) = target + ending
 
+        override fun refuseReadOnly(target: String) {
+            if (isReadOnly(target)) throw FileProblem("$target can't be written: $READ_ONLY")
+        }
+
         override fun make(file: String) = makeNew(file)
 
         override fun modified(file: String) = NativeFiles.modified(file)
@@ -128,6 +132,14 @@ internal actual object NativeFiles {
         override fun drop(file: String) {
             remove(file)
         }
+    }
+
+    /** Whether [path] is a file its person may not write: no one's write bit set, whoever asks (the superuser may write any), or not theirs to write. */
+    private fun isReadOnly(path: String): Boolean = memScoped {
+        val info = alloc<platform.posix.stat>()
+        if (platform.posix.stat(path, info.ptr) != 0) return@memScoped false
+        val writes = platform.posix.S_IWUSR or platform.posix.S_IWGRP or platform.posix.S_IWOTH
+        info.st_mode.toInt() and writes == 0 || platform.posix.access(path, platform.posix.W_OK) != 0
     }
 
     /** Makes [path], empty; false where it is there. */

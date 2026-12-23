@@ -24,6 +24,13 @@ class WholeWritesTest {
 
         override fun beside(target: String, ending: String) = target + ending
 
+        /** The files made read-only. */
+        val readOnly = HashSet<String>()
+
+        override fun refuseReadOnly(target: String) {
+            if (target in readOnly) throw FileProblem("$target can't be written: $READ_ONLY")
+        }
+
         override fun make(file: String): Boolean {
             if (file in files) return false
             files[file] = ""
@@ -53,6 +60,14 @@ class WholeWritesTest {
         override fun drop(file: String) {
             files -= file
         }
+    }
+
+    @Test
+    fun aReadOnlyFileStaysAsItIsWithNothingBesideIt() {
+        val disk = Memory("new").apply { files["plant"] = "old"; readOnly += "plant" }
+        assertFailsWith<FileProblem> { disk.writeWhole("plant", flushed = true) }
+        assertEquals(mapOf("plant" to "old"), disk.files.toMap())
+        assertEquals(emptyList(), disk.steps)
     }
 
     @Test

@@ -123,6 +123,12 @@ internal actual object NativeFiles {
     private class Steps(private val path: String, private val bytes: ByteArray) : WholeSteps<String> {
         override fun beside(target: String, ending: String) = target + ending
 
+        override fun refuseReadOnly(target: String) {
+            val attributes = platform.windows.GetFileAttributesW(target)
+            if (attributes == platform.windows.INVALID_FILE_ATTRIBUTES || attributes and platform.windows.FILE_ATTRIBUTE_READONLY.convert<UInt>() == 0u) return
+            throw FileProblem("$target can't be written: $READ_ONLY")
+        }
+
         override fun make(file: String): Boolean {
             val made = CreateFileW(file, GENERIC_WRITE.convert(), SHARE_ALL, null, platform.windows.CREATE_NEW.convert(), FILE_ATTRIBUTE_NORMAL.convert(), null)
             if (made != INVALID_HANDLE_VALUE) {

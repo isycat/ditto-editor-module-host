@@ -7,6 +7,7 @@ import toolkit.lwjgl.LwjglSetup
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
+import java.nio.file.AccessDeniedException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
@@ -17,6 +18,8 @@ import java.nio.file.StandardOpenOption.CREATE
 import java.nio.file.StandardOpenOption.READ
 import java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
 import java.nio.file.StandardOpenOption.WRITE
+import java.nio.file.attribute.DosFileAttributes
+import java.nio.file.attribute.PosixFilePermission
 
 /**
  * Files written whole: written beside, then moved over the old in one step, so a reader, or a crash, only ever sees the
@@ -49,6 +52,10 @@ object AtomicFiles {
     private class Steps(private val bytes: ByteArray) : WholeSteps<Path> {
         override fun beside(target: Path, ending: String) = AtomicFiles.beside(target, ending)
 
+        override fun refuseReadOnly(target: Path) {
+            if (isReadOnly(target)) throw AccessDeniedException("$target", null, READ_ONLY)
+        }
+
         override fun make(file: Path) = try {
             Files.createFile(file)
             true
@@ -79,6 +86,18 @@ object AtomicFiles {
             runCatching { Files.deleteIfExists(file) }
         }
     }
+
+    /** Whether [target] is a file its person may not write: no one's write bit set, whoever asks, or not theirs to write; on Windows its attribute. */
+    private fun isReadOnly(target: Path): Boolean = try {
+        if (onWindows) Files.readAttributes(target, DosFileAttributes::class.java).isReadOnly
+        else Files.getPosixFilePermissions(target).none { it in WRITES } || !Files.isWritable(target)
+    } catch (_: IOException) {
+        false
+    } catch (_: UnsupportedOperationException) {
+        false
+    }
+
+    private val WRITES = setOf(PosixFilePermission.OWNER_WRITE, PosixFilePermission.GROUP_WRITE, PosixFilePermission.OTHERS_WRITE)
 
     /** Has the disk keep the names in [target]'s directory; nothing where the directory can't be opened for it. */
     private fun flushDirectoryOf(target: Path) {
