@@ -20,7 +20,7 @@ jobs:
         if: ${{ inputs.only == '' || inputs.only == format('{0} {1}', inputs.system, inputs.part) }}
         runs-on: ${{ inputs.os }}
         # Stop stalled or starved runs instead of letting them hang indefinitely.
-        timeout-minutes: 45
+        timeout-minutes: 60
         permissions:
             contents: read
         steps:
