@@ -34,6 +34,7 @@ import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -117,7 +118,10 @@ class HostWindowsAheadTest {
                 assertEquals(placement, state.placement)
             }
             assertEquals(1, compositions.get(), "the same composition")
-            assertEquals(listOf(at), sizes.distinct(), "laid out as it opened, never at another size")
+            // macOS zooms it over a time of its own, and it is seen from the last steps of that, which are a few pixels
+            // short ([SceneWindow.givenItsSize]): on a busy machine one of those may be the frame drawn first.
+            val steps = if (System.getProperty("os.name").startsWith("Mac") && placement == WindowPlacement.Maximized) ZOOM_STEP else 0
+            assertTrue(sizes.all { abs(it.width - at.width) <= steps && abs(it.height - at.height) <= steps }, "laid out as it opened, $at, never at another size: ${sizes.distinct()}")
         } finally {
             awt { exit.get()?.invoke() }
             application.join(TimeUnit.SECONDS.toMillis(60))
@@ -127,5 +131,8 @@ class HostWindowsAheadTest {
 
     private companion object {
         const val SETTLE_MS = 300L
+
+        /** How near its size, in pixels, a window macOS zooms is taken to have it. */
+        const val ZOOM_STEP = 8
     }
 }
