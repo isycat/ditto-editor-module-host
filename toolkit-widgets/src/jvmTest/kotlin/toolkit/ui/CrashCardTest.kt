@@ -8,13 +8,23 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.swing.Swing
 import kotlinx.coroutines.Dispatchers
 import java.util.concurrent.CountDownLatch
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import toolkit.text.Catalog
+import toolkit.text.English
+import toolkit.text.Languages
+import toolkit.text.messageId
 
 /** The notice of a crash and its Submit report button, pressed as a person does. */
 @OptIn(ExperimentalTestApi::class)
 class CrashCardTest {
     private val crash = CrashShown("at 16:57, 22 December", "access violation", "/home/you/.sample/crashes/1", 0)
+
+    @AfterTest
+    fun english() {
+        Languages.current = English
+    }
 
     /** The sending's work reaches the interface through AWT's queue. */
     private fun settle() = java.awt.EventQueue.invokeAndWait {}
@@ -50,6 +60,13 @@ class CrashCardTest {
         offline = false
         onNodeWithText("Submit report").performClick()
         waitUntil(timeoutMillis = 5_000) { settle(); sent == 1 }
+    }
+
+    @Test
+    fun theProgramsNameReadsInTheLanguageInUse() = runComposeUiTest {
+        Languages.current = Catalog.of("de", listOf("${messageId("{program} closed unexpectedly", null)} = { \$program } wurde unerwartet beendet\n${messageId("the sample editor", null)} = Der Beispieleditor"))
+        setContent { CrashCard("the sample editor", crash, null, copy = {}, reveal = {}, onClose = {}) }
+        onNodeWithText("Der Beispieleditor wurde unerwartet beendet").assertExists()
     }
 
     @Test

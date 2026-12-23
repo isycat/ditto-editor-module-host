@@ -28,12 +28,12 @@ import toolkit.text.loc
 fun CrashNotice(program: String, time: LocalDateTime, summary: String, directory: Path, others: Int, sending: CrashSending? = null, onClose: () -> Unit) {
     toolkit.ui.host.AppDialog(
         onCloseRequest = onClose,
-        title = "{program} crashed".loc("program" to program),
+        title = "{program} crashed".loc("program" to program.loc),
         resizable = false,
         // It says what happened and blocks nothing: the window it opens over still works, and closes the program as asked
         // (a modal notice left a close request, the window's own or the system's, unanswered: 12-16).
         modal = false,
-        state = androidx.compose.ui.window.rememberDialogState(position = OffScreen.dialogPosition, size = scaled(DpSize(600.dp, 300.dp))),
+        state = androidx.compose.ui.window.rememberDialogState(position = OffScreen.dialogPosition, size = scaled(DpSize(600.dp, 320.dp))),
         onPreviewKeyEvent = { event ->
             when {
                 event.type != KeyEventType.KeyDown -> false

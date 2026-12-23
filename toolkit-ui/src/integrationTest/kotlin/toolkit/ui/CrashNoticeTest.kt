@@ -20,7 +20,7 @@ class CrashNoticeTest {
     fun theNoticeDrawsWhatHappenedAndWhereTheReportIs() {
         val density = 2f
         val width = (600 * density).toInt()
-        val height = (268 * density).toInt()
+        val height = (288 * density).toInt()
         var pixels: IntArray? = null
         var png: ByteArray? = null
         javax.swing.SwingUtilities.invokeAndWait {

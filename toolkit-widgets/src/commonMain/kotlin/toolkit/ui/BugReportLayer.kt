@@ -407,8 +407,8 @@ private fun BugReportCard(
                     Label("Report a bug".loc, style = Theme.type.heading)
                     Spacer(Modifier.width(8.dp))
                     Label(
-                        if (onSubmit != null) "in {program}".loc("program" to appName)
-                        else "in {program}, kept on this computer".loc("program" to appName),
+                        if (onSubmit != null) "in {program}".loc("program" to appName.loc)
+                        else "in {program}, kept on this computer".loc("program" to appName.loc),
                         color = colors.textMuted,
                     )
                 }

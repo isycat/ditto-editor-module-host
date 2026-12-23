@@ -20,6 +20,10 @@ import androidx.compose.ui.unit.IntRect
 import toolkit.bugs.BugReports
 import toolkit.bugs.BugSource
 import toolkit.bugs.PixelArea
+import toolkit.text.Catalog
+import toolkit.text.English
+import toolkit.text.Languages
+import toolkit.text.messageId
 import java.nio.file.Files
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +53,7 @@ class BugReportLayerTest {
     @AfterTest
     fun forget() {
         BugReports.source = null
+        Languages.current = English
     }
 
     private fun picture() = org.jetbrains.skia.Bitmap().apply {
@@ -72,6 +77,17 @@ class BugReportLayerTest {
         } finally {
             toolkit.appshell.keys.KeyRecording.active = false
         }
+    }
+
+    @Test
+    fun theProgramsNameReadsInTheLanguageInUse() = runComposeUiTest {
+        Languages.current = Catalog.of("de", listOf("${messageId("in {program}, kept on this computer", null)} = in { \$program }, bleibt hier\n${messageId("the sample editor", null)} = dem Beispieleditor"))
+        setContent { BugReportLayer(reporter) }
+        java.awt.EventQueue.invokeAndWait(reporter::start)
+        settle()
+        waitUntil { reporter.draft != null }
+        onNodeWithText("in dem Beispieleditor, bleibt hier").assertExists()
+        assertEquals("the sample editor", reporter.draft?.source?.name, "the report keeps the name in English")
     }
 
     @Test

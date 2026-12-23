@@ -70,7 +70,7 @@ class CrashSending(private val scope: CoroutineScope, private val onSent: () -> 
 @Composable
 fun CrashCard(program: String, crash: CrashShown, sending: CrashSending?, copy: (String) -> Unit, reveal: (String) -> Unit, onClose: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Theme.colors.panel).padding(18.dp)) {
-        Label("{program} closed unexpectedly".loc("program" to program), style = Theme.type.heading)
+        Label("{program} closed unexpectedly".loc("program" to program.loc), style = Theme.type.heading)
         Spacer(Modifier.height(8.dp))
         Label(
             "Its last run ended {time}: {summary}".loc("time" to crash.time, "summary" to crash.summary),
@@ -106,8 +106,8 @@ fun CrashCard(program: String, crash: CrashShown, sending: CrashSending?, copy: 
         Spacer(Modifier.weight(1f))
         if (sending != null) {
             Label(
-                "Submit this report to dittoSPACE? It uploads the error, stack traces and recent log lines, with the file names and paths in them. Your user name is taken out of the paths.".loc,
-                style = Theme.type.body, color = Theme.colors.text, maxLines = 2,
+                "Submit this report to dittoSPACE? It uploads the error, stack traces and recent log lines, with the file names and paths in them. Your user name is taken out of the paths. It becomes a task only once you file it in the browser.".loc,
+                style = Theme.type.body, color = Theme.colors.text, maxLines = 3,
             )
             Spacer(Modifier.height(10.dp))
         }
@@ -135,7 +135,7 @@ fun CrashLayer(program: String, crash: CrashShown, sending: CrashSending?, copy:
     }
     widgetPlatform.Popup(WholeWindow, onDismissRequest = null, focusable = true, onPreviewKeyEvent = keys) {
         Box(Modifier.fillMaxSize().background(Theme.colors.scrim).pointerInput(Unit) { detectTapGestures { } }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(600.dp, 290.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, Theme.colors.borderStrong, RoundedCornerShape(8.dp))) {
+            Box(Modifier.size(600.dp, 310.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, Theme.colors.borderStrong, RoundedCornerShape(8.dp))) {
                 CrashCard(program, crash, sending, copy, reveal, onClose)
             }
         }
