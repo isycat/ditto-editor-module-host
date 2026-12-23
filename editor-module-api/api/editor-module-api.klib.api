@@ -396,6 +396,7 @@ final class com.isycat.editormodule/FrameRecord { // com.isycat.editormodule/Fra
         final fun <get-recorded>(): kotlin/Long // com.isycat.editormodule/FrameRecord.recorded.<get-recorded>|<get-recorded>(){}[0]
 
     final fun add(kotlin/Long, kotlin/Long, kotlin/Long, kotlin/Double, kotlin/Boolean) // com.isycat.editormodule/FrameRecord.add|add(kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Double;kotlin.Boolean){}[0]
+    final fun add(kotlin/Long, kotlin/Long, kotlin/Long, kotlin/Double, kotlin/Boolean, kotlin/Long, kotlin/Long, kotlin/Long) // com.isycat.editormodule/FrameRecord.add|add(kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Double;kotlin.Boolean;kotlin.Long;kotlin.Long;kotlin.Long){}[0]
     final fun copy(): com.isycat.editormodule/FrameRecord // com.isycat.editormodule/FrameRecord.copy|copy(){}[0]
     final fun csv(): kotlin/String // com.isycat.editormodule/FrameRecord.csv|csv(){}[0]
 
