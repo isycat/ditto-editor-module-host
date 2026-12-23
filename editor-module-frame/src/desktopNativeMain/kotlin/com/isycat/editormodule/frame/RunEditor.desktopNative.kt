@@ -29,20 +29,10 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.runBlocking
 import toolkit.bugs.BugFiling
 import toolkit.bugs.BugSource
-import toolkit.bugs.defaultBugFiler
-import toolkit.bugs.CrashFiling
-import toolkit.bugs.defaultBugSubmitter
-import toolkit.bugs.defaultCrashSubmitter
 import toolkit.files.FilePath
 import toolkit.files.programDirectory
 import toolkit.files.Product
 import toolkit.files.shown
-import toolkit.shell.Outside
-import toolkit.ui.BugReportLayer
-import toolkit.ui.CrashLayer
-import toolkit.ui.CrashSending
-import toolkit.ui.CrashShown
-import toolkit.ui.BugReporter
 import toolkit.ui.EditorTheme
 import toolkit.ui.LocalInterfaceSize
 import toolkit.ui.useSymbolFont
@@ -145,26 +135,16 @@ fun runEditor(
                         )
                     }
                 }
-                val reporter = remember(scope) {
-                    BugReporter(
-                        scope = scope,
-                        capture = { NativeDesktop.captureWindow() },
-                        filer = { defaultBugFiler() ?: error("local bug reports are not supported on this platform") },
-                        source = { BugFiling.source },
-                        reveal = { directory -> Outside.reveal(FilePath.of(directory)) },
-                        submitter = { defaultBugSubmitter() },
-                    )
-                }
+                // A run that ends by itself is a check's, and shows no crash.
+                val reports = rememberWindowReports(crashes = run.quitAfter == null)
                 EditorWindow(
                     state, program, LayerWindows, keys, composeKeys = true, search, searching,
                     onSearched = { searching = false },
                     controls = NativeDesktop.controls,
-                    onPreviewKey = { !keys.binds(it) && reporter.key(it) },
+                    onPreviewKey = { !keys.binds(it) && reports.key(it) },
                     banner = { fileTypes?.let { offer -> toolkit.appshell.FileTypesBar(offer) { lines -> lines.forEach(state.log::info) } } },
                 )
-                BugReportLayer(reporter)
-                // A run that ends by itself is a check's, and shows none.
-                if (run.quitAfter == null) LastCrash(program.name)
+                reports.Show()
             }
         }
     }
@@ -174,32 +154,7 @@ fun runEditor(
     exitProcess(0)
 }
 
-/** A crash an earlier run left: what the notice of it says, its report's files as text by name, and marking it and those before it shown. */
-internal class NativeCrash(val shown: CrashShown, val files: () -> Map<String, String>, val seen: () -> Unit)
-
-/** The notice that [program]'s last run crashed, over its window, where it did: the crash is submitted as F12's reports are. */
-@androidx.compose.runtime.Composable
-private fun LastCrash(program: String) {
-    var crash by remember { mutableStateOf(RunCrashes.unseen()) }
-    val newest = crash ?: return
-    val scope = rememberCoroutineScope()
-    val close = {
-        newest.seen()
-        crash = null
-    }
-    val sending = remember(newest) {
-        CrashSending(scope, onSent = close) {
-            val source = checkNotNull(BugFiling.source) { "the program files no reports" }
-            defaultCrashSubmitter().submit(CrashFiling(newest.shown.summary, newest.shown.time, newest.files()), source)
-        }
-    }
-    CrashLayer(
-        program, newest.shown, sending,
-        copy = { toolkit.ui.SystemClipboard.put(it) }, reveal = { Outside.reveal(FilePath.of(it)) }, onClose = close,
-    )
-}
-
-/** A native run's crashes (runEditor): reported in its product's directory and said in the run's log. */
+/** A native run's crashes ([catchCrashes]): reported in its product's directory and said in the run's log. */
 internal expect object RunCrashes {
     /**
      * The run's crashes reported for [app] in its product's directory (toolkit.crash.Crashes), as the JVM's programs do,

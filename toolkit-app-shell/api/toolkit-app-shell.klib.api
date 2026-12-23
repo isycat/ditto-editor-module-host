@@ -238,6 +238,15 @@ final class toolkit.appshell/PreferencesPage { // toolkit.appshell/PreferencesPa
         final fun <get-withPages>(): kotlin.collections/List<toolkit.appshell/PreferencesPage> // toolkit.appshell/PreferencesPage.withPages.<get-withPages>|<get-withPages>(){}[0]
 }
 
+final object toolkit.appshell.keys/MarkupKeyBindings { // toolkit.appshell.keys/MarkupKeyBindings|null[0]
+    final val CONTEXT // toolkit.appshell.keys/MarkupKeyBindings.CONTEXT|{}CONTEXT[0]
+        final fun <get-CONTEXT>(): toolkit.appshell.keys/KeyContext // toolkit.appshell.keys/MarkupKeyBindings.CONTEXT.<get-CONTEXT>|<get-CONTEXT>(){}[0]
+    final val DECLARED // toolkit.appshell.keys/MarkupKeyBindings.DECLARED|{}DECLARED[0]
+        final fun <get-DECLARED>(): kotlin.collections/Map<toolkit.ui/MarkupCommand, toolkit.appshell.keys/KeyDeclaration> // toolkit.appshell.keys/MarkupKeyBindings.DECLARED.<get-DECLARED>|<get-DECLARED>(){}[0]
+
+    final fun of(toolkit.appshell.keys/Keymap<*>): toolkit.ui/MarkupKeys // toolkit.appshell.keys/MarkupKeyBindings.of|of(toolkit.appshell.keys.Keymap<*>){}[0]
+}
+
 final object toolkit.appshell.keys/PersonKeymap { // toolkit.appshell.keys/PersonKeymap|null[0]
     final const val KEY // toolkit.appshell.keys/PersonKeymap.KEY|{}KEY[0]
         final fun <get-KEY>(): kotlin/String // toolkit.appshell.keys/PersonKeymap.KEY.<get-KEY>|<get-KEY>(){}[0]
@@ -267,6 +276,7 @@ final object toolkit.ui/AutoSave { // toolkit.ui/AutoSave|null[0]
 }
 
 final val toolkit.appshell.keys/toolkit_appshell_keys_KeyEntry$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_KeyEntry$stableprop|#static{}toolkit_appshell_keys_KeyEntry$stableprop[0]
+final val toolkit.appshell.keys/toolkit_appshell_keys_MarkupKeyBindings$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_MarkupKeyBindings$stableprop|#static{}toolkit_appshell_keys_MarkupKeyBindings$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop|#static{}toolkit_appshell_keys_PersonKeymap$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_ShownKeyScope$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_ShownKeyScope$stableprop|#static{}toolkit_appshell_keys_ShownKeyScope$stableprop[0]
 final val toolkit.appshell/toolkit_appshell_FileTypesOffer$stableprop // toolkit.appshell/toolkit_appshell_FileTypesOffer$stableprop|#static{}toolkit_appshell_FileTypesOffer$stableprop[0]
@@ -283,6 +293,7 @@ final fun toolkit.appshell.keys/actionEntry(toolkit.appshell.keys/KeyDeclaration
 final fun toolkit.appshell.keys/commandEntry(toolkit.appshell.keys/KeyCommand, toolkit.appshell.keys/Keymap<*>, kotlin/String?): toolkit.appshell.keys/KeyEntry // toolkit.appshell.keys/commandEntry|commandEntry(toolkit.appshell.keys.KeyCommand;toolkit.appshell.keys.Keymap<*>;kotlin.String?){}[0]
 final fun toolkit.appshell.keys/localSearchables(kotlin.collections/List<toolkit.appshell.keys/KeyAction>, toolkit.appshell.keys/Keymap<*>): kotlin.collections/List<toolkit.ui/SearchResult> // toolkit.appshell.keys/localSearchables|localSearchables(kotlin.collections.List<toolkit.appshell.keys.KeyAction>;toolkit.appshell.keys.Keymap<*>){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyEntry$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_KeyEntry$stableprop_getter|toolkit_appshell_keys_KeyEntry$stableprop_getter(){}[0]
+final fun toolkit.appshell.keys/toolkit_appshell_keys_MarkupKeyBindings$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_MarkupKeyBindings$stableprop_getter|toolkit_appshell_keys_MarkupKeyBindings$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop_getter|toolkit_appshell_keys_PersonKeymap$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_ShownKeyScope$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_ShownKeyScope$stableprop_getter|toolkit_appshell_keys_ShownKeyScope$stableprop_getter(){}[0]
 final fun toolkit.appshell/FileTypesBar(toolkit.appshell/FileTypesOffer, kotlin/Function1<kotlin.collections/List<kotlin/String>, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.appshell/FileTypesBar|FileTypesBar(toolkit.appshell.FileTypesOffer;kotlin.Function1<kotlin.collections.List<kotlin.String>,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]

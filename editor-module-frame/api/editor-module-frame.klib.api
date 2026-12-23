@@ -330,6 +330,15 @@ final class com.isycat.editormodule.frame/WindowPlace { // com.isycat.editormodu
 }
 
 // Targets: [native]
+final class com.isycat.editormodule.frame/WindowReports { // com.isycat.editormodule.frame/WindowReports|null[0]
+    final val reporter // com.isycat.editormodule.frame/WindowReports.reporter|{}reporter[0]
+        final fun <get-reporter>(): toolkit.ui/BugReporter // com.isycat.editormodule.frame/WindowReports.reporter.<get-reporter>|<get-reporter>(){}[0]
+
+    final fun Show(androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.frame/WindowReports.Show|Show(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun key(androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.frame/WindowReports.key|key(androidx.compose.ui.input.key.KeyEvent){}[0]
+}
+
+// Targets: [native]
 final object com.isycat.editormodule.frame/DocumentServiceCodec : com.isycat.editormodule.services/ServiceCodec<com.isycat.editormodule.frame/DocumentService> { // com.isycat.editormodule.frame/DocumentServiceCodec|null[0]
     final val id // com.isycat.editormodule.frame/DocumentServiceCodec.id|{}id[0]
         final fun <get-id>(): kotlin/String // com.isycat.editormodule.frame/DocumentServiceCodec.id.<get-id>|<get-id>(){}[0]
@@ -375,7 +384,13 @@ final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDial
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowPlace$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowPlace$stableprop|#static{}com_isycat_editormodule_frame_WindowPlace$stableprop[0]
 
 // Targets: [native]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowReports$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowReports$stableprop|#static{}com_isycat_editormodule_frame_WindowReports$stableprop[0]
+
+// Targets: [native]
 final fun com.isycat.editormodule.frame/EmbeddedEditor(com.isycat.editormodule.frame/EditorSurface, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.isycat.editormodule.frame/EmbeddedEditor|EmbeddedEditor(com.isycat.editormodule.frame.EditorSurface;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/catchCrashes(kotlin/String, com.isycat.editormodule/LogWriter? = ...) // com.isycat.editormodule.frame/catchCrashes|catchCrashes(kotlin.String;com.isycat.editormodule.LogWriter?){}[0]
 
 // Targets: [native]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_DocumentServiceCodec$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_DocumentServiceCodec$stableprop_getter|com_isycat_editormodule_frame_DocumentServiceCodec$stableprop_getter(){}[0]
@@ -405,7 +420,16 @@ final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDial
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowPlace$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowPlace$stableprop_getter|com_isycat_editormodule_frame_WindowPlace$stableprop_getter(){}[0]
 
 // Targets: [native]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowReports$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowReports$stableprop_getter|com_isycat_editormodule_frame_WindowReports$stableprop_getter(){}[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/crashesEnded() // com.isycat.editormodule.frame/crashesEnded|crashesEnded(){}[0]
+
+// Targets: [native]
 final fun com.isycat.editormodule.frame/iconBeside(kotlin/String): androidx.compose.ui.graphics.painter/Painter? // com.isycat.editormodule.frame/iconBeside|iconBeside(kotlin.String){}[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/rememberWindowReports(kotlin/Boolean, kotlin/Function0<toolkit.bugs/BugSource?>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): com.isycat.editormodule.frame/WindowReports // com.isycat.editormodule.frame/rememberWindowReports|rememberWindowReports(kotlin.Boolean;kotlin.Function0<toolkit.bugs.BugSource?>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 
 // Targets: [native]
 final fun com.isycat.editormodule.frame/runEditor(com.isycat.editormodule.host/EditorProgram, kotlin/Array<kotlin/String>, kotlin.collections/List<com.isycat.editormodule.extension/EditorExtension>, toolkit.files/FilePath = ..., com.isycat.editormodule.host/HostSettings<com.isycat.editormodule/Command>? = ..., kotlin/Function1<com.isycat.editormodule.host/EditorSession, com.isycat.editormodule.host/HostDocuments> = ..., androidx.compose.ui.graphics.painter/Painter? = ..., androidx.compose.ui.graphics.painter/Painter? = ..., toolkit.appshell/FileTypesOffer? = ...): kotlin/Nothing // com.isycat.editormodule.frame/runEditor|runEditor(com.isycat.editormodule.host.EditorProgram;kotlin.Array<kotlin.String>;kotlin.collections.List<com.isycat.editormodule.extension.EditorExtension>;toolkit.files.FilePath;com.isycat.editormodule.host.HostSettings<com.isycat.editormodule.Command>?;kotlin.Function1<com.isycat.editormodule.host.EditorSession,com.isycat.editormodule.host.HostDocuments>;androidx.compose.ui.graphics.painter.Painter?;androidx.compose.ui.graphics.painter.Painter?;toolkit.appshell.FileTypesOffer?){}[0]
