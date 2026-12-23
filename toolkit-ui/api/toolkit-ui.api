@@ -442,6 +442,7 @@ public final class toolkit/ui/host/SceneWindow : java/lang/AutoCloseable {
 	public final fun capture ()Ljava/util/concurrent/CompletableFuture;
 	public final fun capturePixels ()Ljava/util/concurrent/CompletableFuture;
 	public fun close ()V
+	public final fun getAwaitsContent ()Z
 	public final fun getCanvas ()Ljava/awt/Canvas;
 	public final fun getClosed ()Z
 	public final fun getFrames ()J
@@ -453,6 +454,7 @@ public final class toolkit/ui/host/SceneWindow : java/lang/AutoCloseable {
 	public final fun getShown ()Z
 	public final fun getSurfaceSize ()Lkotlin/Pair;
 	public final fun getWindow ()Ljava/awt/Window;
+	public final fun setAwaitsContent (Z)V
 	public final fun setOnCloseRequest (Lkotlin/jvm/functions/Function0;)V
 	public final fun setOnKeyEvent (Lkotlin/jvm/functions/Function1;)V
 	public final fun setOnPreviewKeyEvent (Lkotlin/jvm/functions/Function1;)V
