@@ -49,6 +49,9 @@ Rules, each a unit test with a hand-stepped clock:
 7. **Idle work runs between frames** (`FrameScheduler.idle`, IDE-92b): after a frame, until the next is due (a refresh
    after the frame began); with no frame wanted, a refresh's worth each refresh until done. Urgent tasks first, a task
    out of time first again next time. It asks for no frame, and nothing runs when nothing waits, so rule 3 holds.
+   At rest, a task that gives back time as too short is offered twice as much each refresh until it runs, it alone:
+   Compose makes a row only in more time than its kind took on average, and only a row made changes the average, so one
+   row that stalled for longer than a refresh kept every later one from being made between frames (12-22).
    Compose's prefetch (lazy lists composing their next rows) comes through it: `IdlePrefetch` is each window's
    `PlatformContext.prefetchScheduler` on the JVM, and each native window's through compose-native's `windowPrefetch`
    (`ComposeNativeFrames`). macOS's native window and the browser's page are paced by Compose's

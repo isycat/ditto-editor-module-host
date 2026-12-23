@@ -36,6 +36,9 @@ class IdlePrefetchTest {
     private val composed = ArrayList<Int>()
     private var open = true
 
+    /** Called as a row is composed. */
+    private var composing: (row: Int) -> Unit = {}
+
     /** Runs what waits, as the scheduler does after a frame. */
     private fun idle() {
         val ends = System.nanoTime() + 1_000_000_000
@@ -53,7 +56,7 @@ class IdlePrefetchTest {
         val scene = ImageComposeScene(200, 200, Density(1f), Dispatchers.Unconfined) {
             window {
                 LazyColumn(Modifier.height(200.dp), state = list) {
-                    items(100) { row -> composed += row; Box(Modifier.fillMaxWidth().height(20.dp)) }
+                    items(100) { row -> composing(row); composed += row; Box(Modifier.fillMaxWidth().height(20.dp)) }
                 }
             }
         }
@@ -92,25 +95,55 @@ class IdlePrefetchTest {
         assertEquals(emptyList(), composed)
     }
 
-    @Test
-    fun aWindowComposePacesMakesItsNextRowAfterTheFrameThatAsks() {
-        // The interface thread's tasks, run when the test says: none inside a frame. A task may come from a timer's thread.
+    /** A window Compose's own loop paces, its interface thread's tasks run by [passes]: none inside a frame. */
+    private fun pacedByCompose(check: (list: LazyListState, frame: () -> Unit, passes: (until: () -> Boolean) -> Unit) -> Unit) {
+        // A task may come from a timer's thread.
         val tasks = LinkedBlockingQueue<Runnable>()
         val ui = CoroutineScope(object : CoroutineDispatcher() {
             override fun dispatch(context: CoroutineContext, block: Runnable) { tasks.add(block) }
         })
-        scrolled({ content -> IdlePrefetched(ui, content) }) { list, frame ->
-            repeat(3) { frame() }
-            composed.clear()
-            list.dispatchRawDelta(5f)
-            frame()
-            assertEquals(listOf(10), composed.distinct(), "the frame makes the row it shows")
-            composed.clear()
-            // One pass makes it, or a later one where this machine took longer over the first than a refresh lasts: with
-            // the row not made, the next pass comes from a timer. No frame runs meanwhile.
-            while (composed.isEmpty()) assertNotNull(tasks.poll(10, TimeUnit.SECONDS), "a pass to make the next row in").run()
-            assertEquals(listOf(11), composed, "the next row after it")
+        // One pass makes a row, or a later one where this machine took longer over the first than a refresh lasts: with
+        // the row not made, the next pass comes from a timer.
+        val passes = { until: () -> Boolean ->
+            var run = 0
+            while (!until()) {
+                assertTrue(run++ < 100, "the row is not made in 100 passes")
+                assertNotNull(tasks.poll(10, TimeUnit.SECONDS), "a pass to make the row in").run()
+            }
         }
-        ui.cancel()
+        try {
+            scrolled({ content -> IdlePrefetched(ui, content) }) { list, frame -> check(list, frame, passes) }
+        } finally {
+            ui.cancel()
+        }
+    }
+
+    @Test
+    fun aWindowComposePacesMakesItsNextRowAfterTheFrameThatAsks() = pacedByCompose { list, frame, passes ->
+        repeat(3) { frame() }
+        composed.clear()
+        list.dispatchRawDelta(5f)
+        frame()
+        assertEquals(listOf(10), composed.distinct(), "the frame makes the row it shows")
+        composed.clear()
+        passes { composed.isNotEmpty() }
+        assertEquals(listOf(11), composed, "the next row after it")
+    }
+
+    /**
+     * Compose makes a row only in more time than its kind took on average, and only a row made changes the average: one
+     * that stalled for longer than a refresh kept every later one from being made between frames.
+     */
+    @Test
+    fun aRowThatStalledDoesNotKeepTheNextFromBeingMade() = pacedByCompose { list, frame, passes ->
+        composing = { row -> if (row == 11) Thread.sleep(200) }
+        repeat(3) { frame() }
+        list.dispatchRawDelta(5f)
+        frame()
+        passes { 11 in composed }
+        // Slowly: a row the next scroll as long as the last would reach is urgent, and made whatever the average.
+        repeat(4) { list.dispatchRawDelta(5f); frame() }
+        assertTrue(12 !in composed)
+        passes { 12 in composed }
     }
 }

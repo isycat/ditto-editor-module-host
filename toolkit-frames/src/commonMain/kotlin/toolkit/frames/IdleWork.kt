@@ -7,7 +7,8 @@ package toolkit.frames
 fun interface IdleTask {
     /**
      * Does what fits in [budget]'s time. Returns true when there is more to do: the task runs again in the next idle
-     * time, before the tasks behind it.
+     * time, before the tasks behind it. One that returns with time left found it too short: with no frame wanted, it is
+     * offered more the next time ([FrameScheduler.idle]).
      */
     fun run(budget: IdleBudget): Boolean
 }
@@ -31,20 +32,24 @@ internal class IdleQueue {
 
     /**
      * Runs tasks while [budget] has time, the first again where it has more to do; it stops at a task that ran out of
-     * time. A task that throws is dropped, then the failure goes on.
+     * time. The first task alone is offered [extraNanos] more. Returns whether the task it stopped at gave back time it
+     * was offered. A task that throws is dropped, then the failure goes on.
      */
-    fun run(budget: IdleBudget) {
+    fun run(budget: IdleBudget, extraNanos: Long = 0L): Boolean {
+        var offered = if (extraNanos == 0L) budget else IdleBudget { budget.nanosLeft() + extraNanos }
         while (budget.nanosLeft() > 0) {
-            val queue = if (urgent.isNotEmpty()) urgent else if (later.isNotEmpty()) later else return
+            val queue = if (urgent.isNotEmpty()) urgent else if (later.isNotEmpty()) later else return false
             val more = try {
-                queue.first().run(budget)
+                queue.first().run(offered)
             } catch (failure: Throwable) {
                 queue.removeFirst()
                 throw failure
             }
-            if (more) return
+            if (more) return offered.nanosLeft() > 0
             queue.removeFirst()
+            offered = budget
         }
+        return false
     }
 
     fun clear() {
