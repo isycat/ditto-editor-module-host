@@ -88,28 +88,9 @@ class SearchResult(
  * texts rank above longer ones.
  */
 fun matchScore(query: String, text: String): Int? {
-    val q = query.trim().lowercase()
-    if (q.isEmpty()) return 0
-    val t = text.lowercase()
-    fun wordStart(i: Int) = i == 0 || !t[i - 1].isLetterOrDigit()
-    val run = t.indexOf(q)
-    if (run >= 0) return RUN + (if (run == 0) START else if (wordStart(run)) WORD else 0) - run - t.length
-    var score = 0
-    var from = 0
-    var previous = -2
-    for (c in q) {
-        if (c.isWhitespace()) continue
-        val at = t.indexOf(c, from)
-        if (at < 0) return null
-        score += when {
-            at == previous + 1 -> 8
-            wordStart(at) -> 6
-            else -> 1
-        }
-        previous = at
-        from = at + 1
-    }
-    return score - t.length
+    if (query.isBlank()) return 0
+    val lower = text.lowercase().toCharArray()
+    return Sought(query).score(lower, 0, lower.size).takeIf { it != NONE }
 }
 
 /**
@@ -140,20 +121,13 @@ fun matchPositions(query: String, text: String): List<Int> {
  * in front's own actions ([SearchResult.local]) come first with nothing typed, and gain [LOCAL] otherwise: above an
  * equal match, never above a better kind of match.
  */
-fun search(all: List<SearchResult>, query: String, limit: Int = 60): List<SearchResult> {
-    val candidates = all.filter { it.enabled }
-    if (query.isBlank()) return candidates.filter { it.kind == SearchKind.COMMAND }.sortedByDescending { it.local }.take(limit)
-    return candidates.mapNotNull { candidate -> matchScore(query, candidate.title)?.let { candidate to it + if (candidate.local) LOCAL else 0 } }
-        .sortedWith(compareByDescending<Pair<SearchResult, Int>> { it.second }.thenBy { it.first.kind.ordinal })
-        .take(limit)
-        .map { it.first }
-}
+fun search(all: List<SearchResult>, query: String, limit: Int = MOST_RESULTS): List<SearchResult> = SearchIndex(all).search(query, limit)
 
 /**
  * Quick search's query and the result chosen among what it finds, apart from the window that shows them: the window's
  * key handler is set once, as the window is made, and acts through this on whatever is shown at the time.
  */
-class QuickSearchState(private val candidates: List<SearchResult>, initialQuery: String = "") {
+class QuickSearchState(candidates: List<SearchResult>, initialQuery: String = "") {
     /** What the person has typed. */
     var query by mutableStateOf(initialQuery)
         private set
@@ -162,8 +136,11 @@ class QuickSearchState(private val candidates: List<SearchResult>, initialQuery:
     var chosen by mutableIntStateOf(0)
         private set
 
+    /** Made as quick search opens, once for every letter typed. */
+    private val index = SearchIndex(candidates)
+
     /** What [query] finds, best first. */
-    val results: List<SearchResult> by derivedStateOf { search(candidates, query) }
+    val results: List<SearchResult> by derivedStateOf { index.search(query, MOST_RESULTS) }
 
     /** The chosen result, if anything matches. */
     val choice: SearchResult? get() = results.getOrNull(chosen)
@@ -233,6 +210,11 @@ fun QuickSearchPanel(
     }
 }
 
+/** The places in [positions], rising, as the fewest unbroken runs. */
+internal fun runsOf(positions: List<Int>): List<IntRange> = buildList {
+    for (at in positions) if (isNotEmpty() && last().last == at - 1) add(removeLast().first..at) else add(at..at)
+}
+
 @Composable
 private fun ResultRow(result: SearchResult, query: String, chosen: Boolean, onPoint: () -> Unit, onClick: () -> Unit) {
     val colors = Theme.colors
@@ -255,7 +237,8 @@ private fun ResultRow(result: SearchResult, query: String, chosen: Boolean, onPo
         val title = buildAnnotatedString {
             append(result.title)
             markSigns(result.title)
-            for (at in matched) addStyle(SpanStyle(color = colors.accent, fontWeight = FontWeight.SemiBold), at, at + 1)
+            // Letters side by side in one style: a style for each has the row's text set in as many pieces.
+            for (letters in runsOf(matched)) addStyle(SpanStyle(color = colors.accent, fontWeight = FontWeight.SemiBold), letters.first, letters.last + 1)
         }
         BasicText(title, style = Theme.type.body.copy(color = if (result.enabled) colors.text else colors.textDisabled), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.width(10.dp))
@@ -431,8 +414,11 @@ const val QUICK_SEARCH_ROW = 28
 const val QUICK_SEARCH_MOST_ROWS = 14
 const val QUICK_SEARCH_OUTSIDE_ROWS = 96
 
+/** How many results quick search lists. */
+private const val MOST_RESULTS = 60
+
 /** What an action of what is in front adds to its match: less than a match at a word's start gains over one inside a word. */
 internal const val LOCAL = 50
-private const val RUN = 1000
-private const val START = 400
-private const val WORD = 200
+internal const val RUN = 1000
+internal const val START = 400
+internal const val WORD = 200
