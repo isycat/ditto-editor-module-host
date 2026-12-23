@@ -142,6 +142,74 @@ class HostRecoveryTest {
         assertEquals("draft-2", host.files.files.getValue(copy).decodeToString())
     }
 
+    /** Undone back to what its file holds, or saved by the program itself, a document has nothing a crash could lose. */
+    @Test
+    fun aDocumentCleanAgainWithoutTheHostsSaveLetsItsCopyGo() {
+        val host = MemoryHost()
+        val recovery = HostRecovery(directory, host.files, Runs.ended("run"))
+        val documents = HostDocuments(
+            "Notes", HostExtensions(), Log(), NoDialogs, CoroutineScope(Dispatchers.Unconfined), platform = host, recovery = recovery,
+        )
+        fun copies() = host.files.files.keys.filter { it.startsWith(recovery.own) && it.name.endsWith(".note") }.map { host.files.files.getValue(it).decodeToString() }
+        val document = GuardedDocument(FilePath.of("/notes/undone.note"), "typed")
+        documents.show(document)
+        documents.keepUnsaved()
+        assertEquals(listOf("typed"), copies())
+        document.dirty = false
+        // Mid-stroke it may not tell yet: nothing of it is touched.
+        document.canAutoSave = false
+        documents.keepUnsaved()
+        assertEquals(listOf("typed"), copies())
+        document.canAutoSave = true
+        documents.keepUnsaved()
+        assertEquals(emptyList(), copies(), "clean, its copy goes")
+        assertTrue(host.files.files.keys.none { it.startsWith(recovery.own) && it.name.endsWith(".from") }, "and its note")
+        document.dirty = true
+        document.text = "typed again"
+        documents.keepUnsaved()
+        assertEquals(listOf("typed again"), copies())
+    }
+
+    /** One that calls itself clean as its save begins has its copy until the save has gone well. */
+    @Test
+    fun aCopyStaysThroughASaveThatFails() {
+        val host = MemoryHost()
+        val recovery = HostRecovery(directory, host.files, Runs.ended("run"))
+        val documents = HostDocuments(
+            "Notes", HostExtensions(), Log(), NoDialogs, CoroutineScope(Dispatchers.Unconfined), platform = host, recovery = recovery,
+        )
+        val document = FailsToSave(FilePath.of("/notes/failing.note"))
+        documents.show(document)
+        documents.keepUnsaved()
+        fun copies() = host.files.files.keys.count { it.startsWith(recovery.own) && it.name.endsWith(".note") }
+        assertEquals(1, copies())
+        documents.save(document)
+        assertEquals(false, document.dirty, "it is being saved")
+        documents.keepUnsaved()
+        assertEquals(1, copies(), "not saved yet")
+        document.answer.complete(com.isycat.editormodule.extension.SaveOutcome.NotSaved("the disk is full"))
+        assertEquals(true, document.dirty)
+        documents.keepUnsaved()
+        assertEquals(1, copies(), "it did not save")
+    }
+
+    /** A copy still being written as its document is saved goes once it is written, not left for the next start to offer. */
+    @Test
+    fun aCopyWrittenAfterItsDocumentWasSavedGoesToo() = runTest {
+        val files = MemoryFiles()
+        val recovery = HostRecovery(directory, files, Runs.ended("run"))
+        val document = GuardedDocument(FilePath.of("/notes/slow.note"), "typed")
+        val copy = recovery.copyOf(document, "note")
+        recovery.delete(recovery.forget(document))
+        val next = recovery.copyOf(document, "note")
+        files.write(next, "newer".encodeToByteArray())
+        recovery.noted(next, document.file, document.title)
+        files.write(copy, "typed".encodeToByteArray())
+        recovery.noted(copy, document.file, document.title)
+        assertEquals(listOf(next, next.sibling(next.name + ".from")), files.files.keys.filter { !it.name.startsWith("started") }.sortedBy { it.name })
+        assertEquals(listOf("newer"), HostRecovery(directory, files, Runs.ended("next")).left().map { files.read(it.copy).decodeToString() })
+    }
+
     /** A document that writes its own file alone is kept by its crash copy, and Save still asks the document itself. */
     @Test
     fun aDocumentThatWritesItsOwnFileIsKeptAgainstACrash() {
@@ -262,7 +330,7 @@ class HostRecoveryTest {
     ) : EditorDocument {
         override val title: String get() = file.name
         override val undo: UndoStack? = null
-        override val dirty: Boolean get() = true
+        override var dirty: Boolean = true
         override var canAutoSave: Boolean = true
         var snapshotsTaken = 0
 
@@ -274,6 +342,23 @@ class HostRecoveryTest {
         @Composable
         override fun Content(modifier: Modifier) {}
     }
+}
+
+/** A document that calls itself clean as its save begins, and unsaved again once told the save failed ([answer]). */
+private class FailsToSave(override val file: FilePath) : EditorDocument {
+    val answer = kotlinx.coroutines.CompletableDeferred<com.isycat.editormodule.extension.SaveOutcome>()
+    override val title get() = file.name
+    override var dirty = true
+        private set
+    override val undo: UndoStack? = null
+    override fun crashCopy(): DocumentSnapshot = TextSnapshot("typed") {}
+    override suspend fun saveAndWait(): com.isycat.editormodule.extension.SaveOutcome {
+        dirty = false
+        return answer.await().also { if (it != com.isycat.editormodule.extension.SaveOutcome.Saved) dirty = true }
+    }
+
+    @Composable
+    override fun Content(modifier: Modifier) {}
 }
 
 /** A document that writes its own file alone, as code does, with work unsaved. */

@@ -50,8 +50,15 @@ class HostRecovery(
      * its file [type]'s id. Off the interface's thread.
      */
     override suspend fun noted(copy: FilePath, file: FilePath?, title: String, type: String?) {
+        // Forgotten while it was being written, when there was nothing of it to delete yet: it goes now.
+        if (locked(copyFiles) { copy.name.substringBefore('.') in forgotten }) return files.delete(copy)
         files.writeUnflushed(note(copy), ((file?.text ?: "") + "\n" + title + "\n" + (type ?: "") + "\n").encodeToByteArray())
-        locked(copyFiles) { for (written in listOf(copy, note(copy))) if (written !in copyFiles) copyFiles += written }
+        val late = locked(copyFiles) {
+            (copy.name.substringBefore('.') in forgotten).also { late ->
+                if (!late) for (written in listOf(copy, note(copy))) if (written !in copyFiles) copyFiles += written
+            }
+        }
+        if (late) return delete(listOf(copy, note(copy)))
         val started = own.resolve(STARTED)
         val at = runs.started
         if (at != null && files.kind(started) == null) files.writeUnflushed(started, "$at\n".encodeToByteArray())
@@ -65,11 +72,17 @@ class HostRecovery(
             names.removeAt(index).second
         }
         // The copy and its note, whatever its extension.
-        return locked(copyFiles) { copyFiles.filter { it.name.substringBefore('.') == name }.also { copyFiles -= it.toSet() } }
+        return locked(copyFiles) {
+            forgotten += name
+            copyFiles.filter { it.name.substringBefore('.') == name }.also { copyFiles -= it.toSet() }
+        }
     }
 
     /** The files of copies written so far, as [noted] heard of them, for [forget], which runs on the interface's thread. */
     private val copyFiles = ArrayList<FilePath>()
+
+    /** The names of copies let go of, none given twice: one still being written then is deleted as [noted] hears of it. */
+    private val forgotten = HashSet<String>()
 
     /** Deletes [files], as [forget] names them. Off the interface's thread. */
     override suspend fun delete(files: List<FilePath>) {

@@ -360,7 +360,8 @@ open class HostDocuments(
     /**
      * Keeps each open document's unsaved work against a crash: written as its Save would write it, off the interface's
      * thread, into this run's recovery directory, with the file it saves to. Called every so often while the program runs. A
-     * document never saved and never edited (a new plant as it started) keeps nothing: it has nothing to lose. Nor does
+     * document never saved and never edited (a new plant as it started) keeps nothing: it has nothing to lose, and one
+     * with nothing unsaved any more, however it was saved or undone, lets go of the copy it had. Nor does
      * one that refuses automatic saves ([EditorDocument.canAutoSave]), one whose file is very large
      * ([DocumentRecovery.tooLarge]), or any document when keeping unsaved work is turned off in [settings]
      * ([HostSettings.keepUnsavedWork]). Each is kept as its type's, in its type's own form, which opens it again.
@@ -380,7 +381,12 @@ open class HostDocuments(
         for (document in documents.toList()) {
             if (!document.canAutoSave) continue
             val untitled = document.untitled
-            if (!document.dirty && !(untitled && (document.undo?.canUndo == true || recovered.any { it === document }))) continue
+            if (!document.dirty && !(untitled && (document.undo?.canUndo == true || recovered.any { it === document }))) {
+                // Clean again, by undoing or a save of its own: an older copy would be offered back over its file. One
+                // being saved may call itself clean before it is, and has its copy until that has gone well.
+                if (!unsaved(document) && saving.none { it === document }) forgetKept(document)
+                continue
+            }
             val file = fileOf(document)
             val save = document.crashCopy() ?: continue
             // In its type's own form, which holds all of it, whichever its file is in.
@@ -983,6 +989,19 @@ open class HostDocuments(
      * [problem] what failed. Whether it saved.
      */
     private suspend fun saveTo(document: EditorDocument, file: FilePath, byItself: Boolean = false): Boolean {
+        saving += document
+        try {
+            return write(document, file, byItself)
+        } finally {
+            saving.removeAt(saving.indexOfFirst { it === document })
+        }
+    }
+
+    /** The documents being saved now, one as often as it is ([saveTo]). On the interface's thread. */
+    private val saving = ArrayList<EditorDocument>()
+
+    /** What [saveTo] does, [document] counted among those being saved meanwhile. */
+    private suspend fun write(document: EditorDocument, file: FilePath, byItself: Boolean): Boolean {
         // One that writes only its own file saves as it saves itself.
         val save = document.snapshot() ?: return saveItself(document, file, byItself)
         try {
