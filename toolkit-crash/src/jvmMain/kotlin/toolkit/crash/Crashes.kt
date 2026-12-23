@@ -112,7 +112,7 @@ actual object Crashes {
         val what = when {
             ending == null -> "its main returned or failed before it had closed"
             asked -> "the system or another program asked it to end (${ending.key.name.removeSuffix(" handler")}), and it had not closed"
-            else -> "its own code called exit before it had closed, in ${frames.firstOrNull { !it.className.startsWith("java.lang.") && !it.className.startsWith("kotlin.system.") } ?: "code unknown"}"
+            else -> "its own code called exit before it had closed, in ${exitCaller(frames.asList()) ?: "code unknown"}"
         }
         runCatching {
             Files.writeString(report, buildString {
@@ -130,6 +130,14 @@ actual object Crashes {
             if (asked) Files.createFile(started.dir.resolve(CrashReport.SEEN))
         }.onFailure { System.err.println("crash reports: the program's end was not reported: ${it.message}") }
     }
+
+    /**
+     * The program's code that called exit, in [frames] of the thread shutting the JVM down: above that call stands whatever
+     * the shutdown does at the moment, of any of Java's packages.
+     */
+    internal fun exitCaller(frames: List<StackTraceElement>): StackTraceElement? =
+        frames.dropWhile { it.className != "java.lang.Runtime" || it.methodName != "exit" }
+            .firstOrNull { !it.className.startsWith("java.lang.") && !it.className.startsWith("kotlin.system.") }
 
     /** Reports from earlier runs not yet shown, newest first. */
     fun unseen(): List<CrashReport> = session?.root?.let { root -> CrashReport.list(root).filter { !it.seen } } ?: gathered
