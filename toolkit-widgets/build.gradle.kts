@@ -112,6 +112,23 @@ tasks.withType<Test>().configureEach {
     providers.gradleProperty("toolkit.markup.pictures").orNull?.let { systemProperty("toolkit.markup.pictures", it) }
 }
 
+// Windows (DirectWrite) draws a few hinted letters an antialiasing step otherwise until a program on the machine has drawn
+// them at that size, which can change between the two pictures a test compares (GitHub's runner, 12-23). So there these
+// tests draw once in a program of their own first. That run only draws: what they check is checked by jvmTest, which has
+// every one of them, so a difference in it fails nothing here.
+val lettersDrawnBefore by tasks.registering(Test::class) {
+    description = "Draws the compared pictures once, so that jvmTest is not the first to draw their letters on this Windows."
+    val test = kotlin.jvm().compilations["test"]
+    testClassesDirs = test.output.classesDirs
+    classpath = files(test.output.allOutputs, test.runtimeDependencyFiles)
+    filter { for (name in listOf("FieldRowDrawnTest", "NumberFieldDrawnTest", "IconsDrawnTest")) includeTestsMatching("toolkit.ui.$name") }
+    ignoreFailures = true
+    onlyIf("Windows' letters are compared") { System.getProperty("os.name").startsWith("Windows") }
+    // Kept on the machine, not in the build: another machine's run is no help.
+    outputs.cacheIf("it is about this machine") { false }
+}
+tasks.matching { it.name == "jvmTest" }.configureEach { dependsOn(lettersDrawnBefore) }
+
 // compose-native publishes each native desktop's library alone: Compose's common metadata stays JetBrains', which has no
 // Linux or Windows window. So the code shared by Linux and Windows on compose-native's window (composeNativeMain)
 // compiles into each system's library, as compose-native's own shared code does, never as metadata of its own.
