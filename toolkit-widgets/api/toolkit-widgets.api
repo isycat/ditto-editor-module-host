@@ -185,6 +185,28 @@ public final class toolkit/ui/ComposableSingletons$WindowTabBarKt {
 	public final fun getLambda$-1878483440$com_isycat_toolkit_widgets ()Lkotlin/jvm/functions/Function2;
 }
 
+public final class toolkit/ui/CrashCardKt {
+	public static final fun CrashCard (Ljava/lang/String;Ltoolkit/ui/CrashShown;Ltoolkit/ui/CrashSending;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public static final fun CrashLayer (Ljava/lang/String;Ltoolkit/ui/CrashShown;Ltoolkit/ui/CrashSending;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class toolkit/ui/CrashSending {
+	public static final field $stable I
+	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
+	public final fun getFailed ()Ljava/lang/String;
+	public final fun getSending ()Z
+	public final fun start ()V
+}
+
+public final class toolkit/ui/CrashShown {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)V
+	public final fun getDirectory ()Ljava/lang/String;
+	public final fun getOthers ()I
+	public final fun getSummary ()Ljava/lang/String;
+	public final fun getTime ()Ljava/lang/String;
+}
+
 public final class toolkit/ui/DialKt {
 	public static final fun DialField (DLjava/lang/String;Ljava/lang/Double;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
 	public static final fun typedValue (Ljava/lang/String;Ljava/lang/String;Z)Ljava/lang/Double;

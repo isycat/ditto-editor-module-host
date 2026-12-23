@@ -30,13 +30,18 @@ import kotlinx.coroutines.runBlocking
 import toolkit.bugs.BugFiling
 import toolkit.bugs.BugSource
 import toolkit.bugs.defaultBugFiler
+import toolkit.bugs.CrashFiling
 import toolkit.bugs.defaultBugSubmitter
+import toolkit.bugs.defaultCrashSubmitter
 import toolkit.files.FilePath
 import toolkit.files.programDirectory
 import toolkit.files.Product
 import toolkit.files.shown
 import toolkit.shell.Outside
 import toolkit.ui.BugReportLayer
+import toolkit.ui.CrashLayer
+import toolkit.ui.CrashSending
+import toolkit.ui.CrashShown
 import toolkit.ui.BugReporter
 import toolkit.ui.EditorTheme
 import toolkit.ui.LocalInterfaceSize
@@ -81,6 +86,8 @@ fun runEditor(
     // Every process it starts ends with it, however it ends (toolkit.shell.OwnProcesses).
     toolkit.shell.OwnProcesses.contain()
     val run = NativeRun.of(args) ?: exitProcess(2)
+    // Links, files and directories open on the person's desktop, as on the JVM; a run that ends by itself is a check's.
+    toolkit.shell.Outside.forPerson = run.quitAfter == null
     val beside = programDirectory()
     beside?.resolve("fonts/toolkit-symbols.ttf")?.let { font ->
         runCatching { runBlocking { systemHost.files.read(font) } }.getOrNull()?.let { useSymbolFont(it) }
@@ -133,6 +140,7 @@ fun runEditor(
                             app = program.id,
                             version = "native",
                             name = program.name,
+                            reportsTo = program.reportsTo,
                             project = { state.front?.file?.shown },
                         )
                     }
@@ -155,6 +163,8 @@ fun runEditor(
                     banner = { fileTypes?.let { offer -> toolkit.appshell.FileTypesBar(offer) { lines -> lines.forEach(state.log::info) } } },
                 )
                 BugReportLayer(reporter)
+                // A run that ends by itself is a check's, and shows none.
+                if (run.quitAfter == null) LastCrash(program.name)
             }
         }
     }
@@ -162,6 +172,31 @@ fun runEditor(
     // Its window closed as the person (or --quit-after) closed it: the run ended well, and leaves no report.
     RunCrashes.ended()
     exitProcess(0)
+}
+
+/** A crash an earlier run left: what the notice of it says, its report's files as text by name, and marking it and those before it shown. */
+internal class NativeCrash(val shown: CrashShown, val files: () -> Map<String, String>, val seen: () -> Unit)
+
+/** The notice that [program]'s last run crashed, over its window, where it did: the crash is submitted as F12's reports are. */
+@androidx.compose.runtime.Composable
+private fun LastCrash(program: String) {
+    var crash by remember { mutableStateOf(RunCrashes.unseen()) }
+    val newest = crash ?: return
+    val scope = rememberCoroutineScope()
+    val close = {
+        newest.seen()
+        crash = null
+    }
+    val sending = remember(newest) {
+        CrashSending(scope, onSent = close) {
+            val source = checkNotNull(BugFiling.source) { "the program files no reports" }
+            defaultCrashSubmitter().submit(CrashFiling(newest.shown.summary, newest.shown.time, newest.files()), source)
+        }
+    }
+    CrashLayer(
+        program, newest.shown, sending,
+        copy = { toolkit.ui.SystemClipboard.put(it) }, reveal = { Outside.reveal(FilePath.of(it)) }, onClose = close,
+    )
 }
 
 /** A native run's crashes (runEditor): reported in its product's directory and said in the run's log. */
@@ -172,6 +207,9 @@ internal expect object RunCrashes {
      * are said there as this run starts.
      */
     fun report(app: String, log: com.isycat.editormodule.LogWriter?)
+
+    /** The newest crash this start found, not shown before; null where there is none. */
+    fun unseen(): NativeCrash?
 
     /** The run ended well, as its window closed: it leaves no report. */
     fun ended()

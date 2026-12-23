@@ -321,6 +321,11 @@ public final class com/isycat/editormodule/frame/OverPanelsLayoutKt {
 	public static final fun OverPanelsFloating-BNkFi4Q (Lcom/isycat/editormodule/host/OverPanels;FFFFLkotlin/jvm/functions/Function0;Lcom/isycat/editormodule/frame/DockPreview;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/isycat/editormodule/frame/ProgramCrashesKt {
+	public static final fun catchCrashes (Lcom/isycat/editormodule/host/EditorProgram;Lcom/isycat/editormodule/Log;)V
+	public static synthetic fun catchCrashes$default (Lcom/isycat/editormodule/host/EditorProgram;Lcom/isycat/editormodule/Log;ILjava/lang/Object;)V
+}
+
 public final class com/isycat/editormodule/frame/RunEditorKt {
 	public static final fun runEditor (Lcom/isycat/editormodule/host/EditorProgram;[Ljava/lang/String;Ljava/util/List;Ljava/nio/file/Path;Ltoolkit/appshell/FileTypesOffer;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lcom/isycat/editormodule/host/HostSettings;Lcom/isycat/editormodule/host/HostDialogs;)Ljava/lang/Void;
 	public static synthetic fun runEditor$default (Lcom/isycat/editormodule/host/EditorProgram;[Ljava/lang/String;Ljava/util/List;Ljava/nio/file/Path;Ltoolkit/appshell/FileTypesOffer;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lcom/isycat/editormodule/host/HostSettings;Lcom/isycat/editormodule/host/HostDialogs;ILjava/lang/Object;)Ljava/lang/Void;
