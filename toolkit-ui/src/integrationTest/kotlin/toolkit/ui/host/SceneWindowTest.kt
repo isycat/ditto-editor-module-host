@@ -88,6 +88,34 @@ class SceneWindowTest {
     }
 
 
+    /**
+     * A window with nothing to show yet (one opening maximised, before it stands maximised) draws no frame, however many
+     * are asked for, and draws its first once it has what it shows: the first frame on the screen is never an empty one.
+     */
+    @Test
+    fun aWindowWithNothingToShowYetDrawsNoFrameUntilItHasIt() {
+        val window = onAwt {
+            SceneWindow("host test", java.awt.datatransfer.Clipboard("host test"), content = { Box(Modifier) }).also {
+                it.awaitsContent = true
+                it.show(java.awt.Rectangle(OffScreen.spot, OffScreen.spot, 640, 480))
+            }
+        }
+        try {
+            // Frames asked for, each given the interface thread's turn to run in.
+            repeat(8) {
+                onAwt { InterfaceFrames.request() }
+                Thread.sleep(40)
+                onAwt { }
+            }
+            assertEquals(0L, onAwt { window.frames }, "it drew before it had what it shows")
+            onAwt { window.awaitsContent = false }
+            nextFrame(window)
+            assertTrue(onAwt { window.frames } >= 1L, "it draws once it has what it shows")
+        } finally {
+            onAwt { window.close() }
+        }
+    }
+
     private fun SceneWindow.mouse(id: Int, x: Int, y: Int, modifiers: Int = 0, button: Int = MouseEvent.NOBUTTON) =
         canvas.dispatchEvent(MouseEvent(canvas, id, System.currentTimeMillis(), modifiers, x, y, 1, false, button))
 

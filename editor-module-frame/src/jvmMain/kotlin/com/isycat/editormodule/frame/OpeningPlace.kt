@@ -24,7 +24,8 @@ val LocalWindowLaidOut = staticCompositionLocalOf { true }
 /**
  * Whether [window]'s interface may be laid out: at once where [state] opens it restored; where it opens maximised, once
  * the window has opened and the events queued by then, its maximised resize among them, are handled. Until then the
- * window shows its own background alone, never the interface at its size before it is maximised.
+ * window draws nothing and stays hidden ([toolkit.ui.host.SceneWindow.awaitsContent]), never showing the interface at its
+ * size before it is maximised, nor an empty window.
  */
 @Composable
 internal fun rememberAtOpeningPlace(window: Window, state: WindowState): Boolean = rememberAtOpeningPlace(state, window.isShowing) { opened ->

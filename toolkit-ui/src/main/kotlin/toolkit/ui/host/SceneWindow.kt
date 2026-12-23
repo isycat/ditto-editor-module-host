@@ -125,6 +125,23 @@ class SceneWindow(
      */
     private var cloaked = false
 
+    /**
+     * Whether what composes the window has nothing to show in it yet: a window opening maximised holds what it shows
+     * only once it stands maximised, never first at the size it opens from. Until then it lays out and draws nothing, and
+     * stays hidden as before its first frame ([cloaked]): drawn empty meanwhile, it showed empty, and whatever waited for
+     * its first frame (a launcher's card, a start's browser) went with the empty window on the screen. On AWT's event thread.
+     */
+    var awaitsContent = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (!value) {
+                // Set in a frame's composition, the frame lays it out and draws it; outside one, the next does.
+                dirty = true
+                changed()
+            }
+        }
+
     /** Whether this is the program's first window shown, whose first frame a timed start prints the steps of ([toolkit.ui.StartSteps]). */
     private var firstWindow = false
 
@@ -281,7 +298,11 @@ class SceneWindow(
         if (window is java.awt.Frame) captureOnRequest()
         cloaked = toolkit.ui.WindowFrames.cloak(window)
         // A window whose first frame never comes (its content failing as it is first composed) is shown all the same.
-        if (cloaked) javax.swing.Timer(FIRST_FRAME_MOST_MS) { showUncloaked() }.apply { isRepeats = false }.start()
+        // One still waiting for what it shows by then draws what it has, as it did before it waited.
+        if (cloaked) javax.swing.Timer(FIRST_FRAME_MOST_MS) {
+            awaitsContent = false
+            showUncloaked()
+        }.apply { isRepeats = false }.start()
         window.isVisible = true
         if (firstWindow) toolkit.ui.StartSteps.mark("first window made visible")
     }
@@ -318,13 +339,16 @@ class SceneWindow(
         InterfaceFrames.request()
     }
 
-    /** Whether anything shows what the window draws: shown, and not on the taskbar (AWT counts an iconified frame as showing). */
+    /**
+     * Whether anything shows what the window draws: shown, holding what it shows ([awaitsContent]), and not on the taskbar
+     * (AWT counts an iconified frame as showing).
+     */
     private val canDraw: Boolean
-        get() = surface != null && window.isShowing && (((window as? java.awt.Frame)?.extendedState ?: 0) and java.awt.Frame.ICONIFIED) == 0
+        get() = surface != null && !awaitsContent && window.isShowing && (((window as? java.awt.Frame)?.extendedState ?: 0) and java.awt.Frame.ICONIFIED) == 0
 
     /**
      * Whether the window wants another frame: its scene changed while it drew. A window that cannot draw now (hidden, on
-     * the taskbar, or not yet shown) wants none, as a frame would draw nothing of it; it draws once it shows.
+     * the taskbar, not yet shown, or with nothing to show yet) wants none, as a frame would draw nothing of it; it draws once it shows.
      */
     internal fun wantsFrame(): Boolean {
         val laid = scene ?: return false
@@ -337,7 +361,7 @@ class SceneWindow(
     internal fun drawState(): String {
         val title = (window as? java.awt.Frame)?.title ?: (window as? java.awt.Dialog)?.title ?: ""
         val size = surface?.let { "${it.width}x${it.height}" } ?: "none"
-        return "'$title' draws $canDraw, showing ${window.isShowing}, surface $size, dirty $dirty, invalidated ${scene?.hasInvalidations()}"
+        return "'$title' draws $canDraw, awaits content $awaitsContent, showing ${window.isShowing}, surface $size, dirty $dirty, invalidated ${scene?.hasInvalidations()}"
     }
 
     private fun rescale() {

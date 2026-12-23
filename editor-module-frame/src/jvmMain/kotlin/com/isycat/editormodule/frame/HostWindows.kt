@@ -126,6 +126,9 @@ fun HostWindows(
         ) {
             // Laid out once the window stands where it opens: never first at its size before it is maximised.
             val laidOut = rememberAtOpeningPlace(window, windowState)
+            // Until then the window draws nothing and stays hidden: its first frame on the screen holds what it shows.
+            val scene = toolkit.ui.host.LocalSceneWindow.current
+            androidx.compose.runtime.SideEffect { scene?.awaitsContent = !laidOut }
             CompositionLocalProvider(LocalWindowLaidOut provides laidOut, LocalFrameWindows provides windows) { main() }
             // What an earlier run crashed of, where the program catches its crashes ([catchCrashes]) and has not shown it itself.
             EditorTheme { toolkit.ui.LastCrashNotice(program.name) }
@@ -246,7 +249,7 @@ private fun AppWindowScope.HostFrame(
             CustomTitleBar.remove(window)
         }
     }
-    // Its keys, title bar and background from the start; what it holds once it is [laidOut].
+    // Its keys from the start; what it holds, composed and drawn, once it is [laidOut]: the main window draws nothing before.
     if (laidOut) {
         val canvas = toolkit.ui.host.LocalSceneWindow.current?.canvas
         val parent = remember(canvas) {
