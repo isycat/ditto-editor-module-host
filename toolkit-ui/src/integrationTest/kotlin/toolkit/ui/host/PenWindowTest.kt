@@ -82,7 +82,9 @@ class PenWindowTest {
     /** What follows the last thing waited for, were anything sent twice. */
     private fun settle() = Thread.sleep(300)
 
-    private fun checkStroke(had: List<Had>) {
+    private fun checkStroke(heard: List<Had>) {
+        // As it is now: the interface may still hear of the pen as it goes.
+        val had = heard.toList()
         val presses = had.filter { it.type == PointerEventType.Press }
         assertEquals(1, presses.size, "one press of one touch: $had")
         assertEquals(PointerType.Stylus, presses.single().whose)
