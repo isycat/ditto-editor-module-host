@@ -2,6 +2,7 @@ package toolkit.ui.host
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
@@ -15,6 +16,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import toolkit.ui.Button
 import toolkit.ui.EditorTheme
+import toolkit.ui.Label
 import toolkit.ui.MenuItem
 import toolkit.ui.OffScreen
 import toolkit.ui.PopupMenu
@@ -124,6 +126,78 @@ class SceneAccessibilityTest {
             frame(window)
             assertEquals(before + 1, onAwt { root.accessibleChildrenCount }, "the menu is a layer of its own")
             assertTrue(onAwt { all(root).any { it.accessibleName == "Open" } }, "its entries read by name")
+        } finally {
+            onAwt { window.close() }
+        }
+    }
+
+    /** What is read follows the interface as it changes, though its nodes are looked up once between changes (EDITOR-26). */
+    @Test
+    fun whatIsReadFollowsTheInterface() {
+        var rows by mutableStateOf(listOf("One", "Two", "Three"))
+        var wide by mutableStateOf(40)
+        val window = onAwt {
+            SceneWindow("accessibility change test") {
+                EditorTheme {
+                    Column {
+                        for (row in rows) androidx.compose.runtime.key(row) {
+                            Button(row, onClick = { rows = rows - row }, modifier = Modifier.size(wide.dp, 24.dp))
+                        }
+                    }
+                }
+            }.also { it.show(java.awt.Rectangle(OffScreen.spot, OffScreen.spot, 500, 400)) }
+        }
+        try {
+            frame(window)
+            val root = onAwt { window.canvas.accessibleContext }
+            fun buttons() = onAwt { all(root).filter { it.accessibleRole == AccessibleRole.PUSH_BUTTON } }
+            fun names() = onAwt { all(root).filter { it.accessibleRole == AccessibleRole.PUSH_BUTTON }.map { it.accessibleName } }
+            assertEquals(listOf("One", "Two", "Three"), names())
+            val (one, two, three) = buttons()
+            // Each is its parent's child at its place.
+            onAwt { for (each in listOf(one, two, three)) assertEquals(each, each.accessibleParent.accessibleContext.getAccessibleChild(each.accessibleIndexInParent).accessibleContext) }
+            val before = onAwt { three.accessibleComponent.bounds }
+            onAwt { wide = 90 }
+            frame(window)
+            assertEquals(before.width * 90 / 40, onAwt { three.accessibleComponent.bounds.width }, "its size as it is laid out now")
+            // One goes, by its own action, and those after it move up.
+            onAwt { two.accessibleAction.doAccessibleAction(0) }
+            frame(window)
+            frame(window)
+            assertEquals(listOf("One", "Three"), names())
+            assertEquals(1, onAwt { three.accessibleIndexInParent })
+            assertTrue(onAwt { three.accessibleComponent.bounds.y } < before.y)
+            assertEquals(null, onAwt { two.accessibleName }, "it is gone")
+            assertEquals(-1, onAwt { two.accessibleIndexInParent })
+            onAwt { rows = listOf("Three", "Four", "One") }
+            frame(window)
+            frame(window)
+            assertEquals(listOf("Three", "Four", "One"), names())
+            assertEquals(listOf(three, one), buttons().let { listOf(it.first(), it.last()) }, "the same accessibles for the same nodes")
+        } finally {
+            onAwt { window.close() }
+        }
+    }
+
+    /** Reading a whole large window takes about as long for each node as reading a small one (EDITOR-26). */
+    @Test
+    fun aLargeWindowIsReadInOneGo() {
+        val window = onAwt {
+            SceneWindow("accessibility size test") {
+                EditorTheme { Row { repeat(8) { column -> Column { repeat(100) { row -> Row { Label("Name $column $row"); Button("Set $column $row", onClick = {}) } } } } } }
+            }.also { it.show(java.awt.Rectangle(OffScreen.spot, OffScreen.spot, 500, 400)) }
+        }
+        try {
+            frame(window)
+            val (read, millis) = onAwt {
+                val began = System.nanoTime()
+                val read = all(window.canvas.accessibleContext)
+                for (each in read) listOf(each.accessibleName, each.accessibleRole, each.accessibleStateSet, each.accessibleComponent.bounds, each.accessibleIndexInParent)
+                read to (System.nanoTime() - began) / 1_000_000
+            }
+            assertEquals(1600, read.count { it.accessibleRole == AccessibleRole.LABEL || it.accessibleRole == AccessibleRole.PUSH_BUTTON })
+            // Tens of milliseconds; it was 5.5 s while each question looked its node up from the root.
+            assertTrue(millis < 1_000, "read in $millis ms")
         } finally {
             onAwt { window.close() }
         }

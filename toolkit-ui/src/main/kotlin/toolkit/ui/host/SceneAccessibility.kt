@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.PlatformContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsConfiguration
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsOwner
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -15,6 +16,7 @@ import androidx.compose.ui.text.AnnotatedString
 import java.awt.Color
 import java.awt.Cursor
 import java.awt.Dimension
+import java.awt.EventQueue
 import java.awt.Font
 import java.awt.FontMetrics
 import java.awt.Point
@@ -51,14 +53,11 @@ internal class SceneAccessibility(
     /** The scene's pixels per logical pixel of the canvas. */
     private val scale: () -> Float,
 ) : PlatformContext.SemanticsOwnerListener {
-    /** The scene's semantics owners, the main content's first and each layer above it after. */
-    private val owners = ArrayList<SemanticsOwner>()
+    /** The scene's layers, the main content's first and each above it after. */
+    private val layers = ArrayList<Layer>()
 
     /** The scene's semantics owners as they stand, the main content's first. On AWT's event thread. */
-    val semanticsOwners: List<SemanticsOwner> get() = owners.toList()
-
-    /** The accessibles made for nodes so far, kept so a screen reader finds the same one for a node each time it asks. */
-    private val made = HashMap<SemanticsOwner, HashMap<Int, NodeAccessible>>()
+    val semanticsOwners: List<SemanticsOwner> get() = layers.map { it.owner }
 
     /** Whether anything has asked for the interface's accessibility: until then, nothing is kept up to date. */
     private var asked = false
@@ -72,24 +71,48 @@ internal class SceneAccessibility(
         RootContext()
     }
 
+    /** Whether what the nodes say anew is still to be said ([sayChanges]). */
+    private var toSay = false
+
     override fun onSemanticsOwnerAppended(semanticsOwner: SemanticsOwner) {
-        owners += semanticsOwner
-        if (asked) root.firePropertyChange(AccessibleContext.ACCESSIBLE_CHILD_PROPERTY, null, accessibleOf(semanticsOwner, semanticsOwner.rootSemanticsNode))
+        val layer = Layer(semanticsOwner)
+        layers += layer
+        if (asked) root.firePropertyChange(AccessibleContext.ACCESSIBLE_CHILD_PROPERTY, null, layer.top)
     }
 
     override fun onSemanticsOwnerRemoved(semanticsOwner: SemanticsOwner) {
-        owners -= semanticsOwner
-        val gone = made.remove(semanticsOwner)
-        if (focused?.owner === semanticsOwner) focused = null
-        if (asked) root.firePropertyChange(AccessibleContext.ACCESSIBLE_CHILD_PROPERTY, gone?.get(semanticsOwner.rootSemanticsNode.id), null)
+        val gone = layers.firstOrNull { it.owner === semanticsOwner } ?: return
+        layers -= gone
+        gone.closed = true
+        if (focused?.layer === gone) focused = null
+        if (asked) root.firePropertyChange(AccessibleContext.ACCESSIBLE_CHILD_PROPERTY, gone.top, null)
     }
 
     override fun onSemanticsChange(semanticsOwner: SemanticsOwner) {
-        if (!asked) return
-        // What each node already handed out says now, where it changed.
-        made[semanticsOwner]?.values?.toList()?.forEach { it.update() }
-        // Where the focus went: the newest layer's focused node, as popups take the keyboard from what they open over.
-        val now = owners.asReversed().firstNotNullOfOrNull { owner -> focusedNode(owner.rootSemanticsNode)?.let { accessibleOf(owner, it) } }
+        changed(semanticsOwner)
+        // Told of every node that changes, many in one frame: what changed is said once, after them all.
+        if (!asked || toSay) return
+        toSay = true
+        EventQueue.invokeLater(::sayChanges)
+    }
+
+    override fun onLayoutChange(semanticsOwner: SemanticsOwner, semanticsNodeId: Int) = changed(semanticsOwner)
+
+    private fun changed(owner: SemanticsOwner) {
+        layers.firstOrNull { it.owner === owner }?.changed()
+    }
+
+    /** The interface was laid out anew: its nodes are looked up again as they are next asked for. */
+    fun laidOut() {
+        for (layer in layers) layer.changed()
+    }
+
+    /** Says what each node already handed out says now, where it changed, and where the focus went. */
+    private fun sayChanges() {
+        toSay = false
+        for (layer in layers.toList()) layer.update()
+        // The newest layer's focused node, as popups take the keyboard from what they open over.
+        val now = layers.asReversed().firstNotNullOfOrNull { it.focused() }
         if (now !== focused) {
             val before = focused
             focused = now
@@ -97,27 +120,60 @@ internal class SceneAccessibility(
         }
     }
 
-    override fun onLayoutChange(semanticsOwner: SemanticsOwner, semanticsNodeId: Int) {
-        // Bounds are read as they are asked for.
+    /** One node of a layer's tree as it stands: its place in it, and what it says. */
+    class Placed(val node: SemanticsNode, val parent: Placed?, val index: Int) {
+        val children: List<Placed> = ArrayList<Placed>().also { of -> node.children.forEachIndexed { i, child -> of += Placed(child, this, i) } }
+
+        /** A button's with its label's, gathered as it is first asked for. */
+        val config: SemanticsConfiguration by lazy(LazyThreadSafetyMode.NONE) { node.config }
+
+        val id get() = node.id
     }
 
-    private fun focusedNode(node: SemanticsNode): SemanticsNode? {
-        if (node.config.getOrNull(SemanticsProperties.Focused) == true) return node
-        for (child in node.children) focusedNode(child)?.let { return it }
-        return null
-    }
+    /**
+     * One of the scene's semantics owners, the main content's or a popup's. Its merged tree is walked once, as something
+     * first asks for a node, and kept until the interface changes: a question about one node costs that node alone, and
+     * reading them all is one walk, not one for each question (EDITOR-26).
+     */
+    inner class Layer(val owner: SemanticsOwner) {
+        /** Whether its owner went: it has no nodes then. */
+        var closed = false
 
-    private fun accessibleOf(owner: SemanticsOwner, node: SemanticsNode): NodeAccessible =
-        made.getOrPut(owner) { HashMap() }.getOrPut(node.id) { NodeAccessible(owner, node.id) }
+        private var placed: Map<Int, Placed>? = null
 
-    /** The node of [id] in [owner]'s merged tree as it is now; null once it is gone. */
-    private fun nodeOf(owner: SemanticsOwner, id: Int): SemanticsNode? {
-        fun find(node: SemanticsNode): SemanticsNode? {
-            if (node.id == id) return node
-            for (child in node.children) find(child)?.let { return it }
-            return null
+        /** The accessibles made for nodes so far, kept so a screen reader finds the same one for a node each time it asks. */
+        private val made = HashMap<Int, NodeAccessible>()
+
+        val top: NodeAccessible get() = accessibleOf(owner.rootSemanticsNode.id)
+
+        fun accessibleOf(id: Int): NodeAccessible = made.getOrPut(id) { NodeAccessible(this, id) }
+
+        fun changed() {
+            placed = null
         }
-        return find(owner.rootSemanticsNode)
+
+        private fun nodes(): Map<Int, Placed> = placed ?: LinkedHashMap<Int, Placed>().also { all ->
+            fun add(at: Placed) {
+                all.getOrPut(at.id) { at }
+                at.children.forEach(::add)
+            }
+            add(Placed(owner.rootSemanticsNode, null, 0))
+            placed = all
+        }
+
+        /** The node of [id] in the merged tree as it is now; null once it is gone. */
+        fun find(id: Int): Placed? = if (closed) null else nodes()[id]
+
+        /** The node with the keyboard's focus, if it is one of these. */
+        fun focused(): NodeAccessible? = nodes().values.firstOrNull { it.config.getOrNull(SemanticsProperties.Focused) == true }?.let { accessibleOf(it.id) }
+
+        /** Has each accessible handed out say what changed in it, and lets go of those whose nodes are gone. */
+        fun update() {
+            for ((id, accessible) in made.entries.map { it.toPair() }) {
+                accessible.update()
+                if (find(id) == null) made -= id
+            }
+        }
     }
 
     /** A rectangle of the scene's, in its pixels, in the canvas's logical pixels on the screen. */
@@ -133,18 +189,14 @@ internal class SceneAccessibility(
         override fun getAccessibleStateSet() = AccessibleStateSet(arrayOf(AccessibleState.ENABLED, AccessibleState.VISIBLE, AccessibleState.SHOWING))
         override fun getAccessibleParent(): Accessible? = canvas.parent as? Accessible
         override fun getAccessibleIndexInParent(): Int = 0
-        override fun getAccessibleChildrenCount(): Int = owners.size
-        override fun getAccessibleChild(i: Int): Accessible? = owners.getOrNull(i)?.let { accessibleOf(it, it.rootSemanticsNode) }
+        override fun getAccessibleChildrenCount(): Int = layers.size
+        override fun getAccessibleChild(i: Int): Accessible? = layers.getOrNull(i)?.top
         override fun getLocale(): Locale = Locale.getDefault()
         override fun getAccessibleComponent(): AccessibleComponent = this
 
         override fun getAccessibleAt(p: Point): Accessible? {
             val onScreen = Point(p.x + locationOnScreen.x, p.y + locationOnScreen.y)
-            for (owner in owners.asReversed()) {
-                val top = accessibleOf(owner, owner.rootSemanticsNode)
-                top.deepestAt(onScreen)?.let { return it }
-            }
-            return null
+            return layers.asReversed().firstNotNullOfOrNull { it.top.deepestAt(onScreen) }
         }
 
         override fun getLocationOnScreen(): Point = if (canvas.isShowing) canvas.locationOnScreen else Point(0, 0)
@@ -176,12 +228,12 @@ internal class SceneAccessibility(
     }
 
     /** One node of the interface's semantics, its merged tree's, as an accessible. */
-    inner class NodeAccessible(val owner: SemanticsOwner, private val id: Int) : Accessible {
+    inner class NodeAccessible(val layer: Layer, private val id: Int) : Accessible {
         private val context = Context()
 
         override fun getAccessibleContext(): AccessibleContext = context
 
-        private val node: SemanticsNode? get() = nodeOf(owner, id)
+        private val placed: Placed? get() = layer.find(id)
 
         /** What it said when last asked or said, to say what changed. */
         private var saidName: String? = null
@@ -199,32 +251,31 @@ internal class SceneAccessibility(
             saidStates = states
             val value = context.currentAccessibleValue
             if (value != saidValue) context.firePropertyChange(AccessibleContext.ACCESSIBLE_VALUE_PROPERTY, saidValue, value).also { saidValue = value }
-            val text = textOf(node)
+            val text = textOf(placed)
             if (text != saidText) context.firePropertyChange(AccessibleContext.ACCESSIBLE_TEXT_PROPERTY, saidText, text).also { saidText = text }
         }
 
         /** The deepest accessible under [onScreen] at or below this one; null where this does not stand there. */
         fun deepestAt(onScreen: Point): Accessible? {
-            val here = node ?: return null
-            if (!onScreen(here.boundsInRoot).contains(onScreen)) return null
-            for (child in here.children.asReversed()) accessibleOf(owner, child).deepestAt(onScreen)?.let { return it }
-            return this
+            val here = placed ?: return null
+            if (!onScreen(here.node.boundsInRoot).contains(onScreen)) return null
+            return here.children.asReversed().firstNotNullOfOrNull { layer.accessibleOf(it.id).deepestAt(onScreen) } ?: this
         }
 
-        private fun textOf(node: SemanticsNode?): String? {
-            val config = node?.config ?: return null
+        private fun textOf(placed: Placed?): String? {
+            val config = placed?.config ?: return null
             config.getOrNull(SemanticsProperties.EditableText)?.let { return it.text }
             return config.getOrNull(SemanticsProperties.Text)?.joinToString(" ", transform = AnnotatedString::text)
         }
 
         inner class Context : AccessibleContext(), AccessibleComponent, AccessibleAction, AccessibleEditableText, AccessibleValue {
-            private val config get() = node?.config
+            private val config get() = placed?.config
 
             override fun getAccessibleName(): String? {
                 val config = config ?: return null
                 config.getOrNull(SemanticsProperties.ContentDescription)?.takeIf { it.isNotEmpty() }?.let { return it.joinToString(" ") }
                 if (config.getOrNull(SemanticsActions.SetText) != null) return null
-                return textOf(node)
+                return textOf(placed)
             }
 
             override fun getAccessibleDescription(): String? = config?.getOrNull(SemanticsProperties.StateDescription)
@@ -274,27 +325,26 @@ internal class SceneAccessibility(
             }
 
             override fun getAccessibleParent(): Accessible? {
-                val parent = node?.parent ?: return canvas
-                return accessibleOf(owner, parent)
+                val parent = placed?.parent ?: return canvas
+                return layer.accessibleOf(parent.id)
             }
 
             override fun getAccessibleIndexInParent(): Int {
-                val here = node ?: return -1
-                val parent = here.parent ?: return owners.indexOf(owner)
-                return parent.children.indexOfFirst { it.id == id }
+                val here = placed ?: return -1
+                return if (here.parent == null) layers.indexOf(layer) else here.index
             }
 
-            override fun getAccessibleChildrenCount(): Int = node?.children?.size ?: 0
-            override fun getAccessibleChild(i: Int): Accessible? = node?.children?.getOrNull(i)?.let { accessibleOf(owner, it) }
+            override fun getAccessibleChildrenCount(): Int = placed?.children?.size ?: 0
+            override fun getAccessibleChild(i: Int): Accessible? = placed?.children?.getOrNull(i)?.let { layer.accessibleOf(it.id) }
             override fun getLocale(): Locale = Locale.getDefault()
             override fun getAccessibleComponent(): AccessibleComponent = this
             override fun getAccessibleAction(): AccessibleAction? = if (actions().isEmpty()) null else this
-            override fun getAccessibleText(): AccessibleText? = if (textOf(node) != null) this else null
+            override fun getAccessibleText(): AccessibleText? = if (textOf(placed) != null) this else null
             override fun getAccessibleEditableText(): AccessibleEditableText? = if (config?.getOrNull(SemanticsActions.SetText) != null) this else null
             override fun getAccessibleValue(): AccessibleValue? = if (config?.getOrNull(SemanticsProperties.ProgressBarRangeInfo) != null) this else null
 
             // Where it stands.
-            private val screenBounds: Rectangle get() = node?.let { onScreen(it.boundsInRoot) } ?: Rectangle()
+            private val screenBounds: Rectangle get() = placed?.let { onScreen(it.node.boundsInRoot) } ?: Rectangle()
             override fun getLocationOnScreen(): Point = screenBounds.location
             override fun getLocation(): Point {
                 val parent = (accessibleParent?.accessibleContext as? AccessibleComponent)?.locationOnScreen ?: return screenBounds.location
@@ -305,8 +355,8 @@ internal class SceneAccessibility(
             override fun contains(p: Point): Boolean = Rectangle(size).contains(p)
             override fun getAccessibleAt(p: Point): Accessible? =
                 deepestAt(Point(p.x + locationOnScreen.x, p.y + locationOnScreen.y))
-            override fun isShowing(): Boolean = node != null && canvas.isShowing
-            override fun isVisible(): Boolean = node != null
+            override fun isShowing(): Boolean = placed != null && canvas.isShowing
+            override fun isVisible(): Boolean = placed != null
             override fun isEnabled(): Boolean = config?.getOrNull(SemanticsProperties.Disabled) == null
             override fun isFocusTraversable(): Boolean = config?.getOrNull(SemanticsProperties.Focused) != null
             override fun requestFocus() {
@@ -351,7 +401,7 @@ internal class SceneAccessibility(
             }
 
             // Its text, read through.
-            private val text: String get() = textOf(node).orEmpty()
+            private val text: String get() = textOf(placed).orEmpty()
 
             override fun getIndexAtPoint(p: Point?): Int = -1
             override fun getCharacterBounds(i: Int): Rectangle? = null

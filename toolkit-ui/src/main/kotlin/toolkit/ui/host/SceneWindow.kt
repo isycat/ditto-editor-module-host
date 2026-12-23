@@ -469,6 +469,7 @@ class SceneWindow(
             sized(at.width, at.height)
         }
         laid.measureAndLayout()
+        accessibility.laidOut()
         if (firstWindow && frames == 0L && !preparing && !laidThisFrame) toolkit.ui.StartSteps.mark("first frame laid out")
         laidThisFrame = true
         return true
