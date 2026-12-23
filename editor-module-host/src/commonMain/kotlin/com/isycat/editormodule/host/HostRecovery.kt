@@ -78,6 +78,10 @@ class HostRecovery(
         }
     }
 
+    override fun leave(document: EditorDocument) {
+        locked(names) { names.removeAll { it.first === document } }
+    }
+
     /** The files of copies written so far, as [noted] heard of them, for [forget], which runs on the interface's thread. */
     private val copyFiles = ArrayList<FilePath>()
 

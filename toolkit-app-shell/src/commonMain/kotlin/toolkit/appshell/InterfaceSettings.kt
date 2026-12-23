@@ -6,12 +6,15 @@ import androidx.compose.runtime.setValue
 import toolkit.files.Preferences
 import toolkit.text.Language
 import toolkit.text.Languages
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * How every program draws its interface, as the person chose it in any of them: kept in [store], the
  * preferences the programs share ([Preferences.shared]), so a size chosen in the editor holds in the IDE too. Without a
  * store, as in tests, the defaults hold for the session.
  */
+@OptIn(ExperimentalAtomicApi::class)
 class InterfaceSettings(private val store: Preferences?) {
     /** How large the interface is drawn, as a share of the size the system sets: 1 draws it as set. */
     var interfaceSize: Double by mutableStateOf(store?.read(SIZE_KEY)?.trim()?.toDoubleOrNull()?.takeIf { it in INTERFACE_SIZES } ?: DEFAULT_INTERFACE_SIZE)
@@ -29,7 +32,10 @@ class InterfaceSettings(private val store: Preferences?) {
     var keepUnsavedWork: Boolean by mutableStateOf(store?.read(KEEP_UNSAVED_WORK_KEY)?.trim()?.toBooleanStrictOrNull() ?: DEFAULT_KEEP_UNSAVED_WORK)
         private set
 
-    private val keepUnsavedWorkListeners = ArrayList<(Boolean) -> Unit>()
+    /** Each who listens ([onKeepUnsavedWorkChanged]), in a list that never changes: another takes its place, from any thread. */
+    private val keepUnsavedWorkListeners = AtomicReference<List<Listener>>(emptyList())
+
+    private class Listener(val heard: (Boolean) -> Unit)
 
     /** The language the interface shows its text in, by its code ([Language.code]), or null for the system's ([shownLanguage]). */
     var language: String? by mutableStateOf(store?.read(LANGUAGE_KEY)?.trim()?.ifEmpty { null })
@@ -77,13 +83,24 @@ class InterfaceSettings(private val store: Preferences?) {
         val changed = keepUnsavedWork != keep
         keepUnsavedWork = keep
         store?.write(KEEP_UNSAVED_WORK_KEY, keep.toString())
-        if (changed) for (listener in keepUnsavedWorkListeners.toList()) listener(keep)
+        if (changed) for (listener in keepUnsavedWorkListeners.load()) listener.heard(keep)
     }
 
-    /** Runs [listener] whenever [keepUnsavedWork] changes; returns a function that stops listening. */
+    /**
+     * Runs [listener] whenever [keepUnsavedWork] changes, on the thread that changes it; returns a function that stops
+     * listening. Both from any thread. These settings hold [listener], and all it holds, until it stops.
+     */
     fun onKeepUnsavedWorkChanged(listener: (Boolean) -> Unit): () -> Unit {
-        keepUnsavedWorkListeners += listener
-        return { keepUnsavedWorkListeners.remove(listener) }
+        val added = Listener(listener)
+        changeListeners { it + added }
+        return { changeListeners { it - added } }
+    }
+
+    private inline fun changeListeners(change: (List<Listener>) -> List<Listener>) {
+        while (true) {
+            val now = keepUnsavedWorkListeners.load()
+            if (keepUnsavedWorkListeners.compareAndSet(now, change(now))) return
+        }
     }
 
     /** Moves the interface size [steps] sizes up, or down when negative, as Ctrl and = or - do. */
