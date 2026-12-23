@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.window.ComposeViewport
 import kotlinx.browser.document
@@ -144,15 +143,12 @@ private fun takeTheKeys(id: String): Unit = js(
 /**
  * The interface's text, drawn as on the desktop: a desktop draws it in the system's font, Segoe UI on Windows, which a
  * page cannot reach, so the page draws it in Selawik, Microsoft's open font made to Segoe UI's measures, in its
- * weights, given Segoe UI's line measures too so that lines stand as tall as the desktop's (`fonts/` beside the page,
- * as the program's page build gathers them; fonts/README.txt says how they are made). Then [then]; with the browser's
- * default where a weight does not arrive, which only the text's look would show.
+ * weights, given Segoe UI's line measures too so that lines stand as tall as the desktop's ([PageFonts], which the
+ * program's page build lays beside the page from this library's `page` jar; fonts/README.txt says how they are made).
+ * Then [then]; with the browser's default where a weight does not arrive, which only the text's look would show.
  */
 private fun loadInterfaceFonts(then: () -> Unit) {
-    val weights = listOf(
-        "light" to FontWeight.Light, "semilight" to FontWeight(350), "regular" to FontWeight.Normal,
-        "semibold" to FontWeight.SemiBold, "bold" to FontWeight.Bold,
-    )
+    val weights = PageFonts.letters.toList()
     val fonts = arrayOfNulls<Font>(weights.size)
     var left = weights.size + 1
     fun arrived() {
@@ -162,13 +158,13 @@ private fun loadInterfaceFonts(then: () -> Unit) {
         then()
     }
     weights.forEachIndexed { index, (file, weight) ->
-        fetchFont("fonts/interface-$file.ttf") { bytes ->
+        fetchFont(file) { bytes ->
             if (bytes != null) fonts[index] = Font("Toolkit Interface ${weight.weight}", WebBytes.toKotlin(bytes), weight)
             arrived()
         }
     }
     // The signs the letters lack, carried rather than fetched from elsewhere (symbolFamily).
-    fetchFont("fonts/toolkit-symbols.ttf") { bytes ->
+    fetchFont(PageFonts.SYMBOLS) { bytes ->
         if (bytes != null) fetchedSymbolFont = Font("Toolkit Symbols", WebBytes.toKotlin(bytes))
         arrived()
     }
