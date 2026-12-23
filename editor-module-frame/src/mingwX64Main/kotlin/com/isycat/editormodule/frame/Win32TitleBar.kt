@@ -23,16 +23,20 @@ internal object Win32TitleBar : WindowControls {
     private const val DRAG = WM_APP + 0x31
 
     /**
-     * How long, in tries this many milliseconds apart, a move waits for the button to be down as the system has it: a pen's
-     * press is heard before the press the system makes the mouse do for it, without which its move would end at once.
+     * How often a move asked for by a pen looks whether the button is down as the system has it: a pen's press is heard
+     * before the press the system makes the mouse do for it, which may wait until the pen moves, and without which the
+     * system's move ends at once.
      */
-    private const val DRAG_TRIES = 20
     private const val DRAG_TRY_MS = 10
 
     /** The timer of a move's next try. */
     private const val DRAG_TIMER = 0x31uL
 
-    private var dragTries = 0
+    /** Whether a pen or a finger touches the window: a move may wait for the button as long as it does. */
+    private var touched = false
+    private const val WM_POINTERDOWN = 0x0246
+    private const val WM_POINTERUP = 0x0247
+    private const val WM_POINTERLEAVE = 0x024A
 
     /** Asks the window to maximise, or to come back from maximised. */
     private const val TOGGLE = WM_APP + 0x32
@@ -203,6 +207,8 @@ internal object Win32TitleBar : WindowControls {
                 toggleAfterPress = false
                 PostMessageW(window, TOGGLE.toUInt(), 0u, 0)
             }
+            WM_POINTERDOWN -> touched = true
+            WM_POINTERUP, WM_POINTERLEAVE -> touched = false
             WM_TIMER -> if (wParam == DRAG_TIMER && window != null) {
                 KillTimer(window, DRAG_TIMER)
                 PostMessageW(window, DRAG.toUInt(), HTCAPTION.toULong(), 0)
@@ -210,10 +216,9 @@ internal object Win32TitleBar : WindowControls {
             }
             DRAG -> {
                 if (GetKeyState(VK_LBUTTON) >= 0) {
-                    if (dragTries++ < DRAG_TRIES) SetTimer(window, DRAG_TIMER, DRAG_TRY_MS.toUInt(), null) else dragTries = 0
+                    if (touched) SetTimer(window, DRAG_TIMER, DRAG_TRY_MS.toUInt(), null)
                     return 0
                 }
-                dragTries = 0
                 ReleaseCapture()
                 val cursor = nativeHeap.alloc<POINT>()
                 GetCursorPos(cursor.ptr)

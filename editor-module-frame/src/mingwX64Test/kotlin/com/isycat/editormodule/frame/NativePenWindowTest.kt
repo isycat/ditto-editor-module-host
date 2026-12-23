@@ -116,8 +116,8 @@ class NativePenWindowTest {
         comes(pen, 300, 300)
         pen.say(300, 300, touches = true, pressure = 512)
         waitFor("press") { had.any { it.type == PointerEventType.Press } }
-        // Held a while where it landed, still told of.
-        repeat(12) {
+        // Held a while where it landed, still told of: Windows may press the mouse only as the pen moves.
+        repeat(40) {
             pen.say(300, 300, touches = true, pressure = 512)
             delay(16)
         }
