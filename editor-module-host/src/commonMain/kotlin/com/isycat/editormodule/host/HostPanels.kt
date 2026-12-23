@@ -23,7 +23,8 @@ class HostPanel(val panel: EditorPanel<PanelPlace>) : DockPanel {
  * ([EditorPanel.showsBesidePanel]) shows while one of those is in front.
  * Each editor ([EditorDocument.editor]) keeps a layout of its own, which the panels follow as one of its documents comes
  * in front of the main window: where they dock, their sizes, the panes hidden and the windows they float in; the
- * documents' tabs are the window's, whichever is in front. Kept in the program's preferences as the program quits, where
+ * documents' tabs are the window's, whichever is in front. With no document in front the panels stay as they are, in the
+ * layout of the editor last in front, as its last document closing moves nothing. Kept in the program's preferences as the program quits, where
  * it has panels, and laid out again as each was left.
  */
 class HostDocks(
@@ -37,21 +38,24 @@ class HostDocks(
     /** Each editor's layout as [save] wrote it, by editor ([EditorDocument.editor]), but the one in use. */
     private val layouts = HashMap<String, String>()
 
-    /** The editor whose layout the panels are in now: [START] while no document is in front. */
+    /** The editor whose layout the panels are in now, the one last in front of the main window; [START] before any was. */
     internal var editor: String = START
         private set
 
     init {
         if (panels.isNotEmpty()) preferences?.read(KEY)?.let { kept -> runCatching { read(kept) } }
-        layouts.remove(START)?.let { runCatching { load(it) } }
+        layouts.remove(editor)?.let { runCatching { load(it) } }
     }
 
-    /** The editors' layouts, as [keep] wrote them: each `editor <name>` line, then that editor's layout ([save]). */
+    /** The editors' layouts, as [keep] wrote them: each `editor <name>` line, then that editor's layout ([save]); the last is the one that was in use. */
     private fun read(kept: String) {
         var name: String? = null
         val lines = StringBuilder()
         fun end() {
-            name?.let { layouts[it] = lines.toString() }
+            name?.let {
+                layouts[it] = lines.toString()
+                editor = it
+            }
             lines.clear()
         }
         for (line in kept.lines()) {
@@ -65,12 +69,15 @@ class HostDocks(
 
     /**
      * Lays the panels out as [editor] left them, its first time by default, keeping the layout of the one before; the
-     * documents' tabs stay as they are ([layBeside]).
+     * documents' tabs stay as they are ([layBeside]). Null, no document in front, leaves the panels as they are; so does
+     * the first editor of all, which takes them as the person laid them out at the start.
      */
-    internal fun follow(editor: String) {
-        if (editor == this.editor) return
-        layouts[this.editor] = save()
+    internal fun follow(editor: String?) {
+        if (editor == null || editor == this.editor) return
+        val before = this.editor
         this.editor = editor
+        if (before == START && editor !in layouts) return
+        if (before != START) layouts[before] = save()
         layBeside(layouts.remove(editor))
     }
 
@@ -97,7 +104,7 @@ class HostDocks(
         asThemselves.remove(document)
     }
 
-    /** Keeps every editor's layout, the one in use as it stands now, in the preferences. */
+    /** Keeps every editor's layout in the preferences, the one in use last, as it stands now. */
     fun keep() {
         if (panels.isEmpty()) return
         val all = layouts + (editor to save())
@@ -108,7 +115,7 @@ class HostDocks(
         private const val KEY = "docks"
         private const val EDITOR = "editor "
 
-        /** The editor named while no document is in front of the main window: the program's start, or a panel in the middle. */
+        /** The editor named until a first document comes in front of the main window: the program's start. */
         const val START = "start"
 
         /** The editor [document] is in: its own name for it ([EditorDocument.editor]), else its class's. */
