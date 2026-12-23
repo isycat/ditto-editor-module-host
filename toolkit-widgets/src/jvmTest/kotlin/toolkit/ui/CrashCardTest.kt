@@ -1,5 +1,8 @@
 package toolkit.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -67,6 +70,27 @@ class CrashCardTest {
         Languages.current = Catalog.of("de", listOf("${messageId("{program} closed unexpectedly", null)} = { \$program } wurde unerwartet beendet\n${messageId("the sample editor", null)} = Der Beispieleditor"))
         setContent { CrashCard("the sample editor", crash, null, copy = {}, reveal = {}, onClose = {}) }
         onNodeWithText("Der Beispieleditor wurde unerwartet beendet").assertExists()
+    }
+
+    @Test
+    fun theCauseReadsInTheLanguageInUse() = runComposeUiTest {
+        Languages.current = Catalog.of(
+            "de",
+            listOf(
+                "${messageId("Its last run ended {time}: {summary}", null)} = Zuletzt beendet { \$time }: { \$summary }\n" +
+                    "${messageId("the process ended without saying why", null)} = der Prozess endete ohne Angabe von Gründen\n" +
+                    "${messageId("the process ended without running its shutdown: {how}", null)} = der Prozess endete, ohne herunterzufahren: { \$how }",
+            ),
+        )
+        var summary by mutableStateOf("the process ended without saying why")
+        setContent { CrashCard("Sample", CrashShown("12:00", summary, "/crashes/1", 0), null, copy = {}, reveal = {}, onClose = {}) }
+        onNodeWithText("Zuletzt beendet 12:00: der Prozess endete ohne Angabe von Gründen").assertExists()
+        summary = "the process ended without running its shutdown: ended by signal 9 (Killed)"
+        onNodeWithText("Zuletzt beendet 12:00: der Prozess endete, ohne herunterzufahren: ended by signal 9 (Killed)").assertExists()
+        for (other in listOf("access violation", "IllegalStateException: no {{name}} in {this}")) {
+            summary = other
+            onNodeWithText("Zuletzt beendet 12:00: $other").assertExists()
+        }
     }
 
     @Test
