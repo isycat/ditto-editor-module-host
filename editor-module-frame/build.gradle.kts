@@ -81,6 +81,7 @@ kotlin {
         jvmTest.dependencies {
             // Its window's screen drawn headless, as the person sees it.
             implementation(libs.compose.ui.test)
+            implementation(libs.kotlinx.coroutines.test)
             for (skiko in listOf(libs.skiko.windows, libs.skiko.linux, libs.skiko.macos.x64, libs.skiko.macos.arm64)) runtimeOnly(skiko)
         }
     }

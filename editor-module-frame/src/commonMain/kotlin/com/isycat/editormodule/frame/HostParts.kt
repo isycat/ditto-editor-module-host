@@ -69,24 +69,7 @@ fun HostEffects(state: HostDocuments, program: EditorProgram, front: EditorDocum
         val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
         androidx.compose.runtime.LaunchedEffect(focused) { if (!focused) state.autoSave() }
         androidx.compose.runtime.LaunchedEffect(front) { state.autoSave() }
-        androidx.compose.runtime.LaunchedEffect(state) {
-            var seen = state.editsMade()
-            var quiet = 0L
-            while (true) {
-                kotlinx.coroutines.delay(500)
-                val now = state.editsMade()
-                if (now != seen) {
-                    seen = now
-                    quiet = 0
-                } else if (state.documents.any { it.dirty }) {
-                    quiet += 500
-                    if (quiet >= toolkit.ui.AutoSave.idleSeconds * 1000L) {
-                        state.autoSave()
-                        quiet = 0
-                    }
-                }
-            }
-        }
+        androidx.compose.runtime.LaunchedEffect(state) { state.saveRestedEdits() }
     }
     // What the program's modules say went wrong (a file that could not be made, a build that could not be read) shows as
     // the host's own problems do, the latest across the top, from the moment the window shows, where the program asks.
