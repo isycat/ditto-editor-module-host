@@ -108,7 +108,7 @@ object OwnedTree {
         for (process in own) println("own ${process.pid()}")
         if (args.firstOrNull() == "kill") {
             val apart = if (windows) {
-                WindowsJob.startApart(WindowsJob.commandLine(listOf("ping", "-n", "300", "127.0.0.1")), null, System.getenv())
+                WindowsJob.startApart(windowsCommandLine(listOf("ping", "-n", "300", "127.0.0.1")), null, System.getenv())
             } else {
                 // Started by the keeper in a session of its own: found by its own seconds, which no other process has.
                 val seconds = "300.${ProcessHandle.current().pid()}"

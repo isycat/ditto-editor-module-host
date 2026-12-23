@@ -1,6 +1,7 @@
 package toolkit.shell
 
 import org.junit.Assume
+import java.io.IOException
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
@@ -33,6 +34,26 @@ class OutsideTest {
         assertFalse(Outside.start(listOf(java.toString(), "-version"), Path.of(System.getProperty("java.home"))))
         assertEquals(before, children(), "no process was started")
         assertEquals(listOf("$java -version", "$java -version"), Outside.refused)
+    }
+
+    /** By what starts it once a person is at the program ([Outside.startApart]): a script of the test's own, which writes what it was given. */
+    @Test
+    fun aProgramGetsItsWordsAsTheyAreAndOneThatIsNotThereIsSaid() {
+        val windows = System.getProperty("os.name").startsWith("Windows")
+        val directory = Files.createTempDirectory("sample started")
+        try {
+            val said = directory.resolve("said.txt")
+            if (windows) Files.writeString(directory.resolve("editor.cmd"), "@echo off\r\n>said.new echo %1\r\n>>said.new echo %2\r\nren said.new said.txt\r\n")
+            else Files.writeString(directory.resolve("editor"), "#!/bin/sh\nprintf '\"%s\"\\n\"%s\"\\n' \"$1\" \"$2\" > said.new\nmv said.new said.txt\n").toFile().setExecutable(true)
+            Outside.startApart(listOf("${directory.resolve("editor")}", "a&echo.>ran.txt&b.kt", "%OS% \$HOME x"), directory)
+            val until = System.nanoTime() + 20_000_000_000
+            while (!Files.exists(said) && System.nanoTime() < until) Thread.sleep(20)
+            assertEquals(listOf("\"a&echo.>ran.txt&b.kt\"", "\"%OS% \$HOME x\""), Files.readAllLines(said).map { it.trim() })
+            assertFalse(Files.exists(directory.resolve("ran.txt")), "nothing in a word is run")
+            assertEquals("Cannot run no-such-editor: there is no such program", kotlin.test.assertFailsWith<IOException> { Outside.startApart(listOf("no-such-editor"), null) }.message)
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
     }
 
     @Test

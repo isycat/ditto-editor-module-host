@@ -48,13 +48,14 @@ actual object OwnProcesses {
     }
 
     /**
-     * Has the keeper start [command] for the person, with this program's environment as it started, in a session of its
-     * own, so it outlives the program: false where no keeper runs.
+     * Has the keeper start [command] for the person, in [directory] (the keeper's, which is the program's as it started,
+     * where null) with this program's environment as it started, in a session of its own, so it outlives the program:
+     * false where no keeper runs.
      */
-    internal fun startForPerson(command: List<String>): Boolean {
+    internal fun startForPerson(command: List<String>, directory: String? = null): Boolean {
         val pipe = toKeeper.value
         if (pipe < 0 || kill(keeper.value, 0) != 0) return false
-        val fields = listOf("", "-1") + command
+        val fields = listOf(directory.orEmpty(), "-1") + command
         val record = StringBuilder("start ${fields.size}\n")
         val bytes = ArrayList<ByteArray>()
         bytes += record.toString().encodeToByteArray()

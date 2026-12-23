@@ -32,6 +32,20 @@ internal actual fun showInFileManager(path: String): Boolean {
 internal actual fun openForPerson(target: String, isLink: Boolean): Boolean =
     startApart(openCommand(target, isLink))
 
+internal actual val WINDOWS = true
+
+internal actual fun isProgram(path: String): Boolean = toolkit.files.Disk.kind(toolkit.files.FilePath.of(path)) == toolkit.files.FileKind.FILE
+
+/** [command] as one command line ([windowsProgramLine]), started apart from the program's job in [directory]. */
+internal actual fun startForPerson(command: List<String>, directory: String?): Boolean {
+    val line = try {
+        windowsProgramLine(command.first(), command.drop(1), environmentVariable("ComSpec") ?: "cmd.exe")
+    } catch (_: IllegalArgumentException) {
+        return false
+    }
+    return startApart(line, directory?.replace('/', '\\'))
+}
+
 internal fun openCommand(target: String, isLink: Boolean): String {
     if (isLink) {
         val encoded = target.replace(" ", "%20").replace("\"", "%22")

@@ -50,10 +50,10 @@ actual object OwnProcesses {
 }
 
 /**
- * Starts [commandLine] apart from the program's job ([OwnProcesses]), so it outlives the program: without a console
- * window, as the person's own program. True once it started.
+ * Starts [commandLine] apart from the program's job ([OwnProcesses]), so it outlives the program, in [directory] (the
+ * program's own where null): without a console window, as the person's own program. True once it started.
  */
-internal fun startApart(commandLine: String): Boolean = memScoped {
+internal fun startApart(commandLine: String, directory: String? = null): Boolean = memScoped {
     val writable = allocArray<WCHARVar>(commandLine.length + 1)
     commandLine.forEachIndexed { i, c -> writable[i] = c.code.convert() }
     writable[commandLine.length] = 0u
@@ -62,8 +62,8 @@ internal fun startApart(commandLine: String): Boolean = memScoped {
     val started = alloc<PROCESS_INFORMATION>()
     val flags = CREATE_NO_WINDOW.convert<UInt>()
     // Out of the job where it lets one go; where a job the program was started in does not, as part of it.
-    val ok = CreateProcessW(null, writable, null, null, 0, flags or CREATE_BREAKAWAY_FROM_JOB.convert(), null, null, startup.ptr, started.ptr) != 0 ||
-        (GetLastError() == ERROR_ACCESS_DENIED.convert<UInt>() && CreateProcessW(null, writable, null, null, 0, flags, null, null, startup.ptr, started.ptr) != 0)
+    val ok = CreateProcessW(null, writable, null, null, 0, flags or CREATE_BREAKAWAY_FROM_JOB.convert(), null, directory, startup.ptr, started.ptr) != 0 ||
+        (GetLastError() == ERROR_ACCESS_DENIED.convert<UInt>() && CreateProcessW(null, writable, null, null, 0, flags, null, directory, startup.ptr, started.ptr) != 0)
     if (ok) {
         CloseHandle(started.hProcess)
         CloseHandle(started.hThread)

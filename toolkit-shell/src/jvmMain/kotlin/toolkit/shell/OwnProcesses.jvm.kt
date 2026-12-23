@@ -127,7 +127,7 @@ internal object WindowsJob {
     }
 
     /**
-     * Starts [line], a command line as Windows takes one ([commandLine]), apart from the program's job, so it outlives the
+     * Starts [line], a command line as Windows takes one ([windowsCommandLine]), apart from the program's job, so it outlives the
      * program: in [directory] where one is named, with [environment], without a console window, its output nowhere, as
      * Java starts a process: its process id. Throws where it cannot start.
      */
@@ -146,24 +146,6 @@ internal object WindowsJob {
         kernel.CloseHandle(started.getPointer(Native.POINTER_SIZE.toLong()))
         // PROCESS_INFORMATION's process id follows its two handles.
         return started.getInt(2L * Native.POINTER_SIZE).toLong() and 0xffffffffL
-    }
-
-    /** [command] as one command line, quoted as programs' C runtimes split one back (CommandLineToArgvW's rules). */
-    internal fun commandLine(command: List<String>): String = command.joinToString(" ") { word ->
-        if (word.isNotEmpty() && word.none { it == ' ' || it == '\t' || it == '"' || it == '\n' }) return@joinToString word
-        buildString {
-            append('"')
-            var slashes = 0
-            for (c in word) {
-                when (c) {
-                    '\\' -> slashes++
-                    '"' -> { repeat(slashes * 2 + 1) { append('\\') }; slashes = 0; append('"') }
-                    else -> { repeat(slashes) { append('\\') }; slashes = 0; append(c) }
-                }
-            }
-            repeat(slashes * 2) { append('\\') }
-            append('"')
-        }
     }
 
     /** [environment] as Windows takes one: `name=value` strings in UTF-16, sorted by name, ending with an empty one. */

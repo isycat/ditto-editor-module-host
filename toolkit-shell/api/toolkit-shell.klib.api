@@ -109,6 +109,7 @@ final object toolkit.shell/Outside { // toolkit.shell/Outside|null[0]
     final fun forget() // toolkit.shell/Outside.forget|forget(){}[0]
     final fun open(toolkit.files/FilePath, kotlin/Function1<kotlin/String, kotlin/Unit> = ...): kotlin/Boolean // toolkit.shell/Outside.open|open(toolkit.files.FilePath;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
     final fun reveal(toolkit.files/FilePath, kotlin/Function1<kotlin/String, kotlin/Unit> = ...): kotlin/Boolean // toolkit.shell/Outside.reveal|reveal(toolkit.files.FilePath;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+    final fun start(kotlin.collections/List<kotlin/String>, toolkit.files/FilePath? = ..., kotlin/Function1<kotlin/String, kotlin/Unit> = ...): kotlin/Boolean // toolkit.shell/Outside.start|start(kotlin.collections.List<kotlin.String>;toolkit.files.FilePath?;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
 }
 
 // Targets: [native]

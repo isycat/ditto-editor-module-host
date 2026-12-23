@@ -3,6 +3,7 @@ package toolkit.shell
 import java.awt.Desktop
 import java.io.IOException
 import java.net.URI
+import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CopyOnWriteArrayList
 import toolkit.files.FilePath
@@ -40,7 +41,8 @@ object Outside {
 
     /**
      * Starts [command], a program and what it is given, in [directory] where one is named; it goes on running on its
-     * own, what it prints unread. False where it is refused. Fails as starting a program does where there is none.
+     * own, what it prints unread. The program is a path, or a name found as a terminal finds it ([findProgram]). Each
+     * word reaches it as it is, whatever is in it. False where it is refused. Fails where there is no such program or directory.
      */
     @Throws(IOException::class)
     fun start(command: List<String>, directory: Path? = null): Boolean {
@@ -55,11 +57,29 @@ object Outside {
      * the program's.
      */
     @Throws(IOException::class)
-    private fun startApart(command: List<String>, directory: Path?) {
+    internal fun startApart(command: List<String>, directory: Path?) {
+        val name = command.firstOrNull() ?: throw IOException("There is no program to start")
+        if (directory != null && !Files.isDirectory(directory)) throw IOException("Cannot run $name: there is no directory $directory")
+        val environment = PersonsEnvironment.of()
+        // Windows' own is named Path, in whatever case.
+        val path = environment.entries.firstOrNull { it.key.equals("PATH", ignoreCase = windows) }?.value.orEmpty()
+        val program = findProgram(name, directory?.toString(), path, windows) { file ->
+            runCatching { Path.of(file) }.getOrNull()?.let { Files.isRegularFile(it) && Files.isExecutable(it) } == true
+        } ?: throw IOException("Cannot run $name: there is no such program")
         if (windows) {
-            WindowsJob.startApart(WindowsJob.commandLine(command), directory, PersonsEnvironment.of())
+            val line = try {
+                windowsProgramLine(program, command.drop(1), System.getenv("ComSpec") ?: "cmd.exe")
+            } catch (unfit: IllegalArgumentException) {
+                throw IOException("Cannot run $name: ${unfit.message}", unfit)
+            }
+            WindowsJob.startApart(line, directory, environment)
             return
         }
+        startFound(listOf(program) + command.drop(1), directory)
+    }
+
+    @Throws(IOException::class)
+    private fun startFound(command: List<String>, directory: Path?) {
         // The keeper starts it, in a session of its own, where the program's processes are contained.
         if (OwnProcesses.startForPerson(command, directory, PersonsEnvironment.of())) return
         val apart = listOf("/bin/sh", "-c", "\"\$@\" </dev/null >/dev/null 2>&1 &", "sh") + command
