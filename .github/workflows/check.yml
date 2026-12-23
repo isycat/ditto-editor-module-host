@@ -81,6 +81,7 @@ jobs:
                           failed=$((failed+1)); echo "run $i FAILED"; grep -E "FAILED|AssertionError|expected|Exception|Failure" run.log | head -5
                       fi
                   done
+                  if [ "$failed" -gt 0 ] && [ "$RUNNER_OS" = macOS ]; then .github/scripts/mac-crashes.sh; fi
                   echo "failed $failed of $count"
                   kill $(jobs -p) 2>/dev/null || true
 
@@ -155,3 +156,8 @@ jobs:
               if: failure()
               shell: bash
               run: shopt -s nullglob; for f in */build/test-results/*/*.xml; do grep -q "<failure" "$f" && sed -n '/<system-out>/,$p' "$f" | head -400; done; cat */build/crashes/* 2>/dev/null | head -200 || true
+
+            - name: Crashed processes' stacks, on a Mac
+              if: failure() && runner.os == 'macOS'
+              shell: bash
+              run: .github/scripts/mac-crashes.sh
