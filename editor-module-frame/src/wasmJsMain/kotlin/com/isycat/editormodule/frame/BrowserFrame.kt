@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
@@ -28,6 +29,7 @@ import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.EditorSession
 import com.isycat.editormodule.host.sessionHome
 import com.isycat.editormodule.host.HostDocuments
+import com.isycat.editormodule.host.HostPlatform
 import com.isycat.editormodule.host.HostSettings
 import com.isycat.editormodule.host.documentMenu
 import com.isycat.editormodule.host.InputRouter
@@ -61,30 +63,48 @@ import toolkit.ui.host.IdlePrefetched
  * Runs [program] with [modules] installed in the page, filling it: the standard look's tab bar, menu, quick search and
  * docks, drawn by Compose in a canvas; its files the origin's own ([com.isycat.editormodule.host.BrowserHost]) and its
  * choices the page's storage ([Preferences.shared]). A program that reads the keymap before the page shows, as one whose
- * own keys run through it does, makes [settings] itself and passes them in.
+ * own keys run through it does, makes [settings] itself and passes them in. One that works on files of its own kind
+ * brings its [platform] (a [com.isycat.editormodule.host.BrowserHost] over its files), one that makes its own documents
+ * [makeDocuments] (as an IDE working in directories does), and [titleBarIcon] is its mark at the tab bar's left.
  */
 @OptIn(ExperimentalComposeUiApi::class)
-fun runBrowserEditor(program: EditorProgram, modules: List<EditorExtension>, settings: HostSettings<Command>? = null) {
+fun runBrowserEditor(
+    program: EditorProgram,
+    modules: List<EditorExtension>,
+    settings: HostSettings<Command>? = null,
+    platform: HostPlatform = systemHost,
+    makeDocuments: (EditorSession) -> HostDocuments = { session -> session.standardDocuments() },
+    titleBarIcon: Painter? = null,
+) {
     val ui = CoroutineScope(Dispatchers.Main)
     ComposeViewport(checkNotNull(document.body) { "the page has no body to draw in" }) {
-        IdlePrefetched(ui) { BrowserEditor(program, modules, settings) }
+        IdlePrefetched(ui) { BrowserEditor(program, modules, settings, platform, makeDocuments, titleBarIcon) }
     }
 }
 
 /** [program] with [modules] installed, as [runBrowserEditor] shows it: for a page that composes it among its own content. */
 @Composable
-fun BrowserEditor(program: EditorProgram, modules: List<EditorExtension>, settings: HostSettings<Command>? = null) {
+fun BrowserEditor(
+    program: EditorProgram,
+    modules: List<EditorExtension>,
+    settings: HostSettings<Command>? = null,
+    platform: HostPlatform = systemHost,
+    makeDocuments: (EditorSession) -> HostDocuments = { session -> session.standardDocuments() },
+    titleBarIcon: Painter? = null,
+) {
     val scope = rememberCoroutineScope()
-    val computer = remember { BrowserComputerFiles(systemHost) }
-    val dialogs = remember { BrowserDialogs(systemHost, computer) }
+    val computer = remember { BrowserComputerFiles(platform) }
+    val dialogs = remember { BrowserDialogs(platform, computer) }
     // A page has no quit of its own: it goes as the person closes it, asked first while anything is unsaved.
-    val state = remember { EditorSession(program, modules, scope, dialogs, sessionHome(FilePath.of("/"), program.id, scope), onQuit = {}, shared = settings).documents }
+    val state = remember {
+        EditorSession(program, modules, scope, dialogs, sessionHome(FilePath.of("/"), program.id, scope), onQuit = {}, platform = platform, shared = settings, makeDocuments = makeDocuments).documents
+    }
     // While anything is unsaved, the page asks before it closes or goes elsewhere, as the desktop's window asks as it closes.
     val leaving = remember { LeavingPage() }
     val unsaved = state.documents.any { state.unsaved(it) }
     androidx.compose.runtime.SideEffect { leaving.ask(unsaved) }
     androidx.compose.runtime.DisposableEffect(leaving) { onDispose { leaving.ask(false) } }
-    CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), *programColors(program)) {
+    CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), toolkit.ui.LocalAppIcon provides titleBarIcon, *programColors(program)) {
         // Files dropped on the page from the computer answer an Open being asked, or else open as Open opens them.
         val drops = remember(state) { PageDrops { files -> scope.launch { openDropped(files, state, dialogs, computer) } } }
         androidx.compose.runtime.DisposableEffect(drops) {

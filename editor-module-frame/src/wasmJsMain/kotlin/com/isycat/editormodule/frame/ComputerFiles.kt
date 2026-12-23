@@ -28,7 +28,10 @@ interface ComputerFiles {
     suspend fun keep(file: ComputerFile): FilePath
 }
 
-/** The browser's own file picker, and the origin's private files ([HostPlatform.files]) to keep what it hands over in. */
+/**
+ * The browser's own file picker, and the program's files ([HostPlatform.files]) to keep what it hands over in: the
+ * origin's private ones, or a program's own kind over them, which is then written as it writes any file.
+ */
 class BrowserComputerFiles(private val platform: HostPlatform) : ComputerFiles {
     override suspend fun pick(patterns: List<String>): List<ComputerFile> {
         val picked = pickFiles(acceptOf(patterns)).await<JsArray<JsAny>>()
@@ -37,7 +40,12 @@ class BrowserComputerFiles(private val platform: HostPlatform) : ComputerFiles {
 
     override suspend fun keep(file: ComputerFile): FilePath {
         val path = freePath(file.name) { platform.files.kind(it) == null }
-        writeAtRoot(path.name, file.handle).await<JsAny?>()
+        if (platform.files === toolkit.files.BrowserFileStore) {
+            writeAtRoot(path.name, file.handle).await<JsAny?>()
+        } else {
+            val bytes = bytesOf(file.handle).await<JsAny>()
+            platform.files.write(path, ByteArray(byteLength(bytes)) { byteAt(bytes, it) })
+        }
         return path
     }
 }
@@ -128,3 +136,9 @@ private fun writeAtRoot(name: String, file: JsAny): Promise<JsAny?> = js(
         .then((handle) => handle.createWritable())
         .then((stream) => stream.write(file).then(() => stream.close()))""",
 )
+
+private fun bytesOf(file: JsAny): Promise<JsAny> = js("file.arrayBuffer().then(b => new Uint8Array(b))")
+
+private fun byteLength(bytes: JsAny): Int = js("bytes.length")
+
+private fun byteAt(bytes: JsAny, index: Int): Byte = js("bytes[index]")
