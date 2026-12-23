@@ -546,10 +546,12 @@ fun TextInput(
     width: ((androidx.compose.ui.unit.Dp) -> androidx.compose.ui.unit.Dp)? = null,
     /** Where given, the hover it shows, for a field whose surroundings are its too, as a value's room is; its own otherwise. */
     hover: Hover? = null,
-) = Field(
-    value = value, onCommit = onCommit, modifier = modifier, placeholder = placeholder, live = live, style = style, focusRequester = focusRequester, leading = leading, trailing = trailing, control = control, fill = fill, onEscape = onEscape, selection = selection, links = links, coloured = coloured, selectOnFocus = selectOnFocus, secret = secret, onLeave = onLeave, onSpace = onSpace, autoFocus = autoFocus, onDraft = onDraft, width = width, hover = hover,
-    takesNoPress = false, unit = null,
-)
+) = forSubject {
+    Field(
+        value = value, onCommit = onCommit, modifier = modifier, placeholder = placeholder, live = live, style = style, focusRequester = focusRequester, leading = leading, trailing = trailing, control = control, fill = fill, onEscape = onEscape, selection = selection, links = links, coloured = coloured, selectOnFocus = selectOnFocus, secret = secret, onLeave = onLeave, onSpace = onSpace, autoFocus = autoFocus, onDraft = onDraft, width = width, hover = hover,
+        takesNoPress = false, unit = null,
+    )
+}
 
 /**
  * A field that waits for the keyboard, as one element: its box, its [text] at its right end and its [unit] after it,
@@ -1169,7 +1171,7 @@ fun NumberField(
     onSpace: (() -> Unit)? = null,
     /** A control inside it at its right end, after its unit, as a seed's die: its presses are its own, never a scrub. */
     trailing: (@Composable () -> Unit)? = null,
-) {
+) = forSubject {
     val colors = Theme.colors
     val current = rememberUpdatedState(value)
     // Where the field and the control at its end are laid out, so a press on that control is left to it.
@@ -1191,6 +1193,8 @@ fun NumberField(
     }
     // Left without Enter or Escape (a click elsewhere), a preview ends as the keyboard goes.
     androidx.compose.runtime.LaunchedEffect(typing) { if (!typing) endPreview() }
+    // Gone while it previews, as another object's field takes its place ([FieldsOf]), it leaves no preview open.
+    DisposableEffect(Unit) { onDispose { endPreview() } }
     val shown = formatNumber(value, integer, decimals)
     // As wide as its value, between NUMBER_LEAST and NUMBER_MOST, at its room's right end (V10): the text, the field's
     // padding and border, its unit, a caret's room, and its control as measured. Held while typed in or scrubbed, so the

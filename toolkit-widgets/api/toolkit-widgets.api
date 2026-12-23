@@ -275,6 +275,10 @@ public final class toolkit/ui/EditorType {
 	public final fun getTitle ()Landroidx/compose/ui/text/TextStyle;
 }
 
+public final class toolkit/ui/FieldsOfKt {
+	public static final fun FieldsOf (Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
 public final class toolkit/ui/FileVisibility {
 	public static final field $stable I
 	public static final field Companion Ltoolkit/ui/FileVisibility$Companion;
