@@ -6,32 +6,67 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 
-// Where a JVM job makes its output aside, in directories on the same disk as where it goes, put in place as it finishes.
+// Where a JVM job, or work without one, makes its output aside, in directories on the same disk as where it goes, put in place as it finishes.
 
 /**
  * A new empty directory for the job to make [destination] in. As the job finishes, it takes [destination]'s place
  * (what was there before goes); where the job fails or is cancelled it is removed and [destination] is left as it
  * was. Nothing half-made is ever at [destination].
  */
-fun JobContext.stage(destination: Path): Path {
-    val target = destination.toAbsolutePath().normalize()
-    return pathStages().staged(target.parent, target, whole = true)
-}
+fun JobContext.stage(destination: Path): Path = pathStages().stage(destination)
 
 /**
  * A new empty directory for the job to make things in that go into [directory], which may hold others (a directory of
  * builds): as the job finishes, each thing made takes the place of the one of its name in [directory]. Where the job
  * fails or is cancelled, the things made are removed and [directory] is left as it was.
  */
-fun JobContext.stageInto(directory: Path): Path {
-    val target = directory.toAbsolutePath().normalize()
-    // Inside the directory, so each thing moves into place on the same disk, whole, as one rename.
-    return pathStages().staged(target, target, whole = false)
+fun JobContext.stageInto(directory: Path): Path = pathStages().stageInto(directory)
+
+/**
+ * Runs [work], which makes its output aside as a job does, where there is no job: as it returns, all it made takes its
+ * place, or none of it where a move fails, which this then throws. Where [work] throws, a cancellation among it, what it
+ * made is removed, and what was there is left as it was. [work] may suspend where the caller does; what it does that
+ * cannot stop for a cancellation is kept unless it asks for one as it ends (`ensureActive`), which a job does itself.
+ */
+inline fun <T> staged(work: Staging.() -> T): T {
+    val staging = Staging()
+    var failed = false
+    try {
+        return staging.work()
+    } catch (failure: Throwable) {
+        failed = true
+        throw failure
+    } finally {
+        // As it returns, from within the work to the caller's own caller too.
+        staging.end(well = !failed)
+    }
+}
+
+/** Where the work of [staged] makes its output aside. */
+class Staging @PublishedApi internal constructor() {
+    private val stages = PathStages()
+
+    /** A new empty directory to make [destination] in, whole, as [JobContext.stage]'s. */
+    fun stage(destination: Path): Path = stages.stage(destination)
+
+    /** A new empty directory to make things in that go into [directory], as [JobContext.stageInto]'s. */
+    fun stageInto(directory: Path): Path = stages.stageInto(directory)
+
+    @PublishedApi
+    internal fun end(well: Boolean) {
+        if (!well) return stages.drop()
+        try {
+            stages.keep()
+        } catch (failure: Throwable) {
+            stages.drop()
+            throw failure
+        }
+    }
 }
 
 private fun JobContext.pathStages(): PathStages = (stages ?: PathStages().also { stages = it }) as PathStages
 
-/** A JVM job's staging directories ([stage], [stageInto]). */
+/** The staging directories of a JVM job, or of [staged]'s work. */
 private class PathStages : JobStages {
     /**
      * Where a job makes one output aside: [made] in a directory of its own ([directory], `.job-*`) on the same disk as
@@ -55,7 +90,18 @@ private class PathStages : JobStages {
 
     private val staged = ArrayList<Staged>()
 
-    fun staged(beside: Path, destination: Path, whole: Boolean): Path {
+    fun stage(destination: Path): Path {
+        val target = destination.toAbsolutePath().normalize()
+        return staged(target.parent, target, whole = true)
+    }
+
+    fun stageInto(directory: Path): Path {
+        val target = directory.toAbsolutePath().normalize()
+        // Inside the directory, so each thing moves into place on the same disk, whole, as one rename.
+        return staged(target, target, whole = false)
+    }
+
+    private fun staged(beside: Path, destination: Path, whole: Boolean): Path {
         Files.createDirectories(beside)
         sweep(beside)
         val stage = Staged(Files.createTempDirectory(beside, PREFIX), destination, whole)
