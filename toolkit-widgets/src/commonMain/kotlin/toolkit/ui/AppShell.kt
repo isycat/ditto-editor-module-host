@@ -134,15 +134,8 @@ fun <D : ShellDocument> AppShell(
             val drawn = warming
             warming = emptyList()
             drawn.forEach { runCatching { it.close() } }
-            // Shown once frames come steadily: what the warming left to do (letting go of what it made) done unseen too.
-            val begun = withFrameNanos { it }
-            var last = begun
-            var steady = 0
-            while (steady < STEADY_FRAMES && last - begun < MOST_SETTLING_NANOS) {
-                val now = withFrameNanos { it }
-                steady = if (now - last <= STEADY_FRAME_NANOS) steady + 1 else 0
-                last = now
-            }
+            // What the warming left to do (letting go of what it made) done unseen too.
+            steadyFrames()
         } finally {
             // Whatever ends the warming, the documents it drew let go and the app shown.
             warming.forEach { runCatching { it.close() } }
@@ -203,8 +196,33 @@ private const val STEADY_FRAME_NANOS = 34_000_000L
 /** The longest the shell waits for steady frames before it is shown all the same. */
 private const val MOST_SETTLING_NANOS = 3_000_000_000L
 
+/** Returns once frames come steadily, or have not for [MOST_SETTLING_NANOS]. */
+private suspend fun steadyFrames() {
+    val begun = withFrameNanos { it }
+    var last = begun
+    var steady = 0
+    while (steady < STEADY_FRAMES && last - begun < MOST_SETTLING_NANOS) {
+        val now = withFrameNanos { it }
+        steady = if (now - last <= STEADY_FRAME_NANOS) steady + 1 else 0
+        last = now
+    }
+}
+
 /** What the platform does once an app's shell has drawn its first frames: a page shows the app ([showWebApp]). */
 internal var shellDrawn: () -> Unit = {}
+
+/**
+ * Says the app is drawn once its first frames come steadily, for a page to take its loading note away ([showWebApp]): in
+ * the content of an app whose shell is its own, once. [AppShell] says so itself.
+ */
+@Composable
+fun AppDrawn() = LaunchedEffect(Unit) {
+    try {
+        steadyFrames()
+    } finally {
+        shellDrawn()
+    }
+}
 
 /**
  * What quick search finds in an app's [menu]: its commands, a submenu's by their own names said to be from it, as the

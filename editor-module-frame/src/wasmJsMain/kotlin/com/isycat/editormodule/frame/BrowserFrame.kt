@@ -110,6 +110,8 @@ fun BrowserEditor(
         }
         EditorTheme {
             BrowserScreen(state, program)
+            // A page that shows it under a loading note (toolkit.ui.showWebApp) takes the note away now.
+            toolkit.ui.AppDrawn()
             SideEffect { dialogs.dropping = drops.over }
             BrowserDialogLayer(dialogs)
             // An Open being asked says itself that a drop answers it.
