@@ -1,7 +1,10 @@
 package com.isycat.editormodule.frame
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.DpSize
@@ -20,13 +23,21 @@ class OwnWindow internal constructor(
     val controls: WindowControls?,
     private val contents: WindowContents,
     /** What the window is to become, while this one's content is still on its way ([become]): what it asks of the frame and the title waits for the window to be its own. */
-    private var coming: WindowChange? = null,
+    coming: WindowChange? = null,
 ) {
+    private var coming: WindowChange? by mutableStateOf(coming)
+
+    /**
+     * Whether the person sees this content: not while it is composed ahead ([prepare]), when its effects run already. What
+     * is for the content they see, as asking for the keyboard, waits for this. A composition that reads it hears of it.
+     */
+    val seen: Boolean get() = coming == null
+
     private var frameAsked: (() -> Unit)? = null
     private var titleAsked: String? = null
 
     /** The window is this one's content's now, titled [title] unless that asked for another. */
-    private fun arrived(title: String) {
+    internal fun arrived(title: String) {
         coming = null
         NativeDesktop.entitle(titleAsked ?: title)
         frameAsked?.invoke()
@@ -76,24 +87,83 @@ class OwnWindow internal constructor(
         centred: Boolean = false,
         onCloseRequest: ((quit: () -> Unit) -> Unit)? = null,
         content: @Composable (OwnWindow) -> Unit,
-    ) {
-        val main = CoroutineScope(NativeDesktop.mainThread)
+    ) = coming(title, size, place, ownCaption, centred, onCloseRequest, content).become()
+
+    /**
+     * Composes and lays out what this window is to [become], while it still shows and answers with what it has, so that
+     * [NextWindow.become] only has to show it. It is done in the time between the window's frames, and piece by piece: Compose
+     * may stop between two composables, not within one, nor within the layout, so a long one of those holds a frame up.
+     * Until it is shown [content] is not drawn and gets neither input nor the keyboard, but its effects run once it is
+     * composed ([OwnWindow.seen]). The rest is as [become]'s. Of a window that closes, nothing prepared stays.
+     */
+    fun prepare(
+        title: String,
+        size: DpSize,
+        place: WindowPlace? = null,
+        ownCaption: Boolean = false,
+        centred: Boolean = false,
+        onCloseRequest: ((quit: () -> Unit) -> Unit)? = null,
+        content: @Composable (OwnWindow) -> Unit,
+    ): NextWindow = coming(title, size, place, ownCaption, centred, onCloseRequest, content).also { it.prepare() }
+
+    private fun coming(
+        title: String,
+        size: DpSize,
+        place: WindowPlace?,
+        ownCaption: Boolean,
+        centred: Boolean,
+        onCloseRequest: ((quit: () -> Unit) -> Unit)?,
+        content: @Composable (OwnWindow) -> Unit,
+    ): NextWindow {
+        val scale = contents.scale
+        val change = WindowChange((size.width.value * scale).toInt(), (size.height.value * scale).toInt(), place, ownCaption, centred)
+        val window = OwnWindow(quit, if (ownCaption) NativeDesktop.captionControls() else null, contents, change)
+        return NextWindow(title, change, window, contents, WindowContent(onCloseRequest) { content(window) })
+    }
+}
+
+/** What a program's window is to become, composed before it does ([OwnWindow.prepare]). Any thread may call it. */
+class NextWindow internal constructor(
+    private val title: String,
+    private val change: WindowChange,
+    private val window: OwnWindow,
+    private val contents: WindowContents,
+    private val content: WindowContent,
+) {
+    private val main = CoroutineScope(NativeDesktop.mainThread)
+
+    /** Asked to be shown, or let go of: on the main thread. */
+    private var over = false
+
+    internal fun prepare() {
+        main.launch { if (!over) contents.ahead(content, NativeDesktop.contentSize(change)) }
+    }
+
+    /** Shows it, as [OwnWindow.become] does, with what is composed of it already; does nothing the second time, or once let go of. */
+    fun become() {
         main.launch {
-            val scale = contents.scale
-            val change = WindowChange((size.width.value * scale).toInt(), (size.height.value * scale).toInt(), place, ownCaption, centred)
-            val window = OwnWindow(quit, if (ownCaption) NativeDesktop.captionControls() else null, contents, change)
-            val coming = WindowContent(onCloseRequest) { content(window) }
+            if (over) return@launch
+            over = true
             // Its frame ends before the window changes, as the change draws one itself (Windows).
-            contents.prepare(coming, NativeDesktop.contentSize(change)) {
+            contents.prepare(content, NativeDesktop.contentSize(change)) {
                 main.launch {
-                    if (!contents.awaits(coming)) return@launch
+                    if (!contents.awaits(content)) return@launch
                     contents.changing()
                     NativeDesktop.change(change)
-                    if (!contents.awaits(coming)) return@launch
+                    if (!contents.awaits(content)) return@launch
                     window.arrived(title)
                     contents.arrived()
                 }
             }
+        }
+    }
+
+    /** Lets go of it, where it will not be shown; one asked to be shown already stays. */
+    fun dispose() {
+        main.launch {
+            if (over) return@launch
+            over = true
+            contents.drop(content)
         }
     }
 }

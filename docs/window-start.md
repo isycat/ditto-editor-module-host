@@ -50,6 +50,14 @@ first frame. `OwnWindow.become` (`WindowContents`, native programs) turns the op
 `NothingBlankTest` watches the window's pixels on X11 while it changes: the old colour, then the new one, never another.
 What a program loads for its next window goes off the main thread, before `become` or beside it.
 
+`OwnWindow.prepare` does the first step before the person asks: the next content is composed and laid out in the time
+between the window's frames, while the window shows and answers with what it has, and `NextWindow.become` then only has to
+draw it and change the window. Compose may stop between two composables, not within one, nor within the layout, so the
+layout may hold one frame of the first content up. Until it shows, `OwnWindow.seen` is false in the next content.
+
+A sample editor (debug build, Linux, drawn in software, 12-23): 86-126 ms from the click prepared, 186-247 ms not; the first
+content's longest frame meanwhile was 111 ms.
+
 ## A JVM window after something else (a native browser, then the JVM editor)
 
 A program that shows something else first makes its JVM window meanwhile: `HostWindows(..., visible = false)` (or

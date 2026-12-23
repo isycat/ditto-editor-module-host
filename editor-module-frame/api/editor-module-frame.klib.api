@@ -276,17 +276,26 @@ final class com.isycat.editormodule.frame/EmbeddedKey { // com.isycat.editormodu
 }
 
 // Targets: [native]
+final class com.isycat.editormodule.frame/NextWindow { // com.isycat.editormodule.frame/NextWindow|null[0]
+    final fun become() // com.isycat.editormodule.frame/NextWindow.become|become(){}[0]
+    final fun dispose() // com.isycat.editormodule.frame/NextWindow.dispose|dispose(){}[0]
+}
+
+// Targets: [native]
 final class com.isycat.editormodule.frame/OwnWindow { // com.isycat.editormodule.frame/OwnWindow|null[0]
     final val controls // com.isycat.editormodule.frame/OwnWindow.controls|{}controls[0]
         final fun <get-controls>(): toolkit.ui/WindowControls? // com.isycat.editormodule.frame/OwnWindow.controls.<get-controls>|<get-controls>(){}[0]
     final val quit // com.isycat.editormodule.frame/OwnWindow.quit|{}quit[0]
         final fun <get-quit>(): kotlin/Function0<kotlin/Unit> // com.isycat.editormodule.frame/OwnWindow.quit.<get-quit>|<get-quit>(){}[0]
+    final val seen // com.isycat.editormodule.frame/OwnWindow.seen|{}seen[0]
+        final fun <get-seen>(): kotlin/Boolean // com.isycat.editormodule.frame/OwnWindow.seen.<get-seen>|<get-seen>(){}[0]
 
     final fun become(kotlin/String, androidx.compose.ui.unit/DpSize, com.isycat.editormodule.frame/WindowPlace? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Function1<kotlin/Function0<kotlin/Unit>, kotlin/Unit>? = ..., kotlin/Function3<com.isycat.editormodule.frame/OwnWindow, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // com.isycat.editormodule.frame/OwnWindow.become|become(kotlin.String;androidx.compose.ui.unit.DpSize;com.isycat.editormodule.frame.WindowPlace?;kotlin.Boolean;kotlin.Boolean;kotlin.Function1<kotlin.Function0<kotlin.Unit>,kotlin.Unit>?;kotlin.Function3<com.isycat.editormodule.frame.OwnWindow,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
     final fun colourFrame(androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color) // com.isycat.editormodule.frame/OwnWindow.colourFrame|colourFrame(androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color){}[0]
     final fun entitle(kotlin/String) // com.isycat.editormodule.frame/OwnWindow.entitle|entitle(kotlin.String){}[0]
     final fun millisSinceStart(): kotlin/Long // com.isycat.editormodule.frame/OwnWindow.millisSinceStart|millisSinceStart(){}[0]
     final fun place(): com.isycat.editormodule.frame/WindowPlace? // com.isycat.editormodule.frame/OwnWindow.place|place(){}[0]
+    final fun prepare(kotlin/String, androidx.compose.ui.unit/DpSize, com.isycat.editormodule.frame/WindowPlace? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Function1<kotlin/Function0<kotlin/Unit>, kotlin/Unit>? = ..., kotlin/Function3<com.isycat.editormodule.frame/OwnWindow, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>): com.isycat.editormodule.frame/NextWindow // com.isycat.editormodule.frame/OwnWindow.prepare|prepare(kotlin.String;androidx.compose.ui.unit.DpSize;com.isycat.editormodule.frame.WindowPlace?;kotlin.Boolean;kotlin.Boolean;kotlin.Function1<kotlin.Function0<kotlin.Unit>,kotlin.Unit>?;kotlin.Function3<com.isycat.editormodule.frame.OwnWindow,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
 }
 
 // Targets: [native]
@@ -349,6 +358,9 @@ final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedDo
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedKey$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedKey$stableprop|#static{}com_isycat_editormodule_frame_EmbeddedKey$stableprop[0]
 
 // Targets: [native]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_NextWindow$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_NextWindow$stableprop|#static{}com_isycat_editormodule_frame_NextWindow$stableprop[0]
+
+// Targets: [native]
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$stableprop|#static{}com_isycat_editormodule_frame_OwnWindow$stableprop[0]
 
 // Targets: [native]
@@ -374,6 +386,9 @@ final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedDo
 
 // Targets: [native]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedKey$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_EmbeddedKey$stableprop_getter|com_isycat_editormodule_frame_EmbeddedKey$stableprop_getter(){}[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_NextWindow$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_NextWindow$stableprop_getter|com_isycat_editormodule_frame_NextWindow$stableprop_getter(){}[0]
 
 // Targets: [native]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$stableprop_getter|com_isycat_editormodule_frame_OwnWindow$stableprop_getter(){}[0]

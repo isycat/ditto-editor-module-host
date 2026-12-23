@@ -114,6 +114,44 @@ class WindowBecomesTest {
     }
 
     @Test
+    fun aContentComposedAheadIsTheOneShown() = run { window ->
+        val sizes = ArrayList<IntSize>()
+        var own: OwnWindow? = null
+        val next = window.prepare("Editor", DpSize(800.dp, 500.dp)) { given ->
+            own = given
+            Plain("editor", Color.Blue, sizes)
+        }
+        waitFor("editor laid out") { sizes.isNotEmpty() }
+        delay(100)
+        assertEquals(listOf("browser made", "editor made"), events, "composed beside the browser")
+        assertTrue(seen().first.near(Color.Red) && own?.seen == false, "the browser still seen")
+        val before = assertNotNull(window.place())
+        assertTrue(before.width < 800, "the browser's own size: $before")
+        next.become()
+        waitFor("the editor alone") { "browser gone" in events }
+        waitFor("the editor's frame") { seen().first.near(Color.Blue) }
+        assertEquals(listOf("browser made", "editor made", "browser gone"), events, "the same composition")
+        assertEquals(1, sizes.size, "laid out once: $sizes")
+        assertEquals(true, own?.seen)
+    }
+
+    @Test
+    fun aContentLetGoOfLeaves() = run { window ->
+        val next = window.prepare("Editor", DpSize(800.dp, 500.dp)) { Plain("editor", Color.Blue) }
+        waitFor("editor") { "editor made" in events }
+        delay(50)
+        next.dispose()
+        waitFor("its going") { "editor gone" in events }
+        next.become()
+        delay(100)
+        assertTrue(seen().first.near(Color.Red), "the browser stays: $events")
+        // One asked for at once, before any of it is composed.
+        window.prepare("Second", DpSize(800.dp, 500.dp)) { Plain("second", Color.Green) }.become()
+        waitFor("the second's frame") { seen().first.near(Color.Green) }
+        assertEquals(1, events.count { it == "second made" }, "made once: $events")
+    }
+
+    @Test
     fun aRememberedPlaceComesBack() = run { window ->
         val editor = become(window, "editor", Color.Blue, DpSize(700.dp, 500.dp))
         val place = assertNotNull(editor.place())
