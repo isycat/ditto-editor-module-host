@@ -1,0 +1,52 @@
+name: notes on Windows, looked into
+
+# Scratch (branch windows-run): runs the notes program a Skia for Windows native run built (its run id in
+# .github/windows-run-id) under the debugger, to see where it stops.
+
+on:
+    push:
+        branches: [ windows-run ]
+
+jobs:
+    run:
+        runs-on: windows-latest
+        permissions:
+            contents: read
+            actions: read
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: The run's id
+              id: built
+              shell: bash
+              run: echo "id=$(cat .github/windows-run-id)" >> "$GITHUB_OUTPUT"
+
+            - uses: actions/download-artifact@v4
+              with:
+                  name: skiko-windows-x64
+                  run-id: ${{ steps.built.outputs.id }}
+                  github-token: ${{ github.token }}
+                  path: built
+
+            - name: notes under the debugger
+              shell: bash
+              run: |
+                  set +e
+                  find built -maxdepth 6 | head -30
+                  bin=$(dirname "$(find built -name notes.exe | head -1)")
+                  tag=$(curl -sSf https://api.github.com/repos/pal1000/mesa-dist-win/releases/latest | grep -o '"tag_name": *"[^"]*"' | cut -d'"' -f4)
+                  curl -sSfL -o ../mesa.7z "https://github.com/pal1000/mesa-dist-win/releases/download/$tag/mesa3d-$tag-release-msvc.7z"
+                  7z x -y -o../mesa ../mesa.7z > /dev/null
+                  ls ../mesa/x64
+                  mkdir -p ../notes-home
+                  export USERPROFILE="$PWD/../notes-home"
+                  echo "== without Mesa (Windows' own OpenGL 1.1)"
+                  "$bin/notes.exe" --timed --quit-after 5; echo "exit $?"
+                  cp ../mesa/x64/*.dll "$bin/"
+                  echo "== with Mesa"
+                  "$bin/notes.exe" --timed --quit-after 5; echo "exit $?"
+                  cdb=$(ls "/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe" 2>/dev/null)
+                  echo "cdb: $cdb"
+                  if [ -n "$cdb" ]; then
+                      MSYS_NO_PATHCONV=1 "$cdb" -lines -c "g; .lastevent; !analyze -v; ~*kn 30; lm; q" "$bin/notes.exe" --timed --quit-after 5 2>&1 | tail -150
+                  fi

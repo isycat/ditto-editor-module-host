@@ -35,8 +35,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * A [FieldRow] draws its name and unit itself (PERF-35): exactly where a row of text elements lays them out, which
@@ -114,23 +112,7 @@ class FieldRowDrawnTest {
     }
 
     @Test
-    fun drawnItLooksExactlyAsARowOfTextElementsDoes() {
-        fun differ(name: String, density: Float, a: IntArray, b: IntArray): String? {
-            val others = a.indices.filter { a[it] != b[it] }
-            val across = (300 * density).toInt()
-            return if (others.isEmpty()) null else "$name ${others.size}: " + others.take(6).joinToString { "(${it % across}, ${it / across}) ${a[it].toUInt().toString(16)} ${b[it].toUInt().toString(16)}" }
-        }
-        var found = 0
-        for (round in 1..4) for (direction in LayoutDirection.entries) for (density in listOf(1f, 1.25f, 1.5f, 2f)) {
-            val d1 = picture(drawn = true, density, direction)
-            val w1 = picture(drawn = false, density, direction)
-            val d2 = picture(drawn = true, density, direction)
-            val w2 = picture(drawn = false, density, direction)
-            val said = listOfNotNull(differ("d1-w1", density, d1, w1), differ("d1-d2", density, d1, d2), differ("w1-w2", density, w1, w2), differ("d2-w2", density, d2, w2))
-            if (said.isNotEmpty()) { found++; java.io.File(System.getenv("PROBE_OUT") ?: "probe.txt").appendText("round $round $density $direction: " + said.joinToString(" | ") + "\n") }
-        }
-        java.io.File(System.getenv("PROBE_OUT") ?: "probe.txt").appendText("done, $found of 32 differ\n")
-    }
+    fun drawnItLooksExactlyAsARowOfTextElementsDoes() = assertDrawnAsWritten(width = 300, ::picture)
 
     @Test
     fun itsNameAndUnitAreSaidAsText() = runComposeUiTest {
