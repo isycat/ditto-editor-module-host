@@ -23,6 +23,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -124,6 +127,47 @@ class IconsDrawnTest {
             out = IntArray(map.width * map.height) { map[it % map.width, it / map.width].hashCode() }
         }
         return out
+    }
+
+    /** Dropdowns too narrow for choices with tails (g, p, j, y), at [zoom] as a graph shows its cards: 1 is a panel's. */
+    private fun tails(drawn: Boolean, zoom: Float, density: Float, direction: LayoutDirection): IntArray {
+        var out = IntArray(0)
+        runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(density), LocalLayoutDirection provides direction) {
+                    EditorTheme {
+                        Box(Modifier.testTag("shown").width(300.dp).height(160.dp)) {
+                            Column(Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom; transformOrigin = TransformOrigin(0f, 0f) }) {
+                                for (width in listOf(60, 75, 90)) for (choice in listOf("gypsy jumping pigs", "Typography page")) {
+                                    if (drawn) Dropdown(choice, listOf(choice), { it }, {}, Modifier.width(width.dp)) else Written.Dropdown(choice, Modifier.width(width.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+            val map = onNodeWithTag("shown").captureToImage().toPixelMap()
+            out = IntArray(map.width * map.height) { map[it % map.width, it / map.width].toArgb() }
+        }
+        return out
+    }
+
+    /**
+     * A choice cut short keeps its letters' tails, which reach out of its line: exactly as its element in a panel, and
+     * zoomed but for a rounding of a few steps in how edges blend, and more at the box's own corners, left out here.
+     */
+    @Test
+    fun aChoiceCutShortKeepsItsTailsAtEveryZoom() {
+        assertDrawnAsWritten(width = 300) { drawn, density, direction -> tails(drawn, 1f, density, direction) }
+        for (zoom in listOf(0.6f, 0.8f, 1.3f, 1.7f, 2.3f)) for (density in listOf(1f, 1.25f, 1.5f, 2f)) for (direction in LayoutDirection.entries) {
+            val drawn = tails(true, zoom, density, direction)
+            val written = tails(false, zoom, density, direction)
+            assertEquals(written.size, drawn.size)
+            val across = (300 * density).toInt()
+            val apart = written.indices.count { at -> at % across >= 3 * zoom * density && listOf(0, 8, 16, 24).any { kotlin.math.abs((written[at] shr it and 255) - (drawn[at] shr it and 255)) > 6 } }
+            assertEquals(0, apart, "pixels apart at zoom $zoom, $density, $direction")
+        }
     }
 
     @Test

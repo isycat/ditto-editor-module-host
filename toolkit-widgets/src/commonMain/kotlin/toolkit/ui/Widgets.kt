@@ -2,6 +2,7 @@ package toolkit.ui
 
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.constrainHeight
 import toolkit.text.Languages
@@ -596,7 +597,7 @@ private fun DrawnField(
         .drawBehind {
             // Each as a row centres it on the field's height, the text against the unit at the field's far end.
             val left = FIELD_PADDING.roundToPx()
-            val room = room(size.width.toInt()) { units, start -> drawWords(units, left + start) }
+            val room = room(size.width.toInt()) { units, start -> drawWords(units, left + start, label = true) }
             // With no room at all it draws nothing, never over its unit or its edge.
             if (room == 0) return@drawBehind
             if (wide > room) drawWords(lines.line(text, written, room), left)
@@ -615,12 +616,17 @@ private val FIELD_GAP = 4.dp
 
 /**
  * Draws [laid] words [start] pixels from the side the language starts at, at the middle of this element's height: as a
- * row places a text element there, which shows what of it fits where the element is shorter than its words.
+ * row places a text element there, which shows what of it fits where the element is shorter than its words. Those a [label]
+ * would write are cut only as a label cuts them ([drawLabel]).
  */
-private fun DrawScope.drawWords(laid: TextLayoutResult, start: Int) {
+private fun DrawScope.drawWords(laid: TextLayoutResult, start: Int, label: Boolean = false) {
     val left = fromStart(start, laid.size.width)
     val tall = laid.size.height.coerceAtMost(size.height.toInt())
     val top = ((size.height.toInt() - tall) / 2f).roundToInt()
+    if (label) {
+        translate(left.toFloat(), top.toFloat()) { drawLabel(laid, Size(laid.size.width.toFloat(), tall.toFloat())) }
+        return
+    }
     // Words that do not fit what they were laid out in are cut to it, as a text element cuts its own.
     if (tall == laid.size.height && !laid.hasVisualOverflow) drawText(laid, topLeft = androidx.compose.ui.geometry.Offset(left.toFloat(), top.toFloat()))
     else clipRect(left.toFloat(), top.toFloat(), (left + laid.size.width).toFloat(), (top + tall).toFloat()) { drawText(laid, topLeft = androidx.compose.ui.geometry.Offset(left.toFloat(), top.toFloat())) }
@@ -1493,7 +1499,7 @@ fun FieldRow(
                 // From the side its language starts at: the name, then its unit after a gap.
                 val (name, units) = laid(size.width.toInt())
                 drawWords(name, 0)
-                if (units != null) drawWords(units, name.size.width + gap)
+                if (units != null) drawWords(units, name.size.width + gap, label = true)
             },
         ) {}
         if (column != null) LabelEdge(column)
@@ -1888,7 +1894,7 @@ fun <T> Dropdown(
                     }
                     val pointer = DROPDOWN_ICON.roundToPx().coerceAtMost(room)
                     room -= pointer
-                    drawWords(words.within(named, written, room), start)
+                    drawWords(words.within(named, written, room), start, label = true)
                     drawIcon(arrow, arrowTint, fromStart(start + room, pointer), pointer, tall)
                 },
         )

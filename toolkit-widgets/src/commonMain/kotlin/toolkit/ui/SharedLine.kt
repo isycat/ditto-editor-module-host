@@ -1,9 +1,11 @@
 package toolkit.ui
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -75,21 +77,7 @@ internal class SharedLineNode(var text: String, var style: TextStyle, var words:
     override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int = words.placed(text, style, 0, width).tall
 
     override fun ContentDrawScope.draw() {
-        val laid = laid ?: return
-        // Cut to its element where it does not fit it, as Compose's text is; and where it ends in an ellipsis, only
-        // Compose's text of several styles, which one with signs in it is ([signed]).
-        val cut = size.width < laid.multiParagraph.width || size.height < laid.multiParagraph.height ||
-            laid.multiParagraph.didExceedMaxLines && laid.layoutInput.text.spanStyles.isNotEmpty()
-        if (cut) clipRect { write(laid) } else write(laid)
-    }
-
-    private fun androidx.compose.ui.graphics.drawscope.DrawScope.write(laid: TextLayoutResult) = drawIntoCanvas { canvas ->
-        val style = laid.layoutInput.style
-        val shadow = style.shadow ?: Shadow.None
-        val decoration = style.textDecoration ?: TextDecoration.None
-        val brush = style.brush
-        if (brush != null) laid.multiParagraph.paint(canvas, brush, style.alpha, shadow, decoration, style.drawStyle ?: Fill)
-        else laid.multiParagraph.paint(canvas, if (style.color.isSpecified) style.color else Color.Black, shadow, decoration, style.drawStyle ?: Fill)
+        laid?.let { drawLabel(it, size) }
     }
 
     override fun SemanticsPropertyReceiver.applySemantics() {
@@ -119,3 +107,23 @@ internal fun DrawnLabels.placed(text: String, style: TextStyle, least: Int, most
 private val TextLayoutResult.fromLeft: Boolean
     get() = getParagraphDirection(0) == ResolvedTextDirection.Ltr &&
         layoutInput.style.textAlign.let { it == TextAlign.Unspecified || it == TextAlign.Start || it == TextAlign.Left }
+
+/**
+ * Draws [laid], a [Label]'s words, at this element's corner in the [room] it is given. Cut to it where they do not fit it,
+ * as Compose's text is; where they end in an ellipsis, only Compose's text of several styles is cut, which one with signs
+ * in it is ([signed]): others keep what of their letters, as g's tail, reaches out of the line.
+ */
+internal fun DrawScope.drawLabel(laid: TextLayoutResult, room: Size) {
+    val cut = room.width < laid.multiParagraph.width || room.height < laid.multiParagraph.height ||
+        laid.multiParagraph.didExceedMaxLines && laid.layoutInput.text.spanStyles.isNotEmpty()
+    if (cut) clipRect(right = room.width, bottom = room.height) { write(laid) } else write(laid)
+}
+
+private fun DrawScope.write(laid: TextLayoutResult) = drawIntoCanvas { canvas ->
+    val style = laid.layoutInput.style
+    val shadow = style.shadow ?: Shadow.None
+    val decoration = style.textDecoration ?: TextDecoration.None
+    val brush = style.brush
+    if (brush != null) laid.multiParagraph.paint(canvas, brush, style.alpha, shadow, decoration, style.drawStyle ?: Fill)
+    else laid.multiParagraph.paint(canvas, if (style.color.isSpecified) style.color else Color.Black, shadow, decoration, style.drawStyle ?: Fill)
+}
