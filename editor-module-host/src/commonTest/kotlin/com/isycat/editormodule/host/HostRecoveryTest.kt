@@ -61,6 +61,20 @@ class HostRecoveryTest {
         assertTrue(files.files.isEmpty(), "gone once it is opened again")
     }
 
+    /** A crash as a run's start was written leaves it half written beside the work: it is not work (EDITOR-29). */
+    @Test
+    fun aHalfWrittenStartIsNotOffered() = runTest {
+        val files = MemoryFiles()
+        files.write(FilePath.of("/recovery/crashed/1.note"), "note: kept".encodeToByteArray())
+        files.write(FilePath.of("/recovery/crashed/started.saving"), "12".encodeToByteArray())
+        val next = HostRecovery(directory, files, Runs.ended("next"))
+        val left = next.left()
+        assertEquals(listOf("1.note"), left.map { it.title })
+        next.release(next.claim(left))
+        next.close()
+        assertTrue(files.files.isEmpty(), "it goes with the work")
+    }
+
     @Test
     fun aNoteThatIsNotTextLeavesTheWorkOfferedByItsCopysName() = runTest {
         val files = MemoryFiles()

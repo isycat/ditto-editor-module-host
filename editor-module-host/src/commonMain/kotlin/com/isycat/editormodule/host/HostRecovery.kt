@@ -108,7 +108,7 @@ class HostRecovery(
         val runDirectories = directories(directory).filter { it != own && it.name != SET_ASIDE && !running(it) }
             .flatMap { run -> listOf(run) + directories(run).filter { it.name.startsWith(CLAIMED) } }
         return runDirectories.flatMap { run ->
-            files.entries(run).filter { it.kind == FileKind.FILE && it.path.name.count { c -> c == '.' } == 1 }.map { it.path }.sortedBy { it.name }.map { copy ->
+            files.entries(run).filter { it.kind == FileKind.FILE && it.path.name.count { c -> c == '.' } == 1 && !saysStart(it.path) }.map { it.path }.sortedBy { it.name }.map { copy ->
                 val lines = runCatching { files.read(note(copy)).decodeToString(throwOnInvalidSequence = true).lines() }.getOrDefault(emptyList())
                 val file = lines.getOrNull(0)?.takeIf { it.isNotBlank() }?.let { runCatching { FilePath.of(it) }.getOrNull() }
                 Kept(copy, file, lines.getOrNull(1).orEmpty().ifBlank { copy.name }, lines.getOrNull(2)?.takeIf { it.isNotBlank() })
@@ -128,7 +128,7 @@ class HostRecovery(
             files.move(run, to)
             // Taken from a run that had taken it and crashed: that run's directory, now empty, goes.
             val above = run.parent!!
-            runCatching { if (run.name.startsWith(CLAIMED) && above != directory && files.entries(above).all { it.path.name == STARTED }) deleteDirectory(above) }
+            runCatching { if (run.name.startsWith(CLAIMED) && above != directory && files.entries(above).all { saysStart(it.path) }) deleteDirectory(above) }
         }.isSuccess
         when {
             moved -> work.map { Kept(to.resolve(it.copy.name), it.file, it.title, it.type) }
@@ -144,7 +144,7 @@ class HostRecovery(
             // A crashed run's directory that held only work it had taken goes with it.
             val above = run.parent!!
             if (run.name.startsWith(CLAIMED) && above != own && above != directory && files.kind(above) == FileKind.DIRECTORY &&
-                files.entries(above).all { it.path.name == STARTED }
+                files.entries(above).all { saysStart(it.path) }
             ) deleteDirectory(above)
         }
     }
@@ -214,6 +214,9 @@ class HostRecovery(
         val said = runCatching { files.read(run.resolve(STARTED)).decodeToString().trim() }.getOrNull()
         return runs.running(run.name, said)
     }
+
+    /** Whether [file], in a run's directory, says when it started ([STARTED]), or is one a crash left half written (`started.saving`): never work. */
+    private fun saysStart(file: FilePath): Boolean = file.name.substringBefore('.') == STARTED
 
     private fun note(copy: FilePath): FilePath = copy.sibling(copy.name + NOTE)
 
