@@ -700,6 +700,8 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
         final fun <get-programName>(): kotlin/String // com.isycat.editormodule.host/HostDocuments.programName.<get-programName>|<get-programName>(){}[0]
     final val settings // com.isycat.editormodule.host/HostDocuments.settings|{}settings[0]
         final fun <get-settings>(): com.isycat.editormodule.host/HostSettings<com.isycat.editormodule/Command> // com.isycat.editormodule.host/HostDocuments.settings.<get-settings>|<get-settings>(){}[0]
+    final val takesInput // com.isycat.editormodule.host/HostDocuments.takesInput|{}takesInput[0]
+        final fun <get-takesInput>(): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.takesInput.<get-takesInput>|<get-takesInput>(){}[0]
     final val windows // com.isycat.editormodule.host/HostDocuments.windows|{}windows[0]
         final fun <get-windows>(): toolkit.ui/TabWindows<com.isycat.editormodule.extension/EditorDocument> // com.isycat.editormodule.host/HostDocuments.windows.<get-windows>|<get-windows>(){}[0]
     open val moduleContext // com.isycat.editormodule.host/HostDocuments.moduleContext|{}moduleContext[0]
@@ -760,6 +762,9 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
     final var submenusOpen // com.isycat.editormodule.host/HostDocuments.submenusOpen|{}submenusOpen[0]
         final fun <get-submenusOpen>(): kotlin.collections/List<kotlin/String> // com.isycat.editormodule.host/HostDocuments.submenusOpen.<get-submenusOpen>|<get-submenusOpen>(){}[0]
         final fun <set-submenusOpen>(kotlin.collections/List<kotlin/String>) // com.isycat.editormodule.host/HostDocuments.submenusOpen.<set-submenusOpen>|<set-submenusOpen>(kotlin.collections.List<kotlin.String>){}[0]
+    final var waitingFor // com.isycat.editormodule.host/HostDocuments.waitingFor|{}waitingFor[0]
+        final fun <get-waitingFor>(): kotlin/String? // com.isycat.editormodule.host/HostDocuments.waitingFor.<get-waitingFor>|<get-waitingFor>(){}[0]
+        final fun <set-waitingFor>(kotlin/String?) // com.isycat.editormodule.host/HostDocuments.waitingFor.<set-waitingFor>|<set-waitingFor>(kotlin.String?){}[0]
     final var workspace // com.isycat.editormodule.host/HostDocuments.workspace|{}workspace[0]
         final fun <get-workspace>(): toolkit.files/FilePath? // com.isycat.editormodule.host/HostDocuments.workspace.<get-workspace>|<get-workspace>(){}[0]
 

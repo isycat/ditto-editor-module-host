@@ -333,6 +333,8 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getSettings ()Lcom/isycat/editormodule/host/HostSettings;
 	public final fun getShortcutsOpen ()Z
 	public final fun getSubmenusOpen ()Ljava/util/List;
+	public final fun getTakesInput ()Z
+	public final fun getWaitingFor ()Ljava/lang/String;
 	public final fun getWindows ()Ltoolkit/ui/TabWindows;
 	public final fun getWorkspace ()Ltoolkit/files/FilePath;
 	public final fun keep (Ltoolkit/files/FilePath;)V
@@ -373,6 +375,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun setSearchQuery (Ljava/lang/String;)V
 	public final fun setShortcutsOpen (Z)V
 	public final fun setSubmenusOpen (Ljava/util/List;)V
+	public final fun setWaitingFor (Ljava/lang/String;)V
 	public final fun show (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public final fun show (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/FileDocumentType;)V
 	public final fun showPanel (Lcom/isycat/editormodule/host/HostPanel;)V

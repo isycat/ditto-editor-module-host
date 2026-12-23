@@ -244,6 +244,17 @@ open class HostDocuments(
     /** What went wrong last, shown until it is put away or something else is done. */
     var problem: String? by mutableStateOf(null)
 
+    /**
+     * What the program is still opening, as its window says it ("the project"), while what the window shows is not
+     * there yet: a project being read as the window opens, so that the window need not wait for it. Until it is null
+     * again nothing the person does reaches the program or its documents ([takesInput]): no key, no command, no result
+     * of quick search, no press, no file dropped. Closing the window from the system goes on. Null otherwise.
+     */
+    var waitingFor: String? by mutableStateOf(null)
+
+    /** Whether what the person does reaches the program now: not while it still opens what it shows ([waitingFor]). */
+    val takesInput: Boolean get() = waitingFor == null
+
     /** Whether the program's menu, behind the hamburger at the start of its tab bar, is open. */
     var menuOpen by mutableStateOf(false)
 

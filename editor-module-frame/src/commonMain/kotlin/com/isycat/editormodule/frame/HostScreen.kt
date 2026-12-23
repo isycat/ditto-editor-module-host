@@ -71,7 +71,7 @@ fun HostScreen(
     ) { key, order -> state.documents.follow(order.filterIsInstance<EditorDocument>(), key as EditorDocument) }
     HostEffects(state, program, front, torn)
     Column(
-        Modifier.fillMaxSize().background(Theme.colors.window).filesDropped { files -> state.openDropped(files) > 0 }
+        Modifier.fillMaxSize().background(Theme.colors.window).filesDropped { files -> state.takesInput && state.openDropped(files) > 0 }
             .onPreviewKeyEvent(onPreviewKey).sideButtons { back -> program.sideButton(state, back) || state.step(back) }
             // A press anywhere but in the document in front takes the editing keys from it.
             .pressesGiveKeys(state, toFront = false)
