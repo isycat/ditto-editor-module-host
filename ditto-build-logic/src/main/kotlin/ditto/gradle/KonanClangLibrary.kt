@@ -74,7 +74,10 @@ abstract class KonanClangLibrary @Inject constructor(private val exec: ExecOpera
                 else -> "linux-x86_64"
             }
             val home = project.providers.gradleProperty("kotlin.native.home")
-                .orElse("${System.getProperty("user.home")}/.konan/kotlin-native-prebuilt-$host-$version")
+                .orElse(
+                    project.providers.environmentVariable("KONAN_DATA_DIR").orElse("${System.getProperty("user.home")}/.konan")
+                        .map { "$it/kotlin-native-prebuilt-$host-$version" },
+                )
             project.extensions.getByType(KotlinMultiplatformExtension::class.java).targets.withType(KotlinNativeTarget::class.java).configureEach {
                 val target = this
                 val out = project.layout.buildDirectory.dir("c/${target.konanTarget.name}")

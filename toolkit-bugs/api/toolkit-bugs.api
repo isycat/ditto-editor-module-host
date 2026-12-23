@@ -115,12 +115,13 @@ public final class toolkit/bugs/BugReports$Companion {
 }
 
 public final class toolkit/bugs/BugSource {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getApp ()Ljava/lang/String;
 	public final fun getAttachments ()Lkotlin/jvm/functions/Function0;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getProject ()Lkotlin/jvm/functions/Function0;
+	public final fun getReportsTo ()Ljava/lang/String;
 	public final fun getVersion ()Ljava/lang/String;
 }
 
@@ -153,7 +154,18 @@ public final class toolkit/bugs/BugsCli$Companion {
 	public final fun getUSAGE ()Ljava/util/List;
 }
 
-public final class toolkit/bugs/DittoSpaceBugSubmitter : toolkit/bugs/BugSubmitter {
+public final class toolkit/bugs/CrashFiling {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public final fun getFiles ()Ljava/util/Map;
+	public final fun getSummary ()Ljava/lang/String;
+	public final fun getTime ()Ljava/lang/String;
+}
+
+public abstract interface class toolkit/bugs/CrashSubmitter {
+	public abstract fun submit (Ltoolkit/bugs/CrashFiling;Ltoolkit/bugs/BugSource;)Ljava/lang/String;
+}
+
+public final class toolkit/bugs/DittoSpaceBugSubmitter : toolkit/bugs/BugSubmitter, toolkit/bugs/CrashSubmitter {
 	public static final field Companion Ltoolkit/bugs/DittoSpaceBugSubmitter$Companion;
 	public static final field DEFAULT_URL Ljava/lang/String;
 	public static final field ENV_URL Ljava/lang/String;
@@ -161,6 +173,7 @@ public final class toolkit/bugs/DittoSpaceBugSubmitter : toolkit/bugs/BugSubmitt
 	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun submit (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;)Ljava/lang/String;
+	public fun submit (Ltoolkit/bugs/CrashFiling;Ltoolkit/bugs/BugSource;)Ljava/lang/String;
 }
 
 public final class toolkit/bugs/DittoSpaceBugSubmitter$Companion {
@@ -169,6 +182,7 @@ public final class toolkit/bugs/DittoSpaceBugSubmitter$Companion {
 
 public final class toolkit/bugs/DittoSpaceBugSubmitterKt {
 	public static final fun defaultBugSubmitter ()Ltoolkit/bugs/BugSubmitter;
+	public static final fun defaultCrashSubmitter ()Ltoolkit/bugs/CrashSubmitter;
 }
 
 public final class toolkit/bugs/PixelArea {

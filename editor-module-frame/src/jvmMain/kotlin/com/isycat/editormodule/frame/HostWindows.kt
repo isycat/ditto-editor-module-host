@@ -105,6 +105,7 @@ fun HostWindows(
                 app = program.id,
                 version = "desktop",
                 name = program.name,
+                reportsTo = program.reportsTo,
                 project = { state.front?.file?.text },
             )
         }
@@ -126,6 +127,8 @@ fun HostWindows(
             // Laid out once the window stands where it opens: never first at its size before it is maximised.
             val laidOut = rememberAtOpeningPlace(window, windowState)
             CompositionLocalProvider(LocalWindowLaidOut provides laidOut, LocalFrameWindows provides windows) { main() }
+            // What an earlier run crashed of, where the program catches its crashes ([catchCrashes]) and has not shown it itself.
+            EditorTheme { toolkit.ui.LastCrashNotice(program.name) }
             HostFrame(state, program, null, mainKeys, windowState, windows, search, searching, around, fileTypes, laidOut) { searching = false }
         }
         // The modules' panels dragged out of the main window, each in a window of its own.

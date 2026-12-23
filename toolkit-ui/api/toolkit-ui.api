@@ -14,8 +14,8 @@ public final class toolkit/ui/ComposableSingletons$FilePickerKt {
 }
 
 public final class toolkit/ui/CrashNoticeKt {
-	public static final fun CrashNotice (Ljava/lang/String;Ljava/time/LocalDateTime;Ljava/lang/String;Ljava/nio/file/Path;ILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
-	public static final fun CrashNoticeContent (Ljava/lang/String;Ljava/time/LocalDateTime;Ljava/lang/String;Ljava/nio/file/Path;ILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public static final fun CrashNotice (Ljava/lang/String;Ljava/time/LocalDateTime;Ljava/lang/String;Ljava/nio/file/Path;ILtoolkit/ui/CrashSending;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+	public static final fun CrashNoticeContent (Ljava/lang/String;Ljava/time/LocalDateTime;Ljava/lang/String;Ljava/nio/file/Path;ILtoolkit/ui/CrashSending;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 	public static final fun LastCrashNotice (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)V
 }
 

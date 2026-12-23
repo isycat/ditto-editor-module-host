@@ -10,5 +10,7 @@ import com.isycat.editormodule.LogWriter
 internal actual object RunCrashes {
     actual fun report(app: String, log: LogWriter?) {}
 
+    actual fun unseen(): NativeCrash? = null
+
     actual fun ended() {}
 }

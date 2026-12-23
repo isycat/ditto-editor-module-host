@@ -2,6 +2,11 @@ package toolkit.bugs
 
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -13,8 +18,10 @@ import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
- * Stages a bug report on dittoSPACE (`POST /api/reports/stage`) and opens the returned review URL in the system's
+ * Stages a bug report, or a crash an earlier run left, on dittoSPACE (`POST /api/reports/stage`) and opens the returned review URL in the system's
  * default browser (Windows, macOS, Linux via `toolkit.shell.Outside.browse`).
+ *
+ * The names of people's home directories are taken out of all it says ([withoutUserNames]).
  *
  * Uses [DEFAULT_URL] (`https://dittospace.isy.cat`), overridable via the `DITTOSPACE_URL` environment variable.
  */
@@ -24,7 +31,7 @@ class DittoSpaceBugSubmitter(
         Web.post(url, ct, body, timeoutMillis = 30_000)
     },
     private val browse: (String) -> Boolean = ::openUrlInDefaultBrowser,
-) : BugSubmitter {
+) : BugSubmitter, CrashSubmitter {
     @OptIn(ExperimentalEncodingApi::class)
     override fun submit(
         description: String,
@@ -36,19 +43,14 @@ class DittoSpaceBugSubmitter(
         original: ByteArray?,
         marks: List<BugMark>,
     ): String {
-        val base = validateBaseUrl(baseUrlProvider().trim().trimEnd('/'))
         val openProject = runCatching(source.project).getOrNull()?.takeIf { it.isNotBlank() }
         val attached = runCatching(source.attachments).getOrDefault(emptyMap())
 
         val payload = buildJsonObject {
-            put("project", source.app)
-            put("app", source.app)
-            put("app_name", source.name)
-            put("version", source.version)
-            put("system", bugSystemInfo())
+            from(source)
             put("description", description.trim())
             if (screenshot.isNotEmpty()) {
-                put("screenshot_png_base64", Base64.encode(screenshot))
+                put(SCREENSHOT, Base64.encode(screenshot))
             }
             put("window_size", "${window.width}x${window.height}")
             put("crop_area", "${crop.width}x${crop.height} at (${crop.x}, ${crop.y})")
@@ -87,7 +89,50 @@ class DittoSpaceBugSubmitter(
             }
         }
 
-        val bodyBytes = JSON.encodeToString(payload).encodeToByteArray()
+        return stage(payload)
+    }
+
+    /**
+     * Stages [crash], its title and words saying what happened, with the start of each of its files: whole ones, every
+     * thread's stack among them, stay where the crash left them.
+     */
+    override fun submit(crash: CrashFiling, source: BugSource): String = stage(
+        buildJsonObject {
+            from(source)
+            put("title", "Crash: ${crash.summary}")
+            put("description", "${source.name} closed unexpectedly at ${crash.time}: ${crash.summary}")
+            put("attachments", buildJsonArray {
+                for ((name, text) in crash.files.entries.take(MAX_ATTACHMENTS)) {
+                    add(buildJsonObject {
+                        put("name", name)
+                        put("content_type", "text/plain")
+                        put("text", if (text.length <= MAX_CRASH_FILE_CHARS) text else text.take(MAX_CRASH_FILE_CHARS) + "\n(cut here: ${text.length} characters in all)")
+                    })
+                }
+            })
+        },
+    )
+
+    /** What every report says of the program it comes from. */
+    private fun JsonObjectBuilder.from(source: BugSource) {
+        put("project", source.reportsTo)
+        put("app", source.app)
+        put("app_name", source.name)
+        put("version", source.version)
+        put("system", bugSystemInfo())
+    }
+
+    /** [json] with no home directory's name in any text of it ([withoutUserNames]); its picture as it is. */
+    private fun withoutUserNames(json: JsonElement): JsonElement = when (json) {
+        is JsonObject -> JsonObject(json.mapValues { (name, value) -> if (name == SCREENSHOT) value else withoutUserNames(value) })
+        is JsonArray -> JsonArray(json.map(::withoutUserNames))
+        is JsonPrimitive -> if (json.isString) JsonPrimitive(withoutUserNames(json.content)) else json
+    }
+
+    /** Stages [payload] and opens its review page, whose address it returns. */
+    private fun stage(payload: JsonObject): String {
+        val base = validateBaseUrl(baseUrlProvider().trim().trimEnd('/'))
+        val bodyBytes = JSON.encodeToString(withoutUserNames(payload)).encodeToByteArray()
         val endpoint = "$base/api/reports/stage"
         val response = post(endpoint, "application/json", bodyBytes)
             ?: error("could not reach dittoSPACE at $base")
@@ -115,9 +160,11 @@ class DittoSpaceBugSubmitter(
 
     companion object {
         const val DEFAULT_URL = "https://dittospace.isy.cat"
+        private const val SCREENSHOT = "screenshot_png_base64"
         const val ENV_URL = "DITTOSPACE_URL"
         private const val MAX_ATTACHMENTS = 10
         private const val MAX_TEXT_ATTACHMENT_BYTES = 128 * 1024
+        private const val MAX_CRASH_FILE_CHARS = 48 * 1024
         private val JSON = Json { ignoreUnknownKeys = true }
         private val SAFE_TOKEN_RE = Regex("^[A-Za-z0-9_-]{8,128}$")
         private val SAFE_BASE_URL_RE = Regex("^https?://[A-Za-z0-9._:-]+(?:/[A-Za-z0-9._~/-]*)?$")
@@ -163,3 +210,6 @@ expect fun defaultBugFiler(): BugFiler?
 
 /** Default dittoSPACE [BugSubmitter] for this platform. */
 fun defaultBugSubmitter(): BugSubmitter = DittoSpaceBugSubmitter()
+
+/** Default dittoSPACE [CrashSubmitter] for this platform. */
+fun defaultCrashSubmitter(): CrashSubmitter = DittoSpaceBugSubmitter()

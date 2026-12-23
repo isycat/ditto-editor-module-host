@@ -39,6 +39,14 @@ actual object Crashes {
     /** The reports the last launch gathered, newest first: each a directory with its `report.txt`. */
     fun gathered(): List<FilePath> = gathered
 
+    /** What [report], one of [gathered], says; empty where it cannot be read. */
+    fun text(report: FilePath): String = runCatching { now { read(report.resolve(REPORT)) }.decodeToString() }.getOrDefault("")
+
+    /** Marks [report] shown, so no later start shows it, the JVM's program's of the same directory included. */
+    fun markSeen(report: FilePath) {
+        runCatching { write(report.resolve(SEEN), "") }
+    }
+
     actual fun install(app: String): Boolean = install(app, defaultDirectory(app))
 
     /** Installs crash reporting for [app] into [root] (as tests name a directory of their own). */

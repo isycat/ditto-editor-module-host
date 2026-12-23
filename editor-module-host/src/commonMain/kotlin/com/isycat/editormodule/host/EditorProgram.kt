@@ -114,6 +114,11 @@ class EditorProgram(
     val statusBar: (@Composable (HostDocuments) -> Unit)? = null,
     /** Optional styled label shown beside the icon in the window's title bar; falls back to [workingOn] or [hostTitle] when null. */
     val titleBar: (@Composable (HostDocuments) -> androidx.compose.ui.text.AnnotatedString?)? = null,
+    /**
+     * The dittoSPACE project its bug and crash reports go to, by its id, key or name, where that is not its [id]: an IDE
+     * whose id is `ide` names its own.
+     */
+    val reportsTo: String = id,
     /** What shows with no document open: what starts one, and what opens one. */
     val start: @Composable (HostDocuments) -> Unit,
 ) {

@@ -566,7 +566,7 @@ private fun BugNoteBar(note: BugNote, reveal: ((String) -> Unit)?, onClose: () -
 }
 
 /** The whole window, from its corner. */
-private object WholeWindow : PopupPositionProvider {
+internal object WholeWindow : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) = IntOffset.Zero
 }
 

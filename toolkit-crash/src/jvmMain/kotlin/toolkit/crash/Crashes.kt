@@ -327,7 +327,10 @@ class CrashReport(val dir: Path) {
     private val lines: List<String> by lazy { text().lines() }
 
     /** The report's text; a byte that is not UTF-8 reads as a replacement character, so one bad line hides nothing. */
-    fun text(): String = runCatching { String(Files.readAllBytes(file), Charsets.UTF_8) }.getOrElse { "" }
+    fun text(): String = text(REPORT)
+
+    /** The text of its file [name], as [REPORT] or [JAVA_THREADS], read as [text] is; empty where it has none. */
+    fun text(name: String): String = runCatching { String(Files.readAllBytes(dir.resolve(name)), Charsets.UTF_8) }.getOrElse { "" }
 
     /** The program, as installed (`editor`, a game's name). */
     val app: String get() = lines.firstOrNull { it.startsWith("app: ") }?.removePrefix("app: ") ?: "?"

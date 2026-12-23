@@ -56,5 +56,7 @@ final object toolkit.crash/Crashes { // toolkit.crash/Crashes|null[0]
     final fun gathered(): kotlin.collections/List<toolkit.files/FilePath> // toolkit.crash/Crashes.gathered|gathered(){}[0]
     final fun install(kotlin/String): kotlin/Boolean // toolkit.crash/Crashes.install|install(kotlin.String){}[0]
     final fun install(kotlin/String, toolkit.files/FilePath): kotlin/Boolean // toolkit.crash/Crashes.install|install(kotlin.String;toolkit.files.FilePath){}[0]
+    final fun markSeen(toolkit.files/FilePath) // toolkit.crash/Crashes.markSeen|markSeen(toolkit.files.FilePath){}[0]
     final fun tell(toolkit.files/FilePath) // toolkit.crash/Crashes.tell|tell(toolkit.files.FilePath){}[0]
+    final fun text(toolkit.files/FilePath): kotlin/String // toolkit.crash/Crashes.text|text(toolkit.files.FilePath){}[0]
 }

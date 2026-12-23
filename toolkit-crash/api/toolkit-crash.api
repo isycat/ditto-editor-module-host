@@ -50,6 +50,7 @@ public final class toolkit/crash/CrashReport {
 	public final fun getTime ()Ljava/time/LocalDateTime;
 	public final fun markSeen ()V
 	public final fun text ()Ljava/lang/String;
+	public final fun text (Ljava/lang/String;)Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
 

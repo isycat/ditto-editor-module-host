@@ -183,6 +183,11 @@ fun main(args: Array<String>) {
 }
 ```
 
+Whatever ends the program is kept in a crash report (`~/.notes/crashes/notes`), which its next start shows. Each time, the
+notice asks whether to submit it to dittoSPACE, through the browser as F12's bug reports go, with people's names taken out
+of the paths in it. `EditorProgram.reportsTo` names the dittoSPACE project where it is not the program's `id`. A program
+with a `main` of its own calls `catchCrashes(program)` first thing.
+
 `runEditor` opens the files given on the command line, runs until the last window closes and ends the process.
 `--off-screen` runs it where no one sees it and it takes no input (a check, a test); `--quit-after <seconds>` ends it;
 `--timed` says how long after the process started its window composed its first frame. This program, whole, is

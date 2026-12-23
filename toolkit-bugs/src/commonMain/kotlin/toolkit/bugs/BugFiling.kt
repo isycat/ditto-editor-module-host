@@ -19,12 +19,14 @@ data class BugMark(val kind: String, val area: PixelArea, val text: String? = nu
  * [version] (the commit it was built from), and what it has open as F12 is pressed ([project]); [name] is what the
  * program is called where the person reads it. The program sets it as it starts. [attachments] are files a report
  * keeps beside its pictures, by name, read as F12 goes down (the editor's last frames' timings, `frames.csv`).
+ * [reportsTo] is the dittoSPACE project its reports go to, by its id, key or name, where that is not the [app]'s own.
  */
 class BugSource(
     val app: String,
     val version: String,
     val name: String = app,
     val attachments: () -> Map<String, ByteArray> = { emptyMap() },
+    val reportsTo: String = app,
     val project: () -> String? = { null },
 )
 
@@ -60,6 +62,20 @@ fun interface BugSubmitter {
         original: ByteArray?,
         marks: List<BugMark>,
     ): String
+}
+
+/**
+ * A crash a program's earlier run left, as it is sent: [summary] in a line, the [time] it ended as the person reads it,
+ * and its report's [files], text by name, the report itself first.
+ */
+class CrashFiling(val summary: String, val time: String, val files: Map<String, String>)
+
+/**
+ * Where the crash notice submits a crash online (such as dittoSPACE): stages it and opens it in the person's default
+ * browser, where they look it over and submit it, as [BugSubmitter] does a bug report. Returns the URL opened.
+ */
+fun interface CrashSubmitter {
+    fun submit(crash: CrashFiling, source: BugSource): String
 }
 
 /**
