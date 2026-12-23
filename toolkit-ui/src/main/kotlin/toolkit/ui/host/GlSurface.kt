@@ -222,11 +222,32 @@ internal interface InterfaceSurface : AutoCloseable {
      */
     fun offscreen(width: Int, height: Int, parts: List<(org.jetbrains.skia.Canvas) -> Unit>)
 
+    /**
+     * What [draw] draws on a surface of [width] by [height] pixels off screen, as [offscreen]'s, read back: null where it
+     * cannot be. The caller closes it. Current, once [fit].
+     */
+    fun picture(width: Int, height: Int, draw: (org.jetbrains.skia.Canvas) -> Unit): org.jetbrains.skia.Bitmap? {
+        val made = surface?.makeSurface(width, height) ?: return null
+        return made.use {
+            it.canvas.clear(0)
+            draw(it.canvas)
+            it.pixels(width, height)
+        }
+    }
+
     companion object {
         /** [canvas]'s surface: Skia on Metal on macOS ([MetalSurface]), on OpenGL elsewhere ([GlSurface]). */
         fun of(canvas: java.awt.Canvas): InterfaceSurface =
             if (Platform.get() == Platform.MACOSX) MetalSurface(canvas) else GlSurface(canvas)
     }
+}
+
+/** What is drawn on this surface, [width] by [height] pixels, read back as BGRA, its rows top down; null where it cannot be. */
+internal fun Surface.pixels(width: Int, height: Int): org.jetbrains.skia.Bitmap? {
+    val bitmap = org.jetbrains.skia.Bitmap().apply { allocPixels(ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.PREMUL)) }
+    if (readPixels(bitmap, 0, 0)) return bitmap.apply { setImmutable() }
+    bitmap.close()
+    return null
 }
 
 /**

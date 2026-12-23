@@ -43,6 +43,58 @@ class AppWindowsTest {
         return done.get(HUNG_SECONDS, TimeUnit.SECONDS)
     }
 
+    /**
+     * Made ahead, a window opens with what it shows once it is asked for, never with what it held before nor blank: red
+     * while it is hidden and dark from then on, no read of its opening is light. On Windows, which hides it until it has a
+     * frame, that is a picture drawn before it showed.
+     */
+    @Test
+    fun aWindowMadeAheadOpensWithWhatItShowsOnceAskedFor() {
+        val windows = System.getProperty("os.name").orEmpty().startsWith("Windows")
+        Assume.assumeTrue("a display whose windows are read", windows || OffScreen.privateDisplay && X11WindowPixels.available)
+        // As a program's start does: AWT then paints no background of its own over the window's first frame (Windows).
+        toolkit.ui.InterfaceSetup.prepare()
+        OffScreen.position(WindowPosition.PlatformDefault)
+        var visible by mutableStateOf(false)
+        val scene = AtomicReference<SceneWindow>()
+        val exit = AtomicReference<() -> Unit>()
+        val seen = CompletableFuture<Unit>()
+        OpeningPixels.watch(java.nio.file.Files.createTempDirectory("opening-pixels"))
+        val application = Thread {
+            runApplication {
+                exit.set(::exitApplication)
+                AppWindow(
+                    onCloseRequest = {}, state = WindowState(position = WindowPosition(OffScreen.spot.dp, OffScreen.spot.dp), size = DpSize(500.dp, 400.dp)),
+                    title = "made ahead", undecorated = true, visible = visible, onSeen = { seen.complete(Unit) },
+                ) {
+                    scene.set(LocalSceneWindow.current)
+                    Box(Modifier.fillMaxSize().background(if (visible) Color(0xFF14151A) else Color.Red))
+                }
+            }
+        }.apply { isDaemon = true; start() }
+        try {
+            val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(HUNG_SECONDS)
+            while (scene.get()?.let { onAwt { it.waits } } != true) {
+                check(System.nanoTime() < until) { "the window was never made" }
+                Thread.sleep(10)
+            }
+            Thread.sleep(300)
+            assertEquals(false, onAwt { scene.get().window.isShowing })
+            onAwt { visible = true }
+            seen.get(HUNG_SECONDS, TimeUnit.SECONDS)
+            assertEquals(windows, onAwt { scene.get().openedWithPicture }, "opened with the picture drawn before it showed")
+            Thread.sleep(OpeningPixels.FOR_MS + 500)
+            assertTrue(onAwt { scene.get().frames } > 0, "then draws its own frames")
+            val line = OpeningPixels.lines().single { it.startsWith("made ahead:") }
+            assertTrue(" reads in " in line, line)
+            assertTrue(Regex("the lightest ([0-9.]+)% light").find(line)!!.groupValues[1].toDouble() < 1, line)
+        } finally {
+            onAwt { exit.get()?.invoke() }
+            application.join(TimeUnit.SECONDS.toMillis(HUNG_SECONDS))
+        }
+        assertEquals(false, application.isAlive)
+    }
+
     @Test
     fun anApplicationsWindowsFollowTheirStateAskBeforeClosingAndEndWithIt() {
         // On the main screen of a private desktop or display, below a Mac's menu bar, which the system never clamps: moved, the

@@ -110,6 +110,9 @@ object WindowFrames {
         return setCloaked(hwnd, true, function)
     }
 
+    /** Whether this system hides a window so ([cloak]). */
+    internal val cloaks: Boolean get() = setAttribute != 0L
+
     private fun setCloaked(hwnd: Long, cloaked: Boolean, function: Long): Boolean = MemoryStack.stackPush().use { stack ->
         val value = stack.mallocInt(1).put(0, if (cloaked) 1 else 0)
         JNI.callPPI(hwnd, CLOAK, memAddress(value), Int.SIZE_BYTES, function) == 0

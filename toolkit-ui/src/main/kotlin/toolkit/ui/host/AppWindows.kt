@@ -348,6 +348,7 @@ private fun Placed(host: SceneWindow, window: java.awt.Window, size: DpSize, pos
         }
         // Shown after the frame applying this, as an event of its own: showing a modal dialog runs AWT's events until it
         // closes, which must not be inside a frame.
+        if (visible) host.aboutToShow()
         if (if (visible) !window.isShowing else !host.made) EventQueue.invokeLater {
             if (window.isShowing || host.closed) return@invokeLater
             // A window that cannot be made (no OpenGL for its surface) ends the application, saying why.
