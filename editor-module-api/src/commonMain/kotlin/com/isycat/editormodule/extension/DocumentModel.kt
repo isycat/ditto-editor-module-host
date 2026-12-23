@@ -76,7 +76,7 @@ interface DocumentModel : AutoCloseable, DocumentSaving {
      * as it stops: on the interface's thread, returning once done. The host waits for it, its window in use meanwhile,
      * before it decides whether anything is unsaved, whichever way the program quits (the window's close button, its menu,
      * the system), and as the document's tab closes or another directory opens. The person may still cancel then, so
-     * it stays usable after. Asked again while it runs, the host waits for the same run. One that fails, or takes longer
+     * it stays usable after. Asked again while it runs, the host waits for the same run; the question answered, it is not asked again. One that fails, or takes longer
      * than ten seconds, stops the close and the host says so; closing again then goes on without it. Nothing by default.
      */
     suspend fun settle() {}

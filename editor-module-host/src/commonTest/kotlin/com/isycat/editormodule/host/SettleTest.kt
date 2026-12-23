@@ -61,7 +61,7 @@ class SettleTest {
         val stop = CompletableDeferred<Unit>()
         val level = Playing {
             stop.await()
-            dirty = stopped == 1
+            dirty = true
         }
         val documents = documents().apply { show(level) }
         documents.quit()
@@ -74,6 +74,7 @@ class SettleTest {
         assertEquals(0, quits)
         documents.saveAsked()
         assertEquals(1, quits, "saved, it quits")
+        assertEquals(1, level.stopped, "the question answered, the game is not stopped again")
     }
 
     @Test

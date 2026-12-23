@@ -171,14 +171,14 @@ class OpenDocuments<D : Any>(
     /** Closes [document] once it has settled ([DocumentKind.settle]), asking first where it has work unsaved. */
     fun close(document: D) {
         if (document !in documents) return
-        kind.settle(listOf(document)) {
-            when {
-                // Closed meanwhile, as by a second press of its close button.
-                document !in documents -> {}
-                kind.unsaved(document) -> asking = Asking(listOf(document), windows.windowOf(document), then = { drop(document) }, saved = { close(document) })
-                else -> drop(document)
-            }
-        }
+        kind.settle(listOf(document)) { closeSettled(document) }
+    }
+
+    /** Closes [document], settled: asks first where it is unsaved, and looks again once saved, without settling it again. */
+    private fun closeSettled(document: D) {
+        // Closed meanwhile, as by a second press of its close button.
+        if (document !in documents) return
+        if (kind.unsaved(document)) asking = Asking(listOf(document), windows.windowOf(document), then = { drop(document) }, saved = { closeSettled(document) }) else drop(document)
     }
 
     /** How often [whenSaved] was asked: a later ask, as a second press of Quit, takes the place of one still waiting for documents to settle. */
@@ -197,11 +197,13 @@ class OpenDocuments<D : Any>(
      */
     fun whenSaved(of: List<D>, then: () -> Unit) {
         val asked = ++leaving
-        kind.settle(of.filter { it in documents }) {
-            if (asked != leaving) return@settle
-            val unsaved = of.filter { it in documents && kind.unsaved(it) }
-            if (unsaved.isEmpty()) then() else asking = Asking(unsaved, null, then, saved = { whenSaved(of, then) })
-        }
+        kind.settle(of.filter { it in documents }) { if (asked == leaving) whenSavedSettled(of, then) }
+    }
+
+    /** [whenSaved], [of] settled: looks again once they are saved, without settling them again. */
+    private fun whenSavedSettled(of: List<D>, then: () -> Unit) {
+        val unsaved = of.filter { it in documents && kind.unsaved(it) }
+        if (unsaved.isEmpty()) then() else asking = Asking(unsaved, null, then, saved = { whenSavedSettled(of, then) })
     }
 
     /**
