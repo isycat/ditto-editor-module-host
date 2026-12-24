@@ -10,6 +10,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.DpSize
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -37,6 +38,29 @@ class OwnWindow internal constructor(
      * is for the content they see, as asking for the keyboard, waits for this. A composition that reads it hears of it.
      */
     val seen: Boolean get() = coming == null
+
+    /**
+     * What the program does as the system ends it: a log-off, a shutdown or restart, SIGTERM (Linux and macOS; on Linux
+     * SIGHUP and Ctrl+C too), the X server going away. Called once, on the main thread, which it holds: the program writes
+     * its state and returns, within 5 seconds, asking the person nothing and waiting for nothing that itself needs the main
+     * thread. It is this content's, called only while the window shows it. Any thread may set it.
+     *
+     * Once it returns, or at once where there is none, the run counts as ended well ([toolkit.crash.Crashes.ended]), so the
+     * next start tells of no crash; one that throws is reported. Then the window closes, but the system may end the process
+     * before [runWindow] returns (Windows), or always does (macOS). On macOS a content without one is asked by its
+     * onCloseRequest at a log-off, as at Quit, which stops the log-off.
+     */
+    @Volatile
+    var onSystemEnd: (() -> Unit)? = null
+
+    /**
+     * Asked first where the system asks before it ends the program (Windows, macOS; never by a signal): why it is not to end
+     * yet, as work that would be lost, or null where it may. A reason holds the log-off or shutdown up, Windows showing it
+     * to the person, who may go on all the same, and the content's onCloseRequest is called, to ask them. On the main
+     * thread, at once: the system waits. Without one the program may end.
+     */
+    @Volatile
+    var holdsSystemEnd: (() -> String?)? = null
 
     private var frameAsked: (() -> Unit)? = null
     private var titleAsked: String? = null
@@ -151,7 +175,7 @@ class OwnWindow internal constructor(
         val scale = contents.scale
         val change = WindowChange((size.width.value * scale).toInt(), (size.height.value * scale).toInt(), place, ownCaption, centred)
         val window = OwnWindow(quit, if (ownCaption) NativeDesktop.captionControls() else null, contents, change)
-        return NextWindow(title, change, window, contents, WindowContent(onCloseRequest) { Seen(window) { Filed(contents.files) { content(window) } } })
+        return NextWindow(title, change, window, contents, WindowContent(onCloseRequest) { Seen(window) { Filed(contents.files) { content(window) } } }.also { it.window = window })
     }
 }
 
@@ -271,10 +295,10 @@ fun runWindow(
     val windows = NativeWindows(icon)
     NativeDialogs.begin()
     contents = WindowContents(WindowContent(onCloseRequest) { val own = checkNotNull(window); Seen(own) { Filed(files) { content(own) } } }, files)
-    NativeDesktop.window(title, size, icon, onCloseRequest = { contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred, place = place, made = { beforeContent?.let { Snapshot.global(it) } }) { quit ->
+    NativeDesktop.window(title, size, icon, onCloseRequest = { contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred, place = place, made = { beforeContent?.let { Snapshot.global(it) } }, systemEnd = SystemEnd({ contents.shown.window?.onSystemEnd }, { contents.shown.window?.holdsSystemEnd?.invoke() })) { quit ->
         quitting = quit
         // One for as long as it shows its content, which may become the next from an effect of its own.
-        window = remember { OwnWindow(quit, NativeDesktop.controls, contents) }
+        window = remember { OwnWindow(quit, NativeDesktop.controls, contents).also { contents.shown.window = it } }
         WithDialogWindows(windows) { contents.Show() }
     }
 }

@@ -17,6 +17,7 @@ import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.toCPointer
 import kotlinx.cinterop.toKString
+import kotlinx.cinterop.toLong
 import kotlinx.cinterop.value
 import platform.windows.BI_RGB
 import platform.windows.BITMAPINFO
@@ -79,7 +80,7 @@ internal actual object NativeDesktop {
 
     private var mainHwnd: HWND? = null
 
-    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, made: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) =
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, made: () -> Unit, systemEnd: SystemEnd, content: @Composable (quit: () -> Unit) -> Unit) =
         windows.window(title, size, icon, onCloseRequest, opened = { window ->
             val hwnd = window.id.toLong().toCPointer<platform.windows.HWND__>()
             mainHwnd = hwnd
@@ -91,6 +92,7 @@ internal actual object NativeDesktop {
                     SetWindowLongPtrW(handle, GWL_STYLE, style or WS_CLIPCHILDREN.toLong())
                 }
             }
+            hwnd?.let { Win32SystemEnd.listen(it, systemEnd, onCloseRequest, windows.quit) }
             // Before it is shown: it stays hidden until its first frame.
             if (centred && place == null) hwnd?.let(::centre)
             toolkit.ui.SystemFileDialogs.owner = hwnd
@@ -103,7 +105,7 @@ internal actual object NativeDesktop {
         mainHwnd?.let { if (GetFocus() != it) SetFocus(it) }
     }
 
-    actual fun mainParent(): Long = mainHwnd.rawValue.toLong()
+    actual fun mainParent(): Long = mainHwnd.toLong()
 
     actual fun raiseWindow() {
         mainHwnd?.let(::front)

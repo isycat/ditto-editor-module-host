@@ -83,14 +83,17 @@ public class com/isycat/editormodule/host/Docks {
 	public final fun getHidden ()Landroidx/compose/runtime/snapshots/SnapshotStateList;
 	public final fun getLeftSplit ()F
 	public final fun getLeftWidth-D9Ej5fM ()F
+	public final fun getPlaces ()Ljava/util/HashMap;
 	public final fun getRightSplit ()F
 	public final fun getRightWidth-D9Ej5fM ()F
 	public final fun getTabs ()Ljava/util/Map;
 	public final fun holdsPanels (Lcom/isycat/editormodule/host/Pane;)Z
+	public final fun keepPlace (Lcom/isycat/editormodule/host/DockPanel;)V
 	public final fun load (Ljava/lang/String;)V
 	public final fun moveTo (Lcom/isycat/editormodule/host/DockPanel;Lcom/isycat/editormodule/host/Dock;I)V
 	public static synthetic fun moveTo$default (Lcom/isycat/editormodule/host/Docks;Lcom/isycat/editormodule/host/DockPanel;Lcom/isycat/editormodule/host/Dock;IILjava/lang/Object;)V
 	public final fun paneShown (Lcom/isycat/editormodule/host/Pane;)Z
+	public final fun placedBy (Lcom/isycat/editormodule/host/DockPanel;Lkotlin/jvm/functions/Function0;)V
 	public fun reset ()V
 	public final fun save ()Ljava/lang/String;
 	public final fun setBottomHeight-0680j_4 (F)V
@@ -207,6 +210,27 @@ public final class com/isycat/editormodule/host/EditorSession {
 
 public final class com/isycat/editormodule/host/EditorSessionKt {
 	public static final field KEEP_UNSAVED_MILLIS J
+}
+
+public final class com/isycat/editormodule/host/FloatingPlace {
+	public static final field $stable I
+	public fun <init> (IIIIZ)V
+	public synthetic fun <init> (IIIIZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()Z
+	public final fun copy (IIIIZ)Lcom/isycat/editormodule/host/FloatingPlace;
+	public static synthetic fun copy$default (Lcom/isycat/editormodule/host/FloatingPlace;IIIIZILjava/lang/Object;)Lcom/isycat/editormodule/host/FloatingPlace;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()I
+	public final fun getMaximised ()Z
+	public final fun getWidth ()I
+	public final fun getX ()I
+	public final fun getY ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/isycat/editormodule/host/HostCommandsKt {
@@ -347,10 +371,12 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getWindows ()Ltoolkit/ui/TabWindows;
 	public final fun getWorkspace ()Ltoolkit/files/FilePath;
 	public final fun keep (Ltoolkit/files/FilePath;)V
+	public final fun keepForSystemEnd (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun keepUnsaved ()V
 	public fun keyScopesOn ()Ljava/util/List;
 	public final fun letLeftUnsavedGo ()V
 	public final fun lookForFiles ()V
+	public final fun lostAtSystemEnd (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun moveInto (Lcom/isycat/editormodule/extension/EditorDocument;Ltoolkit/ui/TabWindow;I)V
 	public final fun new (Lcom/isycat/editormodule/extension/FileDocumentType;)Z
 	public final fun newDocument ()V

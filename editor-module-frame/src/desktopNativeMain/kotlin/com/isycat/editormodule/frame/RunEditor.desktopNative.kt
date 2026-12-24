@@ -27,16 +27,19 @@ import com.isycat.editormodule.host.hostTitle
 import com.isycat.editormodule.host.systemHost
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import toolkit.bugs.BugFiling
 import toolkit.bugs.BugSource
 import toolkit.files.FilePath
 import toolkit.files.programDirectory
 import toolkit.files.Product
 import toolkit.files.shown
+import toolkit.text.loc
 import toolkit.ui.EditorTheme
 import toolkit.ui.LocalInterfaceSize
 import toolkit.ui.useSymbolFont
 import kotlin.system.exitProcess
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Runs [program] made of [modules] on the host as a native desktop program, in its main window ([NativeDesktop.window]: Compose's
@@ -87,14 +90,20 @@ fun runEditor(
     RunCrashes.report(program.id, kept.log)
     // The system's close goes through the session's Quit, which asks about unsaved work first, as on the JVM.
     var closeAsked: () -> Unit = {}
+    // As the system ends the program there is no time to ask: unsaved work is kept, and offered back at the next start.
+    var running: EditorSession? = null
+    val systemEnd = SystemEnd(work = { running?.let { session -> { session.endedBySystem() } } }, holding = { running?.holdsSystemEnd() })
     val windows = NativeWindows(icon)
     NativeDialogs.begin()
-    NativeDesktop.window(hostTitle(program), SIZE, icon, onCloseRequest = { closeAsked() }) { quit ->
+    NativeDesktop.window(hostTitle(program), SIZE, icon, onCloseRequest = { closeAsked() }, systemEnd = systemEnd) { quit ->
         val scope = rememberCoroutineScope()
         val session = remember {
             EditorSession(program, modules, scope, NativeDesktop.dialogs, kept, onQuit = quit, shared = settings, makeDocuments = makeDocuments).also { it.open(run.files) }
         }
-        androidx.compose.runtime.SideEffect { closeAsked = session::quit }
+        androidx.compose.runtime.SideEffect {
+            closeAsked = session::quit
+            running = session
+        }
         val state = session.documents
         var searching by remember { mutableStateOf(false) }
         val search = {
@@ -156,6 +165,23 @@ fun runEditor(
     exitProcess(0)
 }
 
+/** Keeps what the session's documents have unsaved, and where its panels stand, as the system ends the program. On the main thread, which waits. */
+internal fun EditorSession.endedBySystem() {
+    log.info("the system ends ${program.name}")
+    val kept = runBlocking { withTimeoutOrNull(KEPT_WITHIN) { documents.keepForSystemEnd() } }
+    if (kept == null) log.warning("the unsaved work was not kept within $KEPT_WITHIN")
+}
+
+/** The unsaved work the system's end would lose, said for the person; null where there is none. */
+internal fun EditorSession.holdsSystemEnd(): String? {
+    val lost = runBlocking { withTimeoutOrNull(TOLD_WITHIN) { documents.lostAtSystemEnd() } }.orEmpty()
+    return if (lost.isEmpty()) null else "{file} has unsaved changes".loc("file" to lost.joinToString { it.title })
+}
+
+/** How long keeping unsaved work may take: Windows gives a program 5 seconds before it calls it hung. */
+private val KEPT_WITHIN = 4.seconds
+private val TOLD_WITHIN = 1.seconds
+
 /** A native run's crashes ([catchCrashes]): reported in its product's directory and said in the run's log. */
 internal expect object RunCrashes {
     /**
@@ -168,7 +194,10 @@ internal expect object RunCrashes {
     /** The newest crash this start found, not shown before; null where there is none. */
     fun unseen(): NativeCrash?
 
-    /** The run ended well, as its window closed: it leaves no report. */
+    /** What the program did as the system ended it failed with [failure]: reported as what ended it. */
+    fun failed(failure: Throwable)
+
+    /** The run ended well, as its window closed or the system ended it: it leaves no report. */
     fun ended()
 }
 
@@ -221,8 +250,9 @@ internal expect object NativeDesktop {
      * centres every new window, X11's window manager places it). Given a [place] it opens there instead, where a screen
      * still shows that, maximised where it was, [size] then not used.
      * [made] runs once the system's window is made, before [content] is composed and before the window is seen.
+     * [systemEnd] is told when the system ends the program, and the window then closes.
      */
-    fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean = true, centred: Boolean = false, place: WindowPlace? = null, made: () -> Unit = {}, content: @Composable (quit: () -> Unit) -> Unit)
+    fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean = true, centred: Boolean = false, place: WindowPlace? = null, made: () -> Unit = {}, systemEnd: SystemEnd = SystemEnd(), content: @Composable (quit: () -> Unit) -> Unit)
 
     /**
      * The frames the window ran and how many of them drew, where the host's scheduler paces them; null where the

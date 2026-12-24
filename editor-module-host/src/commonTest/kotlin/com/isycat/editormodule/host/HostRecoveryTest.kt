@@ -119,6 +119,30 @@ class HostRecoveryTest {
         assertEquals("v1", host.files.files.getValue(copy).decodeToString())
     }
 
+    /** A program its system ends keeps what is unsaved without asking, and says first what it could not keep (EDITOR-61). */
+    @Test
+    fun theSystemsEndKeepsUnsavedWorkAndNamesWhatItWouldLose() = runTest {
+        val host = MemoryHost()
+        val settings = HostSettings(null, Command.STANDARD, EditorProgram.SCOPES)
+        val recovery = HostRecovery(directory, host.files, Runs.ended("run"))
+        val documents = HostDocuments(
+            "Notes", HostExtensions(), Log(), NoDialogs, CoroutineScope(Dispatchers.Unconfined),
+            settings = settings, platform = host, recovery = recovery,
+        )
+        val kept = GuardedDocument(FilePath.of("/notes/kept.note"), "kept")
+        val busy = GuardedDocument(FilePath.of("/notes/busy.note"), "busy").apply { canAutoSave = false }
+        documents.show(kept)
+        documents.show(busy)
+
+        assertEquals(listOf<EditorDocument>(busy), documents.lostAtSystemEnd())
+        assertTrue(documents.keepForSystemEnd())
+        assertNull(documents.asking, "nobody is asked")
+        assertEquals(listOf("kept.note"), HostRecovery(directory, host.files, Runs.ended("next")).left().map { it.title }, "offered at the next start")
+
+        settings.keepUnsavedWork = false
+        assertEquals(listOf<EditorDocument>(kept, busy), documents.lostAtSystemEnd(), "nothing is kept where the person turned that off")
+    }
+
     @Test
     fun disablingKeepUnsavedWorkSuppressesSnapshotsAndCleansUpActiveSessionFiles() {
         val host = MemoryHost()

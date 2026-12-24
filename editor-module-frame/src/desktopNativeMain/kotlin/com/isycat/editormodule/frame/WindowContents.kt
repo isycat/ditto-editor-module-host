@@ -32,6 +32,9 @@ internal class WindowContent(
     val onCloseRequest: ((quit: () -> Unit) -> Unit)?,
     draw: @Composable () -> Unit,
 ) {
+    /** What it was given of the window: what it does as the system ends the program is told there ([OwnWindow.onSystemEnd]). */
+    var window: OwnWindow? = null
+
     /** Called once, from within the first frame it is drawn in. */
     var onDrawn: (() -> Unit)? = null
 
