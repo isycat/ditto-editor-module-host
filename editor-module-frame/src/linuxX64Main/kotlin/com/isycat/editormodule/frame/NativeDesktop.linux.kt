@@ -354,6 +354,8 @@ internal actual object NativeDesktop {
         windows.window(title, sized, icon, onCloseRequest, opened = {
             LinuxSystemEnd.listen(systemEnd, windows.quit)
             mainWindow = it
+            // One that ran before in this process may have closed hidden.
+            hidden = null
             if (remembered != null && opens != null) {
                 val at = remembered.bounds
                 val content = remembered.content
