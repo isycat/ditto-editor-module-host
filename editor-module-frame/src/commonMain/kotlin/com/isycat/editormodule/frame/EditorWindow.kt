@@ -158,8 +158,6 @@ fun EditorWindow(
     onSearched: () -> Unit,
     torn: TabWindow<EditorDocument>? = null,
     controls: WindowControls? = null,
-    /** The window's scale for quick search's own window, where it opens one; 1 for a layer. */
-    searchScale: Double = 1.0,
     onPreviewKey: (KeyEvent) -> Boolean = { false },
     banner: @Composable () -> Unit = {},
 ) {
@@ -237,8 +235,8 @@ fun EditorWindow(
             // The text staged for it, taken as it opens.
             val query = remember { state.searchQuery.also { state.searchQuery = "" } }
             toolkit.ui.QuickSearchLayer(
-                { hostSearchables(state, program, search) + program.searchables(state) }, state.log.failures, query, searchScale,
-                finds = program.searchFinds ?: FINDS.loc,
+                { hostSearchables(state, program, search) + program.searchables(state) }, state.log.failures, query,
+                finds = program.searchFinds ?: FINDS.loc, shades = program.overText,
                 // Where the window's keys come through Compose, quick search's own window sees them first: the program's
                 // keys that act whatever has the keyboard (its own key among them) reach the program from there too.
                 onPreviewKey = { event -> composeKeys && keys.routesFirst(event) },

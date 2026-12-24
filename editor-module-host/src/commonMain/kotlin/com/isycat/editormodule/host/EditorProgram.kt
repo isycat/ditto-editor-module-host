@@ -110,6 +110,8 @@ class EditorProgram(
     val searchables: (HostDocuments) -> List<toolkit.ui.SearchResult> = { emptyList() },
     /** What the host's quick search says it finds besides commands, in its empty box; the host's words where null. */
     val searchFinds: String? = null,
+    /** Whether its documents are text: quick search then shades the window a little, where it leaves a view as it is. */
+    val overText: Boolean = false,
     /** What runs along the main window's foot, under its work area: what the program is doing, and where; none where null. */
     val statusBar: (@Composable (HostDocuments) -> Unit)? = null,
     /** Optional styled label shown beside the icon in the window's title bar; falls back to [workingOn] or [hostTitle] when null. */

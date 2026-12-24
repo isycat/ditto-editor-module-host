@@ -18,7 +18,6 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
 import com.isycat.editormodule.extension.EditorDocument
 import toolkit.files.Preferences
-import toolkit.text.SourceText
 import toolkit.text.loc
 import androidx.compose.foundation.layout.fillMaxSize
 import toolkit.ui.CustomTitleBar
@@ -31,11 +30,7 @@ import toolkit.ui.Theme
 import toolkit.ui.TitleBar
 import toolkit.ui.host.AppWindow
 import toolkit.ui.host.AppWindowScope
-import toolkit.files.FilePath
-import toolkit.files.filePath
-import toolkit.files.path
 import com.isycat.editormodule.host.EditorProgram
-import com.isycat.editormodule.host.HostDialogs
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.InputRouter
 import com.isycat.editormodule.host.WindowBounds
@@ -275,7 +270,6 @@ private fun AppWindowScope.HostFrame(
                 val keymap = state.settings.keymap
                 EditorWindow(
                     state, program, windows, keys, composeKeys = false, search, searching, onSearched, torn, controls,
-                    searchScale = window.graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0,
                     // The space Alt+Space types after a chord the keymap runs is the chord's.
                     onPreviewKey = { swallowsChordSpace(keymap, it) },
                     banner = {

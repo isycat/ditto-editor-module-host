@@ -13,13 +13,12 @@ class QuickSearchTest {
         var found = 0
         repeat(400) {
             val all = List(random.nextInt(0, 160)) { result(title(random), random) }
-            val state = QuickSearchState(all)
+            val index = SearchIndex(all)
             repeat(12) {
                 val query = query(random, all)
                 val expected = plainSearch(all, query, 60)
                 found += expected.size
-                state.type(query)
-                assertSame(expected, state.results, query)
+                assertSame(expected, index.search(query, 60), query)
                 val limit = random.nextInt(0, 200)
                 assertSame(plainSearch(all, query, limit), search(all, query, limit), query)
                 for (one in all.take(20)) assertEquals(plainScore(query, one.title), matchScore(query, one.title), "'$query' in '${one.title}'")
@@ -32,18 +31,11 @@ class QuickSearchTest {
     fun aWordTypedLetterByLetterAndTakenBackFindsTheSameEachTime() {
         val random = Random(40)
         val all = List(5000) { result(title(random), random) }
-        val state = QuickSearchState(all)
+        val index = SearchIndex(all)
         val word = "tree lamp 12"
         for (length in (0..word.length) + (word.length downTo 0)) {
-            state.type(word.take(length))
-            assertSame(plainSearch(all, word.take(length), 60), state.results, word.take(length))
+            assertSame(plainSearch(all, word.take(length), 60), index.search(word.take(length), 60), word.take(length))
         }
-    }
-
-    @Test
-    fun placesSideBySideAreOneRun() {
-        assertEquals(emptyList(), runsOf(emptyList()))
-        assertEquals(listOf(0..0, 2..4, 7..8), runsOf(listOf(0, 2, 3, 4, 7, 8)))
     }
 
     private fun assertSame(expected: List<SearchResult>, actual: List<SearchResult>, query: String) {
