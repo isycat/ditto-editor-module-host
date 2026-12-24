@@ -45,15 +45,16 @@ fun tapOf(taps: DoubleTaps, event: KeyEvent, at: Long): KeyChord? {
     return taps.key(code, down, held.filter { it.second }.mapTo(HashSet()) { it.first }, at)
 }
 
-/** [KEY_CODES] the other way, each code's key on the left where there are two; and the right ones apart. */
-internal val CODE_KEYS: Map<Int, Key> by lazy { KEY_CODES.entries.filter { it.key !in RIGHT_KEYS.values }.associate { it.value to it.key } }
+/** [KEY_CODES] the other way, each code's key on the left where there are two, and Enter's not on the number pad; and the right ones apart. */
+internal val CODE_KEYS: Map<Int, Key> by lazy { KEY_CODES.entries.filter { it.key !in RIGHT_KEYS.values && it.key != Key.NumPadEnter }.associate { it.value to it.key } }
 internal val RIGHT_KEYS: Map<Int, Key> = mapOf(
     KeyCodes.SHIFT to Key.ShiftRight, KeyCodes.CONTROL to Key.CtrlRight, KeyCodes.ALT to Key.AltRight, KeyCodes.META to Key.MetaRight,
 )
 
-/** Compose's keys by their [KeyCodes] codes, for a platform whose key events carry no Java code (a browser's). */
+/** Compose's keys by their [KeyCodes] codes, for a platform whose key events carry no Java code (a browser's, a native window's). */
 internal val KEY_CODES: Map<Key, Int> = mapOf(
     Key.Enter to KeyCodes.ENTER,
+    Key.NumPadEnter to KeyCodes.ENTER,
     Key.Backspace to KeyCodes.BACK_SPACE,
     Key.Tab to KeyCodes.TAB,
     Key.ShiftLeft to KeyCodes.SHIFT,
