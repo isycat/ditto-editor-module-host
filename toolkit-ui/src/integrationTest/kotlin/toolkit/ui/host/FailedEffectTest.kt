@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
@@ -24,10 +25,15 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import toolkit.ui.OffScreen
+import java.awt.Canvas
+import java.awt.Container
+import java.awt.event.KeyEvent
+import java.awt.event.MouseEvent
 import java.lang.management.ManagementFactory
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
+import javax.swing.SwingUtilities
 import kotlin.io.path.deleteIfExists
 import kotlin.system.exitProcess
 import kotlin.test.Test
@@ -75,6 +81,16 @@ class FailedEffectTest {
     @Test
     fun aLayoutThatFailsEndsTheApplication() = endsWithItsFailure("layout")
 
+    /** The failure itself, not what the next frame says of the layout it broke. */
+    @Test
+    fun aLayoutThatFailsAsThePointerMovesEndsTheApplicationWithThatFailure() = endsWithItsFailure("pointer")
+
+    @Test
+    fun aLayoutThatFailsAsAKeyIsPressedEndsTheApplicationWithThatFailure() = endsWithItsFailure("key")
+
+    @Test
+    fun aLayoutTooDeepToNameItselfIsStillTheFailureTold() = endsWithItsFailure("deep")
+
     @Test
     fun aDrawingThatFailsForAMomentIsDrawnOnceItPasses() = endsWithItsFailure("passing", code = 0)
 
@@ -90,6 +106,9 @@ object FailingEffect {
     /** Whether what failed has passed: no state of the interface's, so that nothing but the window itself asks for a frame. */
     private var passed = false
 
+    private fun canvasIn(container: Container): Canvas? =
+        container.components.firstNotNullOfOrNull { it as? Canvas ?: (it as? Container)?.let(::canvasIn) }
+
     @JvmStatic
     fun main(args: Array<String>) {
         try {
@@ -103,11 +122,13 @@ object FailingEffect {
                     var failing by remember { mutableStateOf(false) }
                     Spacer(
                         Modifier.fillMaxSize().layout { measurable, constraints ->
-                            if (failing && args[0] == "layout") throw StackOverflowError("the effect failed")
+                            if (failing && args[0] != "drawing" && args[0] != "passing") {
+                                throw StackOverflowError("the effect failed").apply { if (args[0] == "deep") stackTrace = emptyArray() }
+                            }
                             val placed = measurable.measure(constraints)
                             layout(placed.width, placed.height) { placed.place(0, 0) }
                         }.drawBehind {
-                            if (failing && !passed && args[0] != "layout") withTransform({ translate(5000f, 5000f) }) { throw StackOverflowError("the effect failed") }
+                            if (failing && !passed && (args[0] == "drawing" || args[0] == "passing")) withTransform({ translate(5000f, 5000f) }) { throw StackOverflowError("the effect failed") }
                             drawRect(Color.Red)
                         },
                     )
@@ -122,6 +143,17 @@ object FailingEffect {
                                 exitApplication()
                             }
                             "drawing", "layout" -> failing = true
+                            // In one task of AWT's thread, so that no frame lays it out before the event does.
+                            "pointer", "key", "deep" -> SwingUtilities.invokeLater {
+                                val canvas = checkNotNull(canvasIn(window))
+                                failing = true
+                                Snapshot.sendApplyNotifications()
+                                val now = System.currentTimeMillis()
+                                canvas.dispatchEvent(
+                                    if (args[0] == "key") KeyEvent(canvas, KeyEvent.KEY_PRESSED, now, 0, KeyEvent.VK_A, 'a')
+                                    else MouseEvent(canvas, MouseEvent.MOUSE_MOVED, now, 0, 20, 20, 0, false),
+                                )
+                            }
                             "passing" -> {
                                 val drawn = InterfaceFrames.frames
                                 failing = true
