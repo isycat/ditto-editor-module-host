@@ -16,6 +16,7 @@ import platform.posix.ENOENT
 import platform.posix.closedir
 import platform.posix.errno
 import platform.posix.fclose
+import platform.posix.ferror
 import platform.posix.fflush
 import platform.posix.fputs
 import platform.posix.fopen
@@ -46,6 +47,8 @@ internal actual object NativeFiles {
             while (true) {
                 val chunk = ByteArray(CHUNK)
                 val got = chunk.usePinned { fread(it.addressOf(0), 1u, CHUNK.toULong().convert(), file) }.toInt()
+                // Fewer than asked for is the file's end, or a read the system refused: never given as all there is.
+                if (got < CHUNK && ferror(file) != 0) throw problem(path)
                 if (got > 0) {
                     out += if (got == CHUNK) chunk else chunk.copyOf(got)
                     total += got
@@ -72,6 +75,7 @@ internal actual object NativeFiles {
             var at = 0
             while (at < length) {
                 val got = bytes.usePinned { fread(it.addressOf(at), 1u, (length - at).toULong().convert(), file) }.toInt()
+                if (got < length - at && ferror(file) != 0) throw problem(path)
                 if (got <= 0) break
                 at += got
             }
@@ -165,7 +169,7 @@ internal actual object NativeFiles {
                     while (true) {
                         val got = fread(pinned.addressOf(0), 1u, CHUNK.toULong().convert(), source).toInt()
                         // Asked before anything is written, whose own calls would change errno.
-                        if (got < CHUNK && platform.posix.ferror(source) != 0) {
+                        if (got < CHUNK && ferror(source) != 0) {
                             failure = problem(from)
                             break
                         }
