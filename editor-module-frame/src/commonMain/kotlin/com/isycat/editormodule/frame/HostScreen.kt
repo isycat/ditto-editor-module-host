@@ -26,7 +26,7 @@ import com.isycat.editormodule.host.HostDocuments
  * A program's window below its title bar, as every program on the host has it: the tab bar, which on Windows is the
  * title bar too ([controls] given once the window's caption came off), with the program's menu behind the hamburger, a tab for each
  * document open and its unsaved mark, quick search and the front document's undo and redo; below it the document in
- * front, or the program's start; and across its top, what went wrong last, until it is put away.
+ * front, or the program's start; and over that, one notice at a time.
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
@@ -41,8 +41,8 @@ fun HostScreen(
     onPreviewKey: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { false },
     /** The window's keys, where they come through Compose alone (a page, a native window); null where the system's own hook routes them. */
     keys: com.isycat.editormodule.host.InputRouter? = null,
-    /** What stands across the top of the window under its tab bar, as the desktop's offer to open the program's files. */
-    banner: @Composable () -> Unit = {},
+    /** The offer to open the program's files when they are double-clicked, which the main window shows as its notice; none where it is never made. */
+    fileTypes: toolkit.appshell.FileTypesOffer? = null,
     /** Whether a tab pulled off the bar goes to another of the program's windows or one of its own; a program of one window keeps its tabs on its bar. */
     tearsOff: Boolean = true,
 ) {
@@ -65,10 +65,7 @@ fun HostScreen(
             .let { if (keys != null) it.routesKeys(keys) else it },
     ) {
         androidx.compose.runtime.CompositionLocalProvider(LocalKeysBeforePress provides keysBefore) { HostTitleBar(state, program, controls, torn, tearsOff, onSearch) }
-        // The first start's question which keys the person wants, where the program ships other programs' keys.
-        if (torn == null) toolkit.appshell.keys.KeySchemeBar(keymap, program.name)
-        banner()
-        HostBody(state, program, front, torn)
+        HostBody(state, program, front, torn, fileTypes)
     }
 }
 

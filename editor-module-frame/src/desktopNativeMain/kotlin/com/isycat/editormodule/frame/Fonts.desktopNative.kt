@@ -4,6 +4,7 @@ import com.isycat.compose.ditto.DittoFonts
 import com.isycat.editormodule.host.systemHost
 import kotlinx.coroutines.runBlocking
 import toolkit.files.FilePath
+import toolkit.files.programDirectory
 import toolkit.ui.useDittoFonts
 import toolkit.ui.useSymbolFont
 

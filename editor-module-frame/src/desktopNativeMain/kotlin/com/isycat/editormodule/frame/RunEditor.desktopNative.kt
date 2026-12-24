@@ -24,14 +24,12 @@ import com.isycat.editormodule.host.HostSettings
 import com.isycat.editormodule.Command
 import com.isycat.editormodule.host.InputRouter
 import com.isycat.editormodule.host.hostTitle
-import com.isycat.editormodule.host.systemHost
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import toolkit.bugs.BugFiling
 import toolkit.bugs.BugSource
 import toolkit.files.FilePath
-import toolkit.files.programDirectory
 import toolkit.files.Product
 import toolkit.files.shown
 import toolkit.text.loc
@@ -118,7 +116,7 @@ fun runEditor(
         }
         fileTypes?.let { offer -> LaunchedEffect(offer) { offer.look() } }
         // Its own icon beside its name in its bar, as the JVM frame's (none where it names none), and its own colours.
-        CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), toolkit.ui.LocalAppIcon provides titleBarIcon, LocalHostFocus provides { NativeDesktop.focusWindow() }, *programColors(program)) {
+        CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), toolkit.ui.LocalAppIcon provides titleBarIcon, toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() }, LocalHostFocus provides { NativeDesktop.focusWindow() }, *programColors(program)) {
             WithDialogWindows(windows) { EditorTheme {
                 val text = checkNotNull(toolkit.ui.LocalTextFocus.current)
                 val keys = remember(state, text) { InputRouter(state, text, search) }
@@ -149,7 +147,7 @@ fun runEditor(
                     onSearched = { searching = false },
                     controls = NativeDesktop.controls,
                     onPreviewKey = { !keys.binds(it) && reports.key(it) },
-                    banner = { fileTypes?.let { offer -> toolkit.appshell.FileTypesBar(offer) { lines -> lines.forEach(state.log::info) } } },
+                    fileTypes = fileTypes,
                 )
                 reports.Show()
             } }

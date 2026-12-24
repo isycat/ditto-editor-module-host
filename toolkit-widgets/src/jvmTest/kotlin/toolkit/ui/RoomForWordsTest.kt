@@ -58,10 +58,10 @@ class RoomForWordsTest {
                 assertTrue(abs((left - start).value) < 0.6f, "$tag in $language starts at $left, not $start")
             }
         }
-        shown(English, 96.dp, 200.dp)
-        shown(Catalog.of("de", listOf("language-name = Deutsch\n")), 120.dp, 250.dp)
-        shown(Catalog.of("ja", listOf("language-name = 日本語\n")), 96.dp, 200.dp)
-        shown(English, 96.dp, 200.dp)
+        shown(English, 96.dp, 214.dp)
+        shown(Catalog.of("de", listOf("language-name = Deutsch\n")), 120.dp, 267.5.dp)
+        shown(Catalog.of("ja", listOf("language-name = 日本語\n")), 96.dp, 214.dp)
+        shown(English, 96.dp, 214.dp)
     }
 
     @Test

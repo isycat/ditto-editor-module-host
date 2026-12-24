@@ -6,6 +6,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import toolkit.appshell.keys.KeyScope
 import toolkit.ui.MenuItem
 
+/** What a program says of itself in its About. */
+class ProgramAbout(
+    /** What it is for, in a sentence. */
+    val line: String,
+    val version: String,
+    /** Its mark, drawn large; the program's icon in its accent where null. */
+    val mark: (@Composable () -> androidx.compose.ui.graphics.painter.Painter)? = null,
+    /** Its name as it writes it, in place of plain text. */
+    val wordmark: (@Composable () -> Unit)? = null,
+)
+
 /**
  * A program made of editor modules on the host, as dittoCAD and dittoCODE are: what it is called and
  * wears, what its keys page calls its main view, its menu's own entries, and what shows with no document open.
@@ -121,6 +132,8 @@ class EditorProgram(
      * whose id is `ide` names its own.
      */
     val reportsTo: String = id,
+    /** What it is, for its menu's About; no such entry where null. */
+    val about: ProgramAbout? = null,
     /** What shows with no document open: what starts one, and what opens one. */
     val start: @Composable (HostDocuments) -> Unit,
 ) {

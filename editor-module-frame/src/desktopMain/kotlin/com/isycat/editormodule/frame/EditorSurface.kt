@@ -67,7 +67,17 @@ fun EmbeddedEditor(surface: EditorSurface, modifier: Modifier = Modifier) {
     val covered by remember(placement, popups) {
         derivedStateOf { area?.let { at -> popups?.over(Rect(Offset(at.x.toFloat(), at.y.toFloat()), Size(at.width.toFloat(), at.height.toFloat()))) } == true }
     }
-    LaunchedEffect(placement, covered) { placement.update(area.takeUnless { covered }) }
+    // Under a notice it gives up the strip that stands in.
+    val shows by remember(placement, popups) {
+        derivedStateOf {
+            val at = area
+            if (at == null || covered || popups == null) return@derivedStateOf at.takeUnless { covered }
+            val left = popups.underNotices(Rect(Offset(at.x.toFloat(), at.y.toFloat()), Size(at.width.toFloat(), at.height.toFloat())))
+            val top = kotlin.math.ceil(left.top).toInt()
+            at.takeIf { top == at.y } ?: at.copy(y = top, height = at.y + at.height - top).takeIf { it.height > 0 }
+        }
+    }
+    LaunchedEffect(placement, shows) { placement.update(shows) }
     Box(modifier.onGloballyPositioned { coordinates ->
         val at = coordinates.boundsInWindow()
         val left = at.left.roundToInt()
@@ -77,6 +87,6 @@ fun EmbeddedEditor(surface: EditorSurface, modifier: Modifier = Modifier) {
         val handle = parent()
         area = if (handle == 0L || width <= 0 || height <= 0) null else EditorBounds(handle, left, top, width, height, density)
         // At once, not a frame after the layout it follows.
-        placement.update(area.takeUnless { covered })
+        placement.update(shows)
     })
 }

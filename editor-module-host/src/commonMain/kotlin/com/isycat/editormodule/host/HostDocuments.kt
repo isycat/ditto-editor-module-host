@@ -283,6 +283,23 @@ open class HostDocuments(
     /** What went wrong last, shown until it is put away or something else is done. */
     var problem: String? by mutableStateOf(null)
 
+    private var warned: String? by mutableStateOf(null)
+
+    /** Whether [problem] is only worth knowing ([warn]): nothing has failed. */
+    val problemWarns: Boolean get() = problem != null && problem == warned
+
+    /** Has [problem] say [message], which is worth knowing and no failure. */
+    fun warn(message: String) {
+        warned = message
+        problem = message
+    }
+
+    /**
+     * What the program tells the person over its main window ([toolkit.ui.Notice]), as an export under way and what came
+     * of it: it shows while no [problem] does, until it is put away or goes by itself.
+     */
+    var notice: toolkit.ui.Notice? by mutableStateOf(null)
+
     /**
      * What the program is still opening, as its window says it ("the project"), while what the window shows is not
      * there yet: a project being read as the window opens, so that the window need not wait for it. Until it is null
@@ -324,6 +341,9 @@ open class HostDocuments(
 
     /** Whether the keyboard shortcuts window is open (the standard look's ShortcutsWindow). */
     var shortcutsOpen by mutableStateOf(false)
+
+    /** Whether what the program is shows over its window ([EditorProgram.about]). */
+    var aboutOpen by mutableStateOf(false)
 
     /**
      * The entries of the program's menu whose submenus show as the menu opens, by their labels, the menu's first and that

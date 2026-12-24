@@ -107,11 +107,11 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
     fun frontHoldsKeys(): Boolean = state.takesInput && state.front?.holdsKeys == true
 
     /**
-     * Whether a keys page records the keys pressed ([KeyRecording]): they are its, none the program's. And while the
-     * program still opens what it shows ([HostDocuments.takesInput]) no key is anything's.
+     * Whether a keys page records the keys pressed ([KeyRecording]): they are its, none the program's; so are a dialog's
+     * over the window ([TextFocus.behindDialog]). And while the program still opens what it shows ([HostDocuments.takesInput]) no key is anything's.
      */
     private fun standsAside(): Boolean {
-        if (!KeyRecording.active && state.takesInput) return false
+        if (!KeyRecording.active && state.takesInput && !text.behindDialog) return false
         pending = null
         return true
     }
@@ -161,7 +161,7 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
      * ([com.isycat.editormodule.extension.EditorDocument.keyLeft]) before [last]: never while a field is typed in.
      * Whether it was taken.
      */
-    fun left(event: KeyEvent): Boolean = state.takesInput && !text.typing && state.frontTakesKeys && state.front?.keyLeft(event) == true
+    fun left(event: KeyEvent): Boolean = state.takesInput && !text.behindDialog && !text.typing && state.frontTakesKeys && state.front?.keyLeft(event) == true
 
     /** [pressed] where nothing in the interface has the keyboard: every step at once. Whether it was taken. */
     fun only(pressed: KeyChord): Boolean = first(pressed) || last(pressed)

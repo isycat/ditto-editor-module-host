@@ -16,7 +16,7 @@ import toolkit.ui.AwtWindowControls
 /**
  * [HostScreen] in an AWT [window] of Compose [windowState], [window] given once its caption came off: the space
  * Alt+Space types after a chord the keymap runs is the chord's ([swallowsChordSpace]), and the main window shows the
- * offer to open the program's files ([fileTypes]) across its top.
+ * offer to open the program's files ([fileTypes]).
  */
 @Composable
 fun HostScreen(
@@ -26,7 +26,7 @@ fun HostScreen(
     windowState: WindowState,
     onSearch: () -> Unit,
     torn: toolkit.ui.TabWindow<EditorDocument>? = null,
-    /** The offer to open the program's files when they are double-clicked, which the main window shows in a bar; none where it is never made. */
+    /** The offer to open the program's files when they are double-clicked, which the main window shows as its notice; none where it is never made. */
     fileTypes: toolkit.appshell.FileTypesOffer? = null,
 ) {
     val controls = if (window != null) remember(window, windowState) { AwtWindowControls(window, windowState) } else null
@@ -34,9 +34,7 @@ fun HostScreen(
     HostScreen(
         state, program, controls, onSearch, torn,
         onPreviewKey = { swallowsChordSpace(keymap, it) },
-        banner = {
-            if (torn == null) fileTypes?.let { offer -> toolkit.appshell.FileTypesBar(offer) { lines -> lines.forEach(state.log::info) } }
-        },
+        fileTypes = fileTypes,
     )
 }
 

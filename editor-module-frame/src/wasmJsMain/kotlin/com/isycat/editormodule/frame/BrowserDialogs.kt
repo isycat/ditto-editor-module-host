@@ -1,36 +1,17 @@
 package com.isycat.editormodule.frame
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import toolkit.ui.Icon
-import toolkit.ui.IconButton
-import toolkit.ui.Icons
-import toolkit.ui.Metrics
-import toolkit.ui.Shape
-import toolkit.ui.rememberHover
-import androidx.compose.foundation.clickable
+import com.isycat.compose.ditto.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -39,6 +20,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.isycat.compose.ditto.AnswerRow
+import com.isycat.compose.ditto.DialogFrame
+import com.isycat.compose.ditto.DialogWidth
+import com.isycat.compose.ditto.Ditto
+import com.isycat.compose.ditto.DittoIcons
+import com.isycat.compose.ditto.DropZone
+import com.isycat.compose.ditto.NoticeBar
+import com.isycat.compose.ditto.Text
+import com.isycat.compose.ditto.Tone
+import com.isycat.compose.ditto.pressable
+import toolkit.ui.OverWindow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,11 +51,8 @@ import toolkit.files.FileKind
 import toolkit.files.FilePath
 import toolkit.files.FileProblem
 import toolkit.text.loc
-import toolkit.ui.Button
-import toolkit.ui.EditorPopup
-import toolkit.ui.Label
+import com.isycat.compose.ditto.Button
 import toolkit.ui.TextInput
-import toolkit.ui.Theme
 
 /**
  * Where a page's program asks which file to open or to save to, and which directory to work in: in the page itself,
@@ -238,10 +228,8 @@ fun BrowserDialogLayer(dialogs: BrowserDialogs) {
         val text = typed.trim()
         if (text.isNotEmpty()) scope.launch { dialogs.answer(FilePath.of(if (text.startsWith("/")) text else "/$text")) }
     }
-    Box(Modifier.fillMaxSize().background(Theme.colors.scrim))
-    EditorPopup(
-        onDismissRequest = ::cancel, alignment = Alignment.Center, focusable = true,
-        onPreviewKeyEvent = { event ->
+    OverWindow(
+        onPreviewKey = { event ->
             event.type == KeyEventType.KeyDown && when (event.key) {
                 Key.Escape -> true.also { cancel() }
                 // Replacing a file takes its button: a key held or pressed twice must not.
@@ -250,148 +238,72 @@ fun BrowserDialogLayer(dialogs: BrowserDialogs) {
             }
         },
     ) {
-        Column(
-            Modifier.width(DIALOG_WIDTH).clip(Shape).background(Theme.colors.panel)
-                .border(1.dp, Theme.colors.borderStrong, Shape),
+        DialogFrame(
+            asked.title, ::cancel, Modifier.width(DialogWidth.Question), closes = true,
+            foot = {
+                if (typing) AnswerRow(if (asked.replacing != null) "Replace".loc else asked.action, ::answer, onCancel = ::cancel, enabled = typed.isNotBlank(), gap = 8.dp)
+                else Box(Modifier.fillMaxWidth(), Alignment.CenterEnd) { Button("Cancel".loc, ::cancel) }
+            },
         ) {
-            Row(
-                Modifier.fillMaxWidth().background(Theme.colors.header).padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Label(asked.title, Modifier.weight(1f), style = Theme.type.heading)
-                IconButton(Icons.Close, "Close".loc, onClick = ::cancel)
-            }
-            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 2.dp), Arrangement.spacedBy(10.dp)) {
+                val quiet = Ditto.colors.onSurfaceVariant
                 if (asked.opens) {
-                    DropZone(BrowserDialogs.typesOf(asked.patterns), dialogs.dropping) { scope.launch { dialogs.pickFromComputer() } }
+                    DropZone(
+                        BrowserDialogs.typesOf(asked.patterns),
+                        if (dialogs.dropping) Modifier.background(Ditto.colors.primary.copy(alpha = 0.12f), RoundedCornerShape(20.dp)) else Modifier,
+                        "Drop a file here".loc,
+                    ) { scope.launch { dialogs.pickFromComputer() } }
                 }
                 if (asked.directories != DirectoriesOpen.NOT) DirectoryPick(asked) { scope.launch { dialogs.pickDirectoryFromComputer() } }
-                asked.refused?.let { why ->
-                    Spacer(Modifier.height(10.dp))
-                    Warning(why, Theme.colors.error)
-                }
-                if (asked.directories != DirectoriesOpen.NOT) {
-                    Spacer(Modifier.height(16.dp))
-                    Label("Or one the page has already".loc, style = Theme.type.small, color = Theme.colors.textMuted)
-                    Spacer(Modifier.height(6.dp))
-                }
-                if (typing) {
-                    TextInput(typed, onCommit = { typed = it; asked.replacing = null }, Modifier.fillMaxWidth(), placeholder = "/name".loc, live = true)
-                }
+                asked.refused?.let { why -> NoticeBar(why, Modifier.fillMaxWidth(), tone = Tone.Failed, inPanel = true) }
+                if (asked.directories != DirectoriesOpen.NOT) Text("Or one the page has already".loc, Modifier.padding(top = 6.dp), Ditto.type.caption, quiet)
+                if (typing) TextInput(typed, onCommit = { typed = it; asked.replacing = null }, Modifier.fillMaxWidth(), placeholder = "/name".loc, live = true)
                 asked.replacing?.let { file ->
-                    Spacer(Modifier.height(10.dp))
-                    Warning("{file} is there already. Replacing it loses what it holds now.".loc("file" to file.name), Theme.colors.warning)
+                    NoticeBar("{file} is there already. Replacing it loses what it holds now.".loc("file" to file.name), Modifier.fillMaxWidth(), tone = Tone.Warning, inPanel = true)
                 }
                 if (asked.choices.isNotEmpty()) {
-                    Spacer(Modifier.height(if (asked.opens) 16.dp else 10.dp))
-                    if (asked.opens) {
-                        Label("Kept in this browser".loc, style = Theme.type.small, color = Theme.colors.textMuted)
-                        Spacer(Modifier.height(4.dp))
-                    }
+                    if (asked.opens) Text("Kept in this browser".loc, Modifier.padding(top = 6.dp), Ditto.type.caption, quiet)
                     LazyColumn(Modifier.fillMaxWidth().heightIn(max = KEPT_HEIGHT)) {
                         items(asked.choices) { choice ->
                             // Opening, a click on a kept file opens it; otherwise it fills the path, to change or answer with.
-                            KeptFile(choice.text, if (asked.directories == DirectoriesOpen.NOT) Icons.File else Icons.Directory, chosen = typing && choice.text == typed) {
+                            KeptFile(choice.text, if (asked.directories == DirectoriesOpen.NOT) DittoIcons.Draft else DittoIcons.Folder, chosen = typing && choice.text == typed) {
                                 if (asked.opens) asked.answer.complete(choice) else typed = choice.text
                             }
                         }
                     }
                 }
             }
-            Row(
-                Modifier.fillMaxWidth().padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            ) {
-                Button("Cancel".loc, onClick = ::cancel)
-                if (typing) Button(if (asked.replacing != null) "Replace".loc else asked.action, primary = asked.directories == DirectoriesOpen.NOT, enabled = typed.isNotBlank(), onClick = ::answer)
-            }
         }
     }
-}
-
-/**
- * Where a file to open is dropped, or chosen by the browser's picker through its button ([pick]); it names the [types]
- * it takes, and shows in the accent colour while files are dragged over the page ([dropping]).
- */
-@Composable
-private fun DropZone(types: String, dropping: Boolean, pick: () -> Unit) {
-    val edge = if (dropping) Theme.colors.accent else Theme.colors.borderStrong
-    Column(
-        Modifier.fillMaxWidth().clip(Shape)
-            .background(if (dropping) Theme.colors.selection else Theme.colors.field)
-            .drawBehind {
-                val width = 1.5.dp.toPx()
-                val dash = 6.dp.toPx()
-                drawRoundRect(
-                    edge,
-                    topLeft = Offset(width / 2, width / 2),
-                    size = Size(size.width - width, size.height - width),
-                    cornerRadius = CornerRadius(Metrics.radius.toPx()),
-                    style = Stroke(width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash / 1.5f))),
-                )
-            }
-            .padding(vertical = 22.dp, horizontal = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(Icons.Import, tint = if (dropping) Theme.colors.accent else Theme.colors.textSecondary, size = 26.dp)
-        Spacer(Modifier.height(10.dp))
-        Label("Drop a file here".loc, style = Theme.type.heading)
-        Spacer(Modifier.height(4.dp))
-        Label(types, style = Theme.type.small, color = Theme.colors.textMuted)
-        Spacer(Modifier.height(14.dp))
-        Button("Choose a file on this computer".loc, icon = Icons.File, onClick = pick)
-    }
-}
-
-@Composable
-private fun Warning(text: String, color: Color) = Row(verticalAlignment = Alignment.CenterVertically) {
-    Icon(Icons.Warning, tint = color, size = 14.dp)
-    Spacer(Modifier.width(6.dp))
-    Label(text, color = color, maxLines = 3)
 }
 
 /** The button that picks a directory on the computer, and what opening it does to the files there; while it is copied, how far that is. */
 @Composable
 private fun DirectoryPick(asked: BrowserDialogs.Asked, pick: () -> Unit) {
-    Button("Choose a directory on this computer".loc, icon = Icons.Directory, primary = true, enabled = !asked.picking, onClick = pick)
-    Spacer(Modifier.height(8.dp))
+    Button("Choose a directory on this computer".loc, pick, icon = DittoIcons.FolderOpen, enabled = !asked.picking)
     val copied = asked.copied
-    Label(
+    Text(
         when {
             copied != null -> "Copying: {done} of {count} files".loc("done" to copied.first, "count" to copied.second)
             asked.directories == DirectoriesOpen.IN_PLACE -> "Its files are opened and saved where they are.".loc
             else -> "This page works on a copy. What you save stays in this browser, and the files on your computer don't change.".loc
         },
-        style = Theme.type.small, color = Theme.colors.textSecondary, maxLines = 3,
+        style = Ditto.type.caption, color = Ditto.colors.onSurfaceVariant, lines = 3,
     )
 }
 
 /** One of the files or directories kept in this browser, [chosen] where it is the path typed; a click [choose]s it. */
 @Composable
 private fun KeptFile(name: String, icon: ImageVector, chosen: Boolean, choose: () -> Unit) {
-    val hover = rememberHover()
+    val shape = RoundedCornerShape(8.dp)
     Row(
-        Modifier.fillMaxWidth().height(28.dp).clip(Shape)
-            .background(
-                when {
-                    chosen -> Theme.colors.selection
-                    hover.hovered -> Theme.colors.hover
-                    else -> Color.Transparent
-                },
-            )
-            .hoverable(hover.source)
-            .clickable(hover.source, indication = null, onClick = choose)
-            .pointerHoverIcon(PointerIcon.Hand)
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        Modifier.fillMaxWidth().height(Ditto.sizes.menuRow).pressable(shape, ground = if (chosen) Ditto.colors.secondaryContainer else Color.Transparent, onClick = choose).padding(horizontal = 8.dp),
+        Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
-        Icon(icon, size = 14.dp)
-        Spacer(Modifier.width(8.dp))
-        Label(name.removePrefix("/").ifEmpty { "/" })
+        Icon(icon, null, size = Ditto.sizes.smallIcon, tint = Ditto.colors.onSurfaceVariant)
+        Text(name.removePrefix("/").ifEmpty { "/" }, Modifier.weight(1f))
     }
 }
-
-private val DIALOG_WIDTH = 440.dp
 
 // About eight kept files show before the list scrolls.
 private val KEPT_HEIGHT = 230.dp

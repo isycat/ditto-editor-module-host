@@ -2,6 +2,7 @@ package toolkit.appshell.keys
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import toolkit.ui.EditorTheme
@@ -23,7 +24,7 @@ class KeySchemeBarTest {
         assertTrue(keymap.asking)
         setContent { EditorTheme { KeySchemeBar(keymap, "dittoCODE") } }
         onNodeWithTag("key scheme question").assertExists()
-        onNodeWithTag("keys VS Code").performClick()
+        onNodeWithText("VS Code").performClick()
         waitForIdle()
         onNodeWithTag("key scheme question").assertDoesNotExist()
         assertEquals("VS Code", keymap.scheme)

@@ -64,6 +64,10 @@ internal object DittoWordsInLanguage : DittoWords() {
     override val stop: String get() = "Stop".loc
     override val working: String get() = "Working".loc
     override val earlier: String get() = "Earlier".loc
+    override val dismiss: String get() = "Dismiss".loc
+    override val dismissEnded: String get() = "Dismiss ended".loc
+    override val version: String get() = "Version".loc
+    override val copyAbout: String get() = "Copy the name and version".loc
     override val nothingRunning: String get() = "Nothing is running".loc
     override val searchEverything: String get() = "Search commands and files".loc
     override val chooses: String get() = "choose".loc(context = "what the arrow keys do")

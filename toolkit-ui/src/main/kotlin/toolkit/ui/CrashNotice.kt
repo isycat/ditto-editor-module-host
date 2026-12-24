@@ -7,16 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import java.nio.file.Path
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import toolkit.text.loc
 
 /**
  * Says, as a program opens, that its last run crashed, what happened and where the report is: [summary] in a line,
@@ -26,28 +19,10 @@ import toolkit.text.loc
  */
 @Composable
 fun CrashNotice(program: String, time: LocalDateTime, summary: String, directory: Path, others: Int, sending: CrashSending? = null, onClose: () -> Unit) {
-    toolkit.ui.host.AppDialog(
-        onCloseRequest = onClose,
-        title = "{program} crashed".loc("program" to program.loc),
-        resizable = false,
-        // It says what happened and blocks nothing: the window it opens over still works, and closes the program as asked
-        // (a modal notice left a close request, the window's own or the system's, unanswered: 12-16).
-        modal = false,
-        state = androidx.compose.ui.window.rememberDialogState(position = OffScreen.dialogPosition, size = scaled(DpSize(600.dp, 320.dp))),
-        onPreviewKeyEvent = { event ->
-            when {
-                event.type != KeyEventType.KeyDown -> false
-                event.key == Key.Escape || event.key == Key.Enter || event.key == Key.NumPadEnter -> true.also { onClose() }
-                else -> false
-            }
-        },
-    ) {
-        TitleBar(Theme.colors.panel)
-        CrashNoticeContent(program, time, summary, directory, others, sending, onClose)
-    }
+    EditorTheme { OverWindow { CrashNoticeContent(program, time, summary, directory, others, sending, onClose) } }
 }
 
-/** What [CrashNotice] says, below its title bar: drawn apart from the dialog too, as its guide's picture is. */
+/** What [CrashNotice] shows over the window: drawn apart from it too, as its guide's picture is. */
 @Composable
 fun CrashNoticeContent(program: String, time: LocalDateTime, summary: String, directory: Path, others: Int, sending: CrashSending? = null, onClose: () -> Unit) {
     EditorTheme {

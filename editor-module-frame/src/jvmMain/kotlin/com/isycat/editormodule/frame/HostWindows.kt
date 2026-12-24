@@ -142,8 +142,6 @@ fun HostWindows(
             val placed = rememberAtOpeningPlace(window, windowState) { scene?.givenItsSize != false }
             androidx.compose.runtime.SideEffect { scene?.awaitsContent = asked && !placed }
             CompositionLocalProvider(LocalWindowLaidOut provides (asked && placed), LocalFrameWindows provides windows) { main() }
-            // What an earlier run crashed of, where the program catches its crashes ([catchCrashes]) and has not shown it itself.
-            EditorTheme { toolkit.ui.LastCrashNotice(program.name) }
             HostFrame(state, program, null, mainKeys, windowState, windows, search, searching, around, fileTypes, laidOut = placed || ahead) { searching = false }
         }
         // The modules' panels dragged out of the main window, each in a window of its own.
@@ -262,7 +260,7 @@ private fun AppWindowScope.HostFrame(
         val parent = remember(canvas) {
             { if (canvas != null && canvas.isDisplayable) com.sun.jna.Native.getComponentID(canvas) else 0L }
         }
-        CompositionLocalProvider(LocalEditorParent provides parent, toolkit.ui.LocalCommandFailures provides state.log.failures, toolkit.ui.LocalTextFocus provides keys.text) {
+        CompositionLocalProvider(LocalEditorParent provides parent, toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() }, toolkit.ui.LocalCommandFailures provides state.log.failures, toolkit.ui.LocalTextFocus provides keys.text) {
         around {
             EditorTheme {
                 TitleBar(Theme.colors.header)
@@ -272,10 +270,10 @@ private fun AppWindowScope.HostFrame(
                     state, program, windows, keys, composeKeys = false, search, searching, onSearched, torn, controls,
                     // The space Alt+Space types after a chord the keymap runs is the chord's.
                     onPreviewKey = { swallowsChordSpace(keymap, it) },
-                    banner = {
-                        if (torn == null) fileTypes?.let { offer -> toolkit.appshell.FileTypesBar(offer) { lines -> lines.forEach(state.log::info) } }
-                    },
+                    fileTypes = fileTypes,
                 )
+                // What an earlier run crashed of, where the program catches its crashes ([catchCrashes]) and has not shown it itself.
+                if (torn == null) toolkit.ui.LastCrashNotice(program.name)
             }
         }
         }

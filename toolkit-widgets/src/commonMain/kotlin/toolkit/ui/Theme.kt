@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.isycat.compose.ditto.DarkColors
 import com.isycat.compose.ditto.DittoColors
+import com.isycat.compose.ditto.BehindPopups
 import com.isycat.compose.ditto.DittoFonts
 import com.isycat.compose.ditto.DittoSizes
 import com.isycat.compose.ditto.DittoTheme
@@ -237,7 +238,7 @@ fun EditorTheme(content: @Composable () -> Unit) {
                 blurDialogs = LocalBlurDialogs.current,
                 words = DittoWordsInLanguage,
                 colors = androidx.compose.runtime.remember(colors) { colors.inDitto() },
-            ) { DittoPopups { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { SystemDoubleClickTime(content) } } }
+            ) { DittoPopups { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { SystemDoubleClickTime { BehindPopups(content = content) } } } }
             else content()
         }
     }

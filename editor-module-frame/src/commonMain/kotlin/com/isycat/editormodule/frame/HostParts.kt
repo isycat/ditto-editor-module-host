@@ -2,22 +2,16 @@ package com.isycat.editormodule.frame
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -26,7 +20,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.host.DockGeometry
 import com.isycat.editormodule.host.EditorProgram
@@ -34,10 +27,12 @@ import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.PreferencesDocument
 import com.isycat.editormodule.host.HostPanel
 import toolkit.text.loc
-import toolkit.ui.Icons
-import toolkit.ui.Label
-import toolkit.ui.ProblemBar
-import toolkit.ui.Theme
+import toolkit.ui.NoticePlace
+import toolkit.ui.NoticeShown
+import com.isycat.compose.ditto.ButtonKind
+import com.isycat.compose.ditto.NoticeAction
+import com.isycat.compose.ditto.NoticeBar
+import com.isycat.compose.ditto.Tone
 
 // The parts of a program's window every frame draws alike, the desktop's and a browser page's: what runs behind it,
 // its tab bar's end, and the document in front with the modules' panels docked round it.
@@ -65,18 +60,24 @@ fun HostEffects(state: HostDocuments, program: EditorProgram, front: EditorDocum
             val after = entries.indexOfLast { it === seen }.let { if (it >= 0) it + 1 else entries.size - 1 }.coerceAtLeast(0)
             val said = entries.drop(after).lastOrNull { it.level != com.isycat.editormodule.Log.Level.INFO }
             seen = entries.lastOrNull()
-            if (said != null) state.problem = said.message
+            if (said != null) { if (said.level == com.isycat.editormodule.Log.Level.WARNING) state.warn(said.message) else state.problem = said.message }
         }
     }
 }
 
 /**
- * Below the tab bar: the document in front, or the program's start, across its top what went wrong last until it is put
- * away; in the main window ([torn] null) with the modules' panels docked round it and what they draw over it. Preferences
+ * Below the tab bar: the document in front, or the program's start, and over it the one notice there is, [fileTypes]'
+ * offer among them; in the main window ([torn] null) with the modules' panels docked round it and what they draw over it. Preferences
  * covers all of that there, which stays composed out of sight, as it was.
  */
 @Composable
-fun ColumnScope.HostBody(state: HostDocuments, program: EditorProgram, front: EditorDocument?, torn: toolkit.ui.TabWindow<EditorDocument>?) {
+fun ColumnScope.HostBody(
+    state: HostDocuments,
+    program: EditorProgram,
+    front: EditorDocument?,
+    torn: toolkit.ui.TabWindow<EditorDocument>?,
+    fileTypes: toolkit.appshell.FileTypesOffer? = null,
+) {
     val covers = torn == null && front is PreferencesDocument
     Box(Modifier.weight(1f).fillMaxWidth()) {
         InSight(!covers, Modifier.fillMaxSize()) {
@@ -86,8 +87,28 @@ fun ColumnScope.HostBody(state: HostDocuments, program: EditorProgram, front: Ed
         }
         if (covers) Box(Modifier.fillMaxSize().pressesGiveKeys(state, toFront = true)) {
             front.Content(Modifier.fillMaxSize())
-            state.problem?.let { problem -> ProblemBar(problem, Modifier.align(Alignment.TopCenter)) { state.problem = null } }
         }
+        // Over the document or Preferences, whichever shows. A press on it leaves the editing keys where they were.
+        NoticePlace { Box(Modifier.pressesLeaveKeys(state)) { WindowNotice(state, program, torn, fileTypes) } }
+    }
+}
+
+/**
+ * The one notice a window shows, the first there is of: what went wrong last, and in the main window ([torn] null) the work
+ * the program's last run left unsaved, which keys the person wants, whether the program opens its files
+ * ([fileTypes]), and what the program itself tells ([HostDocuments.notice]).
+ */
+@Composable
+private fun WindowNotice(state: HostDocuments, program: EditorProgram, torn: toolkit.ui.TabWindow<EditorDocument>?, fileTypes: toolkit.appshell.FileTypesOffer?) {
+    val problem = state.problem
+    val notice = state.notice
+    when {
+        problem != null -> NoticeBar(problem, tone = if (state.problemWarns) Tone.Warning else Tone.Failed, onClose = { state.problem = null })
+        torn != null -> Unit
+        state.leftTitles.isNotEmpty() -> LeftUnsavedBar(state)
+        state.settings.keymap.asking -> toolkit.appshell.keys.KeySchemeBar(state.settings.keymap, program.name)
+        fileTypes?.asking == true -> toolkit.appshell.FileTypesBar(fileTypes) { lines -> lines.forEach(state.log::info) }
+        notice != null -> NoticeShown(notice) { if (state.notice === notice) state.notice = null }
     }
 }
 
@@ -106,8 +127,6 @@ private fun ColumnScope.WorkArea(state: HostDocuments, program: EditorProgram, f
             // Each document in a composition of its own: what it remembers, a view's own window among it, is its own,
             // never the document shown before it in the same place.
             ShownOrKept(state, front, torn, panels, covered) { program.start(state) }
-            state.problem?.let { problem -> ProblemBar(problem, Modifier.align(Alignment.TopCenter)) { state.problem = null } }
-            if (torn == null && state.leftTitles.isNotEmpty() && state.problem == null) LeftUnsavedBar(state, Modifier.align(Alignment.TopCenter))
         }
     }
     // The main window's documents with the modules' panels docked round them, in what the program wraps its work area
@@ -173,25 +192,20 @@ internal fun PanelKeyboard(state: HostDocuments, panel: HostPanel, raise: () -> 
 
 /** Work the program's last run left unsaved as it ended, crashed or killed: what it is, and whether to open it or let it go. */
 @Composable
-internal fun LeftUnsavedBar(state: HostDocuments, modifier: Modifier) {
+private fun LeftUnsavedBar(state: HostDocuments) {
     val left = state.leftTitles
-    Row(
-        modifier.padding(top = 10.dp).background(Theme.colors.panelRaised).padding(start = 14.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        toolkit.ui.Icon(Icons.Warning, tint = Theme.colors.warning)
-        Spacer(Modifier.width(8.dp))
-        val said = if (left.size == 1) {
-            "{file} had changes not saved when {program} last ended.".loc("file" to left[0], "program" to state.programName)
-        } else {
-            "{count} {files} had changes not saved when {program} last ended.".loc(left.size, "{count} {files} had changes not saved when {program} last ended.", "files" to state.filesName, "program" to state.programName)
-        }
-        Label(said, Modifier.weight(1f, fill = false), maxLines = 2)
-        Spacer(Modifier.width(12.dp))
-        toolkit.ui.Button(if (left.size == 1) "Open it".loc else "Open them".loc, primary = true) { state.openLeftUnsaved() }
-        Spacer(Modifier.width(6.dp))
-        toolkit.ui.Button(if (left.size == 1) "Let it go".loc else "Let them go".loc) { state.letLeftUnsavedGo() }
+    val said = if (left.size == 1) {
+        "{file} had changes not saved when {program} last ended.".loc("file" to left[0], "program" to state.programName)
+    } else {
+        "{count} {files} had changes not saved when {program} last ended.".loc(left.size, "{count} {files} had changes not saved when {program} last ended.", "files" to state.filesName, "program" to state.programName)
     }
+    NoticeBar(
+        said, tone = Tone.Warning,
+        actions = listOf(
+            NoticeAction(if (left.size == 1) "Let it go".loc else "Let them go".loc, ButtonKind.Plain) { state.letLeftUnsavedGo() },
+            NoticeAction(if (left.size == 1) "Open it".loc else "Open them".loc, ButtonKind.Main) { state.openLeftUnsaved() },
+        ),
+    )
 }
 
 /**

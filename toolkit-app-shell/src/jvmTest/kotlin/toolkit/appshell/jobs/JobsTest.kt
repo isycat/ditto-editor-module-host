@@ -8,7 +8,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -226,6 +229,30 @@ class JobsTest {
         scope.cancel()
     }
 
+    /** An export as the program's notice: under way it can be cancelled, failed it can be run again. */
+    @Test
+    fun aJobsNoticeSaysHowItGoes() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val gate = CompletableDeferred<Unit>()
+        val going = CompletableDeferred<Unit>()
+        val job = Jobs(shownAfter = 0).start("Export", "gear", scope) {
+            progress(0.5f, "Writing gear.step")
+            going.complete(Unit)
+            gate.await()
+            error("the disk is full")
+        }
+        withTimeout(10_000) { going.await() }
+        var again = 0
+        val notice = JobNotice(job) { again++ }
+        assertEquals(listOf("Export gear", "Writing gear.step", 0.5f, listOf("Cancel")), listOf(notice.text, notice.about, notice.progress?.share, notice.actions.map { it.text }))
+        gate.complete(Unit)
+        withTimeout(10_000) { job.awaitEnd() }
+        assertEquals(listOf("Export did not finish", "the disk is full", null, false), listOf(notice.text, notice.about, notice.progress, notice.goes))
+        notice.actions.single().onClick()
+        assertEquals(1, again)
+        scope.cancel()
+    }
+
     @Test
     fun aFailedJobSaysWhy() = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -259,10 +286,11 @@ class JobsTest {
         java.awt.EventQueue.invokeAndWait {}
         onNodeWithTag(JOBS_SIGN_TAG).performClick()
         waitForIdle()
-        onNodeWithText("witchy-showcase for Windows").assertExists()
-        onNodeWithText("Writing the second half  ·  50%").assertExists()
+        onAllNodesWithText("Export witchy-showcase for Windows").assertCountEquals(2)
+        onNodeWithText("Writing the second half", substring = true).assertExists()
+        onNodeWithText("50%").assertExists()
         pictures?.let { save(it.resolve("jobs-running.png")) }
-        onNodeWithText("Cancel").performClick()
+        onNodeWithContentDescription("Stop").performClick()
         gate.complete(Unit)
         waitUntil(timeoutMillis = 10_000) { job.state == JobState.CANCELLED }
         waitForIdle()

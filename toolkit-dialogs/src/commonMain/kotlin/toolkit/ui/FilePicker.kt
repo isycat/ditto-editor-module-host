@@ -7,13 +7,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import com.isycat.compose.ditto.FileBrowser
 import com.isycat.compose.ditto.FileKind
 import com.isycat.compose.ditto.FileWork
@@ -101,26 +94,12 @@ class FilePicker(
     @Composable
     fun Shown() {
         val now = asking ?: return
-        Popup(
-            popupPositionProvider = WholeWindow,
-            onDismissRequest = null,
-            properties = PopupProperties(focusable = true),
-            // It is modal: what its fields leave reaches nothing behind it, not the window's own keys (undo, save, open).
-            onKeyEvent = { true },
-        ) {
-            EditorTheme {
-                com.isycat.compose.ditto.FilePicker(
-                    now.title, now.work, now.disk, now.browser, onPick = { chosen -> now.answer.complete(chosen.map(FilePath::of)) }, onCancel = { now.answer.complete(emptyList()) },
-                    modifier = Modifier.testTag("file picker"), name = now.name,
-                )
-            }
-        }
-    }
-
-    private companion object {
-        /** Lies over the whole window it is asked from. */
-        val WholeWindow = object : PopupPositionProvider {
-            override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) = IntOffset.Zero
+        // It is modal: what its fields leave reaches nothing behind it, not the window's own keys (undo, save, open).
+        OverWindow {
+            com.isycat.compose.ditto.FilePicker(
+                now.title, now.work, now.disk, now.browser, onPick = { chosen -> now.answer.complete(chosen.map(FilePath::of)) }, onCancel = { now.answer.complete(emptyList()) },
+                modifier = Modifier.testTag("file picker"), name = now.name,
+            )
         }
     }
 }

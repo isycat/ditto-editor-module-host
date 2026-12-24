@@ -16,8 +16,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.isycat.compose.ditto.NoticeBar
+import com.isycat.compose.ditto.Tone
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.AnnotatedString
@@ -66,7 +67,7 @@ class ShellState<D : ShellDocument>(private val confirm: (question: String) -> B
 
     var problem: String? by mutableStateOf(null)
 
-    /** What was just done that the person should know, as a link copied; put away as the problem is. */
+    /** What was just done that the person should know, as a link copied; it goes by itself, or is put away as the problem is. */
     var notice: String? by mutableStateOf(null)
 
     var menuOpen: Boolean by mutableStateOf(false)
@@ -151,8 +152,12 @@ fun <D : ShellDocument> AppShell(
             for (document in warming) key(document) { document.Content(Modifier.fillMaxSize()) }
             // Each document in a composition of its own: what it remembers is its own, never the document shown before it.
             if (front != null) key(front) { front.Content(Modifier.fillMaxSize()) } else start()
-            state.problem?.let { problem -> ProblemBar(problem, Modifier.align(Alignment.TopCenter)) { state.problem = null } }
-                ?: state.notice?.let { notice -> ProblemBar(notice, Modifier.align(Alignment.TopCenter), icon = Icons.Check) { state.notice = null } }
+            NoticePlace {
+                val problem = state.problem
+                val notice = state.notice
+                if (problem != null) NoticeBar(problem, tone = Tone.Failed, onClose = { state.problem = null })
+                else if (notice != null) NoticeShown(remember(notice) { Notice(notice, tone = Tone.Good, goes = true) }) { state.notice = null }
+            }
         }
     }
     if (state.searching) {

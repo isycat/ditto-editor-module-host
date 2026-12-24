@@ -472,6 +472,19 @@ class TextFocus {
      */
     val typing: Boolean get() = fields.isNotEmpty()
 
+    private var dialogs = 0
+
+    /** Whether a dialog is over the window ([OverWindow]): every key is its, none the window's or a command's. */
+    val behindDialog: Boolean get() = dialogs > 0
+
+    internal fun dialogOpened() {
+        dialogs++
+    }
+
+    internal fun dialogClosed() {
+        dialogs--
+    }
+
     /**
      * [token]'s field has the window's text keys from now: a [TextInput] as it takes the keyboard, or a view of its own
      * that edits text. [leaves] where it ends on a press outside it.

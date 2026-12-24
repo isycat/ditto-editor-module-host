@@ -23,6 +23,25 @@ class PopupPlaces {
     /** Whether a popup open now overlaps [area] of the window. */
     fun over(area: Rect): Boolean = places.values.any { it.overlaps(area) }
 
+    private val notices = mutableStateMapOf<Any, Rect>()
+
+    /**
+     * What is left of [area] under the notices over it ([PlacedNotice]): a notice stands at the window's top for as long
+     * as the person leaves it, and takes no more than the strip it is in.
+     */
+    fun underNotices(area: Rect): Rect {
+        val foot = notices.values.filter { it.overlaps(area) }.maxOfOrNull { it.bottom } ?: return area
+        return area.copy(top = foot.coerceAtMost(area.bottom))
+    }
+
+    internal fun putNotice(notice: Any, at: Rect) {
+        notices[notice] = at
+    }
+
+    internal fun removeNotice(notice: Any) {
+        notices.remove(notice)
+    }
+
     internal fun put(popup: Any, at: Rect) {
         places[popup] = at
     }
@@ -42,4 +61,13 @@ fun PlacedPopup(content: @Composable () -> Unit) {
     val popup = remember { Any() }
     DisposableEffect(places) { onDispose { places.remove(popup) } }
     Box(Modifier.onGloballyPositioned { places.put(popup, it.boundsInWindow()) }, propagateMinConstraints = true) { content() }
+}
+
+/** A notice's [content], its place kept in [LocalPopupPlaces] while it shows. */
+@Composable
+internal fun PlacedNotice(modifier: Modifier, content: @Composable () -> Unit) {
+    val places = LocalPopupPlaces.current
+    val notice = remember { Any() }
+    DisposableEffect(places) { onDispose { places?.removeNotice(notice) } }
+    Box(modifier.onGloballyPositioned { if (it.size.height > 0) places?.putNotice(notice, it.boundsInWindow()) else places?.removeNotice(notice) }) { content() }
 }

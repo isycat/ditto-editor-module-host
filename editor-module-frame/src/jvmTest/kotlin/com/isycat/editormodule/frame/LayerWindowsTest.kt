@@ -114,4 +114,42 @@ class LayerWindowsTest {
         waitForIdle()
         assertTrue(ran, "Enter runs the program's own find, the only one for the text staged")
     }
+
+    @Test
+    fun oneNoticeShowsAtATimeWhatWentWrongFirst() = runComposeUiTest {
+        val keys = com.isycat.editormodule.host.InputRouter(state, toolkit.ui.TextFocus()) {}
+        setContent {
+            EditorTheme { Box(Modifier.size(1100.dp, 700.dp)) { EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}) } }
+        }
+        state.notice = toolkit.ui.Notice("Exported 4 files", tone = com.isycat.compose.ditto.Tone.Good, goes = true)
+        state.problem = "The disk is full"
+        waitForIdle()
+        onNodeWithText("The disk is full").assertExists()
+        onNodeWithText("Exported 4 files").assertDoesNotExist()
+        state.problem = null
+        mainClock.advanceTimeBy(1_000)
+        onNodeWithText("Exported 4 files").assertExists()
+        mainClock.advanceTimeBy(toolkit.ui.NOTICE_STAYS_MS)
+        waitForIdle()
+        assertEquals(null, state.notice, "one that only says it is done goes by itself")
+    }
+
+    @Test
+    fun aDialogOfTheWindowHasItsKeysToItself() = runComposeUiTest {
+        val keys = com.isycat.editormodule.host.InputRouter(state, toolkit.ui.TextFocus()) {}
+        val about = EditorProgram("notes", "Notes", about = com.isycat.editormodule.host.ProgramAbout("Keeps notes.", "1.2")) { toolkit.ui.Label("Start a note") }
+        setContent {
+            EditorTheme { Box(Modifier.size(1100.dp, 700.dp)) { EditorWindow(state, about, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}) } }
+        }
+        val shortcuts = checkNotNull(state.settings.keymap.chords(com.isycat.editormodule.Command.SHORTCUTS).firstOrNull())
+        com.isycat.editormodule.host.hostMenu(state, about) {}.single { it.label == "About Notes" }.action()
+        waitForIdle()
+        onNodeWithText("Keeps notes.").assertExists()
+        assertFalse(keys.only(shortcuts), "the program's keys do nothing under it")
+        assertFalse(state.shortcutsOpen)
+        onNodeWithText("Keeps notes.").performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+        assertFalse(state.aboutOpen)
+        assertTrue(keys.only(shortcuts), "and act again once it is away")
+    }
 }

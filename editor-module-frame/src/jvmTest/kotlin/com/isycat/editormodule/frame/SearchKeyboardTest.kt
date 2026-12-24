@@ -69,7 +69,7 @@ class SearchKeyboardTest {
     private fun typingGoesOn(opens: ComposeUiTest.(search: () -> Unit) -> Unit) = runComposeUiTest {
         val typed = mutableListOf<Key>()
         val state = HostDocuments("Notes", HostExtensions.of(listOf(NoteModule())), Log(), SystemDialogs, CoroutineScope(Dispatchers.Unconfined), platform = testPlatform())
-        val program = EditorProgram("notes", "Notes") {
+        val program = EditorProgram("notes", "Notes", statusBar = { Box(Modifier.size(1000.dp, 20.dp).testTag("beside")) }) {
             val keyboard = remember { FocusRequester() }
             Box(
                 Modifier.fillMaxSize().testTag("text")
@@ -84,9 +84,7 @@ class SearchKeyboardTest {
         setContent {
             EditorTheme {
                 Box(Modifier.size(1000.dp, 700.dp)) {
-                    EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = search, searching = searching, onSearched = { searching = false }) {
-                        Box(Modifier.size(1000.dp, 20.dp).testTag("beside"))
-                    }
+                    EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = search, searching = searching, onSearched = { searching = false })
                 }
             }
         }
@@ -104,7 +102,7 @@ class SearchKeyboardTest {
         assertEquals(listOf(Key.A, Key.B), typed.toList(), "typing goes on")
         assertTrue(state.frontTakesKeys, "and the document's own shortcuts still reach it")
         onNodeWithTag("beside").performMouseInput { click() }
-        assertFalse(state.frontTakesKeys, "a press beside the document, under the bar, takes them from it")
+        assertFalse(state.frontTakesKeys, "a press beside the document, in the status bar, takes them from it")
     }
 
     @Test

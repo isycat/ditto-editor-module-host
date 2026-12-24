@@ -3,13 +3,15 @@ package com.isycat.editormodule.frame
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import com.isycat.compose.ditto.DialogFrame
+import toolkit.appshell.SavePrompt
+import toolkit.ui.OverWindow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -20,9 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
@@ -36,15 +36,10 @@ import com.isycat.editormodule.host.InputRouter
 import com.isycat.editormodule.host.LocalPreferencesContent
 import com.isycat.editormodule.host.hostSearchables
 import toolkit.appshell.PreferencesContent
-import toolkit.appshell.SavePromptBody
 import toolkit.appshell.preferencesPageNamed
 import toolkit.text.SourceText
 import toolkit.text.loc
-import toolkit.ui.EditorPopup
-import toolkit.ui.IconButton
-import toolkit.ui.Icons
 import toolkit.ui.Label
-import toolkit.ui.Separator
 import toolkit.ui.TabWindow
 import toolkit.ui.Theme
 import toolkit.ui.WindowControls
@@ -114,29 +109,8 @@ object LayerWindows : FrameWindows {
         onPreviewKey: (KeyEvent) -> Boolean,
         content: @Composable (Modifier) -> Unit,
     ) {
-        val dialogShape = RoundedCornerShape(10.dp)
-        EditorPopup(
-            onDismissRequest = onClose, alignment = Alignment.Center, focusable = true,
-            onPreviewKeyEvent = { event ->
-                onPreviewKey(event) || (event.type == KeyEventType.KeyDown && event.key == Key.Escape).also { if (it) onClose() }
-            },
-        ) {
-            Column(
-                Modifier.size(size)
-                    .clip(dialogShape)
-                    .background(Theme.colors.panel)
-                    .border(1.dp, Theme.colors.borderStrong, dialogShape),
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().background(titleColor).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Label(title, Modifier.weight(1f), style = Theme.type.label)
-                    IconButton(Icons.Close, "Close".loc, onClick = onClose)
-                }
-                Separator()
-                Box(Modifier.weight(1f).fillMaxWidth()) { content(Modifier.fillMaxSize()) }
-            }
+        OverWindow(onPreviewKey) {
+            DialogFrame(title, onClose, Modifier.width(size.width), closes = true) { content(Modifier.fillMaxWidth().height(size.height)) }
         }
     }
 }
@@ -147,7 +121,8 @@ object LayerWindows : FrameWindows {
  * in it, and the save prompt while closing asks about its documents; over the main one ([torn] null),
  * the keyboard shortcuts while they are open. What opens over it opens as [windows] show it. Its keys reach the program
  * through [keys]: through Compose where [composeKeys] (a page, a native window), else the platform's own hook takes them
- * before (AWT's); [onPreviewKey] sees each first. [banner] stands under the tab bar.
+ * before (AWT's); [onPreviewKey] sees each first. [fileTypes] is the offer
+ * to open the program's files on a double-click, a notice of the main window.
  */
 @Composable
 fun EditorWindow(
@@ -162,7 +137,7 @@ fun EditorWindow(
     torn: TabWindow<EditorDocument>? = null,
     controls: WindowControls? = null,
     onPreviewKey: (KeyEvent) -> Boolean = { false },
-    banner: @Composable () -> Unit = {},
+    fileTypes: toolkit.appshell.FileTypesOffer? = null,
 ) {
     // Outside what this window provides its own content below: only what the program provides holds in the others too.
     val beside = windows as? BesideWindows
@@ -197,7 +172,7 @@ fun EditorWindow(
         preferred[0] = prefers
     }
     val obscured = remember(windows, dialogsOpen, popupsOpen) {
-        { windows.popupsAreLayers && popupsOpen.value || windows === LayerWindows && dialogsOpen.value }
+        { windows.popupsAreLayers && popupsOpen.value || windows === LayerWindows && dialogsOpen.value || state.open.asking?.over === torn && state.open.asking != null }
     }
     val embeddedKey = remember(state, keys, overlaid, focusHost) { { chord: toolkit.appshell.keys.KeyChord, preview: Boolean ->
         val beforeFront = state.front
@@ -225,11 +200,11 @@ fun EditorWindow(
         LocalOpensWindows provides (beside != null || LocalOpensWindows.current),
         LocalEmbeddedObscured provides obscured,
         LocalEmbeddedKeyHandler provides embeddedKey,
-        toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() },
+        toolkit.ui.LocalPopupPlaces provides (toolkit.ui.LocalPopupPlaces.current ?: remember { toolkit.ui.PopupPlaces() }),
     ) {
         HostScreen(
             state, program, controls, search, torn, onPreviewKey,
-            keys = keys.takeIf { composeKeys }, banner = banner, tearsOff = tearsOffIn(windows, program),
+            keys = keys.takeIf { composeKeys }, fileTypes = fileTypes, tearsOff = tearsOffIn(windows, program),
         )
         // A two-key chord's first key, pressed: what the next key is for, as VS Code says it in its status bar.
         keys.pending?.let { first -> PendingChordNote(state.settings.keymap.text(first)) }
@@ -259,22 +234,8 @@ fun EditorWindow(
                 ShortcutsContent(state.settings.keymap, shortcutGroups(HOST_SHORTCUTS, state.extensions.shortcuts), modifier)
             }
         }
-        state.open.asking?.takeIf { it.over === torn }?.let { asked ->
-            val names = asked.documents.map(state.open::title)
-            windows.Dialog(
-                "Unsaved changes".loc, DpSize(460.dp, if (names.size == 1) 180.dp else 230.dp), Theme.colors.panel, resizable = false, onClose = state.open::cancelAsked,
-                onPreviewKey = { event ->
-                    onPreviewKey(event) || when {
-                        event.type != KeyEventType.KeyDown -> false
-                        event.key == Key.Enter || event.key == Key.NumPadEnter -> true.also { state.open.saveAsked() }
-                        event.key == Key.Escape -> true.also { state.open.cancelAsked() }
-                        else -> false
-                    }
-                },
-            ) { modifier ->
-                SavePromptBody(names, state.open::saveAsked, state.open::discardAsked, state.open::cancelAsked, modifier)
-            }
-        }
+        SavePrompt(state.open, torn) { tabIcon(program, it) }
+        if (torn == null && state.aboutOpen) AboutProgram(state, program)
     }
 }
 

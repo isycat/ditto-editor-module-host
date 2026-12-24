@@ -89,6 +89,7 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
         add(MenuItem("Quick search…".loc, keys.label(Command.QUICK_SEARCH), Icons.Search) { onSearch() })
         add(MenuItem("Preferences…".loc, keys.label(Command.PREFERENCES), Icons.Settings) { state.openPreferences() })
         add(MenuItem("Keyboard shortcuts".loc, keys.label(Command.SHORTCUTS), Icons.Keyboard) { state.shortcutsOpen = true })
+        program.about?.let { add(MenuItem("About {program}".loc("program" to program.name), icon = Icons.Info) { state.aboutOpen = true }) }
         if (state.platform.quits) {
             add(MenuItem.SEPARATOR)
             add(MenuItem("Quit".loc) { state.quit() })
