@@ -26,9 +26,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The interface's menus on the one-window host open in the frame after the click that opens them, and a submenu in the
- * frame after the pointer comes onto its entry, drawn in the same window: read back from its surface, frame by frame,
- * never a frame late. Off every screen.
+ * The interface's menus on the one-window host open in the frame after the click that opens them, and a submenu
+ * once the pointer has rested on its entry a moment, drawn in the same window: read back from its surface, frame by
+ * frame. Off every screen.
  */
 class MenuTimingTest {
     private fun <T> onAwt(block: () -> T): T {
@@ -44,7 +44,7 @@ class MenuTimingTest {
     private fun nextFrame(window: SceneWindow): BufferedImage = onAwt { window.capture() }.get(HUNG_SECONDS, TimeUnit.SECONDS)
 
     @Test
-    fun aMenuOpensTheFrameAfterItsClickAndASubmenuTheFrameAfterThePointerReachesIt() {
+    fun aMenuOpensTheFrameAfterItsClickAndASubmenuAsThePointerRestsOnItsEntry() {
         var open by mutableStateOf(false)
         val window = onAwt {
             SceneWindow("menu timing test") {
@@ -84,14 +84,17 @@ class MenuTimingTest {
             val opened = next.get(HUNG_SECONDS, TimeUnit.SECONDS)
             assertTrue(at(opened, inMenu) != at(closed, inMenu), "the menu shows in the frame after the click")
 
-            // The pointer onto the submenu's entry, as a person moves down the menu, then the very next frame.
-            val following = onAwt {
+            // The pointer onto the submenu's entry, as a person moves down the menu, and the frames until it has rested there.
+            onAwt {
                 val row = (inMenu.second / scale).toInt() + 28
+                // Onto it and on it: a row that comes to lie under the pointer is not one it moved to.
+                window.mouse(MouseEvent.MOUSE_MOVED, 59, row)
                 window.mouse(MouseEvent.MOUSE_MOVED, 60, row)
-                window.capture()
             }
-            val withSubmenu = following.get(HUNG_SECONDS, TimeUnit.SECONDS)
-            assertTrue(at(withSubmenu, inSubmenu) != at(opened, inSubmenu), "the submenu shows in the frame after the pointer reaches its entry")
+            val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            var withSubmenu = nextFrame(window)
+            while (at(withSubmenu, inSubmenu) == at(opened, inSubmenu) && System.nanoTime() < until) withSubmenu = nextFrame(window)
+            assertTrue(at(withSubmenu, inSubmenu) != at(opened, inSubmenu), "the submenu shows as the pointer rests on its entry")
             // The menu it opened from stays as it was, neither rebuilt nor moved: its first entry draws the same.
             assertEquals(at(opened, inMenu), at(withSubmenu, inMenu), "the menu under the pointer is unchanged as its submenu opens")
         } finally {

@@ -11,16 +11,16 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The notice a program shows as it opens after a crash, drawn as its window draws it, below the title bar: its words
- * and buttons are there, on the panel's colour. The picture is kept in build/reports/showcase/crash-notice.png, which
+ * The notice a program shows as it opens after a crash, drawn as its window draws it, a card in the middle: its words
+ * and buttons are there, on the card's colour. The picture is kept in build/reports/showcase/crash-notice.png, which
  * the crash reports guide shows.
  */
 class CrashNoticeTest {
     @Test
     fun theNoticeDrawsWhatHappenedAndWhereTheReportIs() {
         val density = 2f
-        val width = (600 * density).toInt()
-        val height = (288 * density).toInt()
+        val width = (660 * density).toInt()
+        val height = (400 * density).toInt()
         var pixels: IntArray? = null
         var png: ByteArray? = null
         javax.swing.SwingUtilities.invokeAndWait {
@@ -46,11 +46,14 @@ class CrashNoticeTest {
             }
         }
         val drawn = pixels!!
-        val panel = drawn[width * (height / 2) + 4]
-        // The heading's row and the buttons' row each hold more than the panel's colour.
-        fun inked(rows: IntRange) = rows.sumOf { y -> (0 until width).count { x -> drawn[y * width + x] != panel } }
-        assertTrue(inked((18 * density).toInt() until (40 * density).toInt()) > 200, "the heading is not drawn")
-        assertTrue(inked(height - (50 * density).toInt() until height - (18 * density).toInt()) > 2000, "the buttons are not drawn")
+        val behind = drawn[0]
+        // The card, up and down the picture's middle column: each half holds words or buttons, more than its colour.
+        val card = (0 until height).filter { y -> drawn[y * width + width / 2] != behind }
+        val ground = (0 until width).map { x -> drawn[card[card.size / 2] * width + x] }.groupingBy { it }.eachCount().maxBy { it.value }.key
+        fun inked(rows: List<Int>) = rows.sumOf { y -> (0 until width).count { x -> drawn[y * width + x].let { it != ground && it != behind } } }
+        assertTrue(card.size > 200 * density, "the card is not drawn")
+        assertTrue(inked(card.take(card.size / 4)) > 200, "the heading is not drawn")
+        assertTrue(inked(card.takeLast(card.size / 4)) > 2000, "the buttons are not drawn")
         val file = File("build/reports/showcase/crash-notice.png")
         file.parentFile.mkdirs()
         file.writeBytes(png!!)

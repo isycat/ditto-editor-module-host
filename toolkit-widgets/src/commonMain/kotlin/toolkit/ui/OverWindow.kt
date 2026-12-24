@@ -5,6 +5,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -32,7 +34,8 @@ fun OverWindow(onPreviewKey: (KeyEvent) -> Boolean = { false }, dialog: @Composa
         onDismissRequest = null,
         properties = PopupProperties(focusable = true),
         onPreviewKeyEvent = { first(it) || onPreviewKey(it) },
-        onKeyEvent = { true },
+        // The program hears a key it had held as the dialog opened let go.
+        onKeyEvent = { it.type != KeyEventType.KeyUp },
     ) { CompositionLocalProvider(LocalInDialog provides true) { EditorTheme { PlacedPopup(dialog) } } }
 }
 

@@ -100,7 +100,7 @@ class FeedbackCardKeysTest {
             assertEquals(emptyList(), onAwt { heard.filter { "KeyUp" !in it } }, "nothing pressed in the card is the program's")
             // Put away, the keys are the program's again.
             key(KeyEvent.KEY_PRESSED, KeyEvent.VK_ESCAPE)
-            await("the card never closed") { !scene.get().keysTaken() }
+            await("the card never closed") { !scene.get().keysTaken() && words() == null }
             onAwt { heard.clear() }
             key(KeyEvent.KEY_PRESSED, KeyEvent.VK_E, 'e')
             assertEquals(listOf("first KeyDown ${KeyEvent.VK_E}", "last KeyDown ${KeyEvent.VK_E}"), onAwt { heard.toList() })
