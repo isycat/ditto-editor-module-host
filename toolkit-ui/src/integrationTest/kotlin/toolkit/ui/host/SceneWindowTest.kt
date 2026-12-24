@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.getValue
@@ -113,6 +114,27 @@ class SceneWindowTest {
             assertTrue(onAwt { window.frames } >= 1L, "it draws once it has what it shows")
         } finally {
             onAwt { window.close() }
+        }
+    }
+
+    /**
+     * Two who ask for the window's next frame before it draws each get a picture of their own, to close when they are
+     * done. Handed the same one, the second read it after the first had closed it, which ended the process (12-24).
+     */
+    @Test
+    fun eachWhoAsksForAFrameGetsAPictureOfTheirOwn() = withWindow(content = { Box(Modifier.fillMaxSize().background(Color.Red)) }) { window ->
+        val (first, second) = onAwt { window.capturePixels() to window.capturePixels() }
+        val one = first.get(HUNG_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+        val other = second.get(HUNG_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+        one.close()
+        // Asked before it is read: reading a closed picture ends the process, and this test with it.
+        assertTrue(!other.isClosed, "the second picture went with the first")
+        assertEquals(java.awt.Color.RED.rgb, other.getColor(other.width / 2, other.height / 2))
+        other.close()
+        val both = onAwt { window.capture() to window.capture() }
+        for (picture in listOf(both.first, both.second)) {
+            val image = picture.get(HUNG_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+            assertEquals(java.awt.Color.RED.rgb, image.getRGB(image.width / 2, image.height / 2))
         }
     }
 

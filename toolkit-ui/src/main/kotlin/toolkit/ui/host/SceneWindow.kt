@@ -540,12 +540,16 @@ class SceneWindow(
         canvas.clear(0)
         laid.draw(canvas.asComposeCanvas())
         if (timedFrame) toolkit.ui.StartSteps.mark("first frame drawn")
-        capturing?.let { asked ->
-            capturing = null
-            try {
-                asked.complete(read(made))
-            } catch (failure: Exception) {
-                asked.completeExceptionally(failure)
+        if (capturing.isNotEmpty()) {
+            val asked = capturing.toList()
+            capturing.clear()
+            // A picture each: whoever has one closes it when they are done with it, whatever the others do.
+            for (one in asked) {
+                try {
+                    one.complete(read(made))
+                } catch (failure: Exception) {
+                    one.completeExceptionally(failure)
+                }
             }
         }
         if (cloaked) {
@@ -577,8 +581,15 @@ class SceneWindow(
         EventQueue.invokeLater { if (!closed) onSeen() }
     }
 
-    /** A frame's picture asked for, read back from the surface as it is drawn. */
-    private var capturing: java.util.concurrent.CompletableFuture<org.jetbrains.skia.Bitmap>? = null
+    /** Those who asked for the next frame's picture, read back from the surface as it is drawn. */
+    private val capturing = ArrayList<java.util.concurrent.CompletableFuture<org.jetbrains.skia.Bitmap>>()
+
+    /** The window goes without drawing again: whoever asked for a picture hears [why]. */
+    private fun captureNoMore(why: String) {
+        val asked = capturing.toList()
+        capturing.clear()
+        for (one in asked) one.completeExceptionally(IllegalStateException(why))
+    }
 
     /**
      * The window's next frame as it presents it, read back from its own surface, device pixel for device pixel: what
@@ -598,10 +609,10 @@ class SceneWindow(
 
     /**
      * As [capture], the picture kept as Skia's, unconverted: BGRA, premultiplied, immutable, so the interface draws it
-     * and another thread encodes it without a copy. The caller closes it. On AWT's event thread.
+     * and another thread encodes it without a copy. It is the caller's own, who closes it. On AWT's event thread.
      */
     fun capturePixels(): java.util.concurrent.CompletableFuture<org.jetbrains.skia.Bitmap> {
-        val asked = capturing ?: java.util.concurrent.CompletableFuture<org.jetbrains.skia.Bitmap>().also { capturing = it }
+        val asked = java.util.concurrent.CompletableFuture<org.jetbrains.skia.Bitmap>().also { capturing += it }
         dirty = true
         InterfaceFrames.request()
         return asked
@@ -817,9 +828,7 @@ class SceneWindow(
         check(EventQueue.isDispatchThread()) { "a window closes on AWT's event thread" }
         if (closed) return
         closed = true
-        // A picture asked for and never drawn: the window is gone, and whoever asked hears so.
-        capturing?.completeExceptionally(IllegalStateException("the window closed before it drew again"))
-        capturing = null
+        captureNoMore("the window closed before it drew again")
         showUncloaked()
         InterfaceFrames.remove(this)
         // What its content lets go of as it goes is let go of on its surface, before the surface goes.
@@ -842,8 +851,7 @@ class SceneWindow(
     internal fun drop() {
         if (closed) return
         closed = true
-        capturing?.completeExceptionally(IllegalStateException("the window's content failed before it drew again"))
-        capturing = null
+        captureNoMore("the window's content failed before it drew again")
         pens?.close()
         pens = null
         ahead?.close()
