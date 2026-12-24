@@ -106,10 +106,7 @@ fun runEditor(
         }
         val state = session.documents
         var searching by remember { mutableStateOf(false) }
-        val search = {
-            state.lookForFiles()
-            searching = true
-        }
+        val search = rememberHostSearch(state, program) { searching = true }
         if (run.timed) LaunchedEffect(Unit) {
             withFrameNanos {}
             println("${program.name}: first frame composed ${NativeDesktop.millisSinceStart()} ms after the process started")
