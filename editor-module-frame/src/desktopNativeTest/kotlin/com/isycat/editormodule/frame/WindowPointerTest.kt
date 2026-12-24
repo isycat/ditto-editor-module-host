@@ -23,6 +23,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 import toolkit.ui.LocalWindowPointer
 import toolkit.ui.PointerHold
 import toolkit.ui.WindowPointer
+import kotlin.experimental.ExperimentalNativeApi
+import kotlin.native.ref.WeakReference
+import kotlin.native.runtime.GC
+import kotlin.native.runtime.NativeRuntimeApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -195,6 +199,23 @@ class WindowPointerTest {
         TestMouse.keyboardAway()
         take()
         if (hold != null) waitFor("letting go") { hold?.held == false }
+    }
+
+    @OptIn(ExperimentalNativeApi::class, NativeRuntimeApi::class)
+    @Test
+    fun nothingOfTheViewIsKeptOnceItLetsGo() = run {
+        // In a function of its own, so that nothing here still refers to it.
+        fun taken(): WeakReference<Any> {
+            val shown = Any()
+            assertNotNull(pointer.hold(onLetGo = { shown.hashCode() }) { _, _ -> shown.hashCode() }).letGo()
+            return WeakReference(shown)
+        }
+        val shown = taken()
+        // A system's own thread hears of it a moment later.
+        waitFor("the view's leaving") {
+            GC.collect()
+            shown.get() == null
+        }
     }
 
     @Test
