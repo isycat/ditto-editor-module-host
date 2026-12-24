@@ -54,6 +54,7 @@ import toolkit.ui.ProblemBar
 import toolkit.ui.Theme
 import toolkit.ui.Tip
 import toolkit.ui.awaitPress
+import toolkit.ui.leavesKeyboard
 
 // The parts of a program's window every frame draws alike, the desktop's and a browser page's: what runs behind it,
 // its tab bar's end, and the document in front with the modules' panels docked round it.
@@ -99,7 +100,7 @@ fun RowScope.HostBarActions(
 ) {
     val keymap = state.settings.keymap
     if (toolkit.ui.SearchBar.shown) {
-        Tip("Search commands and files".loc) { toolkit.ui.SearchPill(keymap.label(Command.QUICK_SEARCH), hidden = searching, onClick = onSearch) }
+        Tip("Search commands and files".loc) { toolkit.ui.SearchPill(keymap.label(Command.QUICK_SEARCH), Modifier.pressesLeaveKeys(state), hidden = searching, onClick = onSearch) }
         Spacer(Modifier.width(6.dp))
     }
     // The modules' signs, as the jobs a module's work runs: none where no module adds one.
@@ -223,7 +224,7 @@ internal fun LeftUnsavedBar(state: HostDocuments, modifier: Modifier) {
 @Composable
 internal fun HostMenu(state: HostDocuments, items: List<MenuItem>, letters: Boolean = false) {
     Box {
-        IconButton(Icons.Menu, "The menu: new, open, save and close".loc, selected = state.menuOpen, size = 30.dp) { state.menuOpen = !state.menuOpen }
+        IconButton(Icons.Menu, "The menu: new, open, save and close".loc, Modifier.leavesKeyboard().pressesLeaveKeys(state), selected = state.menuOpen, size = 30.dp) { state.menuOpen = !state.menuOpen }
         if (state.menuOpen) {
             PopupMenu(items, onDismiss = { state.menuOpen = false; state.submenusOpen = emptyList() }, below = true, opened = state.submenusOpen, letters = letters, tags = HOST_MENU_TAG)
         }
@@ -391,15 +392,41 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
 /**
  * A press here says where the editing keys go ([HostDocuments.keysToFront]): to the document in front for a press in
  * its area, from it for one elsewhere in the window. Heard before what is pressed hears it, the window's whole content
- * first and the document's area, inside it, after, so the nearer has the last word.
+ * first and the document's area, inside it, after, so the nearer has the last word. The window's search box and menu
+ * leave the keys where they were ([pressesLeaveKeys]).
  */
-internal fun Modifier.pressesGiveKeys(state: HostDocuments, toFront: Boolean): Modifier = pointerInput(state, toFront) {
+internal fun Modifier.pressesGiveKeys(state: HostDocuments, toFront: Boolean, before: KeysBeforePress? = null): Modifier = pointerInput(state, toFront) {
     awaitPointerEventScope {
         while (true) {
             if (awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).type == androidx.compose.ui.input.pointer.PointerEventType.Press) {
+                before?.toFront = state.keysToFront
                 state.keysToFront = toFront
                 // A press anywhere lets the panel stepping Back and Forward go, before the panel pressed in takes them.
                 if (!toFront) toolkit.ui.BackForwardFocus.letGo()
+            }
+        }
+    }
+}
+
+/** Whether the document in front had the editing keys as the press now heard began, in the window it is in ([pressesLeaveKeys]). */
+internal class KeysBeforePress {
+    var toFront = true
+}
+
+/** The window's [KeysBeforePress], which its whole content's [pressesGiveKeys] keeps; null outside a window's screen. */
+internal val LocalKeysBeforePress = androidx.compose.runtime.staticCompositionLocalOf<KeysBeforePress?> { null }
+
+/**
+ * A press here, in the window's bar, leaves the editing keys where they were: what it opens, quick search or the menu,
+ * is put away again, and the person goes on where they were.
+ */
+@Composable
+private fun Modifier.pressesLeaveKeys(state: HostDocuments): Modifier {
+    val before = LocalKeysBeforePress.current ?: return this
+    return pointerInput(state, before) {
+        awaitPointerEventScope {
+            while (true) {
+                if (awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).type == androidx.compose.ui.input.pointer.PointerEventType.Press) state.keysToFront = before.toFront
             }
         }
     }

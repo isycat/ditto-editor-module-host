@@ -1125,6 +1125,25 @@ fun rollSeed(current: Int, range: IntRange = 0..Int.MAX_VALUE, random: kotlin.ra
     }
 }
 
+/**
+ * What this holds or is does not take the keyboard as the mouse presses it, as a toolbar's buttons in a desktop program:
+ * typing goes on where it was, and what it opens (quick search, a menu) gives the keyboard back there as it closes. Tab
+ * still stops at it.
+ */
+fun Modifier.leavesKeyboard(): Modifier = composed {
+    // Asked as the keyboard is asked for, never drawn: no state of the composition's.
+    val pressed = remember { booleanArrayOf(false) }
+    focusProperties { if (pressed[0]) canFocus = false }.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                // Before the button hears the press, and until it has heard the last release.
+                if (awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }) pressed[0] = true
+                if (awaitPointerEvent(PointerEventPass.Final).changes.none { it.pressed }) pressed[0] = false
+            }
+        }
+    }
+}
+
 /** A seed's die, inside its field at the right end: a click rolls a new one, from [rollSeed]. */
 @Composable
 fun DiceButton(onRoll: () -> Unit, modifier: Modifier = Modifier, size: Dp = 26.dp, iconSize: Dp = Metrics.iconSize) {

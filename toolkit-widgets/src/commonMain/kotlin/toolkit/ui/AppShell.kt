@@ -146,7 +146,7 @@ fun <D : ShellDocument> AppShell(
         TabBar(
             menu = {
                 Box {
-                    IconButton(Icons.Menu, "The menu: new, open, save and close".loc, selected = state.menuOpen, size = 30.dp) { state.menuOpen = !state.menuOpen }
+                    IconButton(Icons.Menu, "The menu: new, open, save and close".loc, Modifier.leavesKeyboard(), selected = state.menuOpen, size = 30.dp) { state.menuOpen = !state.menuOpen }
                     if (state.menuOpen) PopupMenu(withCommands(menu, front), onDismiss = { state.menuOpen = false }, below = true)
                 }
             },

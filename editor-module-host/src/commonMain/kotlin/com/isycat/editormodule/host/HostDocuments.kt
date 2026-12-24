@@ -127,7 +127,8 @@ open class HostDocuments(
 
     /**
      * Whether the last press in the window was in the document in front, which its editing keys then reach; a press
-     * elsewhere, in a panel, takes them from it, as a press in it or its coming forward gives them back.
+     * elsewhere, in a panel, takes them from it, as a press in it or its coming forward gives them back. One on the
+     * window's search box or menu leaves them where they are.
      */
     var keysToFront: Boolean by mutableStateOf(true)
 

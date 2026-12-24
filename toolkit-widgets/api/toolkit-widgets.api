@@ -1301,6 +1301,7 @@ public final class toolkit/ui/WidgetsKt {
 	public static final fun getNUMBER_MOST ()F
 	public static final fun getROW_END ()F
 	public static final fun getShape ()Landroidx/compose/foundation/shape/RoundedCornerShape;
+	public static final fun leavesKeyboard (Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
 	public static final fun menuLetters (Ljava/util/List;)Ljava/util/List;
 	public static final fun moved (DD)Z
 	public static final fun parseNumber (Ljava/lang/String;)Ljava/lang/Double;
