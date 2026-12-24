@@ -371,6 +371,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getWindows ()Ltoolkit/ui/TabWindows;
 	public final fun getWorkspace ()Ltoolkit/files/FilePath;
 	public final fun keep (Ltoolkit/files/FilePath;)V
+	public final fun keepAfterFailure (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun keepForSystemEnd (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun keepUnsaved ()V
 	public fun keyScopesOn ()Ljava/util/List;

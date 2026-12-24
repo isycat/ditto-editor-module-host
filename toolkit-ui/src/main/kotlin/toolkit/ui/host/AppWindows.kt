@@ -60,7 +60,16 @@ interface AppDialogScope : WindowScope {
  * A failure composing it (a window that cannot be made, as where the system has no OpenGL for the interface) or in an
  * effect or a scope of its windows, which ends their composition, ends it, thrown here, as Compose's own does, so the program says why and ends rather than waiting on windows that never come.
  */
-fun runApplication(content: @Composable ApplicationScope.() -> Unit) {
+fun runApplication(content: @Composable ApplicationScope.() -> Unit) = runApplication(onFailure = {}, content)
+
+/**
+ * [runApplication], told of the failure that ends it by [onFailure] before its windows go, so that a program can save what
+ * is unsaved. The interface composes and draws no more, and the scopes and effects made in it have ended, but what the
+ * program has in memory is as it was. On AWT's event thread, as the interface's own code; it may wait for work on other
+ * threads, but not for more of the event thread's. A failure of its own is added to the one thrown here, and where it
+ * takes longer than [FAILURE_WAIT_SECONDS] the application ends without it, its windows standing until the process ends.
+ */
+fun runApplication(onFailure: (Throwable) -> Unit, content: @Composable ApplicationScope.() -> Unit) {
     check(!EventQueue.isDispatchThread()) { "an application runs from a thread of its own, not AWT's" }
     // Compose's Skia implementations of its graphics and text, as Compose's own application registers them: a program
     // may make graphics before any window exists (a vector painter as a window's icon).
@@ -76,7 +85,9 @@ fun runApplication(content: @Composable ApplicationScope.() -> Unit) {
     EventQueue.invokeAndWait {
         // Ahead of the work the program starts beside it before its first window is drawn (InterfaceFrames keeps it so).
         UiThreadPriority.keep()
+        InterfaceFrames.failed = false
         InterfaceFrames.onFailure = { failure ->
+            InterfaceFrames.failed = true
             // The first is what ended it; later ones come of a composition already ended.
             if (failed == null) failed = failure
             ended.countDown()
@@ -104,6 +115,17 @@ fun runApplication(content: @Composable ApplicationScope.() -> Unit) {
         InterfaceFrames.request()
     }
     ended.await()
+    failed?.let { failure ->
+        if (!told(onFailure, failure)) {
+            System.err.println("what the program does as its interface fails took longer than $FAILURE_WAIT_SECONDS s: it ends without it")
+            // The event thread may never be free again: nothing waits for it.
+            EventQueue.invokeLater {
+                InterfaceFrames.onFailure = null
+                InterfaceFrames.dropWindows()
+            }
+            throw failure
+        }
+    }
     EventQueue.invokeAndWait {
         InterfaceFrames.onFailure = null
         // A composition that failed is not disposed of: its effects' ends would run on a composition in pieces.
@@ -112,6 +134,24 @@ fun runApplication(content: @Composable ApplicationScope.() -> Unit) {
     }
     failed?.let { throw it }
 }
+
+/** Tells [hearer] of [failure] on AWT's event thread; whether it was done within [FAILURE_WAIT_SECONDS]. */
+private fun told(hearer: (Throwable) -> Unit, failure: Throwable): Boolean {
+    val done = CountDownLatch(1)
+    EventQueue.invokeLater {
+        try {
+            hearer(failure)
+        } catch (another: Throwable) {
+            if (another !== failure) failure.addSuppressed(another)
+        } finally {
+            done.countDown()
+        }
+    }
+    return done.await(FAILURE_WAIT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+}
+
+/** How long a program may take over a failure of its interface ([runApplication]) before it ends regardless. */
+const val FAILURE_WAIT_SECONDS = 10L
 
 /** An application composes no nodes of its own: only windows, which are effects. */
 private object NoNodes : AbstractApplier<Unit>(Unit) {

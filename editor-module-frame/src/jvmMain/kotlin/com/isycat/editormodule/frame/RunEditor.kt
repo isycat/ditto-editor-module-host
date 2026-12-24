@@ -30,7 +30,8 @@ import com.isycat.editormodule.host.sessionHome
  *
  * It opens the files given, as a file association passes them. What the person chose (their keys, the interface's size,
  * where the window was, the files opened lately) is kept in [home]'s `preferences`, and unsaved work against a crash in
- * its `recovery`. Whatever ends it otherwise is kept in a crash report, which its next start shows ([catchCrashes]).
+ * its `recovery`: every so often, and as a failure of the interface ends it. Whatever ends it otherwise is kept in a crash
+ * report, which its next start shows ([catchCrashes]).
  * `--off-screen` runs it where no one sees it and it takes no input, as a check does, keeping nothing:
  * on Windows a private desktop, where it starts again. `--quit-after` ends it after that many seconds. `--timed` says on
  * its output how long after the process started its window composed its first frame.
@@ -76,11 +77,27 @@ fun runEditor(
     if (!run.offScreen) catchCrashes(program, log)
     javax.swing.SwingUtilities.invokeAndWait(toolkit.ui.SwingPainting::dark)
     if (!run.offScreen) javax.swing.SwingUtilities.invokeAndWait(toolkit.ui.SwingPainting::tiled)
+    var running: EditorSession? = null
+    var reported = false
+    // Its report first, which nothing that follows may lose.
+    fun report(failure: Throwable) {
+        if (reported) return
+        reported = true
+        if (!run.offScreen) toolkit.crash.Crashes.exception(Thread.currentThread(), failure)
+        log.error("${program.name} failed", failure)
+        System.err.println("${program.name}: it failed: $failure")
+    }
     val status = try {
-        toolkit.ui.host.runApplication {
+        toolkit.ui.host.runApplication(
+            onFailure = { failure ->
+                report(failure)
+                running?.keepAfterFailure()
+            },
+        ) {
             val scope = rememberCoroutineScope()
             val session = remember {
                 EditorSession(program, modules, scope, dialogs, kept, onQuit = ::exitApplication, log = log, shared = settings).also { session ->
+                    running = session
                     session.open(run.files.map { it.filePath })
                     FinderFiles.openWith { session.documents.open(it.filePath) }.forEach { session.documents.open(it.filePath) }
                     if (!run.offScreen) SystemQuit.asks(session::quit)
@@ -106,9 +123,7 @@ fun runEditor(
         }
         0
     } catch (failure: Throwable) {
-        log.error("${program.name} failed", failure)
-        System.err.println("${program.name}: it failed: $failure")
-        if (!run.offScreen) toolkit.crash.Crashes.exception(Thread.currentThread(), failure)
+        report(failure)
         failed(failure)
         1
     }
@@ -116,6 +131,14 @@ fun runEditor(
     if (status == 0) toolkit.crash.Crashes.ended()
     exitProcess(status)
 }
+
+/** Keeps what the documents have unsaved as a failure ends the program ([com.isycat.editormodule.host.HostDocuments.keepAfterFailure]), for [KEPT_WITHIN_MILLIS] at most. On AWT's event thread, which waits. */
+private fun EditorSession.keepAfterFailure() {
+    val kept = kotlinx.coroutines.runBlocking { kotlinx.coroutines.withTimeoutOrNull(KEPT_WITHIN_MILLIS) { documents.keepAfterFailure() } }
+    if (kept == null) log.warning("the unsaved work was not kept within $KEPT_WITHIN_MILLIS ms")
+}
+
+private const val KEPT_WITHIN_MILLIS = 5_000L
 
 /** What [runEditor] was asked to do: the files to open, whether off the screen, when to end by itself, and whether to time its start. */
 class EditorRun(val files: List<Path>, val offScreen: Boolean, val quitAfter: Double?, val timed: Boolean = false) {
