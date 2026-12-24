@@ -184,6 +184,7 @@ public final class com/isycat/editormodule/frame/EmbeddedDocument : com/isycat/e
 	public fun getFile ()Ltoolkit/files/FilePath;
 	public fun getHoldsKeys ()Z
 	public fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public fun getIconAlone ()Z
 	public fun getKeptComposed ()Z
 	public fun getKeyActions ()Ljava/util/List;
 	public fun getKeyScope ()Ltoolkit/appshell/keys/KeyScope;
@@ -275,7 +276,7 @@ public final class com/isycat/editormodule/frame/HostPartsKt {
 }
 
 public final class com/isycat/editormodule/frame/HostScreenKt {
-	public static final fun DocumentTab (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZLjava/lang/String;ZLkotlin/jvm/functions/Function0;Ltoolkit/ui/TabStrip;Ljava/lang/Object;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
+	public static final fun DocumentTab (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZLjava/lang/String;ZLkotlin/jvm/functions/Function0;Ltoolkit/ui/TabStrip;Ljava/lang/Object;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function3;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
 	public static final fun HostScreen (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Ltoolkit/ui/WindowControls;Lkotlin/jvm/functions/Function0;ZLtoolkit/ui/TabWindow;Lkotlin/jvm/functions/Function1;Lcom/isycat/editormodule/host/InputRouter;Lkotlin/jvm/functions/Function2;ZLandroidx/compose/runtime/Composer;II)V
 }
 

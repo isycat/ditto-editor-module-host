@@ -40,6 +40,22 @@ class PinnedDocumentsTest {
     }
 
     @Test
+    fun anotherPinnedDocumentComesAfterThosePinned() {
+        val state = documents()
+        assertTrue(state.new(NoteModule.NoteType))
+        val other = state.front!!
+        val (first, second, third) = List(3) { NoteModule.NoteType.new(state.moduleContext) }
+        state.pin(first)
+        state.pin(second)
+        assertEquals(listOf(first, second, other), state.documents.toList())
+        // The person drags the first pinned to the end.
+        state.documents.remove(first)
+        state.documents.add(first)
+        state.pin(third)
+        assertEquals(listOf(second, other, first, third), state.documents.toList())
+    }
+
+    @Test
     fun theProgramClosesItItself() {
         val state = documents()
         val home = NoteModule.NoteType.new(state.moduleContext)

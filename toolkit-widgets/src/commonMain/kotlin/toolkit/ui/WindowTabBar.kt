@@ -227,6 +227,7 @@ private fun WindowButton(icon: androidx.compose.ui.graphics.vector.ImageVector, 
  * close; an unsaved one wears a dot there until the pointer is on it. Given a [strip] and its [key] there, it drags
  * along the bar and off it ([TabStrip]). [modifier] goes on the tab before its shape; [gestures] take its presses in
  * place of a click selecting it, on a tab of no strip; [end] stands where the cross would, on a tab that does not close.
+ * [iconAlone] shows its icon without its title ([BarTab]).
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
@@ -243,6 +244,7 @@ fun WindowTab(
     strip: TabStrip? = null,
     key: Any? = null,
     preview: Boolean = false,
+    iconAlone: Boolean = false,
     onSelect: () -> Unit,
 ) {
     val colors = Theme.colors
@@ -255,6 +257,7 @@ fun WindowTab(
         hoverLit = strip?.dragged == null,
         preview = preview,
         end = end,
+        iconAlone = iconAlone,
         onSelect = onSelect,
     )
     // Pulled off the bar, the tab is drawn under the pointer, as it would stand on a bar.
@@ -268,7 +271,7 @@ fun WindowTab(
                     .frontEdge(true, colors.accent)
                     .padding(start = 12.dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-            ) { TabFace(title, icon, true) {} }
+            ) { TabFace(if (iconAlone) null else title, icon, true) {} }
         }
     }
 }

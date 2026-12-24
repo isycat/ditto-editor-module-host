@@ -61,6 +61,8 @@ abstract interface com.isycat.editormodule.extension/EditorDocument : com.isycat
         open fun <get-holdsKeys>(): kotlin/Boolean // com.isycat.editormodule.extension/EditorDocument.holdsKeys.<get-holdsKeys>|<get-holdsKeys>(){}[0]
     open val icon // com.isycat.editormodule.extension/EditorDocument.icon|{}icon[0]
         open fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector? // com.isycat.editormodule.extension/EditorDocument.icon.<get-icon>|<get-icon>(){}[0]
+    open val iconAlone // com.isycat.editormodule.extension/EditorDocument.iconAlone|{}iconAlone[0]
+        open fun <get-iconAlone>(): kotlin/Boolean // com.isycat.editormodule.extension/EditorDocument.iconAlone.<get-iconAlone>|<get-iconAlone>(){}[0]
     open val keptComposed // com.isycat.editormodule.extension/EditorDocument.keptComposed|{}keptComposed[0]
         open fun <get-keptComposed>(): kotlin/Boolean // com.isycat.editormodule.extension/EditorDocument.keptComposed.<get-keptComposed>|<get-keptComposed>(){}[0]
     open val keyScope // com.isycat.editormodule.extension/EditorDocument.keyScope|{}keyScope[0]

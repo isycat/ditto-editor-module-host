@@ -182,12 +182,12 @@ open class HostDocuments(
 
     private val pinnedDocuments = mutableStateListOf<EditorDocument>()
 
-    /** Keeps [document] open from now on ([pinned]), its tab after those pinned before it, and shows it. */
+    /** Keeps [document] open from now on ([pinned]), its tab after those pinned before it, wherever the person moved them, and shows it. */
     fun pin(document: EditorDocument) {
         show(document)
         if (document in pinnedDocuments) return
         documents.remove(document)
-        documents.add(pinnedDocuments.size.coerceAtMost(documents.size), document)
+        documents.add(documents.indexOfLast { it in pinnedDocuments } + 1, document)
         pinnedDocuments += document
     }
 
