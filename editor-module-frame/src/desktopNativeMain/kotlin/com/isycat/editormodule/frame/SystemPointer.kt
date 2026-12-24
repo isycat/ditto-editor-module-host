@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -12,14 +14,15 @@ import kotlinx.coroutines.launch
 import toolkit.ui.LocalWindowPointer
 import toolkit.ui.PointerHold
 import toolkit.ui.WindowPointer
+import kotlin.math.roundToInt
 
 /** A window's pointer as its system holds it. On the main thread. */
 internal interface SystemPointer {
     /** As [WindowPointer.contentOnScreen]. */
     fun contentOnScreen(window: Long): IntRect?
 
-    /** Holds the pointer in [window], telling [hold] of the mouse and of the window losing it; null where it cannot. */
-    fun hold(window: Long, hold: SystemHold): (() -> Unit)?
+    /** Holds the pointer in [window], resting [at] a place of its content, telling [hold] of the mouse and of the window losing it; null where it cannot. */
+    fun hold(window: Long, at: Offset?, hold: SystemHold): (() -> Unit)?
 }
 
 /** This system's: [window] is what its [LocalEditorParent] gives, an X11 window, an HWND or an NSView. */
@@ -78,18 +81,25 @@ internal class SystemHold(private val onLetGo: () -> Unit, private val onMove: (
     }
 }
 
+/** Where the pointer rests, held by a window whose content is this on the screen: [at] a place in it, in the screen's units, or where it is ([home]), or in the middle. */
+internal fun IntRect.rest(at: Offset?, home: IntOffset): IntOffset = when {
+    at != null -> IntOffset((left + at.x.roundToInt()).coerceIn(left, right - 1), (top + at.y.roundToInt()).coerceIn(top, bottom - 1))
+    contains(home) -> home
+    else -> center
+}
+
 /** The pointer of the window that [parent] gives, 0 while it has none. */
 internal class NativeWindowPointer(private val parent: () -> Long) : WindowPointer {
     private var hold: SystemHold? = null
 
     override fun contentOnScreen(): IntRect? = parent().takeIf { it != 0L }?.let(systemPointer::contentOnScreen)
 
-    override fun hold(onLetGo: () -> Unit, onMove: (dx: Float, dy: Float) -> Unit): PointerHold? {
+    override fun hold(at: Offset?, onLetGo: () -> Unit, onMove: (dx: Float, dy: Float) -> Unit): PointerHold? {
         val window = parent()
         if (window == 0L) return null
         end()
         val next = SystemHold(onLetGo, onMove)
-        next.begin(systemPointer.hold(window, next) ?: return null)
+        next.begin(systemPointer.hold(window, at, next) ?: return null)
         hold = next
         return next
     }

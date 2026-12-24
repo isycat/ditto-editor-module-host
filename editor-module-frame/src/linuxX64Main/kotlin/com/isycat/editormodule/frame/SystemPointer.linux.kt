@@ -2,6 +2,7 @@
 
 package com.isycat.editormodule.frame
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntRect
 import com.isycat.editormodule.frame.x11.toolkit_x11_pointer_end
 import com.isycat.editormodule.frame.x11.toolkit_x11_pointer_hold
@@ -11,6 +12,7 @@ import com.isycat.editormodule.frame.x11.toolkit_x11_standing
 import com.isycat.editormodule.frame.x11.toolkit_x11_stands
 import kotlinx.cinterop.DoubleVar
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.allocArrayOf
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
@@ -33,8 +35,12 @@ private object X11Pointer : SystemPointer {
         IntRect(read.x, read.y, read.x + read.width, read.y + read.height)
     }
 
-    override fun hold(window: Long, hold: SystemHold): (() -> Unit)? {
-        val held = toolkit_x11_pointer_hold(window.toULong()) ?: return null
+    override fun hold(window: Long, at: Offset?, hold: SystemHold): (() -> Unit)? {
+        val held = memScoped {
+            // Its place in the content; the rest is the hold's own to find.
+            val place = at?.let { allocArrayOf(it.x, it.y) }
+            toolkit_x11_pointer_hold(window.toULong(), place)
+        } ?: return null
         CoroutineScope(Dispatchers.IO).launch {
             memScoped {
                 val dx = alloc<DoubleVar>()

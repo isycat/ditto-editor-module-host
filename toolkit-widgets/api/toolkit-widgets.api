@@ -1330,12 +1330,12 @@ public final class toolkit/ui/WindowPlace {
 
 public abstract interface class toolkit/ui/WindowPointer {
 	public abstract fun contentOnScreen ()Landroidx/compose/ui/unit/IntRect;
-	public abstract fun hold (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;)Ltoolkit/ui/PointerHold;
-	public static synthetic fun hold$default (Ltoolkit/ui/WindowPointer;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ltoolkit/ui/PointerHold;
+	public abstract fun hold-MjzGXtM (Landroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;)Ltoolkit/ui/PointerHold;
+	public static synthetic fun hold-MjzGXtM$default (Ltoolkit/ui/WindowPointer;Landroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ltoolkit/ui/PointerHold;
 }
 
 public final class toolkit/ui/WindowPointer$DefaultImpls {
-	public static synthetic fun hold$default (Ltoolkit/ui/WindowPointer;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ltoolkit/ui/PointerHold;
+	public static synthetic fun hold-MjzGXtM$default (Ltoolkit/ui/WindowPointer;Landroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ltoolkit/ui/PointerHold;
 }
 
 public final class toolkit/ui/WindowPointerKt {

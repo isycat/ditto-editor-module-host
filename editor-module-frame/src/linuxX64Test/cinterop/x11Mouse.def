@@ -4,6 +4,7 @@ package = com.isycat.editormodule.frame.x11mouse
 linkerOpts = -ldl
 ---
 #include <dlfcn.h>
+#include <unistd.h>
 
 static void *test_mouse_display(void **x, void **test) {
     static void *display = 0, *xlib = 0, *xtest = 0;
@@ -50,4 +51,18 @@ static void test_pointer_at(int *atX, int *atY) {
     int inX, inY;
     unsigned int mask;
     ((int (*)(void *, unsigned long, unsigned long *, unsigned long *, int *, int *, int *, int *, unsigned int *))dlsym(x, "XQueryPointer"))(display, root, &a, &b, atX, atY, &inX, &inY, &mask);
+}
+
+// Gives the keyboard to a window of another program's, as the server has it: a small one.
+static void test_keyboard_away(void) {
+    void *x, *test, *display = test_mouse_display(&x, &test);
+    if (display == 0) return;
+    unsigned long root = ((unsigned long (*)(void *))dlsym(x, "XDefaultRootWindow"))(display);
+    unsigned long window = ((unsigned long (*)(void *, unsigned long, int, int, unsigned, unsigned, unsigned, unsigned long, unsigned long))dlsym(x, "XCreateSimpleWindow"))(display, root, 0, 0, 20, 20, 0, 0, 0);
+    ((int (*)(void *, unsigned long))dlsym(x, "XMapRaised"))(display, window);
+    test_mouse_done(x, display);
+    // Mapped by the window manager, which the server refuses the keyboard before.
+    usleep(300000);
+    ((int (*)(void *, unsigned long, int, unsigned long))dlsym(x, "XSetInputFocus"))(display, window, 1, 0);
+    test_mouse_done(x, display);
 }

@@ -228,7 +228,7 @@ abstract interface toolkit.ui/WindowControls { // toolkit.ui/WindowControls|null
 
 abstract interface toolkit.ui/WindowPointer { // toolkit.ui/WindowPointer|null[0]
     abstract fun contentOnScreen(): androidx.compose.ui.unit/IntRect? // toolkit.ui/WindowPointer.contentOnScreen|contentOnScreen(){}[0]
-    abstract fun hold(kotlin/Function0<kotlin/Unit> = ..., kotlin/Function2<kotlin/Float, kotlin/Float, kotlin/Unit>): toolkit.ui/PointerHold? // toolkit.ui/WindowPointer.hold|hold(kotlin.Function0<kotlin.Unit>;kotlin.Function2<kotlin.Float,kotlin.Float,kotlin.Unit>){}[0]
+    abstract fun hold(androidx.compose.ui.geometry/Offset? = ..., kotlin/Function0<kotlin/Unit> = ..., kotlin/Function2<kotlin/Float, kotlin/Float, kotlin/Unit>): toolkit.ui/PointerHold? // toolkit.ui/WindowPointer.hold|hold(androidx.compose.ui.geometry.Offset?;kotlin.Function0<kotlin.Unit>;kotlin.Function2<kotlin.Float,kotlin.Float,kotlin.Unit>){}[0]
 }
 
 final class <#A: kotlin/Any> toolkit.ui/TabWindow { // toolkit.ui/TabWindow|null[0]

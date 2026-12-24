@@ -17,4 +17,7 @@ internal expect object TestMouse {
 
     /** Whether the pointer is seen; null where the system does not say. */
     fun seen(): Boolean?
+
+    /** Gives the keyboard to another program's window; false where a test cannot. */
+    fun keyboardAway(): Boolean
 }

@@ -3,6 +3,7 @@
 package com.isycat.editormodule.frame
 
 import androidx.compose.ui.unit.IntOffset
+import com.isycat.editormodule.frame.x11mouse.test_keyboard_away
 import com.isycat.editormodule.frame.x11mouse.test_mouse_button
 import com.isycat.editormodule.frame.x11mouse.test_mouse_move
 import com.isycat.editormodule.frame.x11mouse.test_pointer_at
@@ -28,4 +29,6 @@ internal actual object TestMouse {
     }
 
     actual fun seen(): Boolean? = null
+
+    actual fun keyboardAway(): Boolean = maximises().also { if (it) test_keyboard_away() }
 }

@@ -38,4 +38,6 @@ internal actual object TestMouse {
         info.cbSize = sizeOf<CURSORINFO>().convert()
         if (GetCursorInfo(info.ptr) == 0) null else info.flags != 0u
     }
+
+    actual fun keyboardAway(): Boolean = false
 }

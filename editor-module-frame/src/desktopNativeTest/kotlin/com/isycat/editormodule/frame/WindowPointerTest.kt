@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -35,10 +36,14 @@ class WindowPointerTest {
     private var lost = 0
     private var pressed = 0
     private var released = 0
+    private var pressedAt = Offset.Unspecified
+
+    /** The interface's pixels in one of the desktop's units. */
+    private var pixels = 1f
     private var dialog by mutableStateOf(false)
 
-    private fun take() {
-        hold = pointer.hold(onLetGo = { lost++ }) { dx, dy -> moved += IntOffset(dx.toInt(), dy.toInt()) }
+    private fun take(at: Offset? = null) {
+        hold = pointer.hold(at, onLetGo = { lost++ }) { dx, dy -> moved += IntOffset(dx.toInt(), dy.toInt()) }
     }
 
     private fun run(test: suspend (IntRect) -> Unit) {
@@ -50,15 +55,19 @@ class WindowPointerTest {
             Box(
                 Modifier.fillMaxSize().background(Color.Red).pointerInput(Unit) {
                     awaitPointerEventScope {
-                        while (true) when (awaitPointerEvent().type) {
-                            // As flying through a scene does.
-                            PointerEventType.Press -> {
-                                pressed++
-                                take()
-                            }
-                            PointerEventType.Release -> {
-                                released++
-                                hold?.letGo()
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            when (event.type) {
+                                // As flying through a scene does.
+                                PointerEventType.Press -> {
+                                    pressed++
+                                    pressedAt = event.changes.first().position
+                                    if (hold?.held != true) take()
+                                }
+                                PointerEventType.Release -> {
+                                    released++
+                                    hold?.letGo()
+                                }
                             }
                         }
                     }
@@ -73,7 +82,9 @@ class WindowPointerTest {
                         waitFor("frame") { runCatching { NativeDesktop.captureWindow() }.isSuccess && pointer.contentOnScreen() != null }
                         // The keyboard comes with the window, once the system has it there.
                         delay(500)
-                        test(assertNotNull(pointer.contentOnScreen()))
+                        val area = assertNotNull(pointer.contentOnScreen())
+                        pixels = (NativeDesktop.captureWindow().width / area.width).coerceAtLeast(1).toFloat()
+                        test(area)
                         done = true
                     } catch (thrown: Throwable) {
                         failure = thrown
@@ -144,6 +155,46 @@ class WindowPointerTest {
         take()
         waitFor("the first let go of") { lost == 1 }
         assertEquals(false to true, first.held to hold!!.held)
+    }
+
+    @Test
+    fun itRestsWhereTheViewSaysAndGoesBack() = run { area ->
+        val home = area.topLeft + IntOffset(30, 30)
+        TestMouse.put(home)
+        // The interface's pixels: the desktop's, but on macOS, whose desktop is in points.
+        take(at = Offset(100f * pixels, 80f * pixels))
+        waitFor("rest") { TestMouse.pointer() == area.topLeft + IntOffset(100, 80) }
+        TestMouse.move(400, 0)
+        waitFor("motion") { moved == IntOffset(400, 0) }
+        delay(100)
+        assertEquals(area.topLeft + IntOffset(100, 80), TestMouse.pointer())
+        TestMouse.right(true)
+        waitFor("press") { pressed == 1 }
+        assertEquals(Offset(100f * pixels, 80f * pixels), pressedAt, "a press comes where it rests")
+        TestMouse.right(false)
+        waitFor("release") { released == 1 }
+        assertEquals(home, TestMouse.pointer())
+    }
+
+    @Test
+    fun aPressThatBringsTheWindowForwardHolds() = run { area ->
+        if (!TestMouse.keyboardAway()) return@run println("skipped: the keyboard stays")
+        val home = area.topLeft + IntOffset(area.width / 2, area.height / 2)
+        TestMouse.put(home)
+        delay(100)
+        TestMouse.right(true)
+        waitFor("hold") { hold?.held == true }
+        TestMouse.move(50, 0)
+        // Longer than a window waits for the keyboard without a press.
+        delay(1200)
+        assertEquals(true to IntOffset(50, 0), hold?.held to moved)
+        TestMouse.right(false)
+        waitFor("release") { released == 1 }
+        assertEquals(0, lost)
+        // Without a press, a window the keyboard is not in does not keep the pointer.
+        TestMouse.keyboardAway()
+        take()
+        if (hold != null) waitFor("letting go") { hold?.held == false }
     }
 
     @Test

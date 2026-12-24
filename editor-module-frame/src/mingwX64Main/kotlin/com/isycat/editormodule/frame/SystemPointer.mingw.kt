@@ -2,6 +2,8 @@
 
 package com.isycat.editormodule.frame
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import kotlinx.cinterop.*
 import platform.windows.*
@@ -36,35 +38,42 @@ internal object Win32Pointer : SystemPointer {
         IntRect(corner.x, corner.y, corner.x + rect.right, corner.y + rect.bottom)
     }
 
-    override fun hold(window: Long, hold: SystemHold): (() -> Unit)? {
+    override fun hold(window: Long, at: Offset?, hold: SystemHold): (() -> Unit)? {
         val hwnd = window.toCPointer<HWND__>() ?: return null
-        if (GetForegroundWindow() != hwnd || IsIconic(hwnd) != 0) return null
+        if (IsIconic(hwnd) != 0 || !hasKeyboard(hwnd)) return null
         // Another window's of this program.
         this.hold?.lost()
         val area = content(hwnd)?.takeIf { it.width > 0 && it.height > 0 } ?: return null
-        val (homeX, homeY) = memScoped {
+        val home = memScoped {
             val point = alloc<POINT>()
             if (GetCursorPos(point.ptr) == 0) return null
-            point.x to point.y
+            IntOffset(point.x, point.y)
         }
         if (!wrap(hwnd) || !register(hwnd, 0)) return null
-        val inside = homeX in area.left until area.right && homeY in area.top until area.bottom
-        restX = if (inside) homeX else area.center.x
-        restY = if (inside) homeY else area.center.y
+        val rest = area.rest(at, home)
+        restX = rest.x
+        restY = rest.y
         last = null
         this.hold = hold
         holder = hwnd
         ShowCursor(0)
-        if (!inside) SetCursorPos(restX, restY)
+        if (rest != home) SetCursorPos(restX, restY)
         confine()
         return {
             this.hold = null
             holder = null
             register(null, RIDEV_REMOVE)
             ClipCursor(null)
-            SetCursorPos(homeX, homeY)
+            SetCursorPos(home.x, home.y)
             ShowCursor(1)
         }
+    }
+
+    /** Whether [window] has the keyboard, or takes it with the press that is under way. */
+    private fun hasKeyboard(window: HWND): Boolean {
+        if (GetForegroundWindow() == window) return true
+        val pressed = listOf(VK_LBUTTON, VK_RBUTTON, VK_MBUTTON).any { GetAsyncKeyState(it).toInt() and 0x8000 != 0 }
+        return pressed && SetForegroundWindow(window) != 0 && GetForegroundWindow() == window
     }
 
     private fun confine() = memScoped {

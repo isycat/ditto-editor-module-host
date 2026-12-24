@@ -2,10 +2,16 @@
 
 package com.isycat.editormodule.frame
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import kotlinx.cinterop.interpretObjCPointerOrNull
 import kotlinx.cinterop.toCPointer
 import kotlinx.cinterop.useContents
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import platform.AppKit.NSApplication
 import platform.AppKit.NSCursor
 import platform.AppKit.NSEvent
 import platform.AppKit.NSEventMaskLeftMouseDragged
@@ -47,13 +53,24 @@ private object MacPointer : SystemPointer {
         IntRect(x, y, x + size.width.roundToInt(), y + size.height.roundToInt())
     }
 
-    override fun hold(window: Long, hold: SystemHold): (() -> Unit)? {
+    override fun hold(window: Long, at: Offset?, hold: SystemHold): (() -> Unit)? {
         val own = window(window) ?: return null
-        if (!own.keyWindow) return null
+        if (!own.keyWindow) {
+            // A right button's press comes to a window without bringing it the keyboard: it is brought here.
+            if (NSEvent.pressedMouseButtons == 0uL) return null
+            NSApplication.sharedApplication.activateIgnoringOtherApps(true)
+            own.makeKeyAndOrderFront(null)
+            // The window may be the keyboard's a moment later only; one that never is lets go.
+            CoroutineScope(NativeDesktop.mainThread).launch {
+                delay(500)
+                if (!own.keyWindow) hold.lost()
+            }
+        }
         this.hold?.lost()
         val (homeX, homeY) = NSEvent.mouseLocation.useContents { x to top() - y }
-        val area = content(own)
-        val inside = homeX >= area.left && homeX < area.right && homeY >= area.top && homeY < area.bottom
+        val home = IntOffset(homeX.roundToInt(), homeY.roundToInt())
+        // The interface's pixels, as the desktop's points.
+        val rest = content(own).rest(at?.div(own.backingScaleFactor.toFloat()), home)
         val monitor = NSEvent.addLocalMonitorForEventsMatchingMask(
             NSEventMaskMouseMoved or NSEventMaskLeftMouseDragged or NSEventMaskRightMouseDragged or NSEventMaskOtherMouseDragged,
         ) { event ->
@@ -66,7 +83,7 @@ private object MacPointer : SystemPointer {
             .map { center.addObserverForName(it, own, null) { hold.lost() } }
         this.hold = hold
         NSCursor.hide()
-        if (!inside) CGWarpMouseCursorPosition(CGPointMake(area.center.x.toDouble(), area.center.y.toDouble()))
+        if (rest != home) CGWarpMouseCursorPosition(CGPointMake(rest.x.toDouble(), rest.y.toDouble()))
         CGAssociateMouseAndMouseCursorPosition(0)
         return {
             this.hold = null

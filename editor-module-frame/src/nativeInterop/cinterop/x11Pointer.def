@@ -37,6 +37,8 @@ typedef struct {
     int over;
     // When the keyboard, gone elsewhere, has to be back by, in milliseconds; 0 while the window has it.
     long long until;
+    // Whether it never had it yet: a button pressed in the window brings it.
+    int coming;
     toolkit_x11_mouse mice[16];
     int count;
     pthread_mutex_t lock;
@@ -136,8 +138,9 @@ static void toolkit_x11_pointer_end(toolkit_x11_hold *hold) {
     free(hold);
 }
 
-// Holds the pointer in the window, one of this program's that is open; NULL where the server has no way to.
-static toolkit_x11_hold *toolkit_x11_pointer_hold(unsigned long window) {
+// Holds the pointer in the window, one of this program's that is open, resting at a place in it (x, y), or where at
+// is NULL where it is, or in its middle where that is outside; NULL where the server has no way to.
+static toolkit_x11_hold *toolkit_x11_pointer_hold(unsigned long window, const float *at) {
     if (window == 0 || !toolkit_x11_pointer_ready()) return NULL;
     void *display = toolkit_xp.OpenDisplay(NULL);
     if (display == NULL) return NULL;
@@ -175,20 +178,26 @@ static toolkit_x11_hold *toolkit_x11_pointer_hold(unsigned long window) {
     int inside = hold->homeX >= x && hold->homeY >= y && hold->homeX < right && hold->homeY < bottom;
     hold->restX = inside ? hold->homeX : x + (int)width / 2;
     hold->restY = inside ? hold->homeY : y + (int)height / 2;
+    if (at != NULL) {
+        int inWindowX = (int)(at[0] + 0.5f), inWindowY = (int)(at[1] + 0.5f);
+        hold->restX = x + (inWindowX < 0 ? 0 : inWindowX >= (int)width ? (int)width - 1 : inWindowX);
+        hold->restY = y + (inWindowY < 0 ? 0 : inWindowY >= (int)height ? (int)height - 1 : inWindowY);
+    }
 
     // The keyboard's going elsewhere (FocusChangeMask), and the window's going (StructureNotifyMask).
     toolkit_xp.SelectInput(display, window, (1L << 21) | (1L << 17));
     toolkit_xp.GetInputFocus(display, &focus, &focusReverts);
     // One that another window has yet may be on its way here with the click that asked for this. 0 and 1 are none and
     // whichever window the pointer is in, where no window manager runs.
-    if (focus > 1 && focus != window) hold->until = toolkit_x11_pointer_now() + 500;
+    hold->coming = focus > 1 && focus != window;
+    if (hold->coming) hold->until = toolkit_x11_pointer_now() + 500;
 
     unsigned char bits[4] = {0};
     bits[17 / 8] |= 1 << (17 % 8); // XI_RawMotion
     toolkit_xi_mask mask = {1, sizeof(bits), bits}; // XIAllMasterDevices
     toolkit_xp.ISelectEvents(display, root, &mask, 1);
     toolkit_xp.FixesHideCursor(display, root);
-    if (!inside) toolkit_xp.WarpPointer(display, 0, root, 0, 0, 0, 0, hold->restX, hold->restY);
+    if (hold->restX != hold->homeX || hold->restY != hold->homeY) toolkit_xp.WarpPointer(display, 0, root, 0, 0, 0, 0, hold->restX, hold->restY);
     // Each lets the pointer cross only inwards (positive x 1, positive y 2, negative x 4, negative y 8).
     hold->barriers[0] = toolkit_xp.FixesCreatePointerBarrier(display, root, x, y, x, bottom, 1, 0, NULL);
     hold->barriers[1] = toolkit_xp.FixesCreatePointerBarrier(display, root, right, y, right, bottom, 4, 0, NULL);
@@ -250,7 +259,7 @@ static int toolkit_x11_pointer_wait(toolkit_x11_hold *hold, double *dx, double *
         long event[24];
         toolkit_xp.NextEvent(hold->display, event);
         int type = *(int *)event;
-        if (type == 9) hold->until = 0; // FocusIn
+        if (type == 9) hold->until = hold->coming = 0; // FocusIn
         if (type == 10) { // FocusOut
             toolkit_x11_focus *focus = (toolkit_x11_focus *)event;
             // To a window inside this one (NotifyInferior), or told of the pointer alone (5 to 7), the keyboard stays.
@@ -268,7 +277,15 @@ static int toolkit_x11_pointer_wait(toolkit_x11_hold *hold, double *dx, double *
         }
         toolkit_xp.FreeEventData(hold->display, event);
     }
-    if (hold->until != 0 && toolkit_x11_pointer_now() >= hold->until) lost = 1;
+    if (hold->until != 0 && !hold->over && toolkit_x11_pointer_now() >= hold->until) {
+        unsigned long top, child;
+        int x, y, inX, inY;
+        unsigned int state = 0;
+        // As long as the button is down that is to bring the keyboard, it may still come (Button1Mask to Button5Mask).
+        if (hold->coming) toolkit_xp.QueryPointer(hold->display, hold->root, &top, &child, &x, &y, &inX, &inY, &state);
+        if (state & 0x1f00) hold->until = toolkit_x11_pointer_now() + 500;
+        else lost = 1;
+    }
     // Back where it rests: one big move can take it past two barriers at their corner.
     if (moved && !hold->over && !lost) {
         toolkit_xp.WarpPointer(hold->display, 0, hold->root, 0, 0, 0, 0, hold->restX, hold->restY);
