@@ -5,6 +5,8 @@
 # Project Fluent (.ftl) for Kotlin Multiplatform, the catalogs' format (toolkit-text): isycat's, from repo.isycat.com.
 fluent = "0.1.0"
 kotlin = "2.4.21"
+# The ditto design's parts, which the widgets are thin names over (toolkit-widgets): isycat's, from repo.isycat.com.
+ditto-parts = "1.0.2-SNAPSHOT"
 lwjgl = "3.3.6"
 # The other LWJGL a program may bring, by its own dependency on it: the host is built and published on `lwjgl` and works
 # on both (toolkit-lwjgl's lwjgl34 source set and tests, and the check lwjglVersions).
@@ -16,6 +18,7 @@ kotlinx-coroutines = "1.10.2"
 jna = "5.14.0"
 
 [libraries]
+ditto-parts = { module = "com.isycat.compose:compose-lib-ditto", version.ref = "ditto-parts" }
 zstd-jni = { module = "com.github.luben:zstd-jni", version = "1.5.7-29" }
 # Locks for native code, the version Compose takes.
 atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version = "0.28.0" }
