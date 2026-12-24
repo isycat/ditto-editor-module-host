@@ -203,7 +203,7 @@ public final class toolkit/ui/ComposableSingletons$RowsKt {
 public final class toolkit/ui/ComposableSingletons$ThemeKt {
 	public static final field INSTANCE Ltoolkit/ui/ComposableSingletons$ThemeKt;
 	public fun <init> ()V
-	public final fun getLambda$1572727834$com_isycat_toolkit_widgets ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$21463067$com_isycat_toolkit_widgets ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class toolkit/ui/ComposableSingletons$WidgetsKt {

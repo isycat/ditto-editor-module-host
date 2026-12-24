@@ -190,9 +190,6 @@ seam native-desktop = editor-module-frame/src/mingwX64Main/kotlin/com/isycat/edi
 # The system's own file dialogs natively: xdg-desktop-portal over GIO on Linux, the Common Item Dialogs on Windows, AppKit's panels on macOS.
 seam native-file-dialogs = toolkit-dialogs/src/linuxX64Main/kotlin/toolkit/ui/SystemFileDialogs.linux.kt toolkit-dialogs/src/mingwX64Main/kotlin/toolkit/ui/SystemFileDialogs.mingw.kt toolkit-dialogs/src/mingwX64Main/klib.manifest toolkit-dialogs/src/macosArm64Main/kotlin/toolkit/ui/SystemFileDialogs.macos.kt
 
-# What the picker a window draws of its own asks of a native system: how it writes a number, and the files dropped on it.
-seam native-file-picker = toolkit-dialogs/src/linuxX64Main/kotlin/toolkit/ui/PickerPlatform.linux.kt toolkit-dialogs/src/mingwX64Main/kotlin/toolkit/ui/PickerPlatform.mingw.kt toolkit-dialogs/src/macosArm64Main/kotlin/toolkit/ui/PickerPlatform.macos.kt
-
 # A native program's own libraries, loaded with no JNI: POSIX's dlopen on Linux and macOS, LoadLibraryExW on Windows.
 seam native-libraries = toolkit-libraries/src/posixMain/kotlin/toolkit/libraries/NativeLibrary.posix.kt toolkit-libraries/src/mingwMain/kotlin/toolkit/libraries/NativeLibrary.mingw.kt
 
