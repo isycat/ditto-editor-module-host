@@ -54,7 +54,11 @@ jobs:
               shell: bash
               run: |
                   status=0
+                  # Tests that end a program by an error leave the system's word of the crash in the middle of the screen, over the next tests' windows.
+                  defaults write com.apple.CrashReporter DialogType none
                   ./gradlew -Pditto.system=macos :editor-module-frame:nativePicture || status=$?
+                  # What stood on the screen, where a test failed.
+                  if [ "$status" != 0 ]; then mkdir -p editor-module-frame/build/pictures; screencapture -x editor-module-frame/build/pictures/screen-after.png || true; fi
                   for f in editor-module-frame/build/pictures/*.png; do echo "picture-base64 $(basename "$f") $(base64 -i "$f" | tr -d '\n')"; done
                   exit $status
               env:
