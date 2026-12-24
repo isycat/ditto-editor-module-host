@@ -404,7 +404,7 @@ internal actual object NativeDesktop {
                 }
             }
             val parent = androidx.compose.runtime.remember(window) { { window.contentView?.objcPtr()?.toLong() ?: 0L } }
-            androidx.compose.runtime.CompositionLocalProvider(LocalEditorParent provides parent) { IdlePrefetched(ui) { content(quit) } }
+            OfWindow(parent) { IdlePrefetched(ui) { content(quit) } }
         }
         application.activateIgnoringOtherApps(true)
         application.run()

@@ -27,7 +27,9 @@ A new module, `toolkit-dialogs` (jvm, linuxX64, mingwX64, macosArm64), package `
   the same dialogs, the same behaviour. The AWT window a dialog belongs to is read by `toolkit.lwjgl.AwtHandles`, moved
   from toolkit-ui's `WindowFrames` so both modules use it.
 - `linuxX64Main`: xdg-desktop-portal's FileChooser over GLib's D-Bus client, moved from the frame's `PortalDialogs`
-  (`parent` names the window, `x11:<id>`), with `multiple` for `openFiles`.
+  (`parent` names the window, `x11:<id>`), with `multiple` for `openFiles`. GLib is loaded by the first dialog, with
+  `RTLD_LOCAL`, and never linked: its libffi, in the whole process, crashes the libraries of a JVM in the same process
+  that carry their own (EDITOR-57). A system without it has no dialog: nothing is chosen, and stderr says why.
 - `mingwX64Main`: the Common Item Dialogs, moved from the frame's `Win32Dialogs` (`owner` is the window), with
   `FOS_ALLOWMULTISELECT` and `GetResults` for `openFiles`.
 - `macosArm64Main`: AppKit's `NSOpenPanel` and `NSSavePanel`, moved from the frame's `MacDialogs`.

@@ -23,9 +23,11 @@ kotlin {
         compilations.getByName("main").cinterops {
             create("x11Capture") { definitionFile.set(file("src/nativeInterop/cinterop/x11Capture.def")) }
             create("x11Place") { definitionFile.set(file("src/nativeInterop/cinterop/x11Place.def")) }
+            create("x11Pointer") { definitionFile.set(file("src/nativeInterop/cinterop/x11Pointer.def")) }
         }
         compilations.getByName("test").cinterops {
             create("x11Keys") { definitionFile.set(file("src/linuxX64Test/cinterop/x11Keys.def")) }
+            create("x11Mouse") { definitionFile.set(file("src/linuxX64Test/cinterop/x11Mouse.def")) }
         }
     }
     mingwX64()
@@ -61,6 +63,8 @@ kotlin {
             implementation(project(":toolkit-frames"))
             // The launcher's splash, put away once the window has drawn (toolkit.shell.LauncherSplash).
             implementation(project(":toolkit-shell"))
+            // What a system tells of the mouse on a thread of its own, summed for the main one (SystemPointer).
+            implementation(libs.atomicfu)
         }
         // A native program's crashes: reported in its product's directory and said in its log (RunCrashes). Linux and
         // Windows only: toolkit-crash's macOS library builds only on a Mac, and this module's macOS one is built off it.

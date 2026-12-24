@@ -1,0 +1,120 @@
+package com.isycat.editormodule.frame
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import toolkit.ui.LocalWindowPointer
+import toolkit.ui.PointerHold
+import toolkit.ui.WindowPointer
+import kotlin.math.roundToInt
+
+/** A window's pointer as its system holds it. On the main thread. */
+internal interface SystemPointer {
+    /** As [WindowPointer.contentOnScreen]. */
+    fun contentOnScreen(window: Long): IntRect?
+
+    /** Holds the pointer in [window], resting [at] a place of its content, telling [hold] of the mouse and of the window losing it; null where it cannot. */
+    fun hold(window: Long, at: Offset?, hold: SystemHold): (() -> Unit)?
+}
+
+/** This system's: [window] is what its [LocalEditorParent] gives, an X11 window, an HWND or an NSView. */
+internal expect val systemPointer: SystemPointer
+
+/** One holding of the pointer: what its system tells of it, on any thread, brought to the main one. */
+internal class SystemHold(private val onLetGo: () -> Unit, private val onMove: (Float, Float) -> Unit) : PointerHold {
+    private val main = CoroutineScope(NativeDesktop.mainThread)
+    private val lock = SynchronizedObject()
+    private var dx = 0.0
+    private var dy = 0.0
+    private var asked = false
+
+    /** Gives the pointer back to the system; null once done. On the main thread. */
+    private var release: (() -> Unit)? = null
+
+    override val held: Boolean get() = release != null
+
+    fun begin(release: () -> Unit) {
+        this.release = release
+    }
+
+    /** The mouse moved. What comes before the main thread is free is told as one move. */
+    fun moved(x: Double, y: Double) {
+        if (x == 0.0 && y == 0.0) return
+        val ask = synchronized(lock) {
+            dx += x
+            dy += y
+            !asked.also { asked = true }
+        }
+        if (ask) main.launch { tell() }
+    }
+
+    private fun tell() {
+        val (x, y) = synchronized(lock) {
+            (dx to dy).also {
+                dx = 0.0
+                dy = 0.0
+                asked = false
+            }
+        }
+        if (held && (x != 0.0 || y != 0.0)) onMove(x.toFloat(), y.toFloat())
+    }
+
+    override fun letGo() {
+        val release = release ?: return
+        this.release = null
+        release()
+    }
+
+    /** The window lost the pointer: given back at once, the view told of it outside whatever the system is doing. On the main thread. */
+    fun lost() {
+        if (!held) return
+        letGo()
+        main.launch { onLetGo() }
+    }
+}
+
+/** Where the pointer rests, held by a window whose content is this on the screen: [at] a place in it, in the screen's units, or where it is ([home]), or in the middle. */
+internal fun IntRect.rest(at: Offset?, home: IntOffset): IntOffset = when {
+    at != null -> IntOffset((left + at.x.roundToInt()).coerceIn(left, right - 1), (top + at.y.roundToInt()).coerceIn(top, bottom - 1))
+    contains(home) -> home
+    else -> center
+}
+
+/** The pointer of the window that [parent] gives, 0 while it has none. */
+internal class NativeWindowPointer(private val parent: () -> Long) : WindowPointer {
+    private var hold: SystemHold? = null
+
+    override fun contentOnScreen(): IntRect? = parent().takeIf { it != 0L }?.let(systemPointer::contentOnScreen)
+
+    override fun hold(at: Offset?, onLetGo: () -> Unit, onMove: (dx: Float, dy: Float) -> Unit): PointerHold? {
+        val window = parent()
+        if (window == 0L) return null
+        end()
+        val next = SystemHold(onLetGo, onMove)
+        next.begin(systemPointer.hold(window, at, next) ?: return null)
+        hold = next
+        return next
+    }
+
+    /** The window goes, or another view takes the pointer. */
+    fun end() {
+        hold?.lost()
+        hold = null
+    }
+}
+
+/** [content] of the window that [parent] gives: what an embedded view's window goes in, and its pointer. */
+@Composable
+internal fun OfWindow(parent: () -> Long, content: @Composable () -> Unit) {
+    val pointer = remember { NativeWindowPointer(parent) }
+    DisposableEffect(pointer) { onDispose { pointer.end() } }
+    CompositionLocalProvider(LocalEditorParent provides parent, LocalWindowPointer provides pointer, content = content)
+}

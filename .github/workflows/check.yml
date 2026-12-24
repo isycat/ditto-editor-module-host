@@ -117,10 +117,10 @@ jobs:
               env:
                   TOOLKIT_PRIVATE_DISPLAY: '1'
 
-            - name: Pen on Windows' native window, its becoming another, its dialogs and its graphics device
+            - name: Pen on Windows' native window, its becoming another, its dialogs, its pointer held and its graphics device
               if: runner.os == 'Windows' && inputs.part == 'native' && inputs.repeat == '' && inputs.tests == ''
               shell: bash
-              run: ./gradlew :editor-module-frame:mingwX64Test --rerun --tests '*NativePenWindowTest' --tests '*WindowBecomesTest' --tests '*DialogWindowsTest' --tests '*InterfaceDeviceEarlyTest' :toolkit-widgets:mingwX64Test --rerun --tests '*WindowGlTest' -Pditto.system=windows -Pditto.part=native
+              run: ./gradlew :editor-module-frame:mingwX64Test --rerun --tests '*NativePenWindowTest' --tests '*WindowBecomesTest' --tests '*DialogWindowsTest' --tests '*WindowPointerTest' --tests '*InterfaceDeviceEarlyTest' :toolkit-widgets:mingwX64Test --rerun --tests '*WindowGlTest' -Pditto.system=windows -Pditto.part=native
               env:
                   TOOLKIT_PRIVATE_DISPLAY: '1'
 
@@ -155,7 +155,7 @@ jobs:
             - name: Failed tests' output
               if: failure()
               shell: bash
-              run: shopt -s nullglob; for f in */build/test-results/*/*.xml; do grep -q "<failure" "$f" && sed -n '/<system-out>/,$p' "$f" | head -400; done; cat */build/crashes/* 2>/dev/null | head -200 || true
+              run: shopt -s nullglob; for f in */build/test-results/*/*.xml; do grep -q "<failure" "$f" && { grep -B1 -A6 "<failure" "$f"; sed -n '/<system-out>/,$p' "$f" | head -400; }; done; cat */build/crashes/* 2>/dev/null | head -200 || true
 
             - name: Crashed processes' stacks, on a Mac
               if: failure() && runner.os == 'macOS'

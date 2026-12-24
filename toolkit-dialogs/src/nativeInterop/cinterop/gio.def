@@ -1,6 +1,79 @@
-# Linux: GLib's D-Bus client (GIO), for the desktop's own file dialogs through xdg-desktop-portal; from the Linux
-# desktop's libraries (ditto.gradle.LinuxLibraries), which give its include directories.
+# Linux: GLib's D-Bus client (GIO), for the desktop's own file dialogs through xdg-desktop-portal, loaded at the first
+# dialog and never linked: a program that shows none needs no GLib. Its symbols stay its own (RTLD_LOCAL), its libffi's
+# above all: in the whole process, as linked, that took the place of the one a JVM's libraries in the same process carry
+# themselves, which then crashed (EDITOR-57). GLib's binary interface is frozen, so what is declared here of it stays.
 package = toolkit.ui.gio
-headers = gio/gio.h
-headerFilter = gio/** glib/** gobject/** glib.h glib-object.h glibconfig.h
-linkerOpts = -lgio-2.0 -lgobject-2.0 -lglib-2.0
+linkerOpts = -ldl
+---
+#include <dlfcn.h>
+#include <stddef.h>
+
+typedef struct _GVariant GVariant;
+typedef struct _GVariantType GVariantType;
+typedef struct _GMainContext GMainContext;
+typedef struct _GDBusConnection GDBusConnection;
+typedef struct { unsigned int domain; int code; char *message; } GError;
+// Opaque, for whoever calls to hold (glib/gvariant.h).
+typedef struct { size_t x[16]; } GVariantBuilder;
+typedef void (*GDBusSignalCallback)(GDBusConnection *connection, const char *sender, const char *path, const char *interface, const char *signal, GVariant *parameters, void *data);
+
+// Every function used of GLib, by the name it has there; those taking any number of arguments apart, below.
+#define TOOLKIT_GIO(F) \
+    F(void, g_free, (void *memory), (memory)) \
+    F(void, g_error_free, (GError *error), (error)) \
+    F(void, g_object_unref, (void *object), (object)) \
+    F(char *, g_filename_from_uri, (const char *uri, char **host, GError **error), (uri, host, error)) \
+    F(GMainContext *, g_main_context_new, (void), ()) \
+    F(void, g_main_context_unref, (GMainContext *context), (context)) \
+    F(void, g_main_context_push_thread_default, (GMainContext *context), (context)) \
+    F(void, g_main_context_pop_thread_default, (GMainContext *context), (context)) \
+    F(int, g_main_context_iteration, (GMainContext *context, int wait), (context, wait)) \
+    F(void, g_variant_builder_init, (GVariantBuilder *builder, const GVariantType *type), (builder, type)) \
+    F(GVariant *, g_variant_builder_end, (GVariantBuilder *builder), (builder)) \
+    F(GVariant *, g_variant_new_boolean, (int value), (value)) \
+    F(GVariant *, g_variant_new_string, (const char *value), (value)) \
+    F(GVariant *, g_variant_new_bytestring, (const char *value), (value)) \
+    F(GVariant *, g_variant_parse, (const GVariantType *type, const char *text, const char *limit, const char **end, GError **error), (type, text, limit, end, error)) \
+    F(char *, g_variant_print, (GVariant *value, int types), (value, types)) \
+    F(GVariant *, g_variant_ref_sink, (GVariant *value), (value)) \
+    F(void, g_variant_unref, (GVariant *value), (value)) \
+    F(GVariant *, g_variant_get_child_value, (GVariant *value, size_t index), (value, index)) \
+    F(unsigned int, g_variant_get_uint32, (GVariant *value), (value)) \
+    F(GVariant *, g_variant_lookup_value, (GVariant *dictionary, const char *key, const GVariantType *type), (dictionary, key, type)) \
+    F(const char **, g_variant_get_strv, (GVariant *value, size_t *length), (value, length)) \
+    F(GDBusConnection *, g_bus_get_sync, (int bus, void *cancellable, GError **error), (bus, cancellable, error)) \
+    F(const char *, g_dbus_connection_get_unique_name, (GDBusConnection *connection), (connection)) \
+    F(unsigned int, g_dbus_connection_signal_subscribe, (GDBusConnection *connection, const char *sender, const char *interface, const char *member, const char *path, const char *arg0, int flags, GDBusSignalCallback heard, void *data, void (*freed)(void *)), (connection, sender, interface, member, path, arg0, flags, heard, data, freed)) \
+    F(void, g_dbus_connection_signal_unsubscribe, (GDBusConnection *connection, unsigned int subscription), (connection, subscription)) \
+    F(GVariant *, g_dbus_connection_call_sync, (GDBusConnection *connection, const char *name, const char *path, const char *interface, const char *method, GVariant *parameters, const GVariantType *reply, int flags, int timeout, void *cancellable, GError **error), (connection, name, path, interface, method, parameters, reply, flags, timeout, cancellable, error))
+
+static struct {
+#define TOOLKIT_FIELD(returns, name, parameters, arguments) returns (*name) parameters;
+    TOOLKIT_GIO(TOOLKIT_FIELD)
+#undef TOOLKIT_FIELD
+    GVariant *(*g_variant_new)(const char *, ...);
+    void (*g_variant_builder_add)(GVariantBuilder *, const char *, ...);
+} toolkit_gio;
+
+// Loads GLib's D-Bus client; whether every function used is there. Called once, before any other here.
+static int toolkit_gio_load(void) {
+    void *library = dlopen("libgio-2.0.so.0", RTLD_NOW | RTLD_LOCAL);
+    if (library == NULL) return 0;
+    // GLib's and GObject's own functions are found through it too, which they are loaded with.
+#define TOOLKIT_FIND(returns, name, parameters, arguments) if ((*(void **)&toolkit_gio.name = dlsym(library, #name)) == NULL) return 0;
+    TOOLKIT_GIO(TOOLKIT_FIND)
+    TOOLKIT_FIND(, g_variant_new, , )
+    TOOLKIT_FIND(, g_variant_builder_add, , )
+#undef TOOLKIT_FIND
+    return 1;
+}
+
+#define TOOLKIT_CALL(returns, name, parameters, arguments) static returns name parameters { return toolkit_gio.name arguments; }
+TOOLKIT_GIO(TOOLKIT_CALL)
+#undef TOOLKIT_CALL
+
+// An option, "{sv}".
+static void toolkit_gio_option(GVariantBuilder *options, const char *key, GVariant *value) { toolkit_gio.g_variant_builder_add(options, "{sv}", key, value); }
+
+// A dialog's request, "(ss@a{sv})".
+static GVariant *toolkit_gio_request(const char *parent, const char *title, GVariant *options) { return toolkit_gio.g_variant_new("(ss@a{sv})", parent, title, options); }

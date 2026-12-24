@@ -1,0 +1,300 @@
+# Linux: the pointer held in an X11 window (NativePointer.linux.kt), via libX11.so.6, libXfixes.so.3 and libXi.so.6, loaded at runtime as x11Capture's.
+package = com.isycat.editormodule.frame.x11
+linkerOpts = -ldl -lpthread
+---
+#include <dlfcn.h>
+#include <poll.h>
+#include <pthread.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+typedef struct { int type; unsigned long serial; int send_event; void *display; unsigned long window; int mode, detail; } toolkit_x11_focus;
+typedef struct { int type; unsigned long serial; int send_event; void *display; int extension, evtype; unsigned int cookie; void *data; } toolkit_x11_cookie;
+typedef struct { int mask_len; unsigned char *mask; double *values; } toolkit_xi_valuators;
+typedef struct {
+    int type; unsigned long serial; int send_event; void *display; int extension, evtype; unsigned long time;
+    int deviceid, sourceid, detail, flags; toolkit_xi_valuators valuators; double *raw_values;
+} toolkit_xi_raw;
+typedef struct { int deviceid, mask_len; unsigned char *mask; } toolkit_xi_mask;
+typedef struct { int type, sourceid; } toolkit_xi_class;
+typedef struct { int type, sourceid, number; unsigned long label; double min, max, value; int resolution, mode; } toolkit_xi_axis;
+typedef struct { int deviceid; char *name; int use, attachment, enabled, num_classes; toolkit_xi_class **classes; } toolkit_xi_device;
+
+// How one axis of a device reports: how far it went, or where it is of span, as a tablet or a virtual machine's pointer does.
+typedef struct { int absolute, seen; double span, last; } toolkit_x11_axis;
+typedef struct { int id; toolkit_x11_axis axis[2]; } toolkit_x11_mouse;
+
+// One holding of the pointer, on a connection of its own: closed, the server frees the pointer whatever became of us.
+typedef struct {
+    void *display;
+    unsigned long root, window;
+    int opcode;
+    // Where the pointer was, and where it rests while held, on the root window.
+    int homeX, homeY, restX, restY;
+    int screen[2];
+    unsigned long barriers[4];
+    int over;
+    // When the keyboard, gone elsewhere, has to be back by, in milliseconds; 0 while the window has it.
+    long long until;
+    // Whether it never had it yet: a button pressed in the window brings it.
+    int coming;
+    toolkit_x11_mouse mice[16];
+    int count;
+    pthread_mutex_t lock;
+} toolkit_x11_hold;
+
+static struct toolkit_x_pointer_functions {
+    void *(*OpenDisplay)(const char *);
+    int (*CloseDisplay)(void *);
+    unsigned long (*DefaultRootWindow)(void *);
+    int (*TranslateCoordinates)(void *, unsigned long, unsigned long, int, int, int *, int *, unsigned long *);
+    int (*GetGeometry)(void *, unsigned long, unsigned long *, int *, int *, unsigned int *, unsigned int *, unsigned int *, unsigned int *);
+    int (*QueryPointer)(void *, unsigned long, unsigned long *, unsigned long *, int *, int *, int *, int *, unsigned int *);
+    int (*WarpPointer)(void *, unsigned long, unsigned long, int, int, unsigned int, unsigned int, int, int);
+    int (*Sync)(void *, int);
+    int (*Flush)(void *);
+    int (*QueryExtension)(void *, const char *, int *, int *, int *);
+    int (*ConnectionNumber)(void *);
+    int (*Pending)(void *);
+    int (*NextEvent)(void *, void *);
+    int (*GetEventData)(void *, void *);
+    int (*FreeEventData)(void *, void *);
+    int (*SelectInput)(void *, unsigned long, long);
+    int (*GetInputFocus)(void *, unsigned long *, int *);
+    int (*FixesQueryVersion)(void *, int *, int *);
+    void (*FixesHideCursor)(void *, unsigned long);
+    void (*FixesShowCursor)(void *, unsigned long);
+    unsigned long (*FixesCreatePointerBarrier)(void *, unsigned long, int, int, int, int, int, int, int *);
+    void (*FixesDestroyPointerBarrier)(void *, unsigned long);
+    int (*IQueryVersion)(void *, int *, int *);
+    int (*ISelectEvents)(void *, unsigned long, toolkit_xi_mask *, int);
+    toolkit_xi_device *(*IQueryDevice)(void *, int, int *);
+    void (*IFreeDeviceInfo)(toolkit_xi_device *);
+} toolkit_xp;
+
+static int toolkit_x11_pointer_ready(void) {
+    static int ready = -1;
+    if (ready >= 0) return ready;
+    ready = 0;
+    void *x = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
+    void *fixes = dlopen("libXfixes.so.3", RTLD_NOW | RTLD_LOCAL);
+    void *input = dlopen("libXi.so.6", RTLD_NOW | RTLD_LOCAL);
+    if (x == NULL || fixes == NULL || input == NULL) return 0;
+#define TOOLKIT_TAKE(lib, name) if ((*(void **)&toolkit_xp.name = dlsym(lib, "X" #name)) == NULL) return 0
+    TOOLKIT_TAKE(x, OpenDisplay);
+    TOOLKIT_TAKE(x, CloseDisplay);
+    TOOLKIT_TAKE(x, DefaultRootWindow);
+    TOOLKIT_TAKE(x, TranslateCoordinates);
+    TOOLKIT_TAKE(x, GetGeometry);
+    TOOLKIT_TAKE(x, QueryPointer);
+    TOOLKIT_TAKE(x, WarpPointer);
+    TOOLKIT_TAKE(x, Sync);
+    TOOLKIT_TAKE(x, Flush);
+    TOOLKIT_TAKE(x, QueryExtension);
+    TOOLKIT_TAKE(x, ConnectionNumber);
+    TOOLKIT_TAKE(x, Pending);
+    TOOLKIT_TAKE(x, NextEvent);
+    TOOLKIT_TAKE(x, GetEventData);
+    TOOLKIT_TAKE(x, FreeEventData);
+    TOOLKIT_TAKE(x, SelectInput);
+    TOOLKIT_TAKE(x, GetInputFocus);
+    TOOLKIT_TAKE(fixes, FixesQueryVersion);
+    TOOLKIT_TAKE(fixes, FixesHideCursor);
+    TOOLKIT_TAKE(fixes, FixesShowCursor);
+    TOOLKIT_TAKE(fixes, FixesCreatePointerBarrier);
+    TOOLKIT_TAKE(fixes, FixesDestroyPointerBarrier);
+    TOOLKIT_TAKE(input, IQueryVersion);
+    TOOLKIT_TAKE(input, ISelectEvents);
+    TOOLKIT_TAKE(input, IQueryDevice);
+    TOOLKIT_TAKE(input, IFreeDeviceInfo);
+#undef TOOLKIT_TAKE
+    return ready = 1;
+}
+
+static long long toolkit_x11_pointer_now(void) {
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (long long)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+}
+
+// Lets go of the pointer: free, back where it was and seen again once this returns. Any thread may call it.
+static void toolkit_x11_pointer_let_go(toolkit_x11_hold *hold) {
+    pthread_mutex_lock(&hold->lock);
+    if (!hold->over) {
+        hold->over = 1;
+        for (int i = 0; i < 4; i++) if (hold->barriers[i] != 0) toolkit_xp.FixesDestroyPointerBarrier(hold->display, hold->barriers[i]);
+        toolkit_xp.WarpPointer(hold->display, 0, hold->root, 0, 0, 0, 0, hold->homeX, hold->homeY);
+        toolkit_xp.FixesShowCursor(hold->display, hold->root);
+        toolkit_xp.Sync(hold->display, 0);
+    }
+    pthread_mutex_unlock(&hold->lock);
+}
+
+// Ends a hold let go of, which no thread waits on any more.
+static void toolkit_x11_pointer_end(toolkit_x11_hold *hold) {
+    toolkit_xp.CloseDisplay(hold->display);
+    pthread_mutex_destroy(&hold->lock);
+    free(hold);
+}
+
+// Holds the pointer in the window, one of this program's that is open, resting at a place in it (x, y), or where at
+// is NULL where it is, or in its middle where that is outside; NULL where the server has no way to.
+static toolkit_x11_hold *toolkit_x11_pointer_hold(unsigned long window, const float *at) {
+    if (window == 0 || !toolkit_x11_pointer_ready()) return NULL;
+    void *display = toolkit_xp.OpenDisplay(NULL);
+    if (display == NULL) return NULL;
+    // XInput 2.2: since 2.1 raw events come whichever client has the pointer grabbed, as the window has while a button is
+    // held. XFixes 5 has the barriers.
+    int opcode, event, error, major = 5, minor = 0, inputMajor = 2, inputMinor = 2;
+    unsigned long root = toolkit_xp.DefaultRootWindow(display), child, ignored;
+    int x, y, inX, inY, focusReverts;
+    unsigned int width, height, screenWidth, screenHeight, more, buttons;
+    unsigned long focus = 0;
+    if (!toolkit_xp.QueryExtension(display, "XInputExtension", &opcode, &event, &error)
+        || toolkit_xp.IQueryVersion(display, &inputMajor, &inputMinor) != 0
+        || !toolkit_xp.QueryExtension(display, "XFIXES", &event, &event, &error)
+        || !toolkit_xp.FixesQueryVersion(display, &major, &minor) || major < 5
+        || !toolkit_xp.TranslateCoordinates(display, window, root, 0, 0, &x, &y, &child)
+        || !toolkit_xp.GetGeometry(display, window, &ignored, &inX, &inY, &width, &height, &more, &more)
+        || !toolkit_xp.GetGeometry(display, root, &ignored, &inX, &inY, &screenWidth, &screenHeight, &more, &more)) {
+        toolkit_xp.CloseDisplay(display);
+        return NULL;
+    }
+    toolkit_x11_hold *hold = calloc(1, sizeof(*hold));
+    if (hold == NULL) {
+        toolkit_xp.CloseDisplay(display);
+        return NULL;
+    }
+    pthread_mutex_init(&hold->lock, NULL);
+    hold->display = display;
+    hold->root = root;
+    hold->window = window;
+    hold->opcode = opcode;
+    hold->screen[0] = (int)screenWidth;
+    hold->screen[1] = (int)screenHeight;
+    toolkit_xp.QueryPointer(display, root, &ignored, &child, &hold->homeX, &hold->homeY, &inX, &inY, &buttons);
+    int right = x + (int)width, bottom = y + (int)height;
+    int inside = hold->homeX >= x && hold->homeY >= y && hold->homeX < right && hold->homeY < bottom;
+    hold->restX = inside ? hold->homeX : x + (int)width / 2;
+    hold->restY = inside ? hold->homeY : y + (int)height / 2;
+    if (at != NULL) {
+        int inWindowX = (int)(at[0] + 0.5f), inWindowY = (int)(at[1] + 0.5f);
+        hold->restX = x + (inWindowX < 0 ? 0 : inWindowX >= (int)width ? (int)width - 1 : inWindowX);
+        hold->restY = y + (inWindowY < 0 ? 0 : inWindowY >= (int)height ? (int)height - 1 : inWindowY);
+    }
+
+    // The keyboard's going elsewhere (FocusChangeMask), and the window's going (StructureNotifyMask).
+    toolkit_xp.SelectInput(display, window, (1L << 21) | (1L << 17));
+    toolkit_xp.GetInputFocus(display, &focus, &focusReverts);
+    // One that another window has yet may be on its way here with the click that asked for this. 0 and 1 are none and
+    // whichever window the pointer is in, where no window manager runs.
+    hold->coming = focus > 1 && focus != window;
+    if (hold->coming) hold->until = toolkit_x11_pointer_now() + 500;
+
+    unsigned char bits[4] = {0};
+    bits[17 / 8] |= 1 << (17 % 8); // XI_RawMotion
+    toolkit_xi_mask mask = {1, sizeof(bits), bits}; // XIAllMasterDevices
+    toolkit_xp.ISelectEvents(display, root, &mask, 1);
+    toolkit_xp.FixesHideCursor(display, root);
+    if (hold->restX != hold->homeX || hold->restY != hold->homeY) toolkit_xp.WarpPointer(display, 0, root, 0, 0, 0, 0, hold->restX, hold->restY);
+    // Each lets the pointer cross only inwards (positive x 1, positive y 2, negative x 4, negative y 8).
+    hold->barriers[0] = toolkit_xp.FixesCreatePointerBarrier(display, root, x, y, x, bottom, 1, 0, NULL);
+    hold->barriers[1] = toolkit_xp.FixesCreatePointerBarrier(display, root, right, y, right, bottom, 4, 0, NULL);
+    hold->barriers[2] = toolkit_xp.FixesCreatePointerBarrier(display, root, x, y, right, y, 2, 0, NULL);
+    hold->barriers[3] = toolkit_xp.FixesCreatePointerBarrier(display, root, x, bottom, right, bottom, 8, 0, NULL);
+    toolkit_xp.Sync(display, 0);
+    return hold;
+}
+
+// How the device with this id reports along x and y, as the server tells it, asked once.
+static toolkit_x11_mouse *toolkit_x11_pointer_mouse(toolkit_x11_hold *hold, int id) {
+    for (int i = 0; i < hold->count; i++) if (hold->mice[i].id == id) return &hold->mice[i];
+    // More devices than there is room for: the last place is each one's in turn.
+    toolkit_x11_mouse *mouse = &hold->mice[hold->count < 16 ? hold->count++ : 15];
+    memset(mouse, 0, sizeof(*mouse));
+    mouse->id = id;
+    int count = 0;
+    toolkit_xi_device *device = toolkit_xp.IQueryDevice(hold->display, id, &count);
+    if (device == NULL) return mouse;
+    for (int i = 0; count > 0 && i < device->num_classes; i++) {
+        if (device->classes[i]->type != 2) continue; // XIValuatorClass
+        toolkit_xi_axis *axis = (toolkit_xi_axis *)device->classes[i];
+        if (axis->number != 0 && axis->number != 1) continue;
+        mouse->axis[axis->number].absolute = axis->mode == 1; // XIModeAbsolute
+        mouse->axis[axis->number].span = axis->max > axis->min ? axis->max - axis->min : 1;
+    }
+    toolkit_xp.IFreeDeviceInfo(device);
+    return mouse;
+}
+
+// Adds to by what a raw event says of the mouse: its counts, before the server accelerates them.
+static void toolkit_x11_pointer_motion(toolkit_x11_hold *hold, toolkit_xi_raw *raw, double *by) {
+    toolkit_x11_mouse *mouse = NULL;
+    double *value = raw->raw_values;
+    for (int i = 0; i < 2 && i < raw->valuators.mask_len * 8; i++) {
+        if (!(raw->valuators.mask[i / 8] & (1 << (i % 8)))) continue;
+        double at = *value++;
+        if (mouse == NULL) mouse = toolkit_x11_pointer_mouse(hold, raw->sourceid);
+        toolkit_x11_axis *axis = &mouse->axis[i];
+        if (!axis->absolute) {
+            by[i] += at;
+            continue;
+        }
+        if (axis->seen) by[i] += (at - axis->last) * hold->screen[i] / axis->span;
+        axis->seen = 1;
+        axis->last = at;
+    }
+}
+
+// Waits a twentieth of a second at most for the mouse, and says how far it moved. 0 once the pointer is let go of, which
+// this does itself where the window lost the keyboard or went.
+static int toolkit_x11_pointer_wait(toolkit_x11_hold *hold, double *dx, double *dy) {
+    struct pollfd ready = {toolkit_xp.ConnectionNumber(hold->display), POLLIN, 0};
+    poll(&ready, 1, 50);
+    double by[2] = {0, 0};
+    int lost = 0, moved = 0;
+    pthread_mutex_lock(&hold->lock);
+    while (!hold->over && !lost && toolkit_xp.Pending(hold->display) > 0) {
+        long event[24];
+        toolkit_xp.NextEvent(hold->display, event);
+        int type = *(int *)event;
+        if (type == 9) hold->until = hold->coming = 0; // FocusIn
+        if (type == 10) { // FocusOut
+            toolkit_x11_focus *focus = (toolkit_x11_focus *)event;
+            // To a window inside this one (NotifyInferior), or told of the pointer alone (5 to 7), the keyboard stays.
+            if (focus->detail == 2 || focus->detail >= 5) continue;
+            // A key grabbed, as the desktop's volume keys are, gives it back at once; a switch of windows does not.
+            if (focus->mode == 1) hold->until = toolkit_x11_pointer_now() + 500;
+            else lost = 1;
+        }
+        if (type == 17 || type == 18) lost = 1; // DestroyNotify, UnmapNotify
+        toolkit_x11_cookie *cookie = (toolkit_x11_cookie *)event;
+        if (type != 35 || cookie->extension != hold->opcode || !toolkit_xp.GetEventData(hold->display, event)) continue; // GenericEvent
+        if (cookie->evtype == 17) {
+            toolkit_x11_pointer_motion(hold, (toolkit_xi_raw *)cookie->data, by);
+            moved = 1;
+        }
+        toolkit_xp.FreeEventData(hold->display, event);
+    }
+    if (hold->until != 0 && !hold->over && toolkit_x11_pointer_now() >= hold->until) {
+        unsigned long top, child;
+        int x, y, inX, inY;
+        unsigned int state = 0;
+        // As long as the button is down that is to bring the keyboard, it may still come (Button1Mask to Button5Mask).
+        if (hold->coming) toolkit_xp.QueryPointer(hold->display, hold->root, &top, &child, &x, &y, &inX, &inY, &state);
+        if (state & 0x1f00) hold->until = toolkit_x11_pointer_now() + 500;
+        else lost = 1;
+    }
+    // Back where it rests: one big move can take it past two barriers at their corner.
+    if (moved && !hold->over && !lost) {
+        toolkit_xp.WarpPointer(hold->display, 0, hold->root, 0, 0, 0, 0, hold->restX, hold->restY);
+        toolkit_xp.Flush(hold->display);
+    }
+    int over = hold->over;
+    pthread_mutex_unlock(&hold->lock);
+    if (lost) toolkit_x11_pointer_let_go(hold);
+    *dx = by[0];
+    *dy = by[1];
+    return !over && !lost;
+}
