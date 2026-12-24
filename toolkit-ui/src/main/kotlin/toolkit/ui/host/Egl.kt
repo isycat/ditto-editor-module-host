@@ -1,6 +1,10 @@
 package toolkit.ui.host
 
+import toolkit.lwjgl.NativeClosure
 import toolkit.lwjgl.NativeFunction
+import toolkit.lwjgl.NativeFunction.Type.INT
+import toolkit.lwjgl.NativeFunction.Type.POINTER
+import toolkit.lwjgl.NativeFunction.Type.ULONG
 import toolkit.pictures.SharedPictures
 import org.lwjgl.egl.EGL
 import org.lwjgl.egl.EGL10.EGL_ALPHA_SIZE
@@ -42,15 +46,7 @@ import org.jetbrains.skia.GLAssembledInterface
 import org.jetbrains.skia.makeGLWithInterface
 import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GLCapabilities
-import org.lwjgl.system.APIUtil.apiClosureRetP
-import org.lwjgl.system.APIUtil.apiCreateCIF
-import org.lwjgl.system.Callback
-import org.lwjgl.system.CallbackI
 import org.lwjgl.system.MemoryUtil.memGetAddress
-import org.lwjgl.system.Pointer.POINTER_SIZE
-import org.lwjgl.system.libffi.FFICIF
-import org.lwjgl.system.libffi.LibFFI.FFI_DEFAULT_ABI
-import org.lwjgl.system.libffi.LibFFI.ffi_type_pointer
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.JNI
 import org.lwjgl.system.MemoryUtil.NULL
@@ -78,7 +74,10 @@ internal class Egl(
     private val display: Long
 
     /** Xlib's XGetGeometry, which LWJGL does not bind. */
-    private val getGeometry: Long = Xlib.library.getFunctionAddress("XGetGeometry").also { check(it != NULL) { "Xlib has no XGetGeometry" } }
+    private val getGeometry = NativeFunction(
+        Xlib.library.getFunctionAddress("XGetGeometry").also { check(it != NULL) { "Xlib has no XGetGeometry" } }, INT,
+        POINTER, ULONG, POINTER, POINTER, POINTER, POINTER, POINTER, POINTER, POINTER,
+    )
 
     /** The X visual AWT's windows draw in, and the config and context made for it. */
     private var visual = 0L
@@ -188,12 +187,11 @@ internal class Egl(
             val at = stack.mallocInt(2)
             val size = stack.mallocInt(2)
             val more = stack.mallocInt(2)
-            // Display* and the 64-bit window id go alike, in integer registers.
-            val ok = JNI.callJPPPPPPPPI(
+            val ok = getGeometry.call(
                 x, id, memAddress(root), memAddress(at), memAddress(at) + 4, memAddress(size), memAddress(size) + 4,
-                memAddress(more), memAddress(more) + 4, getGeometry,
+                memAddress(more), memAddress(more) + 4,
             )
-            check(ok != 0) { "the X server knows no window 0x${id.toString(16)}" }
+            check(ok != 0L) { "the X server knows no window 0x${id.toString(16)}" }
             size.get(0) to size.get(1)
         }
 
@@ -276,29 +274,17 @@ internal class Egl(
      * lookup (eglGetProcAddress, which since EGL 1.5 finds core functions too) through a two-argument shim of its shape.
      */
     override fun skia(): DirectContext {
-        val lookup = Lookup(EGL.getFunctionProvider().getFunctionAddress("eglGetProcAddress").also { check(it != NULL) { "EGL has no eglGetProcAddress" } })
+        val getProcAddress = EGL.getFunctionProvider().getFunctionAddress("eglGetProcAddress").also { check(it != NULL) { "EGL has no eglGetProcAddress" } }
+        // `GrGLFuncPtr (*)(void* ctx, const char* name)`, as Skia's assembled interface calls it: eglGetProcAddress(name).
+        val lookup = NativeClosure(POINTER, POINTER, POINTER) { arguments ->
+            JNI.invokePP(memGetAddress(NativeClosure.argument(arguments, 1)), getProcAddress)
+        }
         try {
-            val assembled = GLAssembledInterface.createFromNativePointers(0L, lookup.address())
+            val assembled = GLAssembledInterface.createFromNativePointers(0L, lookup.address)
             return DirectContext.makeGLWithInterface(assembled).also { assembled.close() }
         } finally {
             // Skia looks every function up as it assembles the interface, and keeps none of the lookup.
-            lookup.free()
-        }
-    }
-
-    /** `GrGLFuncPtr (*)(void* ctx, const char* name)`, as Skia's assembled interface calls it: eglGetProcAddress(name). */
-    private class Lookup(private val getProcAddress: Long) : Callback(CIF), CallbackI {
-        override fun getCallInterface(): FFICIF = CIF
-
-        override fun address(): Long = super<Callback>.address()
-
-        override fun callback(ret: Long, args: Long) {
-            val name = memGetAddress(memGetAddress(args + POINTER_SIZE))
-            apiClosureRetP(ret, JNI.invokePP(name, getProcAddress))
-        }
-
-        companion object {
-            val CIF: FFICIF = apiCreateCIF(FFI_DEFAULT_ABI, ffi_type_pointer, ffi_type_pointer, ffi_type_pointer)
+            lookup.close()
         }
     }
 

@@ -348,4 +348,23 @@ val nativeMainDispatcher by tasks.registering(ditto.gradle.NativeMainDispatcherC
     report.set(layout.buildDirectory.file("reports/native-main-dispatcher.txt"))
 }
 
-tasks.named("check") { dependsOn(platformCode, outsidePrograms, productFree, nativeMainDispatcher) }
+/** LWJGL's modules the host calls, at [version], for [lwjglVersions]. */
+fun lwjglAt(version: Provider<String>): FileCollection = configurations.detachedConfiguration(
+    *listOf("lwjgl", "lwjgl-jawt", "lwjgl-nfd", "lwjgl-opengl", "lwjgl-egl").map { dependencies.create("org.lwjgl:$it:${version.get()}") }.toTypedArray(),
+).apply { isTransitive = false }
+
+/**
+ * Every use the modules make of LWJGL is there in the LWJGL they are built on and in the newer one a program may bring
+ * (ditto.gradle.LwjglVersionsCheck). Part of `check`.
+ */
+val lwjglVersions by tasks.registering(ditto.gradle.LwjglVersionsCheck::class) {
+    description = "Checks that every LWJGL member the modules use is there in both LWJGL versions programs run on."
+    group = "verification"
+    subprojects.forEach { module -> modules.from(module.tasks.withType<Jar>().matching { it.name == "jar" || it.name == "jvmJar" }) }
+    older.from(lwjglAt(libs.versions.lwjgl))
+    newer.from(lwjglAt(libs.versions.lwjgl34))
+    forNewer.add("toolkit.lwjgl.ClosureFunction")
+    report.set(layout.buildDirectory.file("reports/lwjgl-versions.txt"))
+}
+
+tasks.named("check") { dependsOn(platformCode, outsidePrograms, productFree, nativeMainDispatcher, lwjglVersions) }

@@ -6,6 +6,9 @@
 fluent = "0.1.0"
 kotlin = "2.4.21"
 lwjgl = "3.3.6"
+# The other LWJGL a program may bring, by its own dependency on it: the host is built and published on `lwjgl` and works
+# on both (toolkit-lwjgl's lwjgl34 source set and tests, and the check lwjglVersions).
+lwjgl34 = "3.4.3"
 kotlinx-serialization = "1.9.0"
 compose = "1.13.0"
 skiko = "0.156.1"
@@ -19,6 +22,7 @@ atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version = "0.28.0" }
 fluent-core = { module = "com.isycat:fluent-core", version.ref = "fluent" }
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 lwjgl-core = { module = "org.lwjgl:lwjgl", version.ref = "lwjgl" }
+lwjgl34-core = { module = "org.lwjgl:lwjgl", version.ref = "lwjgl34" }
 lwjgl-jawt = { module = "org.lwjgl:lwjgl-jawt", version.ref = "lwjgl" }
 lwjgl-nfd = { module = "org.lwjgl:lwjgl-nfd", version.ref = "lwjgl" }
 lwjgl-opengl = { module = "org.lwjgl:lwjgl-opengl", version.ref = "lwjgl" }
