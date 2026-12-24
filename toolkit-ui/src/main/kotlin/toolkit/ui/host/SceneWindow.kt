@@ -476,6 +476,30 @@ class SceneWindow(
     /** Whether [layOut] laid the window out this frame, for [draw] to draw it. */
     private var laidThisFrame = false
 
+    /** How a frame of the window failed ([frameFailed]). */
+    internal enum class FrameFailure { FIRST, AGAIN, LASTING }
+
+    /** When the failures its frames end in now began, and when the last was; null while they do not fail. */
+    private var failing: LongRange? = null
+
+    /** Whether the scene is being laid out. Compose lays nothing out again that failed there, however it changes: a scene whose layout failed stays so. */
+    private var layingOut = false
+
+    /**
+     * The frame at [nanos] failed to lay the window out or draw it. The next one tries again, until the failure is a
+     * lasting one: a layout's, or a drawing's that has failed for [FAILING_NANOS] with no frame between that did not.
+     */
+    internal fun frameFailed(nanos: Long): FrameFailure {
+        laidThisFrame = false
+        val since = failing?.takeIf { nanos - it.last < FAILURES_APART }?.first ?: nanos
+        val lasting = layingOut || nanos - since >= FAILING_NANOS
+        layingOut = false
+        // Told once: where no application ends with it, it is tried again only as something changes.
+        failing = if (lasting) null else since..nanos
+        dirty = !lasting
+        return if (lasting) FrameFailure.LASTING else if (since == nanos) FrameFailure.FIRST else FrameFailure.AGAIN
+    }
+
     /**
      * Lays the window out where it changed, at its surface's size; true if it did, and [draw] then draws it. Called again
      * in a frame whose layout changed what the composition shows ([InterfaceFrames]), it lays out what that changed.
@@ -499,7 +523,9 @@ class SceneWindow(
             laid.size = at
             sized(at.width, at.height)
         }
+        layingOut = true
         laid.measureAndLayout()
+        layingOut = false
         accessibility.laidOut()
         if (firstWindow && frames == 0L && !preparing && !laidThisFrame) toolkit.ui.StartSteps.mark("first frame laid out")
         laidThisFrame = true
@@ -537,6 +563,8 @@ class SceneWindow(
             return true
         }
         val canvas = made.surface!!.canvas
+        // A drawing that failed left its transforms and clips on it.
+        canvas.restoreToCount(1)
         canvas.clear(0)
         laid.draw(canvas.asComposeCanvas())
         if (timedFrame) toolkit.ui.StartSteps.mark("first frame drawn")
@@ -559,6 +587,7 @@ class SceneWindow(
             if (timedFrame) toolkit.ui.StartSteps.mark("first frame shown")
         }
         made.present()
+        failing = null
         if (timedFrame) toolkit.ui.StartSteps.mark("first frame presented")
         frames++
         seen()
@@ -863,6 +892,12 @@ class SceneWindow(
     companion object {
         /** How long a window waits hidden for its first frame before it shows without one. */
         private const val FIRST_FRAME_MOST_MS = 3000
+
+        /** How long the window's drawing may go on failing before it is taken to last. */
+        private const val FAILING_NANOS = 2_000_000_000L
+
+        /** Frames that failed further apart than this, in nanoseconds, are failures of their own ([frameFailed]). */
+        private const val FAILURES_APART = 1_000_000_000L
 
         /** How far a size, in device pixels, may be from the one reckoned for it. */
         private const val NEAR = 8

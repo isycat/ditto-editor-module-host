@@ -1,8 +1,19 @@
 package toolkit.ui.host
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPosition
@@ -10,6 +21,7 @@ import androidx.compose.ui.window.WindowState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import toolkit.ui.OffScreen
 import java.lang.management.ManagementFactory
@@ -57,6 +69,15 @@ class FailedEffectTest {
     @Test
     fun aFailureThatEndsOnlyItsOwnWorkLeavesTheApplicationRunning() = endsWithItsFailure("supervised", code = 0)
 
+    @Test
+    fun aDrawingThatGoesOnFailingEndsTheApplication() = endsWithItsFailure("drawing")
+
+    @Test
+    fun aLayoutThatFailsEndsTheApplication() = endsWithItsFailure("layout")
+
+    @Test
+    fun aDrawingThatFailsForAMomentIsDrawnOnceItPasses() = endsWithItsFailure("passing", code = 0)
+
     private companion object {
         const val HUNG_SECONDS = 60L
     }
@@ -65,6 +86,9 @@ class FailedEffectTest {
 /** An application of one window whose effect fails as it is told, exiting with [ENDED] once it ends with that failure. */
 object FailingEffect {
     const val ENDED = 7
+
+    /** Whether what failed has passed: no state of the interface's, so that nothing but the window itself asks for a frame. */
+    private var passed = false
 
     @JvmStatic
     fun main(args: Array<String>) {
@@ -76,6 +100,17 @@ object FailingEffect {
                     title = "failing effect",
                 ) {
                     val scope = rememberCoroutineScope()
+                    var failing by remember { mutableStateOf(false) }
+                    Spacer(
+                        Modifier.fillMaxSize().layout { measurable, constraints ->
+                            if (failing && args[0] == "layout") throw StackOverflowError("the effect failed")
+                            val placed = measurable.measure(constraints)
+                            layout(placed.width, placed.height) { placed.place(0, 0) }
+                        }.drawBehind {
+                            if (failing && !passed && args[0] != "layout") withTransform({ translate(5000f, 5000f) }) { throw StackOverflowError("the effect failed") }
+                            drawRect(Color.Red)
+                        },
+                    )
                     LaunchedEffect(Unit) {
                         repeat(3) { withFrameNanos { } }
                         when (args[0]) {
@@ -84,6 +119,18 @@ object FailingEffect {
                                 CoroutineScope(scope.coroutineContext + SupervisorJob()).launch { throw StackOverflowError("the effect failed") }.join()
                                 // The window goes on drawing after it, and closes as it is asked.
                                 repeat(3) { withFrameNanos { } }
+                                exitApplication()
+                            }
+                            "drawing", "layout" -> failing = true
+                            "passing" -> {
+                                val drawn = InterfaceFrames.frames
+                                failing = true
+                                delay(1_000)
+                                check(InterfaceFrames.frames == drawn) { "it drew while its drawing failed" }
+                                // Nothing it draws from changes: it tries again by itself.
+                                passed = true
+                                delay(1_500)
+                                check(InterfaceFrames.frames > drawn) { "it draws no more" }
                                 exitApplication()
                             }
                             else -> withFrameNanos { throw StackOverflowError("the effect failed") }

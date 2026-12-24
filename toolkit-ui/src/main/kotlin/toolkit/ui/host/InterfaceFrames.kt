@@ -160,9 +160,9 @@ internal object InterfaceFrames {
     }
 
     /**
-     * What hears the application running ([runApplication]) fail where it cannot go on: its composition failing, or a
-     * window of it that cannot be made. It ends with the failure, as Compose's own `application` does; with none
-     * running, the failure goes on to AWT's thread as before. On AWT's event thread.
+     * What hears the application running ([runApplication]) fail where it cannot go on: its composition failing, a window
+     * of it that cannot be made, or one that fails to lay out, or goes on failing to draw. It
+     * ends with the failure, as Compose's own `application` does; with none running, the failure goes on to AWT's thread as before. On AWT's event thread.
      */
     var onFailure: ((Throwable) -> Unit)? = null
 
@@ -182,7 +182,28 @@ internal object InterfaceFrames {
         }
     }
 
+    /**
+     * Runs [work], [window]'s part of the frame at [nanos]; false where it fails, which leaves the other windows to
+     * theirs. A drawing that fails may pass, as with a document that is changing: it is reported once, and the window
+     * shows its last picture and tries again each frame. Where it does not pass ([SceneWindow.frameFailed]) the window
+     * would stand frozen, still taking keys and clicks for what it no longer shows: that ends the application ([fail]).
+     */
+    private inline fun tried(window: SceneWindow, nanos: Long, work: SceneWindow.() -> Boolean): Boolean = try {
+        window.work()
+    } catch (failure: Throwable) {
+        val how = window.frameFailed(nanos)
+        if (how == SceneWindow.FrameFailure.LASTING && onFailure != null) fail(failure)
+        else if (how != SceneWindow.FrameFailure.AGAIN) {
+            val thread = Thread.currentThread()
+            toolkit.crash.Crashes.exception(thread, failure, ends = false)
+            thread.uncaughtExceptionHandler?.uncaughtException(thread, failure)
+        }
+        false
+    }
+
     private fun runFrame(nanos: Long): toolkit.frames.FrameEnd {
+        // Its application is ending: nothing is composed or drawn under what the program does meanwhile.
+        if (failed) return toolkit.frames.FrameEnd(drew = false, again = false)
         UiThreadPriority.keep()
         var presented = false
         rendering = true
@@ -205,7 +226,7 @@ internal object InterfaceFrames {
             times.composed()
             val shown = windows.toTypedArray()
             var laid = false
-            for (window in shown) laid = window.layOut() or laid
+            for (window in shown) laid = tried(window, nanos) { layOut() } or laid
             times.laid()
             // State that layout wrote (a popup shows once its anchor is placed, Compose 1.13's Popup) is composed and laid
             // out again before anything draws, so what it changes shows in this frame and not the next. A frame whose
@@ -220,11 +241,12 @@ internal object InterfaceFrames {
                         return toolkit.frames.FrameEnd(drew = false, again = false)
                     }
                     times.composed()
-                    for (window in shown) window.layOut()
+                    for (window in shown) tried(window, nanos) { layOut() }
                     times.laid()
                 }
             }
-            for (window in shown) presented = window.draw() or presented
+            for (window in shown) presented = tried(window, nanos) { draw() } or presented
+            if (failed) return toolkit.frames.FrameEnd(drew = false, again = false)
             if (ending.isNotEmpty() && windows.isNotEmpty()) {
                 if (!presented) windows.first().makeCurrent()
                 runEnding()

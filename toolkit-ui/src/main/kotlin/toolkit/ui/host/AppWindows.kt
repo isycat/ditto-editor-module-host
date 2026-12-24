@@ -58,15 +58,17 @@ interface AppDialogScope : WindowScope {
  * Runs an application's windows until it exits ([ApplicationScope.exitApplication]): blocks the calling thread, which is
  * not AWT's, until every window it opened has closed.
  * A failure composing it (a window that cannot be made, as where the system has no OpenGL for the interface) or in an
- * effect or a scope of its windows, which ends their composition, ends it, thrown here, as Compose's own does, so the program says why and ends rather than waiting on windows that never come.
+ * effect or a scope of its windows, which ends their composition, ends it, as does a window's layout that fails, or its
+ * drawing that goes on failing for two seconds (one that passes before is reported, and the application goes on). It
+ * is thrown here, as Compose's own does, so the program says why and ends rather than waiting on windows that never come.
  */
 fun runApplication(content: @Composable ApplicationScope.() -> Unit) = runApplication(onFailure = {}, content)
 
 /**
  * [runApplication], told of the failure that ends it by [onFailure] before its windows go, so that a program can save what
- * is unsaved. The interface composes and draws no more, and the scopes and effects made in it have ended, but what the
- * program has in memory is as it was. On AWT's event thread, as the interface's own code; it may wait for work on other
- * threads, but not for more of the event thread's. A failure of its own is added to the one thrown here, and where it
+ * is unsaved. The interface composes and draws no more, and the scopes and effects made in it have ended (but not where a
+ * layout or drawing failed), but what the program has in memory is as it was. On AWT's event thread, as the interface's own code;
+ * it may wait for work on other threads, but not for more of the event thread's. A failure of its own is added to the one thrown here, and where it
  * takes longer than [FAILURE_WAIT_SECONDS] the application ends without it, its windows standing until the process ends.
  */
 fun runApplication(onFailure: (Throwable) -> Unit, content: @Composable ApplicationScope.() -> Unit) {

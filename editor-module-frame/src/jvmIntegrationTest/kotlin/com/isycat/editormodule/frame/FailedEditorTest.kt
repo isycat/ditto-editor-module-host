@@ -1,10 +1,14 @@
 package com.isycat.editormodule.frame
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import com.isycat.editormodule.extension.DocumentContext
 import com.isycat.editormodule.extension.DocumentSnapshot
 import com.isycat.editormodule.extension.EditorDocument
@@ -58,7 +62,7 @@ class FailedEditorTest {
             assertTrue(ended, "it ran on after its interface had failed:\n${said.readText()}")
             assertEquals(1, process.exitValue(), said.readText())
             val left = runBlocking { HostRecovery(home.resolve("recovery").filePath, runs = Runs.ended("next")).left() }
-            val reports = Files.walk(home.resolve("crashes")).use { files -> files.filter { it.fileName.toString() == "report.txt" }.toList() }
+            val reports = Files.walk(home.resolve("crashes")).use { files -> files.filter { it.fileName.toString() == "report.txt" && !Files.exists(it.resolveSibling(".seen")) }.toList() }
             return left.map { it.title to Path.of(it.copy.text).readText() } to reports.single().readText()
         } finally {
             home.toFile().deleteRecursively()
@@ -76,6 +80,9 @@ class FailedEditorTest {
 
     @Test
     fun aCompositionThatFailsKeepsTheWork() = keepsItsWork("composition")
+
+    @Test
+    fun aDrawingThatGoesOnFailingKeepsTheWork() = keepsItsWork("drawing")
 
     @Test
     fun keepingTheWorkThatFailsKeepsWhatWasKeptAndTheReport() {
@@ -131,7 +138,8 @@ object FailingEditor {
         }
         val program = EditorProgram("failing-notes", "Notes", statusBar = { state -> documents = state }) {}
         runEditor(program, arrayOf(args[2]), listOf(module), home, main = {
-            if (failing && how != "effect") error("the interface failed")
+            if (failing && how != "effect" && how != "drawing") error("the interface failed")
+            Spacer(Modifier.fillMaxSize().drawBehind { if (failing && how == "drawing") error("the interface failed") })
             LaunchedEffect(Unit) {
                 while (note == null || documents == null) delay(10)
                 note!!.add("kept")
