@@ -666,7 +666,7 @@ class SceneWindow(
         // The mouse is the pointer now, not a pen left in the air.
         if (pen.present) send(pen.left())
         mouseOver = e.id != MouseEvent.MOUSE_EXITED
-        laid.sendPointerEvent(
+        heard { laid.sendPointerEvent(
             eventType = SceneInput.type(e),
             position = Offset(e.x * scale, e.y * scale),
             scrollDelta = SceneInput.scroll(e),
@@ -676,7 +676,7 @@ class SceneWindow(
             keyboardModifiers = held,
             nativeEvent = e,
             button = SceneInput.button(e),
-        )
+        ) }
     }
 
     /** What a pen did: a touch is a stylus's or an eraser's, with its pressure; one in the air points as a mouse does. */
@@ -700,12 +700,12 @@ class SceneWindow(
         if (events.isNotEmpty() && mouseOver) {
             // The pen is the pointer now, not the mouse.
             mouseOver = false
-            laid.sendPointerEvent(PointerEventType.Exit, events.first().position, type = PointerType.Mouse, keyboardModifiers = held)
+            heard { laid.sendPointerEvent(PointerEventType.Exit, events.first().position, type = PointerType.Mouse, keyboardModifiers = held) }
         }
         for (event in events) {
             val now = System.currentTimeMillis()
             val ended = event.samples.last().timeMillis
-            laid.sendPointerEvent(
+            heard { laid.sendPointerEvent(
                 eventType = event.type,
                 pointers = listOf(
                     ComposeScenePointer(
@@ -726,7 +726,7 @@ class SceneWindow(
                 timeMillis = now,
                 nativeEvent = PenSamples(event.samples),
                 button = event.button,
-            )
+            ) }
         }
     }
 
@@ -737,10 +737,37 @@ class SceneWindow(
         if (e.id == KeyEvent.KEY_TYPED && pressTaken) return e.consume()
         val event = SceneInput.key(e)
         val before = onPreviewKeyEvent(event)
-        val within = !before && laid.sendKeyEvent(event)
+        val within = !before && (heard { laid.sendKeyEvent(event) } ?: return)
         val after = !before && !within && onKeyEvent(event)
         if (e.id == KeyEvent.KEY_PRESSED) pressTaken = before || after
         if (before || within || after) e.consume()
+    }
+
+    /** The last failure of an event's hearing that did not end the application ([heard]): a layout's may be among them unrecognised. */
+    private var eventFailure: Throwable? = null
+
+    /**
+     * Has the scene hear an event by [tell]; null where that fails. Compose lays the scene out before and after it hears
+     * one, and a layout that fails there has broken the scene as one of a frame has ([frameFailed]), which would tell of
+     * it by an error that names nothing: it ends the application here. What else fails goes to the thread's handler.
+     */
+    private inline fun <T> heard(tell: () -> T): T? = try {
+        tell()
+    } catch (failure: Throwable) {
+        eventFailure = failure
+        if (InterfaceFrames.onFailure == null || failure.stackTrace.none(::laysOut)) throw failure
+        InterfaceFrames.fail(failure)
+        null
+    }
+
+    /**
+     * What broke the scene's layout, where [failure] is a frame's. Compose says no more than that the layout is "not idle"
+     * where an earlier one failed: the event's then ([heard]), as one whose stack does not name the layout.
+     */
+    internal fun causeOf(failure: Throwable): Throwable {
+        val earlier = eventFailure
+        if (earlier == null || earlier === failure || failure.message?.contains("not idle before") != true) return failure
+        return earlier.also { it.addSuppressed(failure) }
     }
 
     /** Whether the key pressed last was taken by the window's own hearing ([onPreviewKeyEvent], [onKeyEvent]), not its content. */
@@ -895,6 +922,13 @@ class SceneWindow(
 
         /** How long the window's drawing may go on failing before it is taken to last. */
         private const val FAILING_NANOS = 2_000_000_000L
+
+        /**
+         * Whether [call] is one of Compose's that measure or place a scene's nodes. No event's own handling runs in one.
+         * More than the outermost alone, which a stack too deep to be kept whole has lost.
+         */
+        private fun laysOut(call: StackTraceElement) =
+            call.className.startsWith("androidx.compose.ui.node.") && ("easure" in call.methodName || call.methodName.startsWith("place"))
 
         /** Frames that failed further apart than this, in nanoseconds, are failures of their own ([frameFailed]). */
         private const val FAILURES_APART = 1_000_000_000L

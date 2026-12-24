@@ -192,7 +192,7 @@ internal object InterfaceFrames {
         window.work()
     } catch (failure: Throwable) {
         val how = window.frameFailed(nanos)
-        if (how == SceneWindow.FrameFailure.LASTING && onFailure != null) fail(failure)
+        if (how == SceneWindow.FrameFailure.LASTING && onFailure != null) fail(window.causeOf(failure))
         else if (how != SceneWindow.FrameFailure.AGAIN) {
             val thread = Thread.currentThread()
             toolkit.crash.Crashes.exception(thread, failure, ends = false)

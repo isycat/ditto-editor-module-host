@@ -11,8 +11,44 @@ import androidx.compose.runtime.snapshots.Snapshot
 class Log(private val capacity: Int = 5000, private val file: LogWriter? = null) {
     enum class Level { INFO, WARNING, ERROR }
 
-    /** A message as said: [time] when it was last said, in milliseconds since 1970. */
-    class Entry(val time: Long, val level: Level, val message: String, val detail: String?, val count: Int = 1)
+    /** A message as said: [time] when it was last said, in milliseconds since 1970, and [count] how often. */
+    class Entry internal constructor(
+        val time: Long,
+        val level: Level,
+        val message: String,
+        /** The different details it was said with, as the stacks of different failures, the latest said first. */
+        internal val details: List<String>,
+        val count: Int,
+        /** Whether it was said with more than are kept ([MOST_DETAILS]). */
+        internal val dropped: Boolean = false,
+    ) {
+        constructor(time: Long, level: Level, message: String, detail: String?, count: Int = 1) : this(time, level, message, listOfNotNull(detail), count)
+
+        /** What came with it, as a failure's stack: each different one, the latest said first; null where nothing did. */
+        val detail: String? by lazy(LazyThreadSafetyMode.PUBLICATION) {
+            if (details.size < 2 && !dropped) details.firstOrNull()
+            else details.joinToString("\n\n") { it.trimEnd() } + if (dropped) "\n\n(said with others too, which are not kept)" else ""
+        }
+
+        /** This message said again as [later] was: one entry, at its time, with the details of both. */
+        internal fun and(later: Entry): Entry {
+            var kept = details
+            var dropped = dropped || later.dropped
+            for (detail in later.details.asReversed()) {
+                val known = kept.indexOfFirst { same(it, detail) }
+                if (known < 0 && kept.size >= MOST_DETAILS) dropped = true
+                else if (known != 0) kept = listOf(detail) + if (known < 0) kept else kept.filterIndexed { index, _ -> index != known }
+            }
+            return Entry(later.time, level, message, kept, count + later.count, dropped)
+        }
+
+        private companion object {
+            /** An object's hash as the runtime prints it, another at each failure of a coroutine's. */
+            val HASH = Regex("@[0-9a-f]{5,8}\\b")
+
+            fun same(one: String, other: String) = one == other || HASH.replace(one, "@") == HASH.replace(other, "@")
+        }
+    }
 
     /**
      * Made in a snapshot of its own, it has the record every snapshot reads: the first to say something may be another
@@ -35,19 +71,22 @@ class Log(private val capacity: Int = 5000, private val file: LogWriter? = null)
     val failures: CommandFailures = CommandFailures { message, failure -> error(message, failure) }
 
     /**
-     * Repeats of the last message fold into it with a count, so a failure every frame stays one line. From any thread:
+     * Repeats of the last message fold into it with a count, so a failure every frame stays one line, however its stacks
+     * differ: it keeps each different one ([Entry.detail]), and so does the file, as it is said. From any thread:
      * the interface's, the cooks' and the thumbnails' take turns.
      */
     fun add(level: Level, message: String, detail: String?) = locked(this) { adding(level, message, detail) }
 
     private fun adding(level: Level, message: String, detail: String?) {
         val last = said.lastOrNull()
-        if (last != null && last.level == level && last.message == message && last.detail == detail) {
-            said[said.lastIndex] = Entry(nowMillis(), level, message, detail, last.count + 1)
+        if (last != null && last.level == level && last.message == message) {
+            val both = last.and(Entry(nowMillis(), level, message, detail))
+            said[said.lastIndex] = both
+            if (both.details.size > last.details.size) file?.write(level, message, detail)
             return
         }
         if (file != null) {
-            if (last != null && last.count > 1) file.write(last.level, "(the line before ${last.count} times in all, the last at ${clockText(last.time)})")
+            if (last != null && last.count > 1) file.write(last.level, "(the message before ${last.count} times in all, the last at ${clockText(last.time)})")
             file.write(level, message, detail)
         }
         said += Entry(nowMillis(), level, message, detail)
@@ -60,17 +99,21 @@ class Log(private val capacity: Int = 5000, private val file: LogWriter? = null)
     companion object {
         /**
          * [entries] with each message folded into its latest showing, counting every one, as the console's Collapse
-         * shows them: a failure that repeats among other messages reads as one line, where it last happened.
+         * shows them: a failure that repeats among other messages reads as one line, where it last happened, with each
+         * different detail it was said with.
          */
         fun collapse(entries: List<Entry>): List<Entry> {
             val latest = LinkedHashMap<Pair<Level, String>, Entry>()
             for (entry in entries) {
                 val key = entry.level to entry.message
                 val before = latest.remove(key)
-                latest[key] = if (before == null) entry else Entry(entry.time, entry.level, entry.message, entry.detail, before.count + entry.count)
+                latest[key] = before?.and(entry) ?: entry
             }
             return latest.values.toList()
         }
+
+        /** How many different details one entry keeps, the first said: a failure may have a new one each time. */
+        private const val MOST_DETAILS = 5
     }
 }
 
