@@ -138,7 +138,7 @@ class FilePickerTest {
     fun aFileIsSavedUnderTheNameTypedAndOneThereIsAskedOf() {
         val named = asked({ saveFile("Save as", root.resolve("elm.plant"), listOf("*.plant"), "Plants") }) { drawn, _ -> drawn.press(Key.Enter) }
         assertEquals(root.resolve("elm.plant"), named)
-        if (systemName.startsWith("Mac")) return // Option types letters there: the question is answered with the mouse.
+        if (ON_MAC) return // Option types letters there: the question is answered with the mouse.
         val replaced = asked({ saveFile("Save as", root.resolve("oak.plant"), listOf("*.plant"), "Plants") }) { drawn, picker ->
             drawn.press(Key.Enter)
             // The disk is looked at before it asks, and the question answers nothing by itself.
@@ -152,7 +152,7 @@ class FilePickerTest {
 
     @Test
     fun aDirectoryIsChosen() {
-        if (systemName.startsWith("Mac")) return // Option types letters there: its button is pressed with the mouse.
+        if (ON_MAC) return // Option types letters there: its button is pressed with the mouse.
         assertEquals(root, asked({ chooseDirectory("Open a directory", root) }) { drawn, _ -> drawn.press(Key.C, alt = true) })
     }
 
@@ -177,3 +177,5 @@ class FilePickerTest {
         drawn.close()
     }
 }
+
+private val ON_MAC = Disk.kind(FilePath.of("/System/Library")) != null

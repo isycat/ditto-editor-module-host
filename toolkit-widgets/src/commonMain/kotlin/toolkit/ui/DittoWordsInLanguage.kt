@@ -212,3 +212,6 @@ internal object DittoWordsInLanguage : DittoWords() {
     override fun hide(what: String): String = "Hide {what}".loc("what" to what)
     override fun moreWays(what: String): String = "More ways to {what}".loc("what" to inSentence(what))
 }
+
+/** The shared parts' own words, in the program's language. */
+val dittoWords: DittoWords get() = DittoWordsInLanguage

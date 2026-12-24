@@ -1,7 +1,6 @@
 package toolkit.appshell
 
 import toolkit.shell.FileOpener
-import toolkit.shell.FileType
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +41,9 @@ class FileTypesOffer(
     private val launcher: FilePath?,
     private val app: FileOpener,
 ) {
+    internal val program: String get() = app.name
+    internal val types: String get() = extensions(app)
+
     /** What the bar asks, naming the program and each kind of file that changes, as ".msplant and .plant". */
     val question: String
         get() = if (app.takesDefault) "Make {program} open {types} files when you double-click them?".loc("program" to app.name, "types" to extensions(app))
