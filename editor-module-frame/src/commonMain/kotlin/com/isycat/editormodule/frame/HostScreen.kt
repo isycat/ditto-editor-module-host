@@ -119,7 +119,8 @@ fun HostScreen(
                 state.showStart()
             },
             strip = strip,
-            onClose = state::quit,
+            // One of tabs dragged out goes as its system's own way to close it has it go: its tabs back to the main one.
+            onClose = { if (torn == null) state.quit() else state.closeWindow(torn) },
         ) }
         // The first start's question which keys the person wants, where the program ships other programs' keys.
         if (torn == null) toolkit.appshell.keys.KeySchemeBar(keymap, program.name)
