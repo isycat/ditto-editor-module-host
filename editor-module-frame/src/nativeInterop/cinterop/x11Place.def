@@ -45,7 +45,8 @@ typedef struct {
     unsigned long colormap, cursor;
 } toolkit_x11_set;
 
-static struct {
+// Named, as x11Capture's is: Kotlin/Native calls the first unnamed one of each file the same, and both are in one package.
+static struct toolkit_x_functions {
     // A connection of its own, kept as long as the process.
     void *display;
     int (*DefaultScreen)(void *);
