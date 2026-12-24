@@ -47,3 +47,11 @@ internal actual fun uncover(window: Long) {
     // From the screen's bottom, as AppKit counts, and clear of the Dock.
     MacPointer.window(window)?.setFrame(CGRectMake(120.0, 80.0, 600.0, 180.0), display = true)
 }
+
+internal actual fun takesKeyboard(): Boolean {
+    val window = MacPointer.window(NativeDesktop.mainParent()) ?: return false
+    if (window.keyWindow) return true
+    NSApplication.sharedApplication.activateIgnoringOtherApps(true)
+    window.makeKeyAndOrderFront(null)
+    return false
+}

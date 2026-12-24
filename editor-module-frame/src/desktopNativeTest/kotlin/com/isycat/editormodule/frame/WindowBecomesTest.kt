@@ -403,3 +403,18 @@ internal expect fun drawsAhead(): Boolean
 
 /** Whether the system has the program's window on the screen. */
 internal expect fun onScreen(): Boolean
+
+/** Whether the main window has the keyboard; where another program took it, macOS is asked to bring it here. */
+internal expect fun takesKeyboard(): Boolean
+
+/**
+ * Waits for the main window to have the keyboard. On macOS a window without it hears no pointer pass over it and can't
+ * hold one, and a program that another test ran and ended may have kept it.
+ */
+internal suspend fun awaitKeyboard() {
+    repeat(20) {
+        if (takesKeyboard()) return
+        kotlinx.coroutines.delay(500)
+    }
+    error("the window has no keyboard in 10 s")
+}

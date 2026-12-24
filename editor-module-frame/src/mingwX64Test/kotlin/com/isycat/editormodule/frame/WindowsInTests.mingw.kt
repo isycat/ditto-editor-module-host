@@ -22,3 +22,5 @@ internal actual fun drawsAhead() = true
 internal actual fun uncover(window: Long) {
     SetWindowPos(window.toCPointer(), null, 120, 570, 600, 180, (SWP_NOZORDER or SWP_NOACTIVATE).toUInt())
 }
+
+internal actual fun takesKeyboard() = true

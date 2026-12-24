@@ -11,3 +11,5 @@ internal actual fun onScreen() = NativeDesktop.onScreen
 internal actual fun drawsAhead() = true
 
 internal actual fun uncover(window: Long) {}
+
+internal actual fun takesKeyboard() = true

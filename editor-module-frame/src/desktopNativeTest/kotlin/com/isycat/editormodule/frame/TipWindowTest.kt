@@ -41,22 +41,6 @@ class TipWindowTest {
         withTimeoutOrNull(10_000) { while (!ready()) delay(5) } ?: error("no $what in 10 s: $tips tips, pointer ${TestMouse.pointer()} in ${pointer.contentOnScreen()}")
     }
 
-    /**
-     * Rests the pointer at [at] until the tip shows, moved a little again where none has come in 2 s: macOS now and then
-     * tells a window that has just come nothing of the pointer's first moves.
-     */
-    private suspend fun restUntilTip(what: String, at: IntOffset) {
-        var nudge = 0
-        withTimeoutOrNull(10_000) {
-            while (tips == 0) {
-                TestMouse.put(at + IntOffset(nudge % 2 * 4, 0))
-                nudge++
-                withTimeoutOrNull(2_000) { while (tips == 0) delay(5) }
-            }
-        }
-        waitFor(what) { tips == 1 }
-    }
-
     @Test
     fun aTipGoesAsAnotherDocumentComesToTheFront() {
         if (!mayOpenWindows()) return println("skipped: somebody may sit at this screen")
@@ -82,11 +66,13 @@ class TipWindowTest {
                     try {
                         waitFor("frame") { runCatching { NativeDesktop.captureWindow() }.isSuccess && pointer.contentOnScreen() != null }
                         delay(500)
+                        awaitKeyboard()
                         val area = assertNotNull(pointer.contentOnScreen())
                         // Moved in the window, as a hand comes to rest there.
                         TestMouse.put(area.center - IntOffset(40, 40))
                         delay(100)
-                        restUntilTip("tip", area.center)
+                        TestMouse.put(area.center)
+                        waitFor("tip") { tips == 1 }
                         // As by a key: the pointer does not move.
                         front = false
                         waitFor("end of the tip") { tips == 0 }
@@ -94,7 +80,8 @@ class TipWindowTest {
                         assertEquals(0, tips, "nor does it come back")
                         front = true
                         delay(100)
-                        restUntilTip("tip once the document is in front again", area.center + IntOffset(20, 20))
+                        TestMouse.put(area.center + IntOffset(20, 20))
+                        waitFor("tip once the document is in front again") { tips == 1 }
                         done = true
                     } catch (thrown: Throwable) {
                         failure = thrown
