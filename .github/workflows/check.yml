@@ -80,11 +80,15 @@ jobs:
                   for i in $(seq "$count"); do
                       if ! ./gradlew -q ":$module:$task" --rerun --tests "$test" -Pditto.system=${{ inputs.system }} ${{ inputs.covered }} > run.log 2>&1; then
                           failed=$((failed+1)); echo "run $i FAILED"; grep -E "FAILED|AssertionError|expected|Exception|Failure" run.log | head -5
+                          grep -ho '<failure message="[^"]*"' "$module"/build/test-results/*/TEST-*.xml | head -5 || true
                       fi
                   done
                   if [ "$failed" -gt 0 ] && [ "$RUNNER_OS" = macOS ]; then .github/scripts/mac-crashes.sh; fi
                   echo "failed $failed of $count"
                   kill $(jobs -p) 2>/dev/null || true
+              env:
+                  # Without it the native window tests skip on Windows and macOS, and every run counts as passed.
+                  TOOLKIT_PRIVATE_DISPLAY: ${{ runner.os != 'Linux' && '1' || '' }}
 
             - name: Build and test
               if: inputs.repeat == '' && inputs.tests == '' && inputs.part != 'picture' && inputs.part != 'start'
