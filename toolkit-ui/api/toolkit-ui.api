@@ -141,8 +141,6 @@ public final class toolkit/ui/WindowFrames {
 public final class toolkit/ui/WindowTitleBarsKt {
 	public static final fun RoundedCorners (Landroidx/compose/ui/window/WindowScope;Landroidx/compose/runtime/Composer;I)V
 	public static final fun TitleBar-RPmYEkk (Landroidx/compose/ui/window/WindowScope;JLandroidx/compose/runtime/Composer;I)V
-	public static final fun WindowButtons-rAjV9yQ (Landroidx/compose/ui/window/WindowState;FLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
-	public static final fun WindowTabBar-lkKS2i0 (Ljava/awt/Window;Landroidx/compose/ui/window/WindowState;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/ui/graphics/vector/ImageVector;JLtoolkit/ui/StartTab;Ltoolkit/ui/TabStrip;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
 	public static final fun ownTitleBar (Landroidx/compose/ui/window/WindowScope;Landroidx/compose/runtime/Composer;I)Z
 }
 

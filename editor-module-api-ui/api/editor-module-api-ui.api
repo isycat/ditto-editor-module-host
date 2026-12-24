@@ -153,8 +153,10 @@ public abstract interface class com/isycat/editormodule/extension/EditorPanel {
 	public fun getMacShowKeys ()Ljava/util/List;
 	public fun getShowKeys ()Ljava/util/List;
 	public fun getShowsAlone ()Z
+	public fun getShowsNamed ()Z
 	public fun getSide ()Lcom/isycat/editormodule/extension/PanelSide;
 	public abstract fun getTitle ()Ljava/lang/String;
+	public fun headingMenu (Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
 	public fun keyActions (Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
 	public fun showsBeside (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public fun showsBesidePanel (Lcom/isycat/editormodule/extension/EditorPanel;)Z
@@ -167,7 +169,9 @@ public final class com/isycat/editormodule/extension/EditorPanel$DefaultImpls {
 	public static fun getMacShowKeys (Lcom/isycat/editormodule/extension/EditorPanel;)Ljava/util/List;
 	public static fun getShowKeys (Lcom/isycat/editormodule/extension/EditorPanel;)Ljava/util/List;
 	public static fun getShowsAlone (Lcom/isycat/editormodule/extension/EditorPanel;)Z
+	public static fun getShowsNamed (Lcom/isycat/editormodule/extension/EditorPanel;)Z
 	public static fun getSide (Lcom/isycat/editormodule/extension/EditorPanel;)Lcom/isycat/editormodule/extension/PanelSide;
+	public static fun headingMenu (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
 	public static fun keyActions (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
 	public static fun showsBeside (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun showsBesidePanel (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/EditorPanel;)Z

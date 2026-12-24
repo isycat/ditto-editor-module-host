@@ -181,6 +181,12 @@ final class toolkit.appshell/InterfaceSettings { // toolkit.appshell/InterfaceSe
     final val shownLanguage // toolkit.appshell/InterfaceSettings.shownLanguage|{}shownLanguage[0]
         final fun <get-shownLanguage>(): toolkit.text/Language // toolkit.appshell/InterfaceSettings.shownLanguage.<get-shownLanguage>|<get-shownLanguage>(){}[0]
 
+    final var actionBar // toolkit.appshell/InterfaceSettings.actionBar|{}actionBar[0]
+        final fun <get-actionBar>(): com.isycat.compose.ditto/BarFill // toolkit.appshell/InterfaceSettings.actionBar.<get-actionBar>|<get-actionBar>(){}[0]
+    final var asksActionBar // toolkit.appshell/InterfaceSettings.asksActionBar|{}asksActionBar[0]
+        final fun <get-asksActionBar>(): kotlin/Boolean // toolkit.appshell/InterfaceSettings.asksActionBar.<get-asksActionBar>|<get-asksActionBar>(){}[0]
+    final var blurDialogs // toolkit.appshell/InterfaceSettings.blurDialogs|{}blurDialogs[0]
+        final fun <get-blurDialogs>(): kotlin/Boolean // toolkit.appshell/InterfaceSettings.blurDialogs.<get-blurDialogs>|<get-blurDialogs>(){}[0]
     final var interfaceSize // toolkit.appshell/InterfaceSettings.interfaceSize|{}interfaceSize[0]
         final fun <get-interfaceSize>(): kotlin/Double // toolkit.appshell/InterfaceSettings.interfaceSize.<get-interfaceSize>|<get-interfaceSize>(){}[0]
     final var keepUnsavedWork // toolkit.appshell/InterfaceSettings.keepUnsavedWork|{}keepUnsavedWork[0]
@@ -189,19 +195,26 @@ final class toolkit.appshell/InterfaceSettings { // toolkit.appshell/InterfaceSe
         final fun <get-language>(): kotlin/String? // toolkit.appshell/InterfaceSettings.language.<get-language>|<get-language>(){}[0]
     final var searchBar // toolkit.appshell/InterfaceSettings.searchBar|{}searchBar[0]
         final fun <get-searchBar>(): kotlin/Boolean // toolkit.appshell/InterfaceSettings.searchBar.<get-searchBar>|<get-searchBar>(){}[0]
+    final var tabLook // toolkit.appshell/InterfaceSettings.tabLook|{}tabLook[0]
+        final fun <get-tabLook>(): com.isycat.compose.ditto/TabLook // toolkit.appshell/InterfaceSettings.tabLook.<get-tabLook>|<get-tabLook>(){}[0]
     final var wideWindowButtons // toolkit.appshell/InterfaceSettings.wideWindowButtons|{}wideWindowButtons[0]
         final fun <get-wideWindowButtons>(): kotlin/Boolean // toolkit.appshell/InterfaceSettings.wideWindowButtons.<get-wideWindowButtons>|<get-wideWindowButtons>(){}[0]
 
+    final fun chooseActionBar(com.isycat.compose.ditto/BarFill) // toolkit.appshell/InterfaceSettings.chooseActionBar|chooseActionBar(com.isycat.compose.ditto.BarFill){}[0]
+    final fun chooseBlurDialogs(kotlin/Boolean) // toolkit.appshell/InterfaceSettings.chooseBlurDialogs|chooseBlurDialogs(kotlin.Boolean){}[0]
     final fun chooseInterfaceSize(kotlin/Double) // toolkit.appshell/InterfaceSettings.chooseInterfaceSize|chooseInterfaceSize(kotlin.Double){}[0]
     final fun chooseKeepUnsavedWork(kotlin/Boolean) // toolkit.appshell/InterfaceSettings.chooseKeepUnsavedWork|chooseKeepUnsavedWork(kotlin.Boolean){}[0]
     final fun chooseLanguage(kotlin/String?) // toolkit.appshell/InterfaceSettings.chooseLanguage|chooseLanguage(kotlin.String?){}[0]
     final fun chooseSearchBar(kotlin/Boolean) // toolkit.appshell/InterfaceSettings.chooseSearchBar|chooseSearchBar(kotlin.Boolean){}[0]
+    final fun chooseTabLook(com.isycat.compose.ditto/TabLook) // toolkit.appshell/InterfaceSettings.chooseTabLook|chooseTabLook(com.isycat.compose.ditto.TabLook){}[0]
     final fun chooseWideWindowButtons(kotlin/Boolean) // toolkit.appshell/InterfaceSettings.chooseWideWindowButtons|chooseWideWindowButtons(kotlin.Boolean){}[0]
     final fun onKeepUnsavedWorkChanged(kotlin/Function1<kotlin/Boolean, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // toolkit.appshell/InterfaceSettings.onKeepUnsavedWorkChanged|onKeepUnsavedWorkChanged(kotlin.Function1<kotlin.Boolean,kotlin.Unit>){}[0]
     final fun reset() // toolkit.appshell/InterfaceSettings.reset|reset(){}[0]
     final fun stepInterfaceSize(kotlin/Int) // toolkit.appshell/InterfaceSettings.stepInterfaceSize|stepInterfaceSize(kotlin.Int){}[0]
 
     final object Companion { // toolkit.appshell/InterfaceSettings.Companion|null[0]
+        final const val DEFAULT_BLUR_DIALOGS // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_BLUR_DIALOGS|{}DEFAULT_BLUR_DIALOGS[0]
+            final fun <get-DEFAULT_BLUR_DIALOGS>(): kotlin/Boolean // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_BLUR_DIALOGS.<get-DEFAULT_BLUR_DIALOGS>|<get-DEFAULT_BLUR_DIALOGS>(){}[0]
         final const val DEFAULT_INTERFACE_SIZE // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_INTERFACE_SIZE|{}DEFAULT_INTERFACE_SIZE[0]
             final fun <get-DEFAULT_INTERFACE_SIZE>(): kotlin/Double // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_INTERFACE_SIZE.<get-DEFAULT_INTERFACE_SIZE>|<get-DEFAULT_INTERFACE_SIZE>(){}[0]
         final const val DEFAULT_KEEP_UNSAVED_WORK // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_KEEP_UNSAVED_WORK|{}DEFAULT_KEEP_UNSAVED_WORK[0]
@@ -211,6 +224,10 @@ final class toolkit.appshell/InterfaceSettings { // toolkit.appshell/InterfaceSe
         final const val DEFAULT_WIDE_WINDOW_BUTTONS // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_WIDE_WINDOW_BUTTONS|{}DEFAULT_WIDE_WINDOW_BUTTONS[0]
             final fun <get-DEFAULT_WIDE_WINDOW_BUTTONS>(): kotlin/Boolean // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_WIDE_WINDOW_BUTTONS.<get-DEFAULT_WIDE_WINDOW_BUTTONS>|<get-DEFAULT_WIDE_WINDOW_BUTTONS>(){}[0]
 
+        final val DEFAULT_ACTION_BAR // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_ACTION_BAR|{}DEFAULT_ACTION_BAR[0]
+            final fun <get-DEFAULT_ACTION_BAR>(): com.isycat.compose.ditto/BarFill // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_ACTION_BAR.<get-DEFAULT_ACTION_BAR>|<get-DEFAULT_ACTION_BAR>(){}[0]
+        final val DEFAULT_TAB_LOOK // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_TAB_LOOK|{}DEFAULT_TAB_LOOK[0]
+            final fun <get-DEFAULT_TAB_LOOK>(): com.isycat.compose.ditto/TabLook // toolkit.appshell/InterfaceSettings.Companion.DEFAULT_TAB_LOOK.<get-DEFAULT_TAB_LOOK>|<get-DEFAULT_TAB_LOOK>(){}[0]
         final val INTERFACE_SIZES // toolkit.appshell/InterfaceSettings.Companion.INTERFACE_SIZES|{}INTERFACE_SIZES[0]
             final fun <get-INTERFACE_SIZES>(): kotlin.collections/List<kotlin/Double> // toolkit.appshell/InterfaceSettings.Companion.INTERFACE_SIZES.<get-INTERFACE_SIZES>|<get-INTERFACE_SIZES>(){}[0]
         final val systemLanguage // toolkit.appshell/InterfaceSettings.Companion.systemLanguage|{}systemLanguage[0]
@@ -220,10 +237,7 @@ final class toolkit.appshell/InterfaceSettings { // toolkit.appshell/InterfaceSe
 
 final class toolkit.appshell/PreferencesPage { // toolkit.appshell/PreferencesPage|null[0]
     constructor <init>(kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin/String, kotlin/String = ..., kotlin.collections/List<toolkit.appshell/PreferencesPage> = ..., kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // toolkit.appshell/PreferencesPage.<init>|<init>(kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.String;kotlin.String;kotlin.collections.List<toolkit.appshell.PreferencesPage>;kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
-    constructor <init>(kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin/String, kotlin/String = ..., kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // toolkit.appshell/PreferencesPage.<init>|<init>(kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.String;kotlin.String;kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
 
-    final val content // toolkit.appshell/PreferencesPage.content|{}content[0]
-        final fun <get-content>(): kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit> // toolkit.appshell/PreferencesPage.content.<get-content>|<get-content>(){}[0]
     final val description // toolkit.appshell/PreferencesPage.description|{}description[0]
         final fun <get-description>(): kotlin/String // toolkit.appshell/PreferencesPage.description.<get-description>|<get-description>(){}[0]
     final val icon // toolkit.appshell/PreferencesPage.icon|{}icon[0]
@@ -236,6 +250,19 @@ final class toolkit.appshell/PreferencesPage { // toolkit.appshell/PreferencesPa
         final fun <get-title>(): kotlin/String // toolkit.appshell/PreferencesPage.title.<get-title>|<get-title>(){}[0]
     final val withPages // toolkit.appshell/PreferencesPage.withPages|{}withPages[0]
         final fun <get-withPages>(): kotlin.collections/List<toolkit.appshell/PreferencesPage> // toolkit.appshell/PreferencesPage.withPages.<get-withPages>|<get-withPages>(){}[0]
+
+    final object Companion { // toolkit.appshell/PreferencesPage.Companion|null[0]
+        final fun of(kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin/String, kotlin/String = ..., kotlin.collections/List<toolkit.appshell/PreferencesPage> = ..., kotlin/Boolean = ..., kotlin/Function0<kotlin/Unit>? = ..., kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin.collections/List<com.isycat.compose.ditto/SettingsSection>>): toolkit.appshell/PreferencesPage // toolkit.appshell/PreferencesPage.Companion.of|of(kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.String;kotlin.String;kotlin.collections.List<toolkit.appshell.PreferencesPage>;kotlin.Boolean;kotlin.Function0<kotlin.Unit>?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.collections.List<com.isycat.compose.ditto.SettingsSection>>){}[0]
+    }
+}
+
+final class toolkit.appshell/UnsavedDocument { // toolkit.appshell/UnsavedDocument|null[0]
+    constructor <init>(kotlin/String, androidx.compose.ui.graphics.vector/ImageVector? = ...) // toolkit.appshell/UnsavedDocument.<init>|<init>(kotlin.String;androidx.compose.ui.graphics.vector.ImageVector?){}[0]
+
+    final val icon // toolkit.appshell/UnsavedDocument.icon|{}icon[0]
+        final fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector? // toolkit.appshell/UnsavedDocument.icon.<get-icon>|<get-icon>(){}[0]
+    final val name // toolkit.appshell/UnsavedDocument.name|{}name[0]
+        final fun <get-name>(): kotlin/String // toolkit.appshell/UnsavedDocument.name.<get-name>|<get-name>(){}[0]
 }
 
 final object toolkit.appshell.keys/MarkupKeyBindings { // toolkit.appshell.keys/MarkupKeyBindings|null[0]
@@ -285,30 +312,38 @@ final val toolkit.appshell/toolkit_appshell_OpenDocuments$stableprop // toolkit.
 final val toolkit.appshell/toolkit_appshell_OpenDocuments_Asking$stableprop // toolkit.appshell/toolkit_appshell_OpenDocuments_Asking$stableprop|#static{}toolkit_appshell_OpenDocuments_Asking$stableprop[0]
 final val toolkit.appshell/toolkit_appshell_PreferencesPage$stableprop // toolkit.appshell/toolkit_appshell_PreferencesPage$stableprop|#static{}toolkit_appshell_PreferencesPage$stableprop[0]
 final val toolkit.appshell/toolkit_appshell_TabHistory$stableprop // toolkit.appshell/toolkit_appshell_TabHistory$stableprop|#static{}toolkit_appshell_TabHistory$stableprop[0]
+final val toolkit.appshell/toolkit_appshell_UnsavedDocument$stableprop // toolkit.appshell/toolkit_appshell_UnsavedDocument$stableprop|#static{}toolkit_appshell_UnsavedDocument$stableprop[0]
 final val toolkit.ui/toolkit_ui_AutoSave$stableprop // toolkit.ui/toolkit_ui_AutoSave$stableprop|#static{}toolkit_ui_AutoSave$stableprop[0]
 
+final fun <#A: kotlin/Any> toolkit.appshell/SavePrompt(toolkit.appshell/OpenDocuments<#A>, toolkit.ui/TabWindow<#A>?, kotlin/Function1<#A, androidx.compose.ui.graphics.vector/ImageVector?>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.appshell/SavePrompt|SavePrompt(toolkit.appshell.OpenDocuments<0:0>;toolkit.ui.TabWindow<0:0>?;kotlin.Function1<0:0,androidx.compose.ui.graphics.vector.ImageVector?>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){0§<kotlin.Any>}[0]
+final fun <#A: kotlin/Any?> toolkit.appshell/choiceSetting(kotlin/String, kotlin/String, kotlin.collections/List<kotlin/Pair<#A, kotlin/String>>, #A, #A, kotlin/Function1<#A, kotlin/Unit>): com.isycat.compose.ditto/Setting // toolkit.appshell/choiceSetting|choiceSetting(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.Pair<0:0,kotlin.String>>;0:0;0:0;kotlin.Function1<0:0,kotlin.Unit>){0§<kotlin.Any?>}[0]
 final fun toolkit.appshell.keys/KeySchemeBar(toolkit.appshell.keys/Keymap<*>, kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.appshell.keys/KeySchemeBar|KeySchemeBar(toolkit.appshell.keys.Keymap<*>;kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun toolkit.appshell.keys/KeyboardPage(toolkit.appshell.keys/Keymap<*>, androidx.compose.ui/Modifier, kotlin.collections/List<toolkit.appshell.keys/KeyAction>?, kotlin.collections/List<toolkit.appshell.keys/KeySection>?, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.appshell.keys/KeyboardPage|KeyboardPage(toolkit.appshell.keys.Keymap<*>;androidx.compose.ui.Modifier;kotlin.collections.List<toolkit.appshell.keys.KeyAction>?;kotlin.collections.List<toolkit.appshell.keys.KeySection>?;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun toolkit.appshell.keys/actionEntry(toolkit.appshell.keys/KeyDeclaration, toolkit.appshell.keys/Keymap<*>, kotlin.collections/List<toolkit.appshell.keys/KeyDeclaration>, kotlin/String? = ...): toolkit.appshell.keys/KeyEntry // toolkit.appshell.keys/actionEntry|actionEntry(toolkit.appshell.keys.KeyDeclaration;toolkit.appshell.keys.Keymap<*>;kotlin.collections.List<toolkit.appshell.keys.KeyDeclaration>;kotlin.String?){}[0]
 final fun toolkit.appshell.keys/commandEntry(toolkit.appshell.keys/KeyCommand, toolkit.appshell.keys/Keymap<*>, kotlin/String?): toolkit.appshell.keys/KeyEntry // toolkit.appshell.keys/commandEntry|commandEntry(toolkit.appshell.keys.KeyCommand;toolkit.appshell.keys.Keymap<*>;kotlin.String?){}[0]
+final fun toolkit.appshell.keys/keyboardPreferences(toolkit.appshell.keys/Keymap<*>, kotlin.collections/List<toolkit.appshell.keys/KeyAction> = ..., kotlin.collections/List<toolkit.appshell.keys/KeySection> = ..., kotlin/String? = ...): toolkit.appshell/PreferencesPage // toolkit.appshell.keys/keyboardPreferences|keyboardPreferences(toolkit.appshell.keys.Keymap<*>;kotlin.collections.List<toolkit.appshell.keys.KeyAction>;kotlin.collections.List<toolkit.appshell.keys.KeySection>;kotlin.String?){}[0]
 final fun toolkit.appshell.keys/localSearchables(kotlin.collections/List<toolkit.appshell.keys/KeyAction>, toolkit.appshell.keys/Keymap<*>): kotlin.collections/List<toolkit.ui/SearchResult> // toolkit.appshell.keys/localSearchables|localSearchables(kotlin.collections.List<toolkit.appshell.keys.KeyAction>;toolkit.appshell.keys.Keymap<*>){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyEntry$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_KeyEntry$stableprop_getter|toolkit_appshell_keys_KeyEntry$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_MarkupKeyBindings$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_MarkupKeyBindings$stableprop_getter|toolkit_appshell_keys_MarkupKeyBindings$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop_getter|toolkit_appshell_keys_PersonKeymap$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_ShownKeyScope$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_ShownKeyScope$stableprop_getter|toolkit_appshell_keys_ShownKeyScope$stableprop_getter(){}[0]
-final fun toolkit.appshell/FileTypesBar(toolkit.appshell/FileTypesOffer, kotlin/Function1<kotlin.collections/List<kotlin/String>, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.appshell/FileTypesBar|FileTypesBar(toolkit.appshell.FileTypesOffer;kotlin.Function1<kotlin.collections.List<kotlin.String>,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun toolkit.appshell/FileTypesBar(toolkit.appshell/FileTypesOffer, androidx.compose.ui/Modifier?, kotlin/Function1<kotlin.collections/List<kotlin/String>, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.appshell/FileTypesBar|FileTypesBar(toolkit.appshell.FileTypesOffer;androidx.compose.ui.Modifier?;kotlin.Function1<kotlin.collections.List<kotlin.String>,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun toolkit.appshell/InterfaceRows(toolkit.appshell/InterfaceSettings, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.appshell/InterfaceRows|InterfaceRows(toolkit.appshell.InterfaceSettings;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun toolkit.appshell/LanguageDropdown(toolkit.appshell/InterfaceSettings, androidx.compose.ui/Modifier?, androidx.compose.ui.graphics.vector/ImageVector?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.appshell/LanguageDropdown|LanguageDropdown(toolkit.appshell.InterfaceSettings;androidx.compose.ui.Modifier?;androidx.compose.ui.graphics.vector.ImageVector?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun toolkit.appshell/PreferencesContent(kotlin.collections/List<toolkit.appshell/PreferencesPage>, toolkit.appshell/PreferencesPage, androidx.compose.ui/Modifier, kotlin/Function1<toolkit.appshell/PreferencesPage, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.appshell/PreferencesContent|PreferencesContent(kotlin.collections.List<toolkit.appshell.PreferencesPage>;toolkit.appshell.PreferencesPage;androidx.compose.ui.Modifier;kotlin.Function1<toolkit.appshell.PreferencesPage,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
-final fun toolkit.appshell/SavePromptBody(kotlin.collections/List<kotlin/String>, kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.appshell/SavePromptBody|SavePromptBody(kotlin.collections.List<kotlin.String>;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun toolkit.appshell/SavePrompt(kotlin.collections/List<toolkit.appshell/UnsavedDocument>, kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.appshell/SavePrompt|SavePrompt(kotlin.collections.List<toolkit.appshell.UnsavedDocument>;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun toolkit.appshell/extensions(toolkit.shell/FileOpener, kotlin/Int = ...): kotlin/String // toolkit.appshell/extensions|extensions(toolkit.shell.FileOpener;kotlin.Int){}[0]
+final fun toolkit.appshell/filesSection(toolkit.appshell/InterfaceSettings): com.isycat.compose.ditto/SettingsSection // toolkit.appshell/filesSection|filesSection(toolkit.appshell.InterfaceSettings){}[0]
+final fun toolkit.appshell/interfaceSection(toolkit.appshell/InterfaceSettings): com.isycat.compose.ditto/SettingsSection // toolkit.appshell/interfaceSection|interfaceSection(toolkit.appshell.InterfaceSettings){}[0]
 final fun toolkit.appshell/preferencesPageNamed(kotlin.collections/List<toolkit.appshell/PreferencesPage>, kotlin/String?): toolkit.appshell/PreferencesPage // toolkit.appshell/preferencesPageNamed|preferencesPageNamed(kotlin.collections.List<toolkit.appshell.PreferencesPage>;kotlin.String?){}[0]
+final fun toolkit.appshell/switchSetting(kotlin/String, kotlin/String, kotlin/Boolean, kotlin/Boolean, kotlin/Function1<kotlin/Boolean, kotlin/Unit>): com.isycat.compose.ditto/Setting // toolkit.appshell/switchSetting|switchSetting(kotlin.String;kotlin.String;kotlin.Boolean;kotlin.Boolean;kotlin.Function1<kotlin.Boolean,kotlin.Unit>){}[0]
 final fun toolkit.appshell/toolkit_appshell_FileTypesOffer$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_FileTypesOffer$stableprop_getter|toolkit_appshell_FileTypesOffer$stableprop_getter(){}[0]
 final fun toolkit.appshell/toolkit_appshell_InterfaceSettings$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_InterfaceSettings$stableprop_getter|toolkit_appshell_InterfaceSettings$stableprop_getter(){}[0]
 final fun toolkit.appshell/toolkit_appshell_OpenDocuments$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_OpenDocuments$stableprop_getter|toolkit_appshell_OpenDocuments$stableprop_getter(){}[0]
 final fun toolkit.appshell/toolkit_appshell_OpenDocuments_Asking$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_OpenDocuments_Asking$stableprop_getter|toolkit_appshell_OpenDocuments_Asking$stableprop_getter(){}[0]
 final fun toolkit.appshell/toolkit_appshell_PreferencesPage$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_PreferencesPage$stableprop_getter|toolkit_appshell_PreferencesPage$stableprop_getter(){}[0]
 final fun toolkit.appshell/toolkit_appshell_TabHistory$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_TabHistory$stableprop_getter|toolkit_appshell_TabHistory$stableprop_getter(){}[0]
+final fun toolkit.appshell/toolkit_appshell_UnsavedDocument$stableprop_getter(): kotlin/Int // toolkit.appshell/toolkit_appshell_UnsavedDocument$stableprop_getter|toolkit_appshell_UnsavedDocument$stableprop_getter(){}[0]
 final fun toolkit.appshell/windowTitle(kotlin/String, kotlin/String? = ...): kotlin/String // toolkit.appshell/windowTitle|windowTitle(kotlin.String;kotlin.String?){}[0]
 final fun toolkit.ui/toolkit_ui_AutoSave$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_AutoSave$stableprop_getter|toolkit_ui_AutoSave$stableprop_getter(){}[0]
 
@@ -388,6 +423,24 @@ final class toolkit.appshell.jobs/JobContext { // toolkit.appshell.jobs/JobConte
 }
 
 // Targets: [native]
+final class toolkit.appshell.jobs/JobNotice : toolkit.ui/Notice { // toolkit.appshell.jobs/JobNotice|null[0]
+    constructor <init>(toolkit.appshell.jobs/Job, kotlin/Function0<kotlin/Unit>? = ...) // toolkit.appshell.jobs/JobNotice.<init>|<init>(toolkit.appshell.jobs.Job;kotlin.Function0<kotlin.Unit>?){}[0]
+
+    final val about // toolkit.appshell.jobs/JobNotice.about|{}about[0]
+        final fun <get-about>(): kotlin/String // toolkit.appshell.jobs/JobNotice.about.<get-about>|<get-about>(){}[0]
+    final val actions // toolkit.appshell.jobs/JobNotice.actions|{}actions[0]
+        final fun <get-actions>(): kotlin.collections/List<com.isycat.compose.ditto/NoticeAction> // toolkit.appshell.jobs/JobNotice.actions.<get-actions>|<get-actions>(){}[0]
+    final val goes // toolkit.appshell.jobs/JobNotice.goes|{}goes[0]
+        final fun <get-goes>(): kotlin/Boolean // toolkit.appshell.jobs/JobNotice.goes.<get-goes>|<get-goes>(){}[0]
+    final val progress // toolkit.appshell.jobs/JobNotice.progress|{}progress[0]
+        final fun <get-progress>(): com.isycat.compose.ditto/Progress? // toolkit.appshell.jobs/JobNotice.progress.<get-progress>|<get-progress>(){}[0]
+    final val text // toolkit.appshell.jobs/JobNotice.text|{}text[0]
+        final fun <get-text>(): kotlin/String // toolkit.appshell.jobs/JobNotice.text.<get-text>|<get-text>(){}[0]
+    final val tone // toolkit.appshell.jobs/JobNotice.tone|{}tone[0]
+        final fun <get-tone>(): com.isycat.compose.ditto/Tone // toolkit.appshell.jobs/JobNotice.tone.<get-tone>|<get-tone>(){}[0]
+}
+
+// Targets: [native]
 final class toolkit.appshell.jobs/JobResult { // toolkit.appshell.jobs/JobResult|null[0]
     constructor <init>(kotlin/String, toolkit.files/FilePath? = ..., kotlin.collections/List<kotlin/String> = ...) // toolkit.appshell.jobs/JobResult.<init>|<init>(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>){}[0]
 
@@ -447,6 +500,9 @@ final val toolkit.appshell.jobs/toolkit_appshell_jobs_Job$stableprop // toolkit.
 final val toolkit.appshell.jobs/toolkit_appshell_jobs_JobContext$stableprop // toolkit.appshell.jobs/toolkit_appshell_jobs_JobContext$stableprop|#static{}toolkit_appshell_jobs_JobContext$stableprop[0]
 
 // Targets: [native]
+final val toolkit.appshell.jobs/toolkit_appshell_jobs_JobNotice$stableprop // toolkit.appshell.jobs/toolkit_appshell_jobs_JobNotice$stableprop|#static{}toolkit_appshell_jobs_JobNotice$stableprop[0]
+
+// Targets: [native]
 final val toolkit.appshell.jobs/toolkit_appshell_jobs_JobResult$stableprop // toolkit.appshell.jobs/toolkit_appshell_jobs_JobResult$stableprop|#static{}toolkit_appshell_jobs_JobResult$stableprop[0]
 
 // Targets: [native]
@@ -469,6 +525,9 @@ final fun toolkit.appshell.jobs/toolkit_appshell_jobs_Job$stableprop_getter(): k
 
 // Targets: [native]
 final fun toolkit.appshell.jobs/toolkit_appshell_jobs_JobContext$stableprop_getter(): kotlin/Int // toolkit.appshell.jobs/toolkit_appshell_jobs_JobContext$stableprop_getter|toolkit_appshell_jobs_JobContext$stableprop_getter(){}[0]
+
+// Targets: [native]
+final fun toolkit.appshell.jobs/toolkit_appshell_jobs_JobNotice$stableprop_getter(): kotlin/Int // toolkit.appshell.jobs/toolkit_appshell_jobs_JobNotice$stableprop_getter|toolkit_appshell_jobs_JobNotice$stableprop_getter(){}[0]
 
 // Targets: [native]
 final fun toolkit.appshell.jobs/toolkit_appshell_jobs_JobResult$stableprop_getter(): kotlin/Int // toolkit.appshell.jobs/toolkit_appshell_jobs_JobResult$stableprop_getter|toolkit_appshell_jobs_JobResult$stableprop_getter(){}[0]

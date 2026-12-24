@@ -13,7 +13,7 @@ public final class toolkit/appshell/DocumentKind$DefaultImpls {
 }
 
 public final class toolkit/appshell/FileTypesBarKt {
-	public static final fun FileTypesBar (Ltoolkit/appshell/FileTypesOffer;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun FileTypesBar (Ltoolkit/appshell/FileTypesOffer;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
 public abstract interface class toolkit/appshell/FileTypesChoice {
@@ -53,27 +53,39 @@ public abstract interface class toolkit/appshell/FileTypesSystem {
 public final class toolkit/appshell/InterfaceRowsKt {
 	public static final fun InterfaceRows (Ltoolkit/appshell/InterfaceSettings;Landroidx/compose/runtime/Composer;I)V
 	public static final fun LanguageDropdown (Ltoolkit/appshell/InterfaceSettings;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/runtime/Composer;II)V
+	public static final fun choiceSetting (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Lcom/isycat/compose/ditto/Setting;
+	public static final fun filesSection (Ltoolkit/appshell/InterfaceSettings;)Lcom/isycat/compose/ditto/SettingsSection;
+	public static final fun interfaceSection (Ltoolkit/appshell/InterfaceSettings;)Lcom/isycat/compose/ditto/SettingsSection;
+	public static final fun switchSetting (Ljava/lang/String;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;)Lcom/isycat/compose/ditto/Setting;
 }
 
 public final class toolkit/appshell/InterfaceSettings {
 	public static final field $stable I
 	public static final field Companion Ltoolkit/appshell/InterfaceSettings$Companion;
+	public static final field DEFAULT_BLUR_DIALOGS Z
 	public static final field DEFAULT_INTERFACE_SIZE D
 	public static final field DEFAULT_KEEP_UNSAVED_WORK Z
 	public static final field DEFAULT_SEARCH_BAR Z
 	public static final field DEFAULT_WIDE_WINDOW_BUTTONS Z
 	public fun <init> (Ltoolkit/files/Preferences;)V
+	public final fun chooseActionBar (Lcom/isycat/compose/ditto/BarFill;)V
+	public final fun chooseBlurDialogs (Z)V
 	public final fun chooseInterfaceSize (D)V
 	public final fun chooseKeepUnsavedWork (Z)V
 	public final fun chooseLanguage (Ljava/lang/String;)V
 	public final fun chooseSearchBar (Z)V
+	public final fun chooseTabLook (Lcom/isycat/compose/ditto/TabLook;)V
 	public final fun chooseWideWindowButtons (Z)V
+	public final fun getActionBar ()Lcom/isycat/compose/ditto/BarFill;
+	public final fun getAsksActionBar ()Z
+	public final fun getBlurDialogs ()Z
 	public final fun getChanged ()Z
 	public final fun getInterfaceSize ()D
 	public final fun getKeepUnsavedWork ()Z
 	public final fun getLanguage ()Ljava/lang/String;
 	public final fun getSearchBar ()Z
 	public final fun getShownLanguage ()Ltoolkit/text/Language;
+	public final fun getTabLook ()Lcom/isycat/compose/ditto/TabLook;
 	public final fun getWideWindowButtons ()Z
 	public final fun onKeepUnsavedWorkChanged (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
 	public final fun reset ()V
@@ -81,6 +93,8 @@ public final class toolkit/appshell/InterfaceSettings {
 }
 
 public final class toolkit/appshell/InterfaceSettings$Companion {
+	public final fun getDEFAULT_ACTION_BAR ()Lcom/isycat/compose/ditto/BarFill;
+	public final fun getDEFAULT_TAB_LOOK ()Lcom/isycat/compose/ditto/TabLook;
 	public final fun getINTERFACE_SIZES ()Ljava/util/List;
 	public final fun getSystemLanguage ()Ltoolkit/text/Language;
 }
@@ -140,11 +154,9 @@ public final class toolkit/appshell/PreferencesContentKt {
 
 public final class toolkit/appshell/PreferencesPage {
 	public static final field $stable I
+	public static final field Companion Ltoolkit/appshell/PreferencesPage$Companion;
 	public fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function3;)V
 	public synthetic fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;)V
-	public synthetic fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getContent ()Lkotlin/jvm/functions/Function3;
 	public final fun getDescription ()Ljava/lang/String;
 	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getId ()Ljava/lang/String;
@@ -153,17 +165,18 @@ public final class toolkit/appshell/PreferencesPage {
 	public final fun getWithPages ()Ljava/util/List;
 }
 
+public final class toolkit/appshell/PreferencesPage$Companion {
+	public final fun of (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;)Ltoolkit/appshell/PreferencesPage;
+	public static synthetic fun of$default (Ltoolkit/appshell/PreferencesPage$Companion;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ltoolkit/appshell/PreferencesPage;
+}
+
 public final class toolkit/appshell/PreferencesWindowKt {
 	public static final fun PreferencesWindow (Ljava/util/List;Ljava/lang/String;Landroidx/compose/ui/graphics/painter/Painter;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
 
-public final class toolkit/appshell/SavePromptBodyKt {
-	public static final fun SavePromptBody (Ljava/util/List;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
-}
-
 public final class toolkit/appshell/SavePromptKt {
 	public static final fun SavePrompt (Ljava/util/List;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
-	public static final fun SavePrompt (Ltoolkit/appshell/OpenDocuments;Ltoolkit/ui/TabWindow;Landroidx/compose/runtime/Composer;II)V
+	public static final fun SavePrompt (Ltoolkit/appshell/OpenDocuments;Ltoolkit/ui/TabWindow;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class toolkit/appshell/TabHistory {
@@ -182,6 +195,14 @@ public final class toolkit/appshell/TabHistory {
 }
 
 public final class toolkit/appshell/TabHistory$Companion {
+}
+
+public final class toolkit/appshell/UnsavedDocument {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;)V
+	public synthetic fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getName ()Ljava/lang/String;
 }
 
 public final class toolkit/appshell/jobs/Job {
@@ -212,6 +233,18 @@ public final class toolkit/appshell/jobs/JobContext {
 	public final fun progress (Ljava/lang/Float;Ljava/lang/String;)V
 	public static synthetic fun progress$default (Ltoolkit/appshell/jobs/JobContext;Ljava/lang/Float;Ljava/lang/String;ILjava/lang/Object;)V
 	public final fun setLeaves (Ljava/lang/String;)V
+}
+
+public final class toolkit/appshell/jobs/JobNotice : toolkit/ui/Notice {
+	public static final field $stable I
+	public fun <init> (Ltoolkit/appshell/jobs/Job;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ltoolkit/appshell/jobs/Job;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getAbout ()Ljava/lang/String;
+	public fun getActions ()Ljava/util/List;
+	public fun getGoes ()Z
+	public fun getProgress ()Lcom/isycat/compose/ditto/Progress;
+	public fun getText ()Ljava/lang/String;
+	public fun getTone ()Lcom/isycat/compose/ditto/Tone;
 }
 
 public final class toolkit/appshell/jobs/JobResult {
@@ -328,6 +361,8 @@ public final class toolkit/appshell/keys/KeyboardPageKt {
 	public static final fun actionEntry (Ltoolkit/appshell/keys/KeyDeclaration;Ltoolkit/appshell/keys/Keymap;Ljava/util/List;Ljava/lang/String;)Ltoolkit/appshell/keys/KeyEntry;
 	public static synthetic fun actionEntry$default (Ltoolkit/appshell/keys/KeyDeclaration;Ltoolkit/appshell/keys/Keymap;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ltoolkit/appshell/keys/KeyEntry;
 	public static final fun commandEntry (Ltoolkit/appshell/keys/KeyCommand;Ltoolkit/appshell/keys/Keymap;Ljava/lang/String;)Ltoolkit/appshell/keys/KeyEntry;
+	public static final fun keyboardPreferences (Ltoolkit/appshell/keys/Keymap;Ljava/util/List;Ljava/util/List;Ljava/lang/String;)Ltoolkit/appshell/PreferencesPage;
+	public static synthetic fun keyboardPreferences$default (Ltoolkit/appshell/keys/Keymap;Ljava/util/List;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ltoolkit/appshell/PreferencesPage;
 }
 
 public final class toolkit/appshell/keys/KeysJvmKt {

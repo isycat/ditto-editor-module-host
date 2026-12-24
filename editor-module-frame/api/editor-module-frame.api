@@ -1,15 +1,3 @@
-public final class com/isycat/editormodule/frame/ComposableSingletons$EditorWindowKt {
-	public static final field INSTANCE Lcom/isycat/editormodule/frame/ComposableSingletons$EditorWindowKt;
-	public fun <init> ()V
-	public final fun getLambda$115802734$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/isycat/editormodule/frame/ComposableSingletons$HostScreenKt {
-	public static final field INSTANCE Lcom/isycat/editormodule/frame/ComposableSingletons$HostScreenKt;
-	public fun <init> ()V
-	public final fun getLambda$1100370905$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function2;
-}
-
 public final class com/isycat/editormodule/frame/ComposableSingletons$HostWindowsKt {
 	public static final field INSTANCE Lcom/isycat/editormodule/frame/ComposableSingletons$HostWindowsKt;
 	public fun <init> ()V
@@ -164,7 +152,7 @@ public final class com/isycat/editormodule/frame/EditorSurfaceKt {
 }
 
 public final class com/isycat/editormodule/frame/EditorWindowKt {
-	public static final fun EditorWindow (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lcom/isycat/editormodule/frame/FrameWindows;Lcom/isycat/editormodule/host/InputRouter;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Ltoolkit/ui/TabWindow;Ltoolkit/ui/WindowControls;DLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+	public static final fun EditorWindow (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lcom/isycat/editormodule/frame/FrameWindows;Lcom/isycat/editormodule/host/InputRouter;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Ltoolkit/ui/TabWindow;Ltoolkit/ui/WindowControls;Lkotlin/jvm/functions/Function1;Ltoolkit/appshell/FileTypesOffer;Landroidx/compose/runtime/Composer;III)V
 	public static final fun getLocalFrameWindows ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
@@ -264,24 +252,27 @@ public final class com/isycat/editormodule/frame/HostHelpKt {
 }
 
 public final class com/isycat/editormodule/frame/HostPartsKt {
-	public static final field HOST_MENU_TAG Ljava/lang/String;
-	public static final field REDO_STEPS_TAG Ljava/lang/String;
-	public static final field UNDO_STEPS_TAG Ljava/lang/String;
-	public static final fun HostBarActions (Landroidx/compose/foundation/layout/RowScope;Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/extension/EditorDocument;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
-	public static final fun HostBody (Landroidx/compose/foundation/layout/ColumnScope;Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lcom/isycat/editormodule/extension/EditorDocument;Ltoolkit/ui/TabWindow;Landroidx/compose/runtime/Composer;I)V
+	public static final fun HostBody (Landroidx/compose/foundation/layout/ColumnScope;Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lcom/isycat/editormodule/extension/EditorDocument;Ltoolkit/ui/TabWindow;Ltoolkit/appshell/FileTypesOffer;Landroidx/compose/runtime/Composer;II)V
 	public static final fun HostEffects (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lcom/isycat/editormodule/extension/EditorDocument;Ltoolkit/ui/TabWindow;Landroidx/compose/runtime/Composer;I)V
-	public static final fun TabWithMenu (Ljava/lang/Object;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
-	public static final fun UndoButtons (Ltoolkit/ui/model/DocumentHistory;Ltoolkit/appshell/keys/Keymap;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
 	public static final fun rememberHostSearch (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
 }
 
 public final class com/isycat/editormodule/frame/HostScreenKt {
-	public static final fun DocumentTab (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZLjava/lang/String;ZLkotlin/jvm/functions/Function0;Ltoolkit/ui/TabStrip;Ljava/lang/Object;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function3;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
-	public static final fun HostScreen (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Ltoolkit/ui/WindowControls;Lkotlin/jvm/functions/Function0;ZLtoolkit/ui/TabWindow;Lkotlin/jvm/functions/Function1;Lcom/isycat/editormodule/host/InputRouter;Lkotlin/jvm/functions/Function2;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun HostScreen (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Ltoolkit/ui/WindowControls;Lkotlin/jvm/functions/Function0;Ltoolkit/ui/TabWindow;Lkotlin/jvm/functions/Function1;Lcom/isycat/editormodule/host/InputRouter;Ltoolkit/appshell/FileTypesOffer;ZLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/isycat/editormodule/frame/HostScreen_jvmKt {
-	public static final fun HostScreen (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Ljava/awt/Window;Landroidx/compose/ui/window/WindowState;Lkotlin/jvm/functions/Function0;ZLtoolkit/ui/TabWindow;Ltoolkit/appshell/FileTypesOffer;Landroidx/compose/runtime/Composer;II)V
+	public static final fun HostScreen (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Ljava/awt/Window;Landroidx/compose/ui/window/WindowState;Lkotlin/jvm/functions/Function0;Ltoolkit/ui/TabWindow;Ltoolkit/appshell/FileTypesOffer;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/isycat/editormodule/frame/HostStartKt {
+	public static final fun HostStart (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun recentOnStart (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;)Ljava/util/List;
+	public static final fun startActions (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;)Ljava/util/List;
+}
+
+public final class com/isycat/editormodule/frame/HostTitleBarKt {
+	public static final field HOST_MENU_TAG Ljava/lang/String;
 }
 
 public final class com/isycat/editormodule/frame/HostWindowsKt {
