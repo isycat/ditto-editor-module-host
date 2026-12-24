@@ -68,6 +68,12 @@ internal actual object TestMouse {
         sent = at
         CGWarpMouseCursorPosition(CGPointMake(at.x.toDouble(), at.y.toDouble()))
         CGAssociateMouseAndMouseCursorPosition(1)
+        // Put there, it tells no window that it is there, as it does where a hand brought it: said here, the mouse not moved.
+        val event = checkNotNull(CGEventCreateMouseEvent(null, kCGEventMouseMoved, CGPointMake(at.x.toDouble(), at.y.toDouble()), kCGMouseButtonLeft))
+        CGEventSetIntegerValueField(event, kCGMouseEventDeltaX, 0)
+        CGEventSetIntegerValueField(event, kCGMouseEventDeltaY, 0)
+        CGEventPost(kCGHIDEventTap, event)
+        CFRelease(event)
     }
 
     actual fun pointer(): IntOffset {
