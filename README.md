@@ -183,10 +183,11 @@ fun main(args: Array<String>) {
 }
 ```
 
-Unsaved work is kept every minute and, in a Java program, as an error in the interface ends it: the next start offers it
-back. A Java program that calls `runApplication` itself gives it `onFailure`, which runs before the windows go, and calls
-`documents.keepAfterFailure()` there in a `runBlocking`, after writing its crash report. It has 10 seconds; then the
-program ends all the same.
+Unsaved work is kept every minute, and as an error in the interface ends the program: the next start offers it back. A
+program with a window of its own asks for the latter itself, by calling `documents.keepAfterFailure()` in a `runBlocking`:
+in Java in `runApplication`'s `onFailure`, which runs before the windows go, after writing its crash report; natively in
+its `OwnWindow.onFailure`, which `runWindow` calls once the report is written. It has 10 seconds; then the program ends
+all the same.
 
 Whatever ends the program is kept in a crash report (`~/.notes/crashes/notes`), which its next start shows. Each time, the
 notice asks whether to submit it to dittoSPACE, through the browser as F12's feedback goes, with people's names taken out

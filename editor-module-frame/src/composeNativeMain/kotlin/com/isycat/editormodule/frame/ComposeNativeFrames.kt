@@ -14,6 +14,7 @@ import androidx.compose.ui.window.windowFrames
 import androidx.compose.ui.window.windowPrefetch
 import androidx.compose.ui.window.windowsWantFrames
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -56,7 +57,8 @@ internal class ComposeNativeFrames {
         opened: (NativeWindow) -> Unit,
         content: @Composable (quit: () -> Unit) -> Unit,
     ) {
-        val ui = CoroutineScope(DesktopNativeMainThread.dispatcher + SupervisorJob())
+        // An error as a frame is laid out or drawn leaves no more frames.
+        val ui = CoroutineScope(DesktopNativeMainThread.dispatcher + SupervisorJob() + CoroutineExceptionHandler { _, failure -> InterfaceFailure.ended(failure) })
         val clock = TimeSource.Monotonic.markNow()
         val nanoTime = { clock.elapsedNow().inWholeNanoseconds }
         val scheduler = FrameScheduler(ui, SystemRefreshes(TimedRefreshes(ui, nanoTime)), nanoTime) {

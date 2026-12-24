@@ -239,11 +239,11 @@ class SystemEndChild {
     }
 }
 
-/** A run of [SystemEndChild]: this test program again, with that test alone. */
-internal class TestChild(mode: String, private val directory: FilePath) {
+/** A run of [SystemEndChild], or of the like named [test]: this test program again, with that test alone. */
+internal class TestChild(mode: String, private val directory: FilePath, test: String = "SystemEndChild") {
     private val process = checkNotNull(
         ChildProcess.start(
-            listOf(testProgram(), "--ktest_filter=com.isycat.editormodule.frame.SystemEndChild.*"),
+            listOf(testProgram(), "--ktest_filter=com.isycat.editormodule.frame.$test.*"),
             environment = mapOf(
                 SystemEndChild.MODE to mode, SystemEndChild.DIRECTORY to directory.text,
                 // Where the frame reports its crashes, and marks its run ended well.

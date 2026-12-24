@@ -95,7 +95,7 @@ fun runEditor(
     val systemEnd = SystemEnd(work = { running?.let { session -> { session.endedBySystem() } } }, holding = { running?.holdsSystemEnd() })
     val windows = NativeWindows(icon)
     NativeDialogs.begin()
-    NativeDesktop.window(hostTitle(program), SIZE, icon, onCloseRequest = { closeAsked() }, systemEnd = systemEnd) { quit ->
+    InterfaceFailure.during({ running?.let { session -> { session.endedByFailure() } } }) { NativeDesktop.window(hostTitle(program), SIZE, icon, onCloseRequest = { closeAsked() }, systemEnd = systemEnd) { quit ->
         val scope = rememberCoroutineScope()
         val session = remember {
             EditorSession(program, modules, scope, NativeDesktop.dialogs, kept, onQuit = quit, shared = settings, makeDocuments = makeDocuments).also { it.open(run.files) }
@@ -158,7 +158,7 @@ fun runEditor(
                 reports.Show()
             } }
         }
-    }
+    } }
     if (run.timed) NativeDesktop.frames?.let { (frames, drawn) -> println("${program.name}: $frames frames ran, $drawn drew") }
     // Its window closed as the person (or --quit-after) closed it: the run ended well, and leaves no report.
     RunCrashes.ended()
@@ -172,6 +172,12 @@ internal fun EditorSession.endedBySystem() {
     if (kept == null) log.warning("the unsaved work was not kept within $KEPT_WITHIN")
 }
 
+/** Keeps what the session's documents have unsaved as an error in the interface ends the program ([InterfaceFailure]). On the main thread, which waits. */
+internal fun EditorSession.endedByFailure() {
+    val kept = runBlocking { withTimeoutOrNull(KEPT_AFTER_FAILURE_WITHIN) { documents.keepAfterFailure() } }
+    if (kept == null) log.warning("the unsaved work was not kept within $KEPT_AFTER_FAILURE_WITHIN")
+}
+
 /** The unsaved work the system's end would lose, said for the person; null where there is none. */
 internal fun EditorSession.holdsSystemEnd(): String? {
     val lost = runBlocking { withTimeoutOrNull(TOLD_WITHIN) { documents.lostAtSystemEnd() } }.orEmpty()
@@ -181,6 +187,7 @@ internal fun EditorSession.holdsSystemEnd(): String? {
 /** How long keeping unsaved work may take: Windows gives a program 5 seconds before it calls it hung. */
 private val KEPT_WITHIN = 4.seconds
 private val TOLD_WITHIN = 1.seconds
+private val KEPT_AFTER_FAILURE_WITHIN = 5.seconds
 
 /** A native run's crashes ([catchCrashes]): reported in its product's directory and said in the run's log. */
 internal expect object RunCrashes {

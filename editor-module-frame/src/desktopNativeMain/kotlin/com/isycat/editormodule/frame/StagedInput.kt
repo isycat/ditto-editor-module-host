@@ -3,6 +3,7 @@ package com.isycat.editormodule.frame
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerButton
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -25,7 +26,9 @@ import kotlinx.coroutines.launch
  */
 class StagedInput internal constructor(private val window: () -> StagedWindow?) {
     private fun tell(what: (StagedWindow) -> Unit) {
-        CoroutineScope(NativeDesktop.mainThread).launch { window()?.let(what) }
+        // An error in what the content does by it ends the program, as by the person's own hand.
+        val ends = CoroutineExceptionHandler { _, failure -> InterfaceFailure.ended(failure) }
+        CoroutineScope(NativeDesktop.mainThread + ends).launch { window()?.let(what) }
     }
 
     init {

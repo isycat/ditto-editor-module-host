@@ -42,7 +42,7 @@ internal actual fun endSession(child: ChildProcess, directory: FilePath) {
     send(window, WM_ENDSESSION, if (may != 0uL) 1u else 0u)
 }
 
-private fun windowOf(process: UInt): HWND? = memScoped {
+internal fun windowOf(process: UInt): HWND? = memScoped {
     var window: HWND? = null
     val owner = alloc<UIntVar>()
     while (true) {

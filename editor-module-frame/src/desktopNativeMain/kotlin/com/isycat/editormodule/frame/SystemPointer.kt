@@ -205,10 +205,9 @@ internal fun OfWindow(parent: () -> Long, content: @Composable () -> Unit) {
 }
 
 /**
- * Ends the program with the error that ended the composition of the window this is in, as the JVM's frame does. The
+ * Ends the program with the error that ended the composition of the window this is in, as the JVM's frame does ([InterfaceFailure]). The
  * runtime only tells the hook for uncaught errors of a coroutine's, and goes on: the window would stay, answering nothing.
  */
-@OptIn(kotlin.experimental.ExperimentalNativeApi::class)
 @Composable
 private fun EndsWithItsFailure() {
     val composition = rememberCompositionContext()
@@ -216,8 +215,7 @@ private fun EndsWithItsFailure() {
         composition.effectCoroutineContext[Job]?.invokeOnCompletion { ended ->
             // Closed as its window closes, it is cancelled for no other reason.
             val failure = generateSequence(ended) { it.cause }.firstOrNull { it !is CancellationException } ?: return@invokeOnCompletion
-            processUnhandledException(failure)
-            terminateWithUnhandledException(failure)
+            InterfaceFailure.ended(failure)
         }
     }
 }

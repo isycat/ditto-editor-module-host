@@ -62,6 +62,16 @@ class OwnWindow internal constructor(
     @Volatile
     var holdsSystemEnd: (() -> String?)? = null
 
+    /**
+     * What the program does as an error in its interface ends it, after its crash report is written ([catchCrashes]): keep
+     * its unsaved work, as `runBlocking { withTimeoutOrNull(5.seconds) { documents.keepAfterFailure() } }` does
+     * ([com.isycat.editormodule.host.HostDocuments.keepAfterFailure]). Called once, on the main thread, with the error. The
+     * interface is gone by then: nothing here may wait for it. What it throws is added to the error, and after 10 seconds
+     * the process ends all the same. It is this content's, called only while the window shows it. Any thread may set it.
+     */
+    @Volatile
+    var onFailure: ((Throwable) -> Unit)? = null
+
     private var frameAsked: (() -> Unit)? = null
     private var titleAsked: String? = null
 
@@ -323,11 +333,13 @@ fun runWindow(
     val windows = NativeWindows(icon)
     NativeDialogs.begin()
     contents = WindowContents(WindowContent(onCloseRequest) { val own = checkNotNull(window); Seen(own) { Filed(files) { content(own) } } }, files)
-    NativeDesktop.window(title, size, icon, onCloseRequest = { contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred, place = place, made = { beforeContent?.let { Snapshot.global(it) } }, systemEnd = SystemEnd({ contents.shown.window?.onSystemEnd }, { contents.shown.window?.holdsSystemEnd?.invoke() })) { quit ->
-        quitting = quit
-        // One for as long as it shows its content, which may become the next from an effect of its own.
-        window = remember { OwnWindow(quit, NativeDesktop.controls, contents).also { contents.shown.window = it } }
-        WithDialogWindows(windows) { contents.Show() }
+    InterfaceFailure.during({ contents.shown.window?.onFailure }) {
+        NativeDesktop.window(title, size, icon, onCloseRequest = { contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred, place = place, made = { beforeContent?.let { Snapshot.global(it) } }, systemEnd = SystemEnd({ contents.shown.window?.onSystemEnd }, { contents.shown.window?.holdsSystemEnd?.invoke() })) { quit ->
+            quitting = quit
+            // One for as long as it shows its content, which may become the next from an effect of its own.
+            window = remember { OwnWindow(quit, NativeDesktop.controls, contents).also { contents.shown.window = it } }
+            WithDialogWindows(windows) { contents.Show() }
+        }
     }
 }
 
