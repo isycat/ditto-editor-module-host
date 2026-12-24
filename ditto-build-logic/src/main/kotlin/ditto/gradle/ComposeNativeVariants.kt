@@ -24,10 +24,10 @@ object ComposeNativeVariants {
     )
 
     /** compose-kmp's build of each Compose release: its version is `<Compose's version>-<REVISION>`. */
-    const val REVISION = 15
+    const val REVISION = 16
 
-    /** compose-kmp's build of skiko for Windows: `<skiko's version>-<SKIKO_REVISION>`, raised apart from [REVISION]. */
-    const val SKIKO_REVISION = 2
+    /** compose-kmp's build of skiko: `<skiko's version>-<SKIKO_REVISION>`, raised apart from [REVISION]. */
+    const val SKIKO_REVISION = 3
 
     /** Native targets compose-kmp publishes, by the name Kotlin gives their target attribute. */
     val TARGETS = mapOf("linuxX64" to "linux_x64", "mingwX64" to "mingw_x64")
@@ -43,6 +43,10 @@ object ComposeNativeVariants {
         }
         // Skia's Kotlin (skiko) has no Windows native build of JetBrains': compose-native builds it, as Compose's.
         dependencies.components.withModule("org.jetbrains.skiko:skiko", SkikoVariants::class.java)
+        // Those JetBrains does publish are compose-kmp's too: its text shaping frees what it makes (EDITOR-67).
+        for (target in listOf("linuxX64", "macosArm64")) {
+            dependencies.components.withModule("org.jetbrains.skiko:skiko-${target.lowercase()}", SkikoInstead::class.java) { params(target) }
+        }
     }
 
     private const val APPLIED = "ditto.composeNativeVariants"
@@ -86,5 +90,26 @@ object ComposeNativeVariants {
         }
 
         private fun string(name: String) = Attribute.of(name, String::class.java)
+    }
+
+    /**
+     * compose-kmp's build of skiko in the place of the library JetBrains publishes for [target], under the same library
+     * name. macOS keeps JetBrains' cinterop library beside it, which names the frameworks a program links. Linux has no
+     * other file: its own pom, which no compiler reads, stands there, as Gradle keeps a variant's files where a rule
+     * removes them and adds none.
+     */
+    @CacheableRule
+    abstract class SkikoInstead @Inject constructor(private val target: String) : ComponentMetadataRule {
+        override fun execute(context: ComponentMetadataContext) {
+            val version = context.details.id.version
+            val module = "skiko-${target.lowercase()}"
+            context.details.withVariant("${target}ApiElements-published") {
+                withFiles {
+                    removeAllFiles()
+                    addFile(if (target == "macosArm64") "$module-$version-cinterop-skiko.klib" else "$module-$version.pom")
+                }
+                withDependencies { add("com.isycat.compose:$module:$version-$SKIKO_REVISION") }
+            }
+        }
     }
 }
