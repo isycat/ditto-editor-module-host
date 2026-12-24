@@ -107,6 +107,7 @@ internal object DittoWordsInLanguage : DittoWords() {
         )
     override val feedback: String get() = "Give feedback".loc
     override val feedbackKind: String get() = "Type".loc
+    override val chooseKind: String get() = "Choose a type first".loc
     override val feedbackKinds: List<String> get() = listOf("Bug".loc, "Feature request".loc, "Question".loc, "General".loc)
     override val feedbackAsks: List<String>
         get() = listOf(
@@ -126,6 +127,7 @@ internal object DittoWordsInLanguage : DittoWords() {
             "Confused".loc,
         )
     override val anotherEmoji: String get() = "Another emoji".loc
+    override val files: String get() = "Files".loc
     override val attachFiles: String get() = "Attach files".loc
     override val tooBigToSend: String get() = "Too big to send".loc
     override val attachDocument: String get() = "Attach the document".loc

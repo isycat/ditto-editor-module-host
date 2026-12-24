@@ -1,18 +1,13 @@
 package toolkit.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import com.isycat.compose.ditto.Ditto
+import com.isycat.compose.ditto.Popover
+import com.isycat.compose.ditto.pressable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -26,17 +21,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -62,35 +52,13 @@ internal fun asking(type: FeedbackType?): String = when (type) {
     FeedbackType.GENERAL, null -> "What would you like to tell us?"
 }
 
-/**
- * What kind of feedback [draft] is, one of which the person chooses, and beside it their vibe, which they may leave out:
- * the five faces, the confused one a little apart, and an emoji of their own. [types] is the first type's keyboard focus.
- */
-@OptIn(ExperimentalLayoutApi::class)
+/** How the person feels about it, which they may leave out: the five faces, the confused one a little apart, and an emoji of their own. */
 @Composable
-internal fun FeedbackChoices(draft: BugDraft, types: FocusRequester) {
-    val colors = Theme.colors
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.height(CHOICE), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            val missing = draft.typeAsked > 0 && draft.type == null
-            Label(if (missing) "Choose a type first".loc else "Type".loc, color = if (missing) colors.warning else colors.textSecondary)
-            Spacer(Modifier.width(4.dp))
-            for ((i, type) in FeedbackType.entries.withIndex()) {
-                val modifier = if (i == 0) Modifier.focusRequester(types) else Modifier
-                Choice(draft.type == type, modifier, wanted = missing, onClick = { draft.type = type }) { tint ->
-                    Label(type.label.loc, Modifier.padding(horizontal = 6.dp), style = Theme.type.label, color = tint)
-                }
-            }
-        }
-        Row(Modifier.height(CHOICE), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            Label("Vibe".loc, color = colors.textSecondary)
-            Spacer(Modifier.width(4.dp))
-            for (face in Vibe.FACES) VibeChoice(draft, face)
-            Spacer(Modifier.width(10.dp))
-            VibeChoice(draft, Vibe.CONFUSED)
-            if (Emoji.font != null) CustomVibe(draft)
-        }
-    }
+internal fun VibeChoices(draft: BugDraft) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    for (face in Vibe.FACES) VibeChoice(draft, face)
+    Spacer(Modifier.width(10.dp))
+    VibeChoice(draft, Vibe.CONFUSED)
+    if (Emoji.font != null) CustomVibe(draft)
 }
 
 /** One vibe, as its emoji, or as its name where the system has no font of emoji; a second press takes it back. */
@@ -119,50 +87,39 @@ private fun CustomVibe(draft: BugDraft) {
             (event.key == Key.Escape).also { if (it && event.type == KeyEventType.KeyDown) open = false }
         }
         if (open) EditorPopup(onDismissRequest = { open = false }, below = true, focusable = true, onPreviewKeyEvent = keys) {
-            val colors = Theme.colors
-            Column(
-                Modifier.popupShadow(8.dp).clip(RoundedCornerShape(Metrics.radius)).background(colors.panelRaised)
-                    .border(1.dp, colors.borderStrong, RoundedCornerShape(Metrics.radius)).padding(6.dp),
-            ) {
+            Popover {
+                Column {
                 for (row in Emoji.OFFERED.chunked(EMOJI_IN_A_ROW)) Row {
                     for (emoji in row) Choice(false, Modifier.semantics { contentDescription = emoji }, onClick = {
                         draft.vibe = Vibe.custom(emoji)
                         open = false
                     }) { EmojiText(emoji) }
                 }
+                }
             }
         }
     }
 }
 
-/** One of several to choose from, outlined while the keyboard is on it, where Space chooses it; [wanted] marks one of those a choice is waited for. */
+/** One of several to choose from, by a press or, with the keyboard on it, by Space. */
 @Composable
-private fun Choice(chosen: Boolean, modifier: Modifier, wanted: Boolean = false, onClick: () -> Unit, content: @Composable (tint: Color) -> Unit) {
-    val hover = rememberHover()
-    val colors = Theme.colors
-    val focused by hover.source.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(Metrics.radius)
+private fun Choice(chosen: Boolean, modifier: Modifier, onClick: () -> Unit, content: @Composable (tint: Color) -> Unit) {
+    val colors = Ditto.colors
     Row(
-        modifier.height(CHOICE).widthIn(min = CHOICE).clip(shape)
-            .background(if (chosen) colors.selection else if (hover.hovered) colors.hover else Color.Transparent)
-            .border(1.dp, if (focused) colors.focus else if (chosen) colors.accent else if (wanted) colors.warning else Color.Transparent, shape)
-            .hoverable(hover.source).clickable(hover.source, indication = null, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
-            .semantics {
-                role = Role.RadioButton
-                selected = chosen
-            }
-            .padding(horizontal = 4.dp),
+        modifier.height(CHOICE).widthIn(min = CHOICE)
+            .pressable(if (chosen) CircleShape else RoundedCornerShape(8.dp), role = Role.RadioButton, ground = if (chosen) colors.secondaryContainer else Color.Transparent, onClick = onClick)
+            .semantics { selected = chosen }.padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
-    ) { content(if (chosen) colors.accent else if (hover.hovered) colors.text else colors.textSecondary) }
+    ) { content(if (chosen) colors.onSecondaryContainer else colors.onSurfaceVariant) }
 }
 
 /** [emoji] in the system's own colours; its choice says what it is. */
 @Composable
 private fun EmojiText(emoji: String) {
-    BasicText(emoji, Modifier.clearAndSetSemantics { }, style = TextStyle(fontSize = 16.sp, fontFamily = Emoji.font), maxLines = 1, softWrap = false)
+    BasicText(emoji, Modifier.clearAndSetSemantics { }, style = TextStyle(fontSize = 17.sp, fontFamily = Emoji.font), maxLines = 1, softWrap = false)
 }
 
-private val CHOICE = 28.dp
+private val CHOICE = 32.dp
 private const val EMOJI_IN_A_ROW = 10
 
 /** Emoji as the system draws them. */

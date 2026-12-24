@@ -301,8 +301,13 @@ private fun <S : WindowScope> hosted(
     val current by rememberUpdatedState(content)
     val host = remember {
         SceneWindow(window, parent = parent) {
-            toolkit.ui.WindowFileDialogs(fileDialogs) { scope.current() }
-            layer()
+            toolkit.ui.WindowFileDialogs(fileDialogs) {
+                // What the window draws over its content blurs it, though it is outside the content's own theme.
+                com.isycat.compose.ditto.BehindPopups {
+                    scope.current()
+                    layer()
+                }
+            }
         }
     }
     DisposableEffect(host) { onDispose { host.close() } }

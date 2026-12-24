@@ -238,7 +238,7 @@ fun EditorTheme(content: @Composable () -> Unit) {
                 blurDialogs = LocalBlurDialogs.current,
                 words = DittoWordsInLanguage,
                 colors = androidx.compose.runtime.remember(colors) { colors.inDitto() },
-            ) { DittoPopups { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { SystemDoubleClickTime { BehindPopups(content = content) } } } }
+            ) { DittoPopups { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { SystemDoubleClickTime { if (LocalInDialog.current) content() else BehindPopups(content = content) } } } }
             else content()
         }
     }
@@ -293,7 +293,7 @@ private val LocalWindowDensities = compositionLocalOf<WindowDensities?> { null }
  */
 @Composable
 fun WindowOfItsOwn(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalWindowDensities provides null, LocalTextFocus provides null, content = content)
+    CompositionLocalProvider(LocalWindowDensities provides null, LocalTextFocus provides null, LocalInDialog provides false, content = content)
 }
 
 /** The window's own density, whatever the interface size: what converts to and from screen units. */

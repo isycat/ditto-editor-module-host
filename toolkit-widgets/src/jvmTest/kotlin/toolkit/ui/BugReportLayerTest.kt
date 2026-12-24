@@ -173,6 +173,40 @@ class BugReportLayerTest {
     }
 
     @Test
+    fun filesAttachedAreListedAndSavedWithTheReportAndNotSubmitted() = runComposeUiTest {
+        BugReports.source = BugSource("editor", "abc1234", attachments = { mapOf("editor.log" to "log".encodeToByteArray()) })
+        var submitted: Set<String>? = null
+        val both = BugReporter(
+            CoroutineScope(Dispatchers.Swing), capture = { picture() }, filer = { store.filer }, source = { BugReports.source },
+            submitter = { toolkit.bugs.BugSubmitter { _, source, _, _, _, _, _, _, _ -> submitted = source.attachments().keys; "https://x" } },
+        )
+        val picked = listOf("notes.txt", "notes.txt", "screenshot.png").map { BugFile(it, 1200) { it.encodeToByteArray() } }
+        setContent { androidx.compose.runtime.CompositionLocalProvider(LocalFilesToAttach provides { picked }) { BugReportLayer(both) } }
+        fun written() {
+            java.awt.EventQueue.invokeAndWait(both::start)
+            settle()
+            waitUntil { both.draft != null }
+            onNodeWithText("Attach files").performClick()
+            waitUntil { settle(); both.draft!!.files.size == 4 }
+            onNode(hasSetTextAction()).performTextInput("See the notes")
+            onNodeWithText("Bug").performClick()
+        }
+        written()
+        for (name in listOf("editor.log", "notes.txt", "notes 2.txt", "screenshot 2.png")) onNodeWithText(name).assertExists()
+        onNodeWithContentDescription("Remove notes 2.txt").performClick()
+        onNodeWithText("Save feedback").performClick()
+        waitUntil(timeoutMillis = 5_000) { settle(); both.note != null }
+        val directory = store.directory(store.list().single().id)
+        assertTrue(directory.resolve("notes.txt").exists() && directory.resolve("screenshot 2.png").exists() && directory.resolve("editor.log").exists())
+        assertTrue(!directory.resolve("notes 2.txt").exists(), "one taken off stays out")
+
+        written()
+        onNodeWithText("Submit feedback").performClick()
+        waitUntil(timeoutMillis = 5_000) { settle(); submitted != null }
+        assertEquals(setOf("editor.log"), submitted, "only what the program attaches is sent yet")
+    }
+
+    @Test
     fun oneVibeAtMostIsChosenAndASecondPressTakesItBack() = runComposeUiTest {
         setContent { BugReportLayer(reporter) }
         java.awt.EventQueue.invokeAndWait(reporter::start)

@@ -1,23 +1,29 @@
 package toolkit.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import com.isycat.compose.ditto.BugReport
+import com.isycat.compose.ditto.Attached
+import com.isycat.compose.ditto.fileSize
+import com.isycat.compose.ditto.AreaFrame
+import com.isycat.compose.ditto.Keycaps
+import com.isycat.compose.ditto.NoticeBar
+import com.isycat.compose.ditto.NoticeAction
+import com.isycat.compose.ditto.Tone
+import com.isycat.compose.ditto.DittoIcons
+import com.isycat.compose.ditto.titleBarHeight
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.layout.fillMaxHeight
+import toolkit.bugs.FeedbackType
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.drag
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -29,7 +35,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -87,7 +92,7 @@ import kotlin.math.roundToInt
  * F12 in a window: a person's feedback, a bug or anything else. The window's picture is taken from its own surface as F12 goes down ([capture]),
  * before anything changes on it; a card over the window then asks what they have to say and what it is ([Feedback]), and lets the picture be cropped, and
  * Enter files it ([filer]) while Escape puts it away. Encoding the pictures and writing the report happen off the
- * interface's thread, so the window never waits on them; a note at the window's foot says it was filed.
+ * interface's thread, so the window never waits on them; a notice says it was filed.
  */
 class BugReporter(
     /** Where its work runs: the window's interface thread, the pictures encoded and reports written away from it. */
@@ -112,7 +117,7 @@ class BugReporter(
     var draft: BugDraft? by mutableStateOf(null)
         private set
 
-    /** What the note at the window's foot says: a report filed, or why it could not be. */
+    /** What the notice under the title bar says: a report filed, or why it could not be. */
     var note: BugNote? by mutableStateOf(null)
         internal set
 
@@ -195,7 +200,11 @@ class BugReporter(
         val feedback = Feedback(open.type ?: return open.askType(), open.vibe)
         open.markup.finishText()
         draft = null
-        val source = open.source
+        // The person's own files stay on this computer: what may be sent online is not decided yet.
+        val files = open.files.filter { !submitOnline || !it.picked }
+        val source = open.source.let { from ->
+            BugSource(from.app, from.version, from.name, attachments = { files.associate { it.name to it.read() } }, reportsTo = from.reportsTo, project = from.project)
+        }
         val description = open.description
         val crop = open.crop ?: IntRect(0, 0, open.picture.width, open.picture.height)
         val marks = open.markup.marks
@@ -207,12 +216,15 @@ class BugReporter(
         val noted = marks.map { it.note(open.picture.width, open.picture.height) }
         open.hold()
         if (submitOnline) {
-            note = BugNote(true, "Opening your feedback in the browser…".loc)
+            note = BugNote(true, "Opening your feedback in the browser…".loc, busy = true)
         }
         scope.launch {
             // Written to its end even where the window closes or the program quits meanwhile ([filing]).
             val result = filing {
                 runCatching {
+                    // One that can't be read is said, rather than left out in silence.
+                    val bytes = source.attachments()
+                    val source = BugSource(source.app, source.version, source.name, attachments = { bytes }, reportsTo = source.reportsTo, project = source.project)
                     val shown = marked ?: open.picture
                     val full = png(shown)
                     val part = org.jetbrains.skia.Bitmap()
@@ -285,21 +297,37 @@ class BugDraft internal constructor(
         get() = markup.crop
         set(value) = markup.cropTo(value)
 
-    var description: String by mutableStateOf("")
+    /** What the card's own parts choose and show: its words and its kind. */
+    internal val card = com.isycat.compose.ditto.Feedback()
+
+    var description: String by card::words
 
     /** What it is, which the person says before it is sent; null until then. */
-    var type: toolkit.bugs.FeedbackType? by mutableStateOf(null)
+    var type: FeedbackType?
+        get() = card.kind?.let(FeedbackType.entries::get)
+        set(value) {
+            card.kind = value?.ordinal
+        }
 
     /** How they feel about it, where they say so. */
     var vibe: toolkit.bugs.Vibe? by mutableStateOf(null)
 
-    /** How often it was to be sent with no [type] chosen: the card asks for one then. */
-    internal var typeAsked: Int by mutableStateOf(0)
-        private set
+    /** What goes with it: what the program attached, then what the person did ([attach]), each until it is taken off. */
+    var files: List<BugFile> by mutableStateOf(runCatching(source.attachments).getOrDefault(emptyMap()).map { (name, bytes) -> BugFile(name, bytes.size.toLong(), picked = false) { bytes } })
 
-    internal fun askType() {
-        typeAsked++
+    /** Attaches [more], each under a name of its own that a report can keep it by. */
+    fun attach(more: List<BugFile>) {
+        for (file in more) {
+            val plain = file.name.replace(Regex("[/\\\\:]"), "_").trimStart('.').ifBlank { "file" }
+            val dot = plain.lastIndexOf('.').takeIf { it > 0 } ?: plain.length
+            val name = generateSequence(1) { it + 1 }.map { if (it == 1) plain else plain.substring(0, dot) + " $it" + plain.substring(dot) }
+                .first { name -> files.none { it.name.equals(name, ignoreCase = true) } && name.lowercase() !in REPORTS_OWN }
+            files += BugFile(name, file.size, true, file.read)
+        }
     }
+
+    /** Has the card ask for the [type], which is missing. */
+    internal fun askType() = card.send {}
 
     /** How the card draws the marks, made as it first shows (it lays text out as the window does); null until then. */
     internal var drawing: MarkupDrawing? = null
@@ -336,8 +364,14 @@ class BugDraft internal constructor(
     }
 }
 
-/** What the note at a window's foot says: whether a report was [filed], in [directory] as its filer named it, [text] in a line. */
-class BugNote(val filed: Boolean, val text: String, val directory: String? = null)
+/** A file that goes with feedback: one the person [picked], or one the program attached. [read] is asked for its bytes as the report is written. */
+class BugFile(val name: String, val size: Long, internal val picked: Boolean = true, internal val read: () -> ByteArray)
+
+/** Asks the person for files to attach to feedback in this window, none where they choose none; null where a window can't ask. */
+val LocalFilesToAttach = staticCompositionLocalOf<(suspend () -> List<BugFile>)?> { null }
+
+/** What the notice of a report says: whether a report was [filed], in [directory] as its filer named it, [text] in a line. */
+class BugNote(val filed: Boolean, val text: String, val directory: String? = null, /** Whether it is still under way. */ internal val busy: Boolean = false)
 
 /**
  * The feedback card over the window [reporter] reports from, while one is being written, and the note that one was
@@ -356,11 +390,27 @@ fun BugReportLayer(reporter: BugReporter) {
     }
     reporter.note?.let { note ->
         LaunchedEffect(note) {
+            // Under way, it stays until what comes of it is said.
+            if (note.busy) return@LaunchedEffect
             kotlinx.coroutines.delay(if (note.filed) NOTE_MILLIS else NOTE_MILLIS * 2)
             if (reporter.note === note) reporter.note = null
         }
-        BugNoteBar(note, reporter.reveal) { reporter.note = null }
+        widgetPlatform.Popup(UnderTitleBar(with(LocalDensity.current) { (titleBarHeight + 8.dp).roundToPx() }), onDismissRequest = null, focusable = false, onPreviewKeyEvent = null) {
+            val reveal = reporter.reveal
+            val directory = note.directory
+            NoticeBar(
+                note.text, tone = if (note.filed) Tone.Good else Tone.Failed, icon = DittoIcons.OpenInNew.takeIf { note.busy },
+                actions = if (directory != null && reveal != null) listOf(NoticeAction("Show".loc) { reveal(directory) }) else emptyList(),
+                onClose = { reporter.note = null },
+            )
+        }
     }
+}
+
+/** Where the window's notices stand ([NoticePlace]), for one over all it holds: [top] from the window's top, in the middle. */
+private class UnderTitleBar(private val top: Int) : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) =
+        IntOffset((windowSize.width - popupContentSize.width) / 2, top)
 }
 
 /** The card: the picture to mark up and crop, what kind of feedback it is, the words, and Save / Submit / Cancel. */
@@ -398,74 +448,50 @@ private fun BugReportCard(
             else -> false
         }
     }
-    widgetPlatform.Popup(WholeWindow, onDismissRequest = null, focusable = true, onPreviewKeyEvent = keys) {
-        val colors = Theme.colors
-        Box(Modifier.fillMaxSize().background(colors.scrim).pointerInput(Unit) { detectTapGestures { } }, contentAlignment = Alignment.Center) {
-            Column(
-                Modifier.fillMaxSize(0.9f).widthIn(max = 1280.dp).clip(RoundedCornerShape(8.dp))
-                    .background(colors.panel).border(1.dp, colors.borderStrong, RoundedCornerShape(8.dp)).padding(16.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Feedback, tint = colors.accent, size = 18.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Label("Give feedback".loc, style = Theme.type.heading)
-                    Spacer(Modifier.width(8.dp))
-                    Label(
-                        if (onSubmit != null) "in {program}".loc("program" to appName.loc)
-                        else "in {program}, kept on this computer".loc("program" to appName.loc),
-                        color = colors.textMuted,
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-                val resolver = LocalFontFamilyResolver.current
-                val density = LocalDensity.current
-                val drawing = remember(draft) {
-                    MarkupDrawing(draft.picture, TextMeasurer(resolver, Density(1f), LayoutDirection.Ltr), (PIXEL_BLOCK * density.density).roundToInt().coerceAtLeast(4))
-                        .also { draft.drawing = it }
-                }
-                LaunchedEffect(style.tool) { if (style.tool == MarkupTool.PIXELATE) draft.pixelate() }
-                MarkupBar(draft.markup, style, drawing, density.density) { focus.requestFocus() }
-                Spacer(Modifier.height(8.dp))
-                MarkupPicture(draft, drawing, style, focus, Modifier.weight(1f).fillMaxWidth())
-                Spacer(Modifier.height(6.dp))
-                Row(Modifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
+    val scope = rememberCoroutineScope()
+    val pick = LocalFilesToAttach.current
+    OverWindow(keys) {
+        BugReport(
+            draft.card, draft.source.name.loc, onSubmit, onFile, onCancel, Modifier.fillMaxHeight(0.94f),
+            files = draft.files.map { file -> Attached(file.name, fileSize(file.size)) { draft.files -= file } },
+            onAttach = pick?.let { { scope.launch { draft.attach(it()) } } },
+            keys = {
+                KeySaid("Enter", if (onSubmit != null) "submits it".loc(context = "what Enter does to feedback") else "saves it".loc(context = "what Enter does to feedback"))
+                KeySaid("Shift Enter", "starts a new line".loc(context = "what Shift Enter does"))
+                KeySaid("Esc", "cancels".loc(context = "what Escape does"))
+            },
+            where = if (onSubmit != null) "in {program}".loc("program" to appName.loc) else "in {program}, kept on this computer".loc("program" to appName.loc),
+            aboutFiles = if (onSubmit != null && draft.files.any { it.picked }) "Files you attach are kept with Save feedback. They can't be submitted yet.".loc else "",
+            vibes = { VibeChoices(draft) },
+            field = { DescriptionField(draft) },
+        ) {
+            val resolver = LocalFontFamilyResolver.current
+            val density = LocalDensity.current
+            val drawing = remember(draft) {
+                MarkupDrawing(draft.picture, TextMeasurer(resolver, Density(1f), LayoutDirection.Ltr), (PIXEL_BLOCK * density.density).roundToInt().coerceAtLeast(4))
+                    .also { draft.drawing = it }
+            }
+            LaunchedEffect(style.tool) { if (style.tool == MarkupTool.PIXELATE) draft.pixelate() }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    MarkupBar(draft.markup, style, drawing, density.density) { focus.requestFocus() }
                     val crop = draft.crop
-                    Label(
-                        when {
-                            style.tool != MarkupTool.CROP -> style.tool.command.explains.loc
-                            crop == null -> "Drag across the picture to keep part of it".loc
-                            else -> "Keeping {width} × {height} of {pictureWidth} × {pictureHeight}".loc("width" to crop.width, "height" to crop.height, "pictureWidth" to draft.picture.width, "pictureHeight" to draft.picture.height)
-                        },
-                        color = colors.textSecondary,
+                    if (crop != null) Label(
+                        "Keeping {width} × {height} of {pictureWidth} × {pictureHeight}".loc("width" to crop.width, "height" to crop.height, "pictureWidth" to draft.picture.width, "pictureHeight" to draft.picture.height),
+                        Modifier.weight(1f), color = Theme.colors.textMuted, style = Theme.type.small, maxLines = 1,
                     )
-                    Spacer(Modifier.weight(1f))
-                    if (crop != null) Button("Keep the whole window".loc, icon = Icons.Reset) { draft.crop = null }
                 }
-                Spacer(Modifier.height(10.dp))
-                val types = remember { FocusRequester() }
-                LaunchedEffect(draft.typeAsked) { if (draft.typeAsked > 0) types.requestFocus() }
-                FeedbackChoices(draft, types)
-                Spacer(Modifier.height(8.dp))
-                DescriptionField(draft)
-                Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Label(
-                        if (onSubmit != null) "Enter submits it  ·  Shift+Enter starts a new line  ·  Esc cancels".loc
-                        else "Enter saves it  ·  Shift+Enter starts a new line  ·  Esc cancels".loc,
-                        // In a narrow window the keys' line gives way, never the buttons.
-                        Modifier.weight(1f).padding(end = 8.dp), color = colors.textMuted, style = Theme.type.small,
-                    )
-                    Button("Cancel".loc, onClick = onCancel)
-                    Spacer(Modifier.width(8.dp))
-                    Button("Save feedback".loc, primary = onSubmit == null, enabled = draft.description.isNotBlank(), onClick = onFile)
-                    if (onSubmit != null) {
-                        Spacer(Modifier.width(8.dp))
-                        Button("Submit feedback".loc, primary = true, enabled = draft.description.isNotBlank(), onClick = onSubmit)
-                    }
-                }
+                MarkupPicture(draft, drawing, style, focus, Modifier.weight(1f, fill = false).fillMaxWidth())
             }
         }
     }
+}
+
+/** A key in the card's foot, and what it does. */
+@Composable
+private fun KeySaid(keys: String, does: String) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Keycaps(keys.split(' '))
+    Label(does, color = Theme.colors.textMuted, style = Theme.type.small, maxLines = 1)
 }
 
 /** What the person has to say, typed straight away: the card opens with the keyboard here. Tab leaves it, as no words need one. */
@@ -476,10 +502,7 @@ private fun DescriptionField(draft: BugDraft) {
     val focuses = androidx.compose.ui.platform.LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { focus.requestFocus() }
-    Box(
-        Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(Metrics.radius)).background(colors.field)
-            .border(1.dp, if (focused) colors.focus else colors.border, RoundedCornerShape(Metrics.radius)).padding(8.dp),
-    ) {
+    AreaFrame(focused, Modifier.fillMaxWidth().height(76.dp)) {
         if (draft.description.isEmpty()) Label(asking(draft.type).loc, color = colors.textMuted)
         // The misspelled words of the text, read again once typing has rested, away from the interface's thread.
         var marked by remember { mutableStateOf(emptyList<toolkit.ui.spell.SpellWord>() to "") }
@@ -559,34 +582,11 @@ private fun DescriptionField(draft: BugDraft) {
 internal fun spanned(a: Offset, b: Offset): IntRect =
     IntRect(min(a.x, b.x).roundToInt(), min(a.y, b.y).roundToInt(), max(a.x, b.x).roundToInt(), max(a.y, b.y).roundToInt())
 
-/** The note at the window's foot: the report filed, with its directory a click away, or why it was not. */
-@Composable
-private fun BugNoteBar(note: BugNote, reveal: ((String) -> Unit)?, onClose: () -> Unit) {
-    widgetPlatform.Popup(AtFoot, onDismissRequest = null, focusable = false, onPreviewKeyEvent = null) {
-        val colors = Theme.colors
-        Row(
-            Modifier.clip(RoundedCornerShape(Metrics.radius)).background(colors.panelRaised)
-                .border(1.dp, colors.borderStrong, RoundedCornerShape(Metrics.radius)).padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(if (note.filed) Icons.Check else Icons.Warning, tint = if (note.filed) colors.success else colors.warning, size = 16.dp)
-            Label(note.text, maxLines = 2)
-            val directory = note.directory
-            if (directory != null && reveal != null) Button("Show".loc, icon = Icons.Directory) { reveal(directory) }
-            IconButton(Icons.Close, "Put this away".loc, size = 20.dp, onClick = onClose)
-        }
-    }
-}
-
-/** Centred at the window's foot, a little above its edge. */
-private object AtFoot : PopupPositionProvider {
-    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) =
-        IntOffset((windowSize.width - popupContentSize.width) / 2, windowSize.height - popupContentSize.height - windowSize.height / 24)
-}
-
 /** The picture to crop, as a test finds it. */
 internal const val PICTURE_TAG = "bug-report-picture"
+
+/** The files every report has. */
+private val REPORTS_OWN = setOf("report.json", "full.png", "screenshot.png", "original.png")
 
 /** How long the note shows, in milliseconds: a failure's twice as long. */
 private const val NOTE_MILLIS = 4000L

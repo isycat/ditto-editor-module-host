@@ -1,7 +1,9 @@
 package toolkit.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -31,8 +33,11 @@ fun OverWindow(onPreviewKey: (KeyEvent) -> Boolean = { false }, dialog: @Composa
         properties = PopupProperties(focusable = true),
         onPreviewKeyEvent = { first(it) || onPreviewKey(it) },
         onKeyEvent = { true },
-    ) { EditorTheme { PlacedPopup(dialog) } }
+    ) { CompositionLocalProvider(LocalInDialog provides true) { EditorTheme { PlacedPopup(dialog) } } }
 }
+
+/** Whether this is in a dialog of [OverWindow], which blurs what is behind it: its theme does not hold it as what is behind. */
+internal val LocalInDialog = staticCompositionLocalOf { false }
 
 /** Lies over the whole window a popup is composed in. */
 internal object WholeWindow : PopupPositionProvider {

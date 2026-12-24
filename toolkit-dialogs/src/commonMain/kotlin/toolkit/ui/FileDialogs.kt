@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import toolkit.files.Disk
 import toolkit.files.FilePath
+import toolkit.text.loc
 
 /**
  * A directory the file picker lists down its side, as the open project: [name] beside [icon], opening [directory].
@@ -53,7 +55,14 @@ fun rememberFileDialogs(): FileDialogs {
 /** [content] with [dialogs] as its file dialogs; a [FilePicker] draws over [content] while it asks. */
 @Composable
 fun ProvideFileDialogs(dialogs: FileDialogs, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalFileDialogs provides dialogs) {
+    val attach: suspend () -> List<BugFile> = remember(dialogs) {
+        {
+            dialogs.openFiles("Attach files".loc, null).mapNotNull { file ->
+                runCatching { BugFile(file.name, Disk.size(file) ?: 0) { Disk.read(file) } }.getOrNull()
+            }
+        }
+    }
+    CompositionLocalProvider(LocalFileDialogs provides dialogs, LocalFilesToAttach provides attach) {
         content()
         (dialogs as? FilePicker)?.Shown()
     }

@@ -111,7 +111,7 @@ internal fun MarkupBar(markup: Markup, style: MarkupStyle, drawing: MarkupDrawin
     fun tip(command: MarkupCommand) = named(command.title.loc, command)
     Row(verticalAlignment = Alignment.CenterVertically) {
         for (tool in MarkupTool.entries) {
-            IconButton(tool.icon, tip(tool.command), selected = style.tool == tool) {
+            IconButton(tool.icon, tip(tool.command) + "\n" + tool.command.explains.loc, selected = style.tool == tool) {
                 choose(markup, style, tool)
                 onTool()
             }
