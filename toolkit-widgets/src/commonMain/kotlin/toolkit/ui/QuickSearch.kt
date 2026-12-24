@@ -265,6 +265,7 @@ object SearchBar {
 /**
  * Where quick search waits in the tab bar, saying how to reach it from anywhere ([keys]); [hidden] while quick search
  * is open, which keeps its room so nothing in the bar moves. Open, quick search stands in the middle of the window.
+ * Pressed, it leaves the keyboard where it is ([leavesKeyboard]): quick search gives it back there as it is put away.
  */
 @Composable
 fun SearchPill(keys: String?, modifier: Modifier = Modifier, hidden: Boolean = false, onClick: () -> Unit) {
@@ -279,6 +280,7 @@ fun SearchPill(keys: String?, modifier: Modifier = Modifier, hidden: Boolean = f
             .background(if (hover.hovered) colors.fieldHover else colors.field)
             .border(1.dp, colors.border, Shape)
             .hoverable(hover.source)
+            .leavesKeyboard()
             .clickable(hover.source, indication = null, onClick = onClick)
             .padding(horizontal = 7.dp),
         verticalAlignment = Alignment.CenterVertically,

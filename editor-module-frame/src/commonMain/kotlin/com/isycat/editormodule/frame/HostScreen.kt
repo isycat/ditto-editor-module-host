@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.isycat.editormodule.Command
 import com.isycat.editormodule.extension.EditorDocument
@@ -73,6 +74,7 @@ fun HostScreen(
         onLetGo = if (tearsOff) { letGo -> state.tearOff(letGo.key as EditorDocument, letGo.screen) } else null,
     ) { key, order -> state.documents.follow(order.filterIsInstance<EditorDocument>(), key as EditorDocument) }
     HostEffects(state, program, front, torn)
+    val keysBefore = remember { KeysBeforePress() }
     Column(
         Modifier.fillMaxSize().background(Theme.colors.window).filesDropped { files -> state.takesInput && state.openDropped(files) > 0 }
             .onPreviewKeyEvent(onPreviewKey)
@@ -81,12 +83,12 @@ fun HostScreen(
             .onPreviewKeyEvent { event -> !state.takesInput && !(event.isAltPressed && event.key == Key.F4) }
             .sideButtons { back -> state.takesInput && (program.sideButton(state, back) || state.step(back)) }
             // A press anywhere but in the document in front takes the editing keys from it.
-            .pressesGiveKeys(state, toFront = false)
+            .pressesGiveKeys(state, toFront = false, keysBefore)
             .let { if (keys != null) it.routesKeys(keys) else it },
     ) {
         val barTitle = program.titleBar?.invoke(state) ?: androidx.compose.ui.text.AnnotatedString(program.workingOn(state) ?: hostTitle(program))
         // While the program still opens what the window shows, the bar is the window's alone: to move, put away or close.
-        androidx.compose.runtime.CompositionLocalProvider(toolkit.ui.LocalWindowBarOwnOnly provides !state.takesInput) { WindowTabBar(
+        androidx.compose.runtime.CompositionLocalProvider(toolkit.ui.LocalWindowBarOwnOnly provides !state.takesInput, LocalKeysBeforePress provides keysBefore) { WindowTabBar(
             controls, barTitle, settings.wideWindowButtons,
             menu = { HostMenu(state, hostMenu(state, program, onSearch), letters = program.menuLetters) },
             tabs = {
