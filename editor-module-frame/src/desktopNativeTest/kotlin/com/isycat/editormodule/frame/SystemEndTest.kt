@@ -29,8 +29,13 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.cinterop.toKString
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import toolkit.files.Disk
 import toolkit.files.FileKind
 import toolkit.files.FilePath
@@ -149,7 +154,8 @@ class SystemEndTest {
         val child = started("fails") ?: return
         Disk.write(directory.resolve("fail"), byteArrayOf(1))
         var code: Int? = null
-        waitFor("end of the program") { child.ended()?.also { code = it } != null }
+        // Its crash report is written first, which may take the native crash handler up to 65 s on Windows.
+        waitFor("end of the program", within = 70) { child.ended()?.also { code = it } != null }
         assertNotEquals(0, code, "it ended with its error")
         if (REPORTS) assertTrue(exists(directory.resolve("crashes/running")), "the next start tells of it")
         assertTrue("on purpose" in child.output(), "it said why")
@@ -246,6 +252,14 @@ internal class TestChild(mode: String, private val directory: FilePath) {
         ),
     ) { "the program did not start" }
 
+    /** Read as it says it: a pipe holds 4 KB on Windows, and a program that says more waits there until it is read. */
+    private val said = listOf(process::read, process::readErrors).map { read ->
+        CoroutineScope(Dispatchers.Default).async {
+            val buffer = ByteArray(8192)
+            buildString { while (true) append(buffer.decodeToString(0, read(buffer).takeIf { it > 0 } ?: break)) }
+        }
+    }
+
     /** The system ends its session. */
     fun sessionEnds() = endSession(process, directory)
 
@@ -260,17 +274,14 @@ internal class TestChild(mode: String, private val directory: FilePath) {
             process.end()
             process.waitFor()
         }
+        runBlocking { said.awaitAll() }
         process.close()
     }
 
     /** What it said on its output and errors, once it ended. */
     fun output(): String {
         if (process.exitCode == null) process.end()
-        val buffer = ByteArray(8192)
-        return buildString {
-            while (true) append(buffer.decodeToString(0, process.read(buffer).takeIf { it > 0 } ?: break))
-            while (true) append(buffer.decodeToString(0, process.readErrors(buffer).takeIf { it > 0 } ?: break))
-        }
+        return runBlocking { said.awaitAll() }.joinToString("")
     }
 }
 
