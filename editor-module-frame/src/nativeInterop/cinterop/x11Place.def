@@ -312,6 +312,26 @@ static int toolkit_x11_open(unsigned long window, int x, int y, int width, int h
     return 1;
 }
 
+// Titles the window in UTF-8, as desktops read it (_NET_WM_NAME, and _NET_WM_ICON_NAME for task bars that take that):
+// Compose's window sets only WM_NAME, whose text outside Latin-1 many read wrong.
+static void toolkit_x11_title(unsigned long window, const char *title) {
+    void *display = toolkit_x.display;
+    unsigned long utf8 = toolkit_x.InternAtom(display, "UTF8_STRING", 0);
+    const char *names[2] = {"_NET_WM_NAME", "_NET_WM_ICON_NAME"};
+    for (int i = 0; i < 2; i++) toolkit_x.ChangeProperty(display, window, toolkit_x.InternAtom(display, names[i], 0), utf8, 8, 0, (const unsigned char *)title, (int)strlen(title));
+    toolkit_x.Sync(display, 0);
+}
+
+// Titles a window on the screen anew.
+static void toolkit_x11_entitle(unsigned long window, const char *title) {
+    if (window != 0 && toolkit_x11_ready()) toolkit_x11_title(window, title);
+}
+
+// Titles a window made just now and not yet shown, so that it shows with its title.
+static void toolkit_x11_entitle_new(unsigned long window, const char *title) {
+    if (window != 0 && toolkit_x11_ready() && toolkit_x11_made(window)) toolkit_x11_title(window, title);
+}
+
 // In front, with the keyboard, on the current desktop: asked of the window manager.
 static void toolkit_x11_activate(unsigned long window) {
     void *display = toolkit_x.display;

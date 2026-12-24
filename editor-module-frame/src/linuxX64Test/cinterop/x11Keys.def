@@ -1,4 +1,4 @@
-# Tests: a key event sent to one window of the test's own display, as the server would send it (XSendEvent), a window's class, and files
+# Tests: a key event sent to one window of the test's own display, as the server would send it (XSendEvent), a window's class and title, and files
 # dropped on one as a file manager drops them (XDND), through
 # libX11.so.6 loaded as it is asked.
 package = com.isycat.editormodule.frame.x11keys
@@ -172,6 +172,28 @@ static int test_class(unsigned long window, char *into, int size) {
     if (found) snprintf(into, (size_t)size, "%s/%s", hint[0], hint[1]);
     if (hint[0] != NULL) release(hint[0]);
     if (hint[1] != NULL) release(hint[1]);
+    close(display);
+    return found;
+}
+
+// The title of `window` as desktops read it (_NET_WM_NAME, in UTF-8); 0 where it has none.
+static int test_title(unsigned long window, char *into, int size) {
+    void *lib = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
+    if (lib == NULL) return 0;
+    void *(*open)(const char *) = (void *(*)(const char *))dlsym(lib, "XOpenDisplay");
+    int (*close)(void *) = (int (*)(void *))dlsym(lib, "XCloseDisplay");
+    unsigned long (*atom)(void *, const char *, int) = (unsigned long (*)(void *, const char *, int))dlsym(lib, "XInternAtom");
+    int (*read)(void *, unsigned long, unsigned long, long, long, int, unsigned long, unsigned long *, int *, unsigned long *, unsigned long *, unsigned char **) =
+        (int (*)(void *, unsigned long, unsigned long, long, long, int, unsigned long, unsigned long *, int *, unsigned long *, unsigned long *, unsigned char **))dlsym(lib, "XGetWindowProperty");
+    int (*release)(void *) = (int (*)(void *))dlsym(lib, "XFree");
+    void *display = open(NULL);
+    if (display == NULL) return 0;
+    unsigned long type = 0, count = 0, left = 0;
+    int format = 0;
+    unsigned char *text = NULL;
+    int found = read(display, window, atom(display, "_NET_WM_NAME", 0), 0, 256, 0, atom(display, "UTF8_STRING", 0), &type, &format, &count, &left, &text) == 0 && format == 8 && text != NULL;
+    if (found) snprintf(into, (size_t)size, "%s", (const char *)text);
+    if (text != NULL) release(text);
     close(display);
     return found;
 }

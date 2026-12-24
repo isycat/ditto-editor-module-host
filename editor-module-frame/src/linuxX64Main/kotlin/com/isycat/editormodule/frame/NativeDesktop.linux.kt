@@ -37,6 +37,8 @@ import com.isycat.editormodule.frame.x11.toolkit_x11_capture_free
 import com.isycat.editormodule.frame.x11.toolkit_x11_capture_window
 import com.isycat.editormodule.frame.x11.toolkit_x11_desktop
 import com.isycat.editormodule.frame.x11.toolkit_x11_dialog
+import com.isycat.editormodule.frame.x11.toolkit_x11_entitle
+import com.isycat.editormodule.frame.x11.toolkit_x11_entitle_new
 import com.isycat.editormodule.frame.x11.toolkit_x11_monitor
 import com.isycat.editormodule.frame.x11.toolkit_x11_monitor_at
 import com.isycat.editormodule.frame.x11.toolkit_x11_front
@@ -81,7 +83,16 @@ internal actual object NativeDesktop {
     /** The system keeps the window's own title bar here. */
     actual val controls: toolkit.ui.WindowControls? get() = null
 
-    actual fun entitle(title: String) = windows.entitle(title)
+    actual fun entitle(title: String) {
+        mainWindow?.entitled(title)
+    }
+
+    /** Titles an open window anew, where its title changed: Compose's own title, and the one in UTF-8 that desktops read. */
+    private fun androidx.compose.ui.window.NativeWindow.entitled(to: String) {
+        if (!isOpen || title == to) return
+        title = to
+        toolkit_x11_entitle(id, to)
+    }
 
     actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) {}
 
@@ -228,6 +239,7 @@ internal actual object NativeDesktop {
         // Half a pixel over, as Compose rounds the size down to device pixels.
         val inside = DpSize(((width + 0.5f) / scale).dp, ((height + 0.5f) / scale).dp)
         val window = windows.beside(look.title, inside, look.icon, onCloseRequest, opened = {
+            toolkit_x11_entitle_new(it.id, look.title)
             val dark = look.caption.luminance() < 0.5f
             toolkit_x11_dialog(it.id, owner, at.x, at.y, width, height, if (look.resizable) 0 else 1, if (dark) 1 else 0)
         }, content)
@@ -258,6 +270,7 @@ internal actual object NativeDesktop {
         var id = 0uL
         val window = windows.beside(look.title, inside, look.icon, onCloseRequest, opened = {
             id = it.id
+            toolkit_x11_entitle_new(id, look.title)
             // Else its window manager places it.
             if (to != null) toolkit_x11_open(id, to.x, to.y, width, height, if (maximised) 1 else 0)
         }) {
@@ -296,7 +309,7 @@ internal actual object NativeDesktop {
         override val parent: Long get() = id.toLong()
 
         override fun entitle(title: String) {
-            if (window.isOpen) window.title = title
+            window.entitled(title)
         }
 
         override fun takesInput(takes: Boolean) {
@@ -368,6 +381,7 @@ internal actual object NativeDesktop {
         windows.window(title, sized, icon, onCloseRequest, opened = {
             LinuxSystemEnd.listen(systemEnd, windows.quit)
             mainWindow = it
+            toolkit_x11_entitle_new(it.id, title)
             // One that ran before in this process may have closed hidden.
             hidden = null
             if (remembered != null && opens != null) {
