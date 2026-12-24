@@ -191,7 +191,11 @@ fun EditorWindow(
             focusHost()
         }
     } }
+    // A menu or quick search has the keyboard to itself: what sees each of the window's keys first sees theirs too.
+    val seesFirst = androidx.compose.runtime.rememberUpdatedState(onPreviewKey)
+    val layerKeys = remember { { event: KeyEvent -> seesFirst.value(event) } }
     CompositionLocalProvider(
+        toolkit.ui.LocalLayerKeys provides if (composeKeys) layerKeys else toolkit.ui.LocalLayerKeys.current,
         toolkit.ui.LocalCommandFailures provides state.log.failures,
         toolkit.ui.LocalTextFocus provides keys.text,
         LocalFrameWindows provides windows,

@@ -357,6 +357,7 @@ fun QuickSearchLayer(
         runCommand(result.title, failures, result.run)
     }
     KeepQuickSearchChoiceInView(state, results, list)
+    val first = LocalLayerKeys.current
     val provider = remember(size, scale) {
         object : PopupPositionProvider {
             override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) =
@@ -367,7 +368,7 @@ fun QuickSearchLayer(
         popupPositionProvider = provider,
         onDismissRequest = { dismiss.value() },
         properties = PopupProperties(focusable = true),
-        onPreviewKeyEvent = { event -> quickSearchKeys(state, event, { dismiss.value() }, ::choose) || onPreviewKey(event) },
+        onPreviewKeyEvent = { event -> first(event) || quickSearchKeys(state, event, { dismiss.value() }, ::choose) || onPreviewKey(event) },
     ) {
         EditorTheme {
             Box(Modifier.size(QUICK_SEARCH_WIDTH.dp, (QUICK_SEARCH_OUTSIDE_ROWS + rows * QUICK_SEARCH_ROW).dp).clip(RoundedCornerShape(Metrics.radius))) {

@@ -1247,6 +1247,7 @@ public abstract interface class toolkit/ui/WidgetPlatform {
 }
 
 public final class toolkit/ui/WidgetPlatformKt {
+	public static final fun getLocalLayerKeys ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getWidgetPlatform ()Ltoolkit/ui/WidgetPlatform;
 }
 

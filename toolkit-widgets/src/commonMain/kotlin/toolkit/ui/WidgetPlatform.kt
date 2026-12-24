@@ -2,7 +2,9 @@ package toolkit.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpOffset
@@ -46,10 +48,18 @@ interface WidgetPlatform {
         placement: PopupPositionProvider,
         onDismissRequest: (() -> Unit)?,
         focusable: Boolean,
-        onPreviewKeyEvent: ((androidx.compose.ui.input.key.KeyEvent) -> Boolean)?,
+        onPreviewKeyEvent: ((KeyEvent) -> Boolean)?,
         content: @Composable () -> Unit,
     )
 }
+
+/**
+ * What sees each key before whatever has the keyboard as a layer over the window: a menu, a dialog, quick search. Such a
+ * layer takes the window's keys, so what the window does with one whatever has the keyboard, as F12's feedback card, is
+ * given here by a window whose keys come through Compose. Where the platform hands the window its keys first (the
+ * JVM's), none is needed.
+ */
+val LocalLayerKeys = staticCompositionLocalOf<(KeyEvent) -> Boolean> { { false } }
 
 /** The platform the widgets draw on now. */
 val widgetPlatform: WidgetPlatform get() = platformWidgets
@@ -82,14 +92,15 @@ object InWindow : WidgetPlatform {
         placement: PopupPositionProvider,
         onDismissRequest: (() -> Unit)?,
         focusable: Boolean,
-        onPreviewKeyEvent: ((androidx.compose.ui.input.key.KeyEvent) -> Boolean)?,
+        onPreviewKeyEvent: ((KeyEvent) -> Boolean)?,
         content: @Composable () -> Unit,
     ) {
+        val first = LocalLayerKeys.current
         androidx.compose.ui.window.Popup(
             popupPositionProvider = placement,
             onDismissRequest = onDismissRequest,
             properties = PopupProperties(focusable = focusable),
-            onPreviewKeyEvent = onPreviewKeyEvent,
+            onPreviewKeyEvent = if (focusable) ({ first(it) || onPreviewKeyEvent?.invoke(it) == true }) else onPreviewKeyEvent,
         ) { EditorTheme { PlacedPopup(content) } }
     }
 }

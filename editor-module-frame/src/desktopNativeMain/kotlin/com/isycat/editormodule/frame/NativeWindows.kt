@@ -47,6 +47,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.skia.Bitmap
 import toolkit.bugs.BugFiling
 import toolkit.ui.EditorTheme
+import toolkit.ui.LocalLayerKeys
 import toolkit.ui.Theme
 import toolkit.ui.WindowFileDialogs
 import toolkit.ui.WindowOfItsOwn
@@ -188,7 +189,8 @@ internal class OpenDialog(val look: DialogLook) {
                 .focusProperties { canFocus = own || !within }
                 .focusTarget(),
         ) {
-            content(Modifier.fillMaxSize())
+            // Its menus have the keyboard to themselves, and leave F12 to it.
+            CompositionLocalProvider(LocalLayerKeys provides reports::key) { content(Modifier.fillMaxSize()) }
             reports.Show()
         }
     }

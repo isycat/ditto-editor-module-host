@@ -44,10 +44,12 @@ fun crashesEnded() = RunCrashes.ended()
  * ```
  * val reports = rememberWindowReports()
  * Box(Modifier.fillMaxSize().onPreviewKeyEvent { reports.key(it) }) {
- *     Content()
+ *     CompositionLocalProvider(LocalLayerKeys provides reports::key) { Content() }
  *     reports.Show()
  * }
  * ```
+ *
+ * [toolkit.ui.LocalLayerKeys] is for the content's menus and dialogs, which have the keyboard to themselves while open.
  */
 class WindowReports internal constructor(
     /** F12's reports, for a program that opens the card from a menu too ([BugReporter.start]). */

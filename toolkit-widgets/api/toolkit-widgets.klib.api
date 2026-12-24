@@ -1708,6 +1708,8 @@ final val toolkit.ui/LocalInterfaceSize // toolkit.ui/LocalInterfaceSize|{}Local
     final fun <get-LocalInterfaceSize>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Float> // toolkit.ui/LocalInterfaceSize.<get-LocalInterfaceSize>|<get-LocalInterfaceSize>(){}[0]
 final val toolkit.ui/LocalLabelColumn // toolkit.ui/LocalLabelColumn|{}LocalLabelColumn[0]
     final fun <get-LocalLabelColumn>(): androidx.compose.runtime/ProvidableCompositionLocal<toolkit.ui/LabelColumn?> // toolkit.ui/LocalLabelColumn.<get-LocalLabelColumn>|<get-LocalLabelColumn>(){}[0]
+final val toolkit.ui/LocalLayerKeys // toolkit.ui/LocalLayerKeys|{}LocalLayerKeys[0]
+    final fun <get-LocalLayerKeys>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Function1<androidx.compose.ui.input.key/KeyEvent, kotlin/Boolean>> // toolkit.ui/LocalLayerKeys.<get-LocalLayerKeys>|<get-LocalLayerKeys>(){}[0]
 final val toolkit.ui/LocalPopupPlaces // toolkit.ui/LocalPopupPlaces|{}LocalPopupPlaces[0]
     final fun <get-LocalPopupPlaces>(): androidx.compose.runtime/ProvidableCompositionLocal<toolkit.ui/PopupPlaces?> // toolkit.ui/LocalPopupPlaces.<get-LocalPopupPlaces>|<get-LocalPopupPlaces>(){}[0]
 final val toolkit.ui/LocalRootOnScreen // toolkit.ui/LocalRootOnScreen|{}LocalRootOnScreen[0]
