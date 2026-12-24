@@ -104,9 +104,12 @@ internal class ComposeNativeFrames {
     fun beside(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, opened: (NativeWindow) -> Unit, content: @Composable () -> Unit): NativeWindow {
         var made: NativeWindow? = null
         Window(title, size, onCloseRequest = { onCloseRequest() }, icon = icon) {
+            // Once: given the locals of the window it opens from, its scene composes all of this anew ([OpenWindow]), by when it shows.
             androidx.compose.runtime.remember(window) {
-                made = window
-                opened(window)
+                if (made == null) {
+                    made = window
+                    opened(window)
+                }
             }
             content()
         }
