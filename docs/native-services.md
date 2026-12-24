@@ -147,6 +147,9 @@ program's icon, where `<program>.png` is beside the program or in its `lib`; wit
 would show an empty icon over the window's own. A program that sets Compose's `windowsAppId` before its first window
 keeps its own, which its entry must then name itself.
 
+compose-native sets a window's title only as `WM_NAME`, which task bars read wrong beyond Latin-1, so the frame sets
+`_NET_WM_NAME` too, in UTF-8, on every window it opens and whenever a title changes (`toolkit_x11_title`, EDITOR-82).
+
 ## 7. The single-file launcher starting a native program
 
 On Windows a JVM app's code runs in a second run of the single file (`java.h`), so its windows are the pinned file's on
