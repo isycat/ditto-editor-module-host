@@ -36,7 +36,8 @@ internal actual object TestMouse {
     actual fun seen(): Boolean? = memScoped {
         val info = alloc<CURSORINFO>()
         info.cbSize = sizeOf<CURSORINFO>().convert()
-        if (GetCursorInfo(info.ptr) == 0) null else info.flags != 0u
+        // CURSOR_SUPPRESSED (2): not drawn as a pen or a finger came last, whatever the program asked; CURSOR_SHOWING is 1.
+        if (GetCursorInfo(info.ptr) == 0 || info.flags and 2u != 0u) null else info.flags and 1u != 0u
     }
 
     actual fun keyboardAway(): Boolean = false

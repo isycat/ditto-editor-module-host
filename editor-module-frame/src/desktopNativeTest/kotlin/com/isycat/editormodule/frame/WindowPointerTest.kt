@@ -212,7 +212,7 @@ class WindowPointerTest {
         assertSeen(true)
         TestMouse.move(5, 5)
         delay(100)
-        assertEquals(IntOffset.Zero, moved)
+        assertEquals(IntOffset.Zero, moved, "told of nothing")
         dialog = false
         waitFor("the dialog's closing") { NativeDialogs.windows.isEmpty() }
     }

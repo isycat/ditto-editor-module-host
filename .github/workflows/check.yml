@@ -155,7 +155,7 @@ jobs:
             - name: Failed tests' output
               if: failure()
               shell: bash
-              run: shopt -s nullglob; for f in */build/test-results/*/*.xml; do grep -q "<failure" "$f" && sed -n '/<system-out>/,$p' "$f" | head -400; done; cat */build/crashes/* 2>/dev/null | head -200 || true
+              run: shopt -s nullglob; for f in */build/test-results/*/*.xml; do grep -q "<failure" "$f" && { grep -B1 -A6 "<failure" "$f"; sed -n '/<system-out>/,$p' "$f" | head -400; }; done; cat */build/crashes/* 2>/dev/null | head -200 || true
 
             - name: Crashed processes' stacks, on a Mac
               if: failure() && runner.os == 'macOS'
