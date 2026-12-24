@@ -272,6 +272,7 @@ class WindowBecomesTest {
             if (!maximises()) return@run
             waitFor("its place") { window.place() == place }
             assertTrue(sizes.all { it.near(sizes.last()) }, "laid out at its size alone: $sizes")
+            assertTrue(sizes.last().width > place.width, "as wide as the screen: $sizes")
             val small = become(window, "small", Color.Cyan, DpSize(10.dp, 10.dp), place.copy(maximised = false))
             assertEquals(place.copy(maximised = false), small.place())
         }

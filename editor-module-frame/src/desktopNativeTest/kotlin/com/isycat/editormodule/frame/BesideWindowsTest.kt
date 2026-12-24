@@ -102,7 +102,8 @@ class BesideWindowsTest {
     private val docks get() = state.docks
     private val tray get() = docks.panels.single()
 
-    private fun Bitmap.middle() = Color(getColor(width / 2, height * 3 / 4))
+    /** Left of its middle: Windows' software OpenGL leaves blank what of a window is past the screen's edge. */
+    private fun Bitmap.sample() = Color(getColor(width / 4, height * 3 / 4))
     private fun Color.near(other: Color) = abs(red - other.red) + abs(green - other.green) + abs(blue - other.blue) < 0.2f
 
     private suspend fun waitFor(what: String, ready: () -> Boolean) {
@@ -110,7 +111,7 @@ class BesideWindowsTest {
             ?: error("no $what in 10 s: ${NativeDialogs.besides.map { it.place() }}, ${state.windows.windows.size} windows, ${docks.detached.size} panels out")
     }
 
-    private fun shows(color: Color) = NativeDialogs.besides.singleOrNull()?.let { runCatching { it.capture() }.getOrNull() }?.middle()?.near(color) == true
+    private fun shows(color: Color) = NativeDialogs.besides.singleOrNull()?.let { runCatching { it.capture() }.getOrNull() }?.sample()?.near(color) == true
 
     private suspend fun picture(name: String, of: Bitmap) =
         testPlatform().files.write(pictureDirectory().resolve("beside-$name.png"), Image.makeFromBitmap(of).encodeToData(EncodedImageFormat.PNG)!!.bytes)
@@ -234,9 +235,13 @@ class BesideWindowsTest {
             waitFor("its window") { shows(Color.Blue) }
             if (!maximises()) return@run println("not tested: nothing here maximises a window")
             waitFor("its maximising") { NativeDialogs.besides.single().place()?.maximised == true }
-            delay(400)
+            val widths = ArrayList<Int>()
+            repeat(10) {
+                widths += NativeDialogs.besides.single().capture().width
+                delay(40)
+            }
             val at = assertNotNull(NativeDialogs.besides.single().place())
-            assertTrue(NativeDialogs.besides.single().capture().width > stood.width * 3 / 2, "as wide as the screen")
+            assertTrue(widths.last() > stood.width * 3 / 2, "as wide as the screen: $widths at $at")
             assertTrue(abs(at.width - stood.width) <= 2 && abs(at.x - stood.x) <= 2, "it goes back to where it was: $at")
         }
     }
