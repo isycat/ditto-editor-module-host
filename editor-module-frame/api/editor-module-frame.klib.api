@@ -292,6 +292,8 @@ final class com.isycat.editormodule.frame/OwnWindow { // com.isycat.editormodule
         final fun <get-quit>(): kotlin/Function0<kotlin/Unit> // com.isycat.editormodule.frame/OwnWindow.quit.<get-quit>|<get-quit>(){}[0]
     final val seen // com.isycat.editormodule.frame/OwnWindow.seen|{}seen[0]
         final fun <get-seen>(): kotlin/Boolean // com.isycat.editormodule.frame/OwnWindow.seen.<get-seen>|<get-seen>(){}[0]
+    final val semanticsOwners // com.isycat.editormodule.frame/OwnWindow.semanticsOwners|{}semanticsOwners[0]
+        final fun <get-semanticsOwners>(): kotlin.collections/List<androidx.compose.ui.semantics/SemanticsOwner> // com.isycat.editormodule.frame/OwnWindow.semanticsOwners.<get-semanticsOwners>|<get-semanticsOwners>(){}[0]
 
     final var holdsSystemEnd // com.isycat.editormodule.frame/OwnWindow.holdsSystemEnd|{}holdsSystemEnd[0]
         final fun <get-holdsSystemEnd>(): kotlin/Function0<kotlin/String?>? // com.isycat.editormodule.frame/OwnWindow.holdsSystemEnd.<get-holdsSystemEnd>|<get-holdsSystemEnd>(){}[0]
@@ -311,10 +313,33 @@ final class com.isycat.editormodule.frame/OwnWindow { // com.isycat.editormodule
     final fun others(): kotlin.collections/List<com.isycat.editormodule.frame/WindowBeside> // com.isycat.editormodule.frame/OwnWindow.others|others(){}[0]
     final fun place(): com.isycat.editormodule.frame/WindowPlace? // com.isycat.editormodule.frame/OwnWindow.place|place(){}[0]
     final fun prepare(kotlin/String, androidx.compose.ui.unit/DpSize, com.isycat.editormodule.frame/WindowPlace? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Function1<kotlin/Function0<kotlin/Unit>, kotlin/Unit>? = ..., kotlin/Function3<com.isycat.editormodule.frame/OwnWindow, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>): com.isycat.editormodule.frame/NextWindow // com.isycat.editormodule.frame/OwnWindow.prepare|prepare(kotlin.String;androidx.compose.ui.unit.DpSize;com.isycat.editormodule.frame.WindowPlace?;kotlin.Boolean;kotlin.Boolean;kotlin.Function1<kotlin.Function0<kotlin.Unit>,kotlin.Unit>?;kotlin.Function3<com.isycat.editormodule.frame.OwnWindow,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
+    final fun stagedInput(): com.isycat.editormodule.frame/StagedInput // com.isycat.editormodule.frame/OwnWindow.stagedInput|stagedInput(){}[0]
+    final fun texts(): kotlin.collections/List<com.isycat.editormodule.frame/ShownText> // com.isycat.editormodule.frame/OwnWindow.texts|texts(){}[0]
+}
+
+// Targets: [native]
+final class com.isycat.editormodule.frame/ShownText { // com.isycat.editormodule.frame/ShownText|null[0]
+    final val bounds // com.isycat.editormodule.frame/ShownText.bounds|{}bounds[0]
+        final fun <get-bounds>(): androidx.compose.ui.geometry/Rect // com.isycat.editormodule.frame/ShownText.bounds.<get-bounds>|<get-bounds>(){}[0]
+    final val text // com.isycat.editormodule.frame/ShownText.text|{}text[0]
+        final fun <get-text>(): kotlin/String // com.isycat.editormodule.frame/ShownText.text.<get-text>|<get-text>(){}[0]
+}
+
+// Targets: [native]
+final class com.isycat.editormodule.frame/StagedInput { // com.isycat.editormodule.frame/StagedInput|null[0]
+    final fun click(androidx.compose.ui.geometry/Offset, androidx.compose.ui.input.pointer/PointerButton = ...) // com.isycat.editormodule.frame/StagedInput.click|click(androidx.compose.ui.geometry.Offset;androidx.compose.ui.input.pointer.PointerButton){}[0]
+    final fun key(androidx.compose.ui.input.key/Key, kotlin/Boolean, kotlin/String = ...) // com.isycat.editormodule.frame/StagedInput.key|key(androidx.compose.ui.input.key.Key;kotlin.Boolean;kotlin.String){}[0]
+    final fun move(androidx.compose.ui.geometry/Offset) // com.isycat.editormodule.frame/StagedInput.move|move(androidx.compose.ui.geometry.Offset){}[0]
+    final fun press(androidx.compose.ui.geometry/Offset, androidx.compose.ui.input.pointer/PointerButton = ...) // com.isycat.editormodule.frame/StagedInput.press|press(androidx.compose.ui.geometry.Offset;androidx.compose.ui.input.pointer.PointerButton){}[0]
+    final fun release(androidx.compose.ui.geometry/Offset, androidx.compose.ui.input.pointer/PointerButton = ...) // com.isycat.editormodule.frame/StagedInput.release|release(androidx.compose.ui.geometry.Offset;androidx.compose.ui.input.pointer.PointerButton){}[0]
+    final fun type(kotlin/String) // com.isycat.editormodule.frame/StagedInput.type|type(kotlin.String){}[0]
+    final fun wheel(androidx.compose.ui.geometry/Offset, androidx.compose.ui.geometry/Offset) // com.isycat.editormodule.frame/StagedInput.wheel|wheel(androidx.compose.ui.geometry.Offset;androidx.compose.ui.geometry.Offset){}[0]
 }
 
 // Targets: [native]
 final class com.isycat.editormodule.frame/WindowBeside { // com.isycat.editormodule.frame/WindowBeside|null[0]
+    final val semanticsOwners // com.isycat.editormodule.frame/WindowBeside.semanticsOwners|{}semanticsOwners[0]
+        final fun <get-semanticsOwners>(): kotlin.collections/List<androidx.compose.ui.semantics/SemanticsOwner> // com.isycat.editormodule.frame/WindowBeside.semanticsOwners.<get-semanticsOwners>|<get-semanticsOwners>(){}[0]
     final val shows // com.isycat.editormodule.frame/WindowBeside.shows|{}shows[0]
         final fun <get-shows>(): kotlin/Any? // com.isycat.editormodule.frame/WindowBeside.shows.<get-shows>|<get-shows>(){}[0]
     final val title // com.isycat.editormodule.frame/WindowBeside.title|{}title[0]
@@ -323,6 +348,8 @@ final class com.isycat.editormodule.frame/WindowBeside { // com.isycat.editormod
     final fun capture(): org.jetbrains.skia/Bitmap // com.isycat.editormodule.frame/WindowBeside.capture|capture(){}[0]
     final fun place(): com.isycat.editormodule.frame/WindowPlace? // com.isycat.editormodule.frame/WindowBeside.place|place(){}[0]
     final fun raise() // com.isycat.editormodule.frame/WindowBeside.raise|raise(){}[0]
+    final fun stagedInput(): com.isycat.editormodule.frame/StagedInput // com.isycat.editormodule.frame/WindowBeside.stagedInput|stagedInput(){}[0]
+    final fun texts(): kotlin.collections/List<com.isycat.editormodule.frame/ShownText> // com.isycat.editormodule.frame/WindowBeside.texts|texts(){}[0]
 }
 
 // Targets: [native]
@@ -410,6 +437,18 @@ final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_NextWindow
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$stableprop|#static{}com_isycat_editormodule_frame_OwnWindow$stableprop[0]
 
 // Targets: [native]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShownText$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShownText$stableprop|#static{}com_isycat_editormodule_frame_ShownText$stableprop[0]
+
+// Targets: [native]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_StagedHand_Pointer$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_StagedHand_Pointer$stableprop|#static{}com_isycat_editormodule_frame_StagedHand_Pointer$stableprop[0]
+
+// Targets: [native]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_StagedInput$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_StagedInput$stableprop|#static{}com_isycat_editormodule_frame_StagedInput$stableprop[0]
+
+// Targets: [native]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_StagedWindow_Popups$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_StagedWindow_Popups$stableprop|#static{}com_isycat_editormodule_frame_StagedWindow_Popups$stableprop[0]
+
+// Targets: [native]
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDialogs$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDialogs$stableprop|#static{}com_isycat_editormodule_frame_SystemDialogs$stableprop[0]
 
 // Targets: [native]
@@ -453,6 +492,18 @@ final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_NextWindow
 
 // Targets: [native]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$stableprop_getter|com_isycat_editormodule_frame_OwnWindow$stableprop_getter(){}[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShownText$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_ShownText$stableprop_getter|com_isycat_editormodule_frame_ShownText$stableprop_getter(){}[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_StagedHand_Pointer$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_StagedHand_Pointer$stableprop_getter|com_isycat_editormodule_frame_StagedHand_Pointer$stableprop_getter(){}[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_StagedInput$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_StagedInput$stableprop_getter|com_isycat_editormodule_frame_StagedInput$stableprop_getter(){}[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_StagedWindow_Popups$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_StagedWindow_Popups$stableprop_getter|com_isycat_editormodule_frame_StagedWindow_Popups$stableprop_getter(){}[0]
 
 // Targets: [native]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDialogs$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDialogs$stableprop_getter|com_isycat_editormodule_frame_SystemDialogs$stableprop_getter(){}[0]

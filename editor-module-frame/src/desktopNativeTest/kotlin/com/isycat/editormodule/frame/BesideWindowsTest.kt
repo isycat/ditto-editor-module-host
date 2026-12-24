@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
@@ -408,6 +409,34 @@ class BesideWindowsTest {
         assertNull(state.windows.windows.firstOrNull())
         assertEquals(2, state.documentsIn(null).size)
         assertSame(shopping, state.frontOf(null))
+    }
+
+    @Test
+    fun aStagedHandDragsATabOutAndBack() = run { window ->
+        notes("Shopping", "Work")
+        waitFor("the tab") { window.texts().any { it.text == "Shopping.note" } }
+        val before = TestMouse.pointer()
+        val shopping = state.documents.first()
+        val bar = window.texts().first { it.text == "Shopping.note" }.bounds.center
+        val hand = window.stagedInput()
+        val below = Offset(bar.x + 60, window.semanticsOwners.first().rootSemanticsNode.size.height + 80f)
+        hand.press(bar)
+        for (step in 1..10) hand.move(bar + (below - bar) * (step / 10f)).also { delay(20) }
+        hand.release(below)
+        waitFor("its window") { window.others().size == 1 && window.others().single().texts().any { it.text == "Shopping.note" } }
+        val torn = window.others().single()
+        assertEquals(listOf(shopping), state.documentsIn(state.windows.windows.single()))
+        waitFor("the window in use") { state.active === state.windows.windows.single() }
+        // Pressed in its own window, its button held, it is told of on the main one.
+        val its = torn.texts().first { it.text == "Shopping.note" }.bounds.center
+        torn.stagedInput().press(its)
+        for (step in 1..5) torn.stagedInput().move(its + Offset(0f, step * 20f)).also { delay(20) }
+        for (step in 5 downTo 0) hand.move(bar + Offset(20f, step * 20f)).also { delay(20) }
+        hand.release(bar + Offset(20f, 0f))
+        waitFor("its closing") { window.others().isEmpty() }
+        assertEquals(2, state.documentsIn(null).size)
+        assertSame(shopping, state.frontOf(null))
+        assertEquals(before, TestMouse.pointer(), "the system's pointer")
     }
 
     private companion object {

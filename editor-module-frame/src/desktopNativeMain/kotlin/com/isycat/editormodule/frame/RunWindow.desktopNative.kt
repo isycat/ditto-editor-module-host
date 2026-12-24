@@ -127,6 +127,26 @@ class OwnWindow internal constructor(
     fun others(): List<WindowBeside> = NativeDialogs.all()
 
     /**
+     * The texts the window shows, its menus' and popups' after its own: for the program to test what it says by. Only what
+     * lies in the window and is not scrolled out of sight, though another part of the interface may cover it. On the main
+     * thread, outside a frame.
+     */
+    fun texts(): List<ShownText> = StagedHand.window(null)?.texts().orEmpty()
+
+    /**
+     * The interface's semantics as it stands, the main content's owner first and each layer over it after, as the JVM's
+     * SceneWindow tells them: what a check finds a piece of the interface by, where [texts] do not say enough.
+     */
+    val semanticsOwners: List<androidx.compose.ui.semantics.SemanticsOwner> get() = StagedHand.window(null)?.semanticsOwners.orEmpty()
+
+    /**
+     * A staged hand on the window, for the program's own checks: pointer, wheel and keys that reach its content alone and
+     * never the system's pointer or keyboard. Asking for one has the program driven by it from then on ([StagedInput]);
+     * a program that never asks has none.
+     */
+    fun stagedInput(): StagedInput = StagedInput { StagedHand.window(null) }
+
+    /**
      * Turns this window into another one of the program's, as a project browser into its editor, in less time than a new
      * window takes to open, and with nothing blank between: [content] is composed, laid out and drawn at the size it comes to while
      * the window still shows what it did. Then its [title], caption, place and content change as one, and the old content

@@ -1,5 +1,6 @@
 package com.isycat.editormodule.frame
 
+import androidx.compose.ui.semantics.SemanticsOwner
 import org.jetbrains.skia.Bitmap
 
 /**
@@ -21,7 +22,7 @@ class WindowBeside internal constructor(private val open: OpenWindow) {
 
     /** Brings it before the program's other windows, with the keyboard, as its system gets to it: a moment later. */
     fun raise() {
-        open.window?.raise()
+        open.raise()
     }
 
     /**
@@ -30,4 +31,13 @@ class WindowBeside internal constructor(private val open: OpenWindow) {
      * compositing manager, as a test's display is, has in it what other windows cover of it: [raise] it first there.
      */
     fun capture(): Bitmap = checkNotNull(open.window) { "the window \"$title\" is closed" }.capture()
+
+    /** Its texts, as [OwnWindow.texts] tells the main window's; none once it closed. */
+    fun texts(): List<ShownText> = StagedHand.window(open)?.texts().orEmpty()
+
+    /** Its interface's semantics, as [OwnWindow.semanticsOwners] are the main window's; none once it closed. */
+    val semanticsOwners: List<SemanticsOwner> get() = StagedHand.window(open)?.semanticsOwners.orEmpty()
+
+    /** A staged hand on it, as [OwnWindow.stagedInput]'s on the main window. */
+    fun stagedInput(): StagedInput = StagedInput { StagedHand.window(open) }
 }

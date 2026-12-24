@@ -43,6 +43,9 @@ internal interface SystemPointer {
 /** This system's: [window] is what its [LocalEditorParent] gives, an X11 window, an HWND or an NSView. */
 internal expect val systemPointer: SystemPointer
 
+/** What the program's views and tabs know of the pointer: the system's, or the staged hand's where that drives the program. */
+private val windowPointer: SystemPointer get() = if (StagedHand.on) StagedHand.Pointer else systemPointer
+
 /** One holding of the pointer: what its system tells of it, on any thread, brought to the main one. */
 internal class SystemHold(private val onLetGo: () -> Unit, private val onMove: (Float, Float) -> Unit) : PointerHold {
     private val main = CoroutineScope(NativeDesktop.mainThread)
@@ -114,19 +117,32 @@ internal class NativeWindowPointer(private val parent: () -> Long) : WindowPoint
         if (window == 0L) return null
         end()
         val next = SystemHold(onLetGo, onMove)
-        val release = systemPointer.hold(window, at, next) ?: return null
+        val release = windowPointer.hold(window, at, next) ?: return null
         next.begin {
             // Not kept once let go of, as the view's callbacks may keep all it showed.
             if (hold === next) hold = null
+            if (last === next) last = null
             release()
         }
         hold = next
+        last = next
         return next
     }
 
     /** The window goes, or another view takes the pointer. */
     fun end() {
         hold?.lost()
+    }
+
+    companion object {
+        /** What held the pointer last, of any window. */
+        private var last: SystemHold? = null
+
+        /** Whatever view holds the pointer loses it. */
+        fun letGo() {
+            last?.lost()
+            last = null
+        }
     }
 }
 
@@ -138,7 +154,12 @@ internal class WindowUse(private val parent: () -> Long) : TabWindowPlace {
     /** When it was last turned to, counted over the program's windows: the one in front of the others, as far as is known. */
     private var turn = 0
 
+    /** The system says so: heard while no staged hand drives the program, which turns to its windows itself. */
     fun turned(to: Boolean) {
+        if (!StagedHand.on) become(to)
+    }
+
+    fun become(to: Boolean) {
         inUse = to
         if (to) turn = ++turns
     }
@@ -149,7 +170,7 @@ internal class WindowUse(private val parent: () -> Long) : TabWindowPlace {
         return RootOnScreen(at.left.toDouble(), at.top.toDouble(), systemPointer.pixels(window))
     }
 
-    override fun pointerOnScreen(): IntOffset? = systemPointer.pointer()
+    override fun pointerOnScreen(): IntOffset? = windowPointer.pointer()
 
     override fun inFront(): Int = turn
 
@@ -165,7 +186,7 @@ internal val LocalWindowUse = staticCompositionLocalOf { WindowUse { 0L } }
 @Composable
 internal expect fun FollowsUse(use: WindowUse, parent: () -> Long)
 
-internal actual fun pointerOnScreen(): DpOffset? = systemPointer.pointer()?.let { DpOffset(it.x.dp, it.y.dp) }
+internal actual fun pointerOnScreen(): DpOffset? = windowPointer.pointer()?.let { DpOffset(it.x.dp, it.y.dp) }
 
 /** [content] of the window that [parent] gives: what an embedded view's window goes in, its pointer, and whether it is in use. */
 @Composable
@@ -175,6 +196,6 @@ internal fun OfWindow(parent: () -> Long, content: @Composable () -> Unit) {
     DisposableEffect(pointer) { onDispose { pointer.end() } }
     FollowsUse(use, parent)
     CompositionLocalProvider(
-        LocalEditorParent provides parent, LocalWindowPointer provides pointer, LocalWindowUse provides use, LocalTabWindowPlace provides use, content = content,
-    )
+        LocalEditorParent provides parent, LocalWindowPointer provides pointer, LocalWindowUse provides use, LocalTabWindowPlace provides use,
+    ) { Staged(parent, use, content) }
 }

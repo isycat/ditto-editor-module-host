@@ -43,6 +43,8 @@ internal class Win32TitleBar private constructor(private val hwnd: HWND) : Windo
     }
 
     override fun move() {
+        // The system's move follows its own pointer, which a staged press is not of.
+        if (StagedHand.on) return
         PostMessageW(hwnd, DRAG.toUInt(), HTCAPTION.toULong(), 0)
     }
 

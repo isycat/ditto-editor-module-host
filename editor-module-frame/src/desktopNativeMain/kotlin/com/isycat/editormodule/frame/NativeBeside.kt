@@ -146,7 +146,7 @@ private fun Beside(
             NativeDialogs.close(window)
         }
     }
-    LaunchedEffect(raised) { if (raised > 0) window.window?.raise() }
+    LaunchedEffect(raised) { if (raised > 0) window.raise() }
 }
 
 /** [content] of a window beside the main one, in its theme, with F12's report of that window over it, and [keys] as its text keys. */
@@ -222,7 +222,12 @@ internal fun OpensBeside(
         state.active = null
     }
     val raised = state.windows.mainRaised
-    LaunchedEffect(raised) { if (raised > 0) NativeDesktop.raiseWindow() }
+    LaunchedEffect(raised) {
+        if (raised > 0) {
+            NativeDesktop.raiseWindow()
+            StagedHand.raised(null)
+        }
+    }
     CompositionLocalProvider(LocalCommandFailures provides state.log.failures) {
         for (panel in state.docks.detached.toList()) key(panel) {
             DetachedPanel(
