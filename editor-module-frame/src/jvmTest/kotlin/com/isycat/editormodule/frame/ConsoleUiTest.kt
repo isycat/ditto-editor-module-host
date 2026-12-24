@@ -22,6 +22,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import com.isycat.editormodule.Log
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The console: repeats collapsed when asked, filters that show their state, and the chosen message whole. */
 @OptIn(ExperimentalTestApi::class)
@@ -33,11 +34,12 @@ class ConsoleUiTest {
         log.info("Saved")
         log.error("Spinner: boom", IllegalStateException("second"))
         log.warning("Slow frame")
-        assertEquals(4, log.entries.size, "different stacks between them, so nothing folded as they came")
+        assertEquals(4, log.entries.size, "other messages between them, so nothing folded as they came")
         val folded = Log.collapse(log.entries)
         assertEquals(listOf("Saved", "Spinner: boom", "Slow frame"), folded.map { it.message }, "each where it last showed")
         assertEquals(2, folded.single { it.message == "Spinner: boom" }.count)
-        assertEquals(true, folded.single { it.message == "Spinner: boom" }.detail?.contains("second"), "with its latest details")
+        val detail = checkNotNull(folded.single { it.message == "Spinner: boom" }.detail)
+        assertTrue(detail.indexOf("second") in 0..<detail.indexOf("first"), "with the details of both, the latest first: $detail")
     }
 
     @Test

@@ -33,6 +33,31 @@ class LogFileTest {
         assertTrue(lines.last { it.isNotEmpty() }.endsWith(" INFO Stopped playing"))
     }
 
+    /** One failure said from several places is one message, and no stack is lost: not in the console, nor in the file. */
+    @Test
+    fun aRepeatWithAnotherStackFoldsAndKeepsBoth() = runTest {
+        val files = MemoryFiles()
+        val file = LogFile(directory, "editor", "7", files, this)
+        val log = Log(file = file)
+        fun fails(stack: String) = log.add(Log.Level.ERROR, "Level 3 could not be saved", stack)
+        fails("disk full\n at save, in Job@1a2b3c4d")
+        fails("disk full\n at autosave")
+        fails("disk full\n at save, in Job@5e6f7a8b")
+        val entry = log.entries.single()
+        assertEquals(3, entry.count)
+        assertEquals("disk full\n at save, in Job@5e6f7a8b\n\ndisk full\n at autosave", entry.detail, "each once, the latest first")
+        repeat(20) { fails("another disk $it") }
+        val many = log.entries.single()
+        assertEquals(23, many.count)
+        assertTrue("at autosave" in many.detail!! && "another disk 2" in many.detail!! && "another disk 3" !in many.detail!!, many.detail)
+        assertTrue("others too" in many.detail!!, many.detail)
+        log.info("Saved")
+        val kept = files.read(file.file).decodeToString()
+        file.close()
+        assertEquals(5, kept.lines().count { it.endsWith("ERROR Level 3 could not be saved") }, kept)
+        assertTrue("at autosave" in kept && "23 times in all" in kept, kept)
+    }
+
     @Test
     fun theNewestRunsAreKeptAndARunsFileStopsAtItsSize() = runTest {
         val files = MemoryFiles()
