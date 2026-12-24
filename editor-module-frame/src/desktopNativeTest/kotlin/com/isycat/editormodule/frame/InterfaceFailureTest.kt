@@ -5,8 +5,8 @@ package com.isycat.editormodule.frame
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -171,7 +171,8 @@ class InterfaceFailureChild {
         catchCrashes("interface-failure-test")
         var worked = 0
         runWindow("Interface failure test", DpSize(400.dp, 300.dp), null) { window ->
-            SideEffect {
+            // As a program sets it that takes it back with its content: an error does not take it back.
+            DisposableEffect(window) {
                 window.onFailure = { failure ->
                     if (Disk.entries(directory.resolve("crashes/running")).any { exists(it.path.resolve("report.txt")) }) say("reported")
                     say("kept", "${++worked} ${failure.message}")
@@ -181,6 +182,7 @@ class InterfaceFailureChild {
                         while (true) platform.posix.usleep(100_000u)
                     }
                 }
+                onDispose { window.onFailure = null }
             }
             var failing by remember { mutableStateOf(false) }
             if (failing && mode in listOf("composition", "broken", "hung")) error(ERROR)
