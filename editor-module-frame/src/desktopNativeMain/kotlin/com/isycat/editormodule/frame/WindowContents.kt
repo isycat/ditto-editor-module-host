@@ -104,7 +104,13 @@ internal class WindowContents(
     }
 
     /** A content composed ahead and laid out at [size], which stays composed until it is asked for ([prepare]) or let go of ([drop]). */
-    private inner class Waiting(val content: WindowContent, val size: IntSize) {
+    private inner class Waiting(val content: WindowContent, val size: IntSize, private val composed: SubcomposeLayoutState.PrecomposedSlotHandle) {
+        /** Lets go of it: here, where no frame of the window has taken its composition over yet; one that has ends it with the next. */
+        fun drop() {
+            waiting.remove(this)
+            composed.dispose()
+        }
+
         /** It is drawn ahead in the window's next frame: beside the window, where nothing reaches it. */
         var drawing by mutableStateOf(true)
 
@@ -225,7 +231,7 @@ internal class WindowContents(
 
     /** Lets go of [content], composed [ahead] and not to be shown. */
     fun drop(content: WindowContent) {
-        waiting.removeAll { it.content === content }
+        waiting.filter { it.content === content }.forEach { it.drop() }
         ahead.remove(content)?.drop()
     }
 
@@ -242,7 +248,7 @@ internal class WindowContents(
                 for (i in 0 until handle.placeablesCount) handle.premeasure(i, unseen(size))
                 // The window's next frame takes this composition over and draws it off screen.
                 ahead.remove(content)
-                waiting += Waiting(content, size).also { it.rehearse() }
+                waiting += Waiting(content, size, handle).also { it.rehearse() }
                 return false
             }
             val composing = composing ?: state.createPausedPrecomposition(content, content.slot).also { composing = it }

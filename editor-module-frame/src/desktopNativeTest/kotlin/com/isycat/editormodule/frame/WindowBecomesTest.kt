@@ -205,6 +205,18 @@ class WindowBecomesTest {
         assertEquals(1, events.count { it == "second made" }, "made once: $events")
     }
 
+    /** Also in the moment it is composed and no frame of the window has taken it over yet. */
+    @Test
+    fun aContentLetGoOfLeavesWhenever() = run { window ->
+        for (after in 0 until 40) {
+            val next = window.prepare("Editor", DpSize(800.dp, 500.dp)) { Plain("$after", Color.Blue) }
+            waitFor("$after") { "$after made" in events }
+            delay(after / 2L)
+            next.dispose()
+            waitFor("its going, let go of ${after / 2} ms after") { "$after gone" in events }
+        }
+    }
+
     @Test
     fun aRememberedPlaceComesBack() = run { window ->
         val editor = become(window, "editor", Color.Blue, DpSize(700.dp, 500.dp))
