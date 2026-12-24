@@ -174,7 +174,7 @@ class InterfaceFailureChild {
             // As a program sets it that takes it back with its content: an error does not take it back.
             DisposableEffect(window) {
                 window.onFailure = { failure ->
-                    if (Disk.entries(directory.resolve("crashes/running")).any { exists(it.path.resolve("report.txt")) }) say("reported")
+                    if (REPORTS && Disk.entries(directory.resolve("crashes/running")).any { exists(it.path.resolve("report.txt")) }) say("reported")
                     say("kept", "${++worked} ${failure.message}")
                     if (mode == "broken") error("it can't be kept")
                     if (mode == "hung") {
