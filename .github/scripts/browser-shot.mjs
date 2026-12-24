@@ -54,6 +54,21 @@ await page.waitForTimeout(1500);
 await page.screenshot({ path: `${out}/browser-host-note.png` });
 // A note at rest: its caret blinks every 530 ms, a frame each, so 8 in 4 s; a frame on every refresh would be 240.
 await rest('note', 4000, 10);
+// Quick search opened and put away: each composes the whole window again, where a value remembered differently in its
+// first composition stops the page. Then the menu and a narrower page, over what that left.
+for (const [name, act] of [
+    ['search', () => page.mouse.click(1040, 20)],
+    ['search-closed', () => page.keyboard.press('Escape')],
+    ['menu', () => page.mouse.click(19, 20)],
+    ['menu-closed', () => page.keyboard.press('Escape')],
+    ['narrower', () => page.setViewportSize({ width: 900, height: 600 })],
+]) {
+    const before = errors.length;
+    await act();
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `${out}/browser-host-${name}.png` });
+    if (errors.length > before) console.log(`errors came at: ${name}`);
+}
 await browser.close();
 if (errors.length) {
     console.error(errors.join('\n'));
