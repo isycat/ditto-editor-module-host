@@ -28,6 +28,11 @@ The OpenGL driver is most of it. The driver loads its own libraries and checks t
   drawn by Skia on the CPU and put on the window with `SetDIBitsToDevice` (`SystemWindow.openGlReady`,
   `showPixels`). When the context is ready, the window draws again through OpenGL. dittoCODE's first frame went from
   258 to 129 ms warm and 247 to 133 ms cold.
+- Since compose-kmp 1.13.0-16 that thread works on a window of its own that is never shown, and the main thread gives the
+  program's window its pixel format. On the program's window, Windows' `opengl32.dll` now and then refused
+  `ChoosePixelFormat` (error 50) or never came back from it, as the main thread showed or moved that window meanwhile:
+  67 crashes and 7 freezes in 2,144 starts on GitHub's machines, none in 2,144 since (EDITOR-65). A window opens as
+  fast as before.
 - CPU frames differ from OpenGL ones by up to 11/255 on text edges, for the first ~150 ms. Every OpenGL frame is
   the same as before, pixel for pixel.
 - On Linux, GLX is ready as the window opens, so every frame goes through OpenGL. macOS and the web don't use this
