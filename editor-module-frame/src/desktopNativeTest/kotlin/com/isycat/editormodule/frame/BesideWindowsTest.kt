@@ -319,13 +319,16 @@ class BesideWindowsTest {
         TestMouse.put(from)
         delay(100)
         TestMouse.left(true)
-        delay(100)
-        for (step in 1..10) {
-            TestMouse.drag(IntOffset(from.x + (to.x - from.x) * step / 10, from.y + (to.y - from.y) * step / 10))
-            delay(20)
+        try {
+            delay(100)
+            for (step in 1..10) {
+                TestMouse.drag(IntOffset(from.x + (to.x - from.x) * step / 10, from.y + (to.y - from.y) * step / 10))
+                delay(20)
+            }
+            delay(50)
+        } finally {
+            TestMouse.left(false)
         }
-        delay(50)
-        TestMouse.left(false)
         delay(50)
     }
 
@@ -373,7 +376,8 @@ class BesideWindowsTest {
         delay(300)
         // Its own title bar's buttons are beside its tabs where its caption came off.
         drag(onScreen(window.parent, TAB_X * scale, TAB_Y * scale), IntOffset(tab.x + 10, tab.y))
-        waitFor("its closing") { NativeDialogs.besides.isEmpty() }
+        // Let go off the main window's bar, it goes to a window of its own anew.
+        waitFor("its closing, let go at ${tab.x + 10}, ${tab.y} with the pointer at ${TestMouse.pointer()}") { NativeDialogs.besides.isEmpty() }
         assertNull(state.windows.windows.firstOrNull())
         assertEquals(2, state.documentsIn(null).size)
         assertSame(shopping, state.frontOf(null))
