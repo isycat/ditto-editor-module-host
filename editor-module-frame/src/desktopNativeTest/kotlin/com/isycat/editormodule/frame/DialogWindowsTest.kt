@@ -108,7 +108,8 @@ class DialogWindowsTest {
         assertNotNull(window.place())
         open = false
         waitFor("its closing") { NativeDialogs.windows.isEmpty() }
-        assertEquals("settings gone", events.last())
+        // On macOS, whose dialogs' windows are kept for the next ones, its content leaves with a frame after the window went.
+        waitFor("its content's leaving") { events.last() == "settings gone" }
         assertTrue(NativeDesktop.captureWindow().corner().near(Color.Red), "the program's window is still there")
         // And another time.
         open = true
@@ -149,7 +150,7 @@ class DialogWindowsTest {
 
     @Test
     fun aDialogIsWholeOnTheScreenItsWindowIsPartlyOff() = run { window ->
-        NativeDesktop.change(WindowChange(0, 0, WindowPlace(-400, 60, 700, 560), ownCaption = false, centred = false))
+        NativeDesktop.change(WindowChange(0, 0, WindowPlace(-400, 60, 700, 560), ownCaption = false, centred = false)) {}
         // As its system has moved it.
         withTimeoutOrNull(2_000) { while (window.place()!!.x > -200) delay(20) }
         val over = assertNotNull(window.place())
