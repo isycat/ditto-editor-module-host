@@ -150,4 +150,22 @@ class WholeWritesTest {
         for (entry in Disk.entries(dir)) Disk.delete(entry.path)
         Disk.delete(dir)
     }
+
+    /** A name that fits only without the ending of the file written beside it: the failure names the file asked for. */
+    @Test
+    fun aFailureOfTheFileBesideNamesTheFileSaved() {
+        val dir = Disk.temporaryDirectory("whole-writes")
+        val file = dir.resolve("p".repeat(250))
+        val source = dir.resolve("source")
+        try {
+            Disk.write(source, byteArrayOf(1))
+            for (write in listOf({ Disk.write(file, byteArrayOf(1)) }, { Disk.copy(source, file) })) {
+                val message = assertFailsWith<FileProblem> { write() }.message.orEmpty()
+                assertTrue("$file" in message && SAVING !in message, message)
+            }
+        } finally {
+            Disk.delete(source)
+            Disk.delete(dir)
+        }
+    }
 }

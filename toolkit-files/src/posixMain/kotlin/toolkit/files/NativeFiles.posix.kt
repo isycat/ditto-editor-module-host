@@ -91,20 +91,20 @@ internal actual object NativeFiles {
             if (isReadOnly(target)) throw FileProblem("$target can't be written: $READ_ONLY")
         }
 
-        override fun make(file: String) = makeNew(file)
+        override fun make(file: String) = makeNew(file, path)
 
         override fun modified(file: String) = NativeFiles.modified(file)
 
         override fun now() = platform.posix.time(null) * 1000L
 
         override fun write(file: String, flushed: Boolean) {
-            val to = fopen(file, "wb") ?: throw problem(file)
+            val to = fopen(file, "wb") ?: throw problem(path)
             // A file written over keeps the permissions it had (an executable stays one, a private file stays private), as
             // the JVM's save does; set once open, before any of it is written, and flushed with it.
             keepPermissions(path, file)
             var failure: FileProblem? = null
             val wrote = if (bytes.isEmpty()) 0 else bytes.usePinned { fwrite(it.addressOf(0), 1u, bytes.size.toULong().convert(), to) }.toInt()
-            if (wrote != bytes.size) failure = FileProblem("$path can't be written: the disk took $wrote of ${bytes.size} bytes")
+            if (wrote != bytes.size) failure = problem(path)
             else if (flushed && (fflush(to) != 0 || flushToDisk(platform.posix.fileno(to)) != 0)) failure = problem(path)
             // The last of it may only reach the disk, or be refused by it, as the file closes.
             if (fclose(to) != 0 && failure == null) failure = problem(path)
@@ -141,15 +141,15 @@ internal actual object NativeFiles {
         permissionsOf(info) and ANY_WRITE == 0 || platform.posix.access(path, platform.posix.W_OK) != 0
     }
 
-    /** Makes [path], empty; false where it is there. */
-    private fun makeNew(path: String): Boolean {
+    /** Makes [path], empty, for a write of [saved], which a failure names; false where it is there. */
+    private fun makeNew(path: String, saved: String): Boolean {
         val made = fopen(path, "wbx")
         if (made != null) {
             fclose(made)
             return true
         }
         if (errno == EEXIST) return false
-        throw problem(path)
+        throw problem(saved)
     }
 
     actual fun copy(from: String, to: String) {
@@ -157,25 +157,27 @@ internal actual object NativeFiles {
         val temporary: String
         try {
             temporary = Steps(to, ByteArray(0)).ownBeside(to)
-            val target = fopen(temporary, "wb") ?: throw problem(temporary)
+            val target = fopen(temporary, "wb") ?: throw problem(to)
             var failure: FileProblem? = null
             try {
                 val chunk = ByteArray(CHUNK)
                 chunk.usePinned { pinned ->
                     while (true) {
                         val got = fread(pinned.addressOf(0), 1u, CHUNK.toULong().convert(), source).toInt()
+                        // Asked before anything is written, whose own calls would change errno.
+                        if (got < CHUNK && platform.posix.ferror(source) != 0) {
+                            failure = problem(from)
+                            break
+                        }
                         if (got > 0 && fwrite(pinned.addressOf(0), 1u, got.toULong().convert(), target).toInt() != got) {
-                            failure = FileProblem("$to can't be written: the disk is full or the file went")
+                            failure = problem(to)
                             break
                         }
-                        if (got < CHUNK) {
-                            if (platform.posix.ferror(source) != 0) failure = FileProblem("$from can't be read")
-                            break
-                        }
+                        if (got < CHUNK) break
                     }
                 }
             } finally {
-                if (fclose(target) != 0 && failure == null) failure = problem(temporary)
+                if (fclose(target) != 0 && failure == null) failure = problem(to)
             }
             failure?.let {
                 remove(temporary)
@@ -372,6 +374,7 @@ internal actual object NativeFiles {
 
     actual fun userHome(): String? = environment("HOME")
 
+    /** Why the last call failed, in the system's words, said of [path]: the file asked for, never one written beside it. */
     private fun problem(path: String): FileProblem {
         val code = errno
         if (code == ENOENT) return FileProblem("There is no $path", null, FileProblem.Reason.MISSING, null)

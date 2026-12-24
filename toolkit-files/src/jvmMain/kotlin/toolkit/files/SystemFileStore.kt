@@ -189,18 +189,22 @@ actual object Disk {
         hexOf(sha.digest())
     }
 
-    actual fun copy(from: FilePath, to: FilePath) = io(from) {
+    actual fun copy(from: FilePath, to: FilePath) {
         val target = to.path
-        target.parent?.let { Files.createDirectories(it) }
-        val temporary = AtomicFiles.ownBeside(target)
-        try {
-            Files.copy(from.path, temporary, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-        } catch (failure: java.io.IOException) {
-            Files.deleteIfExists(temporary)
-            throw failure
+        val temporary = io(to) {
+            target.parent?.let { Files.createDirectories(it) }
+            AtomicFiles.ownBeside(target)
+        }
+        io(from) {
+            try {
+                Files.copy(from.path, temporary, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            } catch (failure: java.io.IOException) {
+                Files.deleteIfExists(temporary)
+                throw failure
+            }
         }
         // Deletes the temporary where it fails.
-        AtomicFiles.replace(temporary, target)
+        io(to) { AtomicFiles.replace(temporary, target) }
     }
 
     private fun <T> io(path: FilePath, work: () -> T): T = try {
@@ -211,7 +215,10 @@ actual object Disk {
         throw FileProblem("$path can't be read or written: ${failure.reason ?: "access is denied"}", failure, FileProblem.Reason.DENIED, failure.reason)
     } catch (failure: IOException) {
         val why = (if (failure is java.nio.file.FileSystemException) failure.reason else failure.message) ?: failure::class.simpleName
-        throw FileProblem("$path can't be read or written: ${failure.message ?: failure::class.simpleName}", failure, FileProblem.Reason.OTHER, why)
+        // A failure of the file written beside [path] names that one, which the person never saw: the reason alone is said.
+        val beside = failure is java.nio.file.FileSystemException && failure.file.orEmpty().endsWith(SAVING)
+        val said = if (beside) why else failure.message ?: failure::class.simpleName
+        throw FileProblem("$path can't be read or written: $said", failure, FileProblem.Reason.OTHER, why)
     }
 }
 

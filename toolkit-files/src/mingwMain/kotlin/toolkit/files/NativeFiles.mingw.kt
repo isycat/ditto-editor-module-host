@@ -38,9 +38,12 @@ import platform.windows.FILE_ATTRIBUTE_NORMAL
 import platform.windows.FILE_SHARE_DELETE
 import platform.windows.FILE_SHARE_READ
 import platform.windows.FILE_SHARE_WRITE
+import platform.windows.FORMAT_MESSAGE_FROM_SYSTEM
+import platform.windows.FORMAT_MESSAGE_IGNORE_INSERTS
 import platform.windows.FindClose
 import platform.windows.FindFirstFileW
 import platform.windows.FindNextFileW
+import platform.windows.FormatMessageW
 import platform.windows.GENERIC_READ
 import platform.windows.GENERIC_WRITE
 import platform.windows.GetFileAttributesW
@@ -136,7 +139,7 @@ internal actual object NativeFiles {
                 return true
             }
             if (GetLastError() == platform.windows.ERROR_FILE_EXISTS.convert<UInt>()) return false
-            throw problem(file)
+            throw problem(path)
         }
 
         override fun modified(file: String) = NativeFiles.modified(file)
@@ -149,7 +152,7 @@ internal actual object NativeFiles {
 
         override fun write(file: String, flushed: Boolean) = memScoped {
             val to = CreateFileW(file, GENERIC_WRITE.convert(), SHARE_ALL, null, CREATE_ALWAYS.convert(), FILE_ATTRIBUTE_NORMAL.convert(), null)
-            if (to == INVALID_HANDLE_VALUE) throw problem(file)
+            if (to == INVALID_HANDLE_VALUE) throw problem(path)
             try {
                 var at = 0
                 val wrote = alloc<DWORDVar>()
@@ -183,7 +186,7 @@ internal actual object NativeFiles {
             val flushed = platform.windows.FlushFileBuffers(opened) != 0
             val code = GetLastError()
             CloseHandle(opened)
-            if (!flushed && code !in UNFLUSHABLE) throw FileProblem(mayNotLast(target, "Windows error $code"))
+            if (!flushed && code !in UNFLUSHABLE) throw FileProblem(mayNotLast(target, windowsWords(code)))
         }
 
         override fun drop(file: String) {
@@ -265,7 +268,9 @@ internal actual object NativeFiles {
     actual fun copy(from: String, to: String) {
         val temporary = Steps(to, ByteArray(0)).ownBeside(to)
         if (CopyFileW(from, temporary, 0) == 0) {
-            val failure = problem(from)
+            // One call reads and writes: a full disk is the copy's, anything else most likely the file's it reads.
+            val code = GetLastError()
+            val failure = problem(if (code in FULL) to else from, code)
             DeleteFileW(temporary)
             throw failure
         }
@@ -333,7 +338,7 @@ internal actual object NativeFiles {
         val base = memScoped {
             val buffer = allocArray<WCHARVar>(LONG_PATH)
             val length = GetTempPathW(LONG_PATH.convert(), buffer)
-            if (length == 0u || length >= LONG_PATH.toUInt()) throw FileProblem("The system names no directory for temporary files: Windows error ${GetLastError()}")
+            if (length == 0u || length >= LONG_PATH.toUInt()) throw FileProblem("The system names no directory for temporary files: ${windowsWords(GetLastError())}")
             buffer.toKString().replace('\\', '/').trimEnd('/')
         }
         while (true) {
@@ -492,11 +497,20 @@ internal actual object NativeFiles {
     // own path (`/c/Users/...`), which Windows' calls do not read.
     actual fun userHome(): String? = environment("USERPROFILE")
 
-    private fun problem(path: String): FileProblem {
-        val code = GetLastError()
+    /** Why the last call failed ([code]), in Windows' words, said of [path]: the file asked for, never one written beside it. */
+    private fun problem(path: String, code: UInt = GetLastError()): FileProblem {
         if (code == ERROR_FILE_NOT_FOUND.convert<UInt>() || code == ERROR_PATH_NOT_FOUND.convert<UInt>()) return FileProblem("There is no $path", null, FileProblem.Reason.MISSING, null)
         val reason = if (code == platform.windows.ERROR_ACCESS_DENIED.convert<UInt>()) FileProblem.Reason.DENIED else FileProblem.Reason.OTHER
-        return FileProblem("$path can't be read or written: Windows error $code", null, reason, "Windows error $code")
+        val why = windowsWords(code)
+        return FileProblem("$path can't be read or written: $why", null, reason, why)
+    }
+
+    /** What Windows says of its error [code], in the person's language, without its full stop, as the JVM gives it; the number where it says nothing. */
+    internal fun windowsWords(code: UInt): String = memScoped {
+        val text = allocArray<WCHARVar>(WORDS)
+        val length = FormatMessageW((FORMAT_MESSAGE_FROM_SYSTEM or FORMAT_MESSAGE_IGNORE_INSERTS).convert(), null, code, 0u, text, WORDS.convert(), null)
+        val words = if (length > 0u) text.toKString().trim().removeSuffix(".") else ""
+        words.ifEmpty { "Windows error $code" }
     }
 
     private val SHARE_ALL = (FILE_SHARE_READ or FILE_SHARE_WRITE or FILE_SHARE_DELETE).convert<UInt>()
@@ -507,6 +521,10 @@ internal actual object NativeFiles {
     private const val ADD_FILE = 0x0002u
     /** What a file system that flushes no directories answers: ERROR_INVALID_FUNCTION, _ACCESS_DENIED, _INVALID_HANDLE, _NOT_SUPPORTED, _INVALID_PARAMETER. */
     private val UNFLUSHABLE = setOf(1u, 5u, 6u, 50u, 87u)
+    /** ERROR_HANDLE_DISK_FULL and ERROR_DISK_FULL. */
+    private val FULL = setOf(39u, 112u)
+    /** The longest words for an error that are asked for, in UTF-16 units. */
+    private const val WORDS = 512
     /** FILE_FLAG_BACKUP_SEMANTICS: a directory opened as a file is. */
     private const val BACKUP_SEMANTICS = 0x02000000u
     /** IO_REPARSE_TAG_SYMLINK: a symbolic link among the entries that stand for something else. */
