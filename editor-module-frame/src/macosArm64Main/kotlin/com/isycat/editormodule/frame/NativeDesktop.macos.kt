@@ -421,6 +421,8 @@ internal actual object NativeDesktop {
     actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, made: () -> Unit, systemEnd: SystemEnd, content: @Composable (quit: () -> Unit) -> Unit) {
         val application = NSApplication.sharedApplication
         application.setActivationPolicy(NSApplicationActivationPolicy.NSApplicationActivationPolicyRegular)
+        // One that ran before in this process may have closed hidden.
+        hidden = false
         val delegate = LastWindowEnds(onCloseRequest, systemEnd)
         application.delegate = delegate
         val quit = {
