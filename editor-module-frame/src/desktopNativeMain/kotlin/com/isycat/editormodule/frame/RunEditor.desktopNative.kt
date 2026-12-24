@@ -257,9 +257,9 @@ internal expect object NativeDesktop {
     /**
      * Makes the open window what [change] says, its caption, place and size in one step where the system can, and returns
      * once it is so: at once, but on X11, whose window manager is asked and waited for a while. On the main thread, outside
-     * a frame.
+     * a frame. [step] is told what is done meanwhile ([WindowStep]).
      */
-    suspend fun change(change: WindowChange)
+    suspend fun change(change: WindowChange, step: (String) -> Unit)
 
     /**
      * Takes the open window off the screen and the taskbar without closing it, or puts it back where it stood, in front

@@ -222,10 +222,10 @@ internal actual object NativeDesktop {
     actual fun contentSize(change: WindowChange): androidx.compose.ui.unit.IntSize =
         mainHwnd?.let { Win32Place.contentSize(it, change) } ?: androidx.compose.ui.unit.IntSize(change.width, change.height)
 
-    actual suspend fun change(change: WindowChange) {
+    actual suspend fun change(change: WindowChange, step: (String) -> Unit) {
         val hwnd = mainHwnd ?: return
         // The window draws within the change, as each size comes to it (WM_SIZE), so no size is seen without its frame.
-        Win32Place.change(hwnd, change) { captionOff = if (change.ownCaption) Win32TitleBar.own(hwnd) else Win32TitleBar.giveBack(hwnd) }
+        Win32Place.change(hwnd, change, step) { captionOff = if (change.ownCaption) Win32TitleBar.own(hwnd) else Win32TitleBar.giveBack(hwnd) }
     }
 
     actual suspend fun show(visible: Boolean) {

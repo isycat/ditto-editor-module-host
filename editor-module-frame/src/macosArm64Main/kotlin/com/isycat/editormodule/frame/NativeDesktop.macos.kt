@@ -184,7 +184,7 @@ internal actual object NativeDesktop {
         (minOf(x + width, other.x + other.width) - maxOf(x, other.x)).coerceAtLeast(0).toLong() *
             (minOf(y + height, other.y + other.height) - maxOf(y, other.y)).coerceAtLeast(0)
 
-    actual suspend fun change(change: WindowChange) {
+    actual suspend fun change(change: WindowChange, step: (String) -> Unit) {
         put(mainWindow ?: return, change)
     }
 

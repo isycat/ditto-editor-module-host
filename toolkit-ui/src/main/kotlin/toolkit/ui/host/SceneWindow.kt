@@ -314,6 +314,18 @@ class SceneWindow(
         }.apply { isRepeats = false }.start()
         window.isVisible = true
         if (firstWindow) toolkit.ui.StartSteps.mark("first window made visible")
+        picturing = false
+        val picture = ahead ?: return
+        ahead = null
+        picture.use {
+            // Only at the size it was drawn at: another is drawn for as the window's first frame.
+            if (!cloaked || surface?.deviceSize() != (it.width to it.height)) return
+            cloaked = false
+            openedWithPicture = true
+            showFirst(it)
+        }
+        if (firstWindow) toolkit.ui.StartSteps.mark("first frame shown")
+        seen()
     }
 
     /** Makes what the window is drawn with on its native window, and composes its content. */
@@ -398,7 +410,26 @@ class SceneWindow(
         get() = shown && !awaitsContent && window.isShowing && (((window as? java.awt.Frame)?.extendedState ?: 0) and java.awt.Frame.ICONIFIED) == 0
 
     /** Whether its frames are laid out at the size it opens at and drawn off screen, the window not shown yet ([ready]). */
-    private val preparing: Boolean get() = waits && !awaitsContent
+    private val preparing: Boolean get() = waits && (!awaitsContent || picturing)
+
+    /** The picture the window opens with, drawn before it shows ([aboutToShow]); and whether the next frame is to make it. */
+    private var ahead: org.jetbrains.skia.Bitmap? = null
+    private var picturing = false
+
+    /** Whether it opened with the picture drawn before it showed ([aboutToShow]): what a test looks at. */
+    internal var openedWithPicture = false
+        private set
+
+    /**
+     * The window made ahead is shown right after the frame running now ([show]): that frame, what the interface shows
+     * once it is told so, is drawn off screen and kept, and the window opens with it, not waiting for a frame of its own.
+     * Only where a window is hidden until it has a frame ([toolkit.ui.WindowFrames.cloaks]). On AWT's event thread.
+     */
+    internal fun aboutToShow() {
+        if (!waits || !toolkit.ui.WindowFrames.cloaks) return
+        picturing = true
+        dirty = true
+    }
 
     /**
      * Whether the window wants another frame: its scene changed while it drew. A window that cannot draw now (hidden, on
@@ -495,6 +526,13 @@ class SceneWindow(
         if (preparing) {
             // Never seen: what it draws with (its text's glyphs, its pictures, the GPU's programs) is there once it shows.
             val size = laid.size ?: return false
+            if (picturing) {
+                picturing = false
+                ahead?.close()
+                ahead = made.picture(size.width, size.height) { offscreen -> laid.draw(offscreen.asComposeCanvas()) }
+                if (firstWindow) toolkit.ui.StartSteps.mark("first window's picture made")
+                return true
+            }
             made.offscreen(size.width, size.height, listOf { offscreen -> laid.draw(offscreen.asComposeCanvas()) })
             return true
         }
@@ -513,26 +551,30 @@ class SceneWindow(
         if (cloaked) {
             // The first frame, put on the window before it shows: the window appears with it.
             cloaked = false
-            val first = read(made)
-            try {
-                val pixels = first.readPixels()!!
-                val buffer = org.lwjgl.system.MemoryUtil.memAlloc(pixels.size)
-                try {
-                    toolkit.ui.WindowFrames.showFirst(window, this.canvas, buffer.put(pixels).flip(), made.width, made.height)
-                } finally {
-                    org.lwjgl.system.MemoryUtil.memFree(buffer)
-                }
-            } finally {
-                first.close()
-            }
+            read(made).use(::showFirst)
             if (timedFrame) toolkit.ui.StartSteps.mark("first frame shown")
         }
         made.present()
         if (timedFrame) toolkit.ui.StartSteps.mark("first frame presented")
         frames++
-        // After the frame, as what it runs may change what the interface shows.
-        if (frames == 1L) EventQueue.invokeLater { if (!closed) onSeen() }
+        seen()
         return true
+    }
+
+    /** Puts [picture], the first frame, on the window hidden until it has one, and shows it ([toolkit.ui.WindowFrames.showFirst]). */
+    private fun showFirst(picture: org.jetbrains.skia.Bitmap) {
+        // Its own memory, not a copy: a maximised window's picture is tens of megabytes.
+        val pixels = checkNotNull(picture.peekPixels()) { "the picture has no pixels" }.use { it.addr }
+        toolkit.ui.WindowFrames.showFirst(window, canvas, org.lwjgl.system.MemoryUtil.memByteBuffer(pixels, picture.width * picture.height * 4), picture.width, picture.height)
+    }
+
+    private var toldSeen = false
+
+    /** The window is on the screen with its first frame: tells [onSeen], after this frame or event, as it may change what the interface shows. */
+    private fun seen() {
+        if (toldSeen) return
+        toldSeen = true
+        EventQueue.invokeLater { if (!closed) onSeen() }
     }
 
     /** A frame's picture asked for, read back from the surface as it is drawn. */
@@ -565,16 +607,8 @@ class SceneWindow(
         return asked
     }
 
-    private fun read(made: InterfaceSurface): org.jetbrains.skia.Bitmap {
-        val info = org.jetbrains.skia.ImageInfo(made.width, made.height, org.jetbrains.skia.ColorType.BGRA_8888, org.jetbrains.skia.ColorAlphaType.PREMUL)
-        val bitmap = org.jetbrains.skia.Bitmap().apply { allocPixels(info) }
-        if (!made.surface!!.readPixels(bitmap, 0, 0)) {
-            bitmap.close()
-            error("the window's surface could not be read back")
-        }
-        bitmap.setImmutable()
-        return bitmap
-    }
+    private fun read(made: InterfaceSurface): org.jetbrains.skia.Bitmap =
+        made.surface!!.pixels(made.width, made.height) ?: error("the window's surface could not be read back")
 
     /** The pens over the canvas, where the system tells of them; what the last one is doing; and whether a mouse is over it. */
     private var pens: PenReader? = null
@@ -794,6 +828,8 @@ class SceneWindow(
         // After the content, whose title bar puts its window's procedure back as it goes, and before the window.
         pens?.close()
         pens = null
+        ahead?.close()
+        ahead = null
         InterfaceFrames.endFrame(this)
         surface?.close()
         scene = null
@@ -810,6 +846,8 @@ class SceneWindow(
         capturing = null
         pens?.close()
         pens = null
+        ahead?.close()
+        ahead = null
         window.dispose()
         hosts.remove(window)
     }
