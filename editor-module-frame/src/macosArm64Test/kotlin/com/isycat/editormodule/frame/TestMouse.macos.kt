@@ -31,9 +31,6 @@ import kotlin.math.roundToInt
 internal actual object TestMouse {
     private var down = false
 
-    /** Where the pointer was last sent: on a busy machine the system says for a while yet that it is short of there. */
-    private var sent: IntOffset? = null
-
     private fun post(type: UInt, dx: Int, dy: Int) {
         val at = pointer()
         val event = checkNotNull(CGEventCreateMouseEvent(null, type, CGPointMake(at.x.toDouble(), at.y.toDouble()), kCGMouseButtonRight))
@@ -51,12 +48,9 @@ internal actual object TestMouse {
         post(if (down) kCGEventRightMouseDown else kCGEventRightMouseUp, 0, 0)
     }
 
-    actual fun left(down: Boolean) = left(if (down) kCGEventLeftMouseDown else kCGEventLeftMouseUp, sent ?: pointer())
+    actual fun left(down: Boolean) = left(if (down) kCGEventLeftMouseDown else kCGEventLeftMouseUp, pointer())
 
-    actual fun drag(to: IntOffset) {
-        sent = to
-        left(kCGEventLeftMouseDragged, to)
-    }
+    actual fun drag(to: IntOffset) = left(kCGEventLeftMouseDragged, to)
 
     private fun left(type: UInt, at: IntOffset) {
         val event = checkNotNull(CGEventCreateMouseEvent(null, type, CGPointMake(at.x.toDouble(), at.y.toDouble()), kCGMouseButtonLeft))
@@ -65,7 +59,6 @@ internal actual object TestMouse {
     }
 
     actual fun put(at: IntOffset) {
-        sent = at
         CGWarpMouseCursorPosition(CGPointMake(at.x.toDouble(), at.y.toDouble()))
         CGAssociateMouseAndMouseCursorPosition(1)
     }
