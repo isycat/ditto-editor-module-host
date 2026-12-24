@@ -78,6 +78,140 @@ static int toolkit_x11_no_picture(void *display, void *error) {
     return 0;
 }
 
+typedef unsigned long (*fn_XInternAtom)(void *, const char *, int);
+typedef unsigned long (*fn_XGetSelectionOwner)(void *, unsigned long);
+typedef int (*fn_XQueryTree)(void *, unsigned long, unsigned long *, unsigned long *, unsigned long **, unsigned int *);
+typedef int (*fn_XTranslateCoordinates)(void *, unsigned long, unsigned long, int, int, int *, int *, unsigned long *);
+typedef int (*fn_XFree)(void *);
+typedef int (*fn_XSync)(void *, int);
+typedef int (*fn_XGetInputFocus)(void *, unsigned long *, int *);
+typedef int (*fn_XSetInputFocus)(void *, unsigned long, int, unsigned long);
+typedef int (*fn_XCompositeQueryExtension)(void *, int *, int *);
+typedef void (*fn_XCompositeRedirectWindow)(void *, unsigned long, int);
+
+// Whether other windows cover some of the window, or the screen's edge cuts some of it off.
+static int toolkit_x11_cut_off(void *lib, void *display, unsigned long window, const toolkit_xwin_attrs *attrs) {
+    fn_XQueryTree queryTree = (fn_XQueryTree)dlsym(lib, "XQueryTree");
+    fn_XTranslateCoordinates translate = (fn_XTranslateCoordinates)dlsym(lib, "XTranslateCoordinates");
+    fn_XGetWindowAttributes getAttrs = (fn_XGetWindowAttributes)dlsym(lib, "XGetWindowAttributes");
+    fn_XFree xfree = (fn_XFree)dlsym(lib, "XFree");
+    if (queryTree == NULL || translate == NULL || getAttrs == NULL || xfree == NULL) return 0;
+    toolkit_xwin_attrs whole;
+    memset(&whole, 0, sizeof(whole));
+    int x, y;
+    unsigned long child;
+    if (getAttrs(display, attrs->root, &whole) == 0 || translate(display, window, attrs->root, 0, 0, &x, &y, &child) == 0) return 0;
+    int right = x + attrs->width, bottom = y + attrs->height;
+    if (x < 0 || y < 0 || right > whole.width || bottom > whole.height) return 1;
+    // The one of the desktop's windows it is in, its window manager's frame where there is one.
+    unsigned long top = window, root, parent, *children = NULL;
+    unsigned int count = 0;
+    for (;;) {
+        if (queryTree(display, top, &root, &parent, &children, &count) == 0) return 0;
+        if (children != NULL) xfree(children);
+        children = NULL;
+        if (parent == root || parent == 0) break;
+        top = parent;
+    }
+    if (queryTree(display, attrs->root, &root, &parent, &children, &count) == 0) return 0;
+    int above = 0, covered = 0;
+    // From the lowest up.
+    for (unsigned int i = 0; i < count && !covered; i++) {
+        if (children[i] == top) {
+            above = 1;
+            continue;
+        }
+        toolkit_xwin_attrs other;
+        memset(&other, 0, sizeof(other));
+        // IsViewable = 2; an InputOnly window (2) shows nothing.
+        if (!above || getAttrs(display, children[i], &other) == 0 || other.map_state != 2 || other.c_class == 2) continue;
+        int border = 2 * other.border_width;
+        covered = other.x < right && other.x + other.width + border > x && other.y < bottom && other.y + other.height + border > y;
+    }
+    if (children != NULL) xfree(children);
+    return covered;
+}
+
+// A window that a picture is taken of though the server keeps not all of it: given a place of its own to draw to meanwhile.
+typedef struct {
+    void *lib;
+    void *display;
+    unsigned long window;
+    unsigned long focus;
+    int revert;
+    void *before;
+} toolkit_x11_kept;
+
+// The keyboard back where it was: the server takes the window off the screen for a moment as it gives it another place.
+static void toolkit_x11_keeps_keyboard(toolkit_x11_kept *kept) {
+    fn_XGetInputFocus getFocus = (fn_XGetInputFocus)dlsym(kept->lib, "XGetInputFocus");
+    fn_XSetInputFocus setFocus = (fn_XSetInputFocus)dlsym(kept->lib, "XSetInputFocus");
+    fn_XSync sync = (fn_XSync)dlsym(kept->lib, "XSync");
+    unsigned long now = 0;
+    int revert = 0;
+    getFocus(kept->display, &now, &revert);
+    if (now != kept->focus && kept->focus > 1) setFocus(kept->display, kept->focus, kept->revert, 0);
+    sync(kept->display, 0);
+}
+
+/*
+ * Has the server keep the whole of the window until toolkit_x11_keep_no_more, where it does not: with no compositing
+ * manager, what covers a window or lies past the screen's edge is not kept. 1 where it does so now, and the window is to
+ * draw again before its picture is taken; 0 where nothing is to do, or it cannot.
+ */
+static int toolkit_x11_keep_whole(unsigned long windowId, toolkit_x11_kept *kept) {
+    memset(kept, 0, sizeof(*kept));
+    void *lib = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
+    if (lib == NULL || windowId == 0) return 0;
+    fn_XOpenDisplay openDisplay = (fn_XOpenDisplay)dlsym(lib, "XOpenDisplay");
+    fn_XCloseDisplay closeDisplay = (fn_XCloseDisplay)dlsym(lib, "XCloseDisplay");
+    fn_XGetWindowAttributes getAttrs = (fn_XGetWindowAttributes)dlsym(lib, "XGetWindowAttributes");
+    fn_XInternAtom intern = (fn_XInternAtom)dlsym(lib, "XInternAtom");
+    fn_XGetSelectionOwner owner = (fn_XGetSelectionOwner)dlsym(lib, "XGetSelectionOwner");
+    fn_XSetErrorHandler setErrorHandler = (fn_XSetErrorHandler)dlsym(lib, "XSetErrorHandler");
+    fn_XGetInputFocus getFocus = (fn_XGetInputFocus)dlsym(lib, "XGetInputFocus");
+    if (openDisplay == NULL || closeDisplay == NULL || getAttrs == NULL || intern == NULL || owner == NULL || setErrorHandler == NULL
+        || getFocus == NULL || dlsym(lib, "XSetInputFocus") == NULL || dlsym(lib, "XSync") == NULL) return 0;
+    void *display = openDisplay(NULL);
+    if (display == NULL) return 0;
+    toolkit_x_error_handler before = setErrorHandler(toolkit_x11_no_picture);
+    toolkit_xwin_attrs attrs;
+    memset(&attrs, 0, sizeof(attrs));
+    // The first screen's compositing manager, as the program's windows are on that.
+    if (owner(display, intern(display, "_NET_WM_CM_S0", 0)) == 0 && getAttrs(display, windowId, &attrs) != 0 && attrs.map_state == 2
+        && toolkit_x11_cut_off(lib, display, windowId, &attrs)) {
+        void *composite = dlopen("libXcomposite.so.1", RTLD_NOW | RTLD_LOCAL);
+        fn_XCompositeQueryExtension has = composite == NULL ? NULL : (fn_XCompositeQueryExtension)dlsym(composite, "XCompositeQueryExtension");
+        fn_XCompositeRedirectWindow redirect = composite == NULL ? NULL : (fn_XCompositeRedirectWindow)dlsym(composite, "XCompositeRedirectWindow");
+        int events, errors;
+        if (has != NULL && redirect != NULL && has(display, &events, &errors) != 0) {
+            kept->lib = lib;
+            kept->display = display;
+            kept->window = windowId;
+            kept->before = (void *)before;
+            getFocus(display, &kept->focus, &kept->revert);
+            // CompositeRedirectAutomatic = 0: the server goes on showing it.
+            redirect(display, windowId, 0);
+            toolkit_x11_keeps_keyboard(kept);
+            return 1;
+        }
+    }
+    closeDisplay(display);
+    setErrorHandler(before);
+    return 0;
+}
+
+static void toolkit_x11_keep_no_more(toolkit_x11_kept *kept) {
+    if (kept->display == NULL) return;
+    void *composite = dlopen("libXcomposite.so.1", RTLD_NOW | RTLD_LOCAL);
+    fn_XCompositeRedirectWindow unredirect = composite == NULL ? NULL : (fn_XCompositeRedirectWindow)dlsym(composite, "XCompositeUnredirectWindow");
+    if (unredirect != NULL) unredirect(kept->display, kept->window, 0);
+    toolkit_x11_keeps_keyboard(kept);
+    ((fn_XCloseDisplay)dlsym(kept->lib, "XCloseDisplay"))(kept->display);
+    ((fn_XSetErrorHandler)dlsym(kept->lib, "XSetErrorHandler"))((toolkit_x_error_handler)kept->before);
+    kept->display = NULL;
+}
+
 static int toolkit_x11_capture_window(unsigned long windowId, toolkit_x11_capture *out) {
     out->bgra = NULL;
     out->width = 0;
@@ -95,7 +229,7 @@ static int toolkit_x11_capture_window(unsigned long windowId, toolkit_x11_captur
 
     void *display = openDisplay(NULL);
     if (display == NULL) return 0;
-    // The server gives no picture of a window partly off the screen, or resized or closed meanwhile, and Xlib's own
+    // The server gives no picture of a window resized or closed meanwhile, or partly off the screen (toolkit_x11_keep_whole), and Xlib's own
     // answer to that ends the program: here it is only no picture.
     toolkit_x_error_handler before = setErrorHandler(toolkit_x11_no_picture);
     int ok = 0;
