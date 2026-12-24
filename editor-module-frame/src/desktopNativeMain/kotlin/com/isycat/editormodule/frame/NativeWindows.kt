@@ -142,6 +142,12 @@ internal abstract class OpenWindow(title: String) {
     /** It left the composition: no window opens for it any more. */
     var left = false
 
+    /** Brings its window to the front, with the keyboard. */
+    fun raise() {
+        window?.raise()
+        StagedHand.raised(this)
+    }
+
     fun titled(title: String) {
         if (title == this.title) return
         this.title = title
@@ -165,7 +171,7 @@ internal abstract class OpenWindow(title: String) {
         if (LocalOpenWindow.current !== this) return
         WindowOfItsOwn {
             OfWindow({ window?.parent ?: 0L }) {
-                CompositionLocalProvider(LocalEmbeddedObscured provides { false }, LocalHostFocus provides { window?.raise() }) {
+                CompositionLocalProvider(LocalEmbeddedObscured provides { false }, LocalHostFocus provides { raise() }) {
                     WindowFileDialogs(content = content)
                 }
             }
@@ -247,6 +253,7 @@ internal object NativeDialogs {
 
     /** The main window opens. */
     fun begin() {
+        StagedHand.begin()
         ended = false
     }
 
@@ -277,7 +284,7 @@ internal object NativeDialogs {
         inputs()
         dialog.window = null
         window.close()
-        if (wasLast) (open.lastOrNull() ?: dialog.over)?.window?.raise() ?: if (!ended) NativeDesktop.focusWindow() else Unit
+        if (wasLast) (open.lastOrNull() ?: dialog.over)?.takeIf { it.window != null }?.raise() ?: if (!ended) NativeDesktop.focusWindow() else Unit
     }
 
     /** Opens [window]'s window beside the main one, as [open] opens a dialog's. */
@@ -337,7 +344,7 @@ internal object NativeDialogs {
         val last = open.lastOrNull() ?: return
         if (last === window) return
         val newest by rememberUpdatedState(last)
-        Popup(onDismissRequest = { newest.window?.raise() }, properties = PopupProperties(focusable = true)) {}
+        Popup(onDismissRequest = { newest.raise() }, properties = PopupProperties(focusable = true)) {}
     }
 }
 

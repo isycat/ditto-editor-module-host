@@ -55,6 +55,9 @@ seam native-pointer = editor-module-frame/src/mingwX64Main/kotlin/com/isycat/edi
 # Which of the native windows the person uses: compose-native tells on Linux and Windows, AppKit on macOS.
 seam native-window-in-use = editor-module-frame/src/composeNativeMain/kotlin/com/isycat/editormodule/frame/FollowsUse.composeNative.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/FollowsUse.macos.kt
 covers native-window-in-use linux windows
+# A turn of the wheel that a check stages, as each kind of window tells its scene of one (StagedInput).
+seam native-staged-wheel = editor-module-frame/src/composeNativeMain/kotlin/com/isycat/editormodule/frame/WheelTurn.composeNative.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/WheelTurn.macos.kt
+covers native-staged-wheel linux windows
 # The system ending a native program: Windows' session messages, Linux's signals and its lost X server, macOS's Quit and SIGTERM.
 seam native-system-end = editor-module-frame/src/mingwX64Main/kotlin/com/isycat/editormodule/frame/SystemEnd.mingw.kt editor-module-frame/src/linuxX64Main/kotlin/com/isycat/editormodule/frame/SystemEnd.linux.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/SystemEnd.macos.kt
 # Pen tablets over the JVM host's window: Windows Ink, XInput 2, AppKit's tablet events. The native windows' are compose-kmp's.
