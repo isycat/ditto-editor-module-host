@@ -291,6 +291,12 @@ final object toolkit.files/Disk { // toolkit.files/Disk|null[0]
 final const val toolkit.files/SAVING // toolkit.files/SAVING|{}SAVING[0]
     final fun <get-SAVING>(): kotlin/String // toolkit.files/SAVING.<get-SAVING>|<get-SAVING>(){}[0]
 
+// Targets: [linuxX64]
+final fun toolkit.files/programFile(): toolkit.files/FilePath? // toolkit.files/programFile|programFile(){}[0]
+
+// Targets: [linuxX64]
+final fun toolkit.files/programWindowClass(): kotlin/String? // toolkit.files/programWindowClass|programWindowClass(){}[0]
+
 // Targets: [wasmJs]
 final class toolkit.files/ComputerDirectories : toolkit.files/FileStore { // toolkit.files/ComputerDirectories|null[0]
     constructor <init>(toolkit.files/FileStore) // toolkit.files/ComputerDirectories.<init>|<init>(toolkit.files.FileStore){}[0]

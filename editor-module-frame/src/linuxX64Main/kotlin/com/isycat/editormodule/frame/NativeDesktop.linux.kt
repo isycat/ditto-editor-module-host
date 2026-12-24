@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.windowsAppId
 import com.isycat.editormodule.host.HostDialogs
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.CPointer
@@ -30,6 +31,7 @@ import platform.posix._SC_CLK_TCK
 import platform.posix.PATH_MAX
 import platform.posix.getcwd
 import toolkit.files.FilePath
+import toolkit.files.programWindowClass
 import com.isycat.editormodule.frame.x11.toolkit_x11_capture
 import com.isycat.editormodule.frame.x11.toolkit_x11_capture_free
 import com.isycat.editormodule.frame.x11.toolkit_x11_capture_window
@@ -274,6 +276,8 @@ internal actual object NativeDesktop {
 
     /** [centred] or not, the window manager places a new window: X11 takes a program's place for it only as a hint, and a person's own ([place]) as it is. */
     actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, made: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) {
+        // Read by every window as it is made, the dialogs' too; a program that set its own keeps it.
+        if (windowsAppId == null) windowsAppId = programWindowClass()
         val change = place?.let { WindowChange(0, 0, it, ownCaption, centred) }
         val remembered = change?.let { standing(::toolkit_x11_desktop)?.placed(it) }
         val opens = remembered?.opensAt(change.maximised)
