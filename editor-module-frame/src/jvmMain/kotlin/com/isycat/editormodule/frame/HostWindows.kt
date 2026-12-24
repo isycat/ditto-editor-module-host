@@ -90,6 +90,9 @@ fun rememberHostWindowState(preferences: Preferences?): WindowState {
  * window's content is composed, laid out at the size the window opens at, maximised too, and drawn, while the system
  * has no window to show, nor an entry on the taskbar. Once [visible], the same content shows ([LocalWindowLaidOut] is
  * false until then). [onSeen] runs once, when the main window's first frame is on the screen.
+ * Nothing it holds is composed again for that, unless the program has it so: [around] runs again where it is a lambda
+ * written in a composition that captures something, though the same object is passed, and all it holds with it where it
+ * provides another value of a `staticCompositionLocalOf`; of a `compositionLocalOf`, only what reads it.
  */
 @Composable
 fun HostWindows(
