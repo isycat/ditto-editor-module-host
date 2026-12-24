@@ -21,7 +21,7 @@ jobs:
         if: ${{ inputs.only == '' || inputs.only == format('{0} {1}', inputs.system, inputs.part) }}
         runs-on: ${{ inputs.os }}
         # Stop stalled or starved runs instead of letting them hang indefinitely.
-        timeout-minutes: 60
+        timeout-minutes: 80
         permissions:
             contents: read
         steps:
@@ -73,18 +73,27 @@ jobs:
               if: inputs.repeat != '' && (inputs.part == 'build' || inputs.only != '')
               shell: bash
               run: |
-                  IFS=: read -r module task test count <<< "${{ inputs.repeat }}"
-                  # As the full build loads the machine: every core busy beside the test (a flake of a loaded run shows only so).
+                  # Both programs on one machine, in turns: compose-kmp's skiko (ours) and JetBrains' (theirs).
+                  dir=editor-module-frame/build/bin/macosArm64/debugTest
+                  ./gradlew -q :editor-module-frame:linkDebugTestMacosArm64 -Pditto.system=macos ${{ inputs.covered }}
+                  cp $dir/test.kexe /tmp/ours.kexe
+                  JETBRAINS_SKIKO=1 ./gradlew -q :editor-module-frame:linkDebugTestMacosArm64 -Pditto.system=macos ${{ inputs.covered }}
+                  mv $dir/test.kexe $dir/theirs.kexe; mv /tmp/ours.kexe $dir/ours.kexe
+                  ./gradlew --stop > /dev/null
+                  shasum $dir/*.kexe; ls -l $dir
                   for c in $(seq "$(getconf _NPROCESSORS_ONLN)"); do (while :; do :; done) & done
-                  failed=0
-                  for i in $(seq "$count"); do
-                      if ! ./gradlew -q ":$module:$task" --rerun --tests "$test" -Pditto.system=${{ inputs.system }} ${{ inputs.covered }} > run.log 2>&1; then
-                          failed=$((failed+1)); echo "run $i FAILED"; { grep -E "FAILED|exited|Exception" run.log | cut -c1-300 | head -20; grep -A12 "went wrong" run.log; grep -ho '<failure message="[^"]*' "$module"/build/test-results/"$task"/*.xml | cut -c1-500; ls -la ~/Library/Logs/DiagnosticReports 2>/dev/null; } || true
-                          grep -ho '<failure message="[^"]*"' "$module"/build/test-results/*/TEST-*.xml | head -5 || true
-                      fi
+                  cd editor-module-frame
+                  end=$((SECONDS + 2400)); i=0; ours=0; theirs=0
+                  while [ $SECONDS -lt $end ]; do
+                      i=$((i+1)); order="ours theirs"; [ $((i % 2)) = 0 ] && order="theirs ours"
+                      for one in $order; do
+                          begun=$SECONDS; rc=0
+                          perl -e 'alarm 600; exec @ARGV' build/bin/macosArm64/debugTest/$one.kexe --ktest_filter='*Window*Test.*' > /tmp/run.log 2>&1 || rc=$?
+                          echo "round $i $one rc $rc in $((SECONDS-begun)) s: $(grep -E 'PASSED|tests from|tests ran' /tmp/run.log | tail -2 | tr '\n' ' ')"
+                          if [ $rc != 0 ]; then eval "$one=\$(($one+1))"; echo "$one FAILED in round $i"; grep -E "FAILED|IllegalState|AssertionError|picture|closing" /tmp/run.log | sort | uniq -c | head -12 || true; fi
+                      done
                   done
-                  if [ "$failed" -gt 0 ] && [ "$RUNNER_OS" = macOS ]; then .github/scripts/mac-crashes.sh; fi
-                  echo "failed $failed of $count"
+                  echo "failed of $i each: ours $ours, theirs $theirs"
                   kill $(jobs -p) 2>/dev/null || true
               env:
                   # Without it the native window tests skip on Windows and macOS, and every run counts as passed.
