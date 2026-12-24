@@ -48,6 +48,7 @@ class NativePenWindowTest {
         var failure: Throwable? = null
         var done = false
         var window: HWND? = null
+        var controls: toolkit.ui.WindowControls? = null
         ComposeNativeFrames().window("Pen", DpSize(640.dp, 480.dp), null, {}, { window = it.id.toLong().toCPointer() }) { quit ->
             Box(
                 Modifier.fillMaxSize().pointerInput(Unit) {
@@ -56,7 +57,7 @@ class NativePenWindowTest {
                             val event = awaitPointerEvent()
                             val change = event.changes.first()
                             had = had + Had(event.type, change.type, change.pressure, (event.nativeEvent as? DesktopNativePen)?.samples?.size)
-                            if (moves && event.type == PointerEventType.Press) Win32TitleBar.move()
+                            if (moves && event.type == PointerEventType.Press) controls?.move()
                         }
                     }
                 },
@@ -65,7 +66,7 @@ class NativePenWindowTest {
                 try {
                     withFrameNanos {}
                     val shown = window!!
-                    Win32TitleBar.install(shown)
+                    controls = Win32TitleBar.install(shown)
                     SetWindowPos(shown, HWND_TOPMOST, 100, 100, 0, 0, SWP_NOSIZE.toUInt())
                     // Off the window's thread, which the system's move holds until the pen lifts.
                     withContext(Dispatchers.Default) {

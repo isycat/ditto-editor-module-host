@@ -19,6 +19,10 @@ internal actual object TestMouse {
 
     actual fun right(down: Boolean) = test_mouse_button(3, if (down) 1 else 0)
 
+    actual fun left(down: Boolean) = test_mouse_button(1, if (down) 1 else 0)
+
+    actual fun drag(to: IntOffset) = put(to)
+
     actual fun put(at: IntOffset) = test_pointer_put(at.x, at.y)
 
     actual fun pointer(): IntOffset = memScoped {

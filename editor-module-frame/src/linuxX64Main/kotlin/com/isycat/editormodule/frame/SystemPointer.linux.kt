@@ -3,7 +3,9 @@
 package com.isycat.editormodule.frame
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
+import com.isycat.editormodule.frame.x11.toolkit_x11_pointer
 import com.isycat.editormodule.frame.x11.toolkit_x11_pointer_end
 import com.isycat.editormodule.frame.x11.toolkit_x11_pointer_hold
 import com.isycat.editormodule.frame.x11.toolkit_x11_pointer_let_go
@@ -11,6 +13,7 @@ import com.isycat.editormodule.frame.x11.toolkit_x11_pointer_wait
 import com.isycat.editormodule.frame.x11.toolkit_x11_standing
 import com.isycat.editormodule.frame.x11.toolkit_x11_stands
 import kotlinx.cinterop.DoubleVar
+import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.allocArrayOf
 import kotlinx.cinterop.memScoped
@@ -34,6 +37,14 @@ private object X11Pointer : SystemPointer {
         if (toolkit_x11_stands(window.toULong(), read.ptr) == 0) return null
         IntRect(read.x, read.y, read.x + read.width, read.y + read.height)
     }
+
+    override fun pointer(): IntOffset? = memScoped {
+        val x = alloc<IntVar>()
+        val y = alloc<IntVar>()
+        if (toolkit_x11_pointer(x.ptr, y.ptr) == 0) null else IntOffset(x.value, y.value)
+    }
+
+    override fun pixels(window: Long): Double = 1.0
 
     override fun hold(window: Long, at: Offset?, hold: SystemHold): (() -> Unit)? {
         val held = memScoped {

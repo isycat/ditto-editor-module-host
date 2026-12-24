@@ -151,7 +151,7 @@ class OwnWindow internal constructor(
         val scale = contents.scale
         val change = WindowChange((size.width.value * scale).toInt(), (size.height.value * scale).toInt(), place, ownCaption, centred)
         val window = OwnWindow(quit, if (ownCaption) NativeDesktop.captionControls() else null, contents, change)
-        return NextWindow(title, change, window, contents, WindowContent(onCloseRequest) { Filed(contents.files) { content(window) } })
+        return NextWindow(title, change, window, contents, WindowContent(onCloseRequest) { Seen(window) { Filed(contents.files) { content(window) } } })
     }
 }
 
@@ -230,7 +230,8 @@ class NextWindow internal constructor(
  * window does under `LocalFilesInWindow`; its places are asked for as the picker opens, so one serves the browser and the
  * editor of whichever project is open. Without it they use the system's dialogs. What a content opens through
  * [LocalFrameWindows] is a window of its own over this one, wearing [icon]; an [EditorWindow] drawn in it is given
- * those as its `windows`. Toolkit Symbols is read from
+ * those as its `windows`, and opens its panels out of their docks and the tabs dragged off its bar in windows of their
+ * own, once the content it is in is seen ([OwnWindow.seen]) and for as long as this one is on the screen. Toolkit Symbols is read from
  * `fonts/toolkit-symbols.ttf` beside the program, as [runEditor] reads it.
  */
 fun runWindow(
@@ -269,7 +270,7 @@ fun runWindow(
     lateinit var contents: WindowContents
     val windows = NativeWindows(icon)
     NativeDialogs.begin()
-    contents = WindowContents(WindowContent(onCloseRequest) { Filed(files) { content(checkNotNull(window)) } }, files)
+    contents = WindowContents(WindowContent(onCloseRequest) { val own = checkNotNull(window); Seen(own) { Filed(files) { content(own) } } }, files)
     NativeDesktop.window(title, size, icon, onCloseRequest = { contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred, place = place, made = { beforeContent?.let { Snapshot.global(it) } }) { quit ->
         quitting = quit
         // One for as long as it shows its content, which may become the next from an effect of its own.
@@ -277,6 +278,11 @@ fun runWindow(
         WithDialogWindows(windows) { contents.Show() }
     }
 }
+
+/** [content] of [window], whose windows beside it open only while the person sees it. */
+@Composable
+private fun Seen(window: OwnWindow, content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalContentSeen provides remember(window) { { window.seen && window.visible } }, content = content)
 
 /** [content] with its window's file dialogs: a picker of its own where the program gave [files], as the JVM's AppWindow. */
 @Composable

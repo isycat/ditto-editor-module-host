@@ -11,6 +11,8 @@ import kotlinx.cinterop.sizeOf
 import platform.windows.CURSORINFO
 import platform.windows.GetCursorInfo
 import platform.windows.GetCursorPos
+import platform.windows.MOUSEEVENTF_LEFTDOWN
+import platform.windows.MOUSEEVENTF_LEFTUP
 import platform.windows.MOUSEEVENTF_MOVE
 import platform.windows.MOUSEEVENTF_RIGHTDOWN
 import platform.windows.MOUSEEVENTF_RIGHTUP
@@ -22,6 +24,10 @@ internal actual object TestMouse {
     actual fun move(dx: Int, dy: Int) = mouse_event(MOUSEEVENTF_MOVE.convert(), dx.toUInt(), dy.toUInt(), 0u, 0u)
 
     actual fun right(down: Boolean) = mouse_event((if (down) MOUSEEVENTF_RIGHTDOWN else MOUSEEVENTF_RIGHTUP).convert(), 0u, 0u, 0u, 0u)
+
+    actual fun left(down: Boolean) = mouse_event((if (down) MOUSEEVENTF_LEFTDOWN else MOUSEEVENTF_LEFTUP).convert(), 0u, 0u, 0u, 0u)
+
+    actual fun drag(to: IntOffset) = put(to)
 
     actual fun put(at: IntOffset) {
         SetCursorPos(at.x, at.y)

@@ -190,6 +190,10 @@ internal actual object NativeDesktop {
 
     actual fun focusWindow() {}
 
+    actual fun mainParent(): Long = mainWindowId.toLong()
+
+    actual fun raiseWindow() = toolkit_x11_front(mainWindowId)
+
     actual fun captureWindow(): Bitmap = capture(mainWindowId)
 
     /** The X server gives a window its input whatever dialog is over it: what the window draws takes it there ([NativeDialogs.Blocking]). */
@@ -197,8 +201,8 @@ internal actual object NativeDesktop {
         if (takes) toolkit.ui.SystemFileDialogs.parent = "x11:" + mainWindowId.toString(16)
     }
 
-    actual fun dialog(look: DialogLook, over: DialogWindow?, onCloseRequest: () -> Unit, content: @Composable () -> Unit): DialogWindow {
-        val owner = (over as? X11Dialog)?.id ?: mainWindowId
+    actual fun dialog(look: DialogLook, over: OtherWindow?, onCloseRequest: () -> Unit, content: @Composable () -> Unit): OtherWindow {
+        val owner = (over as? X11Window)?.id ?: mainWindowId
         val scale = toolkit_x11_scale()
         // The size asked for is the whole window's: its content's is what its window manager's frame leaves.
         val desktop = standing(::toolkit_x11_desktop)
@@ -211,7 +215,46 @@ internal actual object NativeDesktop {
             val dark = look.caption.luminance() < 0.5f
             toolkit_x11_dialog(it.id, owner, at.x, at.y, width, height, if (look.resizable) 0 else 1, if (dark) 1 else 0)
         }, content)
-        return X11Dialog(window)
+        return X11Window(window)
+    }
+
+    actual fun beside(look: BesideLook, onCloseRequest: () -> Unit, content: @Composable (toolkit.ui.WindowControls?) -> Unit): OtherWindow {
+        val scale = toolkit_x11_scale()
+        val desktop = standing(::toolkit_x11_desktop)
+        val to = look.bounds(scale, listOfNotNull(desktop?.screen))
+        // The size is the whole window's: its content's is what its window manager's frame leaves.
+        val size = to?.let { IntSize(it.width, it.height) }
+            ?: look.sized(scale).let { if (desktop == null) it else IntSize(minOf(it.width, desktop.area.width), minOf(it.height, desktop.area.height)) }
+        val width = size.width - (desktop?.frameWidth ?: 0)
+        val height = size.height - (desktop?.frameHeight ?: 0)
+        val maximised = look.maximised && desktop?.managed == true
+        val opens = desktop?.area?.takeIf { maximised }?.let { IntSize(it.width - desktop.frameWidth, it.height - desktop.frameHeight) } ?: IntSize(width, height)
+        // Half a pixel over, as Compose rounds the size down to device pixels.
+        val inside = DpSize(((opens.width + 0.5f) / scale).dp, ((opens.height + 0.5f) / scale).dp)
+        // As it last stood when it was not maximised, as the main window's.
+        var usual = if (to == null || desktop == null) null else {
+            Standing(Bounds(to.x + desktop.frame[0], to.y + desktop.frame[2], width, height), desktop.frame, desktop.area, desktop.screen, false, desktop.managed)
+        }
+        var id = 0uL
+        val window = windows.beside(look.title, inside, look.icon, onCloseRequest, opened = {
+            id = it.id
+            // Else its window manager places it.
+            if (to != null) toolkit_x11_open(id, to.x, to.y, width, height, if (maximised) 1 else 0)
+        }) {
+            WhenSettled { standing { read -> toolkit_x11_stands(id, read) }?.let { if (!it.maximised) usual = it } }
+            content(null)
+        }
+        return X11Window(window) { usual }
+    }
+
+    /** Runs [act] once each new size of the window settled, as the window manager says it is maximised only after giving it the size. */
+    @Composable
+    private fun WhenSettled(act: () -> Unit) {
+        val size = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
+        androidx.compose.runtime.LaunchedEffect(size) {
+            delay(250.milliseconds)
+            act()
+        }
     }
 
     /** Where a dialog [width] by [height] with its frame opens over [owner]. */
@@ -226,7 +269,7 @@ internal actual object NativeDesktop {
         return stands.bounds.dialog(width, height, monitor.on(stands.area) ?: monitor)
     }
 
-    private class X11Dialog(private val window: androidx.compose.ui.window.NativeWindow) : DialogWindow {
+    private class X11Window(private val window: androidx.compose.ui.window.NativeWindow, private val usual: () -> Standing? = { null }) : OtherWindow {
         val id: ULong get() = if (window.isOpen) window.id else 0uL
         override val parent: Long get() = id.toLong()
 
@@ -243,7 +286,9 @@ internal actual object NativeDesktop {
 
         override fun capture(): Bitmap = capture(id)
 
-        override fun place(): WindowPlace? = standing { toolkit_x11_stands(id, it) }?.let { it.bounds.place(it.maximised) }
+        override fun place(): WindowPlace? = standing { toolkit_x11_stands(id, it) }?.let {
+            ((if (it.maximised) usual() else null) ?: it).bounds.place(it.maximised)
+        }
 
         override fun close() = window.close()
     }
@@ -290,12 +335,7 @@ internal actual object NativeDesktop {
             toolkit.ui.SystemFileDialogs.parent = "x11:" + it.id.toString(16)
             made()
         }) { quit ->
-            // Looked at once each new size settled, as the window manager says it is maximised only after giving it the size.
-            val size = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
-            androidx.compose.runtime.LaunchedEffect(size) {
-                delay(250.milliseconds)
-                standing()?.let { if (!it.maximised) unmaximised = it }
-            }
+            WhenSettled { standing()?.let { if (!it.maximised) unmaximised = it } }
             content(quit)
         }
     }

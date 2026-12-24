@@ -3,9 +3,18 @@ package com.isycat.editormodule.frame
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import toolkit.ui.LocalTabWindowPlace
+import toolkit.ui.RootOnScreen
+import toolkit.ui.TabWindowPlace
 import androidx.compose.ui.unit.IntRect
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -20,6 +29,12 @@ import kotlin.math.roundToInt
 internal interface SystemPointer {
     /** As [WindowPointer.contentOnScreen]. */
     fun contentOnScreen(window: Long): IntRect?
+
+    /** Where the pointer is on the screen, in the screen's units; null where the system does not say. */
+    fun pointer(): IntOffset?
+
+    /** How many of the interface's pixels in [window] make one of the screen's units. */
+    fun pixels(window: Long): Double
 
     /** Holds the pointer in [window], resting [at] a place of its content, telling [hold] of the mouse and of the window losing it; null where it cannot. */
     fun hold(window: Long, at: Offset?, hold: SystemHold): (() -> Unit)?
@@ -111,10 +126,51 @@ internal class NativeWindowPointer(private val parent: () -> Long) : WindowPoint
     }
 }
 
-/** [content] of the window that [parent] gives: what an embedded view's window goes in, and its pointer. */
+/** Whether the window that [parent] gives is in use, and where it lies, for a tab dragged between the program's windows. */
+internal class WindowUse(private val parent: () -> Long) : TabWindowPlace {
+    var inUse: Boolean by mutableStateOf(false)
+        private set
+
+    /** When it was last turned to, counted over the program's windows: the one in front of the others, as far as is known. */
+    private var turn = 0
+
+    fun turned(to: Boolean) {
+        inUse = to
+        if (to) turn = ++turns
+    }
+
+    override fun rootOnScreen(): RootOnScreen? {
+        val window = parent().takeIf { it != 0L } ?: return null
+        val at = systemPointer.contentOnScreen(window) ?: return null
+        return RootOnScreen(at.left.toDouble(), at.top.toDouble(), systemPointer.pixels(window))
+    }
+
+    override fun pointerOnScreen(): IntOffset? = systemPointer.pointer()
+
+    override fun inFront(): Int = turn
+
+    private companion object {
+        var turns = 0
+    }
+}
+
+/** The window a composition is in ([WindowUse]). */
+internal val LocalWindowUse = staticCompositionLocalOf { WindowUse { 0L } }
+
+/** Tells [use] whether its window, the one this is composed in, which [parent] gives, has the keyboard. */
+@Composable
+internal expect fun FollowsUse(use: WindowUse, parent: () -> Long)
+
+internal actual fun pointerOnScreen(): DpOffset? = systemPointer.pointer()?.let { DpOffset(it.x.dp, it.y.dp) }
+
+/** [content] of the window that [parent] gives: what an embedded view's window goes in, its pointer, and whether it is in use. */
 @Composable
 internal fun OfWindow(parent: () -> Long, content: @Composable () -> Unit) {
     val pointer = remember { NativeWindowPointer(parent) }
+    val use = remember { WindowUse(parent) }
     DisposableEffect(pointer) { onDispose { pointer.end() } }
-    CompositionLocalProvider(LocalEditorParent provides parent, LocalWindowPointer provides pointer, content = content)
+    FollowsUse(use, parent)
+    CompositionLocalProvider(
+        LocalEditorParent provides parent, LocalWindowPointer provides pointer, LocalWindowUse provides use, LocalTabWindowPlace provides use, content = content,
+    )
 }

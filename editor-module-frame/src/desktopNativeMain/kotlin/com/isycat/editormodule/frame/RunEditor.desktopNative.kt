@@ -39,8 +39,8 @@ import toolkit.ui.useSymbolFont
 import kotlin.system.exitProcess
 
 /**
- * Runs [program] made of [modules] on the host as a native desktop program, in one window ([NativeDesktop.window]: Compose's
- * own on AppKit on macOS, X11 and OpenGL on Linux), and ends the process once it closes: 0 where it ran well, 2 where [args] were wrong.
+ * Runs [program] made of [modules] on the host as a native desktop program, in its main window ([NativeDesktop.window]: Compose's
+ * own on AppKit on macOS, X11 and OpenGL on Linux) and those beside it, and ends the process once it closes: 0 where it ran well, 2 where [args] were wrong.
  *
  * ```
  * <program> [--quit-after <seconds>] [--timed] [file ...]
@@ -49,7 +49,7 @@ import kotlin.system.exitProcess
  * It opens the files given (for a program with [EditorProgram.directories], a directory given is worked in, and a file opens in its project). What the person chose (their keys, the interface's size, the files opened lately) is kept in
  * [home]'s `preferences`. `--quit-after` ends it after that many seconds; `--timed` says on its output how long after
  * the process started its window composed its first frame. Its popups and quick search are layers of its
- * window, Preferences, the shortcuts and the save prompt windows of their own over it, as the JVM host's; its tabs stay on its bar. Toolkit Symbols is read from `fonts/toolkit-symbols.ttf` beside it.
+ * window, Preferences, the shortcuts and the save prompt windows of their own over it, as the JVM host's; so are its panels out of their docks and the tabs dragged off its bar. Toolkit Symbols is read from `fonts/toolkit-symbols.ttf` beside it.
  */
 fun runEditor(
     program: EditorProgram,
@@ -276,11 +276,23 @@ internal expect object NativeDesktop {
     /**
      * Opens a dialog's window over [over]'s, or over the main window, in the middle of that and whole on its screen, as [look]
      * says, with the caption's buttons a dialog has, and shows it with its first frame of [content] on it. The person's
-     * asking the system to close it calls [onCloseRequest] alone. On the main thread, outside a frame, as all of [DialogWindow].
+     * asking the system to close it calls [onCloseRequest] alone. On the main thread, outside a frame, as all of [OtherWindow].
      */
-    fun dialog(look: DialogLook, over: DialogWindow?, onCloseRequest: () -> Unit, content: @Composable () -> Unit): DialogWindow
+    fun dialog(look: DialogLook, over: OtherWindow?, onCloseRequest: () -> Unit, content: @Composable () -> Unit): OtherWindow
 
-    /** Whether the main window takes input, where the system keeps it from one that does not ([DialogWindow.takesInput]). */
+    /**
+     * Opens a window beside the main one, as large and as free as that, as [look] says, and shows it with its first frame
+     * of [content] on it, which is given the window's controls where its caption came off ([controls]). As [dialog] else.
+     */
+    fun beside(look: BesideLook, onCloseRequest: () -> Unit, content: @Composable (toolkit.ui.WindowControls?) -> Unit): OtherWindow
+
+    /** The main window as an embedded view's goes in it ([LocalEditorParent]); 0 where none is open. */
+    fun mainParent(): Long
+
+    /** Brings the main window before the program's others, with the keyboard. */
+    fun raiseWindow()
+
+    /** Whether the main window takes input, where the system keeps it from one that does not ([OtherWindow.takesInput]). */
     fun takesInput(takes: Boolean)
 
     /** Captures the entire window's current rendered pixels (including dialogs, settings, and child viewports) as a Skia Bitmap. */

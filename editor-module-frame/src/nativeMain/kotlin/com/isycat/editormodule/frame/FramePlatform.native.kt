@@ -3,7 +3,6 @@
 package com.isycat.editormodule.frame
 
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.DpOffset
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
@@ -22,7 +21,3 @@ internal actual fun timeOfDay(millis: Long): String = memScoped {
     fun two(value: Int) = value.toString().padStart(2, '0')
     "${two(local.tm_hour)}:${two(local.tm_min)}:${two(local.tm_sec)}"
 }
-
-// A native program's interface is one window, its popups layers of it (toolkit.ui's InWindow): a panel let go out of
-// it has no window of its own to float in.
-internal actual fun pointerOnScreen(): DpOffset? = null

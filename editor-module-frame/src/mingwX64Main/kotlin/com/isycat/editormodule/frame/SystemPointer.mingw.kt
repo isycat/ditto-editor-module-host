@@ -38,17 +38,20 @@ internal object Win32Pointer : SystemPointer {
         IntRect(corner.x, corner.y, corner.x + rect.right, corner.y + rect.bottom)
     }
 
+    override fun pointer(): IntOffset? = memScoped {
+        val point = alloc<POINT>()
+        if (GetCursorPos(point.ptr) == 0) null else IntOffset(point.x, point.y)
+    }
+
+    override fun pixels(window: Long): Double = 1.0
+
     override fun hold(window: Long, at: Offset?, hold: SystemHold): (() -> Unit)? {
         val hwnd = window.toCPointer<HWND__>() ?: return null
         if (IsIconic(hwnd) != 0 || !hasKeyboard(hwnd)) return null
         // Another window's of this program.
         this.hold?.lost()
         val area = content(hwnd)?.takeIf { it.width > 0 && it.height > 0 } ?: return null
-        val home = memScoped {
-            val point = alloc<POINT>()
-            if (GetCursorPos(point.ptr) == 0) return null
-            IntOffset(point.x, point.y)
-        }
+        val home = pointer() ?: return null
         if (!wrap(hwnd) || !register(hwnd, 0)) return null
         val rest = area.rest(at, home)
         restX = rest.x

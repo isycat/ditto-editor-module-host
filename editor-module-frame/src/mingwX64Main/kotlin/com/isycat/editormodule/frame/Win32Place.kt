@@ -114,6 +114,17 @@ internal object Win32Place {
         repeat(2) { SetWindowPos(window, null, to.x, to.y, to.width, to.height, (SWP_NOZORDER or SWP_NOACTIVATE or SWP_FRAMECHANGED).toUInt()) }
     }
 
+    /** Has [window], made and not yet shown, open beside the main one, where [look] says or else where Windows put it. */
+    fun beside(window: HWND, look: BesideLook) {
+        val scale = Win32TitleBar.dpi(window) / 96f
+        val place = look.place
+        if (look.at == null && place != null) return open(window, WindowChange(0, 0, place, look.ownCaption, centred = false))
+        val stands = now(window)
+        val to = look.bounds(scale, emptyList()) ?: look.sized(scale).let { Bounds(stands.x, stands.y, it.width, it.height) }
+        // Twice where it comes to a monitor of another scale, as in [change].
+        repeat(2) { if (now(window) != to) SetWindowPos(window, null, to.x, to.y, to.width, to.height, (SWP_NOZORDER or SWP_NOACTIVATE).toUInt()) }
+    }
+
     /** Where [window] goes with [change], as it goes when not maximised. */
     fun after(window: HWND, change: WindowChange): Bounds = after(window, change, frame(window))
 

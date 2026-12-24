@@ -42,6 +42,8 @@ import androidx.compose.ui.scene.LocalComposeScene
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import com.isycat.editormodule.host.EditorProgram
+import com.isycat.editormodule.host.HostDocuments
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.skia.Bitmap
@@ -54,13 +56,17 @@ import toolkit.ui.WindowOfItsOwn
 import toolkit.ui.scaled
 
 /**
- * A native program's dialogs ([FrameWindows]), as the JVM's: each a window of its own over the one it opens from, which
- * stays over it, takes its input until it closes and closes with it, wearing [icon]. The person moves it anywhere on
- * the desktop. A tab stays on its bar: a native program has one window of documents.
+ * A native program's windows ([FrameWindows]), as the JVM's. Its dialogs: each a window of its own over the one it opens
+ * from, which stays over it, takes its input until it closes and closes with it, wearing [icon]. The person moves it
+ * anywhere on the desktop. And the windows beside the main one, for its panels and its documents' tabs ([OpensBeside]).
  */
-internal class NativeWindows(private val icon: Painter?) : FrameWindows {
-    override val tearsOff: Boolean get() = false
+internal class NativeWindows(private val icon: Painter?) : BesideWindows {
+    override val tearsOff: Boolean get() = true
     override val popupsAreLayers: Boolean get() = true
+
+    @Composable
+    override fun Beside(state: HostDocuments, program: EditorProgram, search: () -> Unit, searching: Boolean, onSearched: () -> Unit) =
+        OpensBeside(this, icon, state, program, search, searching, onSearched)
 
     @Composable
     override fun Dialog(
@@ -75,12 +81,8 @@ internal class NativeWindows(private val icon: Painter?) : FrameWindows {
         val colors = Theme.colors
         val outer = scaled(size)
         val dialog = remember { OpenDialog(DialogLook(title, outer, icon, resizable, titleColor, colors.text, colors.border)) }
-        val over = LocalOpenDialog.current
-        CompositionLocalProvider(LocalOpenDialog provides dialog) {
-            // What this composition provides, the program's own locals among it, holds in the dialog too.
-            val locals = currentCompositionLocalContext
-            SideEffect { dialog.locals = locals }
-        }
+        val over = LocalOpenWindow.current
+        dialog.TakesLocals()
         SideEffect {
             dialog.onClose = onClose
             dialog.onPreviewKey = onPreviewKey
@@ -105,14 +107,14 @@ internal class DialogLook(
     val border: Color,
 )
 
-/** A dialog's window, as its system has it ([NativeDesktop.dialog]). On the main thread, outside a frame. */
-internal interface DialogWindow {
+/** A window over the program's main one or beside it, as its system has it ([NativeDesktop.dialog], [NativeDesktop.beside]). On the main thread, outside a frame. */
+internal interface OtherWindow {
     /** What an embedded view's window goes in ([LocalEditorParent]). */
     val parent: Long
 
     fun entitle(title: String)
 
-    /** Whether the window takes input, where the system keeps it from one that does not. */
+    /** Whether the window takes input, where the system keeps it from one that does not. The system's own dialogs belong to the last one told it does. */
     fun takesInput(takes: Boolean)
 
     /** Brings it to the front, with the keyboard. */
@@ -126,23 +128,16 @@ internal interface DialogWindow {
     fun close()
 }
 
-/** A dialog of [NativeWindows], from its composing until it leaves the composition. */
-internal class OpenDialog(val look: DialogLook) {
+/** A window of [NativeWindows], from its composing until it leaves the composition. */
+internal abstract class OpenWindow(private var title: String) {
     var locals: CompositionLocalContext? by mutableStateOf(null)
     var onClose: () -> Unit by mutableStateOf({})
-    var onPreviewKey: (KeyEvent) -> Boolean by mutableStateOf({ false })
-    var content: @Composable (Modifier) -> Unit by mutableStateOf({})
 
     /** Its window, while it has one. */
-    var window: DialogWindow? = null
-
-    /** The dialog it opened from; null for the program's main window. */
-    var over: OpenDialog? = null
+    var window: OtherWindow? = null
 
     /** It left the composition: no window opens for it any more. */
     var left = false
-
-    private var title = look.title
 
     fun titled(title: String) {
         if (title == this.title) return
@@ -150,23 +145,43 @@ internal class OpenDialog(val look: DialogLook) {
         CoroutineScope(NativeDesktop.mainThread).launch { window?.entitle(title) }
     }
 
-    /** What its window holds: composed by the window's own scene, within what the window it opened from provides. */
+    /** What the composition it is opened from provides, the program's own locals among it, holds in it too. */
     @Composable
-    fun Show() {
+    fun TakesLocals() = CompositionLocalProvider(LocalOpenWindow provides this) {
+        val locals = currentCompositionLocalContext
+        SideEffect { this.locals = locals }
+    }
+
+    /** [content] as the window's own scene composes it, within what the window it opened from provides. */
+    @Composable
+    protected fun Holds(content: @Composable () -> Unit) {
         val scene = LocalComposeScene.current ?: return
         val locals = locals
         SideEffect { scene.compositionLocalContext = locals }
-        // Nothing of the dialog's before those are there: its content needs what its program provides.
-        if (LocalOpenDialog.current !== this) return
+        // Nothing of its own before those are there: its content needs what its program provides.
+        if (LocalOpenWindow.current !== this) return
         WindowOfItsOwn {
             OfWindow({ window?.parent ?: 0L }) {
                 CompositionLocalProvider(LocalEmbeddedObscured provides { false }, LocalHostFocus provides { window?.raise() }) {
-                    WindowFileDialogs { EditorTheme { Content() } }
+                    WindowFileDialogs(content = content)
                 }
             }
         }
         NativeDialogs.Blocking(this)
     }
+}
+
+/** A dialog of [NativeWindows]. */
+internal class OpenDialog(val look: DialogLook) : OpenWindow(look.title) {
+    var onPreviewKey: (KeyEvent) -> Boolean by mutableStateOf({ false })
+    var content: @Composable (Modifier) -> Unit by mutableStateOf({})
+
+    /** The window it opened from; null for the program's main one. */
+    var over: OpenWindow? = null
+
+    /** What its window holds. */
+    @Composable
+    fun Show() = Holds { EditorTheme { Content() } }
 
     @Composable
     private fun Content() {
@@ -198,15 +213,26 @@ internal class OpenDialog(val look: DialogLook) {
     }
 }
 
-/** The dialog a composition is in; null in the program's main window. */
-internal val LocalOpenDialog = staticCompositionLocalOf<OpenDialog?> { null }
+/** The window over the main one or beside it that a composition is in; null in the program's main window. */
+internal val LocalOpenWindow = staticCompositionLocalOf<OpenWindow?> { null }
 
-/** The program's dialogs that have a window, each opened after those before it. The last one alone takes input. */
+/**
+ * The program's windows but the main one: its dialogs that have a window, each opened after those before it, and those
+ * beside the main one. The last dialog alone takes input; while there is none, every window does.
+ */
 internal object NativeDialogs {
     private val open = mutableStateListOf<OpenDialog>()
 
+    private val beside = ArrayList<OpenBeside>()
+
+    /** The one beside the main window that the person turned to last; null for the main one. */
+    private var inUse: OpenBeside? = null
+
+    /** The windows beside the main one, the newest last: for tests. */
+    internal val besides: List<OtherWindow> get() = beside.mapNotNull { it.window }
+
     /** Their windows, the newest last: for tests. */
-    internal val windows: List<DialogWindow> get() = open.mapNotNull { it.window }
+    internal val windows: List<OtherWindow> get() = open.mapNotNull { it.window }
 
     private val main get() = CoroutineScope(NativeDesktop.mainThread)
 
@@ -219,9 +245,9 @@ internal object NativeDialogs {
     }
 
     /** Opens [dialog]'s window over [over]'s, or the main one: between two frames, as a window draws its first as it opens. */
-    fun open(dialog: OpenDialog, over: OpenDialog?) {
+    fun open(dialog: OpenDialog, over: OpenWindow?) {
         main.launch {
-            if (dialog.left || ended) return@launch
+            if (dialog.left || ended || over?.left == true) return@launch
             dialog.over = over
             dialog.window = NativeDesktop.dialog(dialog.look, over?.window, onCloseRequest = { if (open.lastOrNull() === dialog) dialog.onClose() }) { dialog.Show() }
             open += dialog
@@ -245,29 +271,65 @@ internal object NativeDialogs {
         inputs()
         dialog.window = null
         window.close()
-        if (wasLast) open.lastOrNull()?.window?.raise() ?: if (!ended) NativeDesktop.focusWindow() else Unit
+        if (wasLast) (open.lastOrNull() ?: dialog.over)?.window?.raise() ?: if (!ended) NativeDesktop.focusWindow() else Unit
     }
 
-    /** Closes every dialog, the newest first, as the main window is about to. On the main thread, outside a frame. */
+    /** Opens [window]'s window beside the main one, as [open] opens a dialog's. */
+    fun open(window: OpenBeside) {
+        main.launch {
+            if (window.left || ended) return@launch
+            window.window = NativeDesktop.beside(window.look, onCloseRequest = { if (open.isEmpty()) window.onClose() }) { window.Show(it) }
+            beside += window
+            inputs()
+        }
+    }
+
+    /** Closes [window]'s window, which left the composition, with the dialogs over it. */
+    fun close(window: OpenBeside) {
+        window.left = true
+        main.launch { closed(window) }
+    }
+
+    private fun closed(window: OpenBeside) {
+        val its = window.window ?: return
+        for (dialog in open.filter { it.over === window }) closed(dialog)
+        beside -= window
+        if (inUse === window) inUse = null
+        inputs()
+        window.window = null
+        its.close()
+    }
+
+    /** The person turned to [window], the main one where null: the system's own dialogs belong to it from now on. */
+    fun turnedTo(window: OpenBeside?) {
+        inUse = window
+        inputs()
+    }
+
+    /** Closes every dialog, the newest first, then the windows beside the main one, as that is about to. On the main thread, outside a frame. */
     fun end() {
         ended = true
-        while (true) closed(open.lastOrNull() ?: return)
+        while (true) closed(open.lastOrNull() ?: break)
+        while (true) closed(beside.lastOrNull() ?: break)
     }
 
     private fun inputs() {
         val last = open.lastOrNull()
-        NativeDesktop.takesInput(last == null)
+        if (inUse != null) NativeDesktop.takesInput(last == null)
+        for (window in beside) if (window !== inUse) window.window?.takesInput(last == null)
+        // Told last, where there is no dialog: the system's own dialogs are then its.
+        inUse?.window?.takesInput(last == null) ?: NativeDesktop.takesInput(last == null)
         for (dialog in open) dialog.window?.takesInput(dialog === last)
     }
 
     /**
-     * Over the content of [dialog]'s window, or the main one's where null, while a newer dialog is open: takes every press
+     * Over the content of [window], or of the main one where null, while a newer dialog is open: takes every press
      * and key, and a press brings the dialog to the front, as a modal window of the system's does.
      */
     @Composable
-    fun Blocking(dialog: OpenDialog?) {
+    fun Blocking(window: OpenWindow?) {
         val last = open.lastOrNull() ?: return
-        if (last === dialog) return
+        if (last === window) return
         val newest by rememberUpdatedState(last)
         Popup(onDismissRequest = { newest.window?.raise() }, properties = PopupProperties(focusable = true)) {}
     }

@@ -37,10 +37,11 @@ internal actual val systemPointer: SystemPointer get() = MacPointer
  * mouse's motion as AppKit's events tell it, which go on as the pointer stands, as toolkit.ui.host.MacPointer does for
  * the JVM. Places are in points down from the first screen's top, as Quartz has them.
  */
-private object MacPointer : SystemPointer {
+internal object MacPointer : SystemPointer {
     private var hold: SystemHold? = null
 
-    private fun window(view: Long): NSWindow? = interpretObjCPointerOrNull<NSView>(checkNotNull(view.toCPointer<kotlinx.cinterop.ByteVar>()).rawValue)?.window
+    /** The window that [view] is in. */
+    fun window(view: Long): NSWindow? = interpretObjCPointerOrNull<NSView>(checkNotNull(view.toCPointer<kotlinx.cinterop.ByteVar>()).rawValue)?.window
 
     /** The first screen's height, which AppKit counts places up from the bottom of. */
     private fun top(): Double = (NSScreen.screens.firstOrNull() as NSScreen?)?.frame?.useContents { size.height } ?: 0.0
@@ -52,6 +53,10 @@ private object MacPointer : SystemPointer {
         val y = (top() - origin.y - size.height).roundToInt()
         IntRect(x, y, x + size.width.roundToInt(), y + size.height.roundToInt())
     }
+
+    override fun pointer(): IntOffset = NSEvent.mouseLocation.useContents { IntOffset(x.roundToInt(), (top() - y).roundToInt()) }
+
+    override fun pixels(window: Long): Double = window(window)?.backingScaleFactor ?: 1.0
 
     override fun hold(window: Long, at: Offset?, hold: SystemHold): (() -> Unit)? {
         val own = window(window) ?: return null

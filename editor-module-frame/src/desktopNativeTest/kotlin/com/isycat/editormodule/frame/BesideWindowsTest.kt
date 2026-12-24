@@ -1,0 +1,362 @@
+package com.isycat.editormodule.frame
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import com.isycat.editormodule.Log
+import com.isycat.editormodule.extension.EditorExtension
+import com.isycat.editormodule.extension.EditorExtensionHost
+import com.isycat.editormodule.extension.EditorPanel
+import com.isycat.editormodule.extension.PanelPlace
+import com.isycat.editormodule.extension.PanelSide
+import com.isycat.editormodule.host.Dock
+import com.isycat.editormodule.host.EditorProgram
+import com.isycat.editormodule.host.HostDialogs
+import com.isycat.editormodule.host.HostDocuments
+import com.isycat.editormodule.host.HostExtensions
+import com.isycat.editormodule.host.InputRouter
+import com.isycat.editormodule.sample.NoteModule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Image
+import toolkit.files.FilePath
+import toolkit.ui.EditorTheme
+import toolkit.ui.LocalTextFocus
+import toolkit.ui.LocalWindowPointer
+import toolkit.ui.PointerHold
+import toolkit.ui.WindowPointer
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/** What a native program's [EditorWindow] opens beside its window: a panel out of its docks, and a document's tab off its bar. */
+class BesideWindowsTest {
+    private val LocalWord = compositionLocalOf { "none" }
+
+    private val dialogs = object : HostDialogs {
+        override suspend fun openFile(title: String, directory: FilePath?, patterns: List<String>, description: String): FilePath? = null
+        override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String): FilePath? = null
+    }
+
+    /** What the panel read as it was composed, and where it lies in its window. */
+    private var read = ""
+    private var lies = Rect.Zero
+    private var pointer: WindowPointer? = null
+
+    /** Whether the panel asks something in a dialog of its own. */
+    private var asks by mutableStateOf(false)
+
+    private inner class Tray : EditorExtension {
+        override val id = "tray"
+        override val name = "Tray"
+        override val apiVersion = com.isycat.editormodule.extension.EditorModuleApi.VERSION
+
+        override fun install(host: EditorExtensionHost) {
+            host.panel(object : EditorPanel<PanelPlace> {
+                override val id = "TRAY"
+                override val title = "Tray"
+                override val icon = toolkit.ui.Icons.File
+                override val side = PanelSide.LEFT
+
+                @Composable
+                override fun Content(place: PanelPlace, modifier: Modifier) {
+                    val word = LocalWord.current
+                    remember(word) { read = word }
+                    pointer = LocalWindowPointer.current
+                    if (asks) LocalFrameWindows.current.Dialog("Sure?", DpSize(200.dp, 150.dp), Color.Black, resizable = false, onClose = { asks = false }, onPreviewKey = { false }) {
+                        Box(it.background(Color.Green))
+                    }
+                    Box(modifier.onGloballyPositioned { lies = it.boundsInRoot() }.background(Color.Blue))
+                }
+            })
+        }
+    }
+
+    private lateinit var state: HostDocuments
+    private val docks get() = state.docks
+    private val tray get() = docks.panels.single()
+
+    private fun Bitmap.middle() = Color(getColor(width / 2, height * 3 / 4))
+    private fun Color.near(other: Color) = abs(red - other.red) + abs(green - other.green) + abs(blue - other.blue) < 0.2f
+
+    private suspend fun waitFor(what: String, ready: () -> Boolean) {
+        withTimeoutOrNull(10_000) { while (!ready()) delay(5) }
+            ?: error("no $what in 10 s: ${NativeDialogs.besides.map { it.place() }}, ${state.windows.windows.size} windows, ${docks.detached.size} panels out")
+    }
+
+    private fun shows(color: Color) = NativeDialogs.besides.singleOrNull()?.let { runCatching { it.capture() }.getOrNull() }?.middle()?.near(color) == true
+
+    private suspend fun picture(name: String, of: Bitmap) =
+        testPlatform().files.write(pictureDirectory().resolve("beside-$name.png"), Image.makeFromBitmap(of).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+
+    private suspend fun notes(vararg names: String) {
+        val files = testPlatform().files
+        files.makeDirectories(pictureDirectory())
+        for (name in names) {
+            val note = pictureDirectory().resolve("$name.note")
+            files.write(note, "note: eggs milk".encodeToByteArray())
+            state.open(note)
+            waitFor(name) { state.documents.any { it.file == note } }
+        }
+    }
+
+    @Composable
+    private fun Editor() {
+        val program = remember { EditorProgram("notes", "Notes", startTab = false, loneTabs = true) { toolkit.ui.Label("Start a note") } }
+        CompositionLocalProvider(LocalWord provides "one") {
+            EditorTheme {
+                val text = checkNotNull(LocalTextFocus.current)
+                val keys = remember { InputRouter(state, text) {} }
+                EditorWindow(state, program, LocalFrameWindows.current, keys, composeKeys = true, search = {}, searching = false, onSearched = {})
+            }
+        }
+    }
+
+    private fun run(before: HostDocuments.() -> Unit = {}, content: @Composable (OwnWindow) -> Unit = { Editor() }, test: suspend (OwnWindow) -> Unit) {
+        if (!mayOpenWindows()) return println("skipped: somebody may sit at this screen")
+        var failure: Throwable? = null
+        var done = false
+        state = HostDocuments("Notes", HostExtensions.of(listOf(NoteModule(), Tray())), Log(), dialogs, CoroutineScope(NativeDesktop.mainThread), platform = testPlatform())
+        state.before()
+        runWindow("Program", DpSize(700.dp, 500.dp), null, place = WindowPlace(60, 60, 700, 500)) { window ->
+            content(window)
+            LaunchedEffect(Unit) {
+                CoroutineScope(NativeDesktop.mainThread).launch {
+                    try {
+                        waitFor("first frame") { runCatching { NativeDesktop.captureWindow() }.isSuccess }
+                        test(window)
+                        done = true
+                    } catch (thrown: Throwable) {
+                        failure = thrown
+                    } finally {
+                        endWindow(window.quit)
+                    }
+                }
+            }
+        }
+        failure?.let { throw it }
+        assertTrue(done, "the test ran to its end")
+    }
+
+    @Test
+    fun aPanelOutOfItsDockHasAWindowUntilThatCloses() = run {
+        waitFor("the panel in its dock") { read == "one" }
+        read = ""
+        docks.detach(tray)
+        waitFor("its window") { shows(Color.Blue) }
+        picture("panel", NativeDialogs.besides.single().capture())
+        picture("main", NativeDesktop.captureWindow())
+        assertEquals("one", read, "composed with what the program provides")
+        // A view in it holds the mouse pointer there.
+        val own = checkNotNull(systemPointer.contentOnScreen(NativeDialogs.besides.single().parent))
+        assertEquals(own, pointer?.contentOnScreen())
+        var hold: PointerHold? = null
+        waitFor("the pointer held in it") { hold = pointer?.hold(null, {}) { _, _ -> }; hold != null }
+        val held = TestMouse.pointer()
+        hold?.letGo()
+        assertTrue(held.x in own.left..own.right && held.y in own.top..own.bottom, "$held in $own")
+        // What it asks is over it, and goes with it.
+        asks = true
+        waitFor("its question") { NativeDialogs.windows.size == 1 }
+        val over = assertNotNull(NativeDialogs.besides.single().place())
+        val question = assertNotNull(NativeDialogs.windows.single().place())
+        assertTrue(abs(2 * question.x + question.width - 2 * over.x - over.width) <= 4, "$question in the middle of $over")
+        docks.attach(tray)
+        waitFor("its closing") { NativeDialogs.besides.isEmpty() }
+        assertEquals(Dock.LEFT, docks.dockOf(tray))
+        // Docked again, it asks from the main window.
+        waitFor("its question there") { NativeDialogs.windows.size == 1 }
+        asks = false
+        waitFor("the question's closing") { NativeDialogs.windows.isEmpty() }
+    }
+
+    @Test
+    fun aPanelsWindowOpensWhereItStoodTheRunBefore() {
+        val stood = com.isycat.editormodule.host.FloatingPlace(220, 140, 480, 360)
+        var kept = ""
+        fun near(at: WindowPlace?) = at != null && abs(at.x - stood.x) <= 2 && abs(at.y - stood.y) <= 2 && abs(at.width - stood.width) <= 2 && abs(at.height - stood.height) <= 2
+        run({
+            docks.detach(tray)
+            docks.places[tray] = stood
+        }) {
+            waitFor("its window") { shows(Color.Blue) }
+            waitFor("its place") { near(NativeDialogs.besides.single().place()) }
+            docks.places.clear()
+            kept = docks.save()
+        }
+        run({ docks.load(kept) }) {
+            waitFor("its window again") { shows(Color.Blue) }
+            waitFor("its place again") { near(NativeDialogs.besides.single().place()) }
+            // One that stood on a screen no longer there is on this one.
+            docks.attach(tray)
+            waitFor("its closing") { NativeDialogs.besides.isEmpty() }
+            docks.places[tray] = stood.copy(x = 30_000)
+            docks.detach(tray)
+            waitFor("its window once more") { shows(Color.Blue) }
+            val at = assertNotNull(NativeDialogs.besides.single().place())
+            assertTrue(at.x < 10_000, "in sight: $at")
+        }
+    }
+
+    @Test
+    fun aMaximisedPanelsWindowIsKeptSo() {
+        val stood = com.isycat.editormodule.host.FloatingPlace(220, 140, 480, 360, maximised = true)
+        run({
+            docks.detach(tray)
+            docks.places[tray] = stood
+        }) {
+            waitFor("its window") { shows(Color.Blue) }
+            if (!maximises()) return@run println("not tested: nothing here maximises a window")
+            waitFor("its maximising") { NativeDialogs.besides.single().place()?.maximised == true }
+            delay(400)
+            val at = assertNotNull(NativeDialogs.besides.single().place())
+            assertTrue(NativeDialogs.besides.single().capture().width > stood.width * 3 / 2, "as wide as the screen")
+            assertTrue(abs(at.width - stood.width) <= 2 && abs(at.x - stood.x) <= 2, "it goes back to where it was: $at")
+        }
+    }
+
+    @Test
+    fun aTabsWindowIsTheOneInUseUntilItCloses() = run {
+        notes("Shopping", "Work")
+        val work = checkNotNull(state.front)
+        state.tearOff(work, IntOffset(300, 150))
+        waitFor("its window") { NativeDialogs.besides.size == 1 }
+        val torn = state.windows.windows.single()
+        delay(300)
+        // X11 has no picture of a window that is not whole on the screen.
+        runCatching { NativeDialogs.besides.single().capture() }.getOrNull()?.let { picture("tab", it) }
+        assertSame(torn, state.active)
+        assertEquals(listOf(work), state.documentsIn(torn))
+        assertEquals(1, state.documentsIn(null).size)
+        val at = assertNotNull(NativeDialogs.besides.single().place())
+        assertTrue(at.x < 300 && at.y < 150 && at.x > 300 - 3 * TORN_GRIP_X && at.y > 150 - 3 * TORN_GRIP_Y, "its tab is where the pointer let go: $at")
+        if (maximises()) {
+            NativeDesktop.raiseWindow()
+            waitFor("the main window's being in use") { state.active == null }
+            NativeDialogs.besides.single().raise()
+            waitFor("its being in use") { state.active === torn }
+        }
+        // A dialog over it takes the input of every window, and gives it back.
+        state.preferencesOpen = true
+        waitFor("Preferences") { NativeDialogs.windows.size == 1 }
+        state.preferencesOpen = false
+        waitFor("their closing") { NativeDialogs.windows.isEmpty() }
+        state.closeWindow(torn)
+        waitFor("its closing") { NativeDialogs.besides.isEmpty() }
+        assertEquals(2, state.documentsIn(null).size)
+        assertSame(work, state.frontOf(null))
+    }
+
+    @Test
+    fun theyCloseWithTheProgram() = run {
+        notes("Shopping")
+        state.tearOff(checkNotNull(state.front), null)
+        docks.detach(tray)
+        waitFor("both") { NativeDialogs.besides.size == 2 }
+        // The window closes with them open; runWindow returns once none is left.
+    }
+
+    @Test
+    fun theyWaitUntilTheirContentIsSeen() {
+        var ahead by mutableStateOf<NextWindow?>(null)
+        run({ docks.detach(tray) }, content = { Box(Modifier.fillMaxSize().background(Color.Red)) }) { window ->
+            ahead = window.prepare("Editor", DpSize(700.dp, 500.dp)) { Editor() }
+            delay(700)
+            assertTrue(NativeDialogs.besides.isEmpty(), "nothing opens beside what the person sees")
+            ahead!!.become()
+            waitFor("the panel's window") { shows(Color.Blue) }
+        }
+    }
+
+    /** The left button held from [from] to [to], as a hand drags. */
+    private suspend fun drag(from: IntOffset, to: IntOffset) {
+        TestMouse.put(from)
+        delay(100)
+        TestMouse.left(true)
+        delay(100)
+        for (step in 1..10) {
+            TestMouse.drag(IntOffset(from.x + (to.x - from.x) * step / 10, from.y + (to.y - from.y) * step / 10))
+            delay(20)
+        }
+        delay(50)
+        TestMouse.left(false)
+        delay(50)
+    }
+
+    /** The place in the main window [x], [y] of its content's own pixels, on the screen. */
+    private fun onScreen(x: Float, y: Float): IntOffset = onScreen(NativeDesktop.mainParent(), x, y)
+
+    private fun onScreen(window: Long, x: Float, y: Float): IntOffset {
+        val at = checkNotNull(systemPointer.contentOnScreen(window))
+        val scale = systemPointer.pixels(window)
+        return IntOffset((at.left + x / scale).roundToInt(), (at.top + y / scale).roundToInt())
+    }
+
+    @Test
+    fun aPanelsTabLetGoOutsideTheWindowFloatsThere() = run {
+        waitFor("the panel in its dock") { lies.width > 0 }
+        delay(300)
+        val scale = systemPointer.pixels(NativeDesktop.mainParent()).toFloat()
+        val main = assertNotNull(NativeDesktop.place())
+        val to = IntOffset(main.x + main.width + 90, 200)
+        drag(onScreen(lies.left + 40 * scale, lies.top - 12 * scale), to)
+        waitFor("its window") { shows(Color.Blue) }
+        val at = assertNotNull(NativeDialogs.besides.single().place())
+        assertTrue(to.x - at.x in 40..200 && to.y - at.y in 5..60, "the pointer has its title bar: $at at $to")
+    }
+
+    @Test
+    fun aDocumentsTabGoesToAWindowOfItsOwnAndBack() = run {
+        notes("Shopping", "Work")
+        delay(400)
+        picture("bar", NativeDesktop.captureWindow())
+        val shopping = state.documents.first()
+        val scale = systemPointer.pixels(NativeDesktop.mainParent()).toFloat()
+        val main = assertNotNull(NativeDesktop.place())
+        val tab = onScreen(TAB_X * scale, TAB_Y * scale)
+        drag(tab, IntOffset(main.x + 200, main.y + main.height + 60))
+        waitFor("its window") { NativeDialogs.besides.size == 1 && state.windows.windows.size == 1 }
+        assertEquals(listOf(shopping), state.documentsIn(state.windows.windows.single()))
+        delay(500)
+        // By its tab in that window, onto the main window's bar.
+        val window = NativeDialogs.besides.single()
+        // Its own title bar's buttons are beside its tabs where its caption came off.
+        drag(onScreen(window.parent, TAB_X * scale, TAB_Y * scale), IntOffset(tab.x + 10, tab.y))
+        waitFor("its closing") { NativeDialogs.besides.isEmpty() }
+        assertNull(state.windows.windows.firstOrNull())
+        assertEquals(2, state.documentsIn(null).size)
+        assertSame(shopping, state.frontOf(null))
+    }
+
+    private companion object {
+        /** Where the bar's first tab is, in dp from the window's corner. */
+        const val TAB_X = 90f
+        const val TAB_Y = 18f
+    }
+}

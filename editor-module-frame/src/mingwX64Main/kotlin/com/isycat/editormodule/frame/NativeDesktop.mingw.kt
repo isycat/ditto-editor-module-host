@@ -103,6 +103,19 @@ internal actual object NativeDesktop {
         mainHwnd?.let { if (GetFocus() != it) SetFocus(it) }
     }
 
+    actual fun mainParent(): Long = mainHwnd.rawValue.toLong()
+
+    actual fun raiseWindow() {
+        mainHwnd?.let(::front)
+    }
+
+    /** Before the program's other windows, back where it was from the taskbar, with the keyboard. */
+    private fun front(hwnd: HWND) {
+        if (platform.windows.IsIconic(hwnd) != 0) platform.windows.ShowWindow(hwnd, platform.windows.SW_RESTORE)
+        platform.windows.SetForegroundWindow(hwnd)
+        SetFocus(hwnd)
+    }
+
     actual fun captureWindow(): Bitmap = capture(mainHwnd ?: error("the window is not open yet"))
 
     actual fun takesInput(takes: Boolean) {
@@ -115,15 +128,28 @@ internal actual object NativeDesktop {
         if (takes) toolkit.ui.SystemFileDialogs.owner = hwnd
     }
 
-    actual fun dialog(look: DialogLook, over: DialogWindow?, onCloseRequest: () -> Unit, content: @Composable () -> Unit): DialogWindow {
-        val owner = (over as? Win32Dialog)?.hwnd ?: mainHwnd
+    actual fun dialog(look: DialogLook, over: OtherWindow?, onCloseRequest: () -> Unit, content: @Composable () -> Unit): OtherWindow {
+        val owner = (over as? Win32Window)?.hwnd ?: mainHwnd
         val window = windows.beside(look.title, look.size, look.icon, onCloseRequest, opened = { window ->
             window.id.toLong().toCPointer<platform.windows.HWND__>()?.let { Win32Place.dialog(it, owner, look) }
         }, content)
-        return Win32Dialog(window)
+        return Win32Window(window)
     }
 
-    private class Win32Dialog(private val window: androidx.compose.ui.window.NativeWindow) : DialogWindow {
+    actual fun beside(look: BesideLook, onCloseRequest: () -> Unit, content: @Composable (toolkit.ui.WindowControls?) -> Unit): OtherWindow {
+        var controls: toolkit.ui.WindowControls? = null
+        val window = windows.beside(look.title, look.size, look.icon, onCloseRequest, opened = { window ->
+            window.id.toLong().toCPointer<platform.windows.HWND__>()?.let {
+                SetWindowLongPtrW(it, GWL_STYLE, GetWindowLongPtrW(it, GWL_STYLE) or WS_CLIPCHILDREN.toLong())
+                if (look.ownCaption) controls = Win32TitleBar.install(it)
+                Win32TitleBar.colour(it, look.caption, look.text, look.border)
+                Win32Place.beside(it, look)
+            }
+        }) { content(controls) }
+        return Win32Window(window)
+    }
+
+    private class Win32Window(private val window: androidx.compose.ui.window.NativeWindow) : OtherWindow {
         val hwnd: HWND? get() = if (window.isOpen) window.id.toLong().toCPointer() else null
         override val parent: Long get() = if (window.isOpen) window.id.toLong() else 0L
 
@@ -136,10 +162,7 @@ internal actual object NativeDesktop {
         }
 
         override fun raise() {
-            hwnd?.let {
-                platform.windows.SetForegroundWindow(it)
-                SetFocus(it)
-            }
+            hwnd?.let(::front)
         }
 
         override fun capture(): Bitmap = capture(hwnd ?: error("the dialog is closed"))
@@ -265,8 +288,9 @@ internal actual object NativeDesktop {
 
     actual fun entitle(title: String) = windows.entitle(title)
 
-    actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) =
-        Win32TitleBar.colour(caption, text, border)
+    actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) {
+        mainHwnd?.let { Win32TitleBar.colourOwn(it, caption, text, border) }
+    }
 
     private fun ticks(time: FILETIME): Long = (time.dwHighDateTime.toLong() shl 32) or time.dwLowDateTime.toLong()
 }

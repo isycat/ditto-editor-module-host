@@ -42,6 +42,7 @@ import platform.AppKit.NSScreen
 import platform.AppKit.NSWindow
 import platform.AppKit.NSWindowAbove
 import platform.AppKit.NSWindowStyleMaskClosable
+import platform.AppKit.NSWindowStyleMaskMiniaturizable
 import platform.AppKit.NSWindowStyleMaskResizable
 import platform.AppKit.NSWindowStyleMaskTitled
 import platform.AppKit.NSWindowDelegateProtocol
@@ -192,15 +193,21 @@ internal actual object NativeDesktop {
         val to = after(window, change)
         window.setFrame(rect(to), display = !change.maximised)
         unzoomed = to
-        if (change.maximised && !window.zoomed) {
-            // AppKit animates a zoom, over a time it reads here: this one is to be over at once.
-            val defaults = NSUserDefaults.standardUserDefaults
-            val before = defaults.objectForKey(RESIZE_TIME)
-            defaults.setObject(NSNumber(double = 0.001), forKey = RESIZE_TIME)
-            window.zoom(null)
-            if (before == null) defaults.removeObjectForKey(RESIZE_TIME) else defaults.setObject(before, forKey = RESIZE_TIME)
-        }
+        if (change.maximised) zoomAtOnce(window)
     }
+
+    /** Zooms [window] where it is not: AppKit animates a zoom, over a time it reads from the defaults, and this one is to be over at once. */
+    private fun zoomAtOnce(window: NSWindow) {
+        if (window.zoomed) return
+        val defaults = NSUserDefaults.standardUserDefaults
+        val before = defaults.objectForKey(RESIZE_TIME)
+        defaults.setObject(NSNumber(double = 0.001), forKey = RESIZE_TIME)
+        window.zoom(null)
+        if (before == null) defaults.removeObjectForKey(RESIZE_TIME) else defaults.setObject(before, forKey = RESIZE_TIME)
+    }
+
+    /** How far from the main window's place one beside it opens that has none of its own yet. */
+    private const val STEP = 32
 
     /** Whether the window was taken off the screen and stays open: the last window going then ends nothing. */
     internal var hidden = false
@@ -232,17 +239,29 @@ internal actual object NativeDesktop {
     /** AppKit gives a window its input whatever dialog is over it: what the window draws takes it there ([NativeDialogs.Blocking]). */
     actual fun takesInput(takes: Boolean) {}
 
-    /** The dialogs' windows that closed, for the next ones: Compose's own window on macOS cannot be let go of. */
-    private val closed = ArrayList<MacDialog>()
+    /** The windows but the main one that closed, for the next ones: Compose's own window on macOS cannot be let go of. */
+    private val closed = ArrayList<MacWindow>()
 
-    actual fun dialog(look: DialogLook, over: DialogWindow?, onCloseRequest: () -> Unit, content: @Composable () -> Unit): DialogWindow {
-        val dialog = closed.removeLastOrNull() ?: MacDialog()
-        dialog.open(look, (over as? MacDialog)?.window ?: mainWindow, onCloseRequest, content)
+    actual fun dialog(look: DialogLook, over: OtherWindow?, onCloseRequest: () -> Unit, content: @Composable () -> Unit): OtherWindow {
+        val dialog = closed.removeLastOrNull() ?: MacWindow()
+        dialog.open(look, (over as? MacWindow)?.window ?: mainWindow, onCloseRequest, content)
         return dialog
     }
 
-    /** A dialog's window: Compose's own on AppKit, a child of the window it is over, which keeps it in front of that. */
-    private class MacDialog : DialogWindow {
+    actual fun beside(look: BesideLook, onCloseRequest: () -> Unit, content: @Composable (toolkit.ui.WindowControls?) -> Unit): OtherWindow {
+        val window = closed.removeLastOrNull() ?: MacWindow()
+        window.open(look, onCloseRequest) { content(null) }
+        return window
+    }
+
+    actual fun mainParent(): Long = mainWindow?.contentView?.objcPtr()?.toLong() ?: 0L
+
+    actual fun raiseWindow() {
+        mainWindow?.makeKeyAndOrderFront(null)
+    }
+
+    /** A window but the main one: Compose's own on AppKit; a dialog's is a child of the window it is over, which keeps it in front of that. */
+    private class MacWindow : OtherWindow {
         private var shown: (@Composable () -> Unit)? by mutableStateOf(null)
         private var onCloseRequest: () -> Unit = {}
 
@@ -252,18 +271,52 @@ internal actual object NativeDesktop {
                 onCloseRequest()
                 return false
             }
+
+            override fun windowShouldZoom(window: NSWindow, toFrame: CValue<CGRect>): Boolean {
+                if (!window.zoomed) usual = standing(window)
+                return true
+            }
         }
         var window: NSWindow? = null
             private set
 
+        /** Where it stood before it was last zoomed. */
+        private var usual: Bounds? = null
+
         fun open(look: DialogLook, over: NSWindow?, onCloseRequest: () -> Unit, content: @Composable () -> Unit) {
+            val window = opened(look.title, look.size, look.caption, if (look.resizable) NSWindowStyleMaskResizable else 0uL, onCloseRequest, content)
+            // In points, as the desktop is, its title bar included; in the middle of the window it is over, clear of the menu bar and the Dock.
+            val area = (over?.screen ?: NSScreen.mainScreen)?.let(::visible) ?: standing(window)
+            val width = look.size.width.value.roundToInt()
+            val height = look.size.height.value.roundToInt()
+            window.setFrame(rect((over?.let(::standing) ?: area).dialog(width, height, area)), display = false)
+            over?.addChildWindow(window, NSWindowAbove)
+            window.makeKeyAndOrderFront(null)
+        }
+
+        /** Opens it beside the main window, where [look] says or else a step down and right of that. */
+        fun open(look: BesideLook, onCloseRequest: () -> Unit, content: @Composable () -> Unit) {
+            val window = opened(look.title, look.size, look.caption, NSWindowStyleMaskResizable or NSWindowStyleMaskMiniaturizable, onCloseRequest, content)
+            val area = (mainWindow?.screen ?: NSScreen.mainScreen)?.let(::visible) ?: standing(window)
+            val size = look.sized(1f)
+            val to = look.bounds(1f, NSScreen.screens.map { visible(it as NSScreen) })
+                ?: (mainWindow?.let(::standing) ?: area).let { it.copy(x = it.x + STEP, y = it.y + STEP) }.dialog(size.width, size.height, area)
+            window.setFrame(rect(to), display = false)
+            usual = to
+            if (look.maximised) zoomAtOnce(window)
+            window.makeKeyAndOrderFront(null)
+        }
+
+        /** The window, titled [title] and showing [content], with a title bar and a close button and what else [style] says, not yet placed. */
+        private fun opened(title: String, size: DpSize, caption: androidx.compose.ui.graphics.Color, style: ULong, onCloseRequest: () -> Unit, content: @Composable () -> Unit): NSWindow {
+            usual = null
             this.onCloseRequest = onCloseRequest
             shown = content
             if (window == null) {
                 val ui = CoroutineScope(Dispatchers.Main)
-                Window(look.title, look.size) {
+                Window(title, size) {
                     androidx.compose.runtime.remember(window) {
-                        this@MacDialog.window = window
+                        this@MacWindow.window = window
                         // Compose has it on the screen already: unseen until its content is on it.
                         window.alphaValue = 0.0
                         window.delegate = asks
@@ -281,18 +334,10 @@ internal actual object NativeDesktop {
                 }
             }
             val window = checkNotNull(window) { "the window's content was not composed as it opened" }
-            window.title = look.title
-            var style = NSWindowStyleMaskTitled or NSWindowStyleMaskClosable
-            if (look.resizable) style = style or NSWindowStyleMaskResizable
-            window.styleMask = style
-            window.appearance = NSAppearance.appearanceNamed(if (look.caption.luminance() < 0.5f) NSAppearanceNameDarkAqua else NSAppearanceNameAqua)
-            // In points, as the desktop is, its title bar included; in the middle of the window it is over, clear of the menu bar and the Dock.
-            val area = (over?.screen ?: NSScreen.mainScreen)?.let(::visible) ?: standing(window)
-            val width = look.size.width.value.roundToInt()
-            val height = look.size.height.value.roundToInt()
-            window.setFrame(rect((over?.let(::standing) ?: area).dialog(width, height, area)), display = false)
-            over?.addChildWindow(window, NSWindowAbove)
-            window.makeKeyAndOrderFront(null)
+            window.title = title
+            window.styleMask = NSWindowStyleMaskTitled or NSWindowStyleMaskClosable or style
+            window.appearance = NSAppearance.appearanceNamed(if (caption.luminance() < 0.5f) NSAppearanceNameDarkAqua else NSAppearanceNameAqua)
+            return window
         }
 
         override val parent: Long get() = window?.contentView?.objcPtr()?.toLong() ?: 0L
@@ -309,7 +354,7 @@ internal actual object NativeDesktop {
 
         override fun capture(): Bitmap = capture(checkNotNull(window))
 
-        override fun place(): WindowPlace? = window?.let { standing(it).place(it.zoomed) }
+        override fun place(): WindowPlace? = window?.let { ((if (it.zoomed) usual else null) ?: standing(it)).place(it.zoomed) }
 
         override fun close() {
             val window = window ?: return

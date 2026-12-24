@@ -86,6 +86,17 @@ interface FrameWindows {
  */
 val LocalFrameWindows = androidx.compose.runtime.staticCompositionLocalOf<FrameWindows> { LayerWindows }
 
+/**
+ * The windows of a frame whose main window's composition opens the program's others itself, as a native program's does:
+ * one for each panel out of the docks and one for each window tabs were dragged out to. The JVM's [HostWindows] opens
+ * its own.
+ */
+internal interface BesideWindows : FrameWindows {
+    /** The program's windows beside the main one, whose composition this is in; [search] and the rest are as [EditorWindow]'s. */
+    @Composable
+    fun Beside(state: HostDocuments, program: EditorProgram, search: () -> Unit, searching: Boolean, onSearched: () -> Unit)
+}
+
 /** Dialogs as layers over the one window or page, each with its title above its content and a close button. */
 object LayerWindows : FrameWindows {
     override val tearsOff: Boolean get() = false
@@ -152,6 +163,9 @@ fun EditorWindow(
     onPreviewKey: (KeyEvent) -> Boolean = { false },
     banner: @Composable () -> Unit = {},
 ) {
+    // Outside what this window provides its own content below: only what the program provides holds in the others too.
+    val beside = windows as? BesideWindows
+    if (torn == null) beside?.Beside(state, program, search, searching, onSearched)
     val focusHost = LocalHostFocus.current
     val nowSearching = androidx.compose.runtime.rememberUpdatedState(searching)
     // Whether anything is open over this window, followed only by what gives way to it: all the window holds is composed
@@ -199,6 +213,7 @@ fun EditorWindow(
         toolkit.ui.LocalCommandFailures provides state.log.failures,
         toolkit.ui.LocalTextFocus provides keys.text,
         LocalFrameWindows provides windows,
+        LocalOpensWindows provides (beside != null || LocalOpensWindows.current),
         LocalEmbeddedObscured provides obscured,
         LocalEmbeddedKeyHandler provides embeddedKey,
         toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() },

@@ -10,6 +10,12 @@ internal expect object TestMouse {
     /** Presses or lets go of its right button. */
     fun right(down: Boolean)
 
+    /** Presses or lets go of its left button. */
+    fun left(down: Boolean)
+
+    /** Moves the pointer to a place, as a hand does with the left button held. */
+    fun drag(to: IntOffset)
+
     /** Puts the pointer somewhere, the mouse staying. */
     fun put(at: IntOffset)
 

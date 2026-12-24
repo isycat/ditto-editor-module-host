@@ -70,6 +70,7 @@ static struct toolkit_x_functions {
     unsigned long (*CreateSimpleWindow)(void *, unsigned long, int, int, unsigned int, unsigned int, unsigned int, unsigned long, unsigned long);
     int (*DestroyWindow)(void *, unsigned long);
     int (*QueryTree)(void *, unsigned long, unsigned long *, unsigned long *, unsigned long **, unsigned int *);
+    int (*QueryPointer)(void *, unsigned long, unsigned long *, unsigned long *, int *, int *, int *, int *, unsigned int *);
 } toolkit_x;
 
 static int toolkit_x11_ready(void) {
@@ -102,6 +103,7 @@ static int toolkit_x11_ready(void) {
     TOOLKIT_TAKE(CreateSimpleWindow);
     TOOLKIT_TAKE(DestroyWindow);
     TOOLKIT_TAKE(QueryTree);
+    TOOLKIT_TAKE(QueryPointer);
 #undef TOOLKIT_TAKE
     toolkit_x.display = open(NULL);
     return toolkit_x.display != NULL;
@@ -198,6 +200,16 @@ typedef struct {
     int override_redirect;
     void *screen;
 } toolkit_x11_attributes;
+
+// Where the pointer is on the root window; 0 where it is on no screen of this display.
+static int toolkit_x11_pointer(int *x, int *y) {
+    unsigned long top, child;
+    int inX, inY;
+    unsigned int held;
+    if (!toolkit_x11_ready()) return 0;
+    void *display = toolkit_x.display;
+    return toolkit_x.QueryPointer(display, toolkit_x.RootWindow(display, toolkit_x.DefaultScreen(display)), &top, &child, x, y, &inX, &inY, &held);
+}
 
 // Whether the window and all it lies in are mapped (IsViewable).
 static int toolkit_x11_on_screen(unsigned long window) {

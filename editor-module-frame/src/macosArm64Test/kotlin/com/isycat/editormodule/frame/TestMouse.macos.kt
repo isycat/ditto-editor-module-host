@@ -15,10 +15,14 @@ import platform.CoreGraphics.CGEventSetIntegerValueField
 import platform.CoreGraphics.CGPointMake
 import platform.CoreGraphics.CGWarpMouseCursorPosition
 import platform.CoreGraphics.kCGEventMouseMoved
+import platform.CoreGraphics.kCGEventLeftMouseDown
+import platform.CoreGraphics.kCGEventLeftMouseDragged
+import platform.CoreGraphics.kCGEventLeftMouseUp
 import platform.CoreGraphics.kCGEventRightMouseDown
 import platform.CoreGraphics.kCGEventRightMouseDragged
 import platform.CoreGraphics.kCGEventRightMouseUp
 import platform.CoreGraphics.kCGHIDEventTap
+import platform.CoreGraphics.kCGMouseButtonLeft
 import platform.CoreGraphics.kCGMouseButtonRight
 import platform.CoreGraphics.kCGMouseEventDeltaX
 import platform.CoreGraphics.kCGMouseEventDeltaY
@@ -42,6 +46,16 @@ internal actual object TestMouse {
     actual fun right(down: Boolean) {
         this.down = down
         post(if (down) kCGEventRightMouseDown else kCGEventRightMouseUp, 0, 0)
+    }
+
+    actual fun left(down: Boolean) = left(if (down) kCGEventLeftMouseDown else kCGEventLeftMouseUp, pointer())
+
+    actual fun drag(to: IntOffset) = left(kCGEventLeftMouseDragged, to)
+
+    private fun left(type: UInt, at: IntOffset) {
+        val event = checkNotNull(CGEventCreateMouseEvent(null, type, CGPointMake(at.x.toDouble(), at.y.toDouble()), kCGMouseButtonLeft))
+        CGEventPost(kCGHIDEventTap, event)
+        CFRelease(event)
     }
 
     actual fun put(at: IntOffset) {

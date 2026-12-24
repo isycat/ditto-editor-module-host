@@ -77,6 +77,12 @@ class DockGeometry<P : DockPanel> {
 data class TabDrop(val dock: Dock?, val index: Int, val zone: Rect, val floats: Boolean = false)
 
 /**
+ * Where a panel's window of its own stands, its frame included, in the units of the system it is on: device pixels on
+ * Windows and X11, points on macOS. Where [maximised], the place it goes back to from there.
+ */
+data class FloatingPlace(val x: Int, val y: Int, val width: Int, val height: Int, val maximised: Boolean = false)
+
+/**
  * Which of a program's panels sits where: tabs in each dock, the sizes between them, and the panels that float in
  * windows of their own. It saves as a few lines of text, so the layout reopens exactly as it was left, and resets to
  * [defaults], where each panel docks by default, in order. [named] finds a panel by the name a saved layout keeps.
@@ -98,6 +104,31 @@ open class Docks<P : DockPanel>(
 
     /** Where a panel dragged out of the main window was let go, for its window to open there. */
     val floatingAt = HashMap<P, DpOffset>()
+
+    /**
+     * Where each panel's window of its own last stood, for it to open there again, after a restart too: kept with the
+     * layout. The native frame's windows open there; the JVM's keep what is here as it is.
+     */
+    val places = HashMap<P, FloatingPlace>()
+
+    /** Tells where a panel's window stands now, while it has one ([placedBy]). */
+    private val standing = HashMap<P, () -> FloatingPlace?>()
+
+    /** [panel]'s window opened, and [stands] tells where it is as the layout is saved or the panel leaves it; null as it closes. */
+    fun placedBy(panel: P, stands: (() -> FloatingPlace?)?) {
+        if (stands != null) standing[panel] = stands else standing.remove(panel)
+    }
+
+    /** Keeps where [panel]'s window stands now, as it closes with the panel still out of its docks: it opens there again. */
+    fun keepPlace(panel: P) {
+        val at = standing[panel]?.invoke() ?: return
+        places[panel] = at
+        floatingAt.remove(panel)
+    }
+
+    private fun place(panel: P) {
+        standing[panel]?.invoke()?.let { places[panel] = it }
+    }
 
     var leftWidth: Dp by mutableStateOf(DEFAULT_LEFT)
     var rightWidth: Dp by mutableStateOf(DEFAULT_RIGHT)
@@ -207,6 +238,7 @@ open class Docks<P : DockPanel>(
     }
 
     fun attach(panel: P) {
+        if (panel in detached) place(panel)
         if (!detached.remove(panel)) return
         val dock = home[panel] ?: defaultDock(panel)
         val list = tabs.getValue(dock)
@@ -216,6 +248,7 @@ open class Docks<P : DockPanel>(
     }
 
     private fun remove(panel: P) {
+        if (panel in detached) place(panel)
         detached.remove(panel)
         for ((dock, list) in tabs) {
             if (!list.remove(panel)) continue
@@ -235,6 +268,7 @@ open class Docks<P : DockPanel>(
         home.clear()
         homeIndex.clear()
         floatingAt.clear()
+        places.clear()
         hidden.clear()
         tabs.values.forEach { it.clear() }
         active.clear()
@@ -258,6 +292,8 @@ open class Docks<P : DockPanel>(
         val documents = tabs.getValue(Dock.CENTER).toList()
         val front = active[Dock.CENTER]
         val floating = detached.filter { it.document }.map { Triple(it, floatingAt[it], homeIndex[it]) }
+        for ((panel) in floating) place(panel)
+        val stood = places.filterKeys { it.document }
         if (text == null) layDefaults() else load(text)
         for (panel in documents + floating.map { it.first }) remove(panel)
         tabs.getValue(Dock.CENTER) += documents
@@ -268,10 +304,12 @@ open class Docks<P : DockPanel>(
             if (index != null) homeIndex[panel] = index
             if (at != null) floatingAt[panel] = at
         }
+        places += stood
     }
 
-    /** The layout as text: its version, one line per dock, then the floating panels, the sizes and the splits. */
+    /** The layout as text: its version, one line per dock, then the floating panels, the sizes, the splits and the floating panels' places. */
     fun save(): String = buildString {
+        for (panel in detached) place(panel)
         append("layout ").append(VERSION).append('\n')
         for (dock in Dock.entries) {
             append("dock ").append(dock.name).append(' ').append(active[dock]?.name ?: "-")
@@ -284,6 +322,12 @@ open class Docks<P : DockPanel>(
         append("sizes ").append(leftWidth.value).append(' ').append(rightWidth.value).append(' ').append(bottomHeight.value).append('\n')
         append("splits ").append(leftSplit).append(' ').append(rightSplit).append(' ').append(bottomSplit).append('\n')
         if (hidden.isNotEmpty()) append("hidden ").append(hidden.joinToString(" ") { it.name }).append('\n')
+        for ((panel, at) in places) {
+            append("place ").append(panel.name)
+            for (value in listOf(at.x, at.y, at.width, at.height)) append(' ').append(value)
+            if (at.maximised) append(' ').append(MAXIMISED)
+            append('\n')
+        }
     }
 
     /**
@@ -300,6 +344,7 @@ open class Docks<P : DockPanel>(
         var sizes: List<Float>? = null
         var splits: List<Float>? = null
         var hiddenPanes: List<Pane> = emptyList()
+        val stood = HashMap<P, FloatingPlace>()
         for (line in text.lines()) {
             val words = line.trim().split(' ').filter { it.isNotEmpty() }
             when (words.firstOrNull()) {
@@ -315,10 +360,16 @@ open class Docks<P : DockPanel>(
                 }
                 "sizes" -> sizes = words.drop(1).mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 3 }
                 "splits" -> splits = words.drop(1).mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 3 }
+                "place" -> {
+                    val panel = words.getOrNull(1)?.let(named) ?: continue
+                    val at = words.drop(2).take(4).mapNotNull { it.toIntOrNull() }
+                    if (at.size == 4 && at[2] > 0 && at[3] > 0) stood[panel] = FloatingPlace(at[0], at[1], at[2], at[3], words.getOrNull(6) == MAXIMISED)
+                }
                 "hidden" -> hiddenPanes = words.drop(1).mapNotNull { name -> Pane.entries.firstOrNull { it.name == name && it != Pane.CENTER } }
             }
         }
         if (placed.isEmpty()) return
+        places += stood
         tabs.values.forEach { it.clear() }
         active.clear()
         for ((dock, entry) in docks) {
@@ -369,6 +420,9 @@ open class Docks<P : DockPanel>(
 
         /** The share of a pane, its far part, that a tab dropped on splits it. */
         private const val SPLIT_ZONE = 0.35f
+
+        /** What a saved place says of a window that was maximised. */
+        private const val MAXIMISED = "maximised"
 
         /** The layout's version; a layout of another gives way to the default. */
         const val VERSION = 4

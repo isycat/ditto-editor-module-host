@@ -48,6 +48,23 @@ class DocksTest {
     }
 
     @Test
+    fun aFloatingPanelsPlaceIsKept() {
+        val docks = docks()
+        docks.detach(tree)
+        var stands = FloatingPlace(-20, 40, 700, 500)
+        docks.placedBy(tree) { stands }
+        val again = docks().apply { load(docks.save()) }
+        assertEquals(stands, again.places[tree], "where it stood as the layout was saved")
+        stands = FloatingPlace(300, 200, 640, 480, maximised = true)
+        docks.attach(tree)
+        docks.placedBy(tree, null)
+        assertEquals(stands, docks.places[tree], "and as the panel left it")
+        assertEquals(stands, docks().apply { load(docks.save()) }.places[tree], "docked again, it still knows")
+        docks.reset()
+        assertTrue(docks.places.isEmpty(), "the default layout has none")
+    }
+
+    @Test
     fun aLayoutOfAnotherVersionGivesWayToTheDefault() {
         val docks = docks().apply { load("layout ${Docks.VERSION - 1}\ndock LEFT CONSOLE CONSOLE\n") }
         assertEquals(listOf(tree), docks.tabs.getValue(Dock.LEFT).toList())

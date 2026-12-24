@@ -154,20 +154,10 @@ fun HostWindows(
         // The modules' panels dragged out of the main window, each in a window of its own.
         for (panel in state.docks.detached.toList()) androidx.compose.runtime.key(panel) {
             // Its keys as every window's: the program's commands act from it, quick search opening in the window in use.
-            val panelKeys = remember(state, panel) {
-                InputRouter(state, toolkit.ui.TextFocus()) {
-                    state.windows.raiseActive()
-                    search()
-                }
-            }
-            // While the panel's window is in use the editing keys are the panel's; then whose they were before.
-            val keysWere = remember(panel) { booleanArrayOf(true) }
+            val panelKeys = rememberPanelKeys(state, panel, search)
             DetachedPanel(
                 panel, state.docks, panel.title.loc, icon ?: remember(panel, program) { com.isycat.editormodule.app.appIconPainter(panel.icon, program.accent) }, panelKeys,
-                turnedTo = { inUse ->
-                    if (inUse) keysWere[0] = state.keysToFront
-                    state.keysToFront = !inUse && keysWere[0]
-                },
+                turnedTo = rememberPanelTurns(state, panel),
             ) {
                 // What the program provides its windows' content, its panels' too.
                 CompositionLocalProvider(toolkit.ui.LocalCommandFailures provides state.log.failures) {
@@ -333,12 +323,6 @@ private class AwtWindows(private val icon: Painter?) : FrameWindows {
 
 /** The size a program's window opens at the first time, and off the screen. */
 private val SIZE = DpSize(1500.dp, 920.dp)
-
-/** Where on a window dragged out its tab's pointer lies from its corner, and how large it opens. */
-private const val TORN_GRIP_X = 140
-private const val TORN_GRIP_Y = 20
-private const val TORN_WIDTH = 1200
-private const val TORN_HEIGHT = 800
 
 /** The screens' bounds, in window units, the first being the main one. */
 private fun screens(): List<java.awt.Rectangle> {

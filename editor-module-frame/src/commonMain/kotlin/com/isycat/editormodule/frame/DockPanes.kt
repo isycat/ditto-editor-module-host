@@ -323,14 +323,15 @@ private fun <P : DockPanel> Modifier.tabGestures(
     }
 }
 
-/** Where the pointer is on the screen, where a panel let go out of the window floats; null where the platform does not say. */
+/** Where the pointer is on the screen, in the system's units, where a panel let go out of the window floats; null where the platform does not say. */
 internal expect fun pointerOnScreen(): DpOffset?
 
 /**
  * Whether the program can open windows of its own, as a panel dragged out of its window or opened "in its own window"
- * needs: the desktop frame's windows can; a page, and a program drawn in one native window, cannot, and offer none.
+ * needs: the desktop frame's windows can, a native program's too, in its [EditorWindow]; a page cannot, and offers none.
+ * A native program that draws [Docks] of its own provides true and shows each panel out of them in a `DetachedPanel`.
  */
 val LocalOpensWindows = androidx.compose.runtime.staticCompositionLocalOf { OPENS_WINDOWS }
 
-/** Whether this platform's frame opens windows of its own: the JVM's does; the browser's and the native ones do not yet. */
+/** Whether a panel out of its docks has a window wherever docks are drawn: on the JVM. A native program's has one in its [EditorWindow]; a page's none. */
 internal expect val OPENS_WINDOWS: Boolean
