@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -119,6 +120,8 @@ fun StartTabFace(tab: StartTab) {
  * unsaved one ([dirty]) wearing a dot there until the pointer is on it. [gestures], where given, take its presses in
  * place of a click selecting it (a tab that drags along its bar); [hoverLit] lets the pointer light it; [end] stands at
  * its end where it has no close button; a [preview] tab, one the next file opened replaces, is named in italics.
+ * With [iconAlone] it shows its icon and no title, which its tip and what a screen reader says still name; where nothing
+ * stands at its end it is as narrow as the start tab, its unsaved dot then on its icon's corner.
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
@@ -134,12 +137,14 @@ fun BarTab(
     hoverLit: Boolean = true,
     preview: Boolean = false,
     end: (@Composable (hovered: Boolean) -> Unit)? = null,
+    iconAlone: Boolean = false,
     onSelect: () -> Unit,
 ) {
     val colors = Theme.colors
     val hover = rememberHover()
     val close by rememberUpdatedState(onClose)
-    Tip(tip) {
+    val narrow = iconAlone && onClose == null && end == null
+    Tip(if (iconAlone) titledTip(title, tip) else tip) {
         Row(
             modifier.height(TAB_BAR_HEIGHT - 6.dp)
                 .pointerInput(Unit) {
@@ -160,10 +165,18 @@ fun BarTab(
                 .hoverable(hover.source)
                 .then(gestures ?: Modifier.clickable(hover.source, indication = null, onClick = onSelect))
                 .frontEdge(selected, colors.accent)
-                .padding(start = TAB_INSET, end = 6.dp),
+                .then(if (iconAlone) Modifier.semantics { contentDescription = title } else Modifier)
+                .padding(start = TAB_INSET, end = if (narrow) TAB_INSET else 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TabFace(title, icon, selected, preview = preview) {
+            if (narrow) {
+                Box {
+                    Icon(icon, size = 14.dp, tint = if (selected) colors.text else colors.textMuted)
+                    if (dirty) Box(Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-4).dp).size(6.dp).clip(CircleShape).background(colors.textSecondary))
+                }
+                return@Row
+            }
+            TabFace(if (iconAlone) null else title, icon, selected, preview = preview) {
                 // The space stays, so tabs never shift as the pointer moves over them.
                 Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                     when {
@@ -194,15 +207,18 @@ private val TAB_CORNER = 6.dp
 internal fun Modifier.frontEdge(shown: Boolean, accent: Color): Modifier =
     if (!shown) this else drawBehind { drawRect(accent, size = Size(EDGE.toPx(), size.height)) }
 
-/** What a tab shows: its icon and title, and what stands at its end. */
+/** The tip of a tab showing its icon alone: its title, then [tip] where that says more. */
+internal fun titledTip(title: String, tip: String?): String = if (tip == null) title else if (title in tip) tip else "$title\n$tip"
+
+/** What a tab shows: its icon and title (null for its icon alone), and what stands at its end. */
 @Composable
-fun RowScope.TabFace(title: String, icon: ImageVector, selected: Boolean, preview: Boolean = false, end: @Composable () -> Unit) {
+fun RowScope.TabFace(title: String?, icon: ImageVector, selected: Boolean, preview: Boolean = false, end: @Composable () -> Unit) {
     val colors = Theme.colors
     Icon(icon, size = 14.dp, tint = if (selected) colors.text else colors.textMuted)
-    Spacer(Modifier.width(7.dp))
+    if (title != null) Spacer(Modifier.width(7.dp))
     // A preview tab (the next click on a file replaces it) is named in italics.
     val face = if (preview) Theme.type.body.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic) else Theme.type.body
-    Label(title, style = face, color = if (selected) colors.text else colors.textSecondary, maxLines = 1)
+    if (title != null) Label(title, style = face, color = if (selected) colors.text else colors.textSecondary, maxLines = 1)
     Spacer(Modifier.width(4.dp))
     end()
 }

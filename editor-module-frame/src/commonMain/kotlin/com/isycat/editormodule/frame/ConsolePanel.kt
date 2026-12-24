@@ -45,6 +45,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.CodeLocation
 import com.isycat.editormodule.Log
@@ -84,16 +86,19 @@ fun ConsolePanel(
         } && (query.isBlank() || entry.message.contains(query.trim(), ignoreCase = true))
     }
     val list = rememberLazyListState()
+    var held by remember { mutableStateOf(false) }
     LaunchedEffect(list) {
         // The newest message stays in view, however many come at once, until the person scrolls away from it: messages
-        // alone make the list longer below what shows and move nothing.
+        // alone make the list longer below what shows and move nothing. While a button is held on the list it stays put:
+        // a row that moved away under the pointer would lose its click.
         var following = true
         var left = 0 to 0
         fun position() = list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset
-        snapshotFlow { Triple(position(), list.canScrollForward, list.layoutInfo.totalItemsCount) }.collect { (position, below, count) ->
+        snapshotFlow { Triple(position(), list.canScrollForward, list.layoutInfo.totalItemsCount to held) }.collect { (position, below, rest) ->
+            val (count, still) = rest
             if (!below) following = true
             else if (position != left) following = false
-            if (following && below) list.scrollToItem(count - 1)
+            if (following && below && !still) list.scrollToItem(count - 1)
             left = position()
         }
     }
@@ -118,7 +123,7 @@ fun ConsolePanel(
         Separator()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (shown.isEmpty()) EmptyMessage(if (entries.isEmpty()) "Nothing to report.".loc else "No messages match the filters.".loc, Modifier.fillMaxSize())
-            LazyColumn(Modifier.fillMaxSize().middleButtonAutoScroll(list), state = list) {
+            LazyColumn(Modifier.fillMaxSize().whileHeld { held = it }.middleButtonAutoScroll(list), state = list) {
                 itemsIndexed(shown) { index, entry ->
                     val location = remember(entry) { locate(entry) }
                     EntryRow(entry, index % 2 == 1, isExpanded(entry), location, codeEditor, { location?.let(openCode) }) {
@@ -145,6 +150,17 @@ fun ConsolePanel(
     }
 }
 
+
+/** Tells [held] as a pointer is pressed on this and as none is any more, whatever else takes its presses. */
+private fun Modifier.whileHeld(held: (Boolean) -> Unit): Modifier = pointerInput(Unit) {
+    try {
+        awaitPointerEventScope {
+            while (true) held(awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed })
+        }
+    } finally {
+        held(false)
+    }
+}
 
 /**
  * A message's row: a click shows its detail; a message pointing into source code opens there on a double-click, or

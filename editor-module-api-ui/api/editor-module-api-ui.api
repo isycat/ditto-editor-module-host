@@ -81,6 +81,7 @@ public abstract interface class com/isycat/editormodule/extension/EditorDocument
 	public fun getEditor ()Ljava/lang/String;
 	public fun getHoldsKeys ()Z
 	public fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public fun getIconAlone ()Z
 	public fun getKeptComposed ()Z
 	public fun getKeyScope ()Ltoolkit/appshell/keys/KeyScope;
 	public fun getTaskbarGroup ()Ljava/lang/String;
@@ -99,6 +100,7 @@ public final class com/isycat/editormodule/extension/EditorDocument$DefaultImpls
 	public static fun getEditor (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/lang/String;
 	public static fun getHoldsKeys (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun getIcon (Lcom/isycat/editormodule/extension/EditorDocument;)Landroidx/compose/ui/graphics/vector/ImageVector;
+	public static fun getIconAlone (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun getKeptComposed (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun getKeyActions (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
 	public static fun getKeyScope (Lcom/isycat/editormodule/extension/EditorDocument;)Ltoolkit/appshell/keys/KeyScope;
@@ -221,6 +223,7 @@ public final class com/isycat/editormodule/extension/TextDocument$DefaultImpls {
 	public static fun getEditor (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/lang/String;
 	public static fun getHoldsKeys (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun getIcon (Lcom/isycat/editormodule/extension/TextDocument;)Landroidx/compose/ui/graphics/vector/ImageVector;
+	public static fun getIconAlone (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun getKeptComposed (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun getKeyActions (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/util/List;
 	public static fun getKeyScope (Lcom/isycat/editormodule/extension/TextDocument;)Ltoolkit/appshell/keys/KeyScope;

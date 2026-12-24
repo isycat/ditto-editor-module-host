@@ -114,7 +114,12 @@ internal class NativeWindowPointer(private val parent: () -> Long) : WindowPoint
         if (window == 0L) return null
         end()
         val next = SystemHold(onLetGo, onMove)
-        next.begin(systemPointer.hold(window, at, next) ?: return null)
+        val release = systemPointer.hold(window, at, next) ?: return null
+        next.begin {
+            // Not kept once let go of, as the view's callbacks may keep all it showed.
+            if (hold === next) hold = null
+            release()
+        }
         hold = next
         return next
     }
@@ -122,7 +127,6 @@ internal class NativeWindowPointer(private val parent: () -> Long) : WindowPoint
     /** The window goes, or another view takes the pointer. */
     fun end() {
         hold?.lost()
-        hold = null
     }
 }
 

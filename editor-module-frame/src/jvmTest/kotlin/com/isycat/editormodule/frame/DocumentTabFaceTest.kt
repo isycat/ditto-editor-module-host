@@ -11,7 +11,9 @@ import kotlin.test.assertSame
 
 /** A document's tab shows its own icon and tip, else what the program knows of its file, else the program's icon. */
 class DocumentTabFaceTest {
-    private class Plain(override val icon: androidx.compose.ui.graphics.vector.ImageVector? = null, override val tip: String? = null) : EditorDocument {
+    private class Plain(
+        override val icon: androidx.compose.ui.graphics.vector.ImageVector? = null, override val tip: String? = null, override val iconAlone: Boolean = false,
+    ) : EditorDocument {
         override val file: toolkit.files.FilePath? = null
         override val title = "Tree.plant"
         override val dirty = false
@@ -36,6 +38,15 @@ class DocumentTabFaceTest {
     fun aDocumentsOwnIconAndTipCome() {
         assertSame(Icons.Close, tabIcon(knowing, Plain(Icons.Close, "its own")))
         assertEquals("its own", tabTip(knowing, Plain(Icons.Close, "its own")))
+    }
+
+    @Test
+    fun itsIconStandsAloneOnlyWhereItAsksAndHasOne() {
+        val plain = EditorProgram("notes", "Notes", start = {})
+        assertEquals(false, tabIconAlone(plain, Plain(Icons.Close)))
+        assertEquals(true, tabIconAlone(plain, Plain(Icons.Close, iconAlone = true)))
+        assertEquals(true, tabIconAlone(knowing, Plain(iconAlone = true)))
+        assertEquals(false, tabIconAlone(plain, Plain(iconAlone = true)), "the program's own icon names no document")
     }
 
     @Test

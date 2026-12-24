@@ -99,6 +99,7 @@ fun HostScreen(
                         document.title, tabIcon(program, document), front === document, tabTip(program, document),
                         dirty = state.unsaved(document), onClose = if (state.closes(document)) ({ state.close(document) }) else null, strip = strip, key = document,
                         menuItems = { documentMenu(state, document) }, preview = state.previews(document),
+                        iconAlone = tabIconAlone(program, document),
                     ) { state.show(document) }
                 }
                 // A file still opening, as a tab saying so, where its document will show.
@@ -132,6 +133,10 @@ fun HostScreen(
 internal fun tabIcon(program: EditorProgram, document: EditorDocument): androidx.compose.ui.graphics.vector.ImageVector =
     document.icon ?: program.documentIcon(document) ?: program.icon ?: Icons.File
 
+/** Whether a document's tab shows its icon and no title: where it asks so ([EditorDocument.iconAlone]) and has an icon that tells it from others. */
+internal fun tabIconAlone(program: EditorProgram, document: EditorDocument): Boolean =
+    document.iconAlone && (document.icon ?: program.documentIcon(document)) != null
+
 /** A document's tip on its tab: its own, else what the program knows of it ([EditorProgram.documentTip]). */
 internal fun tabTip(program: EditorProgram, document: EditorDocument): String? = document.tip ?: program.documentTip(document)
 
@@ -157,6 +162,8 @@ fun DocumentTab(
     /** Whether it is the preview tab, which the next file previewed takes over ([HostDocuments.preview]). */
     preview: Boolean = false,
     end: (@Composable (hovered: Boolean) -> Unit)? = null,
+    /** Whether it shows its icon without its title, which its tip and a screen reader still say. */
+    iconAlone: Boolean = false,
     onSelect: () -> Unit,
 ) {
     TabWithMenu(key ?: title, menuItems) { menuOpens ->
@@ -167,6 +174,7 @@ fun DocumentTab(
             strip = strip,
             key = key ?: title,
             preview = preview,
+            iconAlone = iconAlone,
             onSelect = onSelect,
         )
     }

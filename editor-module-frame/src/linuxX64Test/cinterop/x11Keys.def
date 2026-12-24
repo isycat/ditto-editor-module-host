@@ -1,4 +1,4 @@
-# Tests: a key event sent to one window of the test's own display, as the server would send it (XSendEvent), and files
+# Tests: a key event sent to one window of the test's own display, as the server would send it (XSendEvent), a window's class, and files
 # dropped on one as a file manager drops them (XDND), through
 # libX11.so.6 loaded as it is asked.
 package = com.isycat.editormodule.frame.x11keys
@@ -6,6 +6,7 @@ linkerOpts = -ldl
 ---
 #include <dlfcn.h>
 #include <poll.h>
+#include <stdio.h>
 #include <string.h>
 
 typedef struct {
@@ -154,4 +155,23 @@ static int test_drop(unsigned long window, int x, int y, const char *uris) {
 #undef TELL
     close(display);
     return taken;
+}
+
+// The name and class of `window` (WM_CLASS), as "name/class"; 0 where it has none.
+static int test_class(unsigned long window, char *into, int size) {
+    void *lib = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
+    if (lib == NULL) return 0;
+    void *(*open)(const char *) = (void *(*)(const char *))dlsym(lib, "XOpenDisplay");
+    int (*close)(void *) = (int (*)(void *))dlsym(lib, "XCloseDisplay");
+    int (*read)(void *, unsigned long, char **) = (int (*)(void *, unsigned long, char **))dlsym(lib, "XGetClassHint");
+    int (*release)(void *) = (int (*)(void *))dlsym(lib, "XFree");
+    void *display = open(NULL);
+    if (display == NULL) return 0;
+    char *hint[2] = { NULL, NULL };
+    int found = read(display, window, hint) != 0 && hint[0] != NULL && hint[1] != NULL;
+    if (found) snprintf(into, (size_t)size, "%s/%s", hint[0], hint[1]);
+    if (hint[0] != NULL) release(hint[0]);
+    if (hint[1] != NULL) release(hint[1]);
+    close(display);
+    return found;
 }

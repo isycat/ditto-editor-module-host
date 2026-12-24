@@ -140,6 +140,13 @@ compose-native's `Window(icon = ...)` takes it: X11's `_NET_WM_ICON` at the size
 `WM_SETICON` at the system's big and small sizes, each drawn from the painter at that size. macOS shows no window's
 icon, natively or on the JVM: the Dock shows the app bundle's.
 
+On X11 every native window's class (`WM_CLASS`) is `company.program` in lower case, as `isycat.notes`
+(`toolkit.files.programWindowClass`, the JVM windows' rule): the task bar groups them by it and finds the program's
+desktop entry whose `StartupWMClass` it is. The entry a native program writes for its file types names it, and the
+program's icon, where `<program>.png` is beside the program or in its `lib`; without one it names neither, as the desktop
+would show an empty icon over the window's own. A program that sets Compose's `windowsAppId` before its first window
+keeps its own, which its entry must then name itself.
+
 ## 7. The single-file launcher starting a native program
 
 On Windows a JVM app's code runs in a second run of the single file (`java.h`), so its windows are the pinned file's on

@@ -47,6 +47,12 @@ interface EditorDocument : DocumentModel {
     val icon: ImageVector? get() = null
 
     /**
+     * Whether its tab shows its icon and no title, as a game editor's one game, always open: the tab's tip and what a
+     * screen reader says still name it. One with no icon of its own, nor its host's for its kind of file, shows its title.
+     */
+    val iconAlone: Boolean get() = false
+
+    /**
      * The editor it is in, by which the host keeps the panels round it: where they dock, their sizes, the panes hidden
      * and the windows they float in. Documents of one editor share one layout, whichever file each is; null for its
      * class's, the editor that made it.
