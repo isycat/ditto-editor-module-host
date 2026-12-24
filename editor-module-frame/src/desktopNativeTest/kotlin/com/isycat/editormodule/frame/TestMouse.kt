@@ -1,0 +1,20 @@
+package com.isycat.editormodule.frame
+
+import androidx.compose.ui.unit.IntOffset
+
+/** The mouse and the pointer of a test's own screen ([mayOpenWindows]), as the system has them, in the desktop's units. */
+internal expect object TestMouse {
+    /** Moves the mouse itself, as a hand does. */
+    fun move(dx: Int, dy: Int)
+
+    /** Presses or lets go of its right button. */
+    fun right(down: Boolean)
+
+    /** Puts the pointer somewhere, the mouse staying. */
+    fun put(at: IntOffset)
+
+    fun pointer(): IntOffset
+
+    /** Whether the pointer is seen; null where the system does not say. */
+    fun seen(): Boolean?
+}

@@ -117,10 +117,10 @@ jobs:
               env:
                   TOOLKIT_PRIVATE_DISPLAY: '1'
 
-            - name: Pen on Windows' native window, its becoming another, its dialogs and its graphics device
+            - name: Pen on Windows' native window, its becoming another, its dialogs, its pointer held and its graphics device
               if: runner.os == 'Windows' && inputs.part == 'native' && inputs.repeat == '' && inputs.tests == ''
               shell: bash
-              run: ./gradlew :editor-module-frame:mingwX64Test --rerun --tests '*NativePenWindowTest' --tests '*WindowBecomesTest' --tests '*DialogWindowsTest' --tests '*InterfaceDeviceEarlyTest' :toolkit-widgets:mingwX64Test --rerun --tests '*WindowGlTest' -Pditto.system=windows -Pditto.part=native
+              run: ./gradlew :editor-module-frame:mingwX64Test --rerun --tests '*NativePenWindowTest' --tests '*WindowBecomesTest' --tests '*DialogWindowsTest' --tests '*WindowPointerTest' --tests '*InterfaceDeviceEarlyTest' :toolkit-widgets:mingwX64Test --rerun --tests '*WindowGlTest' -Pditto.system=windows -Pditto.part=native
               env:
                   TOOLKIT_PRIVATE_DISPLAY: '1'
 

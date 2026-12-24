@@ -50,6 +50,8 @@ untested off-screen-windows macos
 # The editor's views: pointer capture and raw mouse, the interface thread's priority, printing windows.
 seam pointer = toolkit-ui/src/main/kotlin/toolkit/ui/host/Win32Pointer.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Pointer.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MacPointer.kt
 untested pointer macos
+# The native windows', the same (toolkit.ui.WindowPointer).
+seam native-pointer = editor-module-frame/src/mingwX64Main/kotlin/com/isycat/editormodule/frame/SystemPointer.mingw.kt editor-module-frame/src/linuxX64Main/kotlin/com/isycat/editormodule/frame/SystemPointer.linux.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/SystemPointer.macos.kt
 # Pen tablets over the JVM host's window: Windows Ink, XInput 2, AppKit's tablet events. The native windows' are compose-kmp's.
 seam pens = toolkit-ui/src/main/kotlin/toolkit/ui/host/Win32Pens.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Pens.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MacPens.kt
 untested pens macos

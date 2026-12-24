@@ -846,6 +846,11 @@ public final class toolkit/ui/PillsKt {
 	public static final fun hex-8_81llA (J)Ljava/lang/String;
 }
 
+public abstract interface class toolkit/ui/PointerHold {
+	public abstract fun getHeld ()Z
+	public abstract fun letGo ()V
+}
+
 public final class toolkit/ui/PopupPlaces {
 	public static final field $stable I
 	public fun <init> ()V
@@ -1321,6 +1326,20 @@ public final class toolkit/ui/WindowPlace {
 	public fun <init> ()V
 	public final fun at-wUy82Zw (J)J
 	public final fun middle-nOcc-ac ()J
+}
+
+public abstract interface class toolkit/ui/WindowPointer {
+	public abstract fun contentOnScreen ()Landroidx/compose/ui/unit/IntRect;
+	public abstract fun hold (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;)Ltoolkit/ui/PointerHold;
+	public static synthetic fun hold$default (Ltoolkit/ui/WindowPointer;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ltoolkit/ui/PointerHold;
+}
+
+public final class toolkit/ui/WindowPointer$DefaultImpls {
+	public static synthetic fun hold$default (Ltoolkit/ui/WindowPointer;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ltoolkit/ui/PointerHold;
+}
+
+public final class toolkit/ui/WindowPointerKt {
+	public static final fun getLocalWindowPointer ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class toolkit/ui/WindowTabBarKt {

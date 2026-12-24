@@ -1,0 +1,41 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
+package com.isycat.editormodule.frame
+
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.convert
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.sizeOf
+import platform.windows.CURSORINFO
+import platform.windows.GetCursorInfo
+import platform.windows.GetCursorPos
+import platform.windows.MOUSEEVENTF_MOVE
+import platform.windows.MOUSEEVENTF_RIGHTDOWN
+import platform.windows.MOUSEEVENTF_RIGHTUP
+import platform.windows.POINT
+import platform.windows.SetCursorPos
+import platform.windows.mouse_event
+
+internal actual object TestMouse {
+    actual fun move(dx: Int, dy: Int) = mouse_event(MOUSEEVENTF_MOVE.convert(), dx.toUInt(), dy.toUInt(), 0u, 0u)
+
+    actual fun right(down: Boolean) = mouse_event((if (down) MOUSEEVENTF_RIGHTDOWN else MOUSEEVENTF_RIGHTUP).convert(), 0u, 0u, 0u, 0u)
+
+    actual fun put(at: IntOffset) {
+        SetCursorPos(at.x, at.y)
+    }
+
+    actual fun pointer(): IntOffset = memScoped {
+        val point = alloc<POINT>()
+        GetCursorPos(point.ptr)
+        IntOffset(point.x, point.y)
+    }
+
+    actual fun seen(): Boolean? = memScoped {
+        val info = alloc<CURSORINFO>()
+        info.cbSize = sizeOf<CURSORINFO>().convert()
+        if (GetCursorInfo(info.ptr) == 0) null else info.flags != 0u
+    }
+}

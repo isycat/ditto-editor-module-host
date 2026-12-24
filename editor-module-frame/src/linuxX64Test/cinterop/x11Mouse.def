@@ -1,0 +1,53 @@
+# Tests: the mouse of the test's own display, moved and pressed as a real one is (XTest), and where the pointer is, through
+# libX11.so.6 and libXtst.so.6 loaded as they are asked.
+package = com.isycat.editormodule.frame.x11mouse
+linkerOpts = -ldl
+---
+#include <dlfcn.h>
+
+static void *test_mouse_display(void **x, void **test) {
+    static void *display = 0, *xlib = 0, *xtest = 0;
+    if (display == 0) {
+        xlib = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
+        xtest = dlopen("libXtst.so.6", RTLD_NOW | RTLD_LOCAL);
+        if (xlib != 0 && xtest != 0) display = ((void *(*)(const char *))dlsym(xlib, "XOpenDisplay"))(0);
+    }
+    *x = xlib;
+    *test = xtest;
+    return display;
+}
+
+static void test_mouse_done(void *x, void *display) { ((int (*)(void *, int))dlsym(x, "XSync"))(display, 0); }
+
+// By dx, dy; 0 where there is no display or no XTest.
+static int test_mouse_move(int dx, int dy) {
+    void *x, *test, *display = test_mouse_display(&x, &test);
+    if (display == 0) return 0;
+    ((int (*)(void *, int, int, unsigned long))dlsym(test, "XTestFakeRelativeMotionEvent"))(display, dx, dy, 0);
+    test_mouse_done(x, display);
+    return 1;
+}
+
+static void test_mouse_button(int button, int down) {
+    void *x, *test, *display = test_mouse_display(&x, &test);
+    if (display == 0) return;
+    ((int (*)(void *, unsigned int, int, unsigned long))dlsym(test, "XTestFakeButtonEvent"))(display, (unsigned int)button, down, 0);
+    test_mouse_done(x, display);
+}
+
+static void test_pointer_put(int toX, int toY) {
+    void *x, *test, *display = test_mouse_display(&x, &test);
+    if (display == 0) return;
+    unsigned long root = ((unsigned long (*)(void *))dlsym(x, "XDefaultRootWindow"))(display);
+    ((int (*)(void *, unsigned long, unsigned long, int, int, unsigned, unsigned, int, int))dlsym(x, "XWarpPointer"))(display, 0, root, 0, 0, 0, 0, toX, toY);
+    test_mouse_done(x, display);
+}
+
+static void test_pointer_at(int *atX, int *atY) {
+    void *x, *test, *display = test_mouse_display(&x, &test);
+    if (display == 0) return;
+    unsigned long root = ((unsigned long (*)(void *))dlsym(x, "XDefaultRootWindow"))(display), a, b;
+    int inX, inY;
+    unsigned int mask;
+    ((int (*)(void *, unsigned long, unsigned long *, unsigned long *, int *, int *, int *, int *, unsigned int *))dlsym(x, "XQueryPointer"))(display, root, &a, &b, atX, atY, &inX, &inY, &mask);
+}
