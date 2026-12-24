@@ -26,6 +26,8 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
+            // The runtime's own, 1.9.0, does not link in a browser test with this Kotlin.
+            implementation(libs.kotlinx.coroutines.core)
         }
     }
 }
