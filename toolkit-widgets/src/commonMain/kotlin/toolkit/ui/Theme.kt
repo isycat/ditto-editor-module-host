@@ -22,9 +22,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.isycat.compose.ditto.BehindPopups
 import com.isycat.compose.ditto.DarkColors
 import com.isycat.compose.ditto.DittoColors
-import com.isycat.compose.ditto.BehindPopups
 import com.isycat.compose.ditto.DittoFonts
 import com.isycat.compose.ditto.DittoSizes
 import com.isycat.compose.ditto.DittoTheme
@@ -32,6 +32,7 @@ import com.isycat.compose.ditto.Layers
 import com.isycat.compose.ditto.LocalLayers
 import com.isycat.compose.ditto.LocalSigns
 import com.isycat.compose.ditto.SignFont
+import com.isycat.compose.ditto.TabLook
 import com.isycat.compose.ditto.carriedFonts
 import toolkit.text.Languages
 
@@ -173,8 +174,14 @@ private object StandardType {
     val now: EditorType get() = made?.takeIf { it.first === interfaceFonts }?.second ?: EditorType().also { made = interfaceFonts to it }
 }
 
-/** Whether dialogs blur what lies behind them, which the preferences set ("Blur dialog backgrounds"). */
-val LocalBlurDialogs = staticCompositionLocalOf { true }
+/** How every window's document tabs and dialogs look, as the person's interface settings say (toolkit.appshell.InterfaceSettings, which every program shares). */
+object InterfaceLook {
+    /** How the tab in front is marked. */
+    var tabs: TabLook by toolkit.text.processStateOf(TabLook.Filled)
+
+    /** Whether dialogs blur what lies behind them. */
+    var blurDialogs: Boolean by toolkit.text.processStateOf(true)
+}
 
 object Theme {
     val colors: EditorColors @Composable get() = LocalColors.current
@@ -235,7 +242,7 @@ fun EditorTheme(content: @Composable () -> Unit) {
             // The design's parts, in the program's colours and fonts. A theme within a window has its window's.
             if (enclosing == null) DittoTheme(
                 fonts = if (type === StandardType.now) interfaceFonts else DittoFonts(type.family, type.family, type.family, type.mono.fontFamily ?: interfaceFonts.mono, interfaceFonts.code),
-                blurDialogs = LocalBlurDialogs.current,
+                blurDialogs = InterfaceLook.blurDialogs,
                 words = DittoWordsInLanguage,
                 colors = androidx.compose.runtime.remember(colors) { colors.inDitto() },
             ) { DittoPopups { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { SystemDoubleClickTime { if (LocalInDialog.current) content() else BehindPopups(content = content) } } } }

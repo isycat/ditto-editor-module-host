@@ -3,6 +3,7 @@ package com.isycat.editormodule.host
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.isycat.compose.ditto.Tool
 import toolkit.appshell.keys.KeyScope
 import toolkit.ui.MenuItem
 
@@ -16,6 +17,13 @@ class ProgramAbout(
     /** Its name as it writes it, in place of plain text. */
     val wordmark: (@Composable () -> Unit)? = null,
 )
+
+/**
+ * A piece of a program's own action bar, by which it asks the first time it opens how many buttons the person wants
+ * ([toolkit.appshell.InterfaceSettings.actionBar]): with its tools alone ([slick]), and with the buttons for what every
+ * selection can do as well ([clicky]), in groups.
+ */
+class ActionBarPiece(val slick: List<List<Tool>>, val clicky: List<List<Tool>>)
 
 /**
  * A program made of editor modules on the host, as dittoCAD and dittoCODE are: what it is called and
@@ -134,8 +142,13 @@ class EditorProgram(
     val reportsTo: String = id,
     /** What it is, for its menu's About; no such entry where null. */
     val about: ProgramAbout? = null,
-    /** What shows with no document open: what starts one, and what opens one. */
-    val start: @Composable (HostDocuments) -> Unit,
+    /** A piece of its action bar, shown as it asks how many buttons the person wants; it does not ask where null. */
+    val actionBar: ActionBarPiece? = null,
+    /**
+     * What shows with no document open: what starts one, and what opens one. Most programs show the frame's `HostStart`,
+     * which this is where null, with their own recent documents and what to start from.
+     */
+    val start: (@Composable (HostDocuments) -> Unit)? = null,
 ) {
     init {
         require(id.isNotEmpty() && id.all { it in 'a'..'z' || it in '0'..'9' || it == '-' }) { "a program's id is lowercase letters, digits and hyphens: \"$id\"" }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
@@ -18,6 +19,7 @@ import com.isycat.editormodule.host.InputRouter
 import toolkit.text.loc
 import toolkit.ui.IconButton
 import toolkit.ui.Icons
+import toolkit.ui.LocalPanelMenu
 import toolkit.ui.PanelHeader
 import toolkit.ui.TextFocus
 import toolkit.ui.Theme
@@ -40,8 +42,10 @@ internal const val TORN_HEIGHT = 800
 @Composable
 internal fun <P : DockPanel> DetachedPanelBody(panel: P, docks: Docks<P>, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().background(Theme.colors.panel)) {
-        PanelHeader(panel.title.loc, panel.icon) {
-            IconButton(Icons.Attach, "Dock this panel back into the main window".loc, size = 24.dp) { docks.attach(panel) }
+        CompositionLocalProvider(LocalPanelMenu provides remember(panel, docks) { { panelMenu(panel, docks, windows = true) } }) {
+            PanelHeader(panel.title.loc, panel.icon) {
+                IconButton(Icons.Attach, "Dock this panel back into the main window".loc, size = 24.dp) { docks.attach(panel) }
+            }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) { content() }
     }

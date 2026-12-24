@@ -3,9 +3,13 @@ package toolkit.appshell
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.isycat.compose.ditto.BarFill
+import com.isycat.compose.ditto.ButtonGroup
+import com.isycat.compose.ditto.Choice
 import com.isycat.compose.ditto.PropertyRow
 import com.isycat.compose.ditto.Setting
 import com.isycat.compose.ditto.SettingsSection
+import com.isycat.compose.ditto.TabLook
 import com.isycat.compose.ditto.settingWidth
 import toolkit.text.Languages
 import toolkit.text.loc
@@ -28,6 +32,18 @@ fun interfaceSection(settings: InterfaceSettings): SettingsSection {
             default = sizeName(InterfaceSettings.DEFAULT_INTERFACE_SIZE).takeIf { settings.interfaceSize != InterfaceSettings.DEFAULT_INTERFACE_SIZE },
             onDefault = { settings.chooseInterfaceSize(InterfaceSettings.DEFAULT_INTERFACE_SIZE) },
         ) { Dropdown(settings.interfaceSize, InterfaceSettings.INTERFACE_SIZES, ::sizeName, settings::chooseInterfaceSize, Modifier.width(settingWidth)) },
+        choiceSetting(
+            "Selected tab".loc, "How the document in front is marked among the tabs: filled with its page's colour, or underlined".loc,
+            listOf(TabLook.Filled to "Filled".loc, TabLook.Underlined to "Underlined".loc), settings.tabLook, InterfaceSettings.DEFAULT_TAB_LOOK, settings::chooseTabLook,
+        ),
+        choiceSetting(
+            "Action bar".loc, "Slick keeps the action bar to its tools. Clicky adds buttons for hide, isolate and delete.".loc,
+            listOf(BarFill.Slick to "Slick".loc, BarFill.Clicky to "Clicky".loc), settings.actionBar, InterfaceSettings.DEFAULT_ACTION_BAR, settings::chooseActionBar,
+        ),
+        switchSetting(
+            "Blur dialog backgrounds".loc, "Dialogs blur what lies behind them; off, they stand on a ground almost solid".loc,
+            settings.blurDialogs, InterfaceSettings.DEFAULT_BLUR_DIALOGS, settings::chooseBlurDialogs,
+        ),
         switchSetting(
             "Wide window buttons".loc, "Minimise, maximise and close stand as far apart as Windows spaces its own; off, they sit closer together".loc,
             settings.wideWindowButtons, InterfaceSettings.DEFAULT_WIDE_WINDOW_BUTTONS, settings::chooseWideWindowButtons,
@@ -50,6 +66,12 @@ fun filesSection(settings: InterfaceSettings): SettingsSection = SettingsSection
 /** A setting that is [on] or off, by its switch, close behind its [name]; [about] says what it does, and [default] is where it starts. */
 fun switchSetting(name: String, about: String, on: Boolean, default: Boolean, choose: (Boolean) -> Unit): Setting =
     Setting(name, about, default = (if (default) "on".loc else "off".loc).takeIf { on != default }, onDefault = { choose(default) }) { Switch(on, choose, name) }
+
+/** A setting that is one of a few [choices], each by its name, all in sight; [about] says what it does, and [default] is where it starts. */
+fun <T> choiceSetting(name: String, about: String, choices: List<Pair<T, String>>, chosen: T, default: T, choose: (T) -> Unit): Setting =
+    Setting(name, about, default = choices.firstOrNull { it.first == default }?.second.takeIf { chosen != default }, onDefault = { choose(default) }) {
+        ButtonGroup(choices.map { (value, text) -> Choice(value, text) }, chosen, choose)
+    }
 
 /** [interfaceSection]'s and [filesSection]'s rows, for a page with a layout of its own. */
 @Composable

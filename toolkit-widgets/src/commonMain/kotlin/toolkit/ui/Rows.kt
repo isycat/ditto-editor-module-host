@@ -142,9 +142,16 @@ class RowReset(val default: String, val moved: Boolean, val onReset: () -> Unit)
  */
 fun moved(value: Double, default: Double): Boolean = kotlin.math.abs(value - default) > 1e-6 * maxOf(1.0, kotlin.math.abs(default))
 
-/** A panel's title bar with actions on the right. */
+/** What a right press on a panel's heading ([PanelHeader]) offers there: what docks the panel says it, as an editor's docks do; nothing by default. */
+val LocalPanelMenu = androidx.compose.runtime.staticCompositionLocalOf<() -> List<MenuItem>> { { emptyList() } }
+
+/** A panel's title bar with actions on the right; a right press opens the panel's menu ([LocalPanelMenu]). */
 @Composable
-fun PanelHeader(title: String, icon: ImageVector?, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) = PanelHeading(title, modifier, icon, actions = actions)
+fun PanelHeader(title: String, icon: ImageVector?, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
+    val menu = LocalPanelMenu.current
+    val failures = LocalCommandFailures.current
+    PanelHeading(title, modifier, icon, { menu().inDitto(failures) }, actions)
+}
 
 /** A collapsible group under its [title]; a right press on that calls [onMenu] with where it landed, for its menu. */
 @Composable

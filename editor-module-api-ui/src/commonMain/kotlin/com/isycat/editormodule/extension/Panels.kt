@@ -87,6 +87,15 @@ interface EditorPanel<in P : PanelPlace> {
     /** Its commands, in a menu of its name beside the editor's while it shows, as a document's are (docs/ux-standards.md W7). */
     fun commands(place: P): List<MenuItem> = emptyList()
 
+    /**
+     * Its own entries in the menu a right press on its heading opens, over Fold, Dock left or right, and Float, which every
+     * panel has there: its [commands] by default.
+     */
+    fun headingMenu(place: P): List<MenuItem> = commands(place)
+
+    /** Whether it shows one named thing: its heading then opens that thing's own menu, [headingMenu] alone. False by default. */
+    val showsNamed: Boolean get() = false
+
     /** The actions whose keys it hears while it shows, before the editor's commands, wherever the keys are. */
     fun keyActions(place: P): List<KeyAction> = emptyList()
 

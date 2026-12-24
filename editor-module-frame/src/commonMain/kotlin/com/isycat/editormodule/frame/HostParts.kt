@@ -126,7 +126,7 @@ private fun ColumnScope.WorkArea(state: HostDocuments, program: EditorProgram, f
         Box(Modifier.fillMaxSize()) {
             // Each document in a composition of its own: what it remembers, a view's own window among it, is its own,
             // never the document shown before it in the same place.
-            ShownOrKept(state, front, torn, panels, covered) { program.start(state) }
+            ShownOrKept(state, front, torn, panels, covered) { if (program.start != null) program.start!!.invoke(state) else HostStart(state, program) }
         }
     }
     // The main window's documents with the modules' panels docked round them, in what the program wraps its work area

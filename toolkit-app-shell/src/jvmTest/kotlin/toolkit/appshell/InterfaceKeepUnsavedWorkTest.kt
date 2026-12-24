@@ -1,5 +1,9 @@
 package toolkit.appshell
 
+import toolkit.ui.InterfaceLook
+import com.isycat.compose.ditto.BarFill
+import com.isycat.compose.ditto.TabLook
+import androidx.compose.ui.test.performClick
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
@@ -56,5 +60,27 @@ class InterfaceKeepUnsavedWorkTest {
             }
         }
         onNodeWithText("Keep unsaved work").assertExists()
+    }
+
+    @Test
+    fun howTabsDialogsAndActionBarsLookIsChosenAndKept() = runComposeUiTest {
+        val store = Preferences(Files.createTempDirectory("interface-look"))
+        val settings = InterfaceSettings(store)
+        assertTrue(settings.asksActionBar)
+        setContent { EditorTheme { Column(Modifier.width(700.dp)) { InterfaceRows(settings) } } }
+        onNodeWithText("Underlined").performClick()
+        onNodeWithText("Clicky").performClick()
+        settings.chooseBlurDialogs(false)
+        waitForIdle()
+        try {
+            assertEquals(TabLook.Underlined, InterfaceLook.tabs, "every window's tabs")
+            assertFalse(InterfaceLook.blurDialogs)
+            val again = InterfaceSettings(store)
+            assertEquals(TabLook.Underlined to BarFill.Clicky, again.tabLook to again.actionBar)
+            assertFalse(again.blurDialogs || again.asksActionBar)
+        } finally {
+            settings.reset()
+        }
+        assertTrue(InterfaceLook.blurDialogs && !settings.changed && !settings.asksActionBar)
     }
 }

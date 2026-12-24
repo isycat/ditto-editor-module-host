@@ -1,5 +1,6 @@
 package com.isycat.editormodule.host
 
+import com.isycat.compose.ditto.BarFill
 import toolkit.appshell.InterfaceSettings
 import toolkit.appshell.keys.KeyCommand
 import toolkit.appshell.keys.KeyPreset
@@ -49,6 +50,9 @@ class HostSettings<C : KeyCommand>(
 
     /** Whether the window's buttons are spaced wide, as the interface settings say. */
     val wideWindowButtons: Boolean get() = interfaceSettings.wideWindowButtons
+
+    /** Whether action bars hold their tools alone or more buttons too, as the interface settings say. */
+    val actionBar: BarFill get() = interfaceSettings.actionBar
 
     /** Whether the host keeps copies of unsaved documents against a crash, as the interface settings say. */
     var keepUnsavedWork: Boolean

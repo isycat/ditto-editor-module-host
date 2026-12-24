@@ -67,7 +67,7 @@ internal class KeptPanels(private val state: HostDocuments, private val content:
         if (state.frontOf(null) is PreferencesDocument) return false
         if (panel.document) return state.frontOf(null) == null && state.middle === panel
         val dock = state.docks.dockOf(panel) ?: return false
-        return state.docks.paneShown(dock.pane) && state.docks.shown(dock) === panel
+        return state.docks.paneShown(dock.pane) && !state.docks.folds(dock) && state.docks.shown(dock) === panel
     }
 }
 

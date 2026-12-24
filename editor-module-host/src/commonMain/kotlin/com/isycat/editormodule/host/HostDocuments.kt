@@ -165,7 +165,7 @@ open class HostDocuments(
     val docks = HostDocks(extensions.panels.map(::HostPanel), { worksOn }, preferences) { middle.takeIf { active == null } }
 
     /** Where the modules' panels work: the documents, and the one in front. */
-    val panelPlace = HostPanelPlace(this)
+    val panelPlace = HostPanelPlace(this).also { docks.place = it }
 
     /** Where a panel designing the document in front works, in the middle in its place ([EditorPanel.designs]). */
     val designPlace = HostPanelPlace(this, inMiddle = true)

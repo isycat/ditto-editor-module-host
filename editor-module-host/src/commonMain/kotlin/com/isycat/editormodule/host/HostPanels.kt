@@ -11,6 +11,7 @@ import com.isycat.editormodule.extension.PanelPlace
 import com.isycat.editormodule.extension.PanelSide
 import toolkit.files.Preferences
 import toolkit.text.SourceText
+import toolkit.ui.MenuItem
 
 /** A module's panel ([EditorPanel]) as the host docks it round the documents, with its show command ([showCommand]). */
 class HostPanel(val panel: EditorPanel<PanelPlace>) : DockPanel {
@@ -49,7 +50,7 @@ internal fun showOrHide(state: HostDocuments, panel: HostPanel): Boolean {
     val docks = state.docks
     if (!showable(state, panel)) return false
     val dock = docks.dockOf(panel)
-    if (!panel.document && state.front !is PreferencesDocument && docks.visible(panel) && dock != null && docks.keyboardIn == panel && docks.paneShown(dock.pane) && docks.shown(dock) == panel) {
+    if (!panel.document && state.front !is PreferencesDocument && docks.visible(panel) && dock != null && docks.keyboardIn == panel && docks.paneShown(dock.pane) && !docks.folds(dock) && docks.shown(dock) == panel) {
         docks.showPane(dock.pane, false)
         docks.keyboardIn = null
         state.front?.takeKeyboard()
@@ -146,6 +147,23 @@ class HostDocks(
         if (before == START && editor !in layouts) return
         if (before != START) layouts[before] = save()
         layBeside(layouts.remove(editor))
+    }
+
+    /** Where the panels work, which their own entries act through ([EditorPanel.headingMenu]); none until the host is made. */
+    internal var place: PanelPlace? = null
+
+    override fun headingEntries(panel: HostPanel): List<MenuItem> = place?.let(panel.panel::headingMenu).orEmpty()
+
+    override fun showsNamed(panel: HostPanel): Boolean = panel.panel.showsNamed
+
+    /** Folds it, the keyboard going back from it to the document in front. */
+    override fun fold(panel: HostPanel) {
+        val had = keyboardIn == panel
+        super.fold(panel)
+        if (had) {
+            keyboardIn = null
+            front()?.takeKeyboard()
+        }
     }
 
     /** The panel the keyboard is in, as the frame finds it; null where it is in none. */

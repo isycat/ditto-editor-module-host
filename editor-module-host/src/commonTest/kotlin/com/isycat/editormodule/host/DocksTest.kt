@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import toolkit.ui.Icons
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** A program's own panels docked on the host, none of the editor's: placed by default, moved, floated, saved and restored; drawn in editor-module-frame (DockPanesTest). */
@@ -45,6 +46,23 @@ class DocksTest {
         assertEquals(0.6f, again.rightSplit)
         again.attach(tree)
         assertEquals(listOf(tree), again.tabs.getValue(Dock.BOTTOM).toList(), "a floating panel returns where it was, not where it docks by default")
+    }
+
+    @Test
+    fun aFoldedHalfIsItsHeadingWhileTheOtherShows() {
+        val docks = docks()
+        docks.moveTo(console, Dock.RIGHT_LOWER)
+        docks.fold(console)
+        assertTrue(docks.folds(Dock.RIGHT_LOWER) && docks.paneShown(Pane.RIGHT))
+        assertTrue(docks().apply { load(docks.save()) }.folds(Dock.RIGHT_LOWER), "kept with the layout")
+        docks.show(console)
+        assertFalse(docks.folds(Dock.RIGHT_LOWER), "shown, it unfolds")
+        docks.fold(console)
+        docks.detach(properties)
+        assertFalse(docks.folds(Dock.RIGHT_LOWER), "alone in its pane, it has the pane")
+        docks.attach(properties)
+        docks.fold(properties)
+        assertFalse(docks.paneShown(Pane.RIGHT), "the last one folded takes its pane with it")
     }
 
     @Test

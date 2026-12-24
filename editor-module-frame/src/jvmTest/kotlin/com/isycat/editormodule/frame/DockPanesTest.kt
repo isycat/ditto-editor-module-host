@@ -1,5 +1,11 @@
 package com.isycat.editormodule.frame
 
+import kotlin.test.assertEquals
+import toolkit.ui.PanelHeader
+import toolkit.ui.MenuItem
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.rightClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
@@ -57,5 +63,31 @@ class DockPanesTest {
         onNodeWithText("tree here").assertDoesNotExist()
         onNodeWithText("console here").assertExists()
         assertTrue(!docks.paneShown(Pane.BOTTOM) && !docks.paneShown(Pane.LEFT), "the emptied panes draw nothing")
+    }
+
+    @Test
+    fun aRightPressOnAPanelsHeadingFoldsDocksAndFloats() = runComposeUiTest {
+        val docks = object : Docks<Sample>({ name -> all.firstOrNull { it.name == name } }, listOf(Dock.LEFT to listOf(tree), Dock.RIGHT to listOf(properties))) {
+            override fun headingEntries(panel: Sample) = if (panel == tree) listOf(MenuItem("New branch")) else emptyList()
+        }
+        setContent {
+            EditorTheme {
+                Column(Modifier.size(1000.dp, 600.dp)) {
+                    // One panel's tab, and another alone in its dock with a heading of its own.
+                    DockedPanels(docks, DockGeometry(), centre = {}, loneTabs = false) { panel -> PanelHeader(panel.title, panel.icon) }
+                }
+            }
+        }
+        onNodeWithText("tree").performMouseInput { rightClick() }
+        for (entry in listOf("New branch", "Fold", "Dock right", "Float", "Move to")) onNodeWithText(entry).assertExists()
+        onNodeWithText("Dock left").assertDoesNotExist()
+        onNodeWithText("Dock right").performClick()
+        waitForIdle()
+        assertEquals(listOf(properties, tree), docks.tabs.getValue(Dock.RIGHT).toList())
+        onNodeWithText("properties").performMouseInput { rightClick() }
+        onNodeWithText("New branch").assertDoesNotExist()
+        onNodeWithText("Fold").performClick()
+        waitForIdle()
+        assertTrue(!docks.paneShown(Pane.RIGHT))
     }
 }

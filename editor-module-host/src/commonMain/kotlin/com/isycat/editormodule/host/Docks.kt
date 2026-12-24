@@ -159,6 +159,28 @@ open class Docks<P : DockPanel>(
     /** The panes the person hid, as Alt+1 hides the left one: their panels stay docked there, out of sight, till shown. */
     val hidden = mutableStateListOf<Pane>()
 
+    /** The halves of split panes folded to their headings, the other half having their room ([folds]). */
+    private val folded = mutableStateListOf<Dock>()
+
+    /** Whether [dock] shows its heading alone: folded, and the other half of its pane shows. */
+    fun folds(dock: Dock): Boolean = dock in folded && Dock.of(dock.pane).any { it != dock && shownTabs(it).isNotEmpty() }
+
+    /**
+     * Folds the dock [panel] is in, as its heading's menu does: to its heading, where the other half of its pane shows
+     * and is not folded itself; else the whole pane is put away ([showPane]). [show] brings either back.
+     */
+    open fun fold(panel: P) {
+        val dock = dockOf(panel)?.takeIf { it != Dock.CENTER } ?: return
+        if (Dock.of(dock.pane).any { it != dock && shownTabs(it).isNotEmpty() && it !in folded }) { if (dock !in folded) folded += dock }
+        else showPane(dock.pane, false)
+    }
+
+    /** [panel]'s own entries, over what every panel's heading can do in the menu a right press on it opens: none by default. */
+    open fun headingEntries(panel: P): List<toolkit.ui.MenuItem> = emptyList()
+
+    /** Whether [panel] shows one named thing, whose own menu its heading opens alone ([headingEntries]). */
+    open fun showsNamed(panel: P): Boolean = false
+
     /** Shows [pane] or hides it, its panels as they were. */
     fun showPane(pane: Pane, shown: Boolean) {
         if (shown) hidden.remove(pane) else if (pane != Pane.CENTER && pane !in hidden) hidden += pane
@@ -169,6 +191,7 @@ open class Docks<P : DockPanel>(
         if (panel in detached) return
         val dock = dockOf(panel) ?: return
         active[dock] = panel
+        folded.remove(dock)
         hidden.remove(dock.pane)
     }
 
@@ -181,6 +204,7 @@ open class Docks<P : DockPanel>(
         // Within its own dock, the tabs after its old place each move one up as it leaves.
         list.add((if (was in 0 until index) index - 1 else index).coerceIn(0, list.size), panel)
         active[dock] = panel
+        folded.remove(dock)
     }
 
     /** Moves [panel] among its dock's tabs to where [order], the new order of those of its kind there, puts it. */
@@ -270,6 +294,7 @@ open class Docks<P : DockPanel>(
         floatingAt.clear()
         places.clear()
         hidden.clear()
+        folded.clear()
         tabs.values.forEach { it.clear() }
         active.clear()
         for ((dock, panels) in defaults) {
@@ -322,6 +347,7 @@ open class Docks<P : DockPanel>(
         append("sizes ").append(leftWidth.value).append(' ').append(rightWidth.value).append(' ').append(bottomHeight.value).append('\n')
         append("splits ").append(leftSplit).append(' ').append(rightSplit).append(' ').append(bottomSplit).append('\n')
         if (hidden.isNotEmpty()) append("hidden ").append(hidden.joinToString(" ") { it.name }).append('\n')
+        if (folded.isNotEmpty()) append("folded ").append(folded.joinToString(" ") { it.name }).append('\n')
         for ((panel, at) in places) {
             append("place ").append(panel.name)
             for (value in listOf(at.x, at.y, at.width, at.height)) append(' ').append(value)
@@ -344,6 +370,7 @@ open class Docks<P : DockPanel>(
         var sizes: List<Float>? = null
         var splits: List<Float>? = null
         var hiddenPanes: List<Pane> = emptyList()
+        var foldedDocks: List<Dock> = emptyList()
         val stood = HashMap<P, FloatingPlace>()
         for (line in text.lines()) {
             val words = line.trim().split(' ').filter { it.isNotEmpty() }
@@ -365,6 +392,7 @@ open class Docks<P : DockPanel>(
                     val at = words.drop(2).take(4).mapNotNull { it.toIntOrNull() }
                     if (at.size == 4 && at[2] > 0 && at[3] > 0) stood[panel] = FloatingPlace(at[0], at[1], at[2], at[3], words.getOrNull(6) == MAXIMISED)
                 }
+                "folded" -> foldedDocks = words.drop(1).mapNotNull { name -> Dock.entries.firstOrNull { it.name == name && it != Dock.CENTER } }
                 "hidden" -> hiddenPanes = words.drop(1).mapNotNull { name -> Pane.entries.firstOrNull { it.name == name && it != Pane.CENTER } }
             }
         }
@@ -396,6 +424,7 @@ open class Docks<P : DockPanel>(
             bottomHeight = bottom.coerceIn(80f, 1200f).dp
         }
         hidden += hiddenPanes.distinct()
+        folded += foldedDocks.distinct()
         splits?.let { (left, right, bottom) ->
             leftSplit = left.coerceIn(SPLITS)
             rightSplit = right.coerceIn(SPLITS)

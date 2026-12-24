@@ -1,5 +1,6 @@
 package com.isycat.editormodule.frame
 
+import androidx.compose.ui.test.performClick
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
@@ -151,5 +152,43 @@ class LayerWindowsTest {
         waitForIdle()
         assertFalse(state.aboutOpen)
         assertTrue(keys.only(shortcuts), "and act again once it is away")
+    }
+
+    @Test
+    fun aProgramWithAnActionBarAsksOnceHowManyButtons() = runComposeUiTest {
+        val directory = java.nio.file.Files.createTempDirectory("asks")
+        val kept = toolkit.files.Preferences(directory)
+        fun opened() = HostDocuments("Notes", HostExtensions.of(emptyList()), Log(), SystemDialogs, CoroutineScope(Dispatchers.Unconfined), settings = com.isycat.editormodule.host.HostSettings(kept, com.isycat.editormodule.Command.STANDARD, EditorProgram.SCOPES), platform = testPlatform())
+        val hide = com.isycat.compose.ditto.Tool("Hide", toolkit.ui.Icons.Scene) {}
+        val program = EditorProgram("notes", "Notes", actionBar = com.isycat.editormodule.host.ActionBarPiece(listOf(listOf(hide)), listOf(listOf(hide, hide)))) { toolkit.ui.Label("Start a note") }
+        var state by androidx.compose.runtime.mutableStateOf(opened())
+        setContent {
+            androidx.compose.runtime.key(state) {
+                val keys = androidx.compose.runtime.remember { com.isycat.editormodule.host.InputRouter(state, toolkit.ui.TextFocus()) {} }
+                EditorTheme { Box(Modifier.size(1100.dp, 700.dp)) { EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}) } }
+            }
+        }
+        onNodeWithText("How many buttons do you want?").assertExists()
+        onNodeWithText("Clicky").performClick()
+        waitForIdle()
+        onNodeWithText("How many buttons do you want?").assertDoesNotExist()
+        assertEquals(com.isycat.compose.ditto.BarFill.Clicky, state.settings.actionBar)
+        state = opened()
+        waitForIdle()
+        onNodeWithText("How many buttons do you want?").assertDoesNotExist()
+        assertEquals(com.isycat.compose.ditto.BarFill.Clicky, state.settings.actionBar, "kept for every program")
+    }
+
+    @Test
+    fun aProgramWithNoStartOfItsOwnShowsTheHosts() = runComposeUiTest {
+        val state = HostDocuments("Notes", HostExtensions.of(emptyList()), Log(), SystemDialogs, CoroutineScope(Dispatchers.Unconfined), platform = testPlatform())
+        val directory = toolkit.files.FilePath.of(java.nio.file.Files.createTempDirectory("worked").toString())
+        state.openDirectory(directory)
+        val program = EditorProgram("notes", "Notes", about = com.isycat.editormodule.host.ProgramAbout("Keeps notes.", "1.2"), directories = true)
+        val keys = com.isycat.editormodule.host.InputRouter(state, toolkit.ui.TextFocus()) {}
+        setContent {
+            EditorTheme { Box(Modifier.size(1100.dp, 700.dp)) { EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}) } }
+        }
+        for (text in listOf("Keeps notes.", "Open a directory…", "Open…", "Recent", directory.toString())) onNodeWithText(text).assertExists()
     }
 }

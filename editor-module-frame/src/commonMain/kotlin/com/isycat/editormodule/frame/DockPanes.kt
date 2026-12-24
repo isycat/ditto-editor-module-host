@@ -1,7 +1,5 @@
 package com.isycat.editormodule.frame
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -18,8 +16,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -37,6 +38,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.isycat.editormodule.host.Dock
+import com.isycat.editormodule.host.DockGeometry
+import com.isycat.editormodule.host.DockPanel
+import com.isycat.editormodule.host.Docks
+import com.isycat.editormodule.host.Pane
+import com.isycat.editormodule.host.TabDrag
 import kotlin.math.roundToInt
 import toolkit.text.inSentence
 import toolkit.text.loc
@@ -45,6 +52,7 @@ import toolkit.ui.Icon
 import toolkit.ui.IconButton
 import toolkit.ui.Icons
 import toolkit.ui.Label
+import toolkit.ui.LocalPanelMenu
 import toolkit.ui.MenuItem
 import toolkit.ui.Metrics
 import toolkit.ui.PopupMenu
@@ -52,12 +60,6 @@ import toolkit.ui.Splitter
 import toolkit.ui.Theme
 import toolkit.ui.awaitPress
 import toolkit.ui.rememberHover
-import com.isycat.editormodule.host.Dock
-import com.isycat.editormodule.host.DockGeometry
-import com.isycat.editormodule.host.DockPanel
-import com.isycat.editormodule.host.Docks
-import com.isycat.editormodule.host.Pane
-import com.isycat.editormodule.host.TabDrag
 
 // The panes a program docks its panels in, drawn over its docks ([Docks]): the docks round the documents, their tabs,
 // a tab dragged to a new place, and a panel floating in a window of its own.
@@ -142,17 +144,28 @@ private fun <P : DockPanel> SidePane(
         }
     }
     InSight(shown, sized) {
+        // A folded half is its heading alone, and the other has the rest; never both ([Docks.folds]).
+        val firstFolds = showsFirst && layout.folds(first)
+        val secondFolds = showsSecond && layout.folds(second) && !firstFolds
+        val split = showsFirst && showsSecond && !firstFolds && !secondFolds
         if (across) Row(Modifier.fillMaxSize()) {
-            DockArea(first, showsFirst, layout, geometry, loneTabs, keeps, if (showsSecond) Modifier.fillMaxWidth(share()).fillMaxHeight() else Modifier.fillMaxSize(), content)
-            if (showsFirst && showsSecond) Splitter(vertical = true) { drag(it) }
-            DockArea(second, showsSecond, layout, geometry, loneTabs, keeps, Modifier.weight(1f).fillMaxHeight(), content)
+            fun heading(dock: Dock) = Modifier.width(FOLDED_TAB * layout.shownTabs(dock).size).fillMaxHeight()
+            val rest = Modifier.weight(1f).fillMaxHeight()
+            DockArea(first, showsFirst, firstFolds, layout, geometry, loneTabs, keeps, if (firstFolds) heading(first) else if (split) Modifier.fillMaxWidth(share()).fillMaxHeight() else if (secondFolds) rest else Modifier.fillMaxSize(), content)
+            if (split) Splitter(vertical = true) { drag(it) }
+            DockArea(second, showsSecond, secondFolds, layout, geometry, loneTabs, keeps, if (secondFolds) heading(second) else rest, content)
         } else Column(Modifier.fillMaxSize()) {
-            DockArea(first, showsFirst, layout, geometry, loneTabs, keeps, if (showsSecond) Modifier.fillMaxHeight(share()).fillMaxWidth() else Modifier.fillMaxSize(), content)
-            if (showsFirst && showsSecond) Splitter(vertical = false) { drag(it) }
-            DockArea(second, showsSecond, layout, geometry, loneTabs, keeps, Modifier.weight(1f).fillMaxWidth(), content)
+            val heading = Modifier.height(Metrics.headerHeight).fillMaxWidth()
+            val rest = Modifier.weight(1f).fillMaxWidth()
+            DockArea(first, showsFirst, firstFolds, layout, geometry, loneTabs, keeps, if (firstFolds) heading else if (split) Modifier.fillMaxHeight(share()).fillMaxWidth() else if (secondFolds) rest else Modifier.fillMaxSize(), content)
+            if (split) Splitter(vertical = false) { drag(it) }
+            DockArea(second, showsSecond, secondFolds, layout, geometry, loneTabs, keeps, if (secondFolds) heading else rest, content)
         }
     }
 }
+
+/** The room each tab of a folded half of the bottom pane has. */
+private val FOLDED_TAB = 160.dp
 
 /** How wide the band along an empty side pane's edge is, which takes a tab dropped there. */
 private val DROP_BAND = 72.dp
@@ -182,36 +195,60 @@ fun <P : DockPanel> DockDropHighlight(layout: Docks<P>, geometry: DockGeometry<P
     }
 }
 
-/** One dock: where it is [shown], the tabs that show now, and the panel in front below them; out of sight behind it, those it [keeps]. */
+/** One dock: where it is [shown], or [folded] to its heading, the tabs that show now, and the panel in front below them; out of sight behind it, those it [keeps]. */
 @Composable
 private fun <P : DockPanel> DockArea(
-    dock: Dock, shown: Boolean, layout: Docks<P>, geometry: DockGeometry<P>, loneTabs: Boolean, keeps: (P) -> Boolean, modifier: Modifier, content: @Composable (P) -> Unit,
+    dock: Dock, shown: Boolean, folded: Boolean, layout: Docks<P>, geometry: DockGeometry<P>, loneTabs: Boolean, keeps: (P) -> Boolean, modifier: Modifier, content: @Composable (P) -> Unit,
 ) {
     val tabs = layout.shownTabs(dock)
-    val active = if (shown) layout.shown(dock) else null
+    val front = if (shown) layout.shown(dock) else null
+    val active = front.takeUnless { folded }
     val composed = layout.tabs.getValue(dock).filter { it == active || keeps(it) }
-    if (composed.isEmpty()) return
-    InSight(active != null, modifier.background(Theme.colors.panel).onGloballyPositioned { geometry.docks[dock] = it.boundsInRoot() }) {
+    if (composed.isEmpty() && !folded) return
+    val windows = LocalOpensWindows.current
+    InSight(front != null, modifier.background(Theme.colors.panel).onGloballyPositioned { geometry.docks[dock] = it.boundsInRoot() }) {
         Column(Modifier.fillMaxSize()) {
             // No background of its own: the strip shows the panel colour; the active tab is marked by its accent bar.
-            if (active != null && (loneTabs || tabs.size > 1)) Row(Modifier.fillMaxWidth().height(Metrics.headerHeight), verticalAlignment = Alignment.Bottom) {
-                for (panel in tabs) Tab(panel, panel == active, layout, geometry)
+            if (front != null && (loneTabs || folded || tabs.size > 1)) Row(Modifier.fillMaxWidth().height(Metrics.headerHeight), verticalAlignment = Alignment.Bottom) {
+                for (panel in tabs) Tab(panel, panel == front, layout, geometry)
                 Spacer(Modifier.weight(1f))
             }
-            OneShown(composed, active, Modifier.weight(1f).fillMaxWidth(), content)
+            OneShown(composed, active, Modifier.weight(1f).fillMaxWidth()) { panel ->
+                CompositionLocalProvider(LocalPanelMenu provides remember(panel, layout, windows) { { panelMenu(panel, layout, windows) } }) { content(panel) }
+            }
         }
     }
 }
 
-/** A tab's menu item that moves its panel to [dock]. */
-private fun moveTo(dock: Dock): String = when (dock) {
-    Dock.LEFT -> "Move to the left pane".loc
-    Dock.LEFT_LOWER -> "Move to the left pane's lower half".loc
-    Dock.CENTER -> "Move to the middle".loc
-    Dock.RIGHT -> "Move to the right pane".loc
-    Dock.RIGHT_LOWER -> "Move to the right pane's lower half".loc
-    Dock.BOTTOM -> "Move to the bottom pane".loc
-    Dock.BOTTOM_RIGHT -> "Move to the bottom pane's right half".loc
+/** Where a panel can be moved to besides a side of the window, as its menu names it. */
+private fun placeName(dock: Dock): String = when (dock) {
+    Dock.LEFT -> "Left pane".loc
+    Dock.LEFT_LOWER -> "Left pane, lower half".loc
+    Dock.CENTER -> "Middle".loc
+    Dock.RIGHT -> "Right pane".loc
+    Dock.RIGHT_LOWER -> "Right pane, lower half".loc
+    Dock.BOTTOM -> "Bottom pane".loc
+    Dock.BOTTOM_RIGHT -> "Bottom pane, right half".loc
+}
+
+/**
+ * What a right press on [panel]'s heading offers: its own entries ([Docks.headingEntries]), then Fold, Dock left or
+ * right, Float, where the program opens [windows], and the panes' other halves; its own alone where it shows one named
+ * thing ([Docks.showsNamed]).
+ */
+internal fun <P : DockPanel> panelMenu(panel: P, layout: Docks<P>, windows: Boolean): List<MenuItem> {
+    val own = layout.headingEntries(panel)
+    if (own.isNotEmpty() && layout.showsNamed(panel)) return own
+    val dock = layout.dockOf(panel)
+    val every = buildList {
+        if (dock != null) add(MenuItem("Fold".loc) { layout.fold(panel) })
+        if (dock?.pane != Pane.LEFT) add(MenuItem("Dock left".loc) { layout.moveTo(panel, Dock.LEFT) })
+        if (dock?.pane != Pane.RIGHT) add(MenuItem("Dock right".loc) { layout.moveTo(panel, Dock.RIGHT) })
+        if (dock != null && windows) add(MenuItem("Float".loc) { layout.detach(panel) })
+        val others = Dock.entries.filter { it != dock && it != Dock.CENTER }.map { MenuItem(placeName(it)) { layout.moveTo(panel, it) } }
+        add(MenuItem("Move to".loc, children = others))
+    }
+    return if (own.isEmpty()) every else own + MenuItem.SEPARATOR + every
 }
 
 /**
@@ -254,12 +291,8 @@ private fun <P : DockPanel> Tab(panel: P, active: Boolean, layout: Docks<P>, geo
             }
         }
         menu?.let { at ->
-            val current = layout.dockOf(panel)
             PopupMenu(
-                (if (LocalOpensWindows.current) listOf(MenuItem("Open in its own window".loc, icon = Icons.Detach) { layout.detach(panel) }, MenuItem.SEPARATOR) else emptyList()) +
-                    Dock.entries.filter { it != current && it != Dock.CENTER }.map { dock ->
-                    MenuItem(moveTo(dock)) { layout.moveTo(panel, dock) }
-                },
+                panelMenu(panel, layout, LocalOpensWindows.current),
                 onDismiss = { menu = null },
                 at = at,
             )

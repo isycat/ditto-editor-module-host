@@ -19,8 +19,8 @@ import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.host.Dock
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDocuments
-import com.isycat.editormodule.host.PreferencesDocument
 import com.isycat.editormodule.host.HostPanel
+import com.isycat.editormodule.host.PreferencesDocument
 import com.isycat.editormodule.host.hostMenu
 import com.isycat.editormodule.host.hostTitle
 import com.isycat.editormodule.host.perform
@@ -29,6 +29,7 @@ import toolkit.files.FilePath
 import toolkit.files.shown
 import toolkit.text.loc
 import toolkit.ui.Icons
+import toolkit.ui.InterfaceLook
 import toolkit.ui.LocalAppIcon
 import toolkit.ui.LocalCommandFailures
 import toolkit.ui.SearchBar
@@ -141,7 +142,7 @@ private fun hostTabs(state: HostDocuments, program: EditorProgram, front: Editor
         },
         onTear = if (tearsOff) strip::letGo else null,
         onKeep = { key -> (key as? EditorDocument)?.file?.let(state::keep) },
-        ground = Theme.colors.window,
+        look = InterfaceLook.tabs, ground = Theme.colors.window,
         closeKeys = state.settings.keymap.label(Command.CLOSE_TAB).orEmpty(),
         places = strip.places,
     )

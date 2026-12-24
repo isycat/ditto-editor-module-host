@@ -236,6 +236,7 @@ fun EditorWindow(
         }
         SavePrompt(state.open, torn) { tabIcon(program, it) }
         if (torn == null && state.aboutOpen) AboutProgram(state, program)
+        if (torn == null && state.takesInput) AsksActionBar(state, program)
     }
 }
 

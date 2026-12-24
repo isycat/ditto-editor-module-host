@@ -3,11 +3,13 @@ package toolkit.appshell
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.isycat.compose.ditto.BarFill
+import com.isycat.compose.ditto.TabLook
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import toolkit.files.Preferences
 import toolkit.text.Language
 import toolkit.text.Languages
-import kotlin.concurrent.atomics.AtomicReference
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * How every program draws its interface, as the person chose it in any of them: kept in [store], the
@@ -26,6 +28,24 @@ class InterfaceSettings(private val store: Preferences?) {
 
     /** Whether windows show the search bar in their title bars ([toolkit.ui.SearchBar]); its keys search either way. */
     var searchBar: Boolean by mutableStateOf(store?.read(SEARCH_BAR_KEY)?.trim()?.toBooleanStrictOrNull() ?: DEFAULT_SEARCH_BAR)
+        private set
+
+    /** How the document tab in front is marked, in every window: filled, or underlined. */
+    var tabLook: TabLook by mutableStateOf(TabLook.entries.named(store?.read(TAB_LOOK_KEY)) ?: DEFAULT_TAB_LOOK)
+        private set
+
+    /** Whether dialogs blur what lies behind them, or stand on a ground almost solid. */
+    var blurDialogs: Boolean by mutableStateOf(store?.read(BLUR_DIALOGS_KEY)?.trim()?.toBooleanStrictOrNull() ?: DEFAULT_BLUR_DIALOGS)
+        private set
+
+    private val chosenBar = BarFill.entries.named(store?.read(ACTION_BAR_KEY))
+
+    /** Whether action bars hold their tools alone, or buttons too for what every selection can do: hide, isolate, delete. */
+    var actionBar: BarFill by mutableStateOf(chosenBar ?: DEFAULT_ACTION_BAR)
+        private set
+
+    /** Whether the person has yet to say how they want [actionBar]: true until they first choose; false where nothing is kept, as in tests. */
+    var asksActionBar: Boolean by mutableStateOf(store != null && chosenBar == null)
         private set
 
     /** Whether the host keeps copies of unsaved documents against a crash ([DEFAULT_KEEP_UNSAVED_WORK]). */
@@ -47,6 +67,8 @@ class InterfaceSettings(private val store: Preferences?) {
             loadCatalogs(store)
             Languages.current = shownLanguage
             toolkit.ui.SearchBar.shown = searchBar
+            toolkit.ui.InterfaceLook.tabs = tabLook
+            toolkit.ui.InterfaceLook.blurDialogs = blurDialogs
         }
     }
 
@@ -76,6 +98,27 @@ class InterfaceSettings(private val store: Preferences?) {
         searchBar = shown
         store?.write(SEARCH_BAR_KEY, shown.toString())
         toolkit.ui.SearchBar.shown = shown
+    }
+
+    /** Marks the document tab in front so in every window of the process; other programs follow as they next start. */
+    fun chooseTabLook(look: TabLook) {
+        tabLook = look
+        store?.write(TAB_LOOK_KEY, look.name.lowercase())
+        toolkit.ui.InterfaceLook.tabs = look
+    }
+
+    /** Blurs what lies behind dialogs, or not, in every window of the process; other programs follow as they next start. */
+    fun chooseBlurDialogs(blur: Boolean) {
+        blurDialogs = blur
+        store?.write(BLUR_DIALOGS_KEY, blur.toString())
+        toolkit.ui.InterfaceLook.blurDialogs = blur
+    }
+
+    /** Fills action bars so, and need not be asked again ([asksActionBar]). */
+    fun chooseActionBar(fill: BarFill) {
+        actionBar = fill
+        asksActionBar = false
+        store?.write(ACTION_BAR_KEY, fill.name.lowercase())
     }
 
     /** Keeps or stops keeping copies of unsaved documents against a crash. */
@@ -110,12 +153,16 @@ class InterfaceSettings(private val store: Preferences?) {
     }
 
     /** Whether any differs from the defaults. */
-    val changed: Boolean get() = interfaceSize != DEFAULT_INTERFACE_SIZE || wideWindowButtons != DEFAULT_WIDE_WINDOW_BUTTONS || searchBar != DEFAULT_SEARCH_BAR || keepUnsavedWork != DEFAULT_KEEP_UNSAVED_WORK || language != null
+    val changed: Boolean get() = interfaceSize != DEFAULT_INTERFACE_SIZE || wideWindowButtons != DEFAULT_WIDE_WINDOW_BUTTONS || searchBar != DEFAULT_SEARCH_BAR || keepUnsavedWork != DEFAULT_KEEP_UNSAVED_WORK ||
+        tabLook != DEFAULT_TAB_LOOK || actionBar != DEFAULT_ACTION_BAR || blurDialogs != DEFAULT_BLUR_DIALOGS || language != null
 
     /** Each back as the defaults. */
     fun reset() {
         chooseLanguage(null)
         chooseInterfaceSize(DEFAULT_INTERFACE_SIZE)
+        chooseTabLook(DEFAULT_TAB_LOOK)
+        if (actionBar != DEFAULT_ACTION_BAR) chooseActionBar(DEFAULT_ACTION_BAR)
+        chooseBlurDialogs(DEFAULT_BLUR_DIALOGS)
         chooseWideWindowButtons(DEFAULT_WIDE_WINDOW_BUTTONS)
         chooseSearchBar(DEFAULT_SEARCH_BAR)
         chooseKeepUnsavedWork(DEFAULT_KEEP_UNSAVED_WORK)
@@ -125,6 +172,9 @@ class InterfaceSettings(private val store: Preferences?) {
         const val DEFAULT_INTERFACE_SIZE = 1.0
         const val DEFAULT_WIDE_WINDOW_BUTTONS = false
         const val DEFAULT_SEARCH_BAR = true
+        val DEFAULT_TAB_LOOK = TabLook.Filled
+        val DEFAULT_ACTION_BAR = BarFill.Slick
+        const val DEFAULT_BLUR_DIALOGS = true
         const val DEFAULT_KEEP_UNSAVED_WORK = true
 
         /** The interface sizes on offer, as shares of the size the system sets. */
@@ -138,6 +188,12 @@ class InterfaceSettings(private val store: Preferences?) {
 
         private const val WIDE_KEY = "wide-window-buttons"
         private const val SEARCH_BAR_KEY = "search-bar"
+        private const val TAB_LOOK_KEY = "tab-look"
+        private const val ACTION_BAR_KEY = "action-bar"
+        private const val BLUR_DIALOGS_KEY = "blur-dialogs"
+
+        /** The one [kept] names. */
+        private fun <T : Enum<T>> List<T>.named(kept: String?): T? = firstOrNull { it.name.equals(kept?.trim(), ignoreCase = true) }
         private const val KEEP_UNSAVED_WORK_KEY = "keep-unsaved-work"
     }
 }
