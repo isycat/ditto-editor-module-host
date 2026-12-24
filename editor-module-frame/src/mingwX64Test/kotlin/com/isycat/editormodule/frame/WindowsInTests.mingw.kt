@@ -14,3 +14,5 @@ internal actual fun maximises() = true
 internal actual fun onScreen() = NativeDesktop.onScreen
 
 internal actual fun drawsAhead() = true
+
+internal actual fun uncover(window: Long) {}

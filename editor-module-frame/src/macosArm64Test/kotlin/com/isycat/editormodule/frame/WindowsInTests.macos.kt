@@ -9,6 +9,7 @@ import platform.AppKit.NSEvent
 import platform.AppKit.NSEventTypeApplicationDefined
 import platform.AppKit.NSWindow
 import platform.AppKit.postEvent
+import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSZeroPoint
 import platform.posix.getenv
 
@@ -41,3 +42,8 @@ internal actual fun onScreen() = NativeDesktop.onScreen
 private val application = NSApplication.sharedApplication
 
 internal actual fun drawsAhead() = false
+
+internal actual fun uncover(window: Long) {
+    // From the screen's bottom, as AppKit counts, and clear of the Dock.
+    MacPointer.window(window)?.setFrame(CGRectMake(120.0, 80.0, 600.0, 180.0), display = true)
+}
