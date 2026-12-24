@@ -220,13 +220,16 @@ internal fun LeftUnsavedBar(state: HostDocuments, modifier: Modifier) {
 }
 
 
-/** The program's menu behind the hamburger at the start of its tab bar. */
+/**
+ * The program's menu behind the hamburger at the start of its tab bar. Its [items] are made as it opens: an undo stack
+ * tells no one of its changes, nor need what a program's or a document's own entries stand on.
+ */
 @Composable
-internal fun HostMenu(state: HostDocuments, items: List<MenuItem>, letters: Boolean = false) {
+internal fun HostMenu(state: HostDocuments, items: () -> List<MenuItem>, letters: Boolean = false) {
     Box {
         IconButton(Icons.Menu, "The menu: new, open, save and close".loc, Modifier.leavesKeyboard().pressesLeaveKeys(state), selected = state.menuOpen, size = 30.dp) { state.menuOpen = !state.menuOpen }
         if (state.menuOpen) {
-            PopupMenu(items, onDismiss = { state.menuOpen = false; state.submenusOpen = emptyList() }, below = true, opened = state.submenusOpen, letters = letters, tags = HOST_MENU_TAG)
+            PopupMenu(items(), onDismiss = { state.menuOpen = false; state.submenusOpen = emptyList() }, below = true, opened = state.submenusOpen, letters = letters, tags = HOST_MENU_TAG)
         }
     }
 }
