@@ -755,14 +755,14 @@ class SceneWindow(
         tell()
     } catch (failure: Throwable) {
         eventFailure = failure
-        if (InterfaceFrames.onFailure == null || failure.stackTrace.none { it.className == LAYOUT }) throw failure
+        if (InterfaceFrames.onFailure == null || failure.stackTrace.none(::laysOut)) throw failure
         InterfaceFrames.fail(failure)
         null
     }
 
     /**
      * What broke the scene's layout, where [failure] is a frame's. Compose says no more than that the layout is "not idle"
-     * where an earlier one failed: the event's then ([heard]), as one whose stack was too deep to name the layout.
+     * where an earlier one failed: the event's then ([heard]), as one whose stack does not name the layout.
      */
     internal fun causeOf(failure: Throwable): Throwable {
         val earlier = eventFailure
@@ -923,8 +923,12 @@ class SceneWindow(
         /** How long the window's drawing may go on failing before it is taken to last. */
         private const val FAILING_NANOS = 2_000_000_000L
 
-        /** The part of Compose that lays a scene out, in the stack of every failure there. */
-        private const val LAYOUT = "androidx.compose.ui.node.MeasureAndLayoutDelegate"
+        /**
+         * Whether [call] is one of Compose's that measure or place a scene's nodes. No event's own handling runs in one.
+         * More than the outermost alone, which a stack too deep to be kept whole has lost.
+         */
+        private fun laysOut(call: StackTraceElement) =
+            call.className.startsWith("androidx.compose.ui.node.") && ("easure" in call.methodName || call.methodName.startsWith("place"))
 
         /** Frames that failed further apart than this, in nanoseconds, are failures of their own ([frameFailed]). */
         private const val FAILURES_APART = 1_000_000_000L

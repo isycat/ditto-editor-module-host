@@ -89,7 +89,7 @@ class FailedEffectTest {
     fun aLayoutThatFailsAsAKeyIsPressedEndsTheApplicationWithThatFailure() = endsWithItsFailure("key")
 
     @Test
-    fun aLayoutTooDeepToNameItselfIsStillTheFailureTold() = endsWithItsFailure("deep")
+    fun aLayoutThatDoesNotNameItselfIsStillTheFailureToldAsTheWindowIsNextLaidOut() = endsWithItsFailure("nameless")
 
     @Test
     fun aDrawingThatFailsForAMomentIsDrawnOnceItPasses() = endsWithItsFailure("passing", code = 0)
@@ -123,7 +123,7 @@ object FailingEffect {
                     Spacer(
                         Modifier.fillMaxSize().layout { measurable, constraints ->
                             if (failing && args[0] != "drawing" && args[0] != "passing") {
-                                throw StackOverflowError("the effect failed").apply { if (args[0] == "deep") stackTrace = emptyArray() }
+                                throw StackOverflowError("the effect failed").apply { if (args[0] == "nameless") stackTrace = emptyArray() }
                             }
                             val placed = measurable.measure(constraints)
                             layout(placed.width, placed.height) { placed.place(0, 0) }
@@ -144,7 +144,7 @@ object FailingEffect {
                             }
                             "drawing", "layout" -> failing = true
                             // In one task of AWT's thread, so that no frame lays it out before the event does.
-                            "pointer", "key", "deep" -> SwingUtilities.invokeLater {
+                            "pointer", "key", "nameless" -> SwingUtilities.invokeLater {
                                 val canvas = checkNotNull(canvasIn(window))
                                 failing = true
                                 Snapshot.sendApplyNotifications()
@@ -153,6 +153,9 @@ object FailingEffect {
                                     if (args[0] == "key") KeyEvent(canvas, KeyEvent.KEY_PRESSED, now, 0, KeyEvent.VK_A, 'a')
                                     else MouseEvent(canvas, MouseEvent.MOUSE_MOVED, now, 0, 20, 20, 0, false),
                                 )
+                            }.also {
+                                // Laid out whole again, whatever it takes for laid out already.
+                                if (args[0] == "nameless") SwingUtilities.invokeLater { window.setSize(400, 300) }
                             }
                             "passing" -> {
                                 val drawn = InterfaceFrames.frames
