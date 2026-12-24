@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package toolkit.ui.graph
 
 import androidx.compose.foundation.Canvas
@@ -33,6 +35,7 @@ import toolkit.ui.Tip
  * graph, the material graph and every graph after it read alike. Sound is a disc, numbers diamonds (a value, then two, three and four together each in a colour of their own), an image a disc
  * in its own colour; the editor's key ([PinKey]) names the kinds the editor draws.
  */
+@Deprecated("compose-lib-ditto's NodeGraph draws and moves a whole graph (com.isycat.compose.ditto.NodeGraph); this goes in a later version")
 enum class PinKind(val word: SourceText, val explains: SourceText, val colour: Color, val disc: Boolean) {
     Sound("sound", "Sound: what is heard. Sources make it, effects change it, the output plays it.", Color(0xFF6FCF97), true),
     Value(
@@ -46,6 +49,7 @@ enum class PinKind(val word: SourceText, val explains: SourceText, val colour: C
 }
 
 /** A socket of [kind]: a disc or a diamond by what flows through it, [fill]ed with an [edge] round it. */
+@Deprecated("compose-lib-ditto's NodeGraph draws and moves a whole graph (com.isycat.compose.ditto.NodeGraph); this goes in a later version")
 fun DrawScope.pinSocket(kind: PinKind, centre: Offset, radius: Float, fill: Color, edge: Color, edgeWidth: Float) {
     if (kind.disc) {
         drawCircle(fill, radius, centre)
@@ -65,6 +69,7 @@ fun DrawScope.pinSocket(kind: PinKind, centre: Offset, radius: Float, fill: Colo
 }
 
 /** What flows, drawn small: a socket's shape in its colour, as the key shows a kind. */
+@Deprecated("compose-lib-ditto's NodeGraph draws and moves a whole graph (com.isycat.compose.ditto.NodeGraph); this goes in a later version")
 @Composable
 fun PinMark(kind: PinKind, size: Dp = 9.dp) {
     Canvas(Modifier.size(size)) { pinSocket(kind, center, this.size.minDimension / 2 - 1f, kind.colour, kind.colour, 1f) }
@@ -74,6 +79,7 @@ fun PinMark(kind: PinKind, size: Dp = 9.dp) {
  * The canvas's foot: the key to what its sockets and links mean, there always, so no colour or shape on the canvas
  * goes unexplained. It says nothing of how to use the canvas (UX F12).
  */
+@Deprecated("compose-lib-ditto's NodeGraph draws and moves a whole graph (com.isycat.compose.ditto.NodeGraph); this goes in a later version")
 @Composable
 fun PinKey(kinds: List<PinKind>, modifier: Modifier = Modifier) {
     val colors = Theme.colors

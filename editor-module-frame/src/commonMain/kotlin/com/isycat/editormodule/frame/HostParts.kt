@@ -1,16 +1,13 @@
 package com.isycat.editormodule.frame
 
-import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Alignment
@@ -29,32 +25,18 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.dp
-import com.isycat.editormodule.Command
 import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.host.DockGeometry
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.HostPanel
-import com.isycat.editormodule.host.perform
-import com.isycat.editormodule.host.withKeys
-import kotlin.math.roundToInt
-import toolkit.appshell.keys.Keymap
 import toolkit.text.loc
-import toolkit.ui.IconButton
 import toolkit.ui.Icons
 import toolkit.ui.Label
-import toolkit.ui.MenuItem
-import toolkit.ui.PopupMenu
 import toolkit.ui.ProblemBar
 import toolkit.ui.Theme
-import toolkit.ui.Tip
-import toolkit.ui.awaitPress
-import toolkit.ui.leavesKeyboard
 
 // The parts of a program's window every frame draws alike, the desktop's and a browser page's: what runs behind it,
 // its tab bar's end, and the document in front with the modules' panels docked round it.
@@ -85,32 +67,6 @@ fun HostEffects(state: HostDocuments, program: EditorProgram, front: EditorDocum
             if (said != null) state.problem = said.message
         }
     }
-}
-
-/**
- * The tab bar's end: quick search's pill where the person shows it, the modules' signs, and undo and redo for the
- * document in front.
- */
-@Composable
-fun RowScope.HostBarActions(
-    state: HostDocuments,
-    front: EditorDocument?,
-    searching: Boolean,
-    onSearch: () -> Unit,
-) {
-    val keymap = state.settings.keymap
-    if (toolkit.ui.SearchBar.shown) {
-        Tip("Search commands and files".loc) { toolkit.ui.SearchPill(keymap.label(Command.QUICK_SEARCH), Modifier.pressesLeaveKeys(state), hidden = searching, onClick = onSearch) }
-        Spacer(Modifier.width(6.dp))
-    }
-    // The modules' signs, as the jobs a module's work runs: none where no module adds one.
-    for (item in state.extensions.barItems) {
-        item()
-        Spacer(Modifier.width(2.dp))
-    }
-    // The buttons follow the front document's edits, as its tab's mark does.
-    front?.dirty
-    UndoButtons(front?.undo, keymap) { command -> perform(state, command) }
 }
 
 /**
@@ -216,95 +172,6 @@ internal fun LeftUnsavedBar(state: HostDocuments, modifier: Modifier) {
         toolkit.ui.Button(if (left.size == 1) "Open it".loc else "Open them".loc, primary = true) { state.openLeftUnsaved() }
         Spacer(Modifier.width(6.dp))
         toolkit.ui.Button(if (left.size == 1) "Let it go".loc else "Let them go".loc) { state.letLeftUnsavedGo() }
-    }
-}
-
-
-/**
- * The program's menu behind the hamburger at the start of its tab bar. Its [items] are made as it opens: an undo stack
- * tells no one of its changes, nor need what a program's or a document's own entries stand on.
- */
-@Composable
-internal fun HostMenu(state: HostDocuments, items: () -> List<MenuItem>, letters: Boolean = false) {
-    Box {
-        IconButton(Icons.Menu, "The menu: new, open, save and close".loc, Modifier.leavesKeyboard().pressesLeaveKeys(state), selected = state.menuOpen, size = 30.dp) { state.menuOpen = !state.menuOpen }
-        if (state.menuOpen) {
-            PopupMenu(items(), onDismiss = { state.menuOpen = false; state.submenusOpen = emptyList() }, below = true, opened = state.submenusOpen, letters = letters, tags = HOST_MENU_TAG)
-        }
-    }
-}
-
-
-
-/**
- * Undo and redo for [undo], each named by the step it takes, with its keys in [keys]; [perform] runs them. Each has a
- * narrow arrow beside it listing its steps, to go back or forward several at once. An undo stack
- * tells no one of its changes, so they are drawn again whenever what holds them is, as by its document's edits: never
- * skipped.
- */
-@Composable
-@androidx.compose.runtime.NonSkippableComposable
-fun UndoButtons(
-    undo: toolkit.ui.model.DocumentHistory?,
-    keys: Keymap<Command>,
-    perform: (Command) -> Unit,
-) {
-    fun named(label: String, command: Command) = withKeys(label, command, keys)
-    IconButton(Icons.Undo, named(undo?.undoLabel ?: "Undo".loc, Command.UNDO), enabled = undo?.canUndo == true) { perform(Command.UNDO) }
-    StepsList(UNDO_STEPS_TAG, "Undo several".loc, undo?.canUndo == true, { undo?.history.orEmpty().asReversed() }) { taken -> undo?.let { it.jumpTo(it.history.size - taken) } }
-    IconButton(Icons.Redo, named(undo?.redoLabel ?: "Redo".loc, Command.REDO), enabled = undo?.canRedo == true) { perform(Command.REDO) }
-    StepsList(REDO_STEPS_TAG, "Redo several".loc, undo?.canRedo == true, { undo?.future.orEmpty() }) { taken -> undo?.let { it.jumpTo(it.history.size + taken) } }
-}
-
-/**
- * The steps undo or redo would take, the next first, as they stand now, behind a narrow button marked [tag]
- * ([enabled] where there are any): choosing the [n]th takes that many ([take] given how many), each row marked `[tag]:[n - 1]`.
- */
-@Composable
-private fun StepsList(tag: String, tooltip: String, enabled: Boolean, steps: () -> List<toolkit.ui.model.HistoryStep>, take: (Int) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(Icons.ChevronDown, tooltip, Modifier.testTag(tag), selected = open, enabled = enabled, size = 16.dp) { open = !open }
-        if (open) {
-            val items = steps().mapIndexed { index, step -> MenuItem(step.name, action = { take(index + 1) }) }
-            PopupMenu(items, onDismiss = { open = false }, below = true, tags = tag)
-        }
-    }
-}
-
-/** What marks the program's menu's rows, the first `host-menu:0`. */
-const val HOST_MENU_TAG = "host-menu"
-
-/** What marks undo's list of steps and its rows (`undo-steps:0` the next step back), and redo's. */
-const val UNDO_STEPS_TAG = "undo-steps"
-const val REDO_STEPS_TAG = "redo-steps"
-
-/**
- * A tab whose right-click opens its [menuItems] where it is pressed: [tab] draws it, given the modifier that does so.
- */
-@Composable
-fun TabWithMenu(key: Any, menuItems: (() -> List<MenuItem>)?, tab: @Composable (menuOpens: Modifier) -> Unit) {
-    var menu by remember { mutableStateOf<androidx.compose.ui.unit.IntOffset?>(null) }
-    var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
-    Box(Modifier.onGloballyPositioned { origin = it.positionInRoot() }) {
-        tab(
-            if (menuItems != null) {
-                Modifier.pointerInput(key) {
-                    awaitEachGesture {
-                        val (event, down) = awaitPress()
-                        if (!event.buttons.isSecondaryPressed) return@awaitEachGesture
-                        down.consume()
-                        menu = androidx.compose.ui.unit.IntOffset((origin.x + down.position.x).roundToInt(), (origin.y + down.position.y).roundToInt())
-                    }
-                }
-            } else {
-                Modifier
-            },
-        )
-        menu?.let { at ->
-            val items = menuItems?.invoke().orEmpty()
-            if (items.isNotEmpty()) PopupMenu(items, onDismiss = { menu = null }, at = at) else menu = null
-        }
     }
 }
 
@@ -424,7 +291,7 @@ internal val LocalKeysBeforePress = androidx.compose.runtime.staticCompositionLo
  * is put away again, and the person goes on where they were.
  */
 @Composable
-private fun Modifier.pressesLeaveKeys(state: HostDocuments): Modifier {
+internal fun Modifier.pressesLeaveKeys(state: HostDocuments): Modifier {
     val before = LocalKeysBeforePress.current ?: return this
     return pointerInput(state, before) {
         awaitPointerEventScope {

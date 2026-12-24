@@ -1,7 +1,6 @@
 package com.isycat.editormodule.frame
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
@@ -33,7 +32,11 @@ import toolkit.ui.SearchResult
 import toolkit.ui.menuLetters
 import toolkit.ui.model.Edit
 import toolkit.ui.model.UndoStack
+import com.isycat.compose.ditto.TitleBar
 import kotlin.test.Test
+import toolkit.ui.REDO_STEPS_TAG
+import toolkit.ui.UNDO_STEPS_TAG
+import toolkit.ui.titleHistory
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -93,8 +96,7 @@ class HostBarExtrasTest {
         set("one", 1)
         set("two", 2)
         set("three", 3)
-        val keys = HostDocuments("Notes", HostExtensions.of(emptyList()), Log(), SystemDialogs, CoroutineScope(Dispatchers.Unconfined)).settings.keymap
-        setContent { EditorTheme { Row { if (value >= 0) UndoButtons(stack, keys) {} } } }
+        setContent { EditorTheme { if (value >= 0) TitleBar("Notes", history = titleHistory(stack, "Ctrl+Z", null, onUndo = {}, onRedo = {})) } }
         onNodeWithTag(UNDO_STEPS_TAG).performClick()
         onNodeWithText("three").assertExists()
         onNodeWithTag("$UNDO_STEPS_TAG:1").performClick()

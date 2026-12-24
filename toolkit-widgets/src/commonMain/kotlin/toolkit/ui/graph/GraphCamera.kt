@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package toolkit.ui.graph
 
 import androidx.compose.runtime.Stable
@@ -17,6 +19,7 @@ import kotlin.math.min
  * how near it is ([zoom], 1 at 100%), canvas units being dp at 100%. The wheel zooms about the pointer
  * ([zoomAbout]); the middle or right button dragged pans ([panCamera]); F frames ([frame]).
  */
+@Deprecated("compose-lib-ditto's NodeGraph draws and moves a whole graph (com.isycat.compose.ditto.NodeGraph); this goes in a later version")
 @Stable
 class GraphCamera(private val least: Float = MIN_ZOOM, private val most: Float = MAX_ZOOM) {
     var pan by mutableStateOf(Offset(40f, 40f))
@@ -54,6 +57,7 @@ class GraphCamera(private val least: Float = MIN_ZOOM, private val most: Float =
  * Pans [camera] as pointer [id] drags, from the first move, or once it has gone further than [slop] pixels; whether it
  * panned at all before the pointer was let go.
  */
+@Deprecated("compose-lib-ditto's NodeGraph draws and moves a whole graph (com.isycat.compose.ditto.NodeGraph); this goes in a later version")
 suspend fun AwaitPointerEventScope.panCamera(camera: GraphCamera, id: PointerId, slop: Float): Boolean {
     var moved = slop == 0f
     var travelled = Offset.Zero

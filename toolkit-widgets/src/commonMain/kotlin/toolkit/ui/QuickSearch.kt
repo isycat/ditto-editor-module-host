@@ -255,48 +255,12 @@ private fun ResultRow(result: SearchResult, query: String, chosen: Boolean, onPo
 }
 
 /**
- * Whether windows show the search bar ([SearchPill]) in their title bars, as the person's interface settings say
+ * Whether windows show quick search's box in their title bars, as the person's interface settings say
  * (toolkit.appshell.InterfaceSettings, which every program shares): shown unless turned off. Its keys search either way.
  */
 object SearchBar {
     var shown: Boolean by toolkit.text.processStateOf(true)
 }
-
-/**
- * Where quick search waits in the tab bar, saying how to reach it from anywhere ([keys]); [hidden] while quick search
- * is open, which keeps its room so nothing in the bar moves. Open, quick search stands in the middle of the window.
- * Pressed, it leaves the keyboard where it is ([leavesKeyboard]): quick search gives it back there as it is put away.
- */
-@Composable
-fun SearchPill(keys: String?, modifier: Modifier = Modifier, hidden: Boolean = false, onClick: () -> Unit) {
-    val colors = Theme.colors
-    val hover = rememberHover()
-    if (hidden) {
-        Spacer(modifier.width(SEARCH_PILL_WIDTH).height(24.dp))
-        return
-    }
-    Row(
-        modifier.width(SEARCH_PILL_WIDTH).height(24.dp).clip(Shape)
-            .background(if (hover.hovered) colors.fieldHover else colors.field)
-            .border(1.dp, colors.border, Shape)
-            .hoverable(hover.source)
-            .leavesKeyboard()
-            .clickable(hover.source, indication = null, onClick = onClick)
-            .padding(horizontal = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Search, size = 12.dp, tint = colors.textMuted)
-        Spacer(Modifier.width(6.dp))
-        Label("Search".loc, Modifier.weight(1f), style = Theme.type.small, color = colors.textMuted, maxLines = 1)
-        keys?.let {
-            Spacer(Modifier.width(8.dp))
-            Label(it, style = Theme.type.small, color = colors.textMuted, maxLines = 1)
-        }
-    }
-}
-
-/** How wide the tab bar's search box is. */
-private val SEARCH_PILL_WIDTH = 250.dp
 
 /**
  * What quick search's keys do to [state]: Escape puts it away ([dismiss]), Up and Down choose, Enter runs the chosen

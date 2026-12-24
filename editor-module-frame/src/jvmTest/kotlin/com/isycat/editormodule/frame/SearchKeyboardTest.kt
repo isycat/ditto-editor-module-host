@@ -110,7 +110,7 @@ class SearchKeyboardTest {
     @Test
     fun tabStillReachesTheSearchBox() = runComposeUiTest {
         var opened = 0
-        setContent { EditorTheme { toolkit.ui.SearchPill(keys = null) { opened++ } } }
+        setContent { EditorTheme { com.isycat.compose.ditto.TitleBar("Notes", onSearch = { opened++ }) } }
         onNodeWithText("Search").performMouseInput { click() }
         assertEquals(1, opened)
         onRoot().performKeyInput { pressKey(Key.Tab) }

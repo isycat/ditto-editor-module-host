@@ -4,12 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -20,7 +19,12 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.text.AnnotatedString
+import com.isycat.compose.ditto.DocumentTab
+import com.isycat.compose.ditto.TabSet
+import com.isycat.compose.ditto.TitleBar
+import com.isycat.compose.ditto.TitleMenu
 import toolkit.text.loc
 import toolkit.ui.model.UndoStack
 
@@ -114,7 +118,6 @@ fun <D : ShellDocument> AppShell(
     modifier: Modifier = Modifier,
     /** What quick search says its commands are from: the app's name. */
     appName: String = "",
-    startTip: String = "Start: a new document, or one to open".loc,
     /**
      * Documents drawn once, unseen, before the app shows (then closed), so that what a document's first frame stops to
      * make is made then: one of each kind the app opens, as a new one opens.
@@ -143,33 +146,7 @@ fun <D : ShellDocument> AppShell(
         }
     }
     Column(modifier.fillMaxSize().background(Theme.colors.window)) {
-        TabBar(
-            menu = {
-                Box {
-                    IconButton(Icons.Menu, "The menu: new, open, save and close".loc, Modifier.leavesKeyboard(), selected = state.menuOpen, size = 30.dp) { state.menuOpen = !state.menuOpen }
-                    if (state.menuOpen) PopupMenu(withCommands(menu, front), onDismiss = { state.menuOpen = false }, below = true)
-                }
-            },
-            tabs = {
-                for (document in state.documents) key(document) {
-                    BarTab(
-                        document.title, document.icon ?: appIcon, front === document, document.title,
-                        dirty = document.dirty, onClose = { state.close(document) },
-                    ) { state.show(document) }
-                }
-            },
-            actions = {
-                actions()
-                if (SearchBar.shown) {
-                    SearchPill(searchKeys, hidden = state.searching) { state.searching = true }
-                    Spacer(Modifier.width(6.dp))
-                }
-                // The buttons follow the front document's edits, as its tab's mark does.
-                front?.dirty
-                UndoRedoButtons(front?.undo, undoKeys, redoKeys, onUndo = { front?.undo?.undo() }, onRedo = { front?.undo?.redo() })
-            },
-            startTab = StartTab(startTip, shown = front == null) { state.showStart() },
-        )
+        ShellTitleBar(state, appIcon, appName, menu, undoKeys, redoKeys, searchKeys, actions)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             for (document in warming) key(document) { document.Content(Modifier.fillMaxSize()) }
             // Each document in a composition of its own: what it remembers is its own, never the document shown before it.
@@ -181,6 +158,35 @@ fun <D : ShellDocument> AppShell(
     if (state.searching) {
         QuickSearchLayer({ menuSearchables(withCommands(menu, front), appName) }, failures = null, onDismiss = { state.searching = false })
     }
+}
+
+/** The page's title bar. Never skipped: an undo stack tells no one of its changes. */
+@Composable
+@NonSkippableComposable
+private fun <D : ShellDocument> ShellTitleBar(
+    state: ShellState<D>, appIcon: ImageVector, appName: String, menu: List<MenuItem>,
+    undoKeys: String?, redoKeys: String?, searchKeys: String?, actions: @Composable RowScope.() -> Unit,
+) {
+    val front = state.front
+    val failures = LocalCommandFailures.current
+    TitleBar(
+        AnnotatedString(appName), mark = rememberVectorPainter(appIcon), markTint = Theme.colors.accent,
+        menu = { withCommands(menu, front).inDitto(failures) },
+        menuState = TitleMenu(state.menuOpen, { state.menuOpen = it }),
+        onHome = { state.showStart() }, atHome = front == null,
+        tabs = TabSet(
+            state.documents.map { document ->
+                DocumentTab(document, document.title, document.icon ?: appIcon, unsaved = document.dirty, about = document.title) { state.close(document) }
+            },
+            front, onFront = { key -> state.documents.firstOrNull { it === key }?.let(state::show) },
+            ground = Theme.colors.window,
+        ),
+        onSearch = if (SearchBar.shown) ({ state.searching = true }) else null, searchKeys = keyCaps(searchKeys),
+        // The buttons follow the front document's edits, as its tab's mark does.
+        history = titleHistory(front?.undo, undoKeys, redoKeys, onUndo = { front?.undo?.undo() }, onRedo = { front?.undo?.redo() }),
+        doors = Modifier.leavesKeyboard(),
+        actions = actions,
+    )
 }
 
 /** The app's [menu], then the [front] document's own commands under its name, where it has any. */

@@ -25,7 +25,6 @@ fun HostScreen(
     window: java.awt.Window?,
     windowState: WindowState,
     onSearch: () -> Unit,
-    searching: Boolean = false,
     torn: toolkit.ui.TabWindow<EditorDocument>? = null,
     /** The offer to open the program's files when they are double-clicked, which the main window shows in a bar; none where it is never made. */
     fileTypes: toolkit.appshell.FileTypesOffer? = null,
@@ -33,7 +32,7 @@ fun HostScreen(
     val controls = if (window != null) remember(window, windowState) { AwtWindowControls(window, windowState) } else null
     val keymap = state.settings.keymap
     HostScreen(
-        state, program, controls, onSearch, searching, torn,
+        state, program, controls, onSearch, torn,
         onPreviewKey = { swallowsChordSpace(keymap, it) },
         banner = {
             if (torn == null) fileTypes?.let { offer -> toolkit.appshell.FileTypesBar(offer) { lines -> lines.forEach(state.log::info) } }

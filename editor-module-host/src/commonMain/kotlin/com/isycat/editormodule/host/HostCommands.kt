@@ -121,20 +121,17 @@ private fun ownTitle(state: HostDocuments, command: Command): String =
     (state.ownCommands.firstOrNull { it == command && it.title != command.title }
         ?: state.settings.keymap.commands.firstOrNull { it == command } ?: command).title.loc
 
-/** A document's tab's right-click menu: showing its file in the file manager, where there is one, and closing it. */
-fun documentMenu(state: HostDocuments, document: EditorDocument): List<MenuItem> = listOfNotNull(
-    if (state.platform.hasFileManager) showInFileManager(state, document) else null,
-    MenuItem("Close".loc, state.settings.keymap.label(Command.CLOSE_TAB), enabled = state.closes(document)) { state.close(document) },
-)
-
 /** Shows [document]'s file in the file manager; greyed while there is none, before it is first saved. */
 private fun showInFileManager(state: HostDocuments, document: EditorDocument?): MenuItem {
     val file = document?.takeUnless { it.untitled }?.file
     return MenuItem(
         SHOW_IN_FILE_MANAGER.loc, icon = Icons.Directory, enabled = file != null,
-        tip = if (document != null && file == null) "Save it first: it is in no file yet".loc else null,
+        tip = if (document != null && file == null) saveFirst else null,
     ) { file?.let { state.reveal(it) } }
 }
+
+/** Why a document not yet saved is shown in no file manager. */
+val saveFirst: String get() = "Save it first: it is in no file yet".loc
 
 /** What quick search finds in a program: its menu's commands, the commands its modules add, and the files it opened lately. */
 fun hostSearchables(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit): List<SearchResult> = buildList {

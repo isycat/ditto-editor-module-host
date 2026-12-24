@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package toolkit.ui.graph
 
 import androidx.compose.foundation.background
@@ -42,6 +44,7 @@ import kotlin.math.max
  * light up round what is picked; and the layer that pans and zooms them. Each graph keeps only what is its own: what
  * its rows hold and what flows along its wires.
  */
+@Deprecated("compose-lib-ditto's NodeGraph draws and moves a whole graph (com.isycat.compose.ditto.NodeGraph); this goes in a later version")
 object GraphCards {
     /** A card's width, its header's height and the height of a row holding a field, in the canvas's units (dp at 100%). */
     const val WIDTH = 236f
@@ -97,6 +100,7 @@ object GraphCards {
 }
 
 /** How a wire is drawn round what is picked: see [GraphCards.light]. */
+@Deprecated("compose-lib-ditto's NodeGraph draws and moves a whole graph (com.isycat.compose.ditto.NodeGraph); this goes in a later version")
 enum class WireLight(val alpha: Float, val width: Float) {
     PLAIN(0.8f, 1f), LIT(1f, 1.5f), UNLIT(GraphCards.UNLIT_ALPHA, 1f)
 }
@@ -105,6 +109,7 @@ enum class WireLight(val alpha: Float, val width: Float) {
  * A wire from [from] to [to], in the pixels drawn in: level as it leaves and as it arrives. [scale] is how many pixels
  * a canvas unit is, so a wire bends as far whatever the zoom; dashed where it is held and may not be let go there.
  */
+@Deprecated("compose-lib-ditto's NodeGraph draws and moves a whole graph (com.isycat.compose.ditto.NodeGraph); this goes in a later version")
 fun DrawScope.graphWire(from: Offset, to: Offset, colour: Color, width: Float, scale: Float, dashed: Boolean = false) {
     val bend = GraphCards.bend(from / scale, to / scale) * scale
     val path = Path().apply {
@@ -115,6 +120,7 @@ fun DrawScope.graphWire(from: Offset, to: Offset, colour: Color, width: Float, s
 }
 
 /** A node's card: its frame, ringed in the focus colour where [picked], in the warning colour where it has a [problem]. */
+@Deprecated("compose-lib-ditto's NodeGraph draws and moves a whole graph (com.isycat.compose.ditto.NodeGraph); this goes in a later version")
 @Composable
 fun GraphCard(picked: Boolean, problem: Boolean, modifier: Modifier = Modifier, ring: Color? = null, content: @Composable ColumnScope.() -> Unit) {
     val colors = Theme.colors
@@ -129,6 +135,7 @@ fun GraphCard(picked: Boolean, problem: Boolean, modifier: Modifier = Modifier, 
  * A card's header: its kind's [icon] in [tint], the colour of what it makes; its [title]; and, dimmer at its right, its
  * [kind]. [trailing] holds what acts on the node from its header, as a bypass switch.
  */
+@Deprecated("compose-lib-ditto's NodeGraph draws and moves a whole graph (com.isycat.compose.ditto.NodeGraph); this goes in a later version")
 @Composable
 fun GraphCardHeader(icon: ImageVector, tint: Color, title: String, kind: String?, modifier: Modifier = Modifier, trailing: @Composable RowScope.() -> Unit = {}) =
     GraphCardHeader(icon, tint, modifier) {
@@ -138,6 +145,7 @@ fun GraphCardHeader(icon: ImageVector, tint: Color, title: String, kind: String?
     }
 
 /** A card's header with its own [content] after its kind's [icon], as a name being typed over. */
+@Deprecated("compose-lib-ditto's NodeGraph draws and moves a whole graph (com.isycat.compose.ditto.NodeGraph); this goes in a later version")
 @Composable
 fun GraphCardHeader(icon: ImageVector, tint: Color, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
@@ -156,6 +164,7 @@ fun GraphCardHeader(icon: ImageVector, tint: Color, modifier: Modifier = Modifie
  * view's size changes, and slid under the pan by its layer, so a pan moves it without drawing it again. Zoomed out
  * until the thin lines crowd together, they fade away and the strong ones stay.
  */
+@Deprecated("compose-lib-ditto's NodeGraph draws and moves a whole graph (com.isycat.compose.ditto.NodeGraph); this goes in a later version")
 @Composable
 fun GraphGrid(pan: () -> Offset, scale: () -> Float, modifier: Modifier = Modifier) {
     val colors = Theme.colors
@@ -201,6 +210,7 @@ fun GraphGrid(pan: () -> Offset, scale: () -> Float, modifier: Modifier = Modifi
  * A canvas's layer: its content laid out at 100% from the canvas's origin, each as large as it asks, and the whole
  * moved by [pan] (pixels) and scaled by [zoom] as it is drawn, so panning and zooming lay out nothing again.
  */
+@Deprecated("compose-lib-ditto's NodeGraph draws and moves a whole graph (com.isycat.compose.ditto.NodeGraph); this goes in a later version")
 @Composable
 fun GraphLayer(pan: () -> Offset, zoom: () -> Float, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Layout(

@@ -99,7 +99,7 @@ fun PopupMenu(
     val place = remember(below, offset, gap, at) { if (at != null) AtPoint(at) else if (below) BelowAnchor(gap) else AtAnchor(offset = offset) }
     Menu(
         onDismiss, place, onChosen, minWidth, tag = tags, opened = opened,
-        letters = if (letters) ({ labels -> menuLetters(labels).mapIndexed { row, letter -> letter?.let { labels[row][it].uppercaseChar() } } }) else null,
+        letters = if (letters) ::lettersOf else null,
     ) { items.inDitto(failures) }
 }
 
@@ -115,6 +115,9 @@ fun List<MenuItem>.inDitto(failures: CommandFailures?): List<MenuEntry> = map { 
         ) { runCommand(item.label, failures, item.action) }
     }
 }
+
+/** The letter that picks each row of a menu, from the rows' [labels] ([menuLetters]). */
+fun lettersOf(labels: List<String>): List<Char?> = menuLetters(labels).mapIndexed { row, letter -> letter?.let { labels[row][it].uppercaseChar() } }
 
 /** The letters a menu's rows take: those a key types. */
 private val LETTERS = 'A'..'Z'

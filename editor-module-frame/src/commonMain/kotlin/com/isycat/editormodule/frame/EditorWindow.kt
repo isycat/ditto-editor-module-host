@@ -219,7 +219,7 @@ fun EditorWindow(
         toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() },
     ) {
         HostScreen(
-            state, program, controls, search, searching, torn, onPreviewKey,
+            state, program, controls, search, torn, onPreviewKey,
             keys = keys.takeIf { composeKeys }, banner = banner, tearsOff = tearsOffIn(windows, program),
         )
         // A two-key chord's first key, pressed: what the next key is for, as VS Code says it in its status bar.
@@ -300,8 +300,7 @@ private fun PendingChordNote(first: String) {
  * Over a window, under its bar, while the program still opens [what] it shows ([HostDocuments.waitingFor]): takes
  * every press, wheel and move, so none reaches what is under it, and, once it has waited [WAITING_SAID], says low in
  * the window what is being opened, so a slow one does not look like a window that hangs. An opening done sooner says
- * nothing. The bar is left to itself: it moves, puts away and closes the window meanwhile, and does nothing else
- * ([toolkit.ui.LocalWindowBarOwnOnly]).
+ * nothing. The bar is left to itself: it moves, puts away and closes the window meanwhile, and does nothing else.
  */
 @Composable
 private fun WaitingOver(what: String) {
@@ -311,7 +310,7 @@ private fun WaitingOver(what: String) {
         said = true
     }
     Box(
-        Modifier.fillMaxSize().padding(top = toolkit.ui.TAB_BAR_HEIGHT).testTag("waiting").pointerInput(Unit) {
+        Modifier.fillMaxSize().padding(top = com.isycat.compose.ditto.titleBarHeight).testTag("waiting").pointerInput(Unit) {
             awaitPointerEventScope {
                 while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() }
             }

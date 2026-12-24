@@ -2,14 +2,11 @@ package com.isycat.editormodule.frame
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -18,10 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
 import com.isycat.editormodule.Command
 import com.isycat.editormodule.extension.EditorExtension
@@ -31,31 +25,19 @@ import com.isycat.editormodule.host.sessionHome
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.HostPlatform
 import com.isycat.editormodule.host.HostSettings
-import com.isycat.editormodule.host.documentMenu
 import com.isycat.editormodule.host.InputRouter
-import com.isycat.editormodule.host.routesKeys
-import com.isycat.editormodule.host.hostMenu
-import com.isycat.editormodule.host.hostSearchables
-import com.isycat.editormodule.host.withKeys
 import com.isycat.editormodule.host.systemHost
 import kotlinx.browser.document
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import toolkit.appshell.SavePromptBody
 import toolkit.files.FilePath
 import toolkit.files.Preferences
-import toolkit.files.shown
 import toolkit.text.loc
-import toolkit.ui.BarTab
-import toolkit.ui.EditorPopup
 import toolkit.ui.EditorTheme
-import toolkit.ui.Icons
 import toolkit.ui.LocalInterfaceSize
 import toolkit.ui.Label
 import toolkit.ui.LocalTextFocus
-import toolkit.ui.StartTab
-import toolkit.ui.TabBar
 import toolkit.ui.Theme
 import toolkit.ui.host.IdlePrefetched
 

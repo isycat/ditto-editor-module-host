@@ -92,7 +92,6 @@ class HostMenuTest {
         val labels = everyEntryActs(hasFileManager = false, quits = false)
         assertTrue(SHOW_IN_FILE_MANAGER.loc !in labels && "Quit".loc !in labels, "$labels")
         val program = Program(Platform(hasFileManager = false, quits = false))
-        assertEquals(listOf("Close".loc), documentMenu(program.state, program.state.front!!).map { it.label })
         assertTrue(program.menu().last().label != null, "no line under the last entry")
     }
 

@@ -1,9 +1,7 @@
 package toolkit.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -18,7 +16,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,7 +24,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -55,17 +51,13 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlin.math.abs
-import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import toolkit.appshell.keys.code
@@ -115,7 +107,8 @@ val MARK_COLOURS: List<Color> = listOf(
 @Composable
 internal fun MarkupBar(markup: Markup, style: MarkupStyle, drawing: MarkupDrawing?, density: Float, onTool: () -> Unit) {
     val keys = MarkupKeys.installed
-    fun tip(command: MarkupCommand) = keys.label(command)?.let { "{command} ({keys})".loc("command" to command.title.loc, "keys" to it) } ?: command.title.loc
+    fun named(label: String, command: MarkupCommand) = keys.label(command)?.let { "{command} ({keys})".loc("command" to label, "keys" to it) } ?: label
+    fun tip(command: MarkupCommand) = named(command.title.loc, command)
     Row(verticalAlignment = Alignment.CenterVertically) {
         for (tool in MarkupTool.entries) {
             IconButton(tool.icon, tip(tool.command), selected = style.tool == tool) {
@@ -154,7 +147,8 @@ internal fun MarkupBar(markup: Markup, style: MarkupStyle, drawing: MarkupDrawin
             onTool()
         }
         markup.revision
-        UndoRedoButtons(markup.undo, keys.label(MarkupCommand.UNDO), keys.label(MarkupCommand.REDO), onUndo = { markup.undo(); onTool() }, onRedo = { markup.redo(); onTool() })
+        IconButton(Icons.Undo, named(markup.undo.undoLabel, MarkupCommand.UNDO), enabled = markup.undo.canUndo) { markup.undo(); onTool() }
+        IconButton(Icons.Redo, named(markup.undo.redoLabel, MarkupCommand.REDO), enabled = markup.undo.canRedo) { markup.redo(); onTool() }
     }
 }
 

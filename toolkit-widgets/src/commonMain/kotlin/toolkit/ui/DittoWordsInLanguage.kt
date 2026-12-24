@@ -21,7 +21,7 @@ internal object DittoWordsInLanguage : DittoWords() {
     override val dockRight: String get() = "Dock right".loc
     override val float: String get() = "Float".loc
     override val forward: String get() = "Forward".loc
-    override val menu: String get() = "Menu".loc
+    override val menu: String get() = "The menu: new, open, save and close".loc
     override val mixed: String get() = "Mixed".loc
     override val more: String get() = "More".loc
     override val none: String get() = "None".loc
@@ -135,11 +135,11 @@ internal object DittoWordsInLanguage : DittoWords() {
     override val closeRight: String get() = "Close to the right".loc
     override val copyPath: String get() = "Copy path".loc
     override val reveal: String get() = "Show in the file manager".loc
-    override val home: String get() = "Start".loc
+    override val home: String get() = "Start: a new document, or one to open".loc
     override val undo: String get() = "Undo".loc
     override val redo: String get() = "Redo".loc
-    override val undoHistory: String get() = "Undo history".loc
-    override val redoHistory: String get() = "Redo history".loc
+    override val undoHistory: String get() = "Undo several".loc
+    override val redoHistory: String get() = "Redo several".loc
     override val minimise: String get() = "Minimise".loc
     override val maximise: String get() = "Maximise".loc
     override val putBack: String get() = "Put back".loc

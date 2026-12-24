@@ -5,7 +5,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableStateOf
@@ -424,31 +423,4 @@ class AwtWindowControls(private val window: java.awt.Window?, private val state:
     override fun move() {
         window?.let(CustomTitleBar::drag)
     }
-}
-
-/** [toolkit.ui.WindowTabBar] for an AWT [window] whose caption came off ([ownTitleBar]); none for a window that keeps its own. */
-@Composable
-fun WindowTabBar(
-    window: java.awt.Window?,
-    state: WindowState,
-    title: String,
-    wideButtons: Boolean,
-    menu: @Composable () -> Unit,
-    tabs: @Composable () -> Unit,
-    actions: @Composable RowScope.() -> Unit,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    iconTint: Color = Theme.colors.accent,
-    startTab: StartTab? = null,
-    strip: TabStrip? = null,
-    onClose: () -> Unit,
-) {
-    val controls = if (window != null) remember(window, state) { AwtWindowControls(window, state) } else null
-    WindowTabBar(controls, title, wideButtons, menu, tabs, actions, icon, iconTint, startTab, strip, onClose)
-}
-
-/** [toolkit.ui.WindowButtons] for a window of Compose [state]. */
-@Composable
-fun WindowButtons(state: WindowState, width: androidx.compose.ui.unit.Dp, onClose: () -> Unit) {
-    val controls = remember(state) { AwtWindowControls(null, state) }
-    WindowButtons(controls, width, onClose)
 }

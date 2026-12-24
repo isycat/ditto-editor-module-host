@@ -1,14 +1,11 @@
 package toolkit.ui
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.runtime.mutableStateOf
+import com.isycat.compose.ditto.TitleBar
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onRoot
@@ -33,75 +30,32 @@ class WindowBarClicksTest {
         override fun move() { moves++ }
     }
 
-    /** A bar with a tab and an action that count their presses, and the window's own buttons. */
-    private class Pressed {
-        var tab = 0
-        var action = 0
-        var closed = 0
-    }
-
     @androidx.compose.runtime.Composable
-    private fun Bar(controls: WindowControls?, pressed: Pressed, ownOnly: Boolean) {
-        EditorTheme {
-            androidx.compose.runtime.CompositionLocalProvider(LocalWindowBarOwnOnly provides ownOnly) { WindowTabBar(
-                controls, "t", false, menu = {},
-                tabs = { androidx.compose.foundation.layout.Box(Modifier.size(120.dp, 30.dp).testTag("tab").clickable { pressed.tab++ }) },
-                actions = { androidx.compose.foundation.layout.Box(Modifier.size(30.dp).testTag("action").clickable { pressed.action++ }) },
-                onClose = { pressed.closed++ },
-            ) }
-        }
-    }
+    private fun Bar(controls: WindowControls, wide: Boolean = false, onClose: () -> Unit = {}) =
+        EditorTheme { TitleBar("t", window = rememberTitleWindow(controls, wide, onClose)) }
 
     @Test
-    fun aBarThatIsTheWindowsAloneMovesPutsAwayAndClosesItAndDoesNothingElse() = runComposeUiTest {
+    fun itsButtonsActOnTheWindowAndStandAsFarApartAsThePersonAsks() = runComposeUiTest {
         val controls = Recorded()
-        val pressed = Pressed()
-        var ownOnly by androidx.compose.runtime.mutableStateOf(true)
-        setContent { Bar(controls, pressed, ownOnly) }
-        mainClock.advanceTimeBy(1000)
-        onNodeWithTag("tab").performMouseInput { click() }
-        // Long after, so the two are no double click, which maximises wherever on the bar it falls.
-        onNodeWithTag("action").performMouseInput { advanceEventTime(2000); click() }
-        waitForIdle()
-        assertEquals(0, controls.toggles)
-        assertEquals(0, pressed.tab, "a tab takes no press")
-        assertEquals(0, pressed.action, "nor an action")
+        var closed = 0
+        var wide by mutableStateOf(false)
+        setContent { Bar(controls, wide) { closed++ } }
         onNodeWithContentDescription("Minimise").performMouseInput { click() }
         onNodeWithContentDescription("Maximise").performMouseInput { click() }
         onNodeWithContentDescription("Close").performMouseInput { click() }
         waitForIdle()
-        assertEquals(1, controls.minimised, "its own buttons act: minimise")
-        assertEquals(1, controls.toggles, "maximise")
-        assertEquals(1, pressed.closed, "and close")
-        onNodeWithTag("tab").performMouseInput { advanceEventTime(2000); moveTo(center); press(); moveBy(androidx.compose.ui.geometry.Offset(60f, 0f)); release() }
+        assertEquals(listOf(1, 1, 1), listOf(controls.minimised, controls.toggles, closed))
+        fun apart() = onNodeWithContentDescription("Close").getUnclippedBoundsInRoot().left - onNodeWithContentDescription("Maximise").getUnclippedBoundsInRoot().left
+        val close = apart()
+        wide = true
         waitForIdle()
-        assertEquals(1, controls.moves, "a press dragged on a tab moves the window, as one on the bar's empty part")
-        assertEquals(0, pressed.tab)
-        ownOnly = false
-        waitForIdle()
-        mainClock.advanceTimeBy(1000)
-        onNodeWithTag("tab").performMouseInput { click() }
-        onNodeWithTag("action").performMouseInput { click() }
-        waitForIdle()
-        assertEquals(1, pressed.tab, "all of it acts again after")
-        assertEquals(1, pressed.action)
-    }
-
-    @Test
-    fun aBarThatIsNoWindowsTitleBarTakesNoPressWhileItIsItsOwnAlone() = runComposeUiTest {
-        val pressed = Pressed()
-        setContent { Bar(null, pressed, ownOnly = true) }
-        onNodeWithTag("tab").performMouseInput { click() }
-        onNodeWithTag("action").performMouseInput { click() }
-        waitForIdle()
-        assertEquals(0, pressed.tab)
-        assertEquals(0, pressed.action)
+        assertEquals(12f, (apart() - close).value, 1.5f)
     }
 
     @Test
     fun aSingleClickEarlyInTheClockMaximisesNothing() = runComposeUiTest {
         val controls = Recorded()
-        setContent { EditorTheme { WindowTabBar(controls, "t", false, menu = {}, tabs = {}, actions = {}, onClose = {}) } }
+        setContent { Bar(controls) }
         mainClock.advanceTimeBy(100)
         onRoot().performMouseInput { click() }
         waitForIdle()
@@ -111,7 +65,7 @@ class WindowBarClicksTest {
     @Test
     fun twoClicksCloseTogetherMaximiseOnce() = runComposeUiTest {
         val controls = Recorded()
-        setContent { EditorTheme { WindowTabBar(controls, "t", false, menu = {}, tabs = {}, actions = {}, onClose = {}) } }
+        setContent { Bar(controls) }
         mainClock.advanceTimeBy(100)
         onRoot().performMouseInput { click(); advanceEventTime(120); click() }
         waitForIdle()

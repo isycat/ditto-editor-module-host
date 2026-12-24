@@ -387,14 +387,13 @@ class BesideWindowsTest {
     }
 
     @Test
-    fun aDocumentsTabGoesToAWindowOfItsOwnAndBack() = run {
+    fun aDocumentsTabGoesToAWindowOfItsOwnAndBack() = run { own ->
         notes("Shopping", "Work")
         delay(400)
         picture("bar", pictured { NativeDesktop.captureWindow() })
         val shopping = state.documents.first()
-        val scale = systemPointer.pixels(NativeDesktop.mainParent()).toFloat()
         val main = assertNotNull(NativeDesktop.place())
-        val tab = onScreen(TAB_X * scale, TAB_Y * scale)
+        val tab = own.texts().first { it.text == "Shopping.note" }.bounds.center.let { onScreen(it.x, it.y) }
         drag(tab, IntOffset(main.x + 200, main.y + main.height + 60))
         waitFor("its window") { NativeDialogs.besides.size == 1 && state.windows.windows.size == 1 }
         assertEquals(listOf(shopping), state.documentsIn(state.windows.windows.single()))
@@ -403,8 +402,8 @@ class BesideWindowsTest {
         val window = NativeDialogs.besides.single()
         uncover(window.parent)
         delay(300)
-        // Its own title bar's buttons are beside its tabs where its caption came off.
-        drag(onScreen(window.parent, TAB_X * scale, TAB_Y * scale), IntOffset(tab.x + 10, tab.y))
+        val its = own.others().single().texts().first { it.text == "Shopping.note" }.bounds.center
+        drag(onScreen(window.parent, its.x, its.y), IntOffset(tab.x + 10, tab.y))
         // Let go off the main window's bar, it goes to a window of its own anew.
         waitFor("its closing, let go at ${tab.x + 10}, ${tab.y} with the pointer at ${TestMouse.pointer()}") { NativeDialogs.besides.isEmpty() }
         assertNull(state.windows.windows.firstOrNull())
@@ -480,11 +479,5 @@ class BesideWindowsTest {
         assertTrue((0 until over.height).any { y -> !over.getColor(over.width / 4, y).let(::Color).near(Color.Black) }, "the shortcuts' own picture")
         delay(300)
         assertTrue(window.capture().tray().near(Color.Blue), "again")
-    }
-
-    private companion object {
-        /** Where the bar's first tab is, in dp from the window's corner. */
-        const val TAB_X = 90f
-        const val TAB_Y = 18f
     }
 }
