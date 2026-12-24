@@ -75,11 +75,11 @@ jobs:
               run: |
                   IFS=: read -r module task test count <<< "${{ inputs.repeat }}"
                   # As the full build loads the machine: every core busy beside the test (a flake of a loaded run shows only so).
-                  for c in $(seq "$(nproc)"); do (while :; do :; done) & done
+                  for c in $(seq "$(getconf _NPROCESSORS_ONLN)"); do (while :; do :; done) & done
                   failed=0
                   for i in $(seq "$count"); do
                       if ! ./gradlew -q ":$module:$task" --rerun --tests "$test" -Pditto.system=${{ inputs.system }} ${{ inputs.covered }} > run.log 2>&1; then
-                          failed=$((failed+1)); echo "run $i FAILED"; grep -E "FAILED|AssertionError|expected|Exception|Failure" run.log | head -5
+                          failed=$((failed+1)); echo "run $i FAILED"; { grep -E "FAILED|exited|Exception" run.log | cut -c1-300 | head -20; grep -A12 "went wrong" run.log; grep -ho '<failure message="[^"]*' "$module"/build/test-results/"$task"/*.xml | cut -c1-500; ls -la ~/Library/Logs/DiagnosticReports 2>/dev/null; } || true
                           grep -ho '<failure message="[^"]*"' "$module"/build/test-results/*/TEST-*.xml | head -5 || true
                       fi
                   done
