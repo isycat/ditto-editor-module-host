@@ -115,7 +115,8 @@ fun ShortcutsContent(keymap: Keymap<Command>, groups: List<ShortcutGroup>, modif
                         Label(
                             keys,
                             Modifier.clip(Shape).background(Theme.colors.panelRaised).padding(horizontal = 6.dp, vertical = 2.dp),
-                            style = Theme.type.small, color = Theme.colors.text,
+                            // On more lines where their names, longer in some languages, do not fit on one.
+                            style = Theme.type.small, color = Theme.colors.text, maxLines = 3,
                         )
                     }
                     Label(does, Modifier.weight(1f), style = Theme.type.small, color = Theme.colors.textSecondary, maxLines = 2)

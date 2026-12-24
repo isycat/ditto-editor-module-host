@@ -354,7 +354,7 @@ private fun KeyRow(
         if (capturing) KeyRecording.active = true
         onDispose { if (capturing) KeyRecording.active = false }
     }
-    Row(Modifier.fillMaxWidth().heightIn(min = Metrics.rowHeight + 2.dp).hoverable(hover.source), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = Metrics.rowHeight + 2.dp).hoverable(hover.source).padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
         // Its name as the menus call it, on a second line where one is too short for it, and what it does in a tooltip.
         Tip(entry.explains, Modifier.weight(1f)) {
             Label(entry.title, color = if (changed) Theme.colors.text else Theme.colors.textSecondary, maxLines = 2)
@@ -364,7 +364,7 @@ private fun KeyRow(
         val heldTip = entry.held.entries.joinToString("") { (keys, use) -> "\n" + "{keys} never reaches the program: the system keeps it for {use}.".loc("keys" to keys, "use" to use) }
         Tip(if (capturing) "Press the keys for it, then Enter; a second key after them makes a two-key chord. Escape keeps what it had".loc else "Click, then press the keys for it".loc + heldTip) {
             Box(
-                Modifier.width(KEYS).height(Metrics.fieldHeight).clip(Shape).background(Theme.colors.field).border(1.dp, edge, Shape)
+                Modifier.width(KEYS).heightIn(min = Metrics.fieldHeight).clip(Shape).background(Theme.colors.field).border(1.dp, edge, Shape)
                     .focusRequester(focus)
                     .onFocusChanged { if (!it.isFocused && capturing) onCapture(null) }
                     .onPreviewKeyEvent { event ->
@@ -387,22 +387,23 @@ private fun KeyRow(
                     }
                     // Clickable is focusable too: the focus requester and the key handler above reach it.
                     .clickable { onCapture(if (capturing) null else entry.id) }
-                    .padding(horizontal = 6.dp),
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (capturing || chords.isEmpty()) {
                     val pressed = recorded
                     val prompt = if (pressed != null) "{keys}, then Enter or a second key".loc("keys" to entry.text(pressed)) else "Press the keys…".loc
-                    Label(if (capturing) prompt else "None".loc, color = if (capturing) Theme.colors.accent else Theme.colors.textMuted, maxLines = 1)
+                    Label(if (capturing) prompt else "None".loc, color = if (capturing) Theme.colors.accent else Theme.colors.textMuted, maxLines = 2)
                 } else {
-                    // Keys the system keeps are struck through: they are bound, and never arrive.
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Keys the system keeps are struck through: they are bound, and never arrive. Those that do not fit beside
+                    // the first, their names longer in some languages, go on a line below, and the row grows.
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (keys in chords) {
                             val held = keys in entry.held
                             Label(
                                 keys, Modifier.testTag("keys ${entry.id} $keys"),
                                 style = if (held) Theme.type.body.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough) else Theme.type.body,
-                                color = if (held) Theme.colors.textMuted else Theme.colors.text, maxLines = 1,
+                                color = if (held) Theme.colors.textMuted else Theme.colors.text, maxLines = 2,
                             )
                         }
                     }
