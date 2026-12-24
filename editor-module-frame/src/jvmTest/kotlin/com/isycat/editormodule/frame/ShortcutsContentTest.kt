@@ -1,8 +1,10 @@
 package com.isycat.editormodule.frame
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.height
 import com.isycat.editormodule.Command
 import toolkit.appshell.keys.KeyChord
 import toolkit.appshell.keys.KeyCodes
@@ -16,6 +18,7 @@ import toolkit.text.messageId
 import toolkit.ui.EditorTheme
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertTrue
 
 /** The shortcuts window names keys as menus do: in the language in use, and as the system's keyboard labels them. */
 @OptIn(ExperimentalTestApi::class)
@@ -38,6 +41,16 @@ class ShortcutsContentTest {
     fun keysReadInTheLanguageInUse() {
         Languages.current = Catalog.of("de", listOf("${messageId("Ctrl", "a key")} = Strg\n${messageId("Space", "a key")} = Leertaste"))
         shows(mac = false, "Strg+S", "Strg+Leertaste")
+    }
+
+    @Test
+    fun keysTooLongForOneLineTakeMore() = runComposeUiTest {
+        val long = listOf(KeyChord(KeyCodes.PAGE_DOWN, control = true, shift = true, alt = true), KeyChord(KeyCodes.PAGE_UP, control = true, shift = true, alt = true))
+        val keys = listOf(key, KeyDeclaration("turn", "Turn", "Turns the page", key.context, long))
+        val groups = listOf(ShortcutGroup("Files", keys.map(ShortcutRow::Declared)))
+        setContent { EditorTheme { ShortcutsContent(Keymap(listOf(Command.SAVE), mac = false), groups) } }
+        fun height(text: String) = onNodeWithText(text).getUnclippedBoundsInRoot().height
+        assertTrue(height("Ctrl+Shift+Alt+Page Down  Ctrl+Shift+Alt+Page Up") > height("Ctrl+Space") * 1.5f)
     }
 
     @Test
