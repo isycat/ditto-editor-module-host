@@ -87,7 +87,7 @@ class WindowPointerTest {
                         // The keyboard comes with the window, once the system has it there.
                         delay(500)
                         val area = assertNotNull(pointer.contentOnScreen())
-                        pixels = (NativeDesktop.captureWindow().width / area.width).coerceAtLeast(1).toFloat()
+                        pixels = (pictured { NativeDesktop.captureWindow() }.width / area.width).coerceAtLeast(1).toFloat()
                         test(area)
                         done = true
                     } catch (thrown: Throwable) {
