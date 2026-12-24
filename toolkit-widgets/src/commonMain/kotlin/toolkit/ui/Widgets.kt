@@ -211,20 +211,23 @@ fun Tip(text: String?, modifier: Modifier = Modifier, content: @Composable () ->
 }
 
 /**
- * A tip's words, in its box: on one line, or where [wrap], broken across lines to fit the width it is given, as a
- * compiler's long message is where a view draws it in itself.
+ * A tip's words, in its box: on one line as far as [TIP_WIDTH], a longer tip broken into lines there; or where [wrap],
+ * as wide as the room it is given, as a compiler's long message is where a view draws it in itself.
  */
 @Composable
 fun TipText(text: String, wrap: Boolean = false) {
     Box(
-        Modifier.shadow(6.dp, Shape).background(Theme.colors.panelRaised, Shape)
+        Modifier.widthIn(max = if (wrap) Dp.Unspecified else TIP_WIDTH).shadow(6.dp, Shape).background(Theme.colors.panelRaised, Shape)
             .border(1.dp, Theme.colors.borderStrong, Shape).padding(horizontal = 8.dp, vertical = 5.dp),
     ) {
         val style = Theme.type.small.copy(color = Theme.colors.text)
         val signed = remember(text) { signed(text) }
-        if (signed == null) BasicText(text, style = style, softWrap = wrap) else BasicText(signed, style = style, softWrap = wrap)
+        if (signed == null) BasicText(text, style = style) else BasicText(signed, style = style)
     }
 }
+
+/** How wide a tip is at most, its lines then still short enough to read; narrower in a window with less room. */
+private val TIP_WIDTH = 480.dp
 
 /**
  * Shows [tip] under the pointer, [offset] from it, once the pointer has rested on [content] for [delayMillis], until
@@ -606,7 +609,7 @@ private fun DrawnField(
             else lines.line(text, written).let { drawWords(it, left + room - it.size.width) }
         }
     if (cut) {
-        HoverTip(tip = { Box(Modifier.widthIn(max = 480.dp)) { TipText(text, wrap = true) } }, modifier = modifier) { Box(Modifier.fillMaxWidth().then(box).testTag("cut short")) }
+        HoverTip(tip = { TipText(text) }, modifier = modifier) { Box(Modifier.fillMaxWidth().then(box).testTag("cut short")) }
     } else {
         Box(modifier.then(box))
     }
@@ -850,7 +853,7 @@ private fun Field(
                 }
                 // Its whole text, where it is cut short, on resting the pointer there; a secret is never shown.
                 HoverTip(
-                    tip = { Box(Modifier.widthIn(max = 480.dp)) { TipText(draft, wrap = true) } },
+                    tip = { TipText(draft) },
                     modifier = Modifier.weight(1f).onSizeChanged { room = it.width }
                         .let { box -> if (links == null) box else box.onGloballyPositioned { textLeft = it.positionInWindow().x } },
                     enabled = cut && !secret,
