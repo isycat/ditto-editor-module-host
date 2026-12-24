@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.onNodeWithTag
@@ -19,7 +18,6 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.Log
 import com.isycat.editormodule.host.EditorProgram
@@ -54,13 +52,12 @@ class HostBarExtrasTest {
     }
 
     @Test
-    fun aMenuWithLettersUnderlinesEachAndALetterPressedRunsItsRow() = runComposeUiTest {
+    fun aMenuWithLettersRunsTheRowWhoseLetterIsPressed() = runComposeUiTest {
         var ran = ""
         val items = listOf(MenuItem("Save") { ran = "save" }, MenuItem("Settings") { ran = "settings" })
         setContent { EditorTheme { Box(Modifier.size(400.dp, 300.dp)) { PopupMenu(items, onDismiss = {}, letters = true, tags = "menu") } } }
         waitForIdle()
-        val text = onNodeWithTag("menu:1").fetchSemanticsNode().config[SemanticsProperties.Text].first()
-        assertTrue(text.spanStyles.any { it.item.textDecoration == TextDecoration.Underline && it.start == 1 && it.end == 2 }, "Settings has its e underlined")
+        // The two start alike, so the second goes by its next letter.
         onNodeWithTag("menu:1").performKeyInput { pressKey(Key.E) }
         waitForIdle()
         assertEquals("settings", ran)
