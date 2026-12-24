@@ -390,11 +390,7 @@ fun quickSearchPlace(window: IntSize, content: IntSize, size: Float, scale: Doub
 @Composable
 fun KeepQuickSearchChoiceInView(state: QuickSearchState, results: List<SearchResult>, list: androidx.compose.foundation.lazy.LazyListState) {
     LaunchedEffect(state.chosen, results) {
-        val chosen = state.chosen
-        val visible = list.layoutInfo.visibleItemsInfo
-        if (visible.isEmpty()) return@LaunchedEffect
-        if (chosen < visible.first().index) list.scrollToItem(chosen)
-        else if (chosen > visible.last().index) list.scrollToItem(maxOf(0, chosen - visible.size + 2))
+        if (list.layoutInfo.visibleItemsInfo.isNotEmpty()) list.showWhole(state.chosen)
     }
 }
 
