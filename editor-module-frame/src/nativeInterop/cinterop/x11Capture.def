@@ -29,7 +29,8 @@ typedef struct {
     unsigned long green_mask;
     unsigned long blue_mask;
     void *obdata;
-    struct {
+    // Named, as x11Place's is: Kotlin/Native calls the first unnamed one of each file the same, and both are in one package.
+    struct toolkit_ximage_functions {
         void *create_image;
         int (*destroy_image)(void *);
         unsigned long (*get_pixel)(void *, int, int);
