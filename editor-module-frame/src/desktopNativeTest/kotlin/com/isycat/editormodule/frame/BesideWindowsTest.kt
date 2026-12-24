@@ -439,6 +439,25 @@ class BesideWindowsTest {
         assertEquals(before, TestMouse.pointer(), "the system's pointer")
     }
 
+    /** Windows alone has the caption off a window of tabs: elsewhere the X is the system's own. */
+    @OptIn(kotlin.experimental.ExperimentalNativeApi::class)
+    @Test
+    fun theXInItsOwnTitleBarClosesThatWindowAlone() = run { window ->
+        if (Platform.osFamily != OsFamily.WINDOWS) return@run
+        notes("Shopping", "Work")
+        val shopping = state.documents.first()
+        state.tearOff(shopping, null)
+        waitFor("its window") { window.others().singleOrNull()?.texts()?.any { it.text == "Shopping.note" } == true }
+        delay(300)
+        val torn = window.others().single()
+        torn.stagedInput().click(Offset(torn.semanticsOwners.first().rootSemanticsNode.size.width - 15f, 12f))
+        waitFor("its closing") { window.others().isEmpty() }
+        assertEquals(2, state.documentsIn(null).size)
+        assertSame(shopping, state.frontOf(null))
+        delay(300)
+        assertTrue(window.texts().any { it.text == "Work.note" }, "the program's window stays")
+    }
+
     private companion object {
         /** Where the bar's first tab is, in dp from the window's corner. */
         const val TAB_X = 90f

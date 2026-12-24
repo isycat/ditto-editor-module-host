@@ -168,7 +168,11 @@ internal object StagedHand {
     private var hold: SystemHold? = null
 
     /** The window of [of], the main one where null: the last to open, as one of a run before may linger (macOS's tests). */
-    fun window(of: OpenWindow?): StagedWindow? = windows.lastOrNull { it.of === of }
+    fun window(of: OpenWindow?): StagedWindow? {
+        // Closed, its content leaves the composition only with the next frame where its system keeps the window for another (macOS).
+        if (of != null && of.window == null) return null
+        return windows.lastOrNull { it.of === of }
+    }
 
     fun opened(window: StagedWindow) {
         windows += window
