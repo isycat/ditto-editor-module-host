@@ -293,6 +293,12 @@ final class com.isycat.editormodule.frame/OwnWindow { // com.isycat.editormodule
     final val seen // com.isycat.editormodule.frame/OwnWindow.seen|{}seen[0]
         final fun <get-seen>(): kotlin/Boolean // com.isycat.editormodule.frame/OwnWindow.seen.<get-seen>|<get-seen>(){}[0]
 
+    final var holdsSystemEnd // com.isycat.editormodule.frame/OwnWindow.holdsSystemEnd|{}holdsSystemEnd[0]
+        final fun <get-holdsSystemEnd>(): kotlin/Function0<kotlin/String?>? // com.isycat.editormodule.frame/OwnWindow.holdsSystemEnd.<get-holdsSystemEnd>|<get-holdsSystemEnd>(){}[0]
+        final fun <set-holdsSystemEnd>(kotlin/Function0<kotlin/String?>?) // com.isycat.editormodule.frame/OwnWindow.holdsSystemEnd.<set-holdsSystemEnd>|<set-holdsSystemEnd>(kotlin.Function0<kotlin.String?>?){}[0]
+    final var onSystemEnd // com.isycat.editormodule.frame/OwnWindow.onSystemEnd|{}onSystemEnd[0]
+        final fun <get-onSystemEnd>(): kotlin/Function0<kotlin/Unit>? // com.isycat.editormodule.frame/OwnWindow.onSystemEnd.<get-onSystemEnd>|<get-onSystemEnd>(){}[0]
+        final fun <set-onSystemEnd>(kotlin/Function0<kotlin/Unit>?) // com.isycat.editormodule.frame/OwnWindow.onSystemEnd.<set-onSystemEnd>|<set-onSystemEnd>(kotlin.Function0<kotlin.Unit>?){}[0]
     final var visible // com.isycat.editormodule.frame/OwnWindow.visible|{}visible[0]
         final fun <get-visible>(): kotlin/Boolean // com.isycat.editormodule.frame/OwnWindow.visible.<get-visible>|<get-visible>(){}[0]
         final fun <set-visible>(kotlin/Boolean) // com.isycat.editormodule.frame/OwnWindow.visible.<set-visible>|<set-visible>(kotlin.Boolean){}[0]

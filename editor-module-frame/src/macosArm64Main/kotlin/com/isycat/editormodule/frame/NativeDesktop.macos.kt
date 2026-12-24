@@ -372,16 +372,17 @@ internal actual object NativeDesktop {
     private var closeAsks: CloseAsks? = null
 
     /** Compose's macOS window opens centred, [centred] or not; given a [place], it goes there before its first frame. */
-    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, made: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) {
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, made: () -> Unit, systemEnd: SystemEnd, content: @Composable (quit: () -> Unit) -> Unit) {
         val application = NSApplication.sharedApplication
         application.setActivationPolicy(NSApplicationActivationPolicy.NSApplicationActivationPolicyRegular)
-        val delegate = LastWindowEnds(onCloseRequest)
+        val delegate = LastWindowEnds(onCloseRequest, systemEnd)
         application.delegate = delegate
         val quit = {
             NativeDialogs.end()
             delegate.ending = true
             application.terminate(null)
         }
+        MacSystemEnd.listen(systemEnd, quit)
         // The window's close button asks as Quit does, and the window stays until the program ends.
         val closing = CloseAsks(onCloseRequest)
         closeAsks = closing
@@ -411,8 +412,11 @@ internal actual object NativeDesktop {
     }
 }
 
-/** The program ends as its window closes; Quit from the system's menu asks first ([onQuitAsked]), ending once told to. */
-private class LastWindowEnds(private val onQuitAsked: () -> Unit) : NSObject(), NSApplicationDelegateProtocol {
+/**
+ * The program ends as its window closes; Quit from the system's menu asks first ([onQuitAsked]), ending once told to. At a
+ * log-off or shutdown it ends at once, told so ([systemEnd]), unless it holds that up or never said what it does then.
+ */
+internal class LastWindowEnds(private val onQuitAsked: () -> Unit, private val systemEnd: SystemEnd, private val sessionEnds: () -> Boolean = MacSystemEnd::sessionEnds) : NSObject(), NSApplicationDelegateProtocol {
     /** Whether the program said it ends: Quit then ends it at once. */
     var ending = false
 
@@ -420,6 +424,10 @@ private class LastWindowEnds(private val onQuitAsked: () -> Unit) : NSObject(), 
 
     override fun applicationShouldTerminate(sender: NSApplication): NSApplicationTerminateReply {
         if (ending) return NSTerminateNow
+        if (sessionEnds() && systemEnd.heard && systemEnd.holds() == null) {
+            systemEnd.now()
+            return NSTerminateNow
+        }
         onQuitAsked()
         return NSTerminateCancel
     }

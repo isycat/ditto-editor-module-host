@@ -103,6 +103,7 @@ internal actual object NativeDesktop {
     private fun standing(): Standing? = standing { toolkit_x11_stands(mainWindowId, it) }
 
     private fun standing(asked: (CPointer<toolkit_x11_standing>) -> Int): Standing? = memScoped {
+        if (LinuxSystemEnd.displayLost) return null
         val read = alloc<toolkit_x11_standing>()
         if (asked(read.ptr) == 0) return null
         fun of(four: CPointer<IntVar>) = Bounds(four[0], four[1], four[2], four[3])
@@ -143,10 +144,19 @@ internal actual object NativeDesktop {
 
     actual fun place(): WindowPlace? {
         hidden?.let { return it }
+        // The X server gone, as a program ends with it: where it last was.
+        if (LinuxSystemEnd.displayLost) return known
         val now = standing() ?: return null
-        val at = if (now.maximised) unmaximised?.bounds ?: now.bounds else now.bounds
-        return WindowPlace(at.x, at.y, at.width, at.height, now.maximised)
+        return now.place().also { known = it }
     }
+
+    private fun Standing.place(): WindowPlace {
+        val at = if (maximised) unmaximised?.bounds ?: bounds else bounds
+        return WindowPlace(at.x, at.y, at.width, at.height, maximised)
+    }
+
+    /** Where the window stood when last looked at. */
+    private var known: WindowPlace? = null
 
     /** This window as it stands when not maximised: a maximised one has less of a frame. */
     private fun Standing.usual(): Standing = if (maximised) unmaximised ?: this else this
@@ -275,7 +285,7 @@ internal actual object NativeDesktop {
     }
 
     /** [centred] or not, the window manager places a new window: X11 takes a program's place for it only as a hint, and a person's own ([place]) as it is. */
-    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, made: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) {
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, made: () -> Unit, systemEnd: SystemEnd, content: @Composable (quit: () -> Unit) -> Unit) {
         // Read by every window as it is made, the dialogs' too; a program that set its own keeps it.
         if (windowsAppId == null) windowsAppId = programWindowClass()
         val change = place?.let { WindowChange(0, 0, it, ownCaption, centred) }
@@ -285,6 +295,7 @@ internal actual object NativeDesktop {
         val scale = toolkit_x11_scale()
         val sized = opens?.let { DpSize(((it.width + 0.5f) / scale).dp, ((it.height + 0.5f) / scale).dp) } ?: size
         windows.window(title, sized, icon, onCloseRequest, opened = {
+            LinuxSystemEnd.listen(systemEnd, windows.quit)
             mainWindow = it
             if (remembered != null && opens != null) {
                 val at = remembered.bounds
@@ -298,10 +309,14 @@ internal actual object NativeDesktop {
             val size = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
             androidx.compose.runtime.LaunchedEffect(size) {
                 delay(250.milliseconds)
-                standing()?.let { if (!it.maximised) unmaximised = it }
+                standing()?.let {
+                    if (!it.maximised) unmaximised = it
+                    known = it.place()
+                }
             }
             content(quit)
         }
+        LinuxSystemEnd.leave()
     }
 
     /** Where a window goes with [change] on a desktop that stands so, when not maximised. */
