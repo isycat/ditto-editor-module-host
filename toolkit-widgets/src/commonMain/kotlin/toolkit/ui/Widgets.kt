@@ -1392,13 +1392,18 @@ fun KeepChoiceInView(list: androidx.compose.foundation.lazy.LazyListState, choic
             list.scrollToItem(maxOf(0, index - OPENING_CONTEXT_ROWS))
             return@LaunchedEffect
         }
-        val info = list.layoutInfo
-        val row = info.visibleItemsInfo.firstOrNull { it.index == index }
-        when {
-            row == null -> list.scrollToItem(if (index < (info.visibleItemsInfo.firstOrNull()?.index ?: 0)) index else maxOf(0, index - info.visibleItemsInfo.size + 2))
-            row.offset < info.viewportStartOffset -> list.scrollBy((row.offset - info.viewportStartOffset).toFloat())
-            row.offset + row.size > info.viewportEndOffset -> list.scrollBy((row.offset + row.size - info.viewportEndOffset).toFloat())
-        }
+        list.showWhole(index)
+    }
+}
+
+/** Scrolls by as little as shows row [index] whole, one cut off at an edge too; not at all where it shows whole already. */
+internal suspend fun androidx.compose.foundation.lazy.LazyListState.showWhole(index: Int) {
+    val info = layoutInfo
+    val row = info.visibleItemsInfo.firstOrNull { it.index == index }
+    when {
+        row == null -> scrollToItem(if (index < (info.visibleItemsInfo.firstOrNull()?.index ?: 0)) index else maxOf(0, index - info.visibleItemsInfo.size + 2))
+        row.offset < info.viewportStartOffset -> scrollBy((row.offset - info.viewportStartOffset).toFloat())
+        row.offset + row.size > info.viewportEndOffset -> scrollBy((row.offset + row.size - info.viewportEndOffset).toFloat())
     }
 }
 
@@ -1743,43 +1748,59 @@ fun PopupMenu(
             }
         },
     ) {
-        Column(
+        Box(
             // As wide as its widest item, which the rows then fill, rather than as wide as the window allows.
             Modifier.width(IntrinsicSize.Max).widthIn(min = minWidth).popupShadow(10.dp).clip(Shape).background(Theme.colors.panelRaised)
-                .border(1.dp, Theme.colors.borderStrong, Shape).padding(vertical = 4.dp),
+                .border(1.dp, Theme.colors.borderStrong, Shape),
         ) {
-            for (item in items) {
-                if (item.label == null) {
-                    Separator(Modifier.padding(vertical = 4.dp))
-                    continue
+            // One taller than the window scrolls, with a scrollbar that says so.
+            val scroll = androidx.compose.foundation.rememberScrollState()
+            Column(Modifier.fillMaxWidth().verticalScroll(scroll).padding(vertical = 4.dp)) {
+                for (item in items) {
+                    if (item.label == null) {
+                        Separator(Modifier.padding(vertical = 4.dp))
+                        continue
+                    }
+                    if (item.header) {
+                        MenuHeading(item)
+                        continue
+                    }
+                    val children = item.children
+                    val open = children != null && submenu == item.label
+                    val place = rows.indexOf(item)
+                    MenuRow(
+                        item,
+                        open = open,
+                        letter = marks.getOrNull(place),
+                        modifier = if (tags != null) Modifier.testTag("$tags:$place") else Modifier,
+                        // Resting on an entry opens its submenu, and closes another's.
+                        onPoint = { submenu = if (children != null && item.enabled) item.label else null },
+                        submenu = {
+                            if (open) {
+                                PopupMenu(
+                                    // Its first entry level with this one: the menu's own padding above it.
+                                    children, onDismiss = { submenu = null }, offset = IntOffset(0, -4), beside = true,
+                                    onChosen = { submenu = null; onChosen() }, focusable = false, opened = opened.drop(1),
+                                )
+                            }
+                        },
+                    ) { choose(item) }
                 }
-                if (item.header) {
-                    MenuHeading(item)
-                    continue
-                }
-                val children = item.children
-                val open = children != null && submenu == item.label
-                val place = rows.indexOf(item)
-                MenuRow(
-                    item,
-                    open = open,
-                    letter = marks.getOrNull(place),
-                    modifier = if (tags != null) Modifier.testTag("$tags:$place") else Modifier,
-                    // Resting on an entry opens its submenu, and closes another's.
-                    onPoint = { submenu = if (children != null && item.enabled) item.label else null },
-                    submenu = {
-                        if (open) {
-                            PopupMenu(
-                                // Its first entry level with this one: the menu's own padding above it.
-                                children, onDismiss = { submenu = null }, offset = IntOffset(0, -4), beside = true,
-                                onChosen = { submenu = null; onChosen() }, focusable = false, opened = opened.drop(1),
-                            )
-                        }
-                    },
-                ) { choose(item) }
             }
+            MenuScrollbar(scroll)
         }
     }
+}
+
+/** The scrollbar of a menu too tall to show whole; nothing beside one that does. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.MenuScrollbar(scroll: androidx.compose.foundation.ScrollState) {
+    // Not measured yet, its reach is the largest there is.
+    val long by remember(scroll) { androidx.compose.runtime.derivedStateOf { scroll.maxValue in 1 until Int.MAX_VALUE } }
+    if (long) androidx.compose.foundation.VerticalScrollbar(
+        androidx.compose.foundation.rememberScrollbarAdapter(scroll),
+        Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 2.dp, horizontal = 1.dp),
+    )
 }
 
 /** A menu's heading: what it acts on, by its icon and name, which nothing chooses. */
