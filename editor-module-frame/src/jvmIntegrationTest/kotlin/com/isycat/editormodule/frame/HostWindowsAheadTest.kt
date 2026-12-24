@@ -1,6 +1,7 @@
 package com.isycat.editormodule.frame
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,26 +70,31 @@ class HostWindowsAheadTest {
         OffScreen.position(WindowPosition.PlatformDefault)
         val state = WindowState(placement, position = WindowPosition(OffScreen.spot.dp, OffScreen.spot.dp), size = DpSize(700.dp, 500.dp))
         var visible by mutableStateOf(false)
+        val program = EditorProgram("ahead", "Ahead", start = {})
         val compositions = AtomicInteger()
+        val runs = AtomicInteger()
         val sizes = CopyOnWriteArrayList<IntSize>()
         val scene = AtomicReference<SceneWindow>()
         val exit = AtomicReference<() -> Unit>()
         val seen = CompletableFuture<IntSize>()
         val shownEarly = AtomicInteger()
+        // One lambda, as is the program: another in each composition would run again whatever the host does.
+        val around: @Composable (content: @Composable () -> Unit) -> Unit = { content ->
+            runs.incrementAndGet()
+            scene.set(LocalSceneWindow.current)
+            remember { compositions.incrementAndGet() }
+            Box(Modifier.layout { measurable, constraints ->
+                sizes += IntSize(constraints.maxWidth, constraints.maxHeight)
+                val placed = measurable.measure(constraints)
+                layout(placed.width, placed.height) { placed.place(0, 0) }
+            }) { content() }
+        }
         val application = Thread {
             runApplication {
                 exit.set(::exitApplication)
                 HostWindows(
-                    documents, EditorProgram("ahead", "Ahead", start = {}), state, icon = null,
-                    around = { content ->
-                        scene.set(LocalSceneWindow.current)
-                        remember { compositions.incrementAndGet() }
-                        Box(Modifier.layout { measurable, constraints ->
-                            sizes += IntSize(constraints.maxWidth, constraints.maxHeight)
-                            val placed = measurable.measure(constraints)
-                            layout(placed.width, placed.height) { placed.place(0, 0) }
-                        }) { content() }
-                    },
+                    documents, program, state, icon = null,
+                    around = around,
                     visible = visible,
                     onSeen = { seen.complete(scene.get().surfaceSize!!.let { IntSize(it.first, it.second) }) },
                 ) { if (LocalWindowLaidOut.current && !visible) shownEarly.incrementAndGet() }
@@ -108,6 +114,7 @@ class HostWindowsAheadTest {
             }
             assertEquals(0, shownEarly.get(), "nothing in it is told that it stands where it opens")
             assertEquals(1, sizes.distinct().size, "laid out at one size: $sizes")
+            val ran = runs.get()
             val asked = System.nanoTime()
             awt { visible = true }
             val at = seen.get(60, TimeUnit.SECONDS)
@@ -118,6 +125,7 @@ class HostWindowsAheadTest {
                 assertEquals(placement, state.placement)
             }
             assertEquals(1, compositions.get(), "the same composition")
+            assertEquals(ran, runs.get(), "which is not composed again as it shows")
             // macOS zooms it over a time of its own, and it is seen from the last steps of that, which are a few pixels
             // short ([SceneWindow.givenItsSize]): on a busy machine one of those may be the frame drawn first.
             val steps = if (System.getProperty("os.name").startsWith("Mac") && placement == WindowPlacement.Maximized) ZOOM_STEP else 0
