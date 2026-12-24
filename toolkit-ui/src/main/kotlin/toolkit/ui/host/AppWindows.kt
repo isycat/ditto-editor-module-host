@@ -180,7 +180,10 @@ fun AppWindow(
     Placed(host, frame, state.size, state.position, visible, state)
 }
 
-/** A dialog over the window it is opened from, as Compose's `DialogWindow`: modal to that window, as Compose's are, unless not [modal]. */
+/**
+ * A dialog over the window it is opened from, as Compose's `DialogWindow`: modal to that window, as Compose's are, unless
+ * not [modal]. Unlike Compose's, one aligned ([WindowPosition.Aligned]) is so on that window, and whole on its screen.
+ */
 @Composable
 fun AppDialog(
     onCloseRequest: () -> Unit,
@@ -400,9 +403,36 @@ private class Applied {
 private fun extendedState(maximised: Boolean, iconified: Boolean) =
     (if (maximised) Frame.MAXIMIZED_BOTH else 0) or (if (iconified) Frame.ICONIFIED else 0)
 
-/** Places [window] on its screen as [alignment] says, as Compose's windows align theirs. */
+/**
+ * Places [window] on its screen as [alignment] says, as Compose's windows align theirs; a dialog on the window it opens
+ * from, where that shows, moved to be whole on that one's screen.
+ */
 private fun align(window: java.awt.Window, alignment: Alignment) {
+    val owner = window.owner?.takeIf { it.isShowing && (it as? Frame)?.extendedState?.and(Frame.ICONIFIED) != Frame.ICONIFIED }
+    if (owner != null) {
+        val on = owner.bounds
+        val at = alignment.align(IntSize(window.width, window.height), IntSize(on.width, on.height), androidx.compose.ui.unit.LayoutDirection.Ltr)
+        window.location = whole(java.awt.Rectangle(on.x + at.x, on.y + at.y, window.width, window.height), free(owner.graphicsConfiguration))
+        return
+    }
     val screen = (window.graphicsConfiguration ?: java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration).bounds
     val at = alignment.align(IntSize(window.width, window.height), IntSize(screen.width, screen.height), androidx.compose.ui.unit.LayoutDirection.Ltr)
     window.setLocation(screen.x + at.x, screen.y + at.y)
 }
+
+/** What a screen has free of its taskbars and menu bars. */
+private fun free(screen: java.awt.GraphicsConfiguration): java.awt.Rectangle {
+    val edges = java.awt.Toolkit.getDefaultToolkit().getScreenInsets(screen)
+    return screen.bounds.apply {
+        x += edges.left
+        y += edges.top
+        width -= edges.left + edges.right
+        height -= edges.top + edges.bottom
+    }
+}
+
+/** The corner nearest to [window]'s that has it whole on [area]; one larger than that has its title bar on it. */
+internal fun whole(window: java.awt.Rectangle, area: java.awt.Rectangle) = java.awt.Point(
+    window.x.coerceAtMost(area.x + area.width - window.width).coerceAtLeast(area.x),
+    window.y.coerceAtMost(area.y + area.height - window.height).coerceAtLeast(area.y),
+)

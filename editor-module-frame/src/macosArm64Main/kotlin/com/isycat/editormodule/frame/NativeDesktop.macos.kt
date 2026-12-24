@@ -286,11 +286,11 @@ internal actual object NativeDesktop {
             if (look.resizable) style = style or NSWindowStyleMaskResizable
             window.styleMask = style
             window.appearance = NSAppearance.appearanceNamed(if (look.caption.luminance() < 0.5f) NSAppearanceNameDarkAqua else NSAppearanceNameAqua)
-            // In points, as the desktop is, its title bar included; in the middle of the screen the window it is over is on.
-            val screen = (over?.screen ?: NSScreen.mainScreen)?.let { bounds(it.frame) } ?: standing(window)
+            // In points, as the desktop is, its title bar included; in the middle of the window it is over, clear of the menu bar and the Dock.
+            val area = (over?.screen ?: NSScreen.mainScreen)?.let(::visible) ?: standing(window)
             val width = look.size.width.value.roundToInt()
             val height = look.size.height.value.roundToInt()
-            window.setFrame(rect(Bounds(screen.x + (screen.width - width) / 2, screen.y + (screen.height - height) / 2, width, height)), display = false)
+            window.setFrame(rect((over?.let(::standing) ?: area).dialog(width, height, area)), display = false)
             over?.addChildWindow(window, NSWindowAbove)
             window.makeKeyAndOrderFront(null)
         }

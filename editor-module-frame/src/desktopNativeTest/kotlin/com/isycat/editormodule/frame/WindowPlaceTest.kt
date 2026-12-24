@@ -32,6 +32,19 @@ class WindowPlaceTest {
     }
 
     @Test
+    fun aDialogOpensInTheMiddleOfItsWindowWholeOnItsScreen() {
+        assertEquals(Bounds(700, 400, 500, 300), now.dialog(500, 300, screen))
+        // Over a smaller window, and at each edge.
+        assertEquals(Bounds(550, 250, 800, 600), now.dialog(800, 600, screen))
+        assertEquals(Bounds(0, 40, 500, 300), Bounds(-600, -100, 700, 300).dialog(500, 300, screen))
+        assertEquals(Bounds(1420, 780, 500, 300), Bounds(1800, 1000, 700, 500).dialog(500, 300, screen))
+        // On the second screen, whose left edge is this one's right.
+        assertEquals(Bounds(1920, 100, 500, 300), Bounds(1700, 0, 700, 500).dialog(500, 300, second))
+        // Larger than the screen, its title bar is on it.
+        assertEquals(Bounds(0, 40, 3000, 2000), now.dialog(3000, 2000, screen))
+    }
+
+    @Test
     fun itNeverGoesPastTheScreen() {
         assertEquals(screen, change(width = 4000, height = 3000))
         assertEquals(Bounds(442, 40, 1016, 1039), change(height = 1000))

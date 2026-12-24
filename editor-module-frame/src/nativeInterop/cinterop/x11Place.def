@@ -330,8 +330,8 @@ static void toolkit_x11_front(unsigned long window) {
     if (window != 0 && toolkit_x11_ready()) toolkit_x11_activate(window);
 }
 
-// The monitor the middle of a window is on, in out (x, y, width, height), of those that make up the display (Xinerama);
-// all of the display where it does not say.
+// The monitor most of a window is on, or the one nearest to it, in out (x, y, width, height), of those that make up the
+// display (Xinerama); all of the display where it does not say.
 static void toolkit_x11_monitor(unsigned long window, int *out) {
     typedef struct { int number; short x, y, width, height; } monitor;
     toolkit_x11_standing at;
@@ -342,29 +342,33 @@ static void toolkit_x11_monitor(unsigned long window, int *out) {
     int (*active)(void *) = (int (*)(void *))dlsym(lib, "XineramaIsActive");
     monitor *(*screens)(void *, int *) = (monitor *(*)(void *, int *))dlsym(lib, "XineramaQueryScreens");
     if (active == NULL || screens == NULL || !active(toolkit_x.display)) return;
-    int count = 0, x = at.x + at.width / 2, y = at.y + at.height / 2;
+    int count = 0;
     monitor *all = screens(toolkit_x.display, &count);
     if (all == NULL) return;
+    long most = 0;
     for (int i = 0; i < count; i++) {
-        if (x < all[i].x || y < all[i].y || x >= all[i].x + all[i].width || y >= all[i].y + all[i].height) continue;
+        int left = at.x > all[i].x ? at.x : all[i].x, top = at.y > all[i].y ? at.y : all[i].y;
+        int right = at.x + at.width < all[i].x + all[i].width ? at.x + at.width : all[i].x + all[i].width;
+        int bottom = at.y + at.height < all[i].y + all[i].height ? at.y + at.height : all[i].y + all[i].height;
+        // As much as is on it; below nothing, how far off it is.
+        long wide = right - left, tall = bottom - top;
+        long shared = wide > 0 && tall > 0 ? wide * tall : (wide < 0 ? wide : 0) + (tall < 0 ? tall : 0);
+        if (i > 0 && shared <= most) continue;
+        most = shared;
         out[0] = all[i].x;
         out[1] = all[i].y;
         out[2] = all[i].width;
         out[3] = all[i].height;
-        break;
     }
     toolkit_x.Free(all);
 }
 
-// Has a window made just now and not yet shown show as a dialog over owner: its content width by height, with its
-// window manager's frame, frameWidth and frameHeight more, in the middle of the monitor owner is on. It stays over
-// owner (WM_TRANSIENT_FOR), modal to it; fixed, no one resizes it; dark, its frame is of the desktop's dark variant.
-static void toolkit_x11_dialog(unsigned long window, unsigned long owner, int width, int height, int frameWidth, int frameHeight, int fixed, int dark) {
+// Has a window made just now and not yet shown show as a dialog over owner: its frame's corner at x, y, its content width
+// by height. It stays over owner (WM_TRANSIENT_FOR), modal to it; fixed, no one resizes it; dark, its frame is of the
+// desktop's dark variant.
+static void toolkit_x11_dialog(unsigned long window, unsigned long owner, int x, int y, int width, int height, int fixed, int dark) {
     if (window == 0 || width <= 0 || height <= 0 || !toolkit_x11_ready() || !toolkit_x11_made(window)) return;
     void *display = toolkit_x.display;
-    int on[4];
-    toolkit_x11_monitor(owner, on);
-    int x = on[0] + (on[2] - width - frameWidth) / 2, y = on[1] + (on[3] - height - frameHeight) / 2;
     toolkit_x11_ask(window, x, y, width, height, 0);
     if (fixed) {
         // As toolkit_x11_ask's, its least and its largest size (PMinSize, PMaxSize) the one it has.
