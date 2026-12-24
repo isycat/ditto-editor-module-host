@@ -728,7 +728,12 @@ private fun Field(
     }
     var draft by remember(value) { mutableStateOf(value) }
     // The text with its selection, where it shows with some of it selected.
-    var picked by remember(value) { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value, selection ?: androidx.compose.ui.text.TextRange(value.length))) }
+    var picked by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value, selection ?: androidx.compose.ui.text.TextRange(value.length))) }
+    // Selected anew only where the value is another than the field's own text: what a live field commits comes back as its
+    // value at every letter, and its caret stays where the typing left it.
+    remember(value) {
+        if (picked.text != value) picked = androidx.compose.ui.text.input.TextFieldValue(value, selection ?: androidx.compose.ui.text.TextRange(value.length))
+    }
     var focused by remember { mutableStateOf(false) }
     val typing = remember { Any() }
     val textFocus = checkNotNull(LocalTextFocus.current) { "a text field is drawn within an EditorTheme" }
