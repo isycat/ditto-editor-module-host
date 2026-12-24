@@ -120,7 +120,7 @@ internal object Win32Place {
         val place = look.place
         if (look.at == null && place != null) return open(window, WindowChange(0, 0, place, look.ownCaption, centred = false))
         val stands = now(window)
-        val to = look.bounds(scale, emptyList()) ?: look.sized(scale).let { Bounds(stands.x, stands.y, it.width, it.height) }
+        val to = look.bounds(scale, emptyList()) { at -> screenOf(Bounds(at.x, at.y, 1, 1)).work } ?: look.sized(scale).let { Bounds(stands.x, stands.y, it.width, it.height) }
         // Twice where it comes to a monitor of another scale, as in [change].
         repeat(2) { if (now(window) != to) SetWindowPos(window, null, to.x, to.y, to.width, to.height, (SWP_NOZORDER or SWP_NOACTIVATE).toUInt()) }
     }

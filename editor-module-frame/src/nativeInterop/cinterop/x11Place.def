@@ -342,12 +342,9 @@ static void toolkit_x11_front(unsigned long window) {
     if (window != 0 && toolkit_x11_ready()) toolkit_x11_activate(window);
 }
 
-// The monitor most of a window is on, or the one nearest to it, in out (x, y, width, height), of those that make up the
-// display (Xinerama); all of the display where it does not say.
-static void toolkit_x11_monitor(unsigned long window, int *out) {
+// The monitor most of what stands [at] so is on, into out: x, y, width, height.
+static void toolkit_x11_monitor_under(toolkit_x11_standing at, int *out) {
     typedef struct { int number; short x, y, width, height; } monitor;
-    toolkit_x11_standing at;
-    if (!toolkit_x11_stands(window, &at)) toolkit_x11_desktop(&at);
     memcpy(out, at.screen, sizeof(at.screen));
     void *lib = dlopen("libXinerama.so.1", RTLD_NOW | RTLD_LOCAL);
     if (lib == NULL) return;
@@ -373,6 +370,24 @@ static void toolkit_x11_monitor(unsigned long window, int *out) {
         out[3] = all[i].height;
     }
     toolkit_x.Free(all);
+}
+
+// The monitor most of a window is on, or the one nearest to it, in out (x, y, width, height), of those that make up the
+// display (Xinerama); all of the display where it does not say.
+static void toolkit_x11_monitor(unsigned long window, int *out) {
+    toolkit_x11_standing at;
+    if (!toolkit_x11_stands(window, &at)) toolkit_x11_desktop(&at);
+    toolkit_x11_monitor_under(at, out);
+}
+
+// The monitor under a point of the desktop's, as toolkit_x11_monitor tells a window's.
+static void toolkit_x11_monitor_at(int x, int y, int *out) {
+    toolkit_x11_standing at;
+    toolkit_x11_desktop(&at);
+    at.x = x;
+    at.y = y;
+    at.width = at.height = 1;
+    toolkit_x11_monitor_under(at, out);
 }
 
 // Has a window made just now and not yet shown show as a dialog over owner: its frame's corner at x, y, its content width

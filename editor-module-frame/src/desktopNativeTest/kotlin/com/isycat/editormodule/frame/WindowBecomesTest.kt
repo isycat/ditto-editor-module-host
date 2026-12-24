@@ -381,7 +381,7 @@ class WindowBecomesTest {
 /** Whether this system maximises windows: X11 only with a window manager. */
 internal expect fun maximises(): Boolean
 
-/** Has [window], beside the main one, stand clear of that one's tab bar, where the system moved it over that: macOS brings a window wholly onto its screen. */
+/** Has [window], beside the main one, stand clear of that one's tab bar, where a small screen had it over that. */
 internal expect fun uncover(window: Long)
 
 /** Whether what a window is to become is drawn before it does ([drawOffScreen]). */

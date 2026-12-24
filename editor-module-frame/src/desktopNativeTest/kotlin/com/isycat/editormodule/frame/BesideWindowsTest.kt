@@ -260,7 +260,8 @@ class BesideWindowsTest {
         assertEquals(listOf(work), state.documentsIn(torn))
         assertEquals(1, state.documentsIn(null).size)
         val at = assertNotNull(NativeDialogs.besides.single().place())
-        assertTrue(at.x < 300 && at.y < 150 && at.x > 300 - 3 * TORN_GRIP_X && at.y > 150 - 3 * TORN_GRIP_Y, "its tab is where the pointer let go: $at")
+        assertTrue(at.x >= 0 && at.y >= 0, "in sight: $at")
+        assertTrue(300 in at.x..at.x + at.width && 150 in at.y..at.y + at.height, "its tab is where the pointer let go: $at")
         if (maximises()) {
             NativeDesktop.raiseWindow()
             waitFor("the main window's being in use") { state.active == null }
@@ -276,6 +277,20 @@ class BesideWindowsTest {
         waitFor("its closing") { NativeDialogs.besides.isEmpty() }
         assertEquals(2, state.documentsIn(null).size)
         assertSame(work, state.frontOf(null))
+    }
+
+    @Test
+    fun aTabLetGoAtAnEdgeOpensItsWindowInSight() {
+        val screen = Bounds(0, 30, 1600, 970)
+        fun opens(x: Int, y: Int, width: Int = 1200, on: Bounds = screen) =
+            BesideLook("Work", DpSize(width.dp, 800.dp), null, null, IntOffset(x, y), IntOffset(TORN_GRIP_X, TORN_GRIP_Y), true, Color.Black, Color.White, Color.Gray)
+                .bounds(1f, emptyList()) { on }
+        assertEquals(Bounds(300 - TORN_GRIP_X, 150 - TORN_GRIP_Y, 1200, 800), opens(300, 150))
+        assertEquals(Bounds(0, 130, 1200, 800), opens(60, 150))
+        assertEquals(Bounds(400, 200, 1200, 800), opens(1590, 990))
+        // On a second screen beside it, and one larger than its screen.
+        assertEquals(Bounds(1600, 0, 1200, 800), opens(1610, 5, on = Bounds(1600, 0, 1920, 1080)))
+        assertEquals(Bounds(0, 30, 1600, 800), opens(800, 40, width = 2000))
     }
 
     @Test

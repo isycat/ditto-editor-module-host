@@ -65,11 +65,15 @@ internal class BesideLook(
 ) {
     /**
      * Where it opens, its frame included, on a system of [scale] of its units per dp, with [screens] as far as windows may
-     * stand on them; null where the system is to place it, at [sized].
+     * stand on them; null where the system is to place it, at [sized]. Let go by its tab, it is whole on [onto], what the
+     * screen under the pointer has free, however near its edge that was.
      */
-    fun bounds(scale: Float, screens: List<Bounds>): Bounds? {
+    fun bounds(scale: Float, screens: List<Bounds>, onto: (IntOffset) -> Bounds?): Bounds? {
         val size = sized(scale)
-        if (at != null) return Bounds(at.x - (grip.x * scale).roundToInt(), at.y - (grip.y * scale).roundToInt(), size.width, size.height)
+        if (at != null) {
+            val there = Bounds(at.x - (grip.x * scale).roundToInt(), at.y - (grip.y * scale).roundToInt(), size.width, size.height)
+            return onto(at)?.let { there.resized(size.width, size.height, it) } ?: there
+        }
         val stood = place?.let { Bounds(it.x, it.y, it.width, it.height) } ?: return null
         return stood.takeIf { screens.any(stood::reachableOn) }
     }

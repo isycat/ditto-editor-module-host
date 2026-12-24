@@ -299,7 +299,8 @@ internal actual object NativeDesktop {
             val window = opened(look.title, look.size, look.caption, NSWindowStyleMaskResizable or NSWindowStyleMaskMiniaturizable, onCloseRequest, content)
             val area = (mainWindow?.screen ?: NSScreen.mainScreen)?.let(::visible) ?: standing(window)
             val size = look.sized(1f)
-            val to = look.bounds(1f, NSScreen.screens.map { visible(it as NSScreen) })
+            val screens = NSScreen.screens.map { it as NSScreen }
+            val to = look.bounds(1f, screens.map(::visible)) { at -> (screens.find { bounds(it.frame).on(Bounds(at.x, at.y, 1, 1)) != null })?.let(::visible) ?: area }
                 ?: (mainWindow?.let(::standing) ?: area).let { it.copy(x = it.x + STEP, y = it.y + STEP) }.dialog(size.width, size.height, area)
             window.setFrame(rect(to), display = false)
             usual = to

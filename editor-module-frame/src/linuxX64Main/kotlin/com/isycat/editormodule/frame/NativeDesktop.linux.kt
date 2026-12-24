@@ -36,6 +36,7 @@ import com.isycat.editormodule.frame.x11.toolkit_x11_capture_window
 import com.isycat.editormodule.frame.x11.toolkit_x11_desktop
 import com.isycat.editormodule.frame.x11.toolkit_x11_dialog
 import com.isycat.editormodule.frame.x11.toolkit_x11_monitor
+import com.isycat.editormodule.frame.x11.toolkit_x11_monitor_at
 import com.isycat.editormodule.frame.x11.toolkit_x11_front
 import com.isycat.editormodule.frame.x11.toolkit_x11_hide
 import com.isycat.editormodule.frame.x11.toolkit_x11_on_screen
@@ -231,7 +232,11 @@ internal actual object NativeDesktop {
     actual fun beside(look: BesideLook, onCloseRequest: () -> Unit, content: @Composable (toolkit.ui.WindowControls?) -> Unit): OtherWindow {
         val scale = toolkit_x11_scale()
         val desktop = standing(::toolkit_x11_desktop)
-        val to = look.bounds(scale, listOfNotNull(desktop?.screen))
+        val to = look.bounds(scale, listOfNotNull(desktop?.screen)) { at ->
+            if (desktop == null) return@bounds null
+            val monitor = monitor { toolkit_x11_monitor_at(at.x, at.y, it) }
+            monitor.on(desktop.area) ?: monitor
+        }
         // The size is the whole window's: its content's is what its window manager's frame leaves.
         val size = to?.let { IntSize(it.width, it.height) }
             ?: look.sized(scale).let { if (desktop == null) it else IntSize(minOf(it.width, desktop.area.width), minOf(it.height, desktop.area.height)) }
@@ -270,13 +275,15 @@ internal actual object NativeDesktop {
     /** Where a dialog [width] by [height] with its frame opens over [owner]. */
     private fun overOwner(owner: ULong, width: Int, height: Int): Bounds {
         val stands = standing { toolkit_x11_stands(owner, it) } ?: return Bounds(0, 0, width, height)
-        val monitor = memScoped {
-            val on = allocArray<IntVar>(4)
-            toolkit_x11_monitor(owner, on)
-            Bounds(on[0], on[1], on[2], on[3])
-        }
+        val monitor = monitor { toolkit_x11_monitor(owner, it) }
         // The desktop's panels are told of all its monitors as one.
         return stands.bounds.dialog(width, height, monitor.on(stands.area) ?: monitor)
+    }
+
+    private fun monitor(asked: (CPointer<IntVar>) -> Unit): Bounds = memScoped {
+        val on = allocArray<IntVar>(4)
+        asked(on)
+        Bounds(on[0], on[1], on[2], on[3])
     }
 
     private class X11Window(private val window: androidx.compose.ui.window.NativeWindow, private val usual: () -> Standing? = { null }) : OtherWindow {
