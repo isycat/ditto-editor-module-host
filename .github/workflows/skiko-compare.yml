@@ -23,7 +23,6 @@ jobs:
           link ours
           sed -i '' 's/listOf("linuxX64", "macosArm64")/listOf("linuxX64")/' $V; git diff --stat
           link jb
-          rm -f $RUNNER_TEMP/ours2.kexe; git checkout $V; link ours2
           cat > $RUNNER_TEMP/c.py <<'P'
           import subprocess,sys,re,hashlib,collections
           def fns(p):
@@ -40,11 +39,22 @@ jobs:
           print(sys.argv[1:], 'functions',len(a),len(b))
           x=sorted(a.keys()-b.keys()); y=sorted(b.keys()-a.keys())
           print('only first',len(x),x[:15]); print('only second',len(y),y[:15])
-          d=[k for k in a.keys()&b.keys() if a[k]!=b[k]]; print('differing code',len(d),sorted(d)[:25])
+          def nm(n): return re.sub(r'__((?:[0-9a-f]{2}){20,})',lambda m:bytes.fromhex(m[1]).decode(errors='replace'),n).replace('/home/runner/work/compose-kmp/compose-kmp/build/skiko-sources/','P/').replace('/Users/admin/buildAgent/work/381d14fe560aa354/','P/')
+          a={(nm(k[0]),k[1]):v for k,v in a.items() if '.kexe' not in k[0]}; b={(nm(k[0]),k[1]):v for k,v in b.items() if '.kexe' not in k[0]}
+          print('names only in one, paths aside',sorted(a.keys()^b.keys())[:10])
+          d=[k for k in a.keys()&b.keys() if a[k]!=b[k]]; print('differing code',len(d))
+          # An address is formed by adrp+add/ldr, or by nop+adr/ldr where the target is near: the linker picks by distance.
+          import difflib
+          ok=re.compile(r'^(adrp?|nop|add|ldr\w*|str\w*|ldp|stp|\.long|udf)\b')
+          for k in sorted(d):
+              t=[x for x in difflib.ndiff(a[k],b[k]) if x[0] in '+-']
+              odd=[x for x in t if not ok.match(x[2:].strip())]
+              print('F',k[0][:150],len(a[k]),len(b[k]),len(t),'ODD' if odd else 'addresses')
+              for x in (odd[:6] if odd else t[:4] if k==sorted(d)[0] or 'ski' in k[0].lower() else []): print('    ',x[:160])
           o=[k for k in a if k in b]; p=[k for k in b if k in a]; print('same order',o==p)
           s=[k for k in a if 'haper' in k[0]]; print('Shaper functions in program',len(s))
           P
           cd $RUNNER_TEMP; ls -l *.kexe; shasum *.kexe
-          for v in ours jb ours2; do otool -L $v.kexe | tail -n +2 > $v.libs; otool -l $v.kexe | grep -vE "uuid|offset|dataoff" > $v.load; done
+          for v in ours jb; do otool -L $v.kexe | tail -n +2 > $v.libs; otool -l $v.kexe | grep -vE "uuid|offset|dataoff" > $v.load; done
           diff ours.libs jb.libs && echo same system libraries
-          echo "== ours against jb"; python3 c.py ours.kexe jb.kexe; echo "== ours against ours, linked again"; python3 c.py ours.kexe ours2.kexe
+          echo "== ours against jb"; python3 c.py ours.kexe jb.kexe
