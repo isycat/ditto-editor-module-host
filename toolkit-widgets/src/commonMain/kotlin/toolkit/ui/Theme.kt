@@ -249,6 +249,9 @@ fun EditorTheme(content: @Composable () -> Unit) {
     }
 }
 
+/** A popup hears the window's own keys as they are where it opens: a window sets them inside the theme. */
+private val DittoLayers = Layers(frame = { PlacedPopup(it) }, keysThere = { LocalLayerKeys.current })
+
 /**
  * What the design's popups in [content] need of the toolkit: the window's own keys before a menu has them
  * ([LocalLayerKeys]), their places kept for what the system draws over the interface ([PlacedPopup]), and the
@@ -256,9 +259,8 @@ fun EditorTheme(content: @Composable () -> Unit) {
  */
 @Composable
 private fun DittoPopups(content: @Composable () -> Unit) {
-    val keys = LocalLayerKeys.current
     CompositionLocalProvider(
-        LocalLayers provides androidx.compose.runtime.remember(keys) { Layers(keys) { PlacedPopup(it) } },
+        LocalLayers provides DittoLayers,
         LocalSigns provides signFont,
         content = content,
     )

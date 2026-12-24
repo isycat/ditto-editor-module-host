@@ -67,10 +67,10 @@ class SearchKeyboardWindowTest {
                         hand.type("a")
                         waitFor("the first letter") { typed == "a" }
                         hand.click(window.at("Search")!!)
-                        waitFor("quick search") { searching && window.texts().any { "Esc closes" in it.text } }
+                        waitFor("quick search") { searching && window.texts().any { it.text == "closes" } }
                         hand.key(Key.Escape, true)
                         hand.key(Key.Escape, false)
-                        waitFor("quick search's going") { !searching && window.texts().none { "Esc closes" in it.text } }
+                        waitFor("quick search's going") { !searching && window.texts().none { it.text == "closes" } }
                         hand.type("b")
                         waitFor("the letter typed after it") { typed.length == 2 && 'b' in typed }
                         done = true
