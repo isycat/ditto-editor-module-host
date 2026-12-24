@@ -152,8 +152,6 @@ object Metrics {
     /** The least a row's label is given, however narrow the panel (docs/ux-standards.md I13). */
     val labelMinWidth = 72.dp
 
-    /** The most a row's editor stretches, so a wide panel gives no field the width of a page beside a short name. */
-    val inputMaxWidth = 360.dp
     val iconSize = DittoSizes.Desktop.smallIcon
 }
 
