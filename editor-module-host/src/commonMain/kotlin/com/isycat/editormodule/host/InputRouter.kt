@@ -17,6 +17,7 @@ import toolkit.appshell.keys.KeyAction
 import toolkit.appshell.keys.KeyChord
 import toolkit.appshell.keys.KeyRecording
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,7 +38,11 @@ import kotlin.time.TimeSource
  * program's commands. Where nothing in the interface has the keyboard (a view of a document's own), [only] takes the
  * key at once, so none is lost. While a field in this window ([text]) is typed in, the text keys are the field's, never
  * the program's; a field in another window has no say.
+ *
+ * [Stable] by name, as what changes of it is state: left to the compiler, Kotlin/Wasm reads whether it is before the file
+ * that says so is initialised, and the first composition of [EditorWindow] remembers one value fewer than the next reads.
  */
+@Stable
 class InputRouter(private val state: HostDocuments, val text: TextFocus, private val onSearch: () -> Unit) {
     /** The first key of a two-key chord ([KeyChord.then]), pressed, waiting for the key after it. */
     var pending: KeyChord? by mutableStateOf(null)
