@@ -87,7 +87,7 @@ internal class BesideLook(
 }
 
 /** A window of the program's beside its main one, as large and as free as that: a panel's or one of tabs. */
-internal class OpenBeside(val look: BesideLook) : OpenWindow(look.title) {
+internal class OpenBeside(val look: BesideLook, val shows: Any) : OpenWindow(look.title) {
     var turnedTo: (Boolean) -> Unit by mutableStateOf({})
     var content: @Composable (WindowControls?) -> Unit by mutableStateOf({})
 
@@ -115,11 +115,12 @@ internal val LocalContentSeen = staticCompositionLocalOf<() -> Boolean> { { true
 /**
  * A window beside the program's main one for as long as this is composed. It opens with [title] as [look] says at that
  * time; the person's asking the system to close it calls [onClose] alone, [turnedTo] hears whether it is the window in
- * use, and [opened] is told of it, for as long as it is there, and null as it goes.
+ * use, [shows] is what [WindowBeside.shows] says of it, and [opened] is told of it, for as long as it is there, and null as it goes.
  */
 @Composable
 private fun Beside(
     title: String,
+    shows: Any,
     look: () -> BesideLook,
     onClose: () -> Unit,
     turnedTo: (Boolean) -> Unit,
@@ -128,7 +129,7 @@ private fun Beside(
     content: @Composable (WindowControls?) -> Unit,
 ) {
     if (!LocalContentSeen.current()) return
-    val window = remember { OpenBeside(look()) }
+    val window = remember { OpenBeside(look(), shows) }
     window.TakesLocals()
     SideEffect {
         window.onClose = onClose
@@ -180,6 +181,7 @@ fun <P : DockPanel> DetachedPanel(
     val colors = Theme.colors
     Beside(
         title,
+        panel,
         look = {
             val place = docks.places[panel]?.let { WindowPlace(it.x, it.y, it.width, it.height, it.maximised) }
             val at = docks.floatingAt[panel]?.let { IntOffset(it.x.value.roundToInt(), it.y.value.roundToInt()) }
@@ -246,6 +248,7 @@ private fun Torn(
     val colors = Theme.colors
     Beside(
         title,
+        torn,
         look = {
             BesideLook(
                 title, DpSize(TORN_WIDTH.dp, TORN_HEIGHT.dp), icon, place = null, at = torn.at, IntOffset(TORN_GRIP_X, TORN_GRIP_Y),

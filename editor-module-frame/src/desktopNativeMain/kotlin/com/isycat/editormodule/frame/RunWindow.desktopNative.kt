@@ -120,6 +120,13 @@ class OwnWindow internal constructor(
     }
 
     /**
+     * The program's open windows but this one, for it to test what they show by ([WindowBeside.capture]): panels' and
+     * those of tabs dragged out, then dialogs, each kind the newest last. A window opens a moment after what it is for
+     * asks for it, so one just asked for may be missing. On the main thread, outside a frame.
+     */
+    fun others(): List<WindowBeside> = NativeDialogs.all()
+
+    /**
      * Turns this window into another one of the program's, as a project browser into its editor, in less time than a new
      * window takes to open, and with nothing blank between: [content] is composed, laid out and drawn at the size it comes to while
      * the window still shows what it did. Then its [title], caption, place and content change as one, and the old content

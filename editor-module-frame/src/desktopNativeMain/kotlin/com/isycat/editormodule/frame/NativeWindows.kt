@@ -129,7 +129,10 @@ internal interface OtherWindow {
 }
 
 /** A window of [NativeWindows], from its composing until it leaves the composition. */
-internal abstract class OpenWindow(private var title: String) {
+internal abstract class OpenWindow(title: String) {
+    var title = title
+        private set
+
     var locals: CompositionLocalContext? by mutableStateOf(null)
     var onClose: () -> Unit by mutableStateOf({})
 
@@ -233,6 +236,9 @@ internal object NativeDialogs {
 
     /** Their windows, the newest last: for tests. */
     internal val windows: List<OtherWindow> get() = open.mapNotNull { it.window }
+
+    /** All of them with a window, those beside the main one first, the newest last. */
+    fun all(): List<WindowBeside> = (beside + open).filter { it.window != null }.map(::WindowBeside)
 
     private val main get() = CoroutineScope(NativeDesktop.mainThread)
 

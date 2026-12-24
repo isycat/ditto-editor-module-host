@@ -294,6 +294,33 @@ class BesideWindowsTest {
     }
 
     @Test
+    fun aProgramFindsItsOtherWindowsAndTheirPictures() = run { window ->
+        assertTrue(window.others().isEmpty())
+        notes("Shopping", "Work")
+        docks.detach(tray)
+        waitFor("the panel's window") { shows(Color.Blue) }
+        state.tearOff(checkNotNull(state.front), null)
+        waitFor("the tabs' window") { window.others().size == 2 }
+        delay(300)
+        // Under the other one until then.
+        window.others().first().raise()
+        waitFor("the panel's own picture") { window.others().first().capture().middle().near(Color.Blue) }
+        state.preferencesOpen = true
+        waitFor("all three") { window.others().size == 3 }
+        val (panels, tabs, dialog) = window.others()
+        assertEquals("Tray", panels.title)
+        assertSame(tray, panels.shows)
+        assertSame(state.windows.windows.single(), tabs.shows)
+        assertNull(dialog.shows)
+        assertEquals(NativeDialogs.besides.first().place(), panels.place())
+        state.preferencesOpen = false
+        docks.attach(tray)
+        waitFor("their closing") { window.others().map { it.shows } == listOf(tabs.shows) }
+        assertNull(panels.place())
+        assertTrue(runCatching { panels.capture() }.isFailure, "no picture of a closed one")
+    }
+
+    @Test
     fun theyCloseWithTheProgram() = run {
         notes("Shopping")
         state.tearOff(checkNotNull(state.front), null)
