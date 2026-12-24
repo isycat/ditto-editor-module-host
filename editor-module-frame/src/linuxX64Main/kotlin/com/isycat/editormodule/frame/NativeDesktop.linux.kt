@@ -41,6 +41,9 @@ import com.isycat.editormodule.frame.x11.toolkit_x11_monitor
 import com.isycat.editormodule.frame.x11.toolkit_x11_monitor_at
 import com.isycat.editormodule.frame.x11.toolkit_x11_front
 import com.isycat.editormodule.frame.x11.toolkit_x11_hide
+import com.isycat.editormodule.frame.x11.toolkit_x11_keep_no_more
+import com.isycat.editormodule.frame.x11.toolkit_x11_keep_whole
+import com.isycat.editormodule.frame.x11.toolkit_x11_kept
 import com.isycat.editormodule.frame.x11.toolkit_x11_on_screen
 import com.isycat.editormodule.frame.x11.toolkit_x11_open
 import com.isycat.editormodule.frame.x11.toolkit_x11_put
@@ -207,7 +210,7 @@ internal actual object NativeDesktop {
 
     actual fun raiseWindow() = toolkit_x11_front(mainWindowId)
 
-    actual fun captureWindow(): Bitmap = capture(mainWindowId)
+    actual fun captureWindow(): Bitmap = capture(mainWindow)
 
     /** The X server gives a window its input whatever dialog is over it: what the window draws takes it there ([NativeDialogs.Blocking]). */
     actual fun takesInput(takes: Boolean) {
@@ -303,7 +306,7 @@ internal actual object NativeDesktop {
 
         override fun raise() = toolkit_x11_front(id)
 
-        override fun capture(): Bitmap = capture(id)
+        override fun capture(): Bitmap = capture(window)
 
         /** Where it last was, once the X server is gone, as a program ends with it. */
         override fun place(): WindowPlace? {
@@ -317,8 +320,19 @@ internal actual object NativeDesktop {
         override fun close() = window.close()
     }
 
+    /** Covered by other windows or partly off the screen too: the server then keeps the whole of it while it draws once more. */
+    private fun capture(window: androidx.compose.ui.window.NativeWindow?): Bitmap = memScoped {
+        check(window != null && window.isOpen) { "the window is not open" }
+        val kept = alloc<toolkit_x11_kept>()
+        try {
+            if (toolkit_x11_keep_whole(window.id, kept.ptr) != 0) window.drawAnew()
+            capture(window.id)
+        } finally {
+            toolkit_x11_keep_no_more(kept.ptr)
+        }
+    }
+
     private fun capture(windowId: ULong): Bitmap = memScoped {
-        check(windowId != 0uL) { "the window is not open yet" }
         val captured = alloc<toolkit_x11_capture>()
         captured.bgra = null
         captured.width = 0

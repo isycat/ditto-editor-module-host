@@ -27,8 +27,7 @@ class WindowBeside internal constructor(private val open: OpenWindow) {
 
     /**
      * Its picture as it is now, its child views in it, in device pixels, as [OwnWindow.capture] takes the main window's.
-     * It fails where there is none: once it closed, and on X11 while a part of it is off the screen. X11 without a
-     * compositing manager, as a test's display is, has in it what other windows cover of it: [raise] it first there.
+     * It fails where there is none, as once it closed.
      */
     fun capture(): Bitmap = checkNotNull(open.window) { "the window \"$title\" is closed" }.capture()
 
