@@ -127,13 +127,7 @@ abstract class HeadlessDisplay : BuildService<BuildServiceParameters.None>, Auto
         private const val WINDOW_MANAGER = "openbox"
         private val linux = System.getProperty("os.name").orEmpty().startsWith("Linux")
 
-        /**
-         * The build's one display, used by one task at a time on Linux: it has one pointer and one keyboard, and no picture
-         * of a window another covers, so the tests of two tasks on it at once took them from each other.
-         */
-        fun of(gradle: Gradle): Provider<HeadlessDisplay> = gradle.sharedServices.registerIfAbsent(NAME, HeadlessDisplay::class.java) {
-            if (linux) maxParallelUsages.set(1)
-        }
+        fun of(gradle: Gradle): Provider<HeadlessDisplay> = gradle.sharedServices.registerIfAbsent(NAME, HeadlessDisplay::class.java) {}
 
         /** [environment] with DISPLAY set to the display windows open on, where this is Linux. */
         fun into(service: Provider<HeadlessDisplay>, environment: MutableMap<String, String>) {
