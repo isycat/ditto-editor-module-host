@@ -74,13 +74,12 @@ What landing 5 (host core multiplatform) changes for a program on the host:
 - `recovery` is a `DocumentRecovery`; `HostRecovery` (JVM) is one. `hostTitle` and `recentDirectories` take `FilePath`.
 - `hostKey`, `hostKeys` and `swallowsChordSpace` (AWT) are JVM-only, same package.
 - `InterfaceSettings`, `PersonKeymap`, `localSearchables`, `chordOf(KeyEvent)` and `toolkit.ui.AutoSave` are common code in
-  `toolkit-app-shell` (same packages); `InterfaceRows` and `LanguageDropdown` stay JVM.
+  `toolkit-app-shell` (same packages).
 - `toolkit.files.shown` writes a `FilePath` as the platform shows paths (`C:\w\a.note` on Windows).
 - The test module `NoteModule` is `com.isycat.editormodule.sample.NoteModule` in `editor-module-sample` (not published).
 
 Landing 6 (frame multiplatform) changes nothing a JVM program calls: the docks, the console and history panels and the
-window's body (`HostEffects`, `HostBarActions`, `HostBody`, `TabWithMenu`) are common, `hostChord` is the common form of
-`hostKey`, and `SavePromptBody` is the save prompt's content. A page runs a program with `runBrowserEditor(program,
+window's body (`HostEffects`, `HostBody`) are common, and `hostChord` is the common form of `hostKey`. A page runs a program with `runBrowserEditor(program,
 modules)` (or composes `BrowserEditor`), its questions of where to open and save asked in the page (`BrowserDialogs`).
 A directory of the computer is worked in where it is, at `/computer/<name>` in the page's files (`ComputerDirectories`,
 mounted by `BrowserHost.mount`), in the browsers that let a page write to one (Chrome, Edge); elsewhere the frame copies

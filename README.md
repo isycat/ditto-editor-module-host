@@ -161,8 +161,8 @@ package notes
 
 import com.isycat.editormodule.frame.runEditor
 import com.isycat.editormodule.host.EditorProgram
+import com.isycat.editormodule.host.ProgramAbout
 import toolkit.files.Product
-import toolkit.ui.Label
 
 fun main(args: Array<String>) {
     // The program family, first thing: it names the directory the person's choices are kept in (~/.notes), and the
@@ -174,14 +174,22 @@ fun main(args: Array<String>) {
             // Kept in ~/.notes/notes: the person's keys, window, files opened lately, crash copies.
             id = "notes",
             name = "Notes",
-            // What shows with no document open.
-            start = { Label("Open or make a note") },
+            // Its About, and what its start page says it is for.
+            about = ProgramAbout("Keeps short notes beside your work.", version = "1.0"),
         ),
         args,
         modules = listOf(NoteModule()),
     )
 }
 ```
+
+With no document open it shows `HostStart`: the program's mark, name and line, how to begin, and what was opened lately.
+A program with pictures of its recent documents, presets or cards of its own passes them in
+`start = { state -> HostStart(state, program, recent = …, presets = …) }`, or draws a page of its own there.
+
+A program with an action bar gives a piece of it as `EditorProgram.actionBar`: the first time it opens it asks whether
+the person wants the bar's tools alone or buttons for hide, isolate and delete too, and `state.settings.actionBar` says
+which. A panel's own entries in its heading's menu are its `commands`, unless it says others in `headingMenu`.
 
 Unsaved work is kept every minute, and as an error in the interface ends the program: the next start offers it back. A
 program with a window of its own asks for the latter itself, by calling `documents.keepAfterFailure()` in a `runBlocking`:
