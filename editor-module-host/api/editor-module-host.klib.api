@@ -864,6 +864,7 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
     final fun tearOff(com.isycat.editormodule.extension/EditorDocument, androidx.compose.ui.unit/IntOffset?) // com.isycat.editormodule.host/HostDocuments.tearOff|tearOff(com.isycat.editormodule.extension.EditorDocument;androidx.compose.ui.unit.IntOffset?){}[0]
     final fun unsaved(com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.unsaved|unsaved(com.isycat.editormodule.extension.EditorDocument){}[0]
     final fun withdrawLeft(com.isycat.editormodule.host/HostDocuments.LeftWork) // com.isycat.editormodule.host/HostDocuments.withdrawLeft|withdrawLeft(com.isycat.editormodule.host.HostDocuments.LeftWork){}[0]
+    final suspend fun keepAfterFailure(): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.keepAfterFailure|keepAfterFailure(){}[0]
     final suspend fun keepForSystemEnd(): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.keepForSystemEnd|keepForSystemEnd(){}[0]
     final suspend fun lostAtSystemEnd(): kotlin.collections/List<com.isycat.editormodule.extension/EditorDocument> // com.isycat.editormodule.host/HostDocuments.lostAtSystemEnd|lostAtSystemEnd(){}[0]
     open fun keyScopesOn(): kotlin.collections/List<toolkit.appshell.keys/KeyScope> // com.isycat.editormodule.host/HostDocuments.keyScopesOn|keyScopesOn(){}[0]

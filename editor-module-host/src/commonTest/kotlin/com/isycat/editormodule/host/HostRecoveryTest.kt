@@ -143,6 +143,36 @@ class HostRecoveryTest {
         assertEquals(listOf<EditorDocument>(kept, busy), documents.lostAtSystemEnd(), "nothing is kept where the person turned that off")
     }
 
+    /** Ended by a failure, the documents' scope with it, unsaved work is still kept, over the copies there are (EDITOR-85). */
+    @Test
+    fun aFailureKeepsUnsavedWorkOverItsCopies() = runTest {
+        val host = MemoryHost()
+        val job = kotlinx.coroutines.Job()
+        val documents = HostDocuments(
+            "Notes", HostExtensions(), Log(), NoDialogs, CoroutineScope(Dispatchers.Unconfined + job),
+            platform = host, recovery = HostRecovery(directory, host.files, Runs.ended("run")),
+        )
+        val broken = object : GuardedDocument(FilePath.of("/notes/broken.note"), "broken") {
+            var fails = false
+            override fun crashCopy() = if (fails) error("it is what failed") else super.crashCopy()
+        }
+        val sound = GuardedDocument(FilePath.of("/notes/sound.note"), "sound")
+        documents.show(broken)
+        documents.show(sound)
+        documents.keepUnsaved()
+        broken.fails = true
+        sound.text = "sound, edited"
+        job.completeExceptionally(IllegalStateException("the interface failed"))
+
+        assertEquals(false, documents.keepAfterFailure(), "one was not kept")
+        val left = HostRecovery(directory, host.files, Runs.ended("next")).left()
+        assertEquals(
+            mapOf("broken.note" to "broken", "sound.note" to "sound, edited"),
+            left.associate { it.title to host.files.files.getValue(it.copy).decodeToString() },
+        )
+        assertEquals(2, left.size, "each offered once")
+    }
+
     @Test
     fun disablingKeepUnsavedWorkSuppressesSnapshotsAndCleansUpActiveSessionFiles() {
         val host = MemoryHost()
@@ -398,7 +428,7 @@ class HostRecoveryTest {
         assertEquals(listOf("4.note", "4.note.from", "5.note", "5.note.from"), remaining)
     }
 
-    private class GuardedDocument(
+    private open class GuardedDocument(
         override val file: FilePath,
         var text: String,
     ) : EditorDocument {

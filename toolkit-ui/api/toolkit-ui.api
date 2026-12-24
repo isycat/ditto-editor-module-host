@@ -157,8 +157,10 @@ public abstract interface class toolkit/ui/host/AppWindowScope : androidx/compos
 }
 
 public final class toolkit/ui/host/AppWindowsKt {
+	public static final field FAILURE_WAIT_SECONDS J
 	public static final fun AppDialog (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/window/DialogState;Ljava/lang/String;Landroidx/compose/ui/graphics/painter/Painter;ZZZZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun AppWindow (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/window/WindowState;Ljava/lang/String;Landroidx/compose/ui/graphics/painter/Painter;ZZZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ltoolkit/ui/FileDialogs;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun runApplication (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;)V
 	public static final fun runApplication (Lkotlin/jvm/functions/Function3;)V
 }
 

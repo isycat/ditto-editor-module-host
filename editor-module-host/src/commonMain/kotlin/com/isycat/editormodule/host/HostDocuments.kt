@@ -343,14 +343,16 @@ open class HostDocuments(
     /**
      * What stops these documents hearing of the choice to keep unsaved work, which the settings, shared by every window,
      * would hold them by. Run as the program quits, and as [scope] ends without it, on whatever thread that is: the
-     * documents of a project closed for another are held by nothing that outlives them.
+     * documents of a project closed for another are held by nothing that outlives them. Where a failure ended [scope], the
+     * program ends with it: the recovery still knows which copy is whose, for [keepAfterFailure] to write over.
      */
     private val stopListeningRecovery: () -> Unit = recovery?.let(::listenForRecovery) ?: {}
 
     private fun listenForRecovery(recovery: DocumentRecovery): () -> Unit {
         val stop = settings.interfaceSettings.onKeepUnsavedWorkChanged { keep -> if (!keep && scope.isActive) clearKeptUnsaved() }
-        val ending = scope.coroutineContext[Job]?.invokeOnCompletion {
+        val ending = scope.coroutineContext[Job]?.invokeOnCompletion { cause ->
             stop()
+            if (generateSequence(cause) { it.cause }.take(CAUSES).any { it !is kotlinx.coroutines.CancellationException }) return@invokeOnCompletion
             for (document in documents.toList()) recovery.leave(document)
         }
         return {
@@ -398,6 +400,22 @@ open class HostDocuments(
     }
 
     /**
+     * Keeps each open document's unsaved work ([keepUnsaved]) and where the panels stand as a failure of the interface ends
+     * the program, and returns once it is written: whether all of it was. The work is offered back at the next start. It
+     * works where [scope] has ended with the failure, as it has by the time a program hears of it, and a document that
+     * fails as it is kept keeps none of the others from it. On the interface's thread; `runEditor` does it by itself.
+     */
+    suspend fun keepAfterFailure(): Boolean {
+        runCatching { docks.keep() }.onFailure { log.warning("Could not keep where the panels stand: ${it.message}") }
+        // Its own, as [scope] has ended; nothing waits for what it still writes once the caller waits no longer.
+        val writer = kotlinx.coroutines.SupervisorJob()
+        val kept = keeping(CoroutineScope(writer)).awaitAll().all { it }
+        // The copies of what is clean again, going meanwhile.
+        for (rest in writer.children.toList()) rest.join()
+        return kept
+    }
+
+    /**
      * The documents whose unsaved work [keepForSystemEnd] would not keep, as [keepUnsaved] says of each: what a program its
      * system asks before ending it has to ask the person about. On the interface's thread.
      */
@@ -413,60 +431,72 @@ open class HostDocuments(
     private fun hasUnsavedWork(document: EditorDocument): Boolean =
         document.dirty || (document.untitled && (document.undo?.canUndo == true || recovered.any { it === document }))
 
-    /** [keepUnsaved], each copy's writing as it goes: whether it was kept. */
-    private fun keeping(): List<Deferred<Boolean>> {
+    /** [keepUnsaved], each copy's writing as it goes in [writer]: whether it was kept. */
+    private fun keeping(writer: CoroutineScope = scope): List<Deferred<Boolean>> {
         val recovery = recovery ?: return emptyList()
         // Ended, they keep nothing more: nothing could be written, and the recovery would hold them ([stopListeningRecovery]).
-        if (!scope.isActive) return emptyList()
+        if (!writer.isActive) return emptyList()
         if (!settings.keepUnsavedWork) {
             clearKeptUnsaved()
             return emptyList()
         }
         val writing = ArrayList<Deferred<Boolean>>()
         for (document in documents.toList()) {
-            if (!document.canAutoSave) continue
-            val untitled = document.untitled
-            if (!hasUnsavedWork(document)) {
-                // Clean again, by undoing or a save of its own: an older copy would be offered back over its file. One
-                // being saved may call itself clean before it is, and has its copy until that has gone well.
-                if (!unsaved(document) && saving.none { it === document }) forgetKept(document)
-                continue
-            }
-            val file = fileOf(document)
-            val save = document.crashCopy() ?: continue
-            // In its type's own form, which holds all of it, whichever its file is in.
-            val copy = recovery.copyOf(document, savedAs(document) ?: file.extension.ifEmpty { "copy" })
-            val title = document.title
-            val type = typeOf(document)?.id
-            keptAny = true
-            writing += scope.async(opensOn) {
-                runCatching {
-                    if (!settings.keepUnsavedWork) return@runCatching
-                    if (!untitled && recovery.tooLarge(file)) return@runCatching
-                    copy.parent?.let { platform.files.makeDirectories(it) }
-                    // Written over and over: what a crash of the program loses nothing of need not wait for the disk.
-                    save.write(documentContext.files.unflushed(), copy)
-                    recovery.noted(copy, if (untitled) null else file, title, type)
-                }.onSuccess { keepFailed = false }.onFailure { failure ->
-                    log.warning("Could not keep $title's unsaved work: ${failure.message}")
-                    // Said once, until keeping works again, not each time it is tried.
-                    if (!keepFailed) {
-                        keepFailed = true
-                        val why = platform.reason(failure) ?: failure::class.simpleName
-                        scope.launch { problem = "Unsaved work can't be kept against a crash ({why}). Save your work to keep it safe.".loc("why" to why) }
-                    }
-                }.isSuccess
-            }
+            // After a failure, a document may be what failed.
+            runCatching { keeping(document, recovery, writer) }
+                .onSuccess { it?.let(writing::add) }
+                .onFailure { failure ->
+                    if (writer === scope) throw failure
+                    log.warning("Could not keep ${document::class.simpleName}'s unsaved work: ${failure.message}")
+                    writing += kotlinx.coroutines.CompletableDeferred(false)
+                }
         }
         return writing
+    }
+
+    /** Keeps [document]'s unsaved work, written in [writer]; null where it has none to keep, or is not kept. */
+    private fun keeping(document: EditorDocument, recovery: DocumentRecovery, writer: CoroutineScope): Deferred<Boolean>? {
+        if (!document.canAutoSave) return null
+        val untitled = document.untitled
+        if (!hasUnsavedWork(document)) {
+            // Clean again, by undoing or a save of its own: an older copy would be offered back over its file. One
+            // being saved may call itself clean before it is, and has its copy until that has gone well.
+            if (!unsaved(document) && saving.none { it === document }) forgetKept(document, writer)
+            return null
+        }
+        val file = fileOf(document)
+        val save = document.crashCopy() ?: return null
+        // In its type's own form, which holds all of it, whichever its file is in.
+        val copy = recovery.copyOf(document, savedAs(document) ?: file.extension.ifEmpty { "copy" })
+        val title = document.title
+        val type = typeOf(document)?.id
+        keptAny = true
+        return writer.async(opensOn) {
+            runCatching {
+                if (!settings.keepUnsavedWork) return@runCatching
+                if (!untitled && recovery.tooLarge(file)) return@runCatching
+                copy.parent?.let { platform.files.makeDirectories(it) }
+                // Written over and over: what a crash of the program loses nothing of need not wait for the disk.
+                save.write(documentContext.files.unflushed(), copy)
+                recovery.noted(copy, if (untitled) null else file, title, type)
+            }.onSuccess { keepFailed = false }.onFailure { failure ->
+                log.warning("Could not keep $title's unsaved work: ${failure.message}")
+                // Said once, until keeping works again, not each time it is tried.
+                if (!keepFailed) {
+                    keepFailed = true
+                    val why = platform.reason(failure) ?: failure::class.simpleName
+                    scope.launch { problem = "Unsaved work can't be kept against a crash ({why}). Save your work to keep it safe.".loc("why" to why) }
+                }
+            }.isSuccess
+        }
     }
 
     /** Whether keeping unsaved work failed the last time it was tried, so the problem is said once. */
     @kotlin.concurrent.Volatile private var keepFailed = false
 
     /** Runs [block] on the files' thread, a failure logged, never thrown: what recovery deletes is no reason to stop. */
-    private fun tidy(what: String, block: suspend () -> Unit) {
-        scope.launch(opensOn) { runCatching { block() }.onFailure { log.warning("Could not delete $what: ${it.message}") } }
+    private fun tidy(what: String, within: CoroutineScope = scope, block: suspend () -> Unit) {
+        within.launch(opensOn) { runCatching { block() }.onFailure { log.warning("Could not delete $what: ${it.message}") } }
     }
 
     /** Documents opened from work a crashed run left, kept again until saved, though nothing is undone or redone in them yet. */
@@ -523,10 +553,10 @@ open class HostDocuments(
     }
 
     /** Deletes [document]'s kept work, as it is saved, closed or dropped. */
-    private fun forgetKept(document: EditorDocument) {
+    private fun forgetKept(document: EditorDocument, within: CoroutineScope = scope) {
         val recovery = recovery ?: return
         val files = recovery.forget(document)
-        if (files.isNotEmpty()) tidy("${document.title}'s kept work") { recovery.delete(files) }
+        if (files.isNotEmpty()) tidy("${document.title}'s kept work", within) { recovery.delete(files) }
     }
 
     /** The file types it opens, as its modules added them. */
@@ -1116,6 +1146,9 @@ open class HostDocuments(
 
         /** How long a document closing may take to finish what it has under way ([EditorDocument.settle]). */
         private const val SETTLE_MILLIS = 10_000L
+
+        /** How far down the causes of a scope's end a failure is looked for. */
+        private const val CAUSES = 20
 
         private const val RECENT_KEY = "recent-files"
         private const val RECENT_DIRECTORIES_KEY = "recent-directories"

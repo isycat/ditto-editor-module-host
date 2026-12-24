@@ -112,8 +112,12 @@ internal object InterfaceFrames {
      * ends; at most [STALL_REPORTS] a run, as a machine at full load may hold it up more than once.
      */
     private val watch = FrameWatch("interface watch") { reason ->
-        if (stallReports.incrementAndGet() <= STALL_REPORTS) toolkit.crash.Crashes.report("the interface stopped answering: $reason", "stall")
+        if (!failed && stallReports.incrementAndGet() <= STALL_REPORTS) toolkit.crash.Crashes.report("the interface stopped answering: $reason", "stall")
     }
+
+    /** Whether the application running has failed ([runApplication]): what it does as it ends holds no interface up. */
+    @Volatile
+    var failed = false
 
     private val stallReports = java.util.concurrent.atomic.AtomicInteger()
 
