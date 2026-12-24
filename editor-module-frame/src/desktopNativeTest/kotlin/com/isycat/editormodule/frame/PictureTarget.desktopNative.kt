@@ -14,8 +14,10 @@ internal actual val TARGET = "native"
 
 internal actual fun pictureDirectory(): FilePath = FilePath.of(getenv("FRAME_PICTURES")!!.toKString())
 
-// Toolkit Symbols, which a native program reads from beside itself, read here from the toolkit's sources.
+// The fonts a native program reads from beside itself (readFonts), read here from where the build has them.
 internal actual fun testPlatform(): HostPlatform = NativeHost(Dispatchers.Unconfined).also { host ->
     val font = FilePath.of(getenv("TOOLKIT_SYMBOLS")!!.toKString())
     toolkit.ui.useSymbolFont(runBlocking { host.files.read(font) })
+    val ditto = FilePath.of(getenv("DITTO_FONTS")!!.toKString())
+    toolkit.ui.useDittoFonts { file -> runBlocking { host.files.read(ditto.resolve("ditto-fonts/$file")) } }
 }

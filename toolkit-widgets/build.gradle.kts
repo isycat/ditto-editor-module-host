@@ -81,6 +81,9 @@ kotlin {
 // Skia's wasm runtime beside the browser tests' bundle, which the widgets' code imports there.
 ditto.gradle.WasmSkiko.add(project, libs.versions.skiko.get())
 
+/** The ditto design's fonts, which a page fetches from beside it. */
+val dittoFonts = ditto.gradle.DittoFonts.files(project, libs.ditto.parts)
+
 /**
  * What a page drawn with the widgets fetches from beside it (toolkit.ui.PageFonts): the interface's fonts and the signs
  * they lack, with their licences, published beside the wasm library as its `page` jar
@@ -88,7 +91,7 @@ ditto.gradle.WasmSkiko.add(project, libs.versions.skiko.get())
  */
 val page by tasks.registering(Jar::class) {
     archiveClassifier.set("page")
-    from("src/web")
+    from(dittoFonts)
     from("src/commonMain/resources") { include("fonts/**") }
 }
 

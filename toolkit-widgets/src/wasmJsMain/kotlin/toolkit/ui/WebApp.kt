@@ -15,7 +15,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
+
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.window.ComposeViewport
 import kotlinx.browser.document
@@ -141,27 +141,21 @@ private fun takeTheKeys(id: String): Unit = js(
 )
 
 /**
- * The interface's text, drawn as on the desktop: a desktop draws it in the system's font, Segoe UI on Windows, which a
- * page cannot reach, so the page draws it in Selawik, Microsoft's open font made to Segoe UI's measures, in its
- * weights, given Segoe UI's line measures too so that lines stand as tall as the desktop's ([PageFonts], which the
- * program's page build lays beside the page from this library's `page` jar; fonts/README.txt says how they are made).
- * Then [then]; with the browser's default where a weight does not arrive, which only the text's look would show.
+ * The interface's text, drawn in the ditto design's fonts as on the desktop ([PageFonts], which the program's page build lays
+ * beside the page from this library's `page` jar). Then [then]; with the browser's default where one does not arrive, which
+ * only the text's look would show.
  */
 private fun loadInterfaceFonts(then: () -> Unit) {
-    val weights = PageFonts.letters.toList()
-    val fonts = arrayOfNulls<Font>(weights.size)
-    var left = weights.size + 1
+    val letters = mutableMapOf<String, ByteArray>()
+    var left = PageFonts.ditto.size + 1
     fun arrived() {
         if (--left > 0) return
-        val loaded = fonts.filterNotNull()
-        if (loaded.isNotEmpty()) interfaceFamily = FontFamily(loaded)
+        if (letters.keys == PageFonts.ditto.keys) useDittoFonts(letters::getValue)
         then()
     }
-    weights.forEachIndexed { index, (file, weight) ->
-        fetchFont(file) { bytes ->
-            if (bytes != null) fonts[index] = Font("Toolkit Interface ${weight.weight}", WebBytes.toKotlin(bytes), weight)
-            arrived()
-        }
+    for ((name, path) in PageFonts.ditto) fetchFont(path) { bytes ->
+        if (bytes != null) letters[name] = WebBytes.toKotlin(bytes)
+        arrived()
     }
     // The signs the letters lack, carried rather than fetched from elsewhere (symbolFamily).
     fetchFont(PageFonts.SYMBOLS) { bytes ->

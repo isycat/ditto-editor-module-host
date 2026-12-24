@@ -5,6 +5,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -14,59 +17,89 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.isycat.compose.ditto.DarkColors
+import com.isycat.compose.ditto.DittoColors
+import com.isycat.compose.ditto.DittoFonts
+import com.isycat.compose.ditto.DittoSizes
+import com.isycat.compose.ditto.DittoTheme
+import com.isycat.compose.ditto.carriedFonts
 import toolkit.text.Languages
 
 /**
- * The editor look: a calm dark UI that leaves the environment the brightest thing on screen, with one moonlit
- * accent for selection and focus, and the axis colours every engine user already knows.
+ * The colours the interface draws in, by what they are for: the ditto design's own ([DarkColors]). A program that has not
+ * moved to them yet gives its own through [LocalColors], and the design's parts take those over ([inDitto]).
  */
 @Immutable
 class EditorColors(
-    val window: Color = Color(0xFF14151A),
-    val panel: Color = Color(0xFF1B1C22),
-    val panelRaised: Color = Color(0xFF22242B),
-    val header: Color = Color(0xFF1F2026),
-    val field: Color = Color(0xFF121317),
-    val fieldHover: Color = Color(0xFF181A1F),
-    val border: Color = Color(0xFF2C2E37),
-    val borderStrong: Color = Color(0xFF3A3D48),
-    val hover: Color = Color(0xFF2A2C35),
-    val pressed: Color = Color(0xFF33363F),
-    val text: Color = Color(0xFFE4E6EC),
-    val textSecondary: Color = Color(0xFFA3A7B3),
-    /** Hints, shortcuts and details: quieter than labels, yet readable at small sizes, 4.5:1 or more on every panel. */
-    val textMuted: Color = Color(0xFF8B8F9C),
+    val window: Color = DarkColors.surface,
+    val panel: Color = DarkColors.surfaceLow,
+    val panelRaised: Color = DarkColors.surfaceContainer,
+    val header: Color = DarkColors.surfaceContainer,
+    val field: Color = DarkColors.surfaceLowest,
+    val fieldHover: Color = DarkColors.surfaceLowest,
+    val border: Color = DarkColors.outlineVariant,
+    val borderStrong: Color = DarkColors.outline,
+    val hover: Color = DarkColors.surfaceHigh,
+    val pressed: Color = DarkColors.surfaceHighest,
+    val text: Color = DarkColors.onSurface,
+    val textSecondary: Color = DarkColors.onSurfaceVariant,
+    /** Hints, shortcuts and details: readable at small sizes, 4.5:1 or more on every panel. */
+    val textMuted: Color = DarkColors.onSurfaceVariant,
     /** What cannot be used now: disabled controls and menu items, dimmer than anything that informs. */
-    val textDisabled: Color = Color(0xFF5A5E6A),
-    val accent: Color = Color(0xFF8AB4FF),
-    val accentStrong: Color = Color(0xFF5B8DEF),
-    val selection: Color = Color(0xFF2B3B5E),
-    val selectionInactive: Color = Color(0xFF2A2D36),
-    val focus: Color = Color(0xFF8AB4FF),
-    val axisX: Color = Color(0xFFEF5B5B),
-    val axisY: Color = Color(0xFF6CCB5F),
-    val axisZ: Color = Color(0xFF4F8BFF),
-    val warning: Color = Color(0xFFF2B53D),
-    val error: Color = Color(0xFFEF5B5B),
-    val success: Color = Color(0xFF6CCB5F),
+    val textDisabled: Color = DarkColors.onSurface.copy(alpha = 0.38f),
+    val accent: Color = DarkColors.primary,
+    val accentStrong: Color = DarkColors.primary,
+    val selection: Color = DarkColors.secondaryContainer,
+    val selectionInactive: Color = DarkColors.surfaceHighest,
+    val focus: Color = DarkColors.primary,
+    val axisX: Color = DarkColors.axisX,
+    val axisY: Color = DarkColors.axisY,
+    val axisZ: Color = DarkColors.axisZ,
+    val warning: Color = DarkColors.warning,
+    val error: Color = DarkColors.error,
+    val success: Color = DarkColors.success,
     /** Prefab instances and what they make, and what was changed on them. */
-    val prefab: Color = Color(0xFF7CC4FF),
-    val play: Color = Color(0xFF3FB27F),
+    val prefab: Color = DarkColors.tertiary,
+    val play: Color = DarkColors.success,
     /** Tints the whole frame while the game runs, so play mode is unmistakable. */
-    val playTint: Color = Color(0xFF2E7D5B),
+    val playTint: Color = DarkColors.successContainer,
     val shadow: Color = Color(0x80000000),
-    val scrim: Color = Color(0x99000000),
+    val scrim: Color = DarkColors.scrim,
+)
+
+/** The design's colours, which a window whose program provides none is drawn in. */
+private val StandardColors = EditorColors()
+
+/** These colours for the design's own parts: its own where they are the standard ones, else those of them that a program chose. */
+internal fun EditorColors.inDitto(): DittoColors = if (this === StandardColors) DarkColors else DarkColors.copy(
+    primary = accent, lineTool = accent, accentText = accent,
+    primaryContainer = selection, secondaryContainer = selection, onPrimaryContainer = text, onSecondaryContainer = text,
+    surface = window, surfaceLow = panel, surfaceContainer = header, surfaceLowest = field, surfaceHigh = hover, surfaceHighest = pressed,
+    glass = panelRaised.copy(alpha = DarkColors.glass.alpha), dialog = panelRaised.copy(alpha = DarkColors.dialog.alpha), card = panelRaised,
+    onSurface = text, onSurfaceVariant = textSecondary, outline = borderStrong, outlineVariant = border, line = border,
+    axisX = axisX, axisY = axisY, axisZ = axisZ, warning = warning, error = error, success = success, scrim = scrim,
 )
 
 /**
- * The family the interface draws its text in: the system's own on a desktop ([FontFamily.Default]); on a page, which
- * cannot reach the system's, one with the same measures as the desktop's (Windows' Segoe UI), set as the page starts.
+ * The families the interface writes in: Roboto Flex, JetBrains Mono for keys and paths and Source Code Pro for code. The
+ * desktop's JVM reads them from its class path; a page fetches them as it starts and a native program reads them from
+ * beside itself before its first frame ([useDittoFonts]). The system's own where they are not there.
  */
-var interfaceFamily: FontFamily = FontFamily.Default
+var interfaceFonts: DittoFonts by mutableStateOf(carriedFonts() ?: DittoFonts.System)
+    private set
+
+/** The family the interface's text is in. */
+val interfaceFamily: FontFamily get() = interfaceFonts.sans
+
+/** Gives the interface the design's fonts, [read] giving the bytes of each of [DittoFonts.files]. */
+fun useDittoFonts(read: (file: String) -> ByteArray) {
+    interfaceFonts = DittoFonts.of(read)
+}
 
 /**
  * The signs the interface writes: arrows, a key's signs (⌘ ⇧ ⌥), pointers, minus, checks. The toolkit carries them
@@ -79,37 +112,43 @@ internal val symbolFamily: FontFamily? by lazy { symbolFont()?.let { FontFamily(
 /** Toolkit Symbols, as the platform reads it: from the classpath on the desktop, from beside the page on a page. */
 internal expect fun symbolFont(): Font?
 
+private fun style(family: FontFamily, size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
+    fontFamily = family, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight,
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
+
+/** The interface's text by what it is for, in the ditto design's sizes ([com.isycat.compose.ditto.DittoType]). */
 @Immutable
 class EditorType(
     val family: FontFamily = interfaceFamily,
-    val body: TextStyle = TextStyle(fontFamily = family, fontSize = 12.5.sp, lineHeight = 16.sp),
-    val label: TextStyle = TextStyle(fontFamily = family, fontSize = 12.sp, lineHeight = 16.sp),
-    val small: TextStyle = TextStyle(fontFamily = family, fontSize = 11.sp, lineHeight = 14.sp),
-    val heading: TextStyle = TextStyle(fontFamily = family, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold),
-    val title: TextStyle = TextStyle(fontFamily = family, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),
-    val display: TextStyle = TextStyle(fontFamily = family, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Light),
-    val mono: TextStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 16.sp),
+    val body: TextStyle = style(family, 13, 18),
+    val label: TextStyle = style(family, 13, 18),
+    val small: TextStyle = style(family, 11, 14),
+    val heading: TextStyle = style(family, 12, 16, FontWeight.SemiBold),
+    val title: TextStyle = style(family, 22, 28, FontWeight.SemiBold),
+    val display: TextStyle = style(family, 28, 34, FontWeight.Medium),
+    val mono: TextStyle = style(interfaceFonts.mono, 12, 16),
 )
 
-/** Sizes shared by every control, so rows line up across panels. */
+/** Sizes shared by every control, so rows line up across panels: the ditto design's, one for each part. */
 object Metrics {
-    val rowHeight = 24.dp
-    val fieldHeight = 22.dp
-    val headerHeight = 30.dp
-    val toolbarHeight = 36.dp
-    val radius = 4.dp
-    val panelPadding = 8.dp
-    val indent = 14.dp
+    val rowHeight = DittoSizes.Desktop.row
+    val fieldHeight = DittoSizes.Desktop.control
+    val headerHeight = 36.dp
+    val toolbarHeight = 40.dp
+    val radius = DittoSizes.Desktop.fieldRadius
+    val panelPadding = DittoSizes.Desktop.padding
+    val indent = DittoSizes.Desktop.indent
 
     /** A row's label column where English is shown; [forWords] in any other language. */
-    val labelWidth = 112.dp
+    val labelWidth = DittoSizes.Desktop.label
 
     /** The least a row's label is given, however narrow the panel (docs/ux-standards.md I13). */
     val labelMinWidth = 72.dp
 
     /** The most a row's editor stretches, so a wide panel gives no field the width of a page beside a short name. */
     val inputMaxWidth = 360.dp
-    val iconSize = 16.dp
+    val iconSize = DittoSizes.Desktop.smallIcon
 }
 
 /**
@@ -118,8 +157,19 @@ object Metrics {
  */
 fun Dp.forWords(): Dp = this * Languages.current.room
 
-val LocalColors = staticCompositionLocalOf { EditorColors() }
-val LocalType = staticCompositionLocalOf { EditorType() }
+val LocalColors = staticCompositionLocalOf { StandardColors }
+
+/** The interface's text: a program's own where it gives one, else the design's. */
+val LocalType = staticCompositionLocalOf { StandardType.now }
+
+/** The design's own type, made once for the fonts there are now. */
+private object StandardType {
+    private var made: Pair<DittoFonts, EditorType>? = null
+    val now: EditorType get() = made?.takeIf { it.first === interfaceFonts }?.second ?: EditorType().also { made = interfaceFonts to it }
+}
+
+/** Whether dialogs blur what lies behind them, which the preferences set ("Blur dialog backgrounds"). */
+val LocalBlurDialogs = staticCompositionLocalOf { true }
 
 object Theme {
     val colors: EditorColors @Composable get() = LocalColors.current
@@ -177,7 +227,13 @@ fun EditorTheme(content: @Composable () -> Unit) {
             // The icons it shows, each made ready once for every place that shows it at one size.
             LocalIconPainters provides androidx.compose.runtime.remember(density, direction) { IconPainters(density, direction) },
         ) {
-            if (enclosing == null) androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { SystemDoubleClickTime(content) }
+            // The design's parts, in the program's colours and fonts. A theme within a window has its window's.
+            if (enclosing == null) DittoTheme(
+                fonts = if (type === StandardType.now) interfaceFonts else DittoFonts(type.family, type.family, type.family, type.mono.fontFamily ?: interfaceFonts.mono, interfaceFonts.code),
+                blurDialogs = LocalBlurDialogs.current,
+                words = DittoWordsInLanguage,
+                colors = androidx.compose.runtime.remember(colors) { colors.inDitto() },
+            ) { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { SystemDoubleClickTime(content) } }
             else content()
         }
     }

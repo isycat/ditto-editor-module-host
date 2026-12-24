@@ -19,7 +19,6 @@ import toolkit.ui.FilesInWindow
 import toolkit.ui.LocalFilesInWindow
 import toolkit.ui.WindowControls
 import toolkit.ui.WindowFileDialogs
-import toolkit.ui.useSymbolFont
 
 /** A program's own window, as [runWindow] gives it to what it draws. */
 class OwnWindow internal constructor(
@@ -293,8 +292,8 @@ class NextWindow internal constructor(
  * editor of whichever project is open. Without it they use the system's dialogs. What a content opens through
  * [LocalFrameWindows] is a window of its own over this one, wearing [icon]; an [EditorWindow] drawn in it is given
  * those as its `windows`, and opens its panels out of their docks and the tabs dragged off its bar in windows of their
- * own, once the content it is in is seen ([OwnWindow.seen]) and for as long as this one is on the screen. Toolkit Symbols is read from
- * `fonts/toolkit-symbols.ttf` beside the program, as [runEditor] reads it.
+ * own, once the content it is in is seen ([OwnWindow.seen]) and for as long as this one is on the screen. The interface's
+ * fonts are read from beside the program, as [runEditor] reads them ([readFonts]).
  */
 fun runWindow(
     title: String,
@@ -324,9 +323,7 @@ fun runWindow(
     toolkit.shell.LauncherSplash.launched
     // Every process it starts ends with it, however it ends (toolkit.shell.OwnProcesses).
     toolkit.shell.OwnProcesses.contain()
-    programDirectory()?.resolve("fonts/toolkit-symbols.ttf")?.let { font ->
-        runCatching { runBlocking { com.isycat.editormodule.host.systemHost.files.read(font) } }.getOrNull()?.let { useSymbolFont(it) }
-    }
+    readFonts()
     var quitting: () -> Unit = {}
     var window: OwnWindow? = null
     lateinit var contents: WindowContents

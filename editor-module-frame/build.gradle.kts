@@ -109,10 +109,13 @@ tasks.named<Test>("integrationTest") {
 // that the native program's are the JVM's pixel for pixel, on the system the build runs on.
 val pictures = layout.buildDirectory.dir("pictures").get().asFile
 val symbols = rootProject.file("toolkit-widgets/src/commonMain/resources/fonts/toolkit-symbols.ttf")
+val dittoFonts = ditto.gradle.DittoFonts.files(project, libs.ditto.parts)
 tasks.withType<Test>().configureEach { environment("FRAME_PICTURES", pictures) }
 tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().configureEach {
     environment("FRAME_PICTURES", pictures.path)
     environment("TOOLKIT_SYMBOLS", symbols.path)
+    dependsOn(dittoFonts)
+    environment("DITTO_FONTS", dittoFonts.get().destinationDir.path)
     // Its window on the build's private display (AltGraphWindowTest).
     opensWindows()
 }

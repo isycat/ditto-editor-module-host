@@ -37,7 +37,6 @@ import toolkit.files.shown
 import toolkit.text.loc
 import toolkit.ui.EditorTheme
 import toolkit.ui.LocalInterfaceSize
-import toolkit.ui.useSymbolFont
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.seconds
 
@@ -52,7 +51,7 @@ import kotlin.time.Duration.Companion.seconds
  * It opens the files given (for a program with [EditorProgram.directories], a directory given is worked in, and a file opens in its project). What the person chose (their keys, the interface's size, the files opened lately) is kept in
  * [home]'s `preferences`. `--quit-after` ends it after that many seconds; `--timed` says on its output how long after
  * the process started its window composed its first frame. Its popups and quick search are layers of its
- * window, Preferences, the shortcuts and the save prompt windows of their own over it, as the JVM host's; so are its panels out of their docks and the tabs dragged off its bar. Toolkit Symbols is read from `fonts/toolkit-symbols.ttf` beside it.
+ * window, Preferences, the shortcuts and the save prompt windows of their own over it, as the JVM host's; so are its panels out of their docks and the tabs dragged off its bar. Its fonts are read from beside it ([readFonts]).
  */
 fun runEditor(
     program: EditorProgram,
@@ -81,10 +80,7 @@ fun runEditor(
     val run = NativeRun.of(args) ?: exitProcess(2)
     // Links, files and directories open on the person's desktop, as on the JVM; a run that ends by itself is a check's.
     toolkit.shell.Outside.forPerson = run.quitAfter == null
-    val beside = programDirectory()
-    beside?.resolve("fonts/toolkit-symbols.ttf")?.let { font ->
-        runCatching { runBlocking { systemHost.files.read(font) } }.getOrNull()?.let { useSymbolFont(it) }
-    }
+    readFonts()
     // The log's oldest runs go on the IO threads, for as long as the program runs.
     val kept = sessionHome(home, program.id, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO))
     RunCrashes.report(program.id, kept.log)

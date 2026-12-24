@@ -29,8 +29,9 @@ kotlin {
     }
 }
 
-// The native program reads Toolkit Symbols from beside itself (and on Windows, Skia's DLL: ditto.gradle.SkiaWindowsRuntime).
+// The native program reads its fonts from beside itself (and on Windows, Skia's DLL: ditto.gradle.SkiaWindowsRuntime).
 val symbols = rootProject.file("toolkit-widgets/src/commonMain/resources/fonts/toolkit-symbols.ttf")
+val dittoFonts = ditto.gradle.DittoFonts.files(project, libs.ditto.parts)
 kotlin.targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget>().configureEach {
     binaries.withType<org.jetbrains.kotlin.gradle.plugin.mpp.Executable>().configureEach {
         val executable = this
@@ -38,8 +39,11 @@ kotlin.targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarge
             // The files themselves, not the script's values, kept with the task for the configuration cache.
             val directory = executable.outputDirectory
             val font = symbols
+            val ditto = files(dittoFonts)
+            inputs.files(ditto)
             doLast {
                 font.copyTo(directory.resolve("fonts/toolkit-symbols.ttf"), overwrite = true)
+                for (from in ditto) from.copyRecursively(directory, overwrite = true)
             }
         }
     }
