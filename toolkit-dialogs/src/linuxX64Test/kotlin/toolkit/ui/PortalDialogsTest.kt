@@ -4,10 +4,12 @@ package toolkit.ui
 
 import kotlinx.cinterop.toKString
 import kotlinx.coroutines.runBlocking
+import platform.posix.dlsym
 import platform.posix.setenv
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import toolkit.files.FilePath
 import toolkit.ui.gio.g_free
 import toolkit.ui.gio.g_variant_parse
@@ -16,6 +18,17 @@ import toolkit.ui.gio.g_variant_ref_sink
 import toolkit.ui.gio.g_variant_unref
 
 class PortalDialogsTest {
+    /**
+     * GLib, and libffi with it, is not among the process's own symbols, once a dialog has loaded it either: a JVM's
+     * libraries in the same process would take that libffi for the one they carry, and crash (EDITOR-57).
+     */
+    @Test
+    fun glibStaysApartFromTheProcess() {
+        assertTrue(SystemFileDialogs.ready, "GLib is loaded")
+        // Null is dlfcn.h's RTLD_DEFAULT: what any library loaded from here on finds.
+        for (name in listOf("ffi_call", "ffi_closure_free", "g_object_unref", "g_bus_get_sync")) assertNull(dlsym(null, name), name)
+    }
+
     /** With no desktop session to ask, every dialog answers that nothing was chosen, at once, and none waits forever. */
     @Test
     fun noDesktopSessionChoosesNothing() = runBlocking {
@@ -29,6 +42,7 @@ class PortalDialogsTest {
     /** What the portal is asked for a new file's Save, whole: GLib ends the program over a request built wrong (CODE-5). */
     @Test
     fun aSaveIsAskedOfThePortalWhole() {
+        assertTrue(SystemFileDialogs.ready, "GLib is loaded")
         val request = g_variant_ref_sink(
             SystemFileDialogs.request("Save", "ditto1") { SystemFileDialogs.saveOptions(it, FilePath.of("/tmp/it's.note"), listOf("*.note", "*.txt"), "Notes") },
         )
@@ -44,6 +58,7 @@ class PortalDialogsTest {
 
     @Test
     fun theChosenFilesAreReadFromThePortalsAnswer() {
+        assertTrue(SystemFileDialogs.ready, "GLib is loaded")
         fun chosen(answer: String): List<String> {
             val value = g_variant_parse(null, answer, null, null, null)!!
             return chosenPaths(value).map { it.text }.also { g_variant_unref(value) }

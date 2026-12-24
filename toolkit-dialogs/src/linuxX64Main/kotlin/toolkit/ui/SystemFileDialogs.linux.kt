@@ -20,6 +20,9 @@ actual object SystemFileDialogs : FileDialogs {
 
     private var requests = 0
 
+    /** GLib, loaded by the first dialog; false where the system lacks it. */
+    internal val ready: Boolean by lazy { toolkit_gio_load() != 0 }
+
     /** A file to open; the portal knows no project, so [within] is not kept to. */
     actual override suspend fun openFile(title: String, start: FilePath?, patterns: List<String>, description: String, within: FileScope?): FilePath? =
         ask("OpenFile", title) { options ->
@@ -49,7 +52,7 @@ actual object SystemFileDialogs : FileDialogs {
         }.firstOrNull()
 
     private fun add(options: CPointer<GVariantBuilder>, key: String, value: CPointer<GVariant>?) {
-        g_variant_builder_add(options, "{sv}", key, value)
+        toolkit_gio_option(options, key, value)
     }
 
     /** The portal's filter list, `a(sa(us))`: one filter of [patterns] as globs (kind 0), none where one is `*`. */
@@ -68,13 +71,14 @@ actual object SystemFileDialogs : FileDialogs {
         add(options.ptr, "handle_token", g_variant_new_string(token))
         add(options.ptr, "modal", g_variant_new_boolean(1))
         fill(options.ptr)
-        g_variant_new("(ss@a{sv})", parent, title, g_variant_builder_end(options.ptr))
+        toolkit_gio_request(parent, title, g_variant_builder_end(options.ptr))
     }
 
     private suspend fun ask(method: String, title: String, options: (CPointer<GVariantBuilder>) -> Unit): List<FilePath> =
         withContext(Dispatchers.IO) { askHere(method, title, options) }
 
     private fun askHere(method: String, title: String, fill: (CPointer<GVariantBuilder>) -> Unit): List<FilePath> = memScoped {
+        if (!ready) return@memScoped failed("GLib's D-Bus client (libgio-2.0.so.0) is not on this system", null)
         // The answer comes as a signal, delivered on the main context this thread runs, which only it iterates.
         val context = g_main_context_new()
         g_main_context_push_thread_default(context)
@@ -84,19 +88,19 @@ actual object SystemFileDialogs : FileDialogs {
         var connection: CPointer<GDBusConnection>? = null
         var subscription = 0u
         try {
-            connection = g_bus_get_sync(G_BUS_TYPE_SESSION, null, error.ptr) ?: return@memScoped failed("no D-Bus session", error.value)
+            connection = g_bus_get_sync(SESSION_BUS, null, error.ptr) ?: return@memScoped failed("no D-Bus session", error.value)
             val sender = g_dbus_connection_get_unique_name(connection)!!.toKString().removePrefix(":").replace('.', '_')
             val token = "ditto${++requests}"
             // Subscribed before asking, on the path the portal will answer on, so no answer comes before it is heard.
             subscription = g_dbus_connection_signal_subscribe(
                 connection, "org.freedesktop.portal.Desktop", "org.freedesktop.portal.Request", "Response",
-                "/org/freedesktop/portal/desktop/request/$sender/$token", null, G_DBUS_SIGNAL_FLAGS_NONE,
+                "/org/freedesktop/portal/desktop/request/$sender/$token", null, NO_FLAGS,
                 staticCFunction(::heard), answerRef.asCPointer(), null,
             )
             val parameters = request(title, token, fill)
             val reply = g_dbus_connection_call_sync(
                 connection, "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
-                "org.freedesktop.portal.FileChooser", method, parameters, variantType("(o)"), G_DBUS_CALL_FLAGS_NONE,
+                "org.freedesktop.portal.FileChooser", method, parameters, variantType("(o)"), NO_FLAGS,
                 Int.MAX_VALUE, null, error.ptr,
             ) ?: return@memScoped failed("xdg-desktop-portal's FileChooser did not answer", error.value)
             g_variant_unref(reply)
@@ -126,6 +130,10 @@ actual object SystemFileDialogs : FileDialogs {
  * `g_variant_type_checked_` given a Kotlin string would answer with a copy already freed.
  */
 private fun MemScope.variantType(text: String): CPointer<GVariantType> = text.cstr.ptr.reinterpret()
+
+/** GLib's G_BUS_TYPE_SESSION, and its flags' none. */
+private const val SESSION_BUS = 2
+private const val NO_FLAGS = 0
 
 /** The portal's Response: whether it came, and the paths chosen, none if the person chose none. */
 private class Answer {
