@@ -90,7 +90,7 @@ fun HostScreen(
         // While the program still opens what the window shows, the bar is the window's alone: to move, put away or close.
         androidx.compose.runtime.CompositionLocalProvider(toolkit.ui.LocalWindowBarOwnOnly provides !state.takesInput, LocalKeysBeforePress provides keysBefore) { WindowTabBar(
             controls, barTitle, settings.wideWindowButtons,
-            menu = { HostMenu(state, hostMenu(state, program, onSearch), letters = program.menuLetters) },
+            menu = { HostMenu(state, { hostMenu(state, program, onSearch) }, letters = program.menuLetters) },
             tabs = {
                 // The panels docked in the middle, the program's own views beside its documents, first.
                 if (torn == null) for (panel in state.docks.tabs.getValue(com.isycat.editormodule.host.Dock.CENTER).toList()) key(panel) {
