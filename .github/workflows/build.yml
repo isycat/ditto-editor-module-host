@@ -14,7 +14,7 @@ on:
                 required: false
                 default: ''
             tests:
-                description: "Windows' integration tests alone, with 'windows jvm': such as :toolkit-ui:integrationTest --tests *TopEdge*"
+                description: "Windows' integration tests alone, with 'windows jvm': such as :toolkit-ui:integrationTest --tests *TopEdge*; or its native tests, with 'windows native': such as :editor-module-frame:mingwX64Test --tests *BesideWindows*"
                 required: false
                 default: ''
     push:

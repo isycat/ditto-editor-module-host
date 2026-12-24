@@ -10,7 +10,8 @@ on:
             part: { required: true, type: string }
             covered: { required: false, type: string, default: '' }
             repeat: { required: false, type: string, default: '' }
-            # Windows' integration tests alone, such as ":toolkit-ui:integrationTest --tests *TopEdge*".
+            # Windows' integration tests alone, such as ":toolkit-ui:integrationTest --tests *TopEdge*", or its native tests alone,
+            # such as ":editor-module-frame:mingwX64Test --tests *BesideWindows*".
             tests: { required: false, type: string, default: '' }
             # Where a run asked for by hand names one part, the others are skipped.
             only: { required: false, type: string, default: '' }
@@ -121,6 +122,13 @@ jobs:
               if: runner.os == 'Windows' && inputs.part == 'native' && inputs.repeat == '' && inputs.tests == ''
               shell: bash
               run: ./gradlew :editor-module-frame:mingwX64Test --rerun --tests '*NativePenWindowTest' --tests '*WindowBecomesTest' --tests '*DialogWindowsTest' --tests '*BesideWindowsTest' --tests '*SystemEndTest' --tests '*WindowPointerTest' --tests '*InterfaceDeviceEarlyTest' :toolkit-widgets:mingwX64Test --rerun --tests '*WindowGlTest' -Pditto.system=windows -Pditto.part=native
+              env:
+                  TOOLKIT_PRIVATE_DISPLAY: '1'
+
+            - name: The native tests asked for, on Windows
+              if: runner.os == 'Windows' && inputs.part == 'native' && inputs.repeat == '' && inputs.tests != ''
+              shell: bash
+              run: ./gradlew ${{ inputs.tests }} -Pditto.system=windows -Pditto.part=native
               env:
                   TOOLKIT_PRIVATE_DISPLAY: '1'
 
