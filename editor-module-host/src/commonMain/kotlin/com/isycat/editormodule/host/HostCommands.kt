@@ -109,7 +109,7 @@ private fun MenuItem.after(first: List<MenuItem>): MenuItem {
     val own = children.orEmpty()
     return MenuItem(
         label, shortcut, icon, enabled = true, checked, if (own.isEmpty()) first else first + MenuItem.SEPARATOR + own,
-        searchAs, detail = detail, header = header, prefab = prefab, action = action,
+        searchAs, detail = detail, header = header, deletes = deletes, action = action,
     )
 }
 

@@ -24,7 +24,6 @@ import toolkit.text.SourceText
 import toolkit.text.loc
 import toolkit.ui.EditorTheme
 import toolkit.ui.Label
-import toolkit.ui.LabelledIconButton
 import toolkit.ui.Separator
 import toolkit.ui.Theme
 import toolkit.ui.TitleBar

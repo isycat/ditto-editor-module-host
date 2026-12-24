@@ -187,7 +187,7 @@ private fun ChoiceMenu(choice: WebNews.Choice, onChosen: (Int) -> Unit) {
     choice.options.forEachIndexed { i, option ->
         if (option.group != group) {
             group = option.group
-            if (group.isNotEmpty()) items += MenuItem.heading(group, null)
+            if (group.isNotEmpty()) items += MenuItem.heading(group)
         }
         items += MenuItem(option.text, enabled = option.enabled, checked = i == choice.chosen) { onChosen(i) }
     }

@@ -184,7 +184,7 @@ fun QuickSearchPanel(
         SearchField(
             state.query, state::type,
             Modifier.fillMaxWidth().padding(QUICK_SEARCH_FIELD_MARGIN.dp).height(QUICK_SEARCH_FIELD_HEIGHT.dp).testTag(QUICK_SEARCH_FIELD_TAG),
-            placeholder = "Search commands, {finds}".loc("finds" to finds), focusRequester = focus, large = true,
+            placeholder = "Search commands, {finds}".loc("finds" to finds), focusRequester = focus, 
         )
         AutoFocus(focus)
         Separator()

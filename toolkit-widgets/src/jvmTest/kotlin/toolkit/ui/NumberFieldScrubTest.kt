@@ -23,7 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** How far a press on a number moves before it scrubs, by what presses it (EDITOR-24): less, and it is a click, which types. */
+/** How far a press on a number moves before it scrubs, a step for each 4 dp after that, by what presses it (EDITOR-24): less, and it is a click, which types. */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class NumberFieldScrubTest {
     /** Whether it scrubbed, and whether it has the keyboard after. */
@@ -75,10 +75,10 @@ class NumberFieldScrubTest {
     private val scrubbed = Ended(scrubbed = true, typing = false)
 
     @Test
-    fun aMouseScrubsFromFourPixels() {
+    fun aMouseScrubsPastThreePixels() {
         for (density in listOf(1f, 1.5f, 2f)) {
-            pressing(PointerType.Mouse, density) { assertEquals(scrubbed, drag(1f to 0f, 2f to 0f, 3f to 0f, 4f to 0f), "right at $density") }
-            pressing(PointerType.Mouse, density) { assertEquals(scrubbed, drag(-2f to 0f, -4f to 0f), "left at $density") }
+            pressing(PointerType.Mouse, density) { assertEquals(scrubbed, drag(1f to 0f, 2f to 0f, 3f to 0f, 4f to 0f, 7f to 0f), "right at $density") }
+            pressing(PointerType.Mouse, density) { assertEquals(scrubbed, drag(-2f to 0f, -4f to 0f, -7f to 0f), "left at $density") }
         }
     }
 
@@ -94,14 +94,14 @@ class NumberFieldScrubTest {
     fun aPensTapMaySlideFurther() {
         for (type in listOf(PointerType.Stylus, PointerType.Eraser)) {
             pressing(type) { assertEquals(clicked, drag(4f to 1f, 8f to 1f), "$type") }
-            pressing(type) { assertEquals(scrubbed, drag(4f to 0f, 9f to 0f), "$type") }
+            pressing(type) { assertEquals(scrubbed, drag(4f to 0f, 9f to 0f, 12f to 0f), "$type") }
         }
     }
 
     @Test
     fun aFingerKeepsTheLongestWay() {
         pressing(PointerType.Touch) { assertEquals(clicked, drag(9f to 0f, 18f to 0f)) }
-        pressing(PointerType.Touch) { assertEquals(scrubbed, drag(9f to 0f, 19f to 0f)) }
+        pressing(PointerType.Touch) { assertEquals(scrubbed, drag(9f to 0f, 19f to 0f, 22f to 0f)) }
     }
 
     /** A drag in a number being typed in selects some of it, as it did. */

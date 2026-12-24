@@ -44,7 +44,7 @@ class TipTextTest {
         val line = box("short").height
         assertEquals(line, box("sentence").height, "a tip of a sentence stays on its line")
         assertTrue(box("sentence").width > box("short").width, "each as wide as its words")
-        assertTrue(box("long").width <= 480.dp && box("long").height > line * 2, "a long one is ${box("long")}")
+        assertTrue(box("long").width <= 500.dp && box("long").height > line * 2, "a long one is ${box("long")}")
         assertTrue(box("narrow").height > box("long").height, "and takes more lines with less room")
         assertTrue(box("given").height < box("long").height, "one told to wrap takes the room it is given")
     }

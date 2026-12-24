@@ -1,16 +1,31 @@
 package toolkit.ui
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.isycat.compose.ditto.PanelHeading
+import com.isycat.compose.ditto.PropertyRow
 import toolkit.text.loc
+import com.isycat.compose.ditto.Section as DittoSection
 
 /** How tall a document's toolbar is, under its tab. */
 val DOCUMENT_TOOLBAR_HEIGHT = 36.dp
@@ -23,7 +38,7 @@ private val LABELS = 200.dp
  * and words on every page, enabled only while something on the page differs from the defaults.
  */
 @Composable
-fun PreferencesPageHeader(resetTip: String, enabled: Boolean, onReset: () -> Unit, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+fun PreferencesPageHeader(resetTip: String, enabled: Boolean, onReset: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         content()
         Spacer(Modifier.width(8.dp))
@@ -42,7 +57,7 @@ fun PreferenceRow(
     changed: Boolean,
     defaultName: String,
     onReset: () -> Unit,
-    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+    content: @Composable RowScope.() -> Unit,
 ) = PreferenceRow(label, tooltip, changed, defaultName, onReset, wraps = false, content)
 
 /** As the other [PreferenceRow], growing taller for content that [wraps], as a sentence beside its name, which stands beside the first line. */
@@ -54,8 +69,92 @@ fun PreferenceRow(
     defaultName: String,
     onReset: () -> Unit,
     wraps: Boolean,
-    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+    content: @Composable RowScope.() -> Unit,
 ) {
-    FieldRow(label, tooltip, labelWidth = LABELS.forWords(), labelColor = if (changed) Theme.colors.text else null, wraps = wraps, reset = RowReset(defaultName, changed, onReset), content = content)
+    FieldRow(label, tooltip, labelWidth = LABELS.forWords(), wraps = wraps, reset = RowReset(defaultName, changed, onReset), content = content)
 }
 
+/** How wide the names of a panel's rows stand, which dragging the line after one changes for all of them. */
+typealias LabelColumn = com.isycat.compose.ditto.LabelColumn
+
+/** The column the rows here stand their names in; the design's own width where there is none. */
+val LocalLabelColumn get() = com.isycat.compose.ditto.LocalLabelColumn
+
+/** A row of the inspector: a label column, then the editor. */
+@Composable
+fun FieldRow(
+    label: String,
+    tooltip: String? = null,
+    modifier: Modifier = Modifier,
+    /** What the row's values are measured in, greyed after them, for rows whose fields have no room for it. */
+    unit: String? = null,
+    /** Called with where in the window a right-click on the label landed, for [PopupMenu]'s `at`, to open a menu there. */
+    onMenu: ((IntOffset) -> Unit)? = null,
+    /**
+     * The label column's width: the panel's ([LocalLabelColumn]), which its edge drags, or the default, wider in a
+     * language of longer words ([forWords]); given where labels are sentences, as in Preferences.
+     */
+    labelWidth: Dp? = null,
+    /** Whether the row grows taller for content that wraps, as a long path's crumbs, its label beside the first line. */
+    wraps: Boolean = false,
+    /** Its value's way back to its default, where it has one, shown while the value is moved from it. */
+    reset: RowReset? = null,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val panels = LocalLabelColumn.current
+    val width = (labelWidth ?: Metrics.labelWidth.forWords()).coerceAtLeast(Metrics.labelMinWidth)
+    val column = if (labelWidth == null && panels != null) panels else remember(width) { LabelColumn(width, range = width..width) }
+    CompositionLocalProvider(LocalLabelColumn provides column, LocalFieldName provides label) {
+        PropertyRow(
+            label, modifier, changed = reset?.takeIf { it.moved }?.let { it.default.ifEmpty { "none".loc } }, onBack = { reset?.onReset?.invoke() },
+            label = if (onMenu == null) Modifier else Modifier.rightPress(onMenu), tip = tooltip.orEmpty(), wraps = wraps,
+        ) {
+            content()
+            if (unit != null) Label(unit, style = Theme.type.small, color = Theme.colors.textMuted)
+        }
+    }
+}
+
+/** Calls [onPress] with where in the window a right press on this landed, for [PopupMenu]'s `at`. */
+internal fun Modifier.rightPress(onPress: (IntOffset) -> Unit): Modifier = composed {
+    val place = remember { WindowPlace() }
+    val press by rememberUpdatedState(onPress)
+    windowPlace(place).pointerInput(Unit) {
+        awaitEachGesture {
+            val (event, down) = awaitPress(pass = PointerEventPass.Initial)
+            if (event.buttons.isSecondaryPressed) {
+                down.consume()
+                press(place.at(down.position))
+            }
+        }
+    }
+}
+
+/**
+ * A value's default, [default] as it reads, whether the value is [moved] from it, and [onReset], which puts it back: a
+ * [FieldRow]'s way back.
+ */
+class RowReset(val default: String, val moved: Boolean, val onReset: () -> Unit)
+
+/**
+ * Whether [value] is moved from [default]: by more than a float's precision, so a value kept as a float and read as
+ * a double (0.3f is 0.30000001192…) stands at its default.
+ */
+fun moved(value: Double, default: Double): Boolean = kotlin.math.abs(value - default) > 1e-6 * maxOf(1.0, kotlin.math.abs(default))
+
+/** A panel's title bar with actions on the right. */
+@Composable
+fun PanelHeader(title: String, icon: ImageVector?, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) = PanelHeading(title, modifier, icon, actions = actions)
+
+/** A collapsible group under its [title]; a right press on that calls [onMenu] with where it landed, for its menu. */
+@Composable
+fun Section(
+    title: String,
+    collapsed: Boolean,
+    onToggle: (Boolean) -> Unit,
+    /** Stands before its title: the box that turns on what it holds. */
+    leading: (@Composable () -> Unit)? = null,
+    actions: @Composable () -> Unit = {},
+    onMenu: ((IntOffset) -> Unit)? = null,
+    content: @Composable () -> Unit,
+) = DittoSection(title, !collapsed, onToggle, lead = leading, actions = { actions() }, heading = if (onMenu == null) Modifier else Modifier.rightPress(onMenu)) { content() }

@@ -5,9 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import toolkit.text.Languages
 import toolkit.text.loc
-import toolkit.ui.Checkbox
 import toolkit.ui.Dropdown
 import toolkit.ui.PreferenceRow
+import toolkit.ui.Switch
 
 /**
  * The Interface section's rows every program's General page has: the language, the interface size (which the keyboard
@@ -35,24 +35,24 @@ fun InterfaceRows(settings: InterfaceSettings) {
         settings.wideWindowButtons != InterfaceSettings.DEFAULT_WIDE_WINDOW_BUTTONS, onOff(InterfaceSettings.DEFAULT_WIDE_WINDOW_BUTTONS),
         { settings.chooseWideWindowButtons(InterfaceSettings.DEFAULT_WIDE_WINDOW_BUTTONS) },
     ) {
-        Checkbox(settings.wideWindowButtons, settings::chooseWideWindowButtons)
         Spacer(Modifier.weight(1f))
+        Switch(settings.wideWindowButtons, settings::chooseWideWindowButtons, "Wide window buttons".loc)
     }
     PreferenceRow(
         "Search bar".loc, "The search box in the title bar; off, its keys still open search (Preferences ▸ Keyboard)".loc,
         settings.searchBar != InterfaceSettings.DEFAULT_SEARCH_BAR, onOff(InterfaceSettings.DEFAULT_SEARCH_BAR),
         { settings.chooseSearchBar(InterfaceSettings.DEFAULT_SEARCH_BAR) },
     ) {
-        Checkbox(settings.searchBar, settings::chooseSearchBar)
         Spacer(Modifier.weight(1f))
+        Switch(settings.searchBar, settings::chooseSearchBar, "Search bar".loc)
     }
     PreferenceRow(
         "Keep unsaved work".loc, "Periodically copies unsaved documents against a crash; off, unsaved work waits for Save alone".loc,
         settings.keepUnsavedWork != InterfaceSettings.DEFAULT_KEEP_UNSAVED_WORK, onOff(InterfaceSettings.DEFAULT_KEEP_UNSAVED_WORK),
         { settings.chooseKeepUnsavedWork(InterfaceSettings.DEFAULT_KEEP_UNSAVED_WORK) },
     ) {
-        Checkbox(settings.keepUnsavedWork, settings::chooseKeepUnsavedWork)
         Spacer(Modifier.weight(1f))
+        Switch(settings.keepUnsavedWork, settings::chooseKeepUnsavedWork, "Keep unsaved work".loc)
     }
 }
 

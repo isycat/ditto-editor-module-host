@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -17,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import toolkit.ui.Icon
 import toolkit.ui.Icons
 import toolkit.ui.Label
-import toolkit.ui.Separator
 import toolkit.ui.Shape
 import toolkit.ui.Theme
 
@@ -26,15 +24,10 @@ import toolkit.ui.Theme
  * one kind's rows look as another's: a heading over a group, a warning, a quiet hint.
  */
 
-/** A heading over a few rows, with a rule to the row's end, as a component's groups have. */
+/** A heading over a few rows, as a component's groups have. */
 @Composable
-fun InspectorHeading(name: String) {
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(name, style = Theme.type.small.copy(fontWeight = FontWeight.SemiBold), color = Theme.colors.textSecondary)
-        Spacer(Modifier.width(8.dp))
-        Separator(Modifier.weight(1f))
-    }
-}
+fun InspectorHeading(name: String) =
+    Label(name, Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp), Theme.type.small.copy(fontWeight = FontWeight.SemiBold), Theme.colors.textSecondary)
 
 /** Something wrong with what the rows show, in the warning colour: what does not read, or does not compile. */
 @Composable
@@ -56,7 +49,7 @@ fun Hint(text: String) {
 }
 
 /** The accents of a vector's fields, x, y, z and w, as every editor colours them. */
-val CHANNEL_ACCENTS: List<Color> = listOf(Color(0xFFE5534B), Color(0xFF57AB5A), Color(0xFF539BF5), Color(0xFF9BA3AD))
+val CHANNEL_ACCENTS: List<Color> = listOf(Color(0xFFE5534B), Color(0xFF57AB5A), Color(0xFF6B9CF6), Color(0xFF9BA3AD))
 
 /**
  * A shader identifier as a reader names it: "baseColor" and "base_color" are "Base color", "color1" is "Color 1",

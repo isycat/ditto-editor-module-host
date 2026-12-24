@@ -186,7 +186,7 @@ fun <D : ShellDocument> AppShell(
 /** The app's [menu], then the [front] document's own commands under its name, where it has any. */
 fun withCommands(menu: List<MenuItem>, front: ShellDocument?): List<MenuItem> {
     val own = front?.commands().orEmpty()
-    return if (own.isEmpty()) menu else menu + MenuItem.SEPARATOR + MenuItem.heading(front!!.title, front.icon) + own
+    return if (own.isEmpty()) menu else menu + MenuItem.SEPARATOR + MenuItem.heading(front!!.title) + own
 }
 
 /** The frames in a row, each at most [STEADY_FRAME_NANOS] after the last, that say the shell is drawing steadily. */

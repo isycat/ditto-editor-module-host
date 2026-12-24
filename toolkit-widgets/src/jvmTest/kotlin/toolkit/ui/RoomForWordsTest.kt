@@ -43,7 +43,7 @@ class RoomForWordsTest {
                 Column(Modifier.width(500.dp)) {
                     FieldRow("Name") { Box(Modifier.testTag("field").fillMaxWidth().fillMaxHeight()) }
                     PreferenceRow("Name", "", changed = false, defaultName = "", onReset = {}) { Box(Modifier.testTag("preference").fillMaxWidth().fillMaxHeight()) }
-                    CompositionLocalProvider(LocalLabelColumn provides LabelColumn(90.dp, 72.0..200.0) {}) {
+                    CompositionLocalProvider(LocalLabelColumn provides LabelColumn(90.dp, range = 72.dp..200.dp)) {
                         FieldRow("Name") { Box(Modifier.testTag("dragged").fillMaxWidth().fillMaxHeight()) }
                     }
                 }
@@ -52,16 +52,16 @@ class RoomForWordsTest {
         fun shown(language: Language, field: Dp, preference: Dp) {
             Languages.current = language
             waitForIdle()
-            // A panel's own column stays where the person dragged it, before its edge of 6 dp.
-            for ((tag, start) in listOf("field" to field, "preference" to preference, "dragged" to 96.dp)) {
+            // A panel's own column stays where the person dragged it, before its edge.
+            for ((tag, start) in listOf("field" to field, "preference" to preference, "dragged" to 90.dp)) {
                 val left = onNodeWithTag(tag).getUnclippedBoundsInRoot().left
                 assertTrue(abs((left - start).value) < 0.6f, "$tag in $language starts at $left, not $start")
             }
         }
-        shown(English, 112.dp, 200.dp)
-        shown(Catalog.of("de", listOf("language-name = Deutsch\n")), 140.dp, 250.dp)
-        shown(Catalog.of("ja", listOf("language-name = 日本語\n")), 112.dp, 200.dp)
-        shown(English, 112.dp, 200.dp)
+        shown(English, 96.dp, 200.dp)
+        shown(Catalog.of("de", listOf("language-name = Deutsch\n")), 120.dp, 250.dp)
+        shown(Catalog.of("ja", listOf("language-name = 日本語\n")), 96.dp, 200.dp)
+        shown(English, 96.dp, 200.dp)
     }
 
     @Test
@@ -71,11 +71,11 @@ class RoomForWordsTest {
                 Column(Modifier.width(500.dp).verticalScroll(rememberScrollState())) {
                     PreferenceRow("Name", "", changed = false, defaultName = "", onReset = {}, wraps = true) { Box(Modifier.testTag("tall").width(50.dp).height(60.dp)) }
                     PreferenceRow("Name", "", changed = false, defaultName = "", onReset = {}, wraps = true) { Box(Modifier.testTag("short").width(50.dp).height(10.dp)) }
-                    PreferenceRow("Name", "", changed = false, defaultName = "", onReset = {}) { Box(Modifier.testTag("next").fillMaxWidth().fillMaxHeight()) }
+                    PreferenceRow("Name", "", changed = false, defaultName = "", onReset = {}) { Box(Modifier.testTag("next").fillMaxWidth().height(Metrics.rowHeight)) }
                 }
             }
         }
         assertEquals(60.dp, onNodeWithTag("tall").getUnclippedBoundsInRoot().height)
-        assertEquals(60.dp + Metrics.rowHeight + 2.dp, onNodeWithTag("next").getUnclippedBoundsInRoot().top, "a row that wraps is no lower than any other")
+        assertEquals(60.dp + Metrics.rowHeight, onNodeWithTag("next").getUnclippedBoundsInRoot().top, "a row that wraps is no lower than any other")
     }
 }

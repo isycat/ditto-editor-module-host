@@ -1,21 +1,7 @@
 package com.isycat.editormodule.frame
 
-import toolkit.ui.middleButtonAutoScroll
-import toolkit.text.loc
-import toolkit.ui.EmptyMessage
-import toolkit.ui.Icon
-import toolkit.ui.IconButton
-import toolkit.ui.Icons
-import toolkit.ui.Label
-import toolkit.ui.LabelledIconButton
-import toolkit.ui.ListScrollbar
-import toolkit.ui.SearchField
-import toolkit.ui.Separator
-import toolkit.ui.Shape
-import toolkit.ui.Theme
-import toolkit.ui.Tip
-import toolkit.ui.rememberHover
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.hoverable
@@ -44,16 +30,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.dp
-import com.isycat.editormodule.CodeLocation
-import com.isycat.editormodule.Log
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.border
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.isycat.compose.ditto.Chip
+import com.isycat.editormodule.CodeLocation
+import com.isycat.editormodule.Log
+import toolkit.text.loc
+import toolkit.ui.EmptyMessage
+import toolkit.ui.Icon
+import toolkit.ui.IconButton
+import toolkit.ui.Icons
+import toolkit.ui.Label
+import toolkit.ui.ListScrollbar
+import toolkit.ui.SearchField
+import toolkit.ui.Separator
+import toolkit.ui.Shape
+import toolkit.ui.Theme
+import toolkit.ui.Tip
+import toolkit.ui.middleButtonAutoScroll
+import toolkit.ui.rememberHover
 
 /**
  * The console: a program's messages, filtered by level and text, repeats collapsed if asked; the
@@ -112,11 +112,9 @@ fun ConsolePanel(
             Spacer(Modifier.width(2.dp))
             LevelToggle(Icons.Error, Log.Level.ERROR, entries.count { it.level == Log.Level.ERROR }, showErrors, Theme.colors.error) { showErrors = !showErrors }
             Spacer(Modifier.width(8.dp))
-            LabelledIconButton(
-                Icons.Layout, "Collapse".loc,
-                if (collapsed) "Showing each message once, where it last happened: click to show every one".loc else "Show each message once, counting its repeats".loc,
-                selected = collapsed,
-            ) { collapsed = !collapsed }
+            Tip(if (collapsed) "Showing each message once, where it last happened: click to show every one".loc else "Show each message once, counting its repeats".loc) {
+                Chip("Collapse".loc, collapsed, { collapsed = it }, icon = Icons.Layout)
+            }
             Spacer(Modifier.weight(1f))
             SearchField(query, { query = it }, Modifier.width(220.dp), placeholder = "Filter messages".loc)
         }

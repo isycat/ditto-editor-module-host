@@ -264,7 +264,7 @@ fun UndoButtons(
 private fun StepsList(tag: String, tooltip: String, enabled: Boolean, steps: () -> List<toolkit.ui.model.HistoryStep>, take: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(Icons.ChevronDown, tooltip, Modifier.testTag(tag), selected = open, enabled = enabled, size = 16.dp, iconSize = 12.dp) { open = !open }
+        IconButton(Icons.ChevronDown, tooltip, Modifier.testTag(tag), selected = open, enabled = enabled, size = 16.dp) { open = !open }
         if (open) {
             val items = steps().mapIndexed { index, step -> MenuItem(step.name, action = { take(index + 1) }) }
             PopupMenu(items, onDismiss = { open = false }, below = true, tags = tag)

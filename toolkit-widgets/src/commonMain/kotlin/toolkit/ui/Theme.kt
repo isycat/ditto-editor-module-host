@@ -27,6 +27,10 @@ import com.isycat.compose.ditto.DittoColors
 import com.isycat.compose.ditto.DittoFonts
 import com.isycat.compose.ditto.DittoSizes
 import com.isycat.compose.ditto.DittoTheme
+import com.isycat.compose.ditto.Layers
+import com.isycat.compose.ditto.LocalLayers
+import com.isycat.compose.ditto.LocalSigns
+import com.isycat.compose.ditto.SignFont
 import com.isycat.compose.ditto.carriedFonts
 import toolkit.text.Languages
 
@@ -233,11 +237,28 @@ fun EditorTheme(content: @Composable () -> Unit) {
                 blurDialogs = LocalBlurDialogs.current,
                 words = DittoWordsInLanguage,
                 colors = androidx.compose.runtime.remember(colors) { colors.inDitto() },
-            ) { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { SystemDoubleClickTime(content) } }
+            ) { DittoPopups { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { SystemDoubleClickTime(content) } } }
             else content()
         }
     }
 }
+
+/**
+ * What the design's popups in [content] need of the toolkit: the window's own keys before a menu has them
+ * ([LocalLayerKeys]), their places kept for what the system draws over the interface ([PlacedPopup]), and the
+ * interface's signs from its own font.
+ */
+@Composable
+private fun DittoPopups(content: @Composable () -> Unit) {
+    val keys = LocalLayerKeys.current
+    CompositionLocalProvider(
+        LocalLayers provides androidx.compose.runtime.remember(keys) { Layers(keys) { PlacedPopup(it) } },
+        LocalSigns provides signFont,
+        content = content,
+    )
+}
+
+private val signFont: SignFont? by lazy { symbolFamily?.let { SignFont(it, SIGNS) } }
 
 /** [text] as its window's while the window shows, and the one the keys are in while the window has the keyboard. */
 @Composable
