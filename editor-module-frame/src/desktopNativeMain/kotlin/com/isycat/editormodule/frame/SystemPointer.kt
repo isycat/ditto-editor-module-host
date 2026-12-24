@@ -6,6 +6,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCompositionContext
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
@@ -18,7 +19,9 @@ import toolkit.ui.TabWindowPlace
 import androidx.compose.ui.unit.IntRect
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import toolkit.ui.LocalWindowPointer
 import toolkit.ui.PointerHold
@@ -174,7 +177,26 @@ internal fun OfWindow(parent: () -> Long, content: @Composable () -> Unit) {
     val use = remember { WindowUse(parent) }
     DisposableEffect(pointer) { onDispose { pointer.end() } }
     FollowsUse(use, parent)
+    EndsWithItsFailure()
     CompositionLocalProvider(
         LocalEditorParent provides parent, LocalWindowPointer provides pointer, LocalWindowUse provides use, LocalTabWindowPlace provides use, content = content,
     )
+}
+
+/**
+ * Ends the program with the error that ended the composition of the window this is in, as the JVM's frame does. The
+ * runtime only tells the hook for uncaught errors of a coroutine's, and goes on: the window would stay, answering nothing.
+ */
+@OptIn(kotlin.experimental.ExperimentalNativeApi::class)
+@Composable
+private fun EndsWithItsFailure() {
+    val composition = rememberCompositionContext()
+    remember(composition) {
+        composition.effectCoroutineContext[Job]?.invokeOnCompletion { ended ->
+            // Closed as its window closes, it is cancelled for no other reason.
+            val failure = generateSequence(ended) { it.cause }.firstOrNull { it !is CancellationException } ?: return@invokeOnCompletion
+            processUnhandledException(failure)
+            terminateWithUnhandledException(failure)
+        }
+    }
 }

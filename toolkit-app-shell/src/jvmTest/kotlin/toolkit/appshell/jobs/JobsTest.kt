@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -17,6 +18,7 @@ import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
+import kotlin.concurrent.thread
 import kotlin.io.path.readText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -51,6 +53,19 @@ class JobsTest {
         gate.await()
         Files.writeString(staged.resolve("second.txt"), "second")
         return JobResult("Made ${into.name}", output = into.filePath)
+    }
+
+    /** The program's list is made by whoever asks for it first, as a compile starting while the window's first frame composes. */
+    @Test
+    fun aListAnotherThreadMakesDuringACompositionIsReadInIt() {
+        val composition = Snapshot.takeMutableSnapshot()
+        try {
+            lateinit var jobs: Jobs
+            thread { jobs = Jobs() }.join()
+            assertEquals(emptyList(), composition.enter { jobs.all })
+        } finally {
+            composition.dispose()
+        }
     }
 
     @Test

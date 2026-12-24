@@ -3,6 +3,7 @@ package toolkit.appshell.jobs
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
@@ -52,7 +53,11 @@ class Jobs(
     /** The jobs the list shows, oldest first: those running, and those ended that are not dismissed yet. */
     val all: List<Job> get() = jobs.filter { it.shown }
 
-    private val jobs = mutableStateListOf<Job>()
+    /**
+     * Made in a snapshot of its own, it has the record every snapshot reads: the first to ask for the program's jobs may
+     * be another thread, in the middle of a composition that then reads them.
+     */
+    private val jobs = Snapshot.withMutableSnapshot { mutableStateListOf<Job>() }
 
     /** The jobs running that the list shows. */
     val running: List<Job> get() = all.filter { it.state == JobState.RUNNING }

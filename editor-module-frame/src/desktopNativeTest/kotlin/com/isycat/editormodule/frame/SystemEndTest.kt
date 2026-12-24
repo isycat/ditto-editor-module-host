@@ -7,6 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -19,6 +23,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -138,6 +143,18 @@ class SystemEndTest {
         assertEquals("1", said("worked"), "it did its work once")
     }
 
+    /** An error in what the window composes ends the program with it, and the next start tells of it: no window stays that answers nothing. */
+    @Test
+    fun anErrorInTheInterfaceEndsTheProgram() {
+        val child = started("fails") ?: return
+        Disk.write(directory.resolve("fail"), byteArrayOf(1))
+        var code: Int? = null
+        waitFor("end of the program") { child.ended()?.also { code = it } != null }
+        assertNotEquals(0, code, "it ended with its error")
+        if (REPORTS) assertTrue(exists(directory.resolve("crashes/running")), "the next start tells of it")
+        assertTrue("on purpose" in child.output(), "it said why")
+    }
+
     /** Told once, and work that fails does not keep it from ending. */
     @Test
     fun theProgramIsToldOnce() {
@@ -188,7 +205,13 @@ class SystemEndChild {
                 }
                 if (mode == "holds") window.holdsSystemEnd = { if (exists(directory.resolve("saved"))) null else "Level 3 is not saved" }
             }
+            var failing by remember { mutableStateOf(false) }
+            if (failing) error("on purpose")
             Box(Modifier.fillMaxSize().background(Color.Red))
+            if (mode == "fails") LaunchedEffect(Unit) {
+                while (!exists(directory.resolve("fail"))) delay(20)
+                failing = true
+            }
             LaunchedEffect(Unit) {
                 repeat(3) { withFrameNanos {} }
                 // The window's place is looked at once its size has settled.
