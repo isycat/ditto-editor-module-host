@@ -5,6 +5,8 @@ import toolkit.ui.EditorTheme
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -90,6 +92,31 @@ class ConsoleUiTest {
         say(12)
         waitForIdle()
         onNodeWithText("Line $said").assertIsDisplayed()
+    }
+
+    /** Messages that come while the button is down leave the row under it where it is, so the click is its own (EDITOR-60). */
+    @Test
+    fun aClickIsItsMessagesHoweverManyComeMeanwhile() = runComposeUiTest {
+        val log = Log()
+        var said = 0
+        fun say(count: Int) = repeat(count) { log.info("Line ${++said}") }
+        say(30)
+        setContent { EditorTheme { ConsolePanel(log, Modifier.size(700.dp, 300.dp)) } }
+        for (meanwhile in listOf(0, 1, 5)) {
+            say(3)
+            waitForIdle()
+            val pressed = "Line ${said - 2}"
+            onNodeWithText(pressed).performMouseInput { moveTo(center); press() }
+            repeat(meanwhile) {
+                say(1)
+                waitForIdle()
+            }
+            onRoot().performMouseInput { release() }
+            waitForIdle()
+            // Its row, where that is still in view, and the message whole beneath the list.
+            onNode(hasText(pressed) and !hasClickAction()).assertIsDisplayed()
+            onNodeWithText("Line $said").assertIsDisplayed()
+        }
     }
 
     /** W3: a message's button comes over its row's end as it is pointed at; the message keeps its place and width. */
