@@ -36,6 +36,11 @@ abstract class HeadlessDisplay : BuildService<BuildServiceParameters.None>, Auto
             System.getenv("DISPLAY")?.takeIf { it.isNotBlank() && answers(it) }?.let { return it.also { name = it } }
             error("this Linux machine has no display, and no Xvfb to open windows on (install the xvfb package)")
         }
+        // One at a time, or two displays starting together would take the same number.
+        return synchronized(STARTING) { start(xvfb) }
+    }
+
+    private fun start(xvfb: File): String {
         // The first number no X server uses on this machine.
         val number = (90..199).first { !File("/tmp/.X11-unix/X$it").exists() && !File("/tmp/.X$it-lock").exists() }
         // -noreset: an X server resets as its last client leaves, and a client that comes as it resets cannot open the
@@ -120,6 +125,7 @@ abstract class HeadlessDisplay : BuildService<BuildServiceParameters.None>, Auto
         }
 
         private const val NAME = "headlessDisplay"
+        private val STARTING = Any()
         private const val STARTING_SECONDS = 10L
         private const val SETTLE_MILLIS = 500L
 
@@ -128,6 +134,9 @@ abstract class HeadlessDisplay : BuildService<BuildServiceParameters.None>, Auto
         private val linux = System.getProperty("os.name").orEmpty().startsWith("Linux")
 
         fun of(gradle: Gradle): Provider<HeadlessDisplay> = gradle.sharedServices.registerIfAbsent(NAME, HeadlessDisplay::class.java) {}
+
+        /** One that [task] has to itself. */
+        fun own(task: Task): Provider<HeadlessDisplay> = task.project.gradle.sharedServices.registerIfAbsent(NAME + task.path, HeadlessDisplay::class.java) {}
 
         /** [environment] with DISPLAY set to the display windows open on, where this is Linux. */
         fun into(service: Provider<HeadlessDisplay>, environment: MutableMap<String, String>) {
