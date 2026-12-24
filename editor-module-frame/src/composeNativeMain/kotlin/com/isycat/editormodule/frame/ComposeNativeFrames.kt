@@ -38,6 +38,10 @@ internal class ComposeNativeFrames {
 
     private var shown: NativeWindow? = null
 
+    /** Closes the window, on the main thread whatever thread calls it; nothing before it opens. */
+    var quit: () -> Unit = {}
+        private set
+
     /** As [NativeDesktop.entitle]. */
     fun entitle(title: String) {
         shown?.let { if (it.isOpen && it.title != title) it.title = title }
@@ -63,23 +67,28 @@ internal class ComposeNativeFrames {
         this.scheduler = scheduler
         Window(title, size, onCloseRequest = { onCloseRequest() }, icon = icon) {
             shown = window
-            androidx.compose.runtime.remember(window) { opened(window) }
+            // Closed on the main thread whatever thread quits: a system destroys a window only on the thread that made
+            // it, and one closed from another stayed on the screen with no thread taking its events.
+            val quit = androidx.compose.runtime.remember(window) {
+                {
+                    ui.launch {
+                        NativeDialogs.end()
+                        window.close()
+                    }
+                    Unit
+                }
+            }
+            androidx.compose.runtime.remember(window) {
+                this@ComposeNativeFrames.quit = quit
+                opened(window)
+            }
             // The launcher's splash, the opening card drawn at the build, stands until the window's first frame.
             androidx.compose.runtime.LaunchedEffect(Unit) {
                 androidx.compose.runtime.withFrameNanos {}
                 toolkit.shell.LauncherSplash.handOver(window.id.toLong())
             }
-            // Closed on the main thread whatever thread quits: a system destroys a window only on the thread that made
-            // it, and one closed from another stayed on the screen with no thread taking its events.
             val parent = androidx.compose.runtime.remember(window) { { if (window.isOpen) window.id.toLong() else 0L } }
-            OfWindow(parent) {
-                content {
-                    ui.launch {
-                        NativeDialogs.end()
-                        window.close()
-                    }
-                }
-            }
+            OfWindow(parent) { content(quit) }
         }
         scheduler.request()
         runWindows()

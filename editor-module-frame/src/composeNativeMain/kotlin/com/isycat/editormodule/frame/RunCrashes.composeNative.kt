@@ -30,5 +30,7 @@ internal actual object RunCrashes {
         )
     }
 
+    actual fun failed(failure: Throwable) = Crashes.exception(failure, ends = true)
+
     actual fun ended() = Crashes.ended()
 }

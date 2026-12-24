@@ -79,7 +79,7 @@ internal actual object NativeDesktop {
 
     private var mainHwnd: HWND? = null
 
-    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, made: () -> Unit, content: @Composable (quit: () -> Unit) -> Unit) =
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, made: () -> Unit, systemEnd: SystemEnd, content: @Composable (quit: () -> Unit) -> Unit) =
         windows.window(title, size, icon, onCloseRequest, opened = { window ->
             val hwnd = window.id.toLong().toCPointer<platform.windows.HWND__>()
             mainHwnd = hwnd
@@ -91,6 +91,7 @@ internal actual object NativeDesktop {
                     SetWindowLongPtrW(handle, GWL_STYLE, style or WS_CLIPCHILDREN.toLong())
                 }
             }
+            hwnd?.let { Win32SystemEnd.listen(it, systemEnd, onCloseRequest, windows.quit) }
             // Before it is shown: it stays hidden until its first frame.
             if (centred && place == null) hwnd?.let(::centre)
             toolkit.ui.SystemFileDialogs.owner = hwnd

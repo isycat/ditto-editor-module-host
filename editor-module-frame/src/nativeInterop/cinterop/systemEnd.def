@@ -1,0 +1,81 @@
+# Linux: the system ending the program (SystemEnd.linux.kt): SIGTERM and its like, and the X server going away, via libX11.so.6, loaded at runtime as x11Capture's.
+package = com.isycat.editormodule.frame.end
+linkerOpts = -ldl
+---
+#include <dlfcn.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+
+// What ends a program in order, as the JVM's shutdown hooks count it.
+static const int toolkit_end_signals[] = {SIGTERM, SIGHUP, SIGINT};
+static int toolkit_end_pipe[2] = {-1, -1};
+
+static void toolkit_end_heard(int signal) {
+    int before = errno;
+    unsigned char byte = (unsigned char)signal;
+    ssize_t written = write(toolkit_end_pipe[1], &byte, 1);
+    (void)written;
+    errno = before;
+}
+
+// From here on the signals come to toolkit_end_wait in place of ending the process: those the program neither ignores (nohup) nor
+// takes itself. Whether they do.
+static int toolkit_end_listen(void) {
+    if (toolkit_end_pipe[0] < 0) {
+        if (pipe(toolkit_end_pipe) != 0) return 0;
+        for (int i = 0; i < 2; i++) fcntl(toolkit_end_pipe[i], F_SETFD, FD_CLOEXEC);
+        // A handler never waits, however many come.
+        fcntl(toolkit_end_pipe[1], F_SETFL, O_NONBLOCK);
+    }
+    for (int i = 0; i < 3; i++) {
+        struct sigaction now;
+        if (sigaction(toolkit_end_signals[i], NULL, &now) != 0 || (now.sa_flags & SA_SIGINFO) || now.sa_handler != SIG_DFL) continue;
+        struct sigaction ours;
+        memset(&ours, 0, sizeof(ours));
+        ours.sa_handler = toolkit_end_heard;
+        ours.sa_flags = SA_RESTART;
+        sigemptyset(&ours.sa_mask);
+        sigaction(toolkit_end_signals[i], &ours, NULL);
+    }
+    return 1;
+}
+
+// The signals end the process again, as they do by default.
+static void toolkit_end_leave(void) {
+    for (int i = 0; i < 3; i++) {
+        struct sigaction now;
+        if (sigaction(toolkit_end_signals[i], NULL, &now) == 0 && !(now.sa_flags & SA_SIGINFO) && now.sa_handler == toolkit_end_heard) signal(toolkit_end_signals[i], SIG_DFL);
+    }
+}
+
+// Waits for the next signal; 0 where none can come.
+static int toolkit_end_wait(void) {
+    unsigned char byte = 0;
+    ssize_t got;
+    do got = read(toolkit_end_pipe[0], &byte, 1); while (got < 0 && errno == EINTR);
+    return got == 1 ? byte : 0;
+}
+
+// Ends the process by the signal, as if it had not been listened for.
+static void toolkit_end_by(int number) {
+    signal(number, SIG_DFL);
+    kill(getpid(), number);
+}
+
+// Has Xlib call lost when a connection to the X server breaks, on the thread that used it, which must not return: Xlib then exits.
+static void toolkit_end_with_display(int (*lost)(void *)) {
+    void *lib = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
+    if (lib == NULL) return;
+    void *(*set)(int (*)(void *)) = (void *(*)(int (*)(void *)))dlsym(lib, "XSetIOErrorHandler");
+    if (set != NULL) set(lost);
+}
+
+// Ends the process now, what it wrote to its output kept: what runs at an exit may ask the X server that is gone.
+static void toolkit_end_now(void) {
+    fflush(NULL);
+    _exit(0);
+}

@@ -386,6 +386,32 @@ open class HostDocuments(
         keeping()
     }
 
+    /**
+     * Keeps each open document's unsaved work ([keepUnsaved]) and where the panels stand, and returns once it is written:
+     * whether all of it was. For a program its system ends (a log-off, a shutdown), with no time to ask the person: it ends
+     * without [quit], so that the work is offered back at the next start. On the interface's thread.
+     */
+    suspend fun keepForSystemEnd(): Boolean {
+        docks.keep()
+        return keeping().awaitAll().all { it }
+    }
+
+    /**
+     * The documents whose unsaved work [keepForSystemEnd] would not keep, as [keepUnsaved] says of each: what a program its
+     * system asks before ending it has to ask the person about. On the interface's thread.
+     */
+    suspend fun lostAtSystemEnd(): List<EditorDocument> = documents.toList().filter { document ->
+        val recovery = recovery
+        hasUnsavedWork(document) && (
+            recovery == null || !settings.keepUnsavedWork || !document.canAutoSave ||
+                !document.untitled && recovery.tooLarge(fileOf(document)) || document.crashCopy() == null
+            )
+    }
+
+    /** Whether [document] has work to keep: a new one never edited has none. */
+    private fun hasUnsavedWork(document: EditorDocument): Boolean =
+        document.dirty || (document.untitled && (document.undo?.canUndo == true || recovered.any { it === document }))
+
     /** [keepUnsaved], each copy's writing as it goes: whether it was kept. */
     private fun keeping(): List<Deferred<Boolean>> {
         val recovery = recovery ?: return emptyList()
@@ -399,7 +425,7 @@ open class HostDocuments(
         for (document in documents.toList()) {
             if (!document.canAutoSave) continue
             val untitled = document.untitled
-            if (!document.dirty && !(untitled && (document.undo?.canUndo == true || recovered.any { it === document }))) {
+            if (!hasUnsavedWork(document)) {
                 // Clean again, by undoing or a save of its own: an older copy would be offered back over its file. One
                 // being saved may call itself clean before it is, and has its copy until that has gone well.
                 if (!unsaved(document) && saving.none { it === document }) forgetKept(document)
