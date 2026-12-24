@@ -308,8 +308,21 @@ final class com.isycat.editormodule.frame/OwnWindow { // com.isycat.editormodule
     final fun colourFrame(androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color) // com.isycat.editormodule.frame/OwnWindow.colourFrame|colourFrame(androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color){}[0]
     final fun entitle(kotlin/String) // com.isycat.editormodule.frame/OwnWindow.entitle|entitle(kotlin.String){}[0]
     final fun millisSinceStart(): kotlin/Long // com.isycat.editormodule.frame/OwnWindow.millisSinceStart|millisSinceStart(){}[0]
+    final fun others(): kotlin.collections/List<com.isycat.editormodule.frame/WindowBeside> // com.isycat.editormodule.frame/OwnWindow.others|others(){}[0]
     final fun place(): com.isycat.editormodule.frame/WindowPlace? // com.isycat.editormodule.frame/OwnWindow.place|place(){}[0]
     final fun prepare(kotlin/String, androidx.compose.ui.unit/DpSize, com.isycat.editormodule.frame/WindowPlace? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Function1<kotlin/Function0<kotlin/Unit>, kotlin/Unit>? = ..., kotlin/Function3<com.isycat.editormodule.frame/OwnWindow, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>): com.isycat.editormodule.frame/NextWindow // com.isycat.editormodule.frame/OwnWindow.prepare|prepare(kotlin.String;androidx.compose.ui.unit.DpSize;com.isycat.editormodule.frame.WindowPlace?;kotlin.Boolean;kotlin.Boolean;kotlin.Function1<kotlin.Function0<kotlin.Unit>,kotlin.Unit>?;kotlin.Function3<com.isycat.editormodule.frame.OwnWindow,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
+}
+
+// Targets: [native]
+final class com.isycat.editormodule.frame/WindowBeside { // com.isycat.editormodule.frame/WindowBeside|null[0]
+    final val shows // com.isycat.editormodule.frame/WindowBeside.shows|{}shows[0]
+        final fun <get-shows>(): kotlin/Any? // com.isycat.editormodule.frame/WindowBeside.shows.<get-shows>|<get-shows>(){}[0]
+    final val title // com.isycat.editormodule.frame/WindowBeside.title|{}title[0]
+        final fun <get-title>(): kotlin/String // com.isycat.editormodule.frame/WindowBeside.title.<get-title>|<get-title>(){}[0]
+
+    final fun capture(): org.jetbrains.skia/Bitmap // com.isycat.editormodule.frame/WindowBeside.capture|capture(){}[0]
+    final fun place(): com.isycat.editormodule.frame/WindowPlace? // com.isycat.editormodule.frame/WindowBeside.place|place(){}[0]
+    final fun raise() // com.isycat.editormodule.frame/WindowBeside.raise|raise(){}[0]
 }
 
 // Targets: [native]
@@ -400,6 +413,9 @@ final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDialogs$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDialogs$stableprop|#static{}com_isycat_editormodule_frame_SystemDialogs$stableprop[0]
 
 // Targets: [native]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowBeside$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowBeside$stableprop|#static{}com_isycat_editormodule_frame_WindowBeside$stableprop[0]
+
+// Targets: [native]
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowPlace$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowPlace$stableprop|#static{}com_isycat_editormodule_frame_WindowPlace$stableprop[0]
 
 // Targets: [native]
@@ -440,6 +456,9 @@ final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_OwnWindow$
 
 // Targets: [native]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDialogs$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDialogs$stableprop_getter|com_isycat_editormodule_frame_SystemDialogs$stableprop_getter(){}[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowBeside$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowBeside$stableprop_getter|com_isycat_editormodule_frame_WindowBeside$stableprop_getter(){}[0]
 
 // Targets: [native]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowPlace$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowPlace$stableprop_getter|com_isycat_editormodule_frame_WindowPlace$stableprop_getter(){}[0]
