@@ -171,8 +171,8 @@ class BesideWindowsTest {
         read = ""
         docks.detach(tray)
         waitFor("its window") { shows(Color.Blue) }
-        picture("panel", NativeDialogs.besides.single().capture())
-        picture("main", NativeDesktop.captureWindow())
+        picture("panel", pictured { NativeDialogs.besides.single().capture() })
+        picture("main", pictured { NativeDesktop.captureWindow() })
         assertEquals("one", read, "composed with what the program provides")
         // A view in it holds the mouse pointer there.
         val own = checkNotNull(systemPointer.contentOnScreen(NativeDialogs.besides.single().parent))
@@ -237,7 +237,7 @@ class BesideWindowsTest {
             waitFor("its maximising") { NativeDialogs.besides.single().place()?.maximised == true }
             val widths = ArrayList<Int>()
             repeat(3) {
-                widths += NativeDialogs.besides.single().capture().width
+                widths += pictured { NativeDialogs.besides.single().capture() }.width
                 delay(200)
             }
             val at = assertNotNull(NativeDialogs.besides.single().place())
@@ -361,7 +361,7 @@ class BesideWindowsTest {
     fun aDocumentsTabGoesToAWindowOfItsOwnAndBack() = run {
         notes("Shopping", "Work")
         delay(400)
-        picture("bar", NativeDesktop.captureWindow())
+        picture("bar", pictured { NativeDesktop.captureWindow() })
         val shopping = state.documents.first()
         val scale = systemPointer.pixels(NativeDesktop.mainParent()).toFloat()
         val main = assertNotNull(NativeDesktop.place())

@@ -43,6 +43,7 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /** Whether a test may open windows here: where nobody sits at the screen (TOOLKIT_PRIVATE_DISPLAY), and on Linux, whose build has a display of its own. */
@@ -50,6 +51,19 @@ internal expect fun mayOpenWindows(): Boolean
 
 /** Ends the run of the window, and lets the tests go on: on macOS quitting would end their process. */
 internal expect fun endWindow(quit: () -> Unit)
+
+/**
+ * What [take] makes of a window's picture. macOS' window server now and then has none for a moment of a window that
+ * shows, on a busy machine: asked again until it has.
+ */
+internal suspend fun <T> pictured(take: () -> T): T {
+    val asked = TimeSource.Monotonic.markNow()
+    while (true) {
+        val taken = runCatching(take)
+        if (taken.exceptionOrNull() !is IllegalStateException || asked.elapsedNow() > 2.seconds) return taken.getOrThrow()
+        delay(20)
+    }
+}
 
 /** One window that becomes another ([OwnWindow.become]), as the system has it. */
 class WindowBecomesTest {
@@ -83,7 +97,7 @@ class WindowBecomesTest {
     private fun IntSize.near(other: IntSize) = kotlin.math.abs(width - other.width) <= 12 && kotlin.math.abs(height - other.height) <= 12
 
     private suspend fun waitFor(what: String, ready: () -> Boolean) {
-        withTimeoutOrNull(10_000) { while (!ready()) delay(5) } ?: error("no $what in 10 s; $events, at ${NativeDesktop.place()}, showing ${seen()}")
+        withTimeoutOrNull(10_000) { while (!pictured(ready)) delay(5) } ?: error("no $what in 10 s; $events, at ${NativeDesktop.place()}, showing ${runCatching { seen() }}")
     }
 
     private fun run(files: FilesInWindow? = null, place: WindowPlace? = null, sizes: MutableList<IntSize> = ArrayList(), test: suspend (OwnWindow) -> Unit) {
@@ -149,8 +163,8 @@ class WindowBecomesTest {
         waitFor("editor laid out") { sizes.isNotEmpty() }
         delay(100)
         assertEquals(listOf("browser made", "editor made"), events, "composed beside the browser")
-        assertTrue(seen().first.near(Color.Red) && own?.seen == false, "the browser still seen")
-        assertTrue(window.capture().middle().near(Color.Red), "the browser's picture")
+        assertTrue(pictured { seen() }.first.near(Color.Red) && own?.seen == false, "the browser still seen")
+        assertTrue(pictured { window.capture() }.middle().near(Color.Red), "the browser's picture")
         assertFailsWith<IllegalStateException>("no picture of what does not show yet") { own!!.capture() }
         val before = assertNotNull(window.place())
         assertTrue(before.width < 800, "the browser's own size: $before")
@@ -160,7 +174,7 @@ class WindowBecomesTest {
         assertEquals(listOf("browser made", "editor made", "browser gone"), events, "the same composition")
         assertEquals(1, sizes.size, "laid out once: $sizes")
         assertEquals(true, own?.seen)
-        assertTrue(own!!.capture().middle().near(Color.Blue), "the editor's picture")
+        assertTrue(pictured { own!!.capture() }.middle().near(Color.Blue), "the editor's picture")
     }
 
     @Test
@@ -174,7 +188,7 @@ class WindowBecomesTest {
         if (drawsAhead()) waitFor("editor drawn") { drawn > 0 }
         delay(200)
         assertEquals(if (drawsAhead()) 1 else 0, drawn, "drawn once ahead")
-        assertTrue(seen().first.near(Color.Red), "the browser still seen")
+        assertTrue(pictured { seen() }.first.near(Color.Red), "the browser still seen")
         val told = CompletableDeferred<List<WindowStep>>()
         next.become { steps -> told.complete(steps) }
         val steps = withTimeout(10_000) { told.await() }
@@ -198,7 +212,7 @@ class WindowBecomesTest {
         waitFor("its going") { "editor gone" in events }
         next.become()
         delay(100)
-        assertTrue(seen().first.near(Color.Red), "the browser stays: $events")
+        assertTrue(pictured { seen() }.first.near(Color.Red), "the browser stays: $events")
         // One asked for at once, before any of it is composed.
         window.prepare("Second", DpSize(800.dp, 500.dp)) { Plain("second", Color.Green) }.become()
         waitFor("the second's frame") { seen().first.near(Color.Green) }

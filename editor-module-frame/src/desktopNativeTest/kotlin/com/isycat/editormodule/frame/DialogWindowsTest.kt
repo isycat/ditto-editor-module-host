@@ -95,10 +95,10 @@ class DialogWindowsTest {
     fun aDialogIsAWindowOfItsOwn() = run { window ->
         open = true
         waitFor("dialog") { shows(0, Color.Blue) }
-        assertTrue(NativeDesktop.captureWindow().corner().near(Color.Red), "the program's window shows its own content")
+        assertTrue(pictured { NativeDesktop.captureWindow() }.corner().near(Color.Red), "the program's window shows its own content")
         assertEquals(listOf("settings one"), events, "composed with what the program provides")
         val place = assertNotNull(NativeDialogs.windows.single().place())
-        val inside = NativeDialogs.windows.single().capture()
+        val inside = pictured { NativeDialogs.windows.single().capture() }
         println("dialog at $place, its content ${inside.width}x${inside.height}")
         // Its frame is part of the size asked for, as AWT's is: whatever the scale, its content is no larger.
         assertEquals(SIZE.width.value / SIZE.height.value, place.width / place.height.toFloat(), 0.02f, "$place")
@@ -110,7 +110,7 @@ class DialogWindowsTest {
         waitFor("its closing") { NativeDialogs.windows.isEmpty() }
         // On macOS, whose dialogs' windows are kept for the next ones, its content leaves with a frame after the window went.
         waitFor("its content's leaving") { events.last() == "settings gone" }
-        assertTrue(NativeDesktop.captureWindow().corner().near(Color.Red), "the program's window is still there")
+        assertTrue(pictured { NativeDesktop.captureWindow() }.corner().near(Color.Red), "the program's window is still there")
         // And another time.
         open = true
         waitFor("the dialog again") { shows(0, Color.Blue) }
