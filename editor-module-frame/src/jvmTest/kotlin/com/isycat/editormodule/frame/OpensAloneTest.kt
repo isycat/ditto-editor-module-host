@@ -109,7 +109,6 @@ class OpensAloneTest {
         fun tagged(tag: String) = onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
         opens("the menu", { tagged("$HOST_MENU_TAG:0") }) { state.menuOpen = it }
         opens("quick search", { tagged(toolkit.ui.QUICK_SEARCH_FIELD_TAG) }) { searching = it }
-        opens("Preferences", { state.preferencesOpen }) { state.preferencesOpen = it }
         opens("the shortcuts", { state.shortcutsOpen }) { state.shortcutsOpen = it }
     }
 }

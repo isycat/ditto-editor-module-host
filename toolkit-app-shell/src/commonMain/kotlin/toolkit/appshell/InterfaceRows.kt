@@ -1,58 +1,61 @@
 package toolkit.appshell
 
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.isycat.compose.ditto.PropertyRow
+import com.isycat.compose.ditto.Setting
+import com.isycat.compose.ditto.SettingsSection
+import com.isycat.compose.ditto.settingWidth
 import toolkit.text.Languages
 import toolkit.text.loc
 import toolkit.ui.Dropdown
-import toolkit.ui.PreferenceRow
 import toolkit.ui.Switch
 
 /**
- * The Interface section's rows every program's General page has: the language, the interface size (which the keyboard
+ * The Interface section every program's General page starts with: the language, the interface size (which the keyboard
  * changes too), the window buttons' spacing and the search bar.
  */
+fun interfaceSection(settings: InterfaceSettings): SettingsSection {
+    fun sizeName(size: Double) = if (size == 1.0) "{percent}% (follows the system)".loc("percent" to (size * 100).toInt()) else "{percent}%".loc("percent" to (size * 100).toInt())
+    return SettingsSection("Interface".loc, listOf(
+        Setting(
+            "Language".loc, "The language the interface shows its text in; System follows the computer's where there is a translation into it".loc,
+            default = languageName(null).takeIf { settings.language != null }, onDefault = { settings.chooseLanguage(null) },
+        ) { LanguageDropdown(settings, Modifier.width(settingWidth)) },
+        Setting(
+            "Interface size".loc, "How large the interface draws its text and controls; the keyboard changes it too (Preferences ▸ Keyboard)".loc,
+            default = sizeName(InterfaceSettings.DEFAULT_INTERFACE_SIZE).takeIf { settings.interfaceSize != InterfaceSettings.DEFAULT_INTERFACE_SIZE },
+            onDefault = { settings.chooseInterfaceSize(InterfaceSettings.DEFAULT_INTERFACE_SIZE) },
+        ) { Dropdown(settings.interfaceSize, InterfaceSettings.INTERFACE_SIZES, ::sizeName, settings::chooseInterfaceSize, Modifier.width(settingWidth)) },
+        switchSetting(
+            "Wide window buttons".loc, "Minimise, maximise and close stand as far apart as Windows spaces its own; off, they sit closer together".loc,
+            settings.wideWindowButtons, InterfaceSettings.DEFAULT_WIDE_WINDOW_BUTTONS, settings::chooseWideWindowButtons,
+        ),
+        switchSetting(
+            "Search bar".loc, "The search box in the title bar; off, its keys still open search (Preferences ▸ Keyboard)".loc,
+            settings.searchBar, InterfaceSettings.DEFAULT_SEARCH_BAR, settings::chooseSearchBar,
+        ),
+    ))
+}
+
+/** The Files section every program's General page has after [interfaceSection]: whether unsaved work is kept against a crash. */
+fun filesSection(settings: InterfaceSettings): SettingsSection = SettingsSection("Files".loc, listOf(
+    switchSetting(
+        "Keep unsaved work".loc, "Periodically copies unsaved documents against a crash; off, unsaved work waits for Save alone".loc,
+        settings.keepUnsavedWork, InterfaceSettings.DEFAULT_KEEP_UNSAVED_WORK, settings::chooseKeepUnsavedWork,
+    ),
+))
+
+/** A setting that is [on] or off, by its switch, close behind its [name]; [about] says what it does, and [default] is where it starts. */
+fun switchSetting(name: String, about: String, on: Boolean, default: Boolean, choose: (Boolean) -> Unit): Setting =
+    Setting(name, about, default = (if (default) "on".loc else "off".loc).takeIf { on != default }, onDefault = { choose(default) }) { Switch(on, choose, name) }
+
+/** [interfaceSection]'s and [filesSection]'s rows, for a page with a layout of its own. */
 @Composable
 fun InterfaceRows(settings: InterfaceSettings) {
-    fun sizeName(size: Double) = if (size == 1.0) "{percent}% (follows the system)".loc("percent" to (size * 100).toInt()) else "{percent}%".loc("percent" to (size * 100).toInt())
-    fun onOff(on: Boolean) = if (on) "on".loc else "off".loc
-    PreferenceRow(
-        "Language".loc, "The language the interface shows its text in; System follows the computer's where there is a translation into it".loc,
-        settings.language != null, languageName(null), { settings.chooseLanguage(null) },
-    ) {
-        LanguageDropdown(settings, Modifier.weight(1f))
-    }
-    PreferenceRow(
-        "Interface size".loc, "How large the interface draws its text and controls; the keyboard changes it too (Preferences ▸ Keyboard)".loc,
-        settings.interfaceSize != InterfaceSettings.DEFAULT_INTERFACE_SIZE, sizeName(InterfaceSettings.DEFAULT_INTERFACE_SIZE),
-        { settings.chooseInterfaceSize(InterfaceSettings.DEFAULT_INTERFACE_SIZE) },
-    ) {
-        Dropdown(settings.interfaceSize, InterfaceSettings.INTERFACE_SIZES, ::sizeName, settings::chooseInterfaceSize, Modifier.weight(1f))
-    }
-    PreferenceRow(
-        "Wide window buttons".loc, "Minimise, maximise and close stand as far apart as Windows spaces its own; off, they sit closer together".loc,
-        settings.wideWindowButtons != InterfaceSettings.DEFAULT_WIDE_WINDOW_BUTTONS, onOff(InterfaceSettings.DEFAULT_WIDE_WINDOW_BUTTONS),
-        { settings.chooseWideWindowButtons(InterfaceSettings.DEFAULT_WIDE_WINDOW_BUTTONS) },
-    ) {
-        Spacer(Modifier.weight(1f))
-        Switch(settings.wideWindowButtons, settings::chooseWideWindowButtons, "Wide window buttons".loc)
-    }
-    PreferenceRow(
-        "Search bar".loc, "The search box in the title bar; off, its keys still open search (Preferences ▸ Keyboard)".loc,
-        settings.searchBar != InterfaceSettings.DEFAULT_SEARCH_BAR, onOff(InterfaceSettings.DEFAULT_SEARCH_BAR),
-        { settings.chooseSearchBar(InterfaceSettings.DEFAULT_SEARCH_BAR) },
-    ) {
-        Spacer(Modifier.weight(1f))
-        Switch(settings.searchBar, settings::chooseSearchBar, "Search bar".loc)
-    }
-    PreferenceRow(
-        "Keep unsaved work".loc, "Periodically copies unsaved documents against a crash; off, unsaved work waits for Save alone".loc,
-        settings.keepUnsavedWork != InterfaceSettings.DEFAULT_KEEP_UNSAVED_WORK, onOff(InterfaceSettings.DEFAULT_KEEP_UNSAVED_WORK),
-        { settings.chooseKeepUnsavedWork(InterfaceSettings.DEFAULT_KEEP_UNSAVED_WORK) },
-    ) {
-        Spacer(Modifier.weight(1f))
-        Switch(settings.keepUnsavedWork, settings::chooseKeepUnsavedWork, "Keep unsaved work".loc)
+    for (setting in interfaceSection(settings).settings + filesSection(settings).settings) {
+        PropertyRow(setting.name, changed = setting.default, onBack = setting.onDefault, tip = setting.about, onPage = true, value = setting.value)
     }
 }
 

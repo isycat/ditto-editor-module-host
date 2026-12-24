@@ -32,8 +32,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * A program drawn in one window or page (the browser's, a native program's) shows Preferences and the keyboard
- * shortcuts as layers of it, as the desktop frame shows them in windows: the menu's entries do what they say on every
+ * A program drawn in one window or page (the browser's, a native program's) shows Preferences in a tab and the
+ * keyboard shortcuts as a layer of it, as the desktop frame shows them in a window: the menu's entries do what they say on every
  * target. Common code, checked here on the JVM.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -48,7 +48,7 @@ class LayerWindowsTest {
     private val program = EditorProgram("notes", "Notes") { toolkit.ui.Label("Start a note") }
 
     @Test
-    fun preferencesAndTheShortcutsShowAsLayersOfTheWindow() = runComposeUiTest {
+    fun preferencesShowInATabAndTheShortcutsAsALayerOfTheWindow() = runComposeUiTest {
         val keys = com.isycat.editormodule.host.InputRouter(state, toolkit.ui.TextFocus()) {}
         setContent {
             EditorTheme { Box(Modifier.size(1100.dp, 700.dp)) { EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}) } }

@@ -25,6 +25,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.isycat.editormodule.host.EditorProgram
@@ -174,6 +175,8 @@ class HostWindowTest {
         assertTrue(state.shortcutsOpen)
         assertTrue(press(Command.PREFERENCES, interfaceHasKeys = true))
         assertTrue(state.preferencesOpen)
+        assertTrue(press(Command.CLOSE_TAB, interfaceHasKeys = false))
+        assertFalse(state.preferencesOpen, "in a tab, closed as one")
         // Close takes the keys the person gave it.
         keymap.assign(Command.CLOSE_TAB, toolkit.appshell.keys.KeyChord(java.awt.event.KeyEvent.VK_Q, control = true, shift = true))
         assertTrue(press(Command.CLOSE_TAB, interfaceHasKeys = false))
@@ -185,7 +188,7 @@ class HostWindowTest {
     fun theKeyboardPageOfAProgramWithNoMainViewOffersWhereKeysAct() = runComposeUiTest {
         assertEquals(listOf(toolkit.appshell.keys.KeyScope.DOCUMENT, toolkit.appshell.keys.KeyScope.EVERYWHERE), program.keyScopes)
         assertFailsWith<IllegalArgumentException> { HostSettings(null, Command.STANDARD, EditorProgram("cad", "CAD", mainView = "the model view") {}.keyScopes) }
-        setContent { EditorTheme { Box(Modifier.size(700.dp, 600.dp)) { hostPreferencesPages(state, program).single { it.title == "Keyboard" }.content(Modifier) } } }
+        setContent { EditorTheme { Box(Modifier.size(700.dp, 600.dp)) { toolkit.appshell.PreferencesContent(hostPreferencesPages(state, program), hostPreferencesPages(state, program).single { it.title == "Keyboard" }, Modifier) {} } } }
         waitForIdle()
         // Opening a command's "where" lists the program's scopes by name.
         onAllNodesWithText("Everywhere")[0].performClick()

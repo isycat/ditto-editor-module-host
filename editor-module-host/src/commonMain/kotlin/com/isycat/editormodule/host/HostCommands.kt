@@ -34,6 +34,7 @@ fun hostTitle(program: EditorProgram, state: HostDocuments): String = toolkit.ap
 fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit): List<MenuItem> {
     val keys = state.settings.keymap
     val front = state.front
+    val saves = front != null && front !is PreferencesDocument
     val directories = recentDirectories(state.recent)
     val recent = state.recent.map { file -> MenuItem(file.name, tip = file.shown, detail = directories[file]) { state.open(file) } }
     return buildList {
@@ -58,8 +59,8 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
             val worked = state.recentDirectories.map { directory -> MenuItem(directory.name, tip = directory.shown) { state.openDirectory(directory) } }
             add(MenuItem(RECENT_DIRECTORIES.loc, enabled = worked.isNotEmpty(), children = worked, tip = if (worked.isEmpty()) "No directory opened yet".loc else null))
         }
-        add(MenuItem("Save".loc, keys.label(Command.SAVE), Icons.Save, enabled = front != null) { front?.let(state::save) })
-        add(MenuItem("Save as…".loc, keys.label(Command.SAVE_AS), enabled = front != null) { front?.let { state.saveAs(it) } })
+        add(MenuItem("Save".loc, keys.label(Command.SAVE), Icons.Save, enabled = saves) { front?.let(state::save) })
+        add(MenuItem("Save as…".loc, keys.label(Command.SAVE_AS), enabled = saves) { front?.let { state.saveAs(it) } })
         add(MenuItem("Close".loc, keys.label(Command.CLOSE_TAB), enabled = front != null && state.closes(front)) { front?.let(state::close) })
         if (state.platform.hasFileManager) add(showInFileManager(state, front))
         // The document in front's own commands, as its exports (docs/ux-standards.md W7).
@@ -126,7 +127,7 @@ private fun showInFileManager(state: HostDocuments, document: EditorDocument?): 
     val file = document?.takeUnless { it.untitled }?.file
     return MenuItem(
         SHOW_IN_FILE_MANAGER.loc, icon = Icons.Directory, enabled = file != null,
-        tip = if (document != null && file == null) saveFirst else null,
+        tip = if (document != null && document !is PreferencesDocument && file == null) saveFirst else null,
     ) { file?.let { state.reveal(it) } }
 }
 
@@ -199,7 +200,7 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
         Command.SMALLER_INTERFACE -> settings.stepInterfaceSize(-1)
         Command.INTERFACE_AS_SET -> settings.interfaceSize = 1.0
         Command.LEFT_PANELS -> {
-            if (!state.docks.holdsPanels(Pane.LEFT)) return false
+            if (!state.docks.holdsPanels(Pane.LEFT) || front is PreferencesDocument) return false
             val hiding = state.docks.paneShown(Pane.LEFT)
             state.docks.showPane(Pane.LEFT, !hiding)
             // What had the keyboard there goes with the panels: the document in front takes it, as IntelliJ's editor

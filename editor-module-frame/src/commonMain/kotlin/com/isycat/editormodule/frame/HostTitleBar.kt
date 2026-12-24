@@ -19,6 +19,7 @@ import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.host.Dock
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDocuments
+import com.isycat.editormodule.host.PreferencesDocument
 import com.isycat.editormodule.host.HostPanel
 import com.isycat.editormodule.host.hostMenu
 import com.isycat.editormodule.host.hostTitle
@@ -154,7 +155,7 @@ private fun documentTab(state: HostDocuments, program: EditorProgram, document: 
         document, document.title, tabIcon(program, document),
         directory = file?.parent?.name.orEmpty(), path = file?.shown.orEmpty(),
         unsaved = state.unsaved(document), passing = state.previews(document), iconOnly = tabIconAlone(program, document),
-        onReveal = if (manager && file != null) ({ state.reveal(file) }) else null, whyNoReveal = if (manager) saveFirst else "",
+        onReveal = if (manager && file != null) ({ state.reveal(file) }) else null, whyNoReveal = if (manager && document !is PreferencesDocument) saveFirst else "",
         about = tabTip(program, document) ?: file?.shown.orEmpty(),
         onClose = if (state.closes(document)) ({ state.close(document) }) else null,
     )

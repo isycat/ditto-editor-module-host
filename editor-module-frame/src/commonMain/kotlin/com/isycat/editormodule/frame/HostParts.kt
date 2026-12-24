@@ -31,6 +31,7 @@ import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.host.DockGeometry
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDocuments
+import com.isycat.editormodule.host.PreferencesDocument
 import com.isycat.editormodule.host.HostPanel
 import toolkit.text.loc
 import toolkit.ui.Icons
@@ -71,10 +72,28 @@ fun HostEffects(state: HostDocuments, program: EditorProgram, front: EditorDocum
 
 /**
  * Below the tab bar: the document in front, or the program's start, across its top what went wrong last until it is put
- * away; in the main window ([torn] null) with the modules' panels docked round it and what they draw over it.
+ * away; in the main window ([torn] null) with the modules' panels docked round it and what they draw over it. Preferences
+ * covers all of that there, which stays composed out of sight, as it was.
  */
 @Composable
 fun ColumnScope.HostBody(state: HostDocuments, program: EditorProgram, front: EditorDocument?, torn: toolkit.ui.TabWindow<EditorDocument>?) {
+    val covers = torn == null && front is PreferencesDocument
+    Box(Modifier.weight(1f).fillMaxWidth()) {
+        InSight(!covers, Modifier.fillMaxSize()) {
+            androidx.compose.runtime.CompositionLocalProvider(com.isycat.editormodule.extension.LocalDocumentShown provides !covers) {
+                Column(Modifier.fillMaxSize()) { WorkArea(state, program, if (covers) state.worksOnIn(null) else front, torn, covers) }
+            }
+        }
+        if (covers) Box(Modifier.fillMaxSize().pressesGiveKeys(state, toFront = true)) {
+            front.Content(Modifier.fillMaxSize())
+            state.problem?.let { problem -> ProblemBar(problem, Modifier.align(Alignment.TopCenter)) { state.problem = null } }
+        }
+    }
+}
+
+/** What [HostBody] shows but Preferences; [covered] while that is over it. */
+@Composable
+private fun ColumnScope.WorkArea(state: HostDocuments, program: EditorProgram, front: EditorDocument?, torn: toolkit.ui.TabWindow<EditorDocument>?, covered: Boolean) {
     val panels = remember(state) {
         KeptPanels(state) { panel ->
             // One docked in the middle has the keyboard as a document does.
@@ -86,7 +105,7 @@ fun ColumnScope.HostBody(state: HostDocuments, program: EditorProgram, front: Ed
         Box(Modifier.fillMaxSize()) {
             // Each document in a composition of its own: what it remembers, a view's own window among it, is its own,
             // never the document shown before it in the same place.
-            ShownOrKept(state, front, torn, panels) { program.start(state) }
+            ShownOrKept(state, front, torn, panels, covered) { program.start(state) }
             state.problem?.let { problem -> ProblemBar(problem, Modifier.align(Alignment.TopCenter)) { state.problem = null } }
             if (torn == null && state.leftTitles.isNotEmpty() && state.problem == null) LeftUnsavedBar(state, Modifier.align(Alignment.TopCenter))
         }
@@ -220,10 +239,10 @@ private class KeptDocument {
  * it, is its own, never the document shown before it in the same place.
  */
 @Composable
-private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: toolkit.ui.TabWindow<EditorDocument>?, panels: KeptPanels, start: @Composable () -> Unit) {
+private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: toolkit.ui.TabWindow<EditorDocument>?, panels: KeptPanels, covered: Boolean, start: @Composable () -> Unit) {
     val kept = remember { KeptDocument() }
     if (torn == null) kept.document = (front?.takeIf { it.keptComposed } ?: kept.document)?.takeIf { it in state.documentsIn(null) }
-    val keptShown = front != null && front === kept.document
+    val keptShown = !covered && front != null && front === kept.document
     val middle = state.middle.takeIf { torn == null && front == null }
     // Come forward, it has the editing keys, until a press elsewhere takes them.
     androidx.compose.runtime.LaunchedEffect(front) { state.keysToFront = true }
@@ -243,7 +262,8 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
                 when {
                     front == null -> if (middle == null) start()
                     // A document in design shows its designing panel in its place (EditorPanel.designs).
-                    !keptShown -> key(front) {
+                    // Covered, one that does not keep itself composed goes, as with any other tab in front.
+                    !keptShown && !covered -> key(front) {
                         val designer = state.docks.designerOf(front)
                         if (designer != null) designer.panel.Content(state.designPlace, Modifier.fillMaxSize()) else front.Content(Modifier.fillMaxSize())
                     }

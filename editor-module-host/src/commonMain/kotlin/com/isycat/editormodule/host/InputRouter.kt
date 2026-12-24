@@ -23,7 +23,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import toolkit.appshell.keys.tapOf
-import toolkit.appshell.keys.KeyScope
 import toolkit.appshell.keys.TEXT_EDITING_CHORDS
 import toolkit.appshell.keys.typesText
 import toolkit.appshell.keys.chordOf
@@ -130,13 +129,13 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
     /**
      * Whether the program has a use of its own for the key of [event] here: a command of its keymap, or an action of the
      * document in front that can act now. The window's own F12 (a bug report) leaves such a key to the program. What is
-     * open over the document (Preferences, the shortcuts, the save prompt) keeps its actions from the key.
+     * open over the document (the shortcuts, the save prompt) keeps its actions from the key.
      */
     fun binds(event: KeyEvent): Boolean {
         val pressed = chordOf(event) ?: return false
         if (!state.takesInput) return false
         if (state.settings.keymap.command(pressed) != null) return true
-        val covered = state.preferencesOpen || state.shortcutsOpen || state.open.asking != null
+        val covered = state.shortcutsOpen || state.open.asking != null
         return !covered && !text.typing && frontAction(pressed, frontActions()) != null
     }
 

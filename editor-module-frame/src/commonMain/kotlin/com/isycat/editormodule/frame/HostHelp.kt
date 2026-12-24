@@ -19,7 +19,6 @@ import toolkit.appshell.keys.KeyDeclaration
 import toolkit.appshell.keys.Keymap
 import toolkit.text.SourceText
 import toolkit.text.loc
-import toolkit.ui.Icons
 import toolkit.ui.Label
 import toolkit.ui.ScrollColumn
 import toolkit.ui.Shape
@@ -86,12 +85,10 @@ val HOST_SHORTCUTS: List<ShortcutGroup> = listOf(
  * the pages its modules add.
  */
 fun hostPreferencesPages(state: HostDocuments, program: EditorProgram): List<PreferencesPage> = program.pages(state) + listOf(
-    PreferencesPage("Keyboard", Icons.Keyboard, "Which keys run which commands") { modifier ->
-        toolkit.appshell.keys.KeyboardPage(
-            state.settings.keymap, modifier, state.front?.keyActions.orEmpty(),
-            state.extensions.keySections + toolkit.appshell.keys.KeySection.byContext(program.keys), state.settings.mainView,
-        )
-    },
+    toolkit.appshell.keys.keyboardPreferences(
+        state.settings.keymap, state.worksOn?.keyActions.orEmpty(),
+        state.extensions.keySections + toolkit.appshell.keys.KeySection.byContext(program.keys), state.settings.mainView,
+    ),
 ) + state.extensions.preferencesPages
 
 /** The keyboard shortcuts, [groups], as the person's [keymap] has them: the shortcuts window's content, or a layer's where a program has one window. */

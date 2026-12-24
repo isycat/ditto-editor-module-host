@@ -31,7 +31,7 @@ import com.isycat.compose.ditto.Section as DittoSection
 val DOCUMENT_TOOLBAR_HEIGHT = 36.dp
 
 /** How wide a preferences page's names are in English ([forWords]). */
-private val LABELS = 200.dp
+private val LABELS = 214.dp
 
 /**
  * The top of a preferences page: what it holds, or its search, then "Reset this page" at the right, in the same place
@@ -107,7 +107,7 @@ fun FieldRow(
     CompositionLocalProvider(LocalLabelColumn provides column, LocalFieldName provides label) {
         PropertyRow(
             label, modifier, changed = reset?.takeIf { it.moved }?.let { it.default.ifEmpty { "none".loc } }, onBack = { reset?.onReset?.invoke() },
-            label = if (onMenu == null) Modifier else Modifier.rightPress(onMenu), tip = tooltip.orEmpty(), wraps = wraps,
+            label = if (onMenu == null) Modifier else Modifier.rightPress(onMenu), tip = tooltip.orEmpty(), wraps = wraps, onPage = labelWidth != null,
         ) {
             content()
             if (unit != null) Label(unit, style = Theme.type.small, color = Theme.colors.textMuted)

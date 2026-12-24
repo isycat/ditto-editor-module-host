@@ -3,25 +3,54 @@ package toolkit.appshell
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.isycat.compose.ditto.SettingsPage
+import com.isycat.compose.ditto.SettingsSection
 import toolkit.text.SourceText
+import toolkit.text.loc
 
 /**
- * A page of Preferences: its tab's [title], [icon] and tooltip [description] (English, translated as shown), and its [content]. [id] names it where
- * an agent or a command asks for it ([PreferencesWindow]'s first page), as its title does too. [pages] stand under it in
- * the rail, as an IDE's settings nest a language's under its editor's.
+ * A page of Preferences: its [title], [icon] and tooltip [description] in the list (English, translated as shown), and
+ * what it holds: settings by section ([of]), which the search over every page finds, or [content] with a layout of its
+ * own, found by its title alone. [id] names it where an agent or a command asks for it, as its title does too. [pages]
+ * stand under it in the list, as an IDE's settings nest a language's under its editor's.
  */
-class PreferencesPage(
+class PreferencesPage internal constructor(
     val title: SourceText,
     val icon: ImageVector,
     val description: SourceText,
-    val id: String = title.lowercase(),
-    val pages: List<PreferencesPage> = emptyList(),
-    val content: @Composable (Modifier) -> Unit,
+    val id: String,
+    internal val settings: @Composable (PreferencesPage) -> SettingsPage,
+    val pages: List<PreferencesPage>,
 ) {
-    /** A page with none under it, as pages were made before they nested. */
-    constructor(title: SourceText, icon: ImageVector, description: SourceText, id: String = title.lowercase(), content: @Composable (Modifier) -> Unit) :
-        this(title, icon, description, id, emptyList(), content)
+    constructor(
+        title: SourceText, icon: ImageVector, description: SourceText, id: String = title.lowercase(), pages: List<PreferencesPage> = emptyList(),
+        content: @Composable (Modifier) -> Unit,
+    ) : this(title, icon, description, id, { page -> page.settingsPage(content = content) }, pages)
 
-    /** It, then every page under it, as the rail lists them. */
+    /** It, then every page under it, as the list has them. */
     val withPages: List<PreferencesPage> get() = listOf(this) + pages.flatMap { it.withPages }
+
+    internal fun settingsPage(
+        sections: List<SettingsSection> = emptyList(),
+        onReset: (() -> Unit)? = null,
+        changed: Boolean = sections.any { of -> of.settings.any { it.default != null } },
+        top: (@Composable androidx.compose.foundation.layout.ColumnScope.(@Composable () -> Unit) -> Unit)? = null,
+        content: (@Composable (Modifier) -> Unit)? = null,
+    ) = SettingsPage(id, title.loc, icon, sections, onReset, changed, description.loc, top = top, content = content)
+
+    companion object {
+        /**
+         * A page of settings in [sections], in the words shown, asked for again as anything they read changes.
+         * [onReset] puts the whole page back; by default it puts back each setting that says it is changed, and a page
+         * of lists the person made, which has none to put back, gives [resets] false.
+         */
+        fun of(
+            title: SourceText, icon: ImageVector, description: SourceText, id: String = title.lowercase(), pages: List<PreferencesPage> = emptyList(),
+            resets: Boolean = true, onReset: (() -> Unit)? = null, sections: @Composable () -> List<SettingsSection>,
+        ): PreferencesPage = PreferencesPage(title, icon, description, id, pages = pages, settings = { page ->
+            val shown = sections()
+            val eachBack = { for (section in shown) for (setting in section.settings) if (setting.default != null) setting.onDefault() }
+            page.settingsPage(shown, if (resets) onReset ?: eachBack else null)
+        })
+    }
 }

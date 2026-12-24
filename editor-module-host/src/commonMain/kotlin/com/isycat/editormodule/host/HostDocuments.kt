@@ -23,7 +23,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import toolkit.appshell.DocumentKind
 import toolkit.appshell.OpenDocuments
-import toolkit.appshell.keys.Keymap
 import toolkit.files.FilePath
 import toolkit.files.Preferences
 import toolkit.files.shown
@@ -163,7 +162,7 @@ open class HostDocuments(
     })
 
     /** Where the modules' panels dock round the documents in the main window ([HostDocks]). */
-    val docks = HostDocks(extensions.panels.map(::HostPanel), { front }, preferences) { middle.takeIf { active == null } }
+    val docks = HostDocks(extensions.panels.map(::HostPanel), { worksOn }, preferences) { middle.takeIf { active == null } }
 
     /** Where the modules' panels work: the documents, and the one in front. */
     val panelPlace = HostPanelPlace(this)
@@ -242,8 +241,34 @@ open class HostDocuments(
         docks.follow(open.windows.mainFront?.let(HostDocks::editorOf) ?: middle?.let { "panel ${it.name}" })
     }
 
+    /** What the main window last had in front but Preferences: what Preferences covers there. */
+    private var covered: EditorDocument? by mutableStateOf(null)
+
+    /**
+     * The document the window in use works on: the one in [front], or, where that is Preferences, the one the main window
+     * had in front before it, which its panels stay beside.
+     */
+    val worksOn: EditorDocument? get() = front.let { if (it is PreferencesDocument) worksOnIn(null) else it }
+
+    /** As [worksOn], the document of [window], the main one for null; a window that shows Preferences alone works on none. */
+    fun worksOnIn(window: toolkit.ui.TabWindow<EditorDocument>?): EditorDocument? = frontOf(window).let { shown ->
+        if (shown !is PreferencesDocument) shown else covered.takeIf { window == null && it in documentsIn(null) }
+    }
+
+    /** Turns from Preferences in front to what it covers. */
+    internal fun leavePreferences() {
+        if (front !is PreferencesDocument) return
+        active = null
+        worksOnIn(null)?.let(::show) ?: run { front = null }
+    }
+
     init {
-        open.windows.mainFrontChanged = { followEditor() }
+        open.windows.mainFrontChanged = { shown ->
+            if (shown !is PreferencesDocument) {
+                covered = shown
+                followEditor()
+            }
+        }
     }
 
     /** The document showing in [window], the main one for null. */
@@ -272,29 +297,29 @@ open class HostDocuments(
     /** Whether the program's menu, behind the hamburger at the start of its tab bar, is open. */
     var menuOpen by mutableStateOf(false)
 
-    private var preferencesShown by mutableStateOf(false)
+    /** Preferences' tab, open or not. */
+    private val preferencesTab = PreferencesDocument { preferencesFirst = null }
 
-    /** Whether Preferences is open (the standard look's hostPreferencesPages); closed, it opens next at its first page. */
+    /** Whether Preferences is open, in a tab of its own (the standard look's hostPreferencesPages); closed, it opens next at its first page. */
     var preferencesOpen: Boolean
-        get() = preferencesShown
+        get() = preferencesTab in documents
         set(open) {
-            if (!open) preferencesFirst = null
-            preferencesShown = open
+            if (open) show(preferencesTab) else this.open.drop(preferencesTab)
         }
 
-    /** The page Preferences opens at, by its id or title, as [openPreferences] asked; the first where null. */
+    /** The page Preferences shows, by its id or title: as [openPreferences] asked, then as the person turned to; the first where null. */
     var preferencesFirst: String? by mutableStateOf(null)
         private set
 
-    /** How many times [openPreferences] was asked: each turns Preferences to its page again, the same page as well. */
-    var preferencesAsked by mutableStateOf(0)
-        private set
-
-    /** Opens Preferences at the page [page] names, by its id or title; at the first where null. */
+    /** Shows Preferences, turned to the page [page] names, by its id or title; where null, to the page it shows, the first as it opens. */
     fun openPreferences(page: String? = null) {
+        if (page != null) preferencesFirst = page
+        show(preferencesTab)
+    }
+
+    /** Preferences, open, turns to its page [page]. */
+    fun turnPreferences(page: String) {
         preferencesFirst = page
-        preferencesAsked++
-        preferencesShown = true
     }
 
     /** Whether the keyboard shortcuts window is open (the standard look's ShortcutsWindow). */
@@ -736,7 +761,7 @@ open class HostDocuments(
 
     private fun workIn(directory: FilePath) = open.whenSaved {
         val normal = directory
-        for (document in documents.toList()) if (closes(document)) open.drop(document)
+        for (document in documents.toList()) if (closes(document) && document !is PreferencesDocument) open.drop(document)
         val last = documentContext
         workspace = normal
         documentContext = HostContext(this, preferences, settings.keymap, normal)
@@ -793,7 +818,7 @@ open class HostDocuments(
      * newly opened takes the preview tab's place where it shows a preview ([previews]), as a tab of its own.
      */
     fun open(file: FilePath) {
-        if (worksWhereOpened && workspace == null && documents.isEmpty() && opening.isEmpty()) {
+        if (worksWhereOpened && workspace == null && noneOpen && opening.isEmpty()) {
             // Its directory found off the interface's thread, as a program may look at the disk for it ([directoryOf]).
             opening.add(file)
             scope.launch {
@@ -803,7 +828,7 @@ open class HostDocuments(
                 } finally {
                     opening.remove(file)
                 }
-                if (directory != null && workspace == null && documents.isEmpty() && opening.isEmpty()) {
+                if (directory != null && workspace == null && noneOpen && opening.isEmpty()) {
                     if (allowed(directory)) workIn(directory)
                     if (workspace == directory) return@launch open(file)
                 }
@@ -813,6 +838,9 @@ open class HostDocuments(
         }
         openHere(file)
     }
+
+    /** Whether no document is open; Preferences is none. */
+    private val noneOpen: Boolean get() = documents.all { it is PreferencesDocument }
 
     /** Opens [file] as [open] does, in whatever directory is worked in now. */
     private fun openHere(file: FilePath) {
@@ -917,7 +945,7 @@ open class HostDocuments(
     /** Asks which of the program's files to open, then opens it. */
     fun chooseFile() {
         scope.launch {
-            val directory = front?.let { fileOf(it).parent } ?: recent.firstOrNull()?.parent
+            val directory = worksOn?.let { fileOf(it).parent } ?: recent.firstOrNull()?.parent
             val patterns = (opened + brought).map { "*.$it" }.ifEmpty { listOf("*") }
             dialogs.openFile("Open".loc, directory, patterns, filesName)?.let(::open)
         }
@@ -929,7 +957,7 @@ open class HostDocuments(
      */
     fun askOpen(title: String, patterns: List<String>, description: String, then: (FilePath) -> Unit) {
         scope.launch {
-            val directory = front?.let { fileOf(it).parent } ?: recent.firstOrNull()?.parent
+            val directory = worksOn?.let { fileOf(it).parent } ?: recent.firstOrNull()?.parent
             dialogs.openFile(title, directory, patterns, description)?.let(then)
         }
     }
@@ -941,6 +969,7 @@ open class HostDocuments(
 
     /** Saves [document] where it was saved last, or asks where for one never saved; then does [then]. */
     fun save(document: EditorDocument, then: () -> Unit = {}) {
+        if (document is PreferencesDocument) return then()
         if (document.untitled) return saveAs(document, then)
         scope.launch { if (saveTo(document, fileOf(document))) then() }
     }
@@ -972,6 +1001,7 @@ open class HostDocuments(
 
     /** Asks where to save [document], saves it there, then does [then]. */
     fun saveAs(document: EditorDocument, then: () -> Unit = {}) {
+        if (document is PreferencesDocument) return then()
         val own = typeOf(document)?.extensions.orEmpty()
         scope.launch {
             val chosen = dialogs.saveFile("Save {file}".loc("file" to document.title), fileOf(document), own.map { "*.$it" }.ifEmpty { listOf("*") }, typeOf(document)?.name?.loc ?: filesName) ?: return@launch

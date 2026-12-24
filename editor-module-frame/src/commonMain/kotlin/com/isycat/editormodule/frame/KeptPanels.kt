@@ -19,6 +19,7 @@ import com.isycat.editormodule.extension.EditorPanel
 import com.isycat.editormodule.extension.LocalDocumentShown
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.HostPanel
+import com.isycat.editormodule.host.PreferencesDocument
 
 /**
  * The main window's panels that keep themselves composed ([EditorPanel.keptComposed]). Where one shows it also stays
@@ -56,13 +57,14 @@ internal class KeptPanels(private val state: HostDocuments, private val content:
         val docks = state.docks
         val open = docks.visible(panel) || state.documents.any(panel.panel::showsBeside) ||
             docks.panels.any { it.document && it !== panel && panel.panel.showsBesidePanel(it.panel) }
-        val designs = state.frontOf(null)?.let(docks::designerOf) === panel
+        val designs = state.worksOnIn(null)?.let(docks::designerOf) === panel
         if (!open || designs) kept.remove(panel)
         return open && !designs
     }
 
     /** Whether the main window shows [panel]: in front in its dock, its pane shown. */
     private fun shows(panel: HostPanel): Boolean {
+        if (state.frontOf(null) is PreferencesDocument) return false
         if (panel.document) return state.frontOf(null) == null && state.middle === panel
         val dock = state.docks.dockOf(panel) ?: return false
         return state.docks.paneShown(dock.pane) && state.docks.shown(dock) === panel

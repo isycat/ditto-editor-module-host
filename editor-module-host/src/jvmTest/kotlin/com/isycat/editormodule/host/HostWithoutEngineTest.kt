@@ -12,6 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -77,12 +78,21 @@ class HostWithoutEngineTest {
     }
 
     @Test
-    fun preferencesAskedForAPageTurnToItEachTimeAndOpenAtTheFirstOnceClosed() {
+    fun preferencesAreOneTabWithNothingToSaveThatTurnsToThePageAskedForAndOpensAtTheFirstOnceClosed() {
         documents.openPreferences("keyboard")
-        val asked = documents.preferencesAsked
+        documents.turnPreferences("general")
+        documents.openPreferences()
+        assertEquals("general", documents.preferencesFirst, "asked for no page, at the one the person turned to")
         documents.openPreferences("keyboard")
-        assertEquals(asked + 1, documents.preferencesAsked, "asked again for the same page, turned to it again")
-        documents.preferencesOpen = false
+        assertEquals("keyboard", documents.preferencesFirst)
+        val tab = assertIs<PreferencesDocument>(documents.documents.single())
+        assertSame<Any?>(tab, documents.front)
+        assertNull(documents.worksOn, "it is no document to work on")
+        documents.save(tab)
+        documents.quit()
+        assertNull(documents.asking)
+        documents.close(tab)
+        assertFalse(documents.preferencesOpen)
         assertNull(documents.preferencesFirst, "opened again as before, at its first page")
     }
 

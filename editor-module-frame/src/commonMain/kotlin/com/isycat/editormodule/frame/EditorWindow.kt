@@ -33,8 +33,11 @@ import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.InputRouter
+import com.isycat.editormodule.host.LocalPreferencesContent
 import com.isycat.editormodule.host.hostSearchables
+import toolkit.appshell.PreferencesContent
 import toolkit.appshell.SavePromptBody
+import toolkit.appshell.preferencesPageNamed
 import toolkit.text.SourceText
 import toolkit.text.loc
 import toolkit.ui.EditorPopup
@@ -62,7 +65,7 @@ interface FrameWindows {
     val popupsAreLayers: Boolean get() = this === LayerWindows
 
     /**
-     * [content] as a dialog over its window, [title]d on [titleColor], [size] large at first: Preferences, the keyboard
+     * [content] as a dialog over its window, [title]d on [titleColor], [size] large at first: the keyboard
      * shortcuts, the save prompt. Where it is a window, the person resizes it where [resizable]. It closes by Escape, by
      * [onClose], and, as a layer, by a click outside it; [onPreviewKey] sees its keys first.
      */
@@ -79,7 +82,7 @@ interface FrameWindows {
 }
 
 /**
- * How the program's window opens what opens over it ([FrameWindows.Dialog]), as the frame's own Preferences: a program's
+ * How the program's window opens what opens over it ([FrameWindows.Dialog]), as the frame's own shortcuts: a program's
  * own dialogs (a game editor's export, its project's settings) open through it, as windows on the desktop and layers on
  * a page alike. Provided in each window a program's frame holds, to its content and to what [HostWindows]'s main slot
  * composes, and in a native program's own window (`runWindow`); layers where none is.
@@ -141,7 +144,7 @@ object LayerWindows : FrameWindows {
 /**
  * What each of a program's windows holds, the same on every platform: its screen ([HostScreen]: the tab bar, with
  * [controls] where the window's caption came off, and the document in front), quick search over it while [searching]
- * in it, and the save prompt while closing asks about its documents; over the main one ([torn] null), Preferences and
+ * in it, and the save prompt while closing asks about its documents; over the main one ([torn] null),
  * the keyboard shortcuts while they are open. What opens over it opens as [windows] show it. Its keys reach the program
  * through [keys]: through Compose where [composeKeys] (a page, a native window), else the platform's own hook takes them
  * before (AWT's); [onPreviewKey] sees each first. [banner] stands under the tab bar.
@@ -171,7 +174,7 @@ fun EditorWindow(
     // The save prompt is over this window only while it asks: no question is over the main window too ([torn] null).
     val dialogsOpen = remember(state, torn) {
         androidx.compose.runtime.derivedStateOf {
-            (torn == null && (state.preferencesOpen || state.shortcutsOpen)) || state.open.asking?.let { it.over === torn } == true
+            (torn == null && state.shortcutsOpen) || state.open.asking?.let { it.over === torn } == true
         }
     }
     val popupsOpen = remember(state, torn) {
@@ -185,6 +188,13 @@ fun EditorWindow(
         val document = lender.value ?: return@LaunchedEffect
         lender.value = null
         if (state.front === document) document.takeKeyboard()
+    }
+    // A document covered by Preferences has the keyboard again as those go.
+    val prefers = state.frontOf(torn) is com.isycat.editormodule.host.PreferencesDocument
+    val preferred = remember { booleanArrayOf(false) }
+    androidx.compose.runtime.LaunchedEffect(prefers) {
+        if (preferred[0] && !prefers && state.active === torn) state.front?.takeKeyboard()
+        preferred[0] = prefers
     }
     val obscured = remember(windows, dialogsOpen, popupsOpen) {
         { windows.popupsAreLayers && popupsOpen.value || windows === LayerWindows && dialogsOpen.value }
@@ -211,6 +221,7 @@ fun EditorWindow(
         toolkit.ui.LocalCommandFailures provides state.log.failures,
         toolkit.ui.LocalTextFocus provides keys.text,
         LocalFrameWindows provides windows,
+        LocalPreferencesContent provides { modifier -> PreferencesPages(state, program, modifier) },
         LocalOpensWindows provides (beside != null || LocalOpensWindows.current),
         LocalEmbeddedObscured provides obscured,
         LocalEmbeddedKeyHandler provides embeddedKey,
@@ -243,14 +254,6 @@ fun EditorWindow(
                 onDismiss = onSearched,
             )
         }
-        if (torn == null && state.preferencesOpen) {
-            val pages = hostPreferencesPages(state, program)
-            // Asked for another page while open, as a document's link to its keys does, it shows that one.
-            var shown by remember(state.preferencesAsked) { mutableStateOf(toolkit.appshell.preferencesPageNamed(pages, state.preferencesFirst)) }
-            windows.Dialog("Preferences".loc, DpSize(820.dp, 600.dp), Theme.colors.header, resizable = true, onClose = { state.preferencesOpen = false }, onPreviewKey = onPreviewKey) { modifier ->
-                toolkit.appshell.PreferencesContent(pages, shown, modifier) { shown = it }
-            }
-        }
         if (torn == null && state.shortcutsOpen) {
             windows.Dialog("Keyboard shortcuts".loc, DpSize(560.dp, 640.dp), Theme.colors.panel, resizable = true, onClose = { state.shortcutsOpen = false }, onPreviewKey = onPreviewKey) { modifier ->
                 ShortcutsContent(state.settings.keymap, shortcutGroups(HOST_SHORTCUTS, state.extensions.shortcuts), modifier)
@@ -273,6 +276,13 @@ fun EditorWindow(
             }
         }
     }
+}
+
+/** Preferences' pages in its tab ([com.isycat.editormodule.host.PreferencesDocument]), at the page it was asked for or turned to. */
+@Composable
+private fun PreferencesPages(state: HostDocuments, program: EditorProgram, modifier: Modifier) {
+    val pages = hostPreferencesPages(state, program)
+    PreferencesContent(pages, preferencesPageNamed(pages, state.preferencesFirst), modifier) { state.turnPreferences(it.id) }
 }
 
 /** What quick search finds besides commands ([hostSearchables]). */
