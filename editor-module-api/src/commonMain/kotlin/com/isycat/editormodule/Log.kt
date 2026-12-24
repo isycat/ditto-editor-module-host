@@ -2,6 +2,7 @@ package com.isycat.editormodule
 
 import toolkit.ui.CommandFailures
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.snapshots.Snapshot
 
 /**
  * What the console shows: the editor's own messages and the game's, newest last; kept as well where [file] is given (on
@@ -13,7 +14,11 @@ class Log(private val capacity: Int = 5000, private val file: LogWriter? = null)
     /** A message as said: [time] when it was last said, in milliseconds since 1970. */
     class Entry(val time: Long, val level: Level, val message: String, val detail: String?, val count: Int = 1)
 
-    private val said = mutableStateListOf<Entry>()
+    /**
+     * Made in a snapshot of its own, it has the record every snapshot reads: the first to say something may be another
+     * thread, in the middle of a composition that then reads it.
+     */
+    private val said = Snapshot.withMutableSnapshot { mutableStateListOf<Entry>() }
 
     /**
      * What has been said so far, as a list that never changes: read from any thread, while others add. A composable
