@@ -106,8 +106,8 @@ fun ShortcutsContent(keymap: Keymap<Command>, groups: List<ShortcutGroup>, modif
             for (row in group.rows) {
                 val (keys, does) = when (row) {
                     is ShortcutRow.Gesture -> row.keys.loc to row.does.loc
-                    is ShortcutRow.Of -> (keymap.chords(row.command).joinToString("  ").ifEmpty { "None".loc }) to row.command.title.loc
-                    is ShortcutRow.Declared -> (keymap.chords(row.key).joinToString("  ").ifEmpty { "None".loc }) to row.key.title.loc
+                    is ShortcutRow.Of -> (keymap.chords(row.command).joinToString("  ") { keymap.text(it) }.ifEmpty { "None".loc }) to row.command.title.loc
+                    is ShortcutRow.Declared -> (keymap.chords(row.key).joinToString("  ") { keymap.text(it) }.ifEmpty { "None".loc }) to row.key.title.loc
                     ShortcutRow.Given -> continue
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
