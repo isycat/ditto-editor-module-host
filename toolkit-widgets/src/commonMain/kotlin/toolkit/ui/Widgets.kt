@@ -103,6 +103,8 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.UnplacedAwareModifierNode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.positionOnScreen
@@ -232,7 +234,8 @@ private val TIP_WIDTH = 480.dp
 /**
  * Shows [tip] under the pointer, [offset] from it, once the pointer has rested on [content] for [delayMillis], until
  * it leaves or presses: as Compose's TooltipArea does, but in a [TipWindow] made the tip's size before it shows, so it
- * never lies under the pointer, at any interface size.
+ * never lies under the pointer, at any interface size. It goes as well once [content] is no longer placed, as in a
+ * document kept composed behind another, which hears nothing of the pointer going (EDITOR-73).
  */
 @Composable
 fun HoverTip(
@@ -246,7 +249,7 @@ fun HoverTip(
 ) {
     val resting = remember { TipRest() }
     Box(
-        modifier.pointerInput(Unit) {
+        modifier.then(TipEndsUnplaced(resting)).pointerInput(Unit) {
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -304,10 +307,7 @@ fun HoverTip(
         if (enabled && resting.shown && pointer != null) {
             // Where the platform shows it, beside the pointer: on the desktop a window of its own made the tip's size, or
             // a layer of the one window; in a browser, a layer of the page. It goes once the pointer strays from there.
-            widgetPlatform.Tip(offset, pointer, onStray = {
-                resting.shown = false
-                resting.at = null
-            }, tip)
+            widgetPlatform.Tip(offset, pointer, onStray = resting::leave, tip)
         }
     }
 }
@@ -323,11 +323,33 @@ private class TipRest {
 
     var shown by mutableStateOf(false)
 
+    /** The pointer is no longer over it, though it heard of no exit: its tip goes, and one still waited for never shows. */
+    fun leave() {
+        shown = false
+        at = null
+    }
+
     /**
      * Where it was pressed: a pointer that leaves and comes again there without moving (a popup the press opened came
      * and went over it) has not come again.
      */
     var pressedAt: androidx.compose.ui.geometry.Offset? = null
+}
+
+/**
+ * Ends [resting]'s tip as the layout it is on stops being placed: from there on it gets no pointer events, so not the
+ * exit either, while the tip, a layer over the window, would stay.
+ */
+private data class TipEndsUnplaced(val resting: TipRest) : ModifierNodeElement<TipEndsUnplacedNode>() {
+    override fun create() = TipEndsUnplacedNode(resting)
+
+    override fun update(node: TipEndsUnplacedNode) {
+        node.resting = resting
+    }
+}
+
+private class TipEndsUnplacedNode(var resting: TipRest) : Modifier.Node(), UnplacedAwareModifierNode {
+    override fun onUnplaced() = resting.leave()
 }
 
 /** A square icon button; [selected] shows it as an active toggle. */
