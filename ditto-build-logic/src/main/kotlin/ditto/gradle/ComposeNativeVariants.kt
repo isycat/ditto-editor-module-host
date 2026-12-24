@@ -43,10 +43,9 @@ object ComposeNativeVariants {
         }
         // Skia's Kotlin (skiko) has no Windows native build of JetBrains': compose-native builds it, as Compose's.
         dependencies.components.withModule("org.jetbrains.skiko:skiko", SkikoVariants::class.java)
-        // Those JetBrains does publish are compose-kmp's too: its text shaping frees what it makes (EDITOR-67).
-        for (target in listOf("linuxX64", "macosArm64")) {
-            dependencies.components.withModule("org.jetbrains.skiko:skiko-${target.lowercase()}", SkikoInstead::class.java) { params(target) }
-        }
+        // Linux takes compose-kmp's too, whose text shaping frees what it makes (EDITOR-67). macOS keeps JetBrains' for now: with
+        // compose-kmp's, macOS now and then had no picture of a window in the native window tests, and why is not known.
+        dependencies.components.withModule("org.jetbrains.skiko:skiko-linuxx64", SkikoInstead::class.java) { params("linuxX64") }
     }
 
     private const val APPLIED = "ditto.composeNativeVariants"
