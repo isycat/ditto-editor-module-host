@@ -88,4 +88,13 @@ class ModifierHoldsTest {
         assertFalse(key(shift, true, shift))
         assertFalse(key(shift, false))
     }
+
+    @Test
+    fun aKeyWithNoNameAsAnInputMethodTypesIsNotTaken() {
+        assertFalse(key(KeyCodes.UNDEFINED, true))
+        assertFalse(key(KeyCodes.UNDEFINED, false))
+        key(alt, true, alt)
+        assertFalse(key(KeyCodes.UNDEFINED, true, alt))
+        assertEquals(listOf("Alt pressed", "Alt cancelled"), said())
+    }
 }

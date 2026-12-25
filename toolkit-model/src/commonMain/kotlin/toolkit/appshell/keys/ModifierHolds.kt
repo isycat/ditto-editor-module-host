@@ -13,8 +13,8 @@ class KeyHold(val pressed: () -> Unit = {}, val cancelled: () -> Unit = {}, val 
  * mouse or a turn of its wheel to [interrupted], and the window's losing the keyboard to [left].
  */
 class ModifierHolds {
-    /** The modifier key whose press was taken, until it is let go. */
-    private var taken = KeyCodes.UNDEFINED
+    /** The modifier key whose press was taken, until it is let go; null for none (a key with no name of its own is [KeyCodes.UNDEFINED]). */
+    private var taken: Int? = null
 
     /** What its press began, until it ended. */
     private var begun: KeyHold? = null
@@ -29,7 +29,7 @@ class ModifierHolds {
         val code = if (key == KeyCodes.WINDOWS) KeyCodes.META else key
         if (!down) {
             if (code != taken) return false
-            taken = KeyCodes.UNDEFINED
+            taken = null
             val ended = begun
             begun = null
             if (altGraph) ended?.cancelled?.invoke() else ended?.released?.invoke()
@@ -56,6 +56,6 @@ class ModifierHolds {
     /** The window has the keyboard no more, and may never hear the key let go: the next press is a new one. */
     fun left() {
         interrupted()
-        taken = KeyCodes.UNDEFINED
+        taken = null
     }
 }
