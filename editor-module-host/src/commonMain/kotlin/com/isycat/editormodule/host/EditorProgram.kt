@@ -145,6 +145,11 @@ class EditorProgram(
     /** A piece of its action bar, shown as it asks how many buttons the person wants; it does not ask where null. */
     val actionBar: ActionBarPiece? = null,
     /**
+     * How far under the title bar its windows' notices stand, as under a view's own toolbar for the documents as they
+     * stand. They are in the middle of the whole window, whatever panels it shows.
+     */
+    val noticeTop: (HostDocuments) -> androidx.compose.ui.unit.Dp = { toolkit.ui.NOTICE_TOP },
+    /**
      * What shows with no document open: what starts one, and what opens one. Most programs show the frame's `HostStart`,
      * which this is where null, with their own recent documents and what to start from.
      */
