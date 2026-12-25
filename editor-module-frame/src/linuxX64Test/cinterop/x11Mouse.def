@@ -1,4 +1,4 @@
-# Tests: the mouse of the test's own display, moved and pressed as a real one is (XTest), and where the pointer is, through
+# Tests: the mouse and keyboard of the test's own display, moved and pressed as a real one is (XTest), and where the pointer is, through
 # libX11.so.6 and libXtst.so.6 loaded as they are asked.
 package = com.isycat.editormodule.frame.x11mouse
 linkerOpts = -ldl
@@ -34,6 +34,18 @@ static void test_mouse_button(int button, int down) {
     if (display == 0) return;
     ((int (*)(void *, unsigned int, int, unsigned long))dlsym(test, "XTestFakeButtonEvent"))(display, (unsigned int)button, down, 0);
     test_mouse_done(x, display);
+}
+
+// Presses or lets go of the key of the keysym with this name; 0 where there is no such key, display or XTest.
+static int test_key(const char *name, int down) {
+    void *x, *test, *display = test_mouse_display(&x, &test);
+    if (display == 0) return 0;
+    unsigned long keysym = ((unsigned long (*)(const char *))dlsym(x, "XStringToKeysym"))(name);
+    unsigned char code = ((unsigned char (*)(void *, unsigned long))dlsym(x, "XKeysymToKeycode"))(display, keysym);
+    if (code == 0) return 0;
+    ((int (*)(void *, unsigned int, int, unsigned long))dlsym(test, "XTestFakeKeyEvent"))(display, code, down, 0);
+    test_mouse_done(x, display);
+    return 1;
 }
 
 static void test_pointer_put(int toX, int toY) {
