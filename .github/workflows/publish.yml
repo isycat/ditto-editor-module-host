@@ -75,13 +75,6 @@ jobs:
                   path: ~/.konan
                   key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
 
-            - name: The publish's checks hold (scripts/test_publication_check.py)
-              run: python3 scripts/test_publication_check.py
-
-            # All or nothing: every artifact of every target (and the build logic's plugins) is built into a local stage and
-            # checked before the first byte is uploaded, and the repository is checked after it. The repository refuses a
-            # release a second time, so nothing may reach it that is not whole (the editor module's 0.7.0 went out without
-            # its module: dittoCODE IDE-99).
             - name: Version and visibility
               id: version
               env:
@@ -97,48 +90,27 @@ jobs:
                   if [ -n "$RAW_VERSION" ]; then
                     VERSION=${RAW_VERSION#release-}
                   else
-                    VERSION=$(python3 scripts/publication-check.py snapshot gradle.properties "$REPO_URL")
+                    VERSION=$(sed -n 's/^version=//p' gradle.properties)
                   fi
                   echo "VERSION=$VERSION" >> "$GITHUB_ENV"
                   echo "REPO_URL=$REPO_URL" >> "$GITHUB_ENV"
                   echo "version=$VERSION" >> "$GITHUB_OUTPUT"
                   echo "Publishing $VERSION to $REPO_URL"
 
-            - name: Build every artifact into the stage, nothing uploaded
+            - name: Build every package into build/stage, nothing uploaded
               run: |
-                  ./gradlew "-Pversion=$VERSION" publicationManifest publishAllPublicationsToStageRepository
-                  # The build logic (plugin com.isycat.native), an included build of its own, stages beside them.
-                  ./gradlew -p ditto-build-logic "-Pversion=$VERSION" publicationManifest publishAllPublicationsToStageRepository
-                  cat build/publication-manifest.txt build/publication-manifest-build-logic.txt > build/publication-manifest-all.txt
+                  ./gradlew "-Pversion=$VERSION" publishAllPublicationsToStageRepository
+                  # The build logic (plugin com.isycat.native) is a build of its own.
+                  ./gradlew -p ditto-build-logic "-Pversion=$VERSION" publishAllPublicationsToStageRepository
 
-            - name: Check the promised artifacts are the ones built, whole, and not yet published
-              env:
-                  ISYCAT_REPO_MASTER_TOKEN: ${{ secrets.ISYCAT_REPO_MASTER_TOKEN }}
-              run: |
-                  if [ -z "$ISYCAT_REPO_MASTER_TOKEN" ]; then
-                    echo "::error::The ISYCAT_REPO_MASTER_TOKEN secret is not set for this repository"
-                    exit 1
-                  fi
-                  python3 scripts/publication-check.py expected scripts/published-artifacts.txt build/publication-manifest-all.txt
-                  python3 scripts/publication-check.py stage build/publication-manifest-all.txt build/stage
-                  python3 scripts/publication-check.py absent build/publication-manifest-all.txt build/stage "$REPO_URL"
-                  python3 scripts/publication-check.py keeps build/publication-manifest-all.txt build/stage "$REPO_URL" scripts/allowed-losses.txt
-
-            # The stage itself goes up, the bytes the checks passed, 32 files at a time: Gradle's own upload built the
-            # publications again and sent them one request after another, 6 to 7 of the run's 14 minutes (0.15.0).
-            - name: Upload the checked stage
+            # The plugin com.isycat.enhanced-maven-publish checks all packages, uploads them together and reads them back.
+            - name: Publish
               if: ${{ !inputs.dry_run }}
               env:
                   ISYCAT_REPO_MASTER_TOKEN: ${{ secrets.ISYCAT_REPO_MASTER_TOKEN }}
               run: |
-                  echo "Publishing $VERSION to $REPO_URL"
-                  python3 scripts/publication-check.py upload build/publication-manifest-all.txt build/stage "$REPO_URL"
-
-            - name: Check the repository serves every artifact at the version, as staged
-              if: ${{ !inputs.dry_run }}
-              env:
-                  ISYCAT_REPO_MASTER_TOKEN: ${{ secrets.ISYCAT_REPO_MASTER_TOKEN }}
-              run: python3 scripts/publication-check.py remote build/publication-manifest-all.txt build/stage "$REPO_URL"
+                  ./gradlew -p ditto-build-logic "-Pversion=$VERSION" "-PpublishTo=$REPO_URL" publishAllPublicationsToIsycatRepository
+                  ./gradlew "-Pversion=$VERSION" "-PpublishTo=$REPO_URL" publishAllPublicationsToIsycatRepository
 
     # After a release, the file that numbers the snapshots moves past it. A push made with the workflow's own token starts
     # no workflow, so the next push to dev publishes the first snapshot of the new number.
@@ -161,7 +133,11 @@ jobs:
                   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
                   for attempt in 1 2 3 4; do
                     git fetch -q origin dev && git reset -q --hard origin/dev
-                    python3 scripts/publication-check.py next gradle.properties "$RELEASED"
+                    IFS=. read -r major minor _ <<< "$RELEASED"
+                    CURRENT=$(sed -n 's/^version=\(.*\)-SNAPSHOT$/\1/p' gradle.properties)
+                    # Past it already: the file names a newer version.
+                    if [ "$CURRENT" != "$RELEASED" ] && [ "$(printf '%s\n' "$CURRENT" "$RELEASED" | sort -V | tail -n 1)" = "$CURRENT" ]; then exit 0; fi
+                    sed -i "s/^version=.*/version=$major.$((minor + 1)).0-SNAPSHOT/" gradle.properties
                     if git diff --quiet; then exit 0; fi
                     git commit -qam "chore(version): the next snapshots follow $RELEASED"
                     if git push -q origin HEAD:dev; then exit 0; fi
