@@ -64,8 +64,11 @@ fun HostScreen(
             .pressesGiveKeys(state, toFront = false, keysBefore)
             .let { if (keys != null) it.routesKeys(keys) else it },
     ) {
-        androidx.compose.runtime.CompositionLocalProvider(LocalKeysBeforePress provides keysBefore) { HostTitleBar(state, program, controls, torn, tearsOff, onSearch) }
-        HostBody(state, program, front, torn, fileTypes)
+        // The bar and the notices leave the editing keys where a press on them found them.
+        androidx.compose.runtime.CompositionLocalProvider(LocalKeysBeforePress provides keysBefore) {
+            HostTitleBar(state, program, controls, torn, tearsOff, onSearch)
+            HostBody(state, program, front, torn, fileTypes)
+        }
     }
 }
 

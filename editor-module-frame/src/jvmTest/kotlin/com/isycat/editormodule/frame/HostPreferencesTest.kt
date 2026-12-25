@@ -35,6 +35,7 @@ import toolkit.ui.EditorTheme
 import toolkit.ui.Icons
 import toolkit.ui.Label
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -132,6 +133,33 @@ class HostPreferencesTest {
         escape()
         onNodeWithText("Press the keys", substring = true).assertDoesNotExist()
         assertTrue(state.preferencesOpen, "the recording ended")
+        escape()
+        assertFalse(state.preferencesOpen)
+    }
+
+    @Test
+    fun aPressOnANoticeLeavesTheDocumentItsKeys() = runComposeUiTest {
+        shows()
+        assertTrue(state.new(NoteModule.NoteType))
+        state.notice = toolkit.ui.Notice("Exported 4 files")
+        waitForIdle()
+        for (document in listOf(true, false)) {
+            state.keysToFront = document
+            onNodeWithText("Exported 4 files").performTouchInput { click() }
+            waitForIdle()
+            assertEquals(document, state.keysToFront)
+        }
+    }
+
+    @Test
+    fun escapePutsPreferencesAwayWhateverWasPressedBefore() = runComposeUiTest {
+        shows()
+        assertTrue(state.new(NoteModule.NoteType))
+        waitForIdle()
+        // As a press in a side panel leaves it.
+        state.keysToFront = false
+        state.preferencesOpen = true
+        waitForIdle()
         escape()
         assertFalse(state.preferencesOpen)
     }
