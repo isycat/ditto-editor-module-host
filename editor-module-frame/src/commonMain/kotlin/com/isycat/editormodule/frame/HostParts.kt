@@ -68,7 +68,7 @@ fun HostEffects(state: HostDocuments, program: EditorProgram, front: EditorDocum
 /**
  * Below the tab bar: the document in front, or the program's start, and over it the one notice there is, [fileTypes]'
  * offer among them; in the main window ([torn] null) with the modules' panels docked round it and what they draw over it. Preferences
- * covers all of that there, which stays composed out of sight, as it was.
+ * covers the document and the panels there, which stay composed out of sight, as they were.
  */
 @Composable
 fun ColumnScope.HostBody(
@@ -88,6 +88,8 @@ fun ColumnScope.HostBody(
         if (covers) Box(Modifier.fillMaxSize().pressesGiveKeys(state, toFront = true)) {
             front.Content(Modifier.fillMaxSize())
         }
+        // What the modules draw over the main window, whichever of their panels show, and over Preferences (EditorExtensionHost.layer).
+        if (torn == null) for (layer in state.extensions.layers) layer(state.panelPlace)
         // Over the document or Preferences, whichever shows. A press on it leaves the editing keys where they were.
         NoticePlace { Box(Modifier.pressesLeaveKeys(state)) { WindowNotice(state, program, torn, fileTypes) } }
     }
@@ -144,8 +146,6 @@ private fun ColumnScope.WorkArea(state: HostDocuments, program: EditorProgram, f
                 } else {
                     middle()
                 }
-                // What the modules draw over the main window, whichever of their panels show (EditorExtensionHost.layer).
-                for (layer in state.extensions.layers) layer(state.panelPlace)
             }
         } else {
             middle()

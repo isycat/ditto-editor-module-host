@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -67,6 +68,26 @@ class LayerWindowsTest {
         state.shortcutsOpen = false
         waitForIdle()
         onNodeWithText("Preferences ▸ Keyboard changes the keys of any command here.").assertDoesNotExist()
+    }
+
+    /** A program's own quick search or dialogs may be a module's layer: they open over Preferences as over a document. */
+    @Test
+    fun whatAModuleDrawsOverTheWindowShowsOverPreferencesToo() = runComposeUiTest {
+        val module = object : com.isycat.editormodule.extension.EditorExtension {
+            override val id = "test.layer"
+            override val name = "Layer"
+            override val apiVersion = com.isycat.editormodule.extension.EditorModuleApi.VERSION
+            override fun install(host: com.isycat.editormodule.extension.EditorExtensionHost) = host.layer { toolkit.ui.Label("Drawn over the window") }
+        }
+        val state = HostDocuments("Notes", HostExtensions.of(listOf(module)), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined), platform = testPlatform())
+        val keys = com.isycat.editormodule.host.InputRouter(state, toolkit.ui.TextFocus()) {}
+        setContent {
+            EditorTheme { Box(Modifier.size(1100.dp, 700.dp)) { EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}) } }
+        }
+        onNodeWithText("Drawn over the window").assertIsDisplayed()
+        state.preferencesOpen = true
+        waitForIdle()
+        onNodeWithText("Drawn over the window").assertIsDisplayed()
     }
 
     @Test
