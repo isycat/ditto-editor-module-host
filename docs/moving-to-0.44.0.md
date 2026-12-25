@@ -11,3 +11,6 @@
 - Headings keep their wide letters when a program reads the design's fonts more than once (`useDittoFonts`).
 - Native Windows programs no longer hang for good just after they start (about 1 start in 1,000). The host starts Kotlin's
   finalizer thread before `main`; a program that did so itself can leave that out.
+- Windows programs no longer stand still for good while a report is written, after a crash or where the interface did not
+  answer for two seconds. A report has no minidump any more, only every thread's stack, the breadcrumbs and the modules.
+  `CrashReport.MINIDUMP` is gone: a program that read or named that file takes the line out. Also in 0.41.1.
