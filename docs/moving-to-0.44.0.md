@@ -6,3 +6,5 @@
 - Escape closes Preferences and brings back the document that was in front before. What is typed in a search, a field, an
   open list and keys being recorded take Escape first. Every setting changed stays changed.
 - Headings keep their wide letters when a program reads the design's fonts more than once (`useDittoFonts`).
+- Native Windows programs no longer hang for good just after they start (about 1 start in 1,000). The host starts Kotlin's
+  finalizer thread before `main`; a program that did so itself can leave that out.
