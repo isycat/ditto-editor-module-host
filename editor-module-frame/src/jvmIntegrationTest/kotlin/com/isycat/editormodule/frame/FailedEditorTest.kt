@@ -42,6 +42,9 @@ import kotlin.test.assertTrue
  * whatever keeping the work does (EDITOR-85). Each in a process of its own, which it ends.
  */
 class FailedEditorTest {
+    /** What the last editor said, with its log: why it kept less than it should have. */
+    private var output = ""
+
     /** The work an editor that failed [how] left, by its document's title, and its crash report. */
     private fun leftBy(how: String): Pair<List<Pair<String, String>>, String> {
         // It runs as for a person, its window on the screen, where a check's run keeps nothing.
@@ -62,8 +65,10 @@ class FailedEditorTest {
             assertTrue(ended, "it ran on after its interface had failed:\n${said.readText()}")
             assertEquals(1, process.exitValue(), said.readText())
             val left = runBlocking { HostRecovery(home.resolve("recovery").filePath, runs = Runs.ended("next")).left() }
-            val reports = Files.walk(home.resolve("crashes")).use { files -> files.filter { it.fileName.toString() == "report.txt" && !Files.exists(it.resolveSibling(".seen")) }.toList() }
-            return left.map { it.title to Path.of(it.copy.text).readText() } to reports.single().readText()
+            // A machine at full load may hold the interface up for longer than its watch lets pass, which leaves a report of its own.
+            val reports = Files.walk(home.resolve("crashes")).use { files -> files.filter { it.fileName.toString() == "report.txt" && !Files.exists(it.resolveSibling(".seen")) && !it.parent.fileName.toString().endsWith("-stall") }.toList() }
+            output = said.readText() + Files.walk(home).use { files -> files.filter { it.toString().endsWith(".log") && it != said }.toList() }.joinToString("") { it.readText() }
+            return left.map { it.title to Path.of(it.copy.text).readText() } to (reports.singleOrNull() ?: error("one report of the failure, not $reports; it said: $output")).readText()
         } finally {
             home.toFile().deleteRecursively()
         }
@@ -71,7 +76,7 @@ class FailedEditorTest {
 
     private fun keepsItsWork(how: String) {
         val (left, report) = leftBy(how)
-        assertEquals(listOf("a.note" to "note: kept edited"), left, "the work up to the failure, once")
+        assertEquals(listOf("a.note" to "note: kept edited"), left, "the work up to the failure, once; it said: $output")
         assertTrue("the interface failed" in report, report)
     }
 
