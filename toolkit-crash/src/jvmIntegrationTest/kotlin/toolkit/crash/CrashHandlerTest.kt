@@ -110,7 +110,8 @@ internal object BusyRun {
                 var next = 0
                 while (true) {
                     if (held[next] != 0L) memory.freeMemory(held[next])
-                    held[next] = memory.allocateMemory(16L + (next * 97 + number * 31) % 4000)
+                    // Past 16 KB, where Windows' heap no longer serves from lists that take no lock.
+                    held[next] = memory.allocateMemory(20_000L + (next * 9973 + number * 3301) % 200_000)
                     next = (next + 1) % held.size
                 }
             }
