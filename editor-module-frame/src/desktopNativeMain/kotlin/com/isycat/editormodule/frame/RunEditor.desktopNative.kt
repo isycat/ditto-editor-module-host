@@ -143,7 +143,7 @@ fun runEditor(
                     state, program, windows, keys, composeKeys = true, search, searching,
                     onSearched = { searching = false },
                     controls = NativeDesktop.controls,
-                    onPreviewKey = { !keys.binds(it) && reports.key(it) },
+                    onPreviewKey = { reports.holds(it) || !keys.binds(it) && reports.key(it) },
                     fileTypes = fileTypes,
                 )
                 reports.Show()

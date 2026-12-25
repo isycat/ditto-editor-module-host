@@ -20,6 +20,7 @@ import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.HostExtensions
 import com.isycat.editormodule.host.InputRouter
 import com.isycat.editormodule.sample.NoteModule
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import toolkit.appshell.keys.KeyChord
@@ -62,7 +63,7 @@ class FeedbackCardKeysTest {
         val scene = ImageComposeScene(1100, 700, Density(1f)) {
             EditorTheme {
                 Box(Modifier.fillMaxSize()) {
-                    EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = searching, onSearched = { searching = false }, onPreviewKey = { !keys.binds(it) && reporter.key(it) })
+                    EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = searching, onSearched = { searching = false }, onPreviewKey = { reporter.holds(it) || !keys.binds(it) && reporter.key(it) })
                     BugReportLayer(reporter)
                 }
             }
@@ -97,7 +98,67 @@ class FeedbackCardKeysTest {
     }
 
     @Test
-    fun whatIsTypedInTheCardIsTheCards() {
+    fun whatIsTypedInTheCardIsTheCards() = typing { state, reporter, press, _ ->
+        press(Key.F12, 0)
+        val draft = assertNotNull(reporter.draft, "F12 opens the card")
+        for (letter in "ewe") press(if (letter == 'e') Key.E else Key.W, letter.code)
+        assertEquals("ewe", draft.description)
+        assertFalse(state.shortcutsOpen, "nothing opens behind the card")
+        press(Key.Escape, 0)
+        assertNull(reporter.draft)
+        press(Key.E, 'e'.code)
+        assertTrue(state.shortcutsOpen, "the key is the program's again")
+    }
+
+    /** The window's picture takes a while: what is typed meanwhile is written in the card as it shows, before what follows. */
+    @Test
+    fun whatIsTypedBeforeTheCardShowsIsWrittenInIt() {
+        val taken = CompletableDeferred<Unit>()
+        typing(taken) { state, reporter, press, frames ->
+            press(Key.F12, 0)
+            assertNull(reporter.draft, "the picture is not taken yet")
+            for (letter in "ewe") press(if (letter == 'e') Key.E else Key.W, letter.code)
+            taken.complete(Unit)
+            frames()
+            assertEquals("ewe", assertNotNull(reporter.draft).description)
+            press(Key.W, 'w'.code)
+            assertEquals("ewew", reporter.draft?.description, "what follows goes after it")
+            assertFalse(state.shortcutsOpen, "nothing opens behind the card")
+        }
+    }
+
+    /** Escape typed before the card shows puts it away as it does; a picture that fails leaves the keys to the program. */
+    @Test
+    fun theKeysAreTheProgramsAgainWhereNoCardStays() {
+        val taken = CompletableDeferred<Unit>()
+        typing(taken) { state, reporter, press, frames ->
+            press(Key.F12, 0)
+            press(Key.W, 'w'.code)
+            press(Key.Escape, 0)
+            taken.complete(Unit)
+            frames()
+            assertNull(reporter.draft)
+            press(Key.E, 'e'.code)
+            assertTrue(state.shortcutsOpen)
+        }
+        val failing = CompletableDeferred<Unit>()
+        typing(failing) { state, reporter, press, frames ->
+            press(Key.F12, 0)
+            press(Key.E, 'e'.code)
+            assertFalse(state.shortcutsOpen)
+            failing.completeExceptionally(IllegalStateException("no picture"))
+            frames()
+            assertNull(reporter.draft)
+            press(Key.E, 'e'.code)
+            assertTrue(state.shortcutsOpen)
+        }
+    }
+
+    /** A window whose program has E for its shortcuts, its picture [taken] when a test says so, with what the test does in it. */
+    private fun typing(
+        taken: CompletableDeferred<Unit> = CompletableDeferred(Unit),
+        test: (state: HostDocuments, reporter: BugReporter, press: (Key, Int) -> Unit, frames: () -> Unit) -> Unit,
+    ) {
         val scope = CoroutineScope(Dispatchers.Unconfined)
         val state = HostDocuments("Notes", HostExtensions.of(listOf(NoteModule())), Log(), dialogs, scope, platform = testPlatform())
         state.settings.keymap.assign(Command.SHORTCUTS, KeyChord(KeyCodes.A + ('e' - 'a')))
@@ -105,14 +166,14 @@ class FeedbackCardKeysTest {
         val keys = InputRouter(state, TextFocus()) {}
         val reporter = BugReporter(
             scope,
-            capture = { org.jetbrains.skia.Bitmap().apply { allocN32Pixels(40, 30) } },
+            capture = { taken.await(); org.jetbrains.skia.Bitmap().apply { allocN32Pixels(40, 30) } },
             filer = { error("nothing is filed") },
             source = { BugSource("notes", "1", "Notes") },
         )
         val scene = ImageComposeScene(1100, 700, Density(1f)) {
             EditorTheme {
                 Box(Modifier.fillMaxSize()) {
-                    EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}, onPreviewKey = { !keys.binds(it) && reporter.key(it) })
+                    EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}, onPreviewKey = { reporter.holds(it) || !keys.binds(it) && reporter.key(it) })
                     BugReportLayer(reporter)
                 }
             }
@@ -126,15 +187,7 @@ class FeedbackCardKeysTest {
         }
         try {
             frames()
-            press(Key.F12)
-            val draft = assertNotNull(reporter.draft, "F12 opens the card")
-            for (letter in "ewe") press(if (letter == 'e') Key.E else Key.W, letter.code)
-            assertEquals("ewe", draft.description)
-            assertFalse(state.shortcutsOpen, "nothing opens behind the card")
-            press(Key.Escape)
-            assertNull(reporter.draft)
-            press(Key.E, 'e'.code)
-            assertTrue(state.shortcutsOpen, "the key is the program's again")
+            test(state, reporter, { key, char -> press(key, char) }, ::frames)
         } finally {
             scene.close()
         }

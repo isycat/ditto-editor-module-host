@@ -68,6 +68,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -132,6 +134,34 @@ class BugReporter(
     fun close() {
         closed = true
         draft = null
+        held.end()
+    }
+
+    private val held = HeldKeys()
+
+    /** Whether the keys pressed in the window are the card's now: it shows, or is on its way ([holds]). */
+    val takesKeys: Boolean get() = draft != null || held.holding
+
+    /**
+     * Takes [event] while the card is on its way, from F12 (or [start]) until its field has the keyboard: what is typed
+     * then is written in it as it shows, rather than lost, or the program's. True where it took it. A window asks this
+     * of each key before anything of its program's, also of a key the program has its own use for; [key] asks it too.
+     */
+    fun holds(event: KeyEvent): Boolean = held.take(event)
+
+    /**
+     * [open]'s field has the keyboard, and shows its words as they stand: what was held is written after them, a key of
+     * the card's own ([keys]) doing what it does. Once nothing is left, the keys are the field's.
+     */
+    internal fun writeHeld(open: BugDraft, keys: (KeyEvent) -> Boolean) {
+        if (!held.holding) return
+        val before = open.description
+        for (event in held.taken()) {
+            if (!keys(event)) open.description = writtenAfter(open.description, event)
+            if (draft !== open) return held.end()
+        }
+        // Written over by the next key where the field does not show the words yet: the field asks again once it does.
+        if (open.description == before) held.end()
     }
 
     /**
@@ -140,6 +170,7 @@ class BugReporter(
      * a keys page recording keys ([KeyRecording]) has F12 as any other.
      */
     fun key(event: KeyEvent): Boolean {
+        if (holds(event)) return true
         if (event.key != Key.F12 || source() == null || KeyRecording.active) return false
         if (event.isCtrlPressed || event.isShiftPressed || event.isAltPressed || event.isMetaPressed) return false
         if (event.type == KeyEventType.KeyDown) start()
@@ -156,14 +187,17 @@ class BugReporter(
             BugSource(from.app, from.version, from.name, attachments = { attached }, reportsTo = from.reportsTo, project = { open })
         } ?: return
         capturing = true
+        held.start()
         scope.launch {
             val picture = try {
                 capture()
             } catch (failure: CancellationException) {
                 capturing = false
+                held.end()
                 throw failure
             } catch (failure: Exception) {
                 capturing = false
+                held.end()
                 if (!closed) note = BugNote(false, "The window's picture could not be taken: {why}".loc("why" to ((failure.cause ?: failure).message ?: "nothing was drawn".loc)))
                 return@launch
             }
@@ -175,6 +209,7 @@ class BugReporter(
     /** Puts the card away, filing nothing. */
     fun cancel() {
         draft = null
+        held.end()
     }
 
     /** Whether online submission (such as dittoSPACE via the default browser) is available. */
@@ -202,6 +237,7 @@ class BugReporter(
         val feedback = Feedback(open.type ?: return open.askType(), open.vibe)
         open.markup.finishText()
         draft = null
+        held.end()
         // The person's own files stay on this computer: what may be sent online is not decided yet.
         val files = open.files.filter { !submitOnline || !it.picked }
         val source = open.source.let { from ->
@@ -385,7 +421,7 @@ fun BugReportLayer(reporter: BugReporter) {
     DisposableEffect(reporter) { onDispose(reporter::close) }
     reporter.draft?.let { draft ->
         BugReportCard(
-            draft, reporter.style, draft.source.name,
+            reporter, draft, reporter.style, draft.source.name,
             onFile = { reporter.file(draft) },
             onSubmit = if (reporter.canSubmit) ({ reporter.submit(draft) }) else null,
             onCancel = reporter::cancel,
@@ -419,6 +455,7 @@ private class UnderTitleBar(private val top: Int) : PopupPositionProvider {
 /** The card: the picture to mark up and crop, what kind of feedback it is, the words, and Save / Submit / Cancel. */
 @Composable
 private fun BugReportCard(
+    reporter: BugReporter,
     draft: BugDraft,
     style: MarkupStyle,
     appName: String,
@@ -453,7 +490,7 @@ private fun BugReportCard(
     }
     val scope = rememberCoroutineScope()
     val pick = LocalFilesToAttach.current
-    OverWindow(keys) {
+    OverWindow({ reporter.holds(it) || keys(it) }) {
         BugReport(
             draft.card, draft.source.name.loc, onSubmit, onFile, onCancel, Modifier.fillMaxHeight(0.94f),
             files = draft.files.map { file -> Attached(file.name, fileSize(file.size)) { draft.files -= file } },
@@ -466,7 +503,7 @@ private fun BugReportCard(
             where = if (onSubmit != null) "in {program}".loc("program" to appName.loc) else "in {program}, kept on this computer".loc("program" to appName.loc),
             aboutFiles = if (onSubmit != null && draft.files.any { it.picked }) "Files you attach are kept with Save feedback. They can't be submitted yet.".loc else "",
             vibes = { VibeChoices(draft) },
-            field = { DescriptionField(draft) },
+            field = { DescriptionField(draft) { reporter.writeHeld(draft, keys) } },
         ) {
             val resolver = LocalFontFamilyResolver.current
             val density = LocalDensity.current
@@ -497,14 +534,26 @@ private fun KeySaid(keys: String, does: String) = Row(horizontalArrangement = Ar
     Label(does, color = Theme.colors.textMuted, style = Theme.type.small, maxLines = 1)
 }
 
-/** What the person has to say, typed straight away: the card opens with the keyboard here. Tab leaves it, as no words need one. */
+/**
+ * What the person has to say, typed straight away: the card opens with the keyboard here. Tab leaves it, as no words need
+ * one. [onShown] is called once it has the keyboard, and as it shows other words than before.
+ */
 @Composable
-private fun DescriptionField(draft: BugDraft) {
+private fun DescriptionField(draft: BugDraft, onShown: () -> Unit) {
     val colors = Theme.colors
     val focus = remember { FocusRequester() }
     val focuses = androidx.compose.ui.platform.LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    // After the one above, which it stands below.
+    LaunchedEffect(draft.description) { onShown() }
+    // The words with their cursor, which goes after what was written before the field had the keyboard.
+    var field by remember { mutableStateOf(TextFieldValue()) }
+    val shown = when {
+        field.text == draft.description -> field
+        field.text.isEmpty() -> TextFieldValue(draft.description, TextRange(draft.description.length))
+        else -> field.copy(text = draft.description)
+    }
     AreaFrame(focused, Modifier.fillMaxWidth().height(76.dp)) {
         if (draft.description.isEmpty()) Label(asking(draft.type).loc, color = colors.textMuted)
         // The misspelled words of the text, read again once typing has rested, away from the interface's thread.
@@ -539,8 +588,11 @@ private fun DescriptionField(draft: BugDraft) {
             }
         }
         BasicTextField(
-            draft.description,
-            onValueChange = { draft.description = it },
+            shown,
+            onValueChange = {
+                field = it
+                draft.description = it.text
+            },
             modifier = Modifier.fillMaxSize().focusRequester(focus).onFocusChanged { focused = it.isFocused }
                 .onPreviewKeyEvent { event ->
                     if (event.key != Key.Tab || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) return@onPreviewKeyEvent false
