@@ -1,3 +1,14 @@
+pluginManagement {
+    repositories {
+        // isycat's Gradle plugins, from isycat's repository alone.
+        exclusiveContent {
+            forRepository { maven("https://repo.isycat.com") }
+            filter { includeGroupAndSubgroups("com.isycat.enhanced-maven-publish"); includeModule("com.isycat", "enhanced-maven-publish") }
+        }
+        gradlePluginPortal()
+    }
+}
+
 rootProject.name = "ditto-build-logic"
 
 dependencyResolutionManagement {

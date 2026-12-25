@@ -316,8 +316,6 @@ release (dittoCODE's `ditto-ide` in a program that embeds it) take the new versi
 
 It authenticates with the repository secret `ISYCAT_REPO_MASTER_TOKEN`.
 
-A publish is all or nothing (`scripts/publication-check.py`, tested by `scripts/test_publication_check.py`). Every
-artifact is built into `build/stage` and checked there before the first byte is sent, and no Gradle task publishes to
-repo.isycat.com itself. The `.pom` and `.module` files go up after the other files and the version lists last, so an
-upload that fails leaves nothing a build can use. Run `upload` again on the same stage to complete it: files already
-there with the same bytes count as stored. A new build whose bytes differ takes a new version.
+A publish is all or nothing: the Gradle plugin `com.isycat.enhanced-maven-publish` checks every package before the first
+byte is sent, uploads them together, and reads them back. If an upload breaks off, no build can use the version, and
+publishing again completes it. A release that lacks a target or a kind of file the last one had fails.
