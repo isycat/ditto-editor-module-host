@@ -60,7 +60,7 @@ The versions are the tags of this repository (`release-x.y.z`); see [Publishing]
 
 ### compose-lib comes with the host
 
-The ditto design's parts (`com.isycat.compose.ditto`, from [compose-lib](https://github.com/isycat/compose-lib)) come with
+The ditto design's parts (`com.isycat.compose.ditto`, from compose-lib) come with
 the host, at the version it was built and tested on. A program names no version of its own, on any target:
 
 ```kotlin
