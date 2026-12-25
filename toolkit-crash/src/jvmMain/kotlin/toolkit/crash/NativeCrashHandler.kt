@@ -23,7 +23,7 @@ internal object NativeCrashHandler {
     @JvmStatic
     external fun retarget(breadcrumbs: ByteBuffer)
 
-    /** Writes every thread's native stack, the breadcrumbs and a minidump into [directory], for [reason], and goes on. */
+    /** Writes every thread's native stack and the breadcrumbs into [directory], for [reason], and goes on. */
     @JvmStatic
     external fun report(directory: String, reason: String): Boolean
 

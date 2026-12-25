@@ -116,8 +116,8 @@ actual object Crashes {
     }
 
     /**
-     * Keeps the process as it is now, for [reason], without ending it: every thread's native stack, the breadcrumbs and,
-     * on Windows, a minidump, in a report of its own, shown on the next launch. As a lost graphics device does, which the
+     * Keeps the process as it is now, for [reason], without ending it: every thread's native stack and the breadcrumbs,
+     * in a report of its own, shown on the next launch. As a lost graphics device does, which the
      * program may survive but should not have met. Returns its directory, or null where none was kept.
      */
     fun report(reason: String, name: String = "report"): FilePath? = runCatching {
