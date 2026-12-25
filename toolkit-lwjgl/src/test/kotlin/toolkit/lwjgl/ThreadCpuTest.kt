@@ -23,7 +23,8 @@ class ThreadCpuTest {
         while (System.nanoTime() - t0 < 100_000_000L) Thread.onSpinWait()
         val passed = System.nanoTime() - t0
         val cost = ThreadCpu.nanos() - began
-        // However busy the machine, a thread runs no longer than the time that passes, and a spin runs some of it.
-        assertTrue(cost in 1_000_000..passed + 2_000_000, "spinning ${passed / 1e6} ms cost ${cost / 1e6} ms of processor time")
+        // However busy the machine, a thread runs no longer than the time that passes, and a spin runs some of it. Windows
+        // may count it in ticks of its clock, 15.6 ms each, and a whole one where only a part was run.
+        assertTrue(cost in 1_000_000..passed + 16_000_000, "spinning ${passed / 1e6} ms cost ${cost / 1e6} ms of processor time")
     }
 }
