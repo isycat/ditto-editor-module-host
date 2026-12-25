@@ -21,6 +21,11 @@ Every program on the host takes the ditto design's look at once. The parts are c
 - `LocalPanelMenu`, `Docks.fold`, `folds`, `headingEntries`, `showsNamed`
 - `BugFile`, `LocalFilesToAttach`; `dittoWords`
 
+## Also in it, apart from the design
+
+- The log folds a repeated message by level and text, and keeps up to 5 different stacks of it (EDITOR-89).
+- A layout that first fails as the window handles an event gives `onFailure` the real error (EDITOR-90).
+
 ## Changed
 
 | Name | Now |
