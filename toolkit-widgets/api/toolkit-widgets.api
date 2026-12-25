@@ -906,7 +906,9 @@ public final class toolkit/ui/NoticeKt {
 	public static final fun Notice (Ljava/lang/String;Ljava/lang/String;Lcom/isycat/compose/ditto/Tone;ZLjava/util/List;)Ltoolkit/ui/Notice;
 	public static synthetic fun Notice$default (Ljava/lang/String;Ljava/lang/String;Lcom/isycat/compose/ditto/Tone;ZLjava/util/List;ILjava/lang/Object;)Ltoolkit/ui/Notice;
 	public static final fun NoticePlace (Landroidx/compose/foundation/layout/BoxScope;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun NoticePlace-rAjV9yQ (Landroidx/compose/foundation/layout/BoxScope;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun NoticeShown (Ltoolkit/ui/Notice;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public static final fun getNOTICE_TOP ()F
 }
 
 public final class toolkit/ui/OverWindowKt {
