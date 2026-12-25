@@ -286,6 +286,7 @@ public final class com/isycat/editormodule/host/HostContext : com/isycat/editorm
 	public fun open (Ltoolkit/files/FilePath;)Lcom/isycat/editormodule/extension/EditorDocument;
 	public fun openPreferences (Ljava/lang/String;)V
 	public fun preview (Ltoolkit/files/FilePath;)V
+	public fun putAway (Ltoolkit/ui/Notice;)V
 	public fun quickSearch ()V
 	public fun replace (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public fun runs (Lcom/isycat/editormodule/Command;Ltoolkit/appshell/keys/KeyChord;)Z
@@ -296,6 +297,7 @@ public final class com/isycat/editormodule/host/HostContext : com/isycat/editorm
 	public fun shared (Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 	public fun show (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public fun showStart ()V
+	public fun tell (Ltoolkit/ui/Notice;Lcom/isycat/editormodule/extension/EditorDocument;)Z
 }
 
 public abstract interface class com/isycat/editormodule/host/HostDialogs {
@@ -420,6 +422,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun pin (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public final fun preview (Ltoolkit/files/FilePath;)V
 	public final fun previews (Lcom/isycat/editormodule/extension/EditorDocument;)Z
+	public final fun putAway (Ltoolkit/ui/Notice;)V
 	public final fun quit ()V
 	public final fun replace (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public final fun reveal (Ltoolkit/files/FilePath;)V
@@ -449,6 +452,9 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun showStart ()V
 	public final fun step (Z)Z
 	public final fun tearOff-ix4fEsA (Lcom/isycat/editormodule/extension/EditorDocument;Landroidx/compose/ui/unit/IntOffset;)V
+	public final fun tell (Ltoolkit/ui/Notice;Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public static synthetic fun tell$default (Lcom/isycat/editormodule/host/HostDocuments;Ltoolkit/ui/Notice;Lcom/isycat/editormodule/extension/EditorDocument;ILjava/lang/Object;)V
+	public final fun told (Ltoolkit/ui/TabWindow;)Ltoolkit/ui/Notice;
 	public final fun turnPreferences (Ljava/lang/String;)V
 	public final fun unsaved (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public final fun warn (Ljava/lang/String;)V

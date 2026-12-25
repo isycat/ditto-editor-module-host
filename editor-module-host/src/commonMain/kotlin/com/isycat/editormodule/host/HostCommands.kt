@@ -157,14 +157,17 @@ fun hostSearchables(state: HostDocuments, program: EditorProgram, onSearch: () -
     walk(hostMenu(state, program, onSearch), program.name, null, top = true)
     // The commands the program's modules add.
     for (command in state.extensions.commands) add(SearchResult(command.title.loc, program.name, SearchKind.COMMAND, null, run = command.run))
-    // The directory's files, as an IDE's quick search finds them.
+    // The directory's files, as an IDE's quick search finds them, and those opened lately that are not among them.
+    val listed = HashSet<FilePath>()
     state.workspace?.let { directory ->
+        listed += state.directoryFiles
         for (file in state.directoryFiles) {
             val within = (file.parent ?: directory).relativeTo(directory).ifEmpty { directory.name }
             add(SearchResult(file.name, "in {directory}".loc("directory" to within), SearchKind.ASSET, Icons.File, verb = "opens".loc(context = "what Enter does to a file"), what = "File".loc) { state.open(file) })
         }
     }
     for (file in state.recent) {
+        if (file in listed) continue
         add(SearchResult(file.name, "in {directory}".loc("directory" to file.parent?.shown.orEmpty()), SearchKind.ASSET, program.icon, verb = "opens".loc(context = "what Enter does to a file"), what = state.filesName) { state.open(file) })
     }
 }

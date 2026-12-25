@@ -67,6 +67,13 @@ class HostContext internal constructor(
 
     override fun replace(document: EditorDocument, with: EditorDocument) = documents.replace(document, with)
 
+    override fun tell(notice: toolkit.ui.Notice, from: EditorDocument?): Boolean {
+        documents.tell(notice, from)
+        return true
+    }
+
+    override fun putAway(notice: toolkit.ui.Notice) = documents.putAway(notice)
+
     override val documentInFront: EditorDocument? get() = documents.front
 
     override fun keys(command: Command): String? = keymap.label(command)

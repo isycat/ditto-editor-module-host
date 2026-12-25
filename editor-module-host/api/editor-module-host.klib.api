@@ -339,6 +339,7 @@ final class com.isycat.editormodule.host/HostContext : com.isycat.editormodule.e
     final fun open(toolkit.files/FilePath): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.host/HostContext.open|open(toolkit.files.FilePath){}[0]
     final fun openPreferences(kotlin/String?) // com.isycat.editormodule.host/HostContext.openPreferences|openPreferences(kotlin.String?){}[0]
     final fun preview(toolkit.files/FilePath) // com.isycat.editormodule.host/HostContext.preview|preview(toolkit.files.FilePath){}[0]
+    final fun putAway(toolkit.ui/Notice) // com.isycat.editormodule.host/HostContext.putAway|putAway(toolkit.ui.Notice){}[0]
     final fun quickSearch() // com.isycat.editormodule.host/HostContext.quickSearch|quickSearch(){}[0]
     final fun replace(com.isycat.editormodule.extension/EditorDocument, com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.host/HostContext.replace|replace(com.isycat.editormodule.extension.EditorDocument;com.isycat.editormodule.extension.EditorDocument){}[0]
     final fun runs(com.isycat.editormodule/Command, androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.host/HostContext.runs|runs(com.isycat.editormodule.Command;androidx.compose.ui.input.key.KeyEvent){}[0]
@@ -347,6 +348,7 @@ final class com.isycat.editormodule.host/HostContext : com.isycat.editormodule.e
     final fun runs(toolkit.appshell.keys/KeyDeclaration, toolkit.appshell.keys/KeyChord): kotlin/Boolean // com.isycat.editormodule.host/HostContext.runs|runs(toolkit.appshell.keys.KeyDeclaration;toolkit.appshell.keys.KeyChord){}[0]
     final fun show(com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.host/HostContext.show|show(com.isycat.editormodule.extension.EditorDocument){}[0]
     final fun showStart() // com.isycat.editormodule.host/HostContext.showStart|showStart(){}[0]
+    final fun tell(toolkit.ui/Notice, com.isycat.editormodule.extension/EditorDocument?): kotlin/Boolean // com.isycat.editormodule.host/HostContext.tell|tell(toolkit.ui.Notice;com.isycat.editormodule.extension.EditorDocument?){}[0]
 }
 
 final class com.isycat.editormodule.host/HostDocks : com.isycat.editormodule.host/Docks<com.isycat.editormodule.host/HostPanel> { // com.isycat.editormodule.host/HostDocks|null[0]
@@ -917,6 +919,7 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
     final fun pin(com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.host/HostDocuments.pin|pin(com.isycat.editormodule.extension.EditorDocument){}[0]
     final fun preview(toolkit.files/FilePath) // com.isycat.editormodule.host/HostDocuments.preview|preview(toolkit.files.FilePath){}[0]
     final fun previews(com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.previews|previews(com.isycat.editormodule.extension.EditorDocument){}[0]
+    final fun putAway(toolkit.ui/Notice) // com.isycat.editormodule.host/HostDocuments.putAway|putAway(toolkit.ui.Notice){}[0]
     final fun quit() // com.isycat.editormodule.host/HostDocuments.quit|quit(){}[0]
     final fun replace(com.isycat.editormodule.extension/EditorDocument, com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.host/HostDocuments.replace|replace(com.isycat.editormodule.extension.EditorDocument;com.isycat.editormodule.extension.EditorDocument){}[0]
     final fun reveal(toolkit.files/FilePath) // com.isycat.editormodule.host/HostDocuments.reveal|reveal(toolkit.files.FilePath){}[0]
@@ -929,6 +932,8 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
     final fun showStart() // com.isycat.editormodule.host/HostDocuments.showStart|showStart(){}[0]
     final fun step(kotlin/Boolean): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.step|step(kotlin.Boolean){}[0]
     final fun tearOff(com.isycat.editormodule.extension/EditorDocument, androidx.compose.ui.unit/IntOffset?) // com.isycat.editormodule.host/HostDocuments.tearOff|tearOff(com.isycat.editormodule.extension.EditorDocument;androidx.compose.ui.unit.IntOffset?){}[0]
+    final fun tell(toolkit.ui/Notice, com.isycat.editormodule.extension/EditorDocument? = ...) // com.isycat.editormodule.host/HostDocuments.tell|tell(toolkit.ui.Notice;com.isycat.editormodule.extension.EditorDocument?){}[0]
+    final fun told(toolkit.ui/TabWindow<com.isycat.editormodule.extension/EditorDocument>?): toolkit.ui/Notice? // com.isycat.editormodule.host/HostDocuments.told|told(toolkit.ui.TabWindow<com.isycat.editormodule.extension.EditorDocument>?){}[0]
     final fun turnPreferences(kotlin/String) // com.isycat.editormodule.host/HostDocuments.turnPreferences|turnPreferences(kotlin.String){}[0]
     final fun unsaved(com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.unsaved|unsaved(com.isycat.editormodule.extension.EditorDocument){}[0]
     final fun warn(kotlin/String) // com.isycat.editormodule.host/HostDocuments.warn|warn(kotlin.String){}[0]

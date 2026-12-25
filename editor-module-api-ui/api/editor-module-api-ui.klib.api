@@ -46,11 +46,13 @@ abstract interface com.isycat.editormodule.extension/DocumentContext : com.isyca
     open fun open(toolkit.files/FilePath): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.extension/DocumentContext.open|open(toolkit.files.FilePath){}[0]
     open fun openPreferences(kotlin/String? = ...) // com.isycat.editormodule.extension/DocumentContext.openPreferences|openPreferences(kotlin.String?){}[0]
     open fun preview(toolkit.files/FilePath) // com.isycat.editormodule.extension/DocumentContext.preview|preview(toolkit.files.FilePath){}[0]
+    open fun putAway(toolkit.ui/Notice) // com.isycat.editormodule.extension/DocumentContext.putAway|putAway(toolkit.ui.Notice){}[0]
     open fun quickSearch() // com.isycat.editormodule.extension/DocumentContext.quickSearch|quickSearch(){}[0]
     open fun replace(com.isycat.editormodule.extension/EditorDocument, com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.extension/DocumentContext.replace|replace(com.isycat.editormodule.extension.EditorDocument;com.isycat.editormodule.extension.EditorDocument){}[0]
     open fun runs(com.isycat.editormodule/Command, androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.extension/DocumentContext.runs|runs(com.isycat.editormodule.Command;androidx.compose.ui.input.key.KeyEvent){}[0]
     open fun runs(toolkit.appshell.keys/KeyDeclaration, androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.extension/DocumentContext.runs|runs(toolkit.appshell.keys.KeyDeclaration;androidx.compose.ui.input.key.KeyEvent){}[0]
     open fun showStart() // com.isycat.editormodule.extension/DocumentContext.showStart|showStart(){}[0]
+    open fun tell(toolkit.ui/Notice, com.isycat.editormodule.extension/EditorDocument? = ...): kotlin/Boolean // com.isycat.editormodule.extension/DocumentContext.tell|tell(toolkit.ui.Notice;com.isycat.editormodule.extension.EditorDocument?){}[0]
 }
 
 abstract interface com.isycat.editormodule.extension/EditorDocument : com.isycat.editormodule.extension/DocumentModel { // com.isycat.editormodule.extension/EditorDocument|null[0]

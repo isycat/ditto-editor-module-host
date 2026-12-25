@@ -300,6 +300,25 @@ open class HostDocuments(
      */
     var notice: toolkit.ui.Notice? by mutableStateOf(null)
 
+    private class Told(val notice: toolkit.ui.Notice, val from: EditorDocument?)
+
+    // A document tells from whatever thread it saves on.
+    private var said: Told? by toolkit.text.processStateOf(null)
+
+    /** The notice a document or module told last ([tell]) that shows over [window], the main one for null: where its document is. */
+    fun told(window: toolkit.ui.TabWindow<EditorDocument>?): toolkit.ui.Notice? =
+        said?.takeIf { told -> told.from?.let { windows.windowOf(it) } === window }?.notice
+
+    /** Has [notice] show over the window that shows [from], the main one for null, in place of the one told last ([com.isycat.editormodule.extension.DocumentContext.tell]). */
+    fun tell(notice: toolkit.ui.Notice, from: EditorDocument? = null) {
+        said = Told(notice, from)
+    }
+
+    /** Puts [notice] away where it is the one that shows ([tell]). */
+    fun putAway(notice: toolkit.ui.Notice) {
+        if (said?.notice === notice) said = null
+    }
+
     /**
      * What the program is still opening, as its window says it ("the project"), while what the window shows is not
      * there yet: a project being read as the window opens, so that the window need not wait for it. Until it is null

@@ -62,6 +62,15 @@ class HostMenuTest {
         )
     }
 
+    /** The files opened lately are among the directory's: quick search lists each once. */
+    @Test
+    fun quickSearchFindsAFileOfTheDirectoryOpenedLatelyOnce() {
+        val program = Program(Platform(true, true))
+        assertTrue(program.state.directoryFiles.any { it in program.state.recent })
+        val found = hostSearchables(program.state, program.program) {}.map { it.title }
+        assertEquals(listOf("first.note", "second.note"), found.filter { it.endsWith(".note") }.sorted())
+    }
+
     /** The entries that act, each by its place: its submenus' first. */
     private fun leaves(items: List<MenuItem>): List<MenuItem> =
         items.filter { it.label != null && !it.header && it.enabled }.flatMap { item -> item.children?.let(::leaves) ?: listOf(item) }

@@ -42,12 +42,15 @@ public abstract interface class com/isycat/editormodule/extension/DocumentContex
 	public fun openPreferences (Ljava/lang/String;)V
 	public static synthetic fun openPreferences$default (Lcom/isycat/editormodule/extension/DocumentContext;Ljava/lang/String;ILjava/lang/Object;)V
 	public fun preview (Ltoolkit/files/FilePath;)V
+	public fun putAway (Ltoolkit/ui/Notice;)V
 	public fun quickSearch ()V
 	public fun replace (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public fun runs-34rOyRA (Lcom/isycat/editormodule/Command;Ljava/lang/Object;)Z
 	public fun runs-34rOyRA (Ltoolkit/appshell/keys/KeyDeclaration;Ljava/lang/Object;)Z
 	public abstract fun show (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public fun showStart ()V
+	public fun tell (Ltoolkit/ui/Notice;Lcom/isycat/editormodule/extension/EditorDocument;)Z
+	public static synthetic fun tell$default (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/ui/Notice;Lcom/isycat/editormodule/extension/EditorDocument;ILjava/lang/Object;)Z
 }
 
 public final class com/isycat/editormodule/extension/DocumentContext$DefaultImpls {
@@ -63,6 +66,7 @@ public final class com/isycat/editormodule/extension/DocumentContext$DefaultImpl
 	public static fun openPreferences (Lcom/isycat/editormodule/extension/DocumentContext;Ljava/lang/String;)V
 	public static synthetic fun openPreferences$default (Lcom/isycat/editormodule/extension/DocumentContext;Ljava/lang/String;ILjava/lang/Object;)V
 	public static fun preview (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/files/FilePath;)V
+	public static fun putAway (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/ui/Notice;)V
 	public static fun quickSearch (Lcom/isycat/editormodule/extension/DocumentContext;)V
 	public static fun replace (Lcom/isycat/editormodule/extension/DocumentContext;Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public static fun runs (Lcom/isycat/editormodule/extension/DocumentContext;Lcom/isycat/editormodule/Command;Ltoolkit/appshell/keys/KeyChord;)Z
@@ -71,6 +75,8 @@ public final class com/isycat/editormodule/extension/DocumentContext$DefaultImpl
 	public static fun runs-34rOyRA (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/appshell/keys/KeyDeclaration;Ljava/lang/Object;)Z
 	public static fun service (Lcom/isycat/editormodule/extension/DocumentContext;Lkotlin/reflect/KClass;)Ljava/lang/Object;
 	public static fun showStart (Lcom/isycat/editormodule/extension/DocumentContext;)V
+	public static fun tell (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/ui/Notice;Lcom/isycat/editormodule/extension/EditorDocument;)Z
+	public static synthetic fun tell$default (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/ui/Notice;Lcom/isycat/editormodule/extension/EditorDocument;ILjava/lang/Object;)Z
 }
 
 public abstract interface class com/isycat/editormodule/extension/EditorDocument : com/isycat/editormodule/extension/DocumentModel {

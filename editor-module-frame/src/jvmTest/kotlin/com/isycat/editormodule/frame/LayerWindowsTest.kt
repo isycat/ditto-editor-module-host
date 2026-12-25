@@ -158,6 +158,32 @@ class LayerWindowsTest {
     }
 
     @Test
+    fun aNoticeADocumentTellsShowsOverItsOwnWindowBeforeTheProgramsUntilItIsPutAway() = runComposeUiTest {
+        assertTrue(state.new(NoteModule.NoteType))
+        val note = checkNotNull(state.front)
+        var torn by androidx.compose.runtime.mutableStateOf<toolkit.ui.TabWindow<com.isycat.editormodule.extension.EditorDocument>?>(null)
+        setContent { EditorTheme { androidx.compose.foundation.layout.Column(Modifier.size(1100.dp, 700.dp)) { HostBody(state, program, state.frontOf(torn), torn) } } }
+        val failed = toolkit.ui.Notice("Could not save the note", tone = com.isycat.compose.ditto.Tone.Failed)
+        state.notice = toolkit.ui.Notice("Exported 4 files")
+        assertTrue(state.documentContext.tell(failed, note))
+        waitForIdle()
+        onNodeWithText("Could not save the note").assertIsDisplayed()
+        onNodeWithText("Exported 4 files").assertDoesNotExist()
+        state.tearOff(note, null)
+        waitForIdle()
+        onNodeWithText("Could not save the note").assertDoesNotExist()
+        torn = state.windows.windowOf(note)
+        waitForIdle()
+        onNodeWithText("Could not save the note").assertIsDisplayed()
+        state.documentContext.putAway(toolkit.ui.Notice("Could not save the note"))
+        waitForIdle()
+        onNodeWithText("Could not save the note").assertIsDisplayed()
+        state.documentContext.putAway(failed)
+        waitForIdle()
+        onNodeWithText("Could not save the note").assertDoesNotExist()
+    }
+
+    @Test
     fun aDialogOfTheWindowHasItsKeysToItself() = runComposeUiTest {
         val keys = com.isycat.editormodule.host.InputRouter(state, toolkit.ui.TextFocus()) {}
         val about = EditorProgram("notes", "Notes", about = com.isycat.editormodule.host.ProgramAbout("Keeps notes.", "1.2")) { toolkit.ui.Label("Start a note") }

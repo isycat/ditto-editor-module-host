@@ -96,16 +96,19 @@ fun ColumnScope.HostBody(
 }
 
 /**
- * The one notice a window shows, the first there is of: what went wrong last, and in the main window ([torn] null) the work
+ * The one notice a window shows, the first there is of: what went wrong last, what
+ * a document or module tells there ([HostDocuments.told]), and in the main window ([torn] null) the work
  * the program's last run left unsaved, which keys the person wants, whether the program opens its files
  * ([fileTypes]), and what the program itself tells ([HostDocuments.notice]).
  */
 @Composable
 private fun WindowNotice(state: HostDocuments, program: EditorProgram, torn: toolkit.ui.TabWindow<EditorDocument>?, fileTypes: toolkit.appshell.FileTypesOffer?) {
     val problem = state.problem
+    val told = state.told(torn)
     val notice = state.notice
     when {
         problem != null -> NoticeBar(problem, tone = if (state.problemWarns) Tone.Warning else Tone.Failed, onClose = { state.problem = null })
+        told != null -> NoticeShown(told) { state.putAway(told) }
         torn != null -> Unit
         state.leftTitles.isNotEmpty() -> LeftUnsavedBar(state)
         state.settings.keymap.asking -> toolkit.appshell.keys.KeySchemeBar(state.settings.keymap, program.name)
