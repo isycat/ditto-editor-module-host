@@ -1,0 +1,16 @@
+# Host 0.45.0
+
+## New
+
+- **A modifier key alone is a key like another.** `KeyChord.alone(KeyCodes.ALT)` (Shift, Ctrl and Meta too) can be a command's default, stands in a keymap file as `Alt`, and is recorded on the keys page by pressing and letting go of the key by itself. It clashes with `Double Alt` only, never with `Alt+Enter` and the like.
+- **What a command hears of it.** Give the action a hold: `KeyAction(declaration, hold = KeyHold(pressed = { … }, cancelled = { … }) { /* released */ }) { … }`. For a command of the program's, override `HostDocuments.holdOf(command)`, or `EditorDocument.holdOf(command)` for the document in front. After `pressed` comes exactly one of `released` and `cancelled`. It is cancelled by any other key or modifier, a press of the mouse, a turn of the wheel, and the window's losing the keyboard, as Alt+Tab does. What cancelled it still does its own work. Telling a tap from a hold is the program's own, by the time between the two.
+  - A command with no hold runs as the key is let go, if nothing cancelled it. Bound to an ordinary key too, that key only runs it.
+  - AltGr is never Alt.
+  - While the key is bound the system never gets it, so Windows opens no window menu and a browser no menu bar. In a field, or under a menu, it does nothing and still opens nothing. Unbound, it is the system's as before. The Windows key bound as Meta still opens Start.
+  - An editor embedded in a program of another runtime (`DocumentService.nextKey`) passes on chords, not modifier keys alone.
+- A native macOS program's window now hears Shift, Ctrl, Option and Cmd pressed by themselves, so double taps work there too.
+
+## Changed
+
+- Quick search opens with Control+Space on macOS too, beside Cmd+K. Where a person has several input sources, macOS may keep that key for changing between them.
+- `KeyAction`'s constructors take `hold` before `run`: a module built for an older host is built again.
