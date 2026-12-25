@@ -401,6 +401,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getWindows ()Ltoolkit/ui/TabWindows;
 	public final fun getWorksOn ()Lcom/isycat/editormodule/extension/EditorDocument;
 	public final fun getWorkspace ()Ltoolkit/files/FilePath;
+	public fun holdOf (Lcom/isycat/editormodule/Command;)Ltoolkit/appshell/keys/KeyHold;
 	public final fun keep (Ltoolkit/files/FilePath;)V
 	public final fun keepAfterFailure (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun keepForSystemEnd (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -620,11 +621,15 @@ public final class com/isycat/editormodule/host/InputRouter {
 	public final fun frontHoldsKeys ()Z
 	public final fun getPending ()Ltoolkit/appshell/keys/KeyChord;
 	public final fun getText ()Ltoolkit/ui/TextFocus;
+	public final fun interrupted ()V
+	public final fun keyboardLeft ()V
 	public final fun last (Ltoolkit/appshell/keys/KeyChord;)Z
 	public final fun left-ZmokQxo (Ljava/lang/Object;)Z
 	public final fun only (Ltoolkit/appshell/keys/KeyChord;)Z
+	public final fun overheard-ZmokQxo (Ljava/lang/Object;)Z
 	public final fun routesFirst-ZmokQxo (Ljava/lang/Object;)Z
-	public final fun tapped (IZLjava/util/Set;J)Z
+	public final fun tapped (IZLjava/util/Set;JZ)Z
+	public static synthetic fun tapped$default (Lcom/isycat/editormodule/host/InputRouter;IZLjava/util/Set;JZILjava/lang/Object;)Z
 	public final fun tapped-YhN2O0w (Ljava/lang/Object;J)Z
 }
 
@@ -749,6 +754,7 @@ public final class com/isycat/editormodule/host/PreferencesDocument : com/isycat
 	public fun getUndo ()Ltoolkit/ui/model/DocumentHistory;
 	public fun getUntitled ()Z
 	public fun getViews ()Ljava/util/List;
+	public fun holdOf (Lcom/isycat/editormodule/Command;)Ltoolkit/appshell/keys/KeyHold;
 	public fun keyLeft-ZmokQxo (Ljava/lang/Object;)Z
 	public fun perform (Lcom/isycat/editormodule/Command;)Z
 	public fun saveAndWait (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

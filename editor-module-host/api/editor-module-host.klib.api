@@ -499,12 +499,15 @@ final class com.isycat.editormodule.host/InputRouter { // com.isycat.editormodul
     final fun binds(androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.binds|binds(androidx.compose.ui.input.key.KeyEvent){}[0]
     final fun first(toolkit.appshell.keys/KeyChord): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.first|first(toolkit.appshell.keys.KeyChord){}[0]
     final fun frontHoldsKeys(): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.frontHoldsKeys|frontHoldsKeys(){}[0]
+    final fun interrupted() // com.isycat.editormodule.host/InputRouter.interrupted|interrupted(){}[0]
+    final fun keyboardLeft() // com.isycat.editormodule.host/InputRouter.keyboardLeft|keyboardLeft(){}[0]
     final fun last(toolkit.appshell.keys/KeyChord): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.last|last(toolkit.appshell.keys.KeyChord){}[0]
     final fun left(androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.left|left(androidx.compose.ui.input.key.KeyEvent){}[0]
     final fun only(toolkit.appshell.keys/KeyChord): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.only|only(toolkit.appshell.keys.KeyChord){}[0]
+    final fun overheard(androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.overheard|overheard(androidx.compose.ui.input.key.KeyEvent){}[0]
     final fun routesFirst(androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.routesFirst|routesFirst(androidx.compose.ui.input.key.KeyEvent){}[0]
     final fun tapped(androidx.compose.ui.input.key/KeyEvent, kotlin/Long): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.tapped|tapped(androidx.compose.ui.input.key.KeyEvent;kotlin.Long){}[0]
-    final fun tapped(kotlin/Int, kotlin/Boolean, kotlin.collections/Set<kotlin/Int>, kotlin/Long): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.tapped|tapped(kotlin.Int;kotlin.Boolean;kotlin.collections.Set<kotlin.Int>;kotlin.Long){}[0]
+    final fun tapped(kotlin/Int, kotlin/Boolean, kotlin.collections/Set<kotlin/Int>, kotlin/Long, kotlin/Boolean = ...): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.tapped|tapped(kotlin.Int;kotlin.Boolean;kotlin.collections.Set<kotlin.Int>;kotlin.Long;kotlin.Boolean){}[0]
 }
 
 final class com.isycat.editormodule.host/KeyboardAsk { // com.isycat.editormodule.host/KeyboardAsk|null[0]
@@ -943,6 +946,7 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
     final suspend fun keepAfterFailure(): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.keepAfterFailure|keepAfterFailure(){}[0]
     final suspend fun keepForSystemEnd(): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.keepForSystemEnd|keepForSystemEnd(){}[0]
     final suspend fun lostAtSystemEnd(): kotlin.collections/List<com.isycat.editormodule.extension/EditorDocument> // com.isycat.editormodule.host/HostDocuments.lostAtSystemEnd|lostAtSystemEnd(){}[0]
+    open fun holdOf(com.isycat.editormodule/Command): toolkit.appshell.keys/KeyHold? // com.isycat.editormodule.host/HostDocuments.holdOf|holdOf(com.isycat.editormodule.Command){}[0]
     open fun keyScopesOn(): kotlin.collections/List<toolkit.appshell.keys/KeyScope> // com.isycat.editormodule.host/HostDocuments.keyScopesOn|keyScopesOn(){}[0]
     open fun runs(com.isycat.editormodule/Command): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.runs|runs(com.isycat.editormodule.Command){}[0]
 

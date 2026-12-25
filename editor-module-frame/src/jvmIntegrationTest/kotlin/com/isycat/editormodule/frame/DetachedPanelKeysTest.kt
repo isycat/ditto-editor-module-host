@@ -23,6 +23,8 @@ import toolkit.ui.host.SceneWindow
 import toolkit.ui.host.runApplication
 import java.awt.EventQueue
 import java.awt.event.KeyEvent
+import java.awt.event.MouseEvent
+import java.awt.event.MouseWheelEvent
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -70,6 +72,34 @@ class DetachedPanelKeysTest {
                 canvas.dispatchEvent(KeyEvent(canvas, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, KeyEvent.VK_F9, KeyEvent.CHAR_UNDEFINED))
             }
             assertTrue(awt { state.shortcutsOpen }, "the shortcuts' key opens them from the panel's window")
+            // Alt alone, bound: let go it runs its command, but not with a click or a turn of the wheel in between.
+            fun alt(down: Boolean) = awt {
+                val canvas = scene.get().canvas
+                val held = if (down) KeyEvent.ALT_DOWN_MASK else 0
+                canvas.dispatchEvent(KeyEvent(canvas, if (down) KeyEvent.KEY_PRESSED else KeyEvent.KEY_RELEASED, System.currentTimeMillis(), held, KeyEvent.VK_ALT, KeyEvent.CHAR_UNDEFINED))
+            }
+            fun click() = awt {
+                val canvas = scene.get().canvas
+                for (id in listOf(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+                    canvas.dispatchEvent(MouseEvent(canvas, id, System.currentTimeMillis(), KeyEvent.ALT_DOWN_MASK, 20, 200, 1, false, MouseEvent.BUTTON1))
+                }
+            }
+            fun wheel() = awt {
+                val canvas = scene.get().canvas
+                canvas.dispatchEvent(MouseWheelEvent(canvas, MouseEvent.MOUSE_WHEEL, System.currentTimeMillis(), KeyEvent.ALT_DOWN_MASK, 20, 200, 0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 3, 1))
+            }
+            awt { state.shortcutsOpen = false; state.settings.keymap.assign(Command.SHORTCUTS, KeyChord.alone(KeyEvent.VK_ALT)) }
+            for (between in listOf(::click, ::wheel)) {
+                alt(true)
+                between()
+                alt(false)
+                assertEquals(false, awt { state.shortcutsOpen }, "Alt was not alone")
+            }
+            alt(true)
+            assertEquals(false, awt { state.shortcutsOpen })
+            alt(false)
+            assertTrue(awt { state.shortcutsOpen }, "Alt alone opens them")
+            awt { state.settings.keymap.assign(Command.SHORTCUTS, KeyChord(KeyEvent.VK_F9)) }
             // Pressed while F12's card shows over the window, it is the card's.
             awt { state.shortcutsOpen = false }
             toolkit.bugs.BugReports.source = toolkit.bugs.BugSource("notes", "1", "Notes")

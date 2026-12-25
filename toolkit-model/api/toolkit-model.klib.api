@@ -154,13 +154,15 @@ final class toolkit.appshell.keys/DoubleTaps { // toolkit.appshell.keys/DoubleTa
 }
 
 final class toolkit.appshell.keys/KeyAction : toolkit.appshell.keys/KeyDeclaration { // toolkit.appshell.keys/KeyAction|null[0]
-    constructor <init>(kotlin/String, kotlin/String, kotlin/String, toolkit.appshell.keys/KeyContext, kotlin.collections/List<toolkit.appshell.keys/KeyChord>, kotlin/Function0<kotlin/Boolean> = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin.collections/List<toolkit.appshell.keys/KeyScope> = ..., kotlin/Function0<kotlin/Unit>) // toolkit.appshell.keys/KeyAction.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;toolkit.appshell.keys.KeyContext;kotlin.collections.List<toolkit.appshell.keys.KeyChord>;kotlin.Function0<kotlin.Boolean>;kotlin.Boolean;kotlin.String?;kotlin.collections.List<toolkit.appshell.keys.KeyScope>;kotlin.Function0<kotlin.Unit>){}[0]
-    constructor <init>(toolkit.appshell.keys/KeyDeclaration, kotlin/Function0<kotlin/Boolean> = ..., kotlin/Boolean = ..., kotlin/Function0<kotlin/Unit>) // toolkit.appshell.keys/KeyAction.<init>|<init>(toolkit.appshell.keys.KeyDeclaration;kotlin.Function0<kotlin.Boolean>;kotlin.Boolean;kotlin.Function0<kotlin.Unit>){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, toolkit.appshell.keys/KeyContext, kotlin.collections/List<toolkit.appshell.keys/KeyChord>, kotlin/Function0<kotlin/Boolean> = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin.collections/List<toolkit.appshell.keys/KeyScope> = ..., toolkit.appshell.keys/KeyHold? = ..., kotlin/Function0<kotlin/Unit>) // toolkit.appshell.keys/KeyAction.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;toolkit.appshell.keys.KeyContext;kotlin.collections.List<toolkit.appshell.keys.KeyChord>;kotlin.Function0<kotlin.Boolean>;kotlin.Boolean;kotlin.String?;kotlin.collections.List<toolkit.appshell.keys.KeyScope>;toolkit.appshell.keys.KeyHold?;kotlin.Function0<kotlin.Unit>){}[0]
+    constructor <init>(toolkit.appshell.keys/KeyDeclaration, kotlin/Function0<kotlin/Boolean> = ..., kotlin/Boolean = ..., toolkit.appshell.keys/KeyHold? = ..., kotlin/Function0<kotlin/Unit>) // toolkit.appshell.keys/KeyAction.<init>|<init>(toolkit.appshell.keys.KeyDeclaration;kotlin.Function0<kotlin.Boolean>;kotlin.Boolean;toolkit.appshell.keys.KeyHold?;kotlin.Function0<kotlin.Unit>){}[0]
 
     final val enabled // toolkit.appshell.keys/KeyAction.enabled|{}enabled[0]
         final fun <get-enabled>(): kotlin/Function0<kotlin/Boolean> // toolkit.appshell.keys/KeyAction.enabled.<get-enabled>|<get-enabled>(){}[0]
     final val fromWindow // toolkit.appshell.keys/KeyAction.fromWindow|{}fromWindow[0]
         final fun <get-fromWindow>(): kotlin/Boolean // toolkit.appshell.keys/KeyAction.fromWindow.<get-fromWindow>|<get-fromWindow>(){}[0]
+    final val hold // toolkit.appshell.keys/KeyAction.hold|{}hold[0]
+        final fun <get-hold>(): toolkit.appshell.keys/KeyHold? // toolkit.appshell.keys/KeyAction.hold.<get-hold>|<get-hold>(){}[0]
     final val run // toolkit.appshell.keys/KeyAction.run|{}run[0]
         final fun <get-run>(): kotlin/Function0<kotlin/Unit> // toolkit.appshell.keys/KeyAction.run.<get-run>|<get-run>(){}[0]
 }
@@ -178,6 +180,8 @@ final class toolkit.appshell.keys/KeyChord { // toolkit.appshell.keys/KeyChord|n
         final fun <get-first>(): toolkit.appshell.keys/KeyChord // toolkit.appshell.keys/KeyChord.first.<get-first>|<get-first>(){}[0]
     final val key // toolkit.appshell.keys/KeyChord.key|{}key[0]
         final fun <get-key>(): kotlin/Int // toolkit.appshell.keys/KeyChord.key.<get-key>|<get-key>(){}[0]
+    final val loneModifier // toolkit.appshell.keys/KeyChord.loneModifier|{}loneModifier[0]
+        final fun <get-loneModifier>(): kotlin/Boolean // toolkit.appshell.keys/KeyChord.loneModifier.<get-loneModifier>|<get-loneModifier>(){}[0]
     final val macControl // toolkit.appshell.keys/KeyChord.macControl|{}macControl[0]
         final fun <get-macControl>(): kotlin/Boolean // toolkit.appshell.keys/KeyChord.macControl.<get-macControl>|<get-macControl>(){}[0]
     final val shift // toolkit.appshell.keys/KeyChord.shift|{}shift[0]
@@ -199,6 +203,7 @@ final class toolkit.appshell.keys/KeyChord { // toolkit.appshell.keys/KeyChord|n
     final fun toString(): kotlin/String // toolkit.appshell.keys/KeyChord.toString|toString(){}[0]
 
     final object Companion { // toolkit.appshell.keys/KeyChord.Companion|null[0]
+        final fun alone(kotlin/Int): toolkit.appshell.keys/KeyChord // toolkit.appshell.keys/KeyChord.Companion.alone|alone(kotlin.Int){}[0]
         final fun doubleTap(kotlin/Int, kotlin/Int? = ...): toolkit.appshell.keys/KeyChord // toolkit.appshell.keys/KeyChord.Companion.doubleTap|doubleTap(kotlin.Int;kotlin.Int?){}[0]
         final fun of(kotlin/Int, kotlin/Boolean, kotlin/Boolean, kotlin/Boolean, kotlin/Boolean = ...): toolkit.appshell.keys/KeyChord? // toolkit.appshell.keys/KeyChord.Companion.of|of(kotlin.Int;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean){}[0]
         final fun parse(kotlin/String): toolkit.appshell.keys/KeyChord? // toolkit.appshell.keys/KeyChord.Companion.parse|parse(kotlin.String){}[0]
@@ -217,6 +222,17 @@ final class toolkit.appshell.keys/KeyContext { // toolkit.appshell.keys/KeyConte
     final fun equals(kotlin/Any?): kotlin/Boolean // toolkit.appshell.keys/KeyContext.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // toolkit.appshell.keys/KeyContext.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // toolkit.appshell.keys/KeyContext.toString|toString(){}[0]
+}
+
+final class toolkit.appshell.keys/KeyHold { // toolkit.appshell.keys/KeyHold|null[0]
+    constructor <init>(kotlin/Function0<kotlin/Unit> = ..., kotlin/Function0<kotlin/Unit> = ..., kotlin/Function0<kotlin/Unit>) // toolkit.appshell.keys/KeyHold.<init>|<init>(kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>){}[0]
+
+    final val cancelled // toolkit.appshell.keys/KeyHold.cancelled|{}cancelled[0]
+        final fun <get-cancelled>(): kotlin/Function0<kotlin/Unit> // toolkit.appshell.keys/KeyHold.cancelled.<get-cancelled>|<get-cancelled>(){}[0]
+    final val pressed // toolkit.appshell.keys/KeyHold.pressed|{}pressed[0]
+        final fun <get-pressed>(): kotlin/Function0<kotlin/Unit> // toolkit.appshell.keys/KeyHold.pressed.<get-pressed>|<get-pressed>(){}[0]
+    final val released // toolkit.appshell.keys/KeyHold.released|{}released[0]
+        final fun <get-released>(): kotlin/Function0<kotlin/Unit> // toolkit.appshell.keys/KeyHold.released.<get-released>|<get-released>(){}[0]
 }
 
 final class toolkit.appshell.keys/KeyPreset { // toolkit.appshell.keys/KeyPreset|null[0]
@@ -243,6 +259,14 @@ final class toolkit.appshell.keys/KeySection { // toolkit.appshell.keys/KeySecti
     final object Companion { // toolkit.appshell.keys/KeySection.Companion|null[0]
         final fun byContext(kotlin.collections/Collection<toolkit.appshell.keys/KeyDeclaration>): kotlin.collections/List<toolkit.appshell.keys/KeySection> // toolkit.appshell.keys/KeySection.Companion.byContext|byContext(kotlin.collections.Collection<toolkit.appshell.keys.KeyDeclaration>){}[0]
     }
+}
+
+final class toolkit.appshell.keys/ModifierHolds { // toolkit.appshell.keys/ModifierHolds|null[0]
+    constructor <init>() // toolkit.appshell.keys/ModifierHolds.<init>|<init>(){}[0]
+
+    final fun interrupted() // toolkit.appshell.keys/ModifierHolds.interrupted|interrupted(){}[0]
+    final fun key(kotlin/Int, kotlin/Boolean, kotlin.collections/Set<kotlin/Int>, kotlin/Boolean, kotlin/Function1<toolkit.appshell.keys/KeyChord, toolkit.appshell.keys/KeyHold?>): kotlin/Boolean // toolkit.appshell.keys/ModifierHolds.key|key(kotlin.Int;kotlin.Boolean;kotlin.collections.Set<kotlin.Int>;kotlin.Boolean;kotlin.Function1<toolkit.appshell.keys.KeyChord,toolkit.appshell.keys.KeyHold?>){}[0]
+    final fun left() // toolkit.appshell.keys/ModifierHolds.left|left(){}[0]
 }
 
 final class toolkit.appshell.keys/ProgramCommand : toolkit.appshell.keys/KeyCommand { // toolkit.appshell.keys/ProgramCommand|null[0]
@@ -679,12 +703,14 @@ final val toolkit.appshell.keys/toolkit_appshell_keys_KeyChord$stableprop // too
 final val toolkit.appshell.keys/toolkit_appshell_keys_KeyCodes$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_KeyCodes$stableprop|#static{}toolkit_appshell_keys_KeyCodes$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_KeyContext$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_KeyContext$stableprop|#static{}toolkit_appshell_keys_KeyContext$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_KeyDeclaration$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_KeyDeclaration$stableprop|#static{}toolkit_appshell_keys_KeyDeclaration$stableprop[0]
+final val toolkit.appshell.keys/toolkit_appshell_keys_KeyHold$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_KeyHold$stableprop|#static{}toolkit_appshell_keys_KeyHold$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_KeyPreset$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_KeyPreset$stableprop|#static{}toolkit_appshell_keys_KeyPreset$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_KeyRecording$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_KeyRecording$stableprop|#static{}toolkit_appshell_keys_KeyRecording$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_KeyScope$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_KeyScope$stableprop|#static{}toolkit_appshell_keys_KeyScope$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_KeySection$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_KeySection$stableprop|#static{}toolkit_appshell_keys_KeySection$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_Keymap$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_Keymap$stableprop|#static{}toolkit_appshell_keys_Keymap$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_Keymap_RemovedScheme$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_Keymap_RemovedScheme$stableprop|#static{}toolkit_appshell_keys_Keymap_RemovedScheme$stableprop[0]
+final val toolkit.appshell.keys/toolkit_appshell_keys_ModifierHolds$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_ModifierHolds$stableprop|#static{}toolkit_appshell_keys_ModifierHolds$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_ProgramCommand$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_ProgramCommand$stableprop|#static{}toolkit_appshell_keys_ProgramCommand$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_WindowCommands$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_WindowCommands$stableprop|#static{}toolkit_appshell_keys_WindowCommands$stableprop[0]
 final val toolkit.appshell.keys/typesText // toolkit.appshell.keys/typesText|@toolkit.appshell.keys.KeyChord{}typesText[0]
@@ -703,12 +729,14 @@ final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyChord$stableprop_getter
 final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyCodes$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_KeyCodes$stableprop_getter|toolkit_appshell_keys_KeyCodes$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyContext$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_KeyContext$stableprop_getter|toolkit_appshell_keys_KeyContext$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyDeclaration$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_KeyDeclaration$stableprop_getter|toolkit_appshell_keys_KeyDeclaration$stableprop_getter(){}[0]
+final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyHold$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_KeyHold$stableprop_getter|toolkit_appshell_keys_KeyHold$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyPreset$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_KeyPreset$stableprop_getter|toolkit_appshell_keys_KeyPreset$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyRecording$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_KeyRecording$stableprop_getter|toolkit_appshell_keys_KeyRecording$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyScope$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_KeyScope$stableprop_getter|toolkit_appshell_keys_KeyScope$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_KeySection$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_KeySection$stableprop_getter|toolkit_appshell_keys_KeySection$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_Keymap$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_Keymap$stableprop_getter|toolkit_appshell_keys_Keymap$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_Keymap_RemovedScheme$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_Keymap_RemovedScheme$stableprop_getter|toolkit_appshell_keys_Keymap_RemovedScheme$stableprop_getter(){}[0]
+final fun toolkit.appshell.keys/toolkit_appshell_keys_ModifierHolds$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_ModifierHolds$stableprop_getter|toolkit_appshell_keys_ModifierHolds$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_ProgramCommand$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_ProgramCommand$stableprop_getter|toolkit_appshell_keys_ProgramCommand$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_WindowCommands$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_WindowCommands$stableprop_getter|toolkit_appshell_keys_WindowCommands$stableprop_getter(){}[0]
 final fun toolkit.ui.model/toolkit_ui_model_CompositeEdit$stableprop_getter(): kotlin/Int // toolkit.ui.model/toolkit_ui_model_CompositeEdit$stableprop_getter|toolkit_ui_model_CompositeEdit$stableprop_getter(){}[0]

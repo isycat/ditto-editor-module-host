@@ -223,6 +223,11 @@ seam alt-graph = toolkit-widgets/src/linuxMain/kotlin/toolkit/ui/AltGraph.linux.
 covers alt-graph windows
 untested alt-graph macos
 
+# Shift, Ctrl, Alt and Cmd pressed by themselves (TellsModifierKeys): the JVM's windows and compose-native's tell their content of
+# them; the native macOS window, JetBrains' own, does not, so the frame hears them from AppKit there.
+seam modifier-keys = editor-module-frame/src/composeNativeMain/kotlin/com/isycat/editormodule/frame/ModifierKeys.composeNative.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/ModifierKeys.macos.kt
+covers modifier-keys linux windows
+
 # The system clipboard as plain text outside Compose's text fields: compose-native's window host's on Linux (an X11
 # selection) and Windows, AppKit's general pasteboard on macOS; on the JVM, AWT's (SystemClipboard.jvm.kt, plain Java).
 seam system-clipboard = toolkit-widgets/src/composeNativeMain/kotlin/toolkit/ui/SystemClipboard.composeNative.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/SystemClipboard.macos.kt

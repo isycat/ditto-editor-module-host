@@ -183,6 +183,7 @@ public final class com/isycat/editormodule/frame/EmbeddedDocument : com/isycat/e
 	public fun getUndo ()Ltoolkit/ui/model/DocumentHistory;
 	public fun getUntitled ()Z
 	public fun getViews ()Ljava/util/List;
+	public fun holdOf (Lcom/isycat/editormodule/Command;)Ltoolkit/appshell/keys/KeyHold;
 	public fun keyLeft-ZmokQxo (Ljava/lang/Object;)Z
 	public fun perform (Lcom/isycat/editormodule/Command;)Z
 	public fun saveAndWait (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
