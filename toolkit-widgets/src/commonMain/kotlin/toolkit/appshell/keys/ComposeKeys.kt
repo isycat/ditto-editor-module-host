@@ -40,9 +40,15 @@ fun tapOf(taps: DoubleTaps, event: KeyEvent, at: Long): KeyChord? {
         KeyEventType.KeyUp -> false
         else -> return null
     }
-    val code = event.key.code
-    val held = listOf(KeyCodes.SHIFT to event.isShiftPressed, KeyCodes.CONTROL to event.isCtrlPressed, KeyCodes.ALT to event.isAltPressed, KeyCodes.META to event.isMetaPressed)
-    return taps.key(code, down, held.filter { it.second }.mapTo(HashSet()) { it.first }, at)
+    return taps.key(event.key.code, down, modifiersOf(event), at)
+}
+
+/** The modifier keys [event] says are held, by their [KeyCodes]: those of Shift, Ctrl, Alt and Meta. */
+fun modifiersOf(event: KeyEvent): Set<Int> = buildSet {
+    if (event.isShiftPressed) add(KeyCodes.SHIFT)
+    if (event.isCtrlPressed) add(KeyCodes.CONTROL)
+    if (event.isAltPressed) add(KeyCodes.ALT)
+    if (event.isMetaPressed) add(KeyCodes.META)
 }
 
 /** [KEY_CODES] the other way, each code's key on the left where there are two, and Enter's not on the number pad; and the right ones apart. */

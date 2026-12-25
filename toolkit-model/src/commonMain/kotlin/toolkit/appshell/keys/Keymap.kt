@@ -487,11 +487,14 @@ class Keymap<C : KeyCommand>(
             active.any { action -> chords(action).any { it.then != null && it.first == pressed } }
 
     /**
-     * Whether [a] and [b] cannot both run something: the same chord, or one key alone and a two-key chord it starts,
-     * which takes that key first ([startsChord]).
+     * Whether [a] and [b] cannot both run something: the same chord, one key alone and a two-key chord it starts, which
+     * takes that key first ([startsChord]), or a modifier key alone and its double tap, whose first tap is that key's.
      */
-    private fun clash(a: KeyChord, b: KeyChord): Boolean =
-        a == b || (!a.doubleTap && !b.doubleTap && (a.then == null) != (b.then == null) && a.first == b.first)
+    private fun clash(a: KeyChord, b: KeyChord): Boolean = when {
+        a == b -> true
+        (a.then == null) == (b.then == null) || a.first != b.first -> false
+        else -> a.loneModifier || b.loneModifier || !a.doubleTap && !b.doubleTap
+    }
 
     /** Whether [chord] runs one of the program's commands. */
     fun runs(chord: KeyChord): Boolean = commands.any { chord in chords(it) }

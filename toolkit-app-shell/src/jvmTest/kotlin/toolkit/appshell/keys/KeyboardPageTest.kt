@@ -3,6 +3,7 @@ package toolkit.appshell.keys
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -10,8 +11,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -89,5 +94,25 @@ class KeyboardPageTest {
         onNodeWithContentDescription("Search settings").performTextReplacement("lang")
         waitForIdle()
         onNodeWithText("Language").assertExists()
+    }
+
+    @Test
+    fun aModifierAloneIsRecordedAsItIsLetGoAndShown() = runComposeUiTest {
+        val command = ProgramCommand("inspect", "Inspect", "", "View", listOf(KeyChord(KeyCodes.F1)))
+        val keymap = Keymap(listOf(command), mac = false)
+        setContent { EditorTheme { KeyboardPage(keymap, Modifier.width(760.dp).height(600.dp)) } }
+        onNodeWithTag("keys inspect F1", useUnmergedTree = true).performClick()
+        waitForIdle()
+        val page = onNode(isFocused())
+        page.performKeyInput { keyDown(Key.AltLeft); keyDown(Key.Q); keyUp(Key.Q); keyUp(Key.AltLeft) }
+        onNodeWithText("Alt+Q, then Enter or a second key").assertExists()
+        page.performKeyInput { pressKey(Key.Escape) }
+        onNodeWithTag("keys inspect F1", useUnmergedTree = true).performClick()
+        waitForIdle()
+        onNode(isFocused()).performKeyInput { pressKey(Key.AltLeft) }
+        onNodeWithText("Alt, then Enter").assertExists()
+        onNode(isFocused()).performKeyInput { pressKey(Key.Enter) }
+        assertEquals(listOf(KeyChord.alone(KeyCodes.ALT)), keymap.chords(command))
+        onNodeWithTag("keys inspect Alt", useUnmergedTree = true).assertExists()
     }
 }

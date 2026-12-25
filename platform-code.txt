@@ -218,9 +218,9 @@ covers wheel-lines linux windows
 untested wheel-lines macos
 
 # Whether AltGr was held (isAltGraph): AWT's isAltGraphDown on the JVM, the native window's own reading of it on Linux and
-# Windows (compose-native's isAltGraphPressed), never on macOS, which has no AltGr.
-seam alt-graph = toolkit-widgets/src/composeNativeMain/kotlin/toolkit/ui/AltGraph.composeNative.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/AltGraph.macos.kt
-covers alt-graph linux windows
+# Windows (compose-native's isAltGraphPressed; Linux asks the X server of AltGr's own press), never on macOS, which has no AltGr.
+seam alt-graph = toolkit-widgets/src/linuxMain/kotlin/toolkit/ui/AltGraph.linux.kt toolkit-widgets/src/mingwMain/kotlin/toolkit/ui/AltGraph.mingw.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/AltGraph.macos.kt
+covers alt-graph windows
 untested alt-graph macos
 
 # The system clipboard as plain text outside Compose's text fields: compose-native's window host's on Linux (an X11

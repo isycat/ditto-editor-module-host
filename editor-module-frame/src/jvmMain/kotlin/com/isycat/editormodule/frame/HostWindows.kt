@@ -201,7 +201,15 @@ internal fun AppWindowScope.KeysReach(keys: InputRouter) {
             hostKey(keys, key, interfaceHasKeys = toolkit.ui.host.SceneWindow.drawsInterface(key.component))
         }
         java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(dispatcher)
-        onDispose { java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(dispatcher) }
+        // A press or a turn of the wheel anywhere in the program, a view of a document's own or a menu's window too.
+        val presses = java.awt.event.AWTEventListener { event ->
+            if (event.id == java.awt.event.MouseEvent.MOUSE_PRESSED || event.id == java.awt.event.MouseEvent.MOUSE_WHEEL) keys.interrupted()
+        }
+        java.awt.Toolkit.getDefaultToolkit().addAWTEventListener(presses, java.awt.AWTEvent.MOUSE_EVENT_MASK or java.awt.AWTEvent.MOUSE_WHEEL_EVENT_MASK)
+        onDispose {
+            java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(dispatcher)
+            java.awt.Toolkit.getDefaultToolkit().removeAWTEventListener(presses)
+        }
     }
 }
 

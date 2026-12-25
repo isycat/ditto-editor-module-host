@@ -9,6 +9,7 @@ import toolkit.appshell.keys.KeyChord
 import toolkit.appshell.keys.KeyCodes
 import toolkit.appshell.keys.KeyContext
 import toolkit.appshell.keys.KeyDeclaration
+import toolkit.appshell.keys.KeyHold
 import toolkit.files.FilePath
 import toolkit.ui.TextFocus
 import kotlin.test.Test
@@ -265,4 +266,88 @@ class InputRouterTest {
 
     @OptIn(androidx.compose.ui.InternalComposeUiApi::class)
     private fun keyDown(key: androidx.compose.ui.input.key.Key) = androidx.compose.ui.input.key.KeyEvent(key, androidx.compose.ui.input.key.KeyEventType.KeyDown)
+
+    private suspend fun inspecting(said: MutableList<String>): HostDocuments {
+        val host = MemoryHost()
+        val file = FilePath.of("/notes/inspect.line")
+        host.files.files[file] = "first".encodeToByteArray()
+        val inspect = KeyDeclaration("test.inspect", "Inspect", "Looks into it", KeyContext("test.lines", "Lines"), listOf(alt))
+        val module = LineModule("test.alt", read = { context, at -> context.files.read(at).decodeToString() }, write = { _, _, _ -> }) {
+            listOf(KeyAction(inspect, hold = KeyHold({ said += "pressed" }, { said += "cancelled" }) { said += "released" }) { said += "ran" })
+        }
+        return HostDocuments("Lines", HostExtensions.of(listOf(module)), Log(), NoDialogs, CoroutineScope(Dispatchers.Unconfined), platform = host).also { it.open(file) }
+    }
+
+    private val alt = KeyChord.alone(KeyCodes.ALT)
+
+    private fun InputRouter.alt(down: Boolean) = tapped(KeyCodes.ALT, down, if (down) setOf(KeyCodes.ALT) else emptySet(), 0)
+
+    @Test
+    fun anActionBoundToAltAloneHearsItPressedAndReleased() = runTest {
+        val said = ArrayList<String>()
+        val keys = InputRouter(inspecting(said), TextFocus()) {}
+        assertTrue(keys.alt(true), "taken from the system")
+        assertEquals(listOf("pressed"), said)
+        assertTrue(keys.alt(false))
+        assertEquals(listOf("pressed", "released"), said)
+        said.clear()
+        keys.alt(true)
+        assertFalse(keys.tapped(KeyCodes.ENTER, true, setOf(KeyCodes.ALT), 10), "Alt+Enter is its own")
+        keys.keyboardLeft()
+        assertEquals(listOf("pressed", "cancelled"), said)
+    }
+
+    @Test
+    fun altAloneDoesNothingInAFieldNorWhileAShortcutIsRecorded() = runTest {
+        val said = ArrayList<String>()
+        val text = TextFocus()
+        val keys = InputRouter(inspecting(said), text) {}
+        val field = Any()
+        text.entered(field)
+        assertTrue(keys.alt(true), "bound, it opens no menu of the system's from a field either")
+        assertTrue(keys.alt(false))
+        text.left(field)
+        toolkit.appshell.keys.KeyRecording.active = true
+        try {
+            assertFalse(keys.alt(true), "it is what is recorded")
+            assertFalse(keys.alt(false))
+        } finally {
+            toolkit.appshell.keys.KeyRecording.active = false
+        }
+        assertEquals(emptyList(), said)
+        keys.alt(true)
+        assertEquals(listOf("pressed"), said)
+    }
+
+    @Test
+    fun aCommandThatOnlyRunsDoesSoAsAltIsLetGoAlone() = runTest {
+        val documents = documents()
+        var searched = 0
+        val keys = InputRouter(documents, TextFocus()) { searched++ }
+        assertFalse(keys.alt(true), "unbound, it is the system's")
+        assertFalse(keys.alt(false))
+        documents.settings.keymap.assign(com.isycat.editormodule.Command.QUICK_SEARCH, alt)
+        keys.alt(true)
+        assertEquals(0, searched)
+        keys.alt(false)
+        assertEquals(1, searched)
+        keys.alt(true)
+        keys.interrupted()
+        keys.alt(false)
+        assertEquals(1, searched, "Alt with a click is not Alt alone")
+    }
+
+    @Test
+    fun altWithinATwoKeyChordIsNotAltAlone() = runTest {
+        val said = ArrayList<String>()
+        val documents = documents()
+        val keys = InputRouter(documents, TextFocus()) { said += "searched" }
+        documents.settings.keymap.assign(com.isycat.editormodule.Command.QUICK_SEARCH, KeyChord.alone(KeyCodes.CONTROL))
+        assertTrue(keys.first(ctrlK))
+        assertFalse(keys.tapped(KeyCodes.CONTROL, true, setOf(KeyCodes.CONTROL), 0))
+        assertTrue(keys.first(ctrlC))
+        keys.tapped(KeyCodes.CONTROL, false, emptySet(), 50)
+        assertEquals(1, commented)
+        assertEquals(emptyList(), said)
+    }
 }

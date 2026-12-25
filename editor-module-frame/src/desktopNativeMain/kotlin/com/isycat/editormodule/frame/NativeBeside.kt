@@ -38,6 +38,7 @@ import toolkit.text.loc
 import toolkit.ui.EditorTheme
 import toolkit.ui.LocalCommandFailures
 import toolkit.ui.LocalLayerKeys
+import toolkit.ui.LocalLayerPresses
 import toolkit.ui.LocalTextFocus
 import toolkit.ui.TabWindow
 import toolkit.ui.TextFocus
@@ -200,7 +201,9 @@ fun <P : DockPanel> DetachedPanel(
         },
     ) {
         WithReports(keys) { reportKey ->
-            CompositionLocalProvider(LocalLayerKeys provides reportKey) {
+            EndsHeldKeys(keys)
+            val layerKeys = remember(reportKey, keys) { { event: KeyEvent -> reportKey(event) || keys.overheard(event) } }
+            CompositionLocalProvider(LocalLayerKeys provides layerKeys, LocalLayerPresses provides keys::interrupted) {
                 Box(Modifier.fillMaxSize().background(Theme.colors.panel).onPreviewKeyEvent(reportKey).routesKeys(keys)) {
                     DetachedPanelBody(panel, docks, content)
                 }

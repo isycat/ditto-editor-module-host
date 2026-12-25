@@ -189,6 +189,13 @@ internal val LocalWindowUse = staticCompositionLocalOf { WindowUse { 0L } }
 @Composable
 internal expect fun FollowsUse(use: WindowUse, parent: () -> Long)
 
+/**
+ * Has the window this is composed in, which [parent] gives, hear Shift, Ctrl, Alt and Cmd pressed by themselves, where
+ * Compose's own window does not tell its content of them (macOS); nothing elsewhere.
+ */
+@Composable
+internal expect fun TellsModifierKeys(parent: () -> Long)
+
 internal actual fun pointerOnScreen(): DpOffset? = windowPointer.pointer()?.let { DpOffset(it.x.dp, it.y.dp) }
 
 /** [content] of the window that [parent] gives: what an embedded view's window goes in, its pointer, and whether it is in use. */
@@ -198,9 +205,11 @@ internal fun OfWindow(parent: () -> Long, content: @Composable () -> Unit) {
     val use = remember { WindowUse(parent) }
     DisposableEffect(pointer) { onDispose { pointer.end() } }
     FollowsUse(use, parent)
+    TellsModifierKeys(parent)
     EndsWithItsFailure()
     CompositionLocalProvider(
         LocalEditorParent provides parent, LocalWindowPointer provides pointer, LocalWindowUse provides use, LocalTabWindowPlace provides use,
+        LocalKeyboardHere provides remember(use) { { use.inUse } },
     ) { Staged(parent, use, content) }
 }
 

@@ -45,6 +45,7 @@ fun <P : DockPanel> DetachedPanel(
         focusable = !OffScreen.running, onKeyEvent = hostKeys(keys), ownsKey = keys::binds,
     ) {
         KeysReach(keys)
+        EndsHeldKeys(keys)
         val told = rememberUpdatedState(turnedTo)
         DisposableEffect(window) {
             val window = window
