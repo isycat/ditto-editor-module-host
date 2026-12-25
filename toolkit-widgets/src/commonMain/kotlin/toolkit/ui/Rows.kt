@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -32,6 +33,9 @@ val DOCUMENT_TOOLBAR_HEIGHT = 36.dp
 
 /** How wide a preferences page's names are in English ([forWords]). */
 private val LABELS = 214.dp
+
+/** What a row's unit takes at least, so the fields of rows in m, ° and × end in one line. */
+private val UNIT = 16.dp
 
 /**
  * The top of a preferences page: what it holds, or its search, then "Reset this page" at the right, in the same place
@@ -110,7 +114,7 @@ fun FieldRow(
             label = if (onMenu == null) Modifier else Modifier.rightPress(onMenu), tip = tooltip.orEmpty(), wraps = wraps, onPage = labelWidth != null,
         ) {
             content()
-            if (unit != null) Label(unit, style = Theme.type.small, color = Theme.colors.textMuted)
+            if (unit != null) Label(unit, Modifier.widthIn(min = UNIT), style = Theme.type.small, color = Theme.colors.textMuted)
         }
     }
 }
