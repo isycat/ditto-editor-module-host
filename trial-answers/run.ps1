@@ -31,7 +31,7 @@ public static class W {
   public static long Now() { return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }
 }
 "@
-$file = "$Root\one.note"; [IO.File]::WriteAllText($file, "note: one")
+$file = "$Root\one.note"; Set-Content -NoNewline $file "note: one"
 foreach ($rate in $Rates) { foreach ($n in 1..$Runs) { foreach ($v in @("41", "43")) {
     $at = "$Root\home"; Remove-Item -Recurse -Force $at -ErrorAction SilentlyContinue; New-Item -ItemType Directory $at | Out-Null
     $env:USERPROFILE = $at
