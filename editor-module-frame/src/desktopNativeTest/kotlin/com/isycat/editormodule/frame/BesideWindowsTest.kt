@@ -130,6 +130,8 @@ class BesideWindowsTest {
 
     @Composable
     private fun Editor() {
+        // Its own run's: on macOS a run's composition lives on after it, and would open the next one's windows a second time.
+        val state = remember { this@BesideWindowsTest.state }
         val program = remember { EditorProgram("notes", "Notes", startTab = false, loneTabs = true) { toolkit.ui.Label("Start a note") } }
         CompositionLocalProvider(LocalWord provides "one") {
             EditorTheme {
