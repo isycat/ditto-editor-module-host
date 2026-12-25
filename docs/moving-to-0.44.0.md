@@ -21,9 +21,12 @@ From 1.0.5 it no longer brings Compose's library for Linux, which every system g
 - Code shared by Linux and Windows can use what the host has for those two alone, as it can Compose's own `Window`.
 - compose-lib 1.0.5: a faster `SuggestionList`, and shadows blurred once and kept. A letter typed in quick search lays out only the names it marks, a scroll area's hints stand at once as it opens, and tree rows can show a lock. The list doesn't tell screen readers or UI tests that it scrolls yet, so a test can't use `performScrollToIndex` on it (EDITOR-101). Give the list the same `Suggestion` objects each time it asks for one, not new ones: a row's picture is kept only for the same object.
 
+- `EditorProgram.noticeTop` says how far under the title bar your program's notices stand, such as 8 dp under a view's
+  toolbar. It is given the open documents, so it can differ with what is in front. Without it they stand 8 dp under the
+  title bar, as before. They are always in the middle of the whole window, whatever panels it shows.
+
 ## Changed
 
-- A notice stands in the middle of what the panels leave free, never over a panel, and no wider than that space.
 - Escape closes Preferences and brings back the document that was in front before. What is typed in a search, a field, an
   open list and keys being recorded take Escape first. Every setting changed stays changed.
 - Java programs: a menu, list or tooltip shows in the frame that opens it, also where that frame starts an animation, as
