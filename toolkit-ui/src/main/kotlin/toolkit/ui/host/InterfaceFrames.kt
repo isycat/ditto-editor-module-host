@@ -34,6 +34,9 @@ internal object InterfaceFrames {
     /** [recomposer]'s own: its pending work is the composition's and its effects' frame waits, not its loop's tasks. */
     private val composer: androidx.compose.runtime.Recomposer by lazy { recomposer.compositionContext as androidx.compose.runtime.Recomposer }
 
+    /** What tells whether laying out calls for composing again while an animation runs. */
+    private val layoutWrites by lazy { LayoutWrites(composer) }
+
     /** The windows shown, in the order they were. On AWT's event thread. */
     private val windows = ArrayList<SceneWindow>()
 
@@ -226,24 +229,29 @@ internal object InterfaceFrames {
             times.composed()
             val shown = windows.toTypedArray()
             var laid = false
-            for (window in shown) laid = tried(window, nanos) { layOut() } or laid
-            times.laid()
+            fun layAllOut() {
+                for (window in shown) laid = tried(window, nanos) { layOut() } or laid
+            }
             // State that layout wrote (a popup shows once its anchor is placed, Compose 1.13's Popup) is composed and laid
-            // out again before anything draws, so what it changes shows in this frame and not the next. A frame whose
-            // layout writes nothing pays one apply of the global snapshot; one with an animation running, nothing.
-            if (laid && settled) {
-                androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
-                if (composer.hasPendingWork) {
-                    try {
-                        recomposer.performFrame(nanos)
-                    } catch (failure: Throwable) {
-                        fail(failure)
-                        return toolkit.frames.FrameEnd(drew = false, again = false)
-                    }
-                    times.composed()
-                    for (window in shown) tried(window, nanos) { layOut() }
-                    times.laid()
+            // out again before anything draws, so what it changes shows in this frame and not the next. An animation
+            // running, as a button's fading after a press, always leaves work pending, for the next frame: then only what
+            // a composition reads counts, so an animation alone costs one turn a frame, and an apply of the global snapshot.
+            val again = if (settled) {
+                layAllOut()
+                if (laid) androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+                laid && composer.hasPendingWork
+            } else layoutWrites.readAfter(::layAllOut)
+            times.laid()
+            if (again) {
+                try {
+                    recomposer.performFrame(nanos)
+                } catch (failure: Throwable) {
+                    fail(failure)
+                    return toolkit.frames.FrameEnd(drew = false, again = false)
                 }
+                times.composed()
+                for (window in shown) tried(window, nanos) { layOut() }
+                times.laid()
             }
             for (window in shown) presented = tried(window, nanos) { draw() } or presented
             if (failed) return toolkit.frames.FrameEnd(drew = false, again = false)
