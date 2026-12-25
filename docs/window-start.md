@@ -40,6 +40,13 @@ The OpenGL driver is most of it. The driver loads its own libraries and checks t
 
 Every program on the host gets this with nothing to turn on.
 
+## A start that never ended (Windows, native program)
+
+About 1 start in 1,000 hung for good, as Kotlin 2.4.21's collector started its finalizer thread while other threads
+came and went (EDITOR-95; the deadlock is told at `FinalizerThread.mingw.kt`). editor-module-host now collects once
+before `main`, so that thread is there before the program has any other. A program has nothing to call, also one that
+starts threads before `runEditor` or `runWindow`. Linux and macOS don't have the fault.
+
 ## A second window (a project browser, then the editor)
 
 A program that shows one window and then another pays for a window twice: the system's window, its OpenGL context, its
