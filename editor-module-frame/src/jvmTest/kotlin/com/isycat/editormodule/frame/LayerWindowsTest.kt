@@ -26,6 +26,7 @@ import com.isycat.editormodule.sample.NoteModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import toolkit.files.FilePath
+import toolkit.files.shown
 import toolkit.ui.EditorTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -189,6 +190,6 @@ class LayerWindowsTest {
         setContent {
             EditorTheme { Box(Modifier.size(1100.dp, 700.dp)) { EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}) } }
         }
-        for (text in listOf("Keeps notes.", "Open a directory…", "Open…", "Recent", directory.toString())) onNodeWithText(text).assertExists()
+        for (text in listOf("Keeps notes.", "Open a directory…", "Open…", "Recent", directory.shown)) onNodeWithText(text).assertExists()
     }
 }
