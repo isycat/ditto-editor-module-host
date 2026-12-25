@@ -309,15 +309,13 @@ open class HostDocuments(
     fun told(window: toolkit.ui.TabWindow<EditorDocument>?): toolkit.ui.Notice? =
         said?.takeIf { told -> told.from?.let { windows.windowOf(it) } === window }?.notice
 
-    /** Has [notice] show over the window that shows [from], the main one for null, in place of the one told last ([com.isycat.editormodule.extension.DocumentContext.tell]). */
-    fun tell(notice: toolkit.ui.Notice, from: EditorDocument? = null) {
-        said = Told(notice, from)
-    }
+    private val telling = Any()
 
-    /** Puts [notice] away where it is the one that shows ([tell]). */
-    fun putAway(notice: toolkit.ui.Notice) {
-        if (said?.notice === notice) said = null
-    }
+    /** Has [notice] show over the window that shows [from], the main one for null, in place of the one told last ([com.isycat.editormodule.extension.DocumentContext.tell]). From any thread. */
+    fun tell(notice: toolkit.ui.Notice, from: EditorDocument? = null) = locked(telling) { said = Told(notice, from) }
+
+    /** Puts [notice] away where it is the one that shows ([tell]). From any thread. */
+    fun putAway(notice: toolkit.ui.Notice) = locked(telling) { if (said?.notice === notice) said = null }
 
     /**
      * What the program is still opening, as its window says it ("the project"), while what the window shows is not

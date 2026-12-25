@@ -49,11 +49,11 @@ interface DocumentContext : ModuleContext {
     /**
      * Tells the person [notice] over the window that shows [from], the main one for null, in place of the one told last:
      * that a save failed, that a file changed on disk. It stays until it is put away or goes by itself. Whether the host
-     * shows it: where false, whoever tells it says it some other way.
+     * shows it: where false, whoever tells it says it some other way. From any thread.
      */
     fun tell(notice: toolkit.ui.Notice, from: EditorDocument? = null): Boolean = false
 
-    /** Puts [notice] away where it still shows, as what it said is no longer so. */
+    /** Puts [notice] away where it still shows, as what it said is no longer so. From any thread. */
     fun putAway(notice: toolkit.ui.Notice) {}
 
     /** The document in front of the middle, read as state; null while a panel is. */

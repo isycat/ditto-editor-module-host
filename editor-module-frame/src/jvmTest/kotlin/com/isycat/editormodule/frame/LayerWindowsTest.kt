@@ -183,6 +183,28 @@ class LayerWindowsTest {
         onNodeWithText("Could not save the note").assertDoesNotExist()
     }
 
+    /** A document reads and writes its file off the interface's thread, and says there what came of it: as the window is first drawn too. */
+    @Test
+    fun aNoticeIsToldAndPutAwayFromAnyThread() = androidx.compose.ui.test.v2.runComposeUiTest {
+        val failed = toolkit.ui.Notice("Could not save the note", tone = com.isycat.compose.ditto.Tone.Failed)
+        var first = true
+        setContent {
+            EditorTheme { androidx.compose.foundation.layout.Column(Modifier.size(1100.dp, 700.dp)) { HostBody(state, program, null, null) } }
+            if (first) {
+                first = false
+                kotlin.concurrent.thread { state.documentContext.tell(failed) }.join()
+            }
+        }
+        waitForIdle()
+        onNodeWithText("Could not save the note").assertIsDisplayed()
+        kotlin.concurrent.thread { state.documentContext.putAway(failed) }.join()
+        waitForIdle()
+        onNodeWithText("Could not save the note").assertDoesNotExist()
+        kotlin.concurrent.thread { state.documentContext.tell(failed) }.join()
+        waitForIdle()
+        onNodeWithText("Could not save the note").assertIsDisplayed()
+    }
+
     @Test
     fun aDialogOfTheWindowHasItsKeysToItself() = runComposeUiTest {
         val keys = com.isycat.editormodule.host.InputRouter(state, toolkit.ui.TextFocus()) {}
