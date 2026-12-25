@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.compositionLocalWithComputedDefaultOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -163,8 +165,8 @@ fun Dp.forWords(): Dp = this * Languages.current.room
 
 val LocalColors = staticCompositionLocalOf { StandardColors }
 
-/** The interface's text: a program's own where it gives one, else the design's. */
-val LocalType = staticCompositionLocalOf { StandardType.now }
+/** The interface's text: a program's own where it gives one, else the design's, in the fonts there are now however often those were read. */
+val LocalType: ProvidableCompositionLocal<EditorType> = compositionLocalWithComputedDefaultOf { StandardType.now }
 
 /** The design's own type, made once for the fonts there are now. */
 private object StandardType {
