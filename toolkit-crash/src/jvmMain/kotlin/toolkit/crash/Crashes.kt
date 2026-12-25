@@ -22,7 +22,7 @@ import toolkit.files.Product
  *
  * - a crash in native code (a driver, a library, the program's own) is caught in the process by the native handler, which
  *   writes what happened and where, every thread's native stack, every Java thread's stack, what the program was doing
- *   ([context]) and, on Windows, a minidump a debugger opens;
+ *   ([context]);
  * - a crash the JVM handles itself leaves its hs_err file, and a process killed outright leaves its breadcrumbs: the
  *   next launch gathers each into a report of its own, with what Windows Error Reporting kept of it;
  * - an exception that ends the program is reported through [exception], and [report] keeps the process as it is now
@@ -180,8 +180,8 @@ actual object Crashes {
     }.getOrNull()
 
     /**
-     * Keeps the process as it is now, for [reason], without ending it: every thread's native and Java stack, the
-     * breadcrumbs and, on Windows, a minidump, in a report of its own, shown on the next launch. As a lost GPU device
+     * Keeps the process as it is now, for [reason], without ending it: every thread's native and Java stack and the
+     * breadcrumbs, in a report of its own, shown on the next launch. As a lost GPU device
      * does, which the program may survive but should not have met. Returns its directory, or null.
      */
     fun report(reason: String, name: String = "report"): Path? = runCatching {
@@ -362,7 +362,6 @@ class CrashReport(val dir: Path) {
     companion object {
         const val REPORT = "report.txt"
         const val JAVA_THREADS = "java-threads.txt"
-        const val MINIDUMP = "minidump.dmp"
         const val HS_ERR = "hs_err.log"
         internal const val SEEN = ".seen"
 

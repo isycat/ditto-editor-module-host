@@ -12,8 +12,7 @@ import kotlin.test.assertTrue
 
 /**
  * Crashes a process of its own on purpose, each way native code crashes, and checks the report it leaves: what
- * happened, where (the crashing thread's native frames), every Java thread's stack, the breadcrumbs and, on Windows, a
- * minidump.
+ * happened, where (the crashing thread's native frames), every Java thread's stack and the breadcrumbs.
  */
 class CrashHandlerTest {
     private val root: Path = createTempDirectory("crash-handler")
@@ -40,7 +39,6 @@ class CrashHandlerTest {
     private fun assertAboutTheCrash(report: CrashReport, kind: String) {
         val text = report.text()
         assertTrue("crashing on purpose: $kind" in text, "with its breadcrumbs:\n$text")
-        if (windows) assertTrue(Files.size(report.dir.resolve(CrashReport.MINIDUMP)) > 0, "with a minidump")
     }
 
     @Test

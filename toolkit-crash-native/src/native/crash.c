@@ -5,8 +5,13 @@
  *
  * A thread of its own, started at install (and, in a JVM, attached to it), waits for a crash. The thread that crashes hands it
  * the exception and waits; it writes the report (what happened, where, every thread's native stack, the breadcrumbs
- * the program keeps, the loaded and unloaded modules) and, on Windows, a minidump, then asks Java for every Java thread's
- * stack, each within a time limit, so a JVM that cannot answer still leaves the native report behind.
+ * the program keeps, the loaded and unloaded modules), then asks Java for every Java thread's stack, each within a time
+ * limit, so a JVM that cannot answer still leaves the native report behind.
+ *
+ * It never writes a minidump of its own process: Windows' MiniDumpWriteDump suspends every other thread for as long as it
+ * runs and allocates meanwhile, so where one of them stands inside the heap, which holds its lock, it waits for that lock and
+ * the whole process stands still for good, the thread that would have given up waiting too. A dump is written from outside
+ * the process (toolkit-single-native's launcher, asked for by its "dumps" file).
  *
  * Which exceptions are crashes: the JVM raises access violations of its own on purpose (null checks, safepoint polls,
  * stack banging) and handles them, so the handler acts first only on an exception that no handler can recover, a
@@ -268,7 +273,6 @@ static void logStamp(char *text, size_t size) {
 
 /* ======================================== Windows ======================================== */
 
-typedef BOOL(WINAPI *MiniDumpWriteDumpFn)(HANDLE, DWORD, HANDLE, MINIDUMP_TYPE, PMINIDUMP_EXCEPTION_INFORMATION, PMINIDUMP_USER_STREAM_INFORMATION, PMINIDUMP_CALLBACK_INFORMATION);
 typedef BOOL(WINAPI *SymInitializeFn)(HANDLE, PCSTR, BOOL);
 typedef DWORD(WINAPI *SymSetOptionsFn)(DWORD);
 typedef BOOL(WINAPI *SymFromAddrFn)(HANDLE, DWORD64, PDWORD64, PSYMBOL_INFO);
@@ -287,7 +291,6 @@ typedef struct {
 } UnloadEvent;
 typedef void(WINAPI *RtlGetUnloadEventTraceExFn)(PULONG *, PULONG *, PVOID *);
 
-static MiniDumpWriteDumpFn miniDumpWriteDump;
 static SymInitializeFn symInitialize;
 static SymSetOptionsFn symSetOptions;
 static SymFromAddrFn symFromAddr;
@@ -499,7 +502,7 @@ static void writeOtherThreads(Out *out) {
         CONTEXT c;
         memset(&c, 0, sizeof c);
         c.ContextFlags = CONTEXT_FULL;
-        /* Suspended only to read its registers, so it holds no lock the walk needs while the walk runs. */
+        /* Suspended only to read its registers, by calls into the kernel alone: whatever lock it holds, nothing here waits for it. */
         BOOL got = SuspendThread(thread) != (DWORD)-1;
         if (got) {
             got = GetThreadContext(thread, &c);
@@ -598,20 +601,6 @@ static void writeCrash(Out *out, EXCEPTION_POINTERS *pointers) {
     writeRegisters(out, c);
 }
 
-static void writeDump(const char *path, EXCEPTION_POINTERS *pointers, DWORD thread) {
-    if (miniDumpWriteDump == NULL) return;
-    HANDLE file = create(path);
-    if (file == INVALID_HANDLE_VALUE) return;
-    MINIDUMP_EXCEPTION_INFORMATION exception;
-    exception.ThreadId = thread;
-    exception.ExceptionPointers = pointers;
-    exception.ClientPointers = FALSE;
-    MINIDUMP_TYPE type = (MINIDUMP_TYPE)(MiniDumpWithThreadInfo | MiniDumpWithUnloadedModules | MiniDumpWithIndirectlyReferencedMemory |
-        MiniDumpWithProcessThreadData | MiniDumpWithHandleData | MiniDumpWithFullMemoryInfo);
-    miniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), file, type, pointers != NULL ? &exception : NULL, NULL, NULL);
-    CloseHandle(file);
-}
-
 /* Opens [name] in [into] for writing through [out]. */
 static void openIn(Out *out, const char *into, const char *name) {
     char path[4200];
@@ -661,7 +650,7 @@ static void prepareSymbols(void) {
 
 /*
  * The report: report.txt says what happened, where and what the program was doing; threads.txt has every other thread's
- * native stack, modules.txt the modules loaded and unloaded, minidump.dmp the process for a debugger.
+ * native stack, modules.txt the modules loaded and unloaded.
  */
 static void writeReport(const char *into, const char *what, EXCEPTION_POINTERS *pointers) {
     char path[4200];
@@ -679,8 +668,8 @@ static void writeReport(const char *into, const char *what, EXCEPTION_POINTERS *
         writeHeader(&out, what);
     }
     if (pointers != NULL) writeCrash(&out, pointers);
-    say(&out, "\nBeside this report: " JAVA_THREADS_NOTE "threads.txt (every other thread's native stack),\n"
-              "modules.txt (the modules loaded, and any unloaded) and minidump.dmp (the process, for a debugger).\n");
+    say(&out, "\nBeside this report: " JAVA_THREADS_NOTE "threads.txt (every other thread's native stack)\n"
+              "and modules.txt (the modules loaded, and any unloaded).\n");
     writeContext(&out);
     closeOut(&out);
     openIn(&out, into, "threads.txt");
@@ -689,8 +678,6 @@ static void writeReport(const char *into, const char *what, EXCEPTION_POINTERS *
     openIn(&out, into, "modules.txt");
     writeModules(&out);
     closeOut(&out);
-    snprintf(path, sizeof path, "%s\\minidump.dmp", into);
-    writeDump(path, pointers, crashThread);
 }
 
 /* The crash in one line at the end of the program's log (toolkit_crash_tell), which the program has open too: shared both ways. */
@@ -809,7 +796,6 @@ static void __cdecl aborted(int signal) {
 static int installPlatform(void) {
     HMODULE dbghelp = LoadLibraryExW(L"dbghelp.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (dbghelp != NULL) {
-        miniDumpWriteDump = (MiniDumpWriteDumpFn)(void *)GetProcAddress(dbghelp, "MiniDumpWriteDump");
         symInitialize = (SymInitializeFn)(void *)GetProcAddress(dbghelp, "SymInitialize");
         symSetOptions = (SymSetOptionsFn)(void *)GetProcAddress(dbghelp, "SymSetOptions");
         symFromAddr = (SymFromAddrFn)(void *)GetProcAddress(dbghelp, "SymFromAddr");
@@ -1482,7 +1468,7 @@ JNIEXPORT jboolean JNICALL Java_toolkit_crash_NativeCrashHandler_install(JNIEnv 
     return install(target, name, memory, capacity > 0 ? (size_t)capacity : 0, 1) ? JNI_TRUE : JNI_FALSE;
 }
 
-/* Writes a report of the process as it is now into [into], for [reason], without ending it: every thread's stack and a minidump. */
+/* Writes a report of the process as it is now into [into], for [reason], without ending it: every thread's stack. */
 JNIEXPORT jboolean JNICALL Java_toolkit_crash_NativeCrashHandler_report(JNIEnv *env, jclass type, jstring into, jstring reason) {
     (void)type;
     char target[4096], why[1024];

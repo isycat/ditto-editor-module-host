@@ -38,7 +38,6 @@ public final class toolkit/crash/CrashReport {
 	public static final field Companion Ltoolkit/crash/CrashReport$Companion;
 	public static final field HS_ERR Ljava/lang/String;
 	public static final field JAVA_THREADS Ljava/lang/String;
-	public static final field MINIDUMP Ljava/lang/String;
 	public static final field REPORT Ljava/lang/String;
 	public fun <init> (Ljava/nio/file/Path;)V
 	public final fun getApp ()Ljava/lang/String;
