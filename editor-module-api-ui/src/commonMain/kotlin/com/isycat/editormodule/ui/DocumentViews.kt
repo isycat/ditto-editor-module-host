@@ -135,7 +135,7 @@ private fun Modifier.toolbarHigh(): Modifier = layout { measurable, constraints 
 
 /** The choice of what a document shows, in [DocumentModes.order], floating at the top right of its pane; nothing where there is one way alone. */
 @Composable
-private fun BoxScope.DocumentModeChoice(modes: DocumentModes) {
+fun BoxScope.DocumentModeChoice(modes: DocumentModes) {
     if (modes.order.size < 2) return
     ViewSwitch(
         modes.order.map { way ->
@@ -151,10 +151,15 @@ private fun BoxScope.DocumentModeChoice(modes: DocumentModes) {
 
 /**
  * What a document shows, as [modes] chose: [source] (the document's own), a view, or the source and its preview side by
- * side, with the choice among them floating at its top right.
+ * side, with the [choice] among them floating at its top right. A module that places the choice itself gives an empty one.
  */
 @Composable
-fun DocumentModeContent(modes: DocumentModes, modifier: Modifier = Modifier, source: @Composable (Modifier) -> Unit) {
+fun DocumentModeContent(
+    modes: DocumentModes,
+    modifier: Modifier = Modifier,
+    choice: @Composable BoxScope.() -> Unit = { DocumentModeChoice(modes) },
+    source: @Composable (Modifier) -> Unit,
+) {
     Box(modifier) {
         val whole = Modifier.fillMaxSize()
         when (val mode = modes.mode) {
@@ -171,7 +176,7 @@ fun DocumentModeContent(modes: DocumentModes, modifier: Modifier = Modifier, sou
                 }
             }
         }
-        DocumentModeChoice(modes)
+        choice()
     }
 }
 

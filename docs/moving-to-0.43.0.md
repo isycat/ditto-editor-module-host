@@ -47,7 +47,7 @@ There is no 0.42.0: its fixes are here.
 | `MenuItem` | no `prefab`; `deletes` is new; `heading(label)` has no icon |
 | `LabelColumn` | `(standard, width, range, onWidth)` |
 | `Section`, `FieldRow` | no `icon`; no `labelColor` |
-| `DocumentModeBar` | only the tools; the choice of mode floats in `DocumentModeContent` |
+| `DocumentModeBar` | only the tools; the choice of mode floats in `DocumentModeContent`. Where you place your own, pass `choice = {}` |
 | `AppShell` | no `startTip` |
 | `HostScreen`, `EditorWindow` | no `searching`; no `searchScale` |
 | `QuickSearchLayer` | no `scale`; `shades` is new |

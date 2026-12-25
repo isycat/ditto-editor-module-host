@@ -320,7 +320,8 @@ public final class com/isycat/editormodule/ui/DocumentView$DefaultImpls {
 
 public final class com/isycat/editormodule/ui/DocumentViewsKt {
 	public static final fun DocumentModeBar (Lcom/isycat/editormodule/ui/DocumentModes;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun DocumentModeContent (Lcom/isycat/editormodule/ui/DocumentModes;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun DocumentModeChoice (Landroidx/compose/foundation/layout/BoxScope;Lcom/isycat/editormodule/ui/DocumentModes;Landroidx/compose/runtime/Composer;I)V
+	public static final fun DocumentModeContent (Lcom/isycat/editormodule/ui/DocumentModes;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/isycat/editormodule/ui/DragAndDropKt {
