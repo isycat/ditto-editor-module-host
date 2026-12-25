@@ -428,7 +428,8 @@ def put(url, body, token):
 
 def merged_metadata(held, staged, version):
     """The artifact's maven-metadata.xml as the repository holds it (None where it holds none), with the staged version
-    added and made the latest (and the release, for a release), as Gradle's upload writes it. It lists releases alone
+    added and made the latest (and the release, for a release), as Gradle's upload writes it; a patch of an older line is
+    added alone, and the newest listed stays the latest. It lists releases alone
     for a release and SNAPSHOTs alone for a SNAPSHOT: the repository keeps the two apart and replaces the list of each
     kind it is sent, so a snapshot's upload never writes over the releases a release's upload is adding."""
     import xml.etree.ElementTree as ET
@@ -456,9 +457,12 @@ def merged_metadata(held, staged, version):
             node = ET.Element(name)
             versioning.insert(0, node)
         node.text = value
-    if not version.endswith("-SNAPSHOT"):
-        set_field("release", version)
-    set_field("latest", version)
+    # Among those of one number (1.2.0-rc1 and 1.2.0) the one going up now is the newest, else the one listed last.
+    listed = [v.text for v in versions.findall("version")]
+    newest = max(enumerate(listed), key=lambda at: (version_key(at[1])[:3], at[1] == version, at[0]))[1]
+    if not version.endswith(SNAPSHOT):
+        set_field("release", newest)
+    set_field("latest", newest)
     updated = versioning.find("lastUpdated")
     if updated is None:
         updated = ET.SubElement(versioning, "lastUpdated")
