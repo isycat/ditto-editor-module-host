@@ -6,6 +6,18 @@
 // - Show declarations: true
 
 // Library unique name: <com.isycat:toolkit-bugs>
+final enum class toolkit.bugs/FeedbackLimit : kotlin/Enum<toolkit.bugs/FeedbackLimit> { // toolkit.bugs/FeedbackLimit|null[0]
+    enum entry FILE // toolkit.bugs/FeedbackLimit.FILE|null[0]
+    enum entry FILES // toolkit.bugs/FeedbackLimit.FILES|null[0]
+    enum entry REPORT // toolkit.bugs/FeedbackLimit.REPORT|null[0]
+
+    final val entries // toolkit.bugs/FeedbackLimit.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<toolkit.bugs/FeedbackLimit> // toolkit.bugs/FeedbackLimit.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): toolkit.bugs/FeedbackLimit // toolkit.bugs/FeedbackLimit.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<toolkit.bugs/FeedbackLimit> // toolkit.bugs/FeedbackLimit.values|values#static(){}[0]
+}
+
 final enum class toolkit.bugs/FeedbackType : kotlin/Enum<toolkit.bugs/FeedbackType> { // toolkit.bugs/FeedbackType|null[0]
     enum entry BUG // toolkit.bugs/FeedbackType.BUG|null[0]
     enum entry FEATURE // toolkit.bugs/FeedbackType.FEATURE|null[0]
@@ -33,6 +45,7 @@ abstract fun interface toolkit.bugs/BugFiler { // toolkit.bugs/BugFiler|null[0]
 
 abstract fun interface toolkit.bugs/BugSubmitter { // toolkit.bugs/BugSubmitter|null[0]
     abstract fun submit(kotlin/String, toolkit.bugs/BugSource, toolkit.bugs/PixelArea, toolkit.bugs/PixelArea, kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?, kotlin.collections/List<toolkit.bugs/BugMark>, toolkit.bugs/Feedback): kotlin/String // toolkit.bugs/BugSubmitter.submit|submit(kotlin.String;toolkit.bugs.BugSource;toolkit.bugs.PixelArea;toolkit.bugs.PixelArea;kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?;kotlin.collections.List<toolkit.bugs.BugMark>;toolkit.bugs.Feedback){}[0]
+    open fun submit(kotlin/String, toolkit.bugs/BugSource, toolkit.bugs/PixelArea, toolkit.bugs/PixelArea, kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?, kotlin.collections/List<toolkit.bugs/BugMark>, toolkit.bugs/Feedback, kotlin.collections/List<toolkit.bugs/FeedbackFile>): toolkit.bugs/SubmittedFeedback // toolkit.bugs/BugSubmitter.submit|submit(kotlin.String;toolkit.bugs.BugSource;toolkit.bugs.PixelArea;toolkit.bugs.PixelArea;kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?;kotlin.collections.List<toolkit.bugs.BugMark>;toolkit.bugs.Feedback;kotlin.collections.List<toolkit.bugs.FeedbackFile>){}[0]
 }
 
 abstract fun interface toolkit.bugs/CrashSubmitter { // toolkit.bugs/CrashSubmitter|null[0]
@@ -90,6 +103,7 @@ final class toolkit.bugs/DittoSpaceBugSubmitter : toolkit.bugs/BugSubmitter, too
     constructor <init>(kotlin/Function0<kotlin/String> = ..., kotlin/Function3<kotlin/String, kotlin/String, kotlin/ByteArray, toolkit.shell/WebResponse?> = ..., kotlin/Function1<kotlin/String, kotlin/Boolean> = ...) // toolkit.bugs/DittoSpaceBugSubmitter.<init>|<init>(kotlin.Function0<kotlin.String>;kotlin.Function3<kotlin.String,kotlin.String,kotlin.ByteArray,toolkit.shell.WebResponse?>;kotlin.Function1<kotlin.String,kotlin.Boolean>){}[0]
 
     final fun submit(kotlin/String, toolkit.bugs/BugSource, toolkit.bugs/PixelArea, toolkit.bugs/PixelArea, kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?, kotlin.collections/List<toolkit.bugs/BugMark>, toolkit.bugs/Feedback): kotlin/String // toolkit.bugs/DittoSpaceBugSubmitter.submit|submit(kotlin.String;toolkit.bugs.BugSource;toolkit.bugs.PixelArea;toolkit.bugs.PixelArea;kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?;kotlin.collections.List<toolkit.bugs.BugMark>;toolkit.bugs.Feedback){}[0]
+    final fun submit(kotlin/String, toolkit.bugs/BugSource, toolkit.bugs/PixelArea, toolkit.bugs/PixelArea, kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?, kotlin.collections/List<toolkit.bugs/BugMark>, toolkit.bugs/Feedback, kotlin.collections/List<toolkit.bugs/FeedbackFile>): toolkit.bugs/SubmittedFeedback // toolkit.bugs/DittoSpaceBugSubmitter.submit|submit(kotlin.String;toolkit.bugs.BugSource;toolkit.bugs.PixelArea;toolkit.bugs.PixelArea;kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?;kotlin.collections.List<toolkit.bugs.BugMark>;toolkit.bugs.Feedback;kotlin.collections.List<toolkit.bugs.FeedbackFile>){}[0]
     final fun submit(toolkit.bugs/CrashFiling, toolkit.bugs/BugSource): kotlin/String // toolkit.bugs/DittoSpaceBugSubmitter.submit|submit(toolkit.bugs.CrashFiling;toolkit.bugs.BugSource){}[0]
 
     final object Companion { // toolkit.bugs/DittoSpaceBugSubmitter.Companion|null[0]
@@ -118,6 +132,28 @@ final class toolkit.bugs/Feedback { // toolkit.bugs/Feedback|null[0]
     final fun toString(): kotlin/String // toolkit.bugs/Feedback.toString|toString(){}[0]
 }
 
+final class toolkit.bugs/FeedbackFile { // toolkit.bugs/FeedbackFile|null[0]
+    constructor <init>(kotlin/String, kotlin/Long, kotlin/Function0<kotlin/ByteArray>) // toolkit.bugs/FeedbackFile.<init>|<init>(kotlin.String;kotlin.Long;kotlin.Function0<kotlin.ByteArray>){}[0]
+
+    final val name // toolkit.bugs/FeedbackFile.name|{}name[0]
+        final fun <get-name>(): kotlin/String // toolkit.bugs/FeedbackFile.name.<get-name>|<get-name>(){}[0]
+    final val read // toolkit.bugs/FeedbackFile.read|{}read[0]
+        final fun <get-read>(): kotlin/Function0<kotlin/ByteArray> // toolkit.bugs/FeedbackFile.read.<get-read>|<get-read>(){}[0]
+    final val size // toolkit.bugs/FeedbackFile.size|{}size[0]
+        final fun <get-size>(): kotlin/Long // toolkit.bugs/FeedbackFile.size.<get-size>|<get-size>(){}[0]
+}
+
+final class toolkit.bugs/FeedbackLimits { // toolkit.bugs/FeedbackLimits|null[0]
+    constructor <init>(kotlin/Long?, kotlin/Long?, kotlin/Int?) // toolkit.bugs/FeedbackLimits.<init>|<init>(kotlin.Long?;kotlin.Long?;kotlin.Int?){}[0]
+
+    final val fileBytes // toolkit.bugs/FeedbackLimits.fileBytes|{}fileBytes[0]
+        final fun <get-fileBytes>(): kotlin/Long? // toolkit.bugs/FeedbackLimits.fileBytes.<get-fileBytes>|<get-fileBytes>(){}[0]
+    final val files // toolkit.bugs/FeedbackLimits.files|{}files[0]
+        final fun <get-files>(): kotlin/Int? // toolkit.bugs/FeedbackLimits.files.<get-files>|<get-files>(){}[0]
+    final val reportBytes // toolkit.bugs/FeedbackLimits.reportBytes|{}reportBytes[0]
+        final fun <get-reportBytes>(): kotlin/Long? // toolkit.bugs/FeedbackLimits.reportBytes.<get-reportBytes>|<get-reportBytes>(){}[0]
+}
+
 final class toolkit.bugs/PixelArea { // toolkit.bugs/PixelArea|null[0]
     constructor <init>(kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Int) // toolkit.bugs/PixelArea.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
 
@@ -138,6 +174,28 @@ final class toolkit.bugs/PixelArea { // toolkit.bugs/PixelArea|null[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // toolkit.bugs/PixelArea.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // toolkit.bugs/PixelArea.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // toolkit.bugs/PixelArea.toString|toString(){}[0]
+}
+
+final class toolkit.bugs/SubmittedFeedback { // toolkit.bugs/SubmittedFeedback|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<toolkit.bugs/UnsentFile> = ..., toolkit.bugs/FeedbackLimits? = ...) // toolkit.bugs/SubmittedFeedback.<init>|<init>(kotlin.String;kotlin.collections.List<toolkit.bugs.UnsentFile>;toolkit.bugs.FeedbackLimits?){}[0]
+
+    final val limits // toolkit.bugs/SubmittedFeedback.limits|{}limits[0]
+        final fun <get-limits>(): toolkit.bugs/FeedbackLimits? // toolkit.bugs/SubmittedFeedback.limits.<get-limits>|<get-limits>(){}[0]
+    final val unsent // toolkit.bugs/SubmittedFeedback.unsent|{}unsent[0]
+        final fun <get-unsent>(): kotlin.collections/List<toolkit.bugs/UnsentFile> // toolkit.bugs/SubmittedFeedback.unsent.<get-unsent>|<get-unsent>(){}[0]
+    final val url // toolkit.bugs/SubmittedFeedback.url|{}url[0]
+        final fun <get-url>(): kotlin/String // toolkit.bugs/SubmittedFeedback.url.<get-url>|<get-url>(){}[0]
+}
+
+final class toolkit.bugs/UnsentFile { // toolkit.bugs/UnsentFile|null[0]
+    constructor <init>(kotlin/String, toolkit.bugs/FeedbackLimit?, kotlin/String? = ...) // toolkit.bugs/UnsentFile.<init>|<init>(kotlin.String;toolkit.bugs.FeedbackLimit?;kotlin.String?){}[0]
+
+    final val limit // toolkit.bugs/UnsentFile.limit|{}limit[0]
+        final fun <get-limit>(): toolkit.bugs/FeedbackLimit? // toolkit.bugs/UnsentFile.limit.<get-limit>|<get-limit>(){}[0]
+    final val name // toolkit.bugs/UnsentFile.name|{}name[0]
+        final fun <get-name>(): kotlin/String // toolkit.bugs/UnsentFile.name.<get-name>|<get-name>(){}[0]
+    final val why // toolkit.bugs/UnsentFile.why|{}why[0]
+        final fun <get-why>(): kotlin/String? // toolkit.bugs/UnsentFile.why.<get-why>|<get-why>(){}[0]
 }
 
 final class toolkit.bugs/Vibe { // toolkit.bugs/Vibe|null[0]

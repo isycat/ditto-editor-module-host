@@ -9,6 +9,8 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
@@ -173,14 +175,30 @@ class BugReportLayerTest {
     }
 
     @Test
-    fun filesAttachedAreListedAndSavedWithTheReportAndNotSubmitted() = runComposeUiTest {
+    fun filesAttachedAreListedAndSavedOrSubmittedWithTheReport() = runComposeUiTest {
         BugReports.source = BugSource("editor", "abc1234", attachments = { mapOf("editor.log" to "log".encodeToByteArray()) })
         var submitted: Set<String>? = null
+        var own: List<String>? = null
+        var answer = toolkit.bugs.SubmittedFeedback("https://x")
+        val submitter = object : toolkit.bugs.BugSubmitter {
+            override fun submit(
+                description: String, source: BugSource, window: PixelArea, crop: PixelArea, full: ByteArray, screenshot: ByteArray,
+                original: ByteArray?, marks: List<toolkit.bugs.BugMark>, feedback: Feedback,
+            ) = error("the files go with it")
+
+            override fun submit(
+                description: String, source: BugSource, window: PixelArea, crop: PixelArea, full: ByteArray, screenshot: ByteArray,
+                original: ByteArray?, marks: List<toolkit.bugs.BugMark>, feedback: Feedback, files: List<toolkit.bugs.FeedbackFile>,
+            ) = answer.also {
+                submitted = source.attachments().keys
+                own = files.map { "${it.name} ${it.size} ${it.read().decodeToString()}" }
+            }
+        }
         val both = BugReporter(
             CoroutineScope(Dispatchers.Swing), capture = { picture() }, filer = { store.filer }, source = { BugReports.source },
-            submitter = { toolkit.bugs.BugSubmitter { _, source, _, _, _, _, _, _, _ -> submitted = source.attachments().keys; "https://x" } },
+            submitter = { submitter },
         )
-        val picked = listOf("notes.txt", "notes.txt", "screenshot.png").map { BugFile(it, 1200) { it.encodeToByteArray() } }
+        var picked = listOf("notes.txt", "notes.txt", "screenshot.png").map { BugFile(it, 1200) { it.encodeToByteArray() } }
         setContent { androidx.compose.runtime.CompositionLocalProvider(LocalFilesToAttach provides { picked }) { BugReportLayer(both) } }
         fun written() {
             java.awt.EventQueue.invokeAndWait(both::start)
@@ -203,7 +221,95 @@ class BugReportLayerTest {
         written()
         onNodeWithText("Submit feedback").performClick()
         waitUntil(timeoutMillis = 5_000) { settle(); submitted != null }
-        assertEquals(setOf("editor.log"), submitted, "only what the program attaches is sent yet")
+        assertEquals(setOf("editor.log"), submitted)
+        assertEquals(listOf("notes.txt 1200 notes.txt", "notes 2.txt 1200 notes.txt", "screenshot 2.png 1200 screenshot.png"), own)
+        waitUntil(timeoutMillis = 5_000) { settle(); both.note?.text == "Your feedback is open in the browser" }
+
+        answer = toolkit.bugs.SubmittedFeedback(
+            "https://x", listOf(toolkit.bugs.UnsentFile("notes.txt", toolkit.bugs.FeedbackLimit.FILE), toolkit.bugs.UnsentFile("notes 2.txt", null, "it can't be read")),
+            toolkit.bugs.FeedbackLimits(1024 * 1024, 5, 10),
+        )
+        written()
+        onNodeWithText("Submit feedback").performClick()
+        waitUntil(timeoutMillis = 5_000) { settle(); both.note?.text == "Your feedback is open in the browser, but not every file was sent" }
+        onNodeWithText("notes.txt: over 1 MB, the most for one file\nnotes 2.txt: it can't be read").assertExists()
+        mainClock.advanceTimeBy(60_000)
+        assertNotNull(both.note, "said until it is closed: the browser stands in front")
+
+        // The server's limit is known now, so a file over it is marked as it is attached.
+        picked = listOf(BugFile("film.mp4", 2_000_000) { ByteArray(0) }, BugFile("a", 1) { ByteArray(0) }, BugFile("b", 1) { ByteArray(0) })
+        written()
+        onNodeWithText("Too big to send").assertExists()
+    }
+
+    @Test
+    fun whatCouldNotBeSubmittedIsBackWithAllThatWasWritten() = runComposeUiTest {
+        BugReports.source = BugSource("editor", "abc1234")
+        var tries = 0
+        val refused = BugReporter(
+            CoroutineScope(Dispatchers.Swing), capture = { picture() }, filer = { store.filer }, source = { BugReports.source },
+            submitter = { toolkit.bugs.BugSubmitter { _, _, _, _, _, _, _, _, _ -> if (tries++ < 2) error("One report every 30 seconds. Try again in 12 s.") else "https://x" } },
+        )
+        val picked = listOf(BugFile("notes.txt", 5) { "notes".encodeToByteArray() })
+        setContent { androidx.compose.runtime.CompositionLocalProvider(LocalFilesToAttach provides { picked }) { BugReportLayer(refused) } }
+        java.awt.EventQueue.invokeAndWait(refused::start)
+        settle()
+        waitUntil { refused.draft != null }
+        val draft = refused.draft!!
+        onNodeWithText("Attach files").performClick()
+        waitUntil { settle(); draft.files.size == 1 }
+        onNode(hasSetTextAction()).performTextInput("Long and thought out")
+        onNodeWithText("Bug").performClick()
+        repeat(2) {
+            onNodeWithText("Submit feedback").performClick()
+            waitUntil(timeoutMillis = 5_000) { settle(); tries == it + 1 && refused.draft === draft }
+            waitForIdle()
+            val why = androidx.compose.ui.test.hasText("The feedback could not be submitted: One report every 30 seconds. Try again in 12 s.")
+            onAllNodes(androidx.compose.ui.test.isRoot())[onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().lastIndex]
+                .assert(androidx.compose.ui.test.hasAnyDescendant(why), { "why stands over the card" })
+            onNode(hasSetTextAction()).assertTextEquals("Long and thought out")
+            onNodeWithText("notes.txt").assertExists()
+        }
+        assertEquals(FeedbackType.BUG, draft.type)
+        assertTrue(!draft.picture.isClosed)
+        onNodeWithText("Submit feedback").performClick()
+        waitUntil(timeoutMillis = 5_000) { settle(); refused.note?.filed == true && refused.note?.busy == false }
+        waitForIdle()
+        assertNull(refused.draft)
+        assertTrue(draft.picture.isClosed, "let go of once it is sent")
+    }
+
+    @Test
+    fun aReportThatFailedWaitsForTheOneBeingWritten() = runComposeUiTest {
+        BugReports.source = BugSource("editor", "abc1234")
+        val answer = java.util.concurrent.CountDownLatch(1)
+        val slow = BugReporter(
+            CoroutineScope(Dispatchers.Swing), capture = { picture() }, filer = { store.filer }, source = { BugReports.source },
+            submitter = { toolkit.bugs.BugSubmitter { _, _, _, _, _, _, _, _, _ -> answer.await(); error("no answer") } },
+        )
+        setContent { BugReportLayer(slow) }
+        fun opened(): BugDraft {
+            java.awt.EventQueue.invokeAndWait(slow::start)
+            settle()
+            waitUntil { slow.draft != null }
+            return slow.draft!!
+        }
+        val first = opened()
+        onNode(hasSetTextAction()).performTextInput("First")
+        onNodeWithText("Bug").performClick()
+        onNodeWithText("Submit feedback").performClick()
+        waitForIdle()
+        val second = opened()
+        answer.countDown()
+        waitUntil(timeoutMillis = 5_000) { settle(); slow.note?.filed == false }
+        assertTrue(slow.draft === second)
+        onNodeWithText("Cancel").performClick()
+        waitForIdle()
+        assertTrue(slow.draft === first && second.picture.isClosed)
+        onNode(hasSetTextAction()).assertTextEquals("First")
+        java.awt.EventQueue.invokeAndWait(slow::close)
+        waitForIdle()
+        assertTrue(slow.draft == null && first.picture.isClosed)
     }
 
     @Test
