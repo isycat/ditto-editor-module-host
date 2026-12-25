@@ -23,8 +23,14 @@ Every program on the host takes the ditto design's look at once. The parts are c
 
 ## Also in it, apart from the design
 
-- The log folds a repeated message by level and text, and keeps up to 5 different stacks of it (EDITOR-89).
+There is no 0.42.0: its fixes are here.
+
+- **Unsaved work is kept when an error in the interface ends the program**, in Java and natively (EDITOR-85, 86). A program that calls `runApplication` itself passes `onFailure` for it; a native program with a window of its own sets `OwnWindow.onFailure`.
+- **A window that can't lay out or draw no longer stays frozen** (EDITOR-86, 87). The program ends with a report: natively at an error while a frame is drawn, in Java where a layout fails, or a drawing goes on failing for 2 seconds.
 - A layout that first fails as the window handles an event gives `onFailure` the real error (EDITOR-90).
+- A document can ask for quick search, natively too (EDITOR-88).
+- The log folds a repeated message by level and text, and keeps up to 5 different stacks of it (EDITOR-89).
+- Undo is grey in the menu where there is nothing to undo (EDITOR-84).
 
 ## Changed
 
