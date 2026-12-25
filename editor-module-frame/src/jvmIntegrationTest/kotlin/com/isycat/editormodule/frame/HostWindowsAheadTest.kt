@@ -113,7 +113,10 @@ class HostWindowsAheadTest {
                 assertEquals(0L, scene.get().frames, "nor any frame")
             }
             assertEquals(0, shownEarly.get(), "nothing in it is told that it stands where it opens")
-            assertEquals(1, sizes.distinct().size, "laid out at one size: $sizes")
+            // macOS zooms it over a time of its own, and it is laid out from the last steps of that, which are a few pixels
+            // short ([SceneWindow.givenItsSize]): on a busy machine one of those may come first.
+            val steps = if (System.getProperty("os.name").startsWith("Mac") && placement == WindowPlacement.Maximized) ZOOM_STEP else 0
+            assertTrue(sizes.all { abs(it.width - sizes[0].width) <= steps && abs(it.height - sizes[0].height) <= steps }, "laid out at one size: ${sizes.distinct()}")
             val ran = runs.get()
             val asked = System.nanoTime()
             awt { visible = true }
@@ -126,9 +129,6 @@ class HostWindowsAheadTest {
             }
             assertEquals(1, compositions.get(), "the same composition")
             assertEquals(ran, runs.get(), "which is not composed again as it shows")
-            // macOS zooms it over a time of its own, and it is seen from the last steps of that, which are a few pixels
-            // short ([SceneWindow.givenItsSize]): on a busy machine one of those may be the frame drawn first.
-            val steps = if (System.getProperty("os.name").startsWith("Mac") && placement == WindowPlacement.Maximized) ZOOM_STEP else 0
             assertTrue(sizes.all { abs(it.width - at.width) <= steps && abs(it.height - at.height) <= steps }, "laid out as it opened, $at, never at another size: ${sizes.distinct()}")
         } finally {
             awt { exit.get()?.invoke() }
