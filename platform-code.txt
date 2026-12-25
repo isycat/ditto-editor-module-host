@@ -32,6 +32,7 @@ untested composition macos
 # Kotlin's finalizer thread before main (EDITOR-95): the deadlock it prevents is winpthreads' own, so Linux and macOS need nothing.
 seam finalizer-thread = editor-module-host/src/mingwX64Main/kotlin/com/isycat/editormodule/host/FinalizerThread.mingw.kt editor-module-host/src/mingwX64Main/kotlin/com/isycat/editormodule/host/FinalizerThreadStarted.mingw.kt
 covers finalizer-thread linux macos
+untested finalizer-thread macos
 
 # Window title bars, the opening card, off-screen running.
 seam window-title-bar = toolkit-ui/src/main/kotlin/toolkit/ui/WindowTitleBars.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Frame.kt

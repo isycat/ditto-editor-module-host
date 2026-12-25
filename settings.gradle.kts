@@ -79,5 +79,3 @@ include(":toolkit-single-native")
 include(":toolkit-package")
 // The agent every test runs with: no test window takes the focus, a hung test is stopped with its stacks.
 include(":toolkit-test-agent")
-// Trial only (EDITOR-95), not for dev.
-include(":trial-deadlock")
