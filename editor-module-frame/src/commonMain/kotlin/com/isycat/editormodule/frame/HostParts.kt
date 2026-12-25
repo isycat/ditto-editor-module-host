@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Modifier
@@ -20,12 +19,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onPlaced
 import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.host.DockGeometry
 import com.isycat.editormodule.host.EditorProgram
@@ -39,7 +33,6 @@ import com.isycat.compose.ditto.ButtonKind
 import com.isycat.compose.ditto.NoticeAction
 import com.isycat.compose.ditto.NoticeBar
 import com.isycat.compose.ditto.Tone
-import kotlin.math.roundToInt
 
 // The parts of a program's window every frame draws alike, the desktop's and a browser page's: what runs behind it,
 // its tab bar's end, and the document in front with the modules' panels docked round it.
@@ -74,7 +67,7 @@ fun HostEffects(state: HostDocuments, program: EditorProgram, front: EditorDocum
 
 /**
  * Below the tab bar: the document in front, or the program's start, and over it the one notice there is, [fileTypes]'
- * offer among them; in the main window ([torn] null) with the modules' panels docked round it and what they draw over it. Preferences
+ * offer among them, in the middle of the window; in the main window ([torn] null) with the modules' panels docked round it and what they draw over it. Preferences
  * covers the document and the panels there, which stay composed out of sight, as they were.
  */
 @Composable
@@ -86,11 +79,10 @@ fun ColumnScope.HostBody(
     fileTypes: toolkit.appshell.FileTypesOffer? = null,
 ) {
     val covers = torn == null && front is PreferencesDocument
-    val free = remember { FreeSpace() }
-    Box(Modifier.weight(1f).fillMaxWidth().onPlaced { free.whole = it }) {
+    Box(Modifier.weight(1f).fillMaxWidth()) {
         InSight(!covers, Modifier.fillMaxSize()) {
             androidx.compose.runtime.CompositionLocalProvider(com.isycat.editormodule.extension.LocalDocumentShown provides !covers) {
-                Column(Modifier.fillMaxSize()) { WorkArea(state, program, if (covers) state.worksOnIn(null) else front, torn, covers, free) }
+                Column(Modifier.fillMaxSize()) { WorkArea(state, program, if (covers) state.worksOnIn(null) else front, torn, covers) }
             }
         }
         if (covers) Box(Modifier.fillMaxSize().pressesGiveKeys(state, toFront = true)) {
@@ -99,34 +91,8 @@ fun ColumnScope.HostBody(
         // What the modules draw over the main window, whichever of their panels show, and over Preferences (EditorExtensionHost.layer).
         if (torn == null) for (layer in state.extensions.layers) layer(state.panelPlace)
         // Over the document or Preferences, whichever shows. A press on it leaves the editing keys where they were.
-        Box(if (covers) Modifier.fillMaxWidth() else Modifier.across(free)) {
-            NoticePlace { Box(Modifier.pressesLeaveKeys(state)) { WindowNotice(state, program, torn, fileTypes) } }
-        }
+        NoticePlace(program.noticeTop(state)) { Box(Modifier.pressesLeaveKeys(state)) { WindowNotice(state, program, torn, fileTypes) } }
     }
-}
-
-/** What the panels round the documents leave free of a window, across: where its notices stand, never over a panel. */
-private class FreeSpace {
-    /** All below the tab bar. */
-    var whole: LayoutCoordinates? = null
-
-    /** From where to where in [whole], in pixels; null before the documents are first laid out. */
-    var span: IntRange? by mutableStateOf(null)
-        private set
-
-    fun isAt(documents: LayoutCoordinates) {
-        val whole = whole?.takeIf { it.isAttached } ?: return
-        val left = whole.localPositionOf(documents, Offset.Zero).x.roundToInt()
-        span = left..left + documents.size.width
-    }
-}
-
-/** As wide as the window, its content in what [free] says is free of that, and no wider. */
-private fun Modifier.across(free: FreeSpace) = layout { measurable, constraints ->
-    val span = free.span ?: 0..constraints.maxWidth
-    val width = (span.last - span.first).coerceIn(0, constraints.maxWidth)
-    val placed = measurable.measure(constraints.copy(minWidth = width, maxWidth = width, minHeight = 0))
-    layout(constraints.maxWidth, placed.height) { placed.place(span.first, 0) }
 }
 
 /**
@@ -151,9 +117,9 @@ private fun WindowNotice(state: HostDocuments, program: EditorProgram, torn: too
     }
 }
 
-/** What [HostBody] shows but Preferences; [covered] while that is over it. It tells [free] where the documents are. */
+/** What [HostBody] shows but Preferences; [covered] while that is over it. */
 @Composable
-private fun ColumnScope.WorkArea(state: HostDocuments, program: EditorProgram, front: EditorDocument?, torn: toolkit.ui.TabWindow<EditorDocument>?, covered: Boolean, free: FreeSpace) {
+private fun ColumnScope.WorkArea(state: HostDocuments, program: EditorProgram, front: EditorDocument?, torn: toolkit.ui.TabWindow<EditorDocument>?, covered: Boolean) {
     val panels = remember(state) {
         KeptPanels(state) { panel ->
             // One docked in the middle has the keyboard as a document does.
@@ -162,7 +128,7 @@ private fun ColumnScope.WorkArea(state: HostDocuments, program: EditorProgram, f
         }
     }
     val middle: @Composable () -> Unit = {
-        Box(Modifier.fillMaxSize().onGloballyPositioned(free::isAt)) {
+        Box(Modifier.fillMaxSize()) {
             // Each document in a composition of its own: what it remembers, a view's own window among it, is its own,
             // never the document shown before it in the same place.
             ShownOrKept(state, front, torn, panels, covered) { if (program.start != null) program.start!!.invoke(state) else HostStart(state, program) }

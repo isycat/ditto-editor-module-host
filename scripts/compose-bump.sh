@@ -21,6 +21,15 @@ current=$(sed -n 's/^compose *= *"\(.*\)"/\1/p' "$catalog")
 echo "Compose $current -> $compose, skiko $(sed -n 's/^skiko *= *"\(.*\)"/\1/p' "$catalog") -> $skiko"
 
 sed -i "s/^compose *= *\".*\"/compose = \"$compose\"/; s/^skiko *= *\".*\"/skiko = \"$skiko\"/" "$catalog"
+# compose-kmp's newest build of that release: the native programs' Compose. None yet means it is to be published first.
+kmp=$(curl -sSfL "https://repo.isycat.com/com/isycat/compose/foundation/maven-metadata.xml" |
+    sed -n "s:.*<version>\($compose-[0-9]*\)</version>.*:\1:p" | sort -t- -k2,2n | tail -1)
+if [ -n "$kmp" ]; then
+    sed -i "s/^composekmp *= *\".*\"/composekmp = \"$kmp\"/" "$catalog"
+    echo "compose-kmp $kmp. Its skiko's revision for macOS is SkikoOnMacos.REVISION in ditto-build-logic."
+else
+    echo "compose-kmp has no build of Compose $compose yet: publish one, then set composekmp in $catalog"
+fi
 
 if [ -d "../compose-kmp" ]; then
     sed -i "s/^compose *= *\".*\"/compose = \"$compose\"/; s/^skiko *= *\".*\"/skiko = \"$skiko\"/" "../compose-kmp/gradle/libs.versions.toml"

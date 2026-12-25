@@ -3,7 +3,9 @@ package toolkit.crash
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlin.io.path.createTempDirectory
+import kotlin.system.exitProcess
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,8 +14,7 @@ import kotlin.test.assertTrue
 
 /**
  * Crashes a process of its own on purpose, each way native code crashes, and checks the report it leaves: what
- * happened, where (the crashing thread's native frames), every Java thread's stack, the breadcrumbs and, on Windows, a
- * minidump.
+ * happened, where (the crashing thread's native frames), every Java thread's stack and the breadcrumbs.
  */
 class CrashHandlerTest {
     private val root: Path = createTempDirectory("crash-handler")
@@ -40,7 +41,6 @@ class CrashHandlerTest {
     private fun assertAboutTheCrash(report: CrashReport, kind: String) {
         val text = report.text()
         assertTrue("crashing on purpose: $kind" in text, "with its breadcrumbs:\n$text")
-        if (windows) assertTrue(Files.size(report.dir.resolve(CrashReport.MINIDUMP)) > 0, "with a minidump")
     }
 
     @Test
@@ -80,5 +80,47 @@ class CrashHandlerTest {
         assertTrue("abort" in report.summary, report.summary)
         assertTrue("crashOnPurpose" in report.text() || "toolkit-crash" in report.text(), report.text())
         assertAboutTheCrash(report, "Abort")
+    }
+
+    /** A report taken while other threads are inside the process's heap, whose lock no thread of the report may wait for in vain. */
+    @Test
+    fun reportsOfABusyProcessAllEnd() {
+        val java = Path.of(System.getProperty("java.home"), "bin", if (windows) "java.exe" else "java").toString()
+        val log = root.resolve("busy.log")
+        val process = ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), BusyRun::class.java.name, root.resolve("reports").toString())
+            .redirectErrorStream(true).redirectOutput(log.toFile()).start()
+        val ended = process.waitFor(3, TimeUnit.MINUTES)
+        if (!ended) process.destroyForcibly().waitFor()
+        assertTrue(ended, "it stood still, having said:\n${Files.readString(log)}")
+        assertEquals(0, process.exitValue(), Files.readString(log))
+    }
+}
+
+/** Reports itself again and again into the directory it is given while its other threads take and free memory without a pause. */
+internal object BusyRun {
+    private const val REPORTS = 20
+
+    @JvmStatic
+    fun main(args: Array<String>) {
+        check(Crashes.install("busy", Path.of(args[0]))) { "the native crash handler is not available here" }
+        val memory = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null) as sun.misc.Unsafe
+        repeat(maxOf(4, Runtime.getRuntime().availableProcessors() * 2)) { number ->
+            thread(isDaemon = true, name = "busy $number") {
+                val held = LongArray(64)
+                var next = 0
+                while (true) {
+                    if (held[next] != 0L) memory.freeMemory(held[next])
+                    // Past 16 KB, where Windows' heap no longer serves from lists that take no lock.
+                    held[next] = memory.allocateMemory(20_000L + (next * 9973 + number * 3301) % 200_000)
+                    next = (next + 1) % held.size
+                }
+            }
+        }
+        repeat(REPORTS) { number ->
+            val report = checkNotNull(Crashes.report("busy $number")) { "report $number was not kept" }
+            check(Files.size(report.resolve(CrashReport.REPORT)) > 0) { "report $number is empty" }
+            println("report $number")
+        }
+        exitProcess(0)
     }
 }

@@ -13,7 +13,7 @@ kotlin {
     jvm()
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs { browser() }
-    // Native desktops: macOS on Compose's own publication, Linux and Windows on compose-native's (ditto.gradle.ComposeNativeVariants).
+    // Native desktops: macOS on Compose's own publication, Linux and Windows on compose-kmp's.
     macosArm64()
     linuxX64 {
         // Enchant or Hunspell, loaded as the program runs, for the system's spell checking (SystemSpell.linux).
@@ -42,7 +42,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            api("org.jetbrains.compose.foundation:foundation:${libs.versions.compose.get()}")
+            api(libs.compose.kmp.foundation)
             // The ditto design's theme and parts, the same in every ditto app.
             api(libs.ditto.parts)
             // compose-lib's other module, for a program that uses it: named without a version, it comes at the host's.
@@ -127,11 +127,6 @@ tasks.withType<Test>().configureEach {
 
 // Two windows' OpenGL, on the build's private display (WindowGlTest).
 tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().configureEach { opensWindows() }
-
-// compose-native publishes each native desktop's library alone: Compose's common metadata stays JetBrains', which has no
-// Linux or Windows window. So the code shared by Linux and Windows on compose-native's window (composeNativeMain)
-// compiles into each system's library, as compose-native's own shared code does, never as metadata of its own.
-tasks.matching { it.name == "compileComposeNativeMainKotlinMetadata" }.configureEach { enabled = false }
 
 /**
  * Writes Icons.named, each icon by its name in Icons.kt (`Cloud` for Icons.Cloud), for a program that names an icon in

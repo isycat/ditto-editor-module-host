@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.isycat.compose.ditto.NoticeAction
 import com.isycat.compose.ditto.NoticeBar
@@ -46,10 +47,17 @@ fun NoticeShown(notice: Notice, onClose: () -> Unit) {
     NoticeBar(notice.text, tone = notice.tone, about = notice.about, actions = notice.actions, progress = notice.progress, onClose = onClose.takeIf { notice.progress == null })
 }
 
-/** Where a window's notice stands: over what the window holds, 8 under its title bar, in the middle. One shows at a time. */
+/** How far under a window's title bar its notices stand, where the program says nothing else. */
+val NOTICE_TOP: Dp = 8.dp
+
+/** Where a window's notice stands: over what the window holds, [NOTICE_TOP] under its title bar, in the middle. One shows at a time. */
 @Composable
-fun BoxScope.NoticePlace(notice: @Composable () -> Unit) {
-    PlacedNotice(Modifier.align(Alignment.TopCenter).padding(start = 8.dp, end = 8.dp, top = 8.dp), notice)
+fun BoxScope.NoticePlace(notice: @Composable () -> Unit) = NoticePlace(NOTICE_TOP, notice)
+
+/** [NoticePlace], [top] under the title bar. */
+@Composable
+fun BoxScope.NoticePlace(top: Dp, notice: @Composable () -> Unit) {
+    PlacedNotice(Modifier.align(Alignment.TopCenter).padding(start = 8.dp, end = 8.dp, top = top.coerceAtLeast(0.dp)), notice)
 }
 
 /** How long a notice that goes by itself stays. */

@@ -24,6 +24,12 @@ class Repository(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.lstrip("/")
+        self.server.asked.append((path, self.headers.get("User-Agent"), self.headers.get("Authorization")))
+        if path in self.server.redirects:
+            self.send_response(302)
+            self.send_header("Location", self.server.redirects[path])
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
         status = self.server.broken_reads.get(path)
         if status:
             return self.answer(status)
@@ -73,6 +79,7 @@ class PublicationTest(unittest.TestCase):
         self.write(self.manifest, f"{ROOT}\n{JVM}\n")
         self.publication()
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Repository)
+        self.server.asked, self.server.redirects = [], {}
         self.server.files, self.server.puts, self.server.broken_reads = {}, [], {}
         self.server.refused, self.server.lost_answers = set(), set()
         self.server.lock = threading.Lock()
@@ -131,6 +138,13 @@ class PublicationTest(unittest.TestCase):
         self.assert_passes("absent", self.manifest, self.stage, self.repo)
         self.assert_passes("upload", self.manifest, self.stage, self.repo)
         self.assert_passes("remote", self.manifest, self.stage, self.repo)
+
+    def test_a_redirected_file_is_asked_for_by_name_and_without_the_token(self):
+        self.server.files["elsewhere"] = b"bytes"
+        url = "http://127.0.0.1:%d/" % self.server.server_port
+        self.server.redirects["a.jar"] = url + "elsewhere"
+        self.assertEqual(check.fetch(url + "a.jar", "secret"), (200, b"bytes"))
+        self.assertEqual(self.server.asked, [("a.jar", "publication-check", "Bearer secret"), ("elsewhere", "publication-check", None)])
 
     def test_publishes_everything_files_first_and_the_redirecting_root_after_what_it_leads_to(self):
         self.publish()
@@ -197,6 +211,14 @@ class PublicationTest(unittest.TestCase):
             self.assertIn(f"<version>{listed}</version>", merged)
             self.assertNotIn(f"<version>{left}</version>", merged)
 
+    def test_a_patch_of_an_older_line_does_not_become_the_latest(self):
+        held = b"<metadata><versioning><latest>1.3.0-SNAPSHOT</latest><release>1.2.0</release><versions><version>1.1.0</version><version>1.2.0-rc1</version><version>1.2.0</version><version>1.3.0-SNAPSHOT</version></versions></versioning></metadata>"
+        for version, newest in (("1.1.1", "1.2.0"), ("1.2.1", "1.2.1"), ("1.10.0", "1.10.0")):
+            merged = check.merged_metadata(held, held, version).decode()
+            self.assertIn(f"<version>{version}</version>", merged)
+            self.assertIn(f"<release>{newest}</release>", merged)
+            self.assertIn(f"<latest>{newest}</latest>", merged)
+
     def test_the_file_moves_past_a_release_and_a_released_number_has_no_snapshot(self):
         properties = self.write(os.path.join(self.directory, "gradle.properties"), "a=b\nversion=1.2.0-SNAPSHOT\n")
         self.assert_passes("next_version", properties, "1.1.3")
@@ -220,13 +242,27 @@ class PublicationTest(unittest.TestCase):
         listed = "".join(f"<version>{v}</version>" for v in self.versions)
         self.server.files[f"{path}/maven-metadata.xml"] = f"<metadata><versioning><versions>{listed}</versions></versioning></metadata>".encode()
 
-    def test_a_release_keeps_what_those_before_it_offered(self):
-        self.released("0.8.0", "jvm", "linuxx64")
-        for version in ("0.9.0", "0.10.0", "0.11.0"):
-            self.released(version, "jvm")
-        self.assert_fails("0.8.0 had target:-linuxx64", "keeps", self.manifest, self.stage, self.repo, self.allowed)
+    def test_a_release_keeps_what_the_one_before_it_offered(self):
+        self.released("0.8.0", "jvm", "linuxx64", "wasm-js")
+        self.released("0.9.0", "jvm", "linuxx64")
+        self.assert_fails("0.9.0 had target:-linuxx64", "keeps", self.manifest, self.stage, self.repo, self.allowed)
         self.write(self.allowed, "lib target:-linuxx64  # on purpose\n")
         self.assert_passes("keeps", self.manifest, self.stage, self.repo, self.allowed)
+
+    def test_no_file_is_asked_for_twice(self):
+        self.released("0.9.0", "jvm")
+        self.server.files["com/isycat/lib-jvm/maven-metadata.xml"] = self.server.files["com/isycat/lib/maven-metadata.xml"]
+        self.server.files["com/isycat/lib-jvm/0.9.0/lib-jvm-0.9.0.module"] = b'{"variants": []}'
+        self.assert_passes("keeps", self.manifest, self.stage, self.repo, self.allowed)
+        asked = [path for path, _, _ in self.server.asked]
+        self.assertIn("com/isycat/lib-jvm/0.9.0/lib-jvm-0.9.0.module", asked)
+        self.assertEqual(sorted(set(asked)), sorted(asked))
+
+    def test_a_snapshot_is_not_compared(self):
+        self.released("0.9.0", "jvm", "linuxx64")
+        self.write(self.manifest, "com.isycat:lib:1.0.0-SNAPSHOT\n")
+        self.assert_passes("keeps", self.manifest, self.stage, self.repo, self.allowed)
+        self.assertEqual([], self.server.asked)
 
     def test_a_patch_of_an_older_line_keeps_what_its_line_offered_not_what_later_ones_added(self):
         self.released("0.9.9", "jvm")

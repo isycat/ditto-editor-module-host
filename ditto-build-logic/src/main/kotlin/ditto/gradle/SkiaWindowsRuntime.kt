@@ -9,8 +9,8 @@ import org.jetbrains.kotlin.konan.target.KonanTarget
 import javax.inject.Inject
 
 /**
- * Skia on Windows native: compose-native's skiko library for mingwX64 calls skiko's bridges and Skia in a DLL of their
- * own (compose-native/skia-windows), published beside it as its `runtime` zip with ICU's data. Each Windows program and
+ * Skia on Windows native: compose-kmp's skiko library for mingwX64 calls skiko's bridges and Skia in a DLL of their
+ * own (its skia-windows), published beside it as its `runtime` zip with ICU's data. Each Windows program and
  * test a project links gets the two beside it, from the skiko the program resolved, as Windows loads a DLL from beside
  * the program.
  */

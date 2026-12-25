@@ -9,7 +9,7 @@ plugins {
 kotlin {
     jvmToolchain(21)
     jvm()
-    // Native desktops: macOS on Compose's own publication, Linux and Windows on compose-native's (ditto.gradle.ComposeNativeVariants).
+    // Native desktops: macOS on Compose's own publication, Linux and Windows on compose-kmp's.
     for (target in listOf(macosArm64(), linuxX64(), mingwX64())) target.binaries.executable {
         entryPoint = "com.isycat.editormodule.desktopapp.main"
         baseName = "notes"

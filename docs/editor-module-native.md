@@ -44,6 +44,8 @@ release we use, with linuxX64 and mingwX64 added beside macOS: the common and sk
 files macOS has its own of (window, events, clipboard, text input, fonts). Linux uses the published skiko; Windows
 needs skiko's Kotlin/Native layer for mingwX64.
 Published to repo.isycat.com under our own group (`com.isycat.compose`), rebuilt for each Compose release we take.
+Since 1.13.0-17 a build names `com.isycat.compose:foundation` for every target: Linux and Windows get these libraries,
+the others JetBrains'. Only macOS' skiko needs a rule still (`SkikoOnMacos`).
 
 - Looks: the same Compose code and the same Skia as the JVM host. Identical where Skia draws through the same backend
   as the JVM host: OpenGL through EGL on Linux, through WGL on Windows, Metal on macOS (the JVM host's, toolkit-ui).
