@@ -1,0 +1,41 @@
+diff --git a/editor-module-sample/src/commonMain/kotlin/com/isycat/editormodule/sample/NoteModule.kt b/editor-module-sample/src/commonMain/kotlin/com/isycat/editormodule/sample/NoteModule.kt
+index 7afa84f..fe1fe3d 100644
+--- a/editor-module-sample/src/commonMain/kotlin/com/isycat/editormodule/sample/NoteModule.kt
++++ b/editor-module-sample/src/commonMain/kotlin/com/isycat/editormodule/sample/NoteModule.kt
+@@ -1,6 +1,12 @@
+ package com.isycat.editormodule.sample
+ 
+ import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.withFrameNanos
++import androidx.compose.ui.input.pointer.PointerEventType
++import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+@@ -88,7 +94,22 @@ class NoteModule : EditorExtension {
+ 
+         @Composable
+         override fun Content(modifier: Modifier) {
+-            Column(modifier) { Label(text) }
++            var pressed by remember { mutableStateOf(0) }
++            Column(modifier.fillMaxSize().pointerInput(Unit) {
++                awaitPointerEventScope {
++                    while (true) if (awaitPointerEvent().type == PointerEventType.Press) pressed++
++                }
++            }) { Label(if (pressed > 0) "$text pressed $pressed" else text) }
++            LaunchedEffect(Unit) {
++                withFrameNanos {}
++                println("probe shown ${kotlin.time.Clock.System.now().toEpochMilliseconds()}")
++            }
++            LaunchedEffect(pressed) {
++                val at = kotlin.time.Clock.System.now().toEpochMilliseconds()
++                withFrameNanos {}
++                withFrameNanos {}
++                if (pressed in 1..5) println("probe answer $pressed heard $at drawn ${kotlin.time.Clock.System.now().toEpochMilliseconds()}")
++            }
+         }
+ 
+         override fun close() {
