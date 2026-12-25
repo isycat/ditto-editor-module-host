@@ -37,7 +37,10 @@ internal class LayoutWrites(recomposer: Recomposer) {
         Snapshot.registerApplyObserver { changed, _ -> if (laying) written += changed }
     }
 
-    /** Runs [layOut]; whether it wrote what a composition reads. */
+    /**
+     * Runs [layOut]; whether a composition is out of date after it: what it read was written, or the recomposer has marked it
+     * already, which forgets what it read.
+     */
     fun readAfter(layOut: () -> Unit): Boolean {
         // What the frame's effects wrote before is not layout's.
         Snapshot.sendApplyNotifications()
@@ -48,7 +51,7 @@ internal class LayoutWrites(recomposer: Recomposer) {
         } finally {
             laying = false
         }
-        var read = false
+        var read = compositions.any { it.hasInvalidations }
         while (true) {
             val changed = written.poll() ?: return read
             read = read || compositions.any { it.observesAnyOf(changed) }

@@ -82,6 +82,35 @@ class LaidAgainTest {
         }
     }
 
+    /** A bar that folds its label away where it finds it has no room for it. */
+    @Composable
+    private fun Folding(drawn: MutableList<Int>) {
+        var folded by remember { mutableStateOf(false) }
+        Box(Modifier.size(if (folded) 30.dp else 200.dp, 30.dp).onSizeChanged { if (it.width > 100) folded = true }) {
+            Box(Modifier.fillMaxSize().drawBehind { drawn += size.width.toInt() })
+        }
+    }
+
+    @Test
+    fun aPartThatMeasuresItselfIsRightInItsFirstPicture() {
+        val first = ArrayList<Int>()
+        val later = ArrayList<Int>()
+        var more by mutableStateOf(false)
+        shown({
+            val fade by animateFloatAsState(if (more) 1f else 0f)
+            Box(Modifier.size(5.dp).graphicsLayer { alpha = fade })
+            Folding(first)
+            if (more) Folding(later)
+        }) {
+            Thread.sleep(300)
+            onAwt { more = true }
+            Thread.sleep(300)
+            // All but what is made ready at 1 pixel, before the window has its size.
+            assertEquals(listOf(30), onAwt { first.distinct() - 1 }, "in the window's first picture")
+            assertEquals(listOf(30), onAwt { later.distinct() }, "as it comes")
+        }
+    }
+
     @Test
     fun anAnimationThatLaysOutTakesOneTurnAFrame() {
         var ticks = 0

@@ -3,8 +3,13 @@ package toolkit.ui.host
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -99,6 +104,47 @@ class MenuTimingTest {
             assertEquals(at(opened, inMenu), at(withSubmenu, inMenu), "the menu under the pointer is unchanged as its submenu opens")
         } finally {
             onAwt { window.close() }
+        }
+    }
+
+    /**
+     * A menu of a bar composed during layout, as a title bar that fits itself to its width is, whose button is given a new
+     * lambda as it is pressed: the bar's composition is still pending as the frame lays out, and the menu shows in it.
+     */
+    @Test
+    fun aMenuOfABarComposedInLayoutOpensTheFrameAfterItsClick() {
+        var open by mutableStateOf(false)
+        var presses by mutableStateOf(0)
+        val window = onAwt {
+            SceneWindow("title bar menu timing test") {
+                EditorTheme {
+                    Box(Modifier.fillMaxSize().background(Theme.colors.window)) {
+                        val pressed = presses
+                        Bar(open, onOpen = { presses = pressed + 1; open = it })
+                    }
+                }
+            }.also { it.show(java.awt.Rectangle(OffScreen.spot, OffScreen.spot, 600, 400)) }
+        }
+        try {
+            val closed = nextFrame(window)
+            val scale = onAwt { window.canvas.graphicsConfiguration.defaultTransform.scaleX }
+            fun at(picture: BufferedImage) = picture.getRGB((60 * scale).toInt(), (52 * scale).toInt())
+            val next = onAwt {
+                window.mouse(MouseEvent.MOUSE_MOVED, 20, 20)
+                window.mouse(MouseEvent.MOUSE_PRESSED, 20, 20, InputEvent.BUTTON1_DOWN_MASK, MouseEvent.BUTTON1)
+                window.mouse(MouseEvent.MOUSE_RELEASED, 20, 20, 0, MouseEvent.BUTTON1)
+                window.capture()
+            }
+            assertTrue(at(next.get(HUNG_SECONDS, TimeUnit.SECONDS)) != at(closed), "the menu shows in the frame after the click")
+        } finally {
+            onAwt { window.close() }
+        }
+    }
+
+    @Composable
+    private fun Bar(open: Boolean, onOpen: (Boolean) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+        Box(Modifier.width(if (maxWidth > 100.dp) 40.dp else 20.dp).height(40.dp).clickable { onOpen(true) }) {
+            if (open) PopupMenu(listOf(MenuItem("First"), MenuItem("Second"), MenuItem("Last")), onDismiss = { onOpen(false) }, below = true)
         }
     }
 

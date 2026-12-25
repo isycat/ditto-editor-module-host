@@ -6,7 +6,8 @@
 - Escape closes Preferences and brings back the document that was in front before. What is typed in a search, a field, an
   open list and keys being recorded take Escape first. Every setting changed stays changed.
 - Java programs: a menu, list or tooltip shows in the frame that opens it, also where that frame starts an animation, as
-  a pressed button's fading does. Until now it showed one frame later.
+  a pressed button's fading does, or comes from the title bar. A part that measures itself and then changes, as a toolbar
+  folding a label away, is right in its first picture. Until now both took one frame more.
 - Headings keep their wide letters when a program reads the design's fonts more than once (`useDittoFonts`).
 - Native Windows programs no longer hang for good just after they start (about 1 start in 1,000). The host starts Kotlin's
   finalizer thread before `main`; a program that did so itself can leave that out.
