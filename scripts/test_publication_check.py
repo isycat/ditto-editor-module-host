@@ -211,6 +211,14 @@ class PublicationTest(unittest.TestCase):
             self.assertIn(f"<version>{listed}</version>", merged)
             self.assertNotIn(f"<version>{left}</version>", merged)
 
+    def test_a_patch_of_an_older_line_does_not_become_the_latest(self):
+        held = b"<metadata><versioning><latest>1.3.0-SNAPSHOT</latest><release>1.2.0</release><versions><version>1.1.0</version><version>1.2.0-rc1</version><version>1.2.0</version><version>1.3.0-SNAPSHOT</version></versions></versioning></metadata>"
+        for version, newest in (("1.1.1", "1.2.0"), ("1.2.1", "1.2.1"), ("1.10.0", "1.10.0")):
+            merged = check.merged_metadata(held, held, version).decode()
+            self.assertIn(f"<version>{version}</version>", merged)
+            self.assertIn(f"<release>{newest}</release>", merged)
+            self.assertIn(f"<latest>{newest}</latest>", merged)
+
     def test_the_file_moves_past_a_release_and_a_released_number_has_no_snapshot(self):
         properties = self.write(os.path.join(self.directory, "gradle.properties"), "a=b\nversion=1.2.0-SNAPSHOT\n")
         self.assert_passes("next_version", properties, "1.1.3")
