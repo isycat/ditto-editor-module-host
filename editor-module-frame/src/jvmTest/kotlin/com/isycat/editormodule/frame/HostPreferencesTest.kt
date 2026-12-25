@@ -3,8 +3,22 @@ package com.isycat.editormodule.frame
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.Log
@@ -22,6 +36,8 @@ import toolkit.ui.Icons
 import toolkit.ui.Label
 import kotlin.test.Test
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /** A document opens the program's Preferences at a page of its choosing, and puts them away, in the window's own Preferences. */
 @OptIn(ExperimentalTestApi::class)
@@ -51,5 +67,72 @@ class HostPreferencesTest {
         waitForIdle()
         assertFalse(state.preferencesOpen)
         onNodeWithText("Ruled lines").assertDoesNotExist()
+    }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.shows() {
+        val keys = InputRouter(state, toolkit.ui.TextFocus()) {}
+        setContent {
+            EditorTheme { Box(Modifier.size(1100.dp, 700.dp)) { EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}) } }
+        }
+    }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.escape() {
+        onAllNodes(isRoot()).onLast().performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+    }
+
+    @Test
+    fun escapePutsPreferencesAwayAndTheDocumentUsedBeforeIsInFront() = runComposeUiTest {
+        shows()
+        assertTrue(state.new(NoteModule.NoteType))
+        val first = checkNotNull(state.front)
+        assertTrue(state.new(NoteModule.NoteType))
+        state.show(first)
+        state.preferencesOpen = true
+        waitForIdle()
+        escape()
+        assertFalse(state.preferencesOpen)
+        assertSame(first, state.front, "not the tab beside")
+        escape()
+        assertSame(first, state.front, "a document's own Escape closes nothing")
+    }
+
+    @Test
+    fun escapeIsFirstWhatIsUsedInPreferences() = runComposeUiTest {
+        shows()
+        state.openPreferences("keyboard")
+        waitForIdle()
+        // Its search: what is typed goes, then the field lets go, then Preferences do.
+        onNodeWithText("Search settings").performClick()
+        onNode(hasSetTextAction() and isFocused()).performTextInput("und")
+        waitForIdle()
+        escape()
+        assertTrue(state.preferencesOpen, "the search's text went")
+        onNodeWithText("Search settings").assertExists()
+        escape()
+        if (state.preferencesOpen) escape()
+        assertFalse(state.preferencesOpen)
+
+        // An open list.
+        state.openPreferences("keyboard")
+        waitForIdle()
+        onAllNodesWithText("Everywhere").onFirst().performClick()
+        waitForIdle()
+        onNodeWithText("In a document's tab").assertExists()
+        escape()
+        onNodeWithText("In a document's tab").assertDoesNotExist()
+        assertTrue(state.preferencesOpen, "the list closed")
+
+        // Keys being recorded.
+        val row = onNodeWithText("Undo").fetchSemanticsNode().boundsInRoot
+        val scope = onAllNodesWithText("Everywhere").onFirst().fetchSemanticsNode().boundsInRoot
+        onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset((row.right + scope.left) / 2 + 60, row.center.y + 8)) }
+        waitForIdle()
+        onNodeWithText("Press the keys", substring = true).assertExists()
+        escape()
+        onNodeWithText("Press the keys", substring = true).assertDoesNotExist()
+        assertTrue(state.preferencesOpen, "the recording ended")
+        escape()
+        assertFalse(state.preferencesOpen)
     }
 }

@@ -629,6 +629,7 @@ final class com.isycat.editormodule.host/PreferencesDocument : com.isycat.editor
 
     final fun Content(androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.host/PreferencesDocument.Content|Content(androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final fun close() // com.isycat.editormodule.host/PreferencesDocument.close|close(){}[0]
+    final fun keyLeft(androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.host/PreferencesDocument.keyLeft|keyLeft(androidx.compose.ui.input.key.KeyEvent){}[0]
 }
 
 final class com.isycat.editormodule.host/ProgramAbout { // com.isycat.editormodule.host/ProgramAbout|null[0]

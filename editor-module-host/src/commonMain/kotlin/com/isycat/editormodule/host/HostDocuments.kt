@@ -332,7 +332,13 @@ open class HostDocuments(
     var menuOpen by mutableStateOf(false)
 
     /** Preferences' tab, open or not. */
-    private val preferencesTab = PreferencesDocument { preferencesFirst = null }
+    private val preferencesTab = PreferencesDocument(::putPreferencesAway) { preferencesFirst = null }
+
+    /** Closes Preferences, what they cover in front again. */
+    private fun putPreferencesAway() {
+        if (frontOf(null) is PreferencesDocument) leavePreferences()
+        preferencesOpen = false
+    }
 
     /** Whether Preferences is open, in a tab of its own (the standard look's hostPreferencesPages); closed, it opens next at its first page. */
     var preferencesOpen: Boolean
