@@ -57,7 +57,7 @@ kotlin {
         }
         // The main thread's queue, which a dialog's modal loop runs from (SystemFileDialogs.mingw.kt).
         mingwX64Main.dependencies {
-            implementation("org.jetbrains.compose.ui:ui-util:${libs.versions.compose.get()}")
+            implementation(libs.compose.kmp.ui.util)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
@@ -69,12 +69,7 @@ kotlin {
             for (skiko in listOf(libs.skiko.windows, libs.skiko.linux, libs.skiko.macos.x64, libs.skiko.macos.arm64)) runtimeOnly(skiko)
         }
         mingwX64Test.dependencies {
-            implementation("org.jetbrains.compose.ui:ui-util:${libs.versions.compose.get()}")
+            implementation(libs.compose.kmp.ui.util)
         }
     }
 }
-
-// compose-native publishes each native desktop's library alone: Compose's common metadata stays JetBrains', which has no
-// Linux or Windows window. So the code shared by Linux and Windows on compose-native's window (composeNativeMain)
-// compiles into each system's library, as compose-native's own shared code does, never as metadata of its own.
-tasks.matching { it.name == "compileComposeNativeMainKotlinMetadata" }.configureEach { enabled = false }

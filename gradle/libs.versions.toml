@@ -6,13 +6,15 @@
 fluent = "0.1.0"
 kotlin = "2.4.21"
 # The ditto design's parts, which the widgets are thin names over (toolkit-widgets): isycat's, from repo.isycat.com.
-ditto-parts = "1.0.4"
+ditto-parts = "1.0.5"
 lwjgl = "3.3.6"
 # The other LWJGL a program may bring, by its own dependency on it: the host is built and published on `lwjgl` and works
 # on both (toolkit-lwjgl's lwjgl34 source set and tests, and the check lwjglVersions).
 lwjgl34 = "3.4.3"
 kotlinx-serialization = "1.9.0"
 compose = "1.13.0"
+# isycat's build of that Compose for native Linux and Windows, which leads every other target to JetBrains' (compose-kmp).
+composekmp = "1.13.0-19"
 skiko = "0.156.1"
 kotlinx-coroutines = "1.10.2"
 jna = "5.14.0"
@@ -34,6 +36,9 @@ lwjgl-egl = { module = "org.lwjgl:lwjgl-egl", version.ref = "lwjgl" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
+compose-kmp-foundation = { module = "com.isycat.compose:foundation", version.ref = "composekmp" }
+compose-kmp-ui = { module = "com.isycat.compose:ui", version.ref = "composekmp" }
+compose-kmp-ui-util = { module = "com.isycat.compose:ui-util", version.ref = "composekmp" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation-desktop", version.ref = "compose" }
 compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test-junit4-desktop", version.ref = "compose" }
 skiko-windows = { module = "org.jetbrains.skiko:skiko-awt-runtime-windows-x64", version.ref = "skiko" }

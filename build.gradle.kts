@@ -11,12 +11,10 @@ plugins {
 }
 
 allprojects {
-    // Compose for the native desktops Compose does not publish (compose-native).
-    ditto.gradle.ComposeNativeVariants.apply(this)
+    // compose-kmp's skiko for macOS' native programs, whose text shaping frees what it makes (ditto.gradle.SkikoOnMacos).
+    ditto.gradle.SkikoOnMacos.apply(this)
     // Skia's Windows DLL beside each Windows program and test (ditto.gradle.SkiaWindowsRuntime).
     ditto.gradle.SkiaWindowsRuntime.apply(this)
-    // The Linux desktop's libraries, which Kotlin/Native's sysroot lacks, for linuxX64 bindings and programs.
-    ditto.gradle.LinuxLibraries.apply(this)
     // As many Kotlin/Native links at once as the heap holds: more ran it out (ditto.gradle.NativeLinks).
     ditto.gradle.NativeLinks.apply(this)
     // Skia's Linux library (skiko) carries its native code as archives inside its own, which the Kotlin/Native compiler's
