@@ -1,0 +1,105 @@
+package com.isycat.editormodule.frame
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import com.isycat.editormodule.Log
+import com.isycat.editormodule.extension.EditorExtension
+import com.isycat.editormodule.extension.EditorExtensionHost
+import com.isycat.editormodule.extension.EditorModuleApi
+import com.isycat.editormodule.extension.EditorPanel
+import com.isycat.editormodule.extension.PanelPlace
+import com.isycat.editormodule.extension.PanelSide
+import com.isycat.editormodule.host.DesktopHost
+import com.isycat.editormodule.host.EditorProgram
+import com.isycat.editormodule.host.HostDocuments
+import com.isycat.editormodule.host.HostExtensions
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import toolkit.ui.EditorTheme
+import toolkit.ui.Label
+import toolkit.ui.Notice
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/** A window's notice stands in the middle of what its panels leave free, never over one ([HostBody]). */
+@OptIn(ExperimentalTestApi::class)
+class NoticePlaceTest {
+    private class Side(override val id: String, override val side: PanelSide) : EditorPanel<PanelPlace> {
+        override val title = id
+        override val icon = toolkit.ui.Icons.File
+
+        @Composable
+        override fun Content(place: PanelPlace, modifier: Modifier) = Label("$id drawn")
+    }
+
+    private class Sides(private vararg val panels: EditorPanel<PanelPlace>) : EditorExtension {
+        override val id = "sides"
+        override val name = "Sides"
+        override val apiVersion = EditorModuleApi.VERSION
+        override fun install(host: EditorExtensionHost) = panels.forEach { host.panel(it) }
+    }
+
+    private fun opened(vararg panels: EditorPanel<PanelPlace>) =
+        HostDocuments("Notes", HostExtensions.of(listOf(Sides(*panels))), Log(), SystemDialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined))
+
+    private fun ComposeUiTest.shows(state: HostDocuments) {
+        val program = EditorProgram("notes", "Notes") { Box(Modifier.fillMaxSize().testTag("free")) }
+        setContent { EditorTheme { Box(Modifier.size(1000.dp, 600.dp)) { HostScreen(state, program, null, {}) } } }
+        state.notice = Notice(SAID)
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.bounds(): Pair<Rect, Rect> =
+        onNodeWithTag("free").fetchSemanticsNode().boundsInRoot to onNodeWithText(SAID).fetchSemanticsNode().boundsInRoot
+
+    /** The words stand left of the notice's close button, so its middle is known to within that. */
+    private fun ComposeUiTest.standsInTheFreeSpace(of: String) {
+        val (free, said) = bounds()
+        assertTrue(abs(said.center.x - free.center.x) <= 40f, "$of: $said in the middle of $free")
+        assertTrue(said.left >= free.left && said.right <= free.right, "$of: $said within $free")
+    }
+
+    @Test
+    fun aNoticeStandsBetweenThePanels() {
+        for (panels in listOf(emptyList(), listOf(Side("Left", PanelSide.LEFT)), listOf(Side("Right", PanelSide.RIGHT)), listOf(Side("Left", PanelSide.LEFT), Side("Right", PanelSide.RIGHT)))) runComposeUiTest {
+            shows(opened(*panels.toTypedArray()))
+            standsInTheFreeSpace("panels ${panels.map { it.id }}")
+        }
+    }
+
+    @Test
+    fun itFollowsThePanelsAsTheyAreResized() = runComposeUiTest {
+        val state = opened(Side("Left", PanelSide.LEFT))
+        shows(state)
+        val before = bounds().second
+        state.docks.leftWidth = 700.dp
+        waitForIdle()
+        standsInTheFreeSpace("a wide panel")
+        assertTrue(bounds().second.left > before.left + 100, "moved with the space")
+    }
+
+    @Test
+    fun aNarrowSpaceMakesItNarrower() = runComposeUiTest {
+        val state = opened(Side("Left", PanelSide.LEFT))
+        state.docks.leftWidth = 860.dp
+        shows(state)
+        val (free, said) = bounds()
+        assertTrue(said.left >= free.left && said.right <= free.right, "$said within $free")
+    }
+
+    private companion object {
+        const val SAID = "Exported 4 files to the project's own directory"
+    }
+}
