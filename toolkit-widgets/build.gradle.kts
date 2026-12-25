@@ -45,6 +45,8 @@ kotlin {
             api("org.jetbrains.compose.foundation:foundation:${libs.versions.compose.get()}")
             // The ditto design's theme and parts, the same in every ditto app.
             api(libs.ditto.parts)
+            // compose-lib's other module, for a program that uses it: named without a version, it comes at the host's.
+            project.dependencies.constraints.add("commonMainApi", libs.ditto.lib)
             // Every text the widgets show is translatable, and every program on them shares one current language (loc).
             api(project(":toolkit-text"))
             // Undo, which the widgets' edits are steps of.

@@ -58,6 +58,24 @@ application {
 
 The versions are the tags of this repository (`release-x.y.z`); see [Publishing](#publishing).
 
+### compose-lib comes with the host
+
+The ditto design's parts (`com.isycat.compose.ditto`, from [compose-lib](https://github.com/isycat/compose-lib)) come with
+the host, at the version it was built and tested on. A program names no version of its own, on any target:
+
+```kotlin
+dependencies {
+    implementation("com.isycat:editor-module-frame:<version>")
+    // Only where the program calls it itself; the host brings it anyway.
+    implementation("com.isycat.compose:compose-lib-ditto")
+    // compose-lib's general module (Java and the browser), which the host only gives the version of (from 0.43.1).
+    implementation("com.isycat.compose:compose-lib")
+}
+```
+
+A version written there wins where it is the higher one, and then the host runs on parts it was not tested on. So raise
+the host's version instead, and leave out a submodule or a build of compose-lib beside it.
+
 ## 2. A module
 
 A module is a class implementing `EditorExtension`. This one opens `.note` files, each a line of text, edited a word
