@@ -142,13 +142,13 @@ class BesideWindowsTest {
         }
     }
 
-    private fun run(before: HostDocuments.() -> Unit = {}, content: @Composable (OwnWindow) -> Unit = { Editor() }, test: suspend (OwnWindow) -> Unit) {
+    private fun run(before: HostDocuments.() -> Unit = {}, content: @Composable (OwnWindow) -> Unit = { Editor() }, top: Int = 60, test: suspend (OwnWindow) -> Unit) {
         if (!mayOpenWindows()) return println("skipped: somebody may sit at this screen")
         var failure: Throwable? = null
         var done = false
         state = HostDocuments("Notes", HostExtensions.of(listOf(NoteModule(), Tray())), Log(), dialogs, CoroutineScope(NativeDesktop.mainThread), platform = testPlatform())
         state.before()
-        runWindow("Program", DpSize(700.dp, 500.dp), null, place = WindowPlace(60, 60, 700, 500)) { window ->
+        runWindow("Program", DpSize(700.dp, 500.dp), null, place = WindowPlace(60, top, 700, 500)) { window ->
             content(window)
             LaunchedEffect(Unit) {
                 CoroutineScope(NativeDesktop.mainThread).launch {
@@ -413,7 +413,9 @@ class BesideWindowsTest {
     }
 
     @Test
-    fun aStagedHandDragsATabOutAndBack() = run { window ->
+    // Low enough that its bar is well below that of the tab's window, which on a small screen fills that from the top: a
+    // tab let go within a bar's height of its own bar stays there.
+    fun aStagedHandDragsATabOutAndBack() = run(top = 120) { window ->
         notes("Shopping", "Work")
         waitFor("the tab") { window.texts().any { it.text == "Shopping.note" } }
         val before = TestMouse.pointer()
