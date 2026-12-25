@@ -16,7 +16,7 @@ import org.gradle.api.tasks.TaskAction
 /**
  * kotlinx.coroutines has a Main dispatcher on the JVM, in the browser and on Apple's systems, but none on Linux or Windows
  * native: `Dispatchers.Main` there throws as it is first used, at run time, on those two systems alone. A native desktop
- * program's main thread is compose-native's `DesktopNativeMainThread.dispatcher` (or the window's own), named as such.
+ * program's main thread is compose-kmp's `DesktopNativeMainThread.dispatcher` (or the window's own), named as such.
  * This fails, naming each file and line, on `Dispatchers.Main` in code that compiles for linuxX64 or mingwX64: the source
  * sets those targets take (common, native, Linux, Windows, posix and their shared sets) of every module that builds for
  * either. Comments are not read.

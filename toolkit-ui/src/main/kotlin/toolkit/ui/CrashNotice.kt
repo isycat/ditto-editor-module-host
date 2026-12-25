@@ -13,7 +13,7 @@ import java.time.format.DateTimeFormatter
 
 /**
  * Says, as a program opens, that its last run crashed, what happened and where the report is: [summary] in a line,
- * [directory] with the report, every thread's stack and the minidump, and how many [others] crashes were reported before
+ * [directory] with the report, every thread's stack, and how many [others] crashes were reported before
  * it. The directory opens in the file manager, its path goes to the clipboard to pass on, or the crash is submitted
  * online ([sending], no button where null).
  */
