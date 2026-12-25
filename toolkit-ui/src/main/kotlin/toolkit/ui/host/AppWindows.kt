@@ -214,9 +214,9 @@ fun AppWindow(
         frame.focusableWindowState = focusable
         frame.isAlwaysOnTop = alwaysOnTop
         host.onCloseRequest = onCloseRequest
-        host.onPreviewKeyEvent = { !ownsKey(it) && reporter.key(it) || reporter.leaves(it) && onPreviewKeyEvent(it) }
+        host.onPreviewKeyEvent = { reporter.holds(it) || !ownsKey(it) && reporter.key(it) || reporter.leaves(it) && onPreviewKeyEvent(it) }
         host.onKeyEvent = { reporter.leaves(it) && onKeyEvent(it) }
-        host.keysTaken = { reporter.draft != null }
+        host.keysTaken = { reporter.takesKeys }
         host.onSeen = onSeen
     }
     Placed(host, frame, state.size, state.position, visible, state)
@@ -259,16 +259,16 @@ fun AppDialog(
         host.onCloseRequest = onCloseRequest
         host.onPreviewKeyEvent = { reporter.key(it) || reporter.leaves(it) && onPreviewKeyEvent(it) }
         host.onKeyEvent = { reporter.leaves(it) && onKeyEvent(it) }
-        host.keysTaken = { reporter.draft != null }
+        host.keysTaken = { reporter.takesKeys }
     }
     Placed(host, dialog, state.size, state.position, visible, null)
 }
 
 /**
- * Whether [event] is still the window's program's: while F12's card shows, what is pressed is the card's, typed into it
- * or not. A key let go stays the program's, which may have had it held as the card opened.
+ * Whether [event] is still the window's program's: from F12 until its card is put away, what is pressed is the card's,
+ * typed into it or not. A key let go stays the program's, which may have had it held as the card opened.
  */
-private fun toolkit.ui.BugReporter.leaves(event: KeyEvent): Boolean = draft == null || event.type == KeyEventType.KeyUp
+private fun toolkit.ui.BugReporter.leaves(event: KeyEvent): Boolean = !takesKeys || event.type == KeyEventType.KeyUp
 
 /** Bug reporter wired for any desktop window or dialog ([AppWindow], [AppDialog]), supporting both Save and Submit to dittoSPACE. */
 @Composable

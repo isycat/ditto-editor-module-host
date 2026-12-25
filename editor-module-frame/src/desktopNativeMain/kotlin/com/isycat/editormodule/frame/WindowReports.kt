@@ -60,6 +60,16 @@ class WindowReports internal constructor(
     /** Takes F12, held with no other key, where the program files reports; true where it did. Asked in its dialogs too. */
     fun key(event: KeyEvent): Boolean = reporter.key(event)
 
+    /**
+     * Takes what is typed between F12 and its card, which has it as it shows ([BugReporter.holds]); true where it did.
+     * [key] does so too: a program that leaves some keys out of [key], having its own use for them, asks this first of all.
+     *
+     * ```
+     * onPreviewKey = { reports.holds(it) || !keys.binds(it) && reports.key(it) }
+     * ```
+     */
+    fun holds(event: KeyEvent): Boolean = reporter.holds(event)
+
     /** The card, once F12 opened it, and the notice of the last crash until it is put away. */
     @Composable
     fun Show() {

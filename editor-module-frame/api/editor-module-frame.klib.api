@@ -382,6 +382,7 @@ final class com.isycat.editormodule.frame/WindowReports { // com.isycat.editormo
         final fun <get-reporter>(): toolkit.ui/BugReporter // com.isycat.editormodule.frame/WindowReports.reporter.<get-reporter>|<get-reporter>(){}[0]
 
     final fun Show(androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.frame/WindowReports.Show|Show(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun holds(androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.frame/WindowReports.holds|holds(androidx.compose.ui.input.key.KeyEvent){}[0]
     final fun key(androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.frame/WindowReports.key|key(androidx.compose.ui.input.key.KeyEvent){}[0]
 }
 
