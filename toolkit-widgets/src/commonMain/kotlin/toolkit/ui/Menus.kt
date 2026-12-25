@@ -1,6 +1,7 @@
 package toolkit.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -18,7 +19,12 @@ import com.isycat.compose.ditto.MenuItem as DittoMenuItem
 /**
  * A menu entry: an action with an optional shortcut, or a separator when [label] is null. One with [children] opens
  * them as a menu beside it instead, as the pointer rests on it.
+ *
+ * [Stable], as is every public class whose file has top-level properties too (AppShellPageTest): on the web Compose
+ * otherwise reads whether it is from a value that is only set as the first of those properties is used, so that a
+ * composition after that takes what the one before remembered for something else, and the page stops.
  */
+@Stable
 class MenuItem(
     val label: String?,
     val shortcut: String? = null,

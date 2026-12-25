@@ -49,6 +49,7 @@ interface TabWindowPlace {
 val LocalTabWindowPlace = androidx.compose.runtime.staticCompositionLocalOf<TabWindowPlace> { TabWindowPlace.Unknown }
 
 /** A tab let go off its bar ([TabStrip]): which, where on the screen in the screen's points, and where in its window in pixels. */
+@Stable
 class TabLetGo(val key: Any, val screen: IntOffset?, val inWindow: Offset)
 
 /**

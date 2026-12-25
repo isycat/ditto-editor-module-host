@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +32,7 @@ import com.isycat.editormodule.host.HostExtensions
 sealed interface ShortcutRow {
     class Gesture(val keys: SourceText, val does: SourceText) : ShortcutRow
 
+    @Stable
     class Of(val command: Command) : ShortcutRow
 
     /** A key a module declares, with the keys the person's keymap gives it. */
@@ -52,6 +54,7 @@ sealed interface ShortcutRow {
 }
 
 /** A group of a program's shortcuts: what each key or gesture does. */
+@Stable
 class ShortcutGroup(val title: SourceText, val rows: List<ShortcutRow>)
 
 /**

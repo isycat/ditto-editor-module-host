@@ -1,5 +1,7 @@
 # Host 0.43.0: the ditto design
 
+**Web pages: take [0.43.1](moving-to-0.43.1.md) instead.** On 0.43.0 a page can stop as its title bar is drawn again.
+
 Every program on the host takes the ditto design's look at once. The parts are compose-lib's `com.isycat.compose.ditto`, which the host brings with it.
 
 ## Do this when you raise the version

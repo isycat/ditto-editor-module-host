@@ -363,6 +363,7 @@ fun contextMenuPosition(point: IntOffset, size: androidx.compose.ui.unit.IntSize
  * Windows for the window's place on the screen to work it out, which Windows answers through its own thread, and
  * rows asking as each moved held the interface.
  */
+@Stable
 class WindowPlace {
     private var layout: androidx.compose.ui.layout.LayoutCoordinates? = null
     private var origin = androidx.compose.ui.geometry.Offset.Zero
@@ -455,6 +456,7 @@ fun androidx.compose.foundation.layout.BoxScope.ListScrollbar(state: androidx.co
  * here first, so a key typed into a field stays in the field. Each window has its own ([LocalTextFocus], made by the
  * window's [EditorTheme]): a field being typed in one window never takes the text keys of another.
  */
+@Stable
 class TextFocus {
     /**
      * The fields that have the window's text keys, the one that took them last at the end: a field in a layer over

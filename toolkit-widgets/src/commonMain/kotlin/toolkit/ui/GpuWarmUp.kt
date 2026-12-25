@@ -2,6 +2,7 @@ package toolkit.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.IntSize
@@ -19,6 +20,7 @@ import androidx.compose.ui.unit.IntSize
  *
  * A host that has no such surface provides none ([LocalGpuWarmUp] null), and the drawings are not made.
  */
+@Stable
 class GpuWarmUp {
     /** A drawing on a surface of [size] pixels, named [key], in [parts] each sent alone: one drawing a key in a process. */
     class Drawing(val key: String, val size: IntSize, val parts: List<DrawScope.() -> Unit>)

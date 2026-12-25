@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -201,6 +202,7 @@ class TextLinks(val find: (String) -> List<TextLink>, val go: (String) -> Boolea
 }
 
 /** A name at [range] of a field's text, leading to [name]. */
+@Stable
 data class TextLink(val range: IntRange, val name: String)
 
 /** A text coloured as code is, by [spans] of it: `[start, end, colour]` triples, the colour as ARGB. */

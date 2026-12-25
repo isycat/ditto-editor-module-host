@@ -67,6 +67,10 @@ kotlin {
         getByName("composeNativeMain").dependencies {
             api(project(":toolkit-pictures"))
         }
+        // An app's whole page composed in a browser (AppShellPageTest).
+        wasmJsTest.dependencies {
+            implementation("org.jetbrains.compose.ui:ui-test:${libs.versions.compose.get()}")
+        }
         // Skia's native code, for the tests that set text as the desktop does.
         jvmTest.dependencies {
             // The bug report's card driven headless, keys and drags as a person gives them, its work on AWT's thread (BugReportLayerTest).

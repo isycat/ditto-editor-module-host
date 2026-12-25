@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,6 +95,7 @@ import kotlin.math.roundToInt
  * Enter files it ([filer]) while Escape puts it away. Encoding the pictures and writing the report happen off the
  * interface's thread, so the window never waits on them; a notice says it was filed.
  */
+@Stable
 class BugReporter(
     /** Where its work runs: the window's interface thread, the pictures encoded and reports written away from it. */
     private val scope: CoroutineScope,
@@ -279,6 +281,7 @@ class BugReporter(
  * A report being written: the window's [picture], where it came from ([source], with what was open as F12 went down),
  * the part of the picture kept ([crop], all of it where null) and what it says.
  */
+@Stable
 class BugDraft internal constructor(
     internal val picture: org.jetbrains.skia.Bitmap,
     internal val source: BugSource,

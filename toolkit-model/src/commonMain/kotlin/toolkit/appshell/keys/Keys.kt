@@ -1,5 +1,6 @@
 package toolkit.appshell.keys
 
+import androidx.compose.runtime.Stable
 import toolkit.text.SourceText
 import toolkit.text.loc
 
@@ -9,6 +10,7 @@ import toolkit.text.loc
  * VS Code bind apart from Cmd (^Space). [then] is a second key pressed after this one, as VS Code's Ctrl+K Ctrl+C: the
  * two together run what they are bound to, either alone nothing of theirs.
  */
+@Stable
 data class KeyChord(
     val key: Int,
     val control: Boolean = false,
@@ -220,6 +222,7 @@ private val TEXT_KEYS: Set<Int> = buildSet {
  * "keys act" ("in a sketch"), English that they translate as they show it. One with an icon where its keys' scopes are
  * toggled is a toolkit.appshell.keys.ShownKeyScope.
  */
+@Stable
 open class KeyScope(
     val id: String,
     private val named: SourceText,
@@ -295,6 +298,7 @@ class KeyContext(val id: String, val title: SourceText) {
  * The keys one part of a program declares, as the keys page lists them: under [title] (a module's name, "Code"), each
  * of their contexts under its own heading. English, translated where it is shown.
  */
+@Stable
 class KeySection(val title: SourceText, val keys: List<KeyDeclaration>) {
     companion object {
         /** [keys] in a section for each of their contexts, named as the context is: keys no module declared, a program's own. */
