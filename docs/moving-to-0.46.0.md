@@ -88,7 +88,8 @@
   or right, and Float after the panel's own entries. Remove it, and say which thing the panel shows with `namedThing`.
 - In a window under 900 dp wide, what is below the title bar stands below a notice for as long as the notice stays. It
   covered the document's first lines, its view switch and its find field there. A notice that goes by itself moves nothing,
-  nor does one a program places itself with `noticeTop`.
+  nor does one a program places itself with `noticeTop`. The start page (`HostStart`) does so in a window of any width; a
+  program that draws its own marks it with `Modifier.clearOfNotice()` (EDITOR-148).
 - `EditorPanel.keyActions(place)` is heard, as its documentation always said and the host never did: while the panel shows,
   before the program's commands, wherever the keyboard is (EDITOR-122). A module that already gives some has them act now;
   look at any on a plain key. They are on the Keyboard page too.

@@ -175,6 +175,23 @@ class NoticePlaceTest {
         assertEquals(alone, free(), "nothing told")
     }
 
+    /** What was worked on lately is the first thing the start page's right side has, where a wide window's notice would be over it. */
+    @Test
+    fun theStartPageStandsBelowANoticeThatStays() = runComposeUiTest {
+        val state = opened()
+        shows(state, width = 1100.dp, start = { HostStart(it, EditorProgram("notes", "Notes"), recentName = "Opened lately") })
+        fun heading() = onNodeWithText("Opened lately").fetchSemanticsNode().boundsInRoot
+        val under = heading()
+        assertTrue(said().bottom < under.top, "${said()} above $under")
+        state.notice = Notice(SAID, goes = true)
+        waitForIdle()
+        val alone = heading()
+        assertTrue(alone.top < under.top, "one that goes by itself moves nothing")
+        state.notice = null
+        waitForIdle()
+        assertEquals(alone, heading())
+    }
+
     /** Behind Preferences the panels stay composed, and what is marked in them makes no room there. */
     @Test
     fun whatIsKeptOutOfSightMakesNoRoom() = runComposeUiTest {

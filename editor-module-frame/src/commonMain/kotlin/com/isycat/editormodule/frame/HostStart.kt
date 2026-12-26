@@ -2,6 +2,7 @@ package com.isycat.editormodule.frame
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import com.isycat.compose.ditto.Ditto
 import com.isycat.compose.ditto.PresetGroup
 import com.isycat.compose.ditto.RecentDocument
@@ -13,6 +14,7 @@ import com.isycat.editormodule.Command
 import toolkit.files.shown
 import toolkit.text.loc
 import toolkit.ui.Icons
+import toolkit.ui.clearOfNotice
 import toolkit.ui.keyCaps
 
 /**
@@ -22,6 +24,8 @@ import toolkit.ui.keyCaps
  *
  * A program gives what is its own: pictures of its recent documents, its [presets], more under the actions ([side]), its
  * own cards under all of it ([below]), and a preset's settings in a panel [beside] the tiles.
+ *
+ * It stands below a notice that stays, in a window of any width: the notice would cover the heading of what was worked on.
  */
 @Composable
 fun HostStart(
@@ -39,7 +43,7 @@ fun HostStart(
 ) {
     val about = program.about
     StartPage(
-        program.name, about?.line.orEmpty(), programMark(program), actions, recent, presets,
+        program.name, about?.line.orEmpty(), programMark(program), actions, recent, presets, Modifier.clearOfNotice(),
         wordmark = about?.wordmark, foot = about?.version.orEmpty(), recentName = recentName, search = search, side = side, below = below, beside = beside,
     )
 }
