@@ -68,6 +68,17 @@ class InputGrabsTest {
             InputGrabs.watch({}) { after.countDown() }.close()
             grabs()
             assertFalse(after.await(500, TimeUnit.MILLISECONDS), "the watch was over")
+            ungrab.call(other, 0)
+            sync.call(other, 0)
+            // Whichever window the pointer is in, as with no window manager.
+            focus.call(mine, 1, 1, 0)
+            sync.call(mine, 0)
+            val following = CountDownLatch(1)
+            InputGrabs.watch({}) { following.countDown() }.use {
+                assertFalse(following.await(500, TimeUnit.MILLISECONDS), "nothing took it yet, with the keyboard where the pointer is")
+                grabs()
+                assertTrue(following.await(10, TimeUnit.SECONDS), "the grab is told, with the keyboard where the pointer is")
+            }
         } finally {
             Xlib.closeDisplay(other)
             Xlib.destroyWindow(mine, window)

@@ -62,8 +62,10 @@ static toolkit_x11_held *toolkit_x11_held_open(void) {
     unsigned long window = 0;
     int reverts, event, error, major = 2, minor = 2;
     toolkit_xh.GetInputFocus(display, &window, &reverts);
-    // 0 and 1 are none and whichever window the pointer is in.
-    if (window > 1) toolkit_xh.SelectInput(display, window, 1L << 21); // FocusChangeMask
+    // 1 is whichever window the pointer is in, as with no window manager or one whose keyboard follows the mouse: the
+    // root window is told of a grab then. 0 is none.
+    if (window == 1) window = toolkit_xh.DefaultRootWindow(display);
+    if (window != 0) toolkit_xh.SelectInput(display, window, 1L << 21); // FocusChangeMask
     if (toolkit_xh.ISelectEvents != NULL && toolkit_xh.QueryExtension(display, "XInputExtension", &held->opcode, &event, &error)
         && toolkit_xh.IQueryVersion(display, &major, &minor) == 0) {
         unsigned char bits[4] = {0};

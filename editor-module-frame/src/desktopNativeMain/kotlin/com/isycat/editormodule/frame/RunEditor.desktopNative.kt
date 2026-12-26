@@ -25,6 +25,7 @@ import com.isycat.editormodule.Command
 import com.isycat.editormodule.host.InputRouter
 import com.isycat.editormodule.host.hostTitle
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import toolkit.bugs.BugFiling
@@ -253,7 +254,7 @@ internal expect object NativeDesktop {
      * [made] runs once the system's window is made, before [content] is composed and before the window is seen.
      * [systemEnd] is told when the system ends the program, and the window then closes.
      */
-    fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean = true, centred: Boolean = false, place: WindowPlace? = null, made: () -> Unit = {}, systemEnd: SystemEnd = SystemEnd(), content: @Composable (quit: () -> Unit) -> Unit)
+    fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean = true, centred: Boolean = false, place: WindowPlace? = null, made: () -> Unit = {}, systemEnd: SystemEnd = SystemEnd(), openGlAfter: Job? = null, content: @Composable (quit: () -> Unit) -> Unit)
 
     /**
      * The frames the window ran and how many of them drew, where the host's scheduler paces them; null where the

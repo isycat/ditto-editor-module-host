@@ -129,10 +129,10 @@ jobs:
               env:
                   TOOLKIT_PRIVATE_DISPLAY: '1'
 
-            - name: Pen on Windows' native window, its becoming another, its dialogs, its pointer held, its Alt alone, its end with the session or by an error, its quick search, and its graphics device
+            - name: Pen on Windows' native window, its becoming another, its dialogs, its pointer held, its Alt alone, its end with the session or by an error, a program's start, its quick search, its graphics device, and its OpenGL held back
               if: runner.os == 'Windows' && inputs.part == 'native' && inputs.repeat == '' && inputs.tests == ''
               shell: bash
-              run: ./gradlew :editor-module-frame:mingwX64Test --rerun --tests '*NativePenWindowTest' --tests '*WindowBecomesTest' --tests '*DialogWindowsTest' --tests '*BesideWindowsTest' --tests '*StagedInputTest' --tests '*SystemEndTest' --tests '*InterfaceFailureTest' --tests '*SearchAskedTest' --tests '*WindowPointerTest' --tests '*LoneModifierWindowTest' --tests '*InterfaceDeviceEarlyTest' :toolkit-widgets:mingwX64Test --rerun --tests '*WindowGlTest' -Pditto.system=windows -Pditto.part=native
+              run: ./gradlew :editor-module-frame:mingwX64Test --rerun --tests '*NativePenWindowTest' --tests '*WindowBecomesTest' --tests '*DialogWindowsTest' --tests '*BesideWindowsTest' --tests '*StagedInputTest' --tests '*SystemEndTest' --tests '*InterfaceFailureTest' --tests '*ProgramStartTest' --tests '*SearchAskedTest' --tests '*WindowPointerTest' --tests '*LoneModifierWindowTest' --tests '*InterfaceDeviceEarlyTest' --tests '*OpenGlAfterTest' :toolkit-widgets:mingwX64Test --rerun --tests '*WindowGlTest' -Pditto.system=windows -Pditto.part=native
               env:
                   TOOLKIT_PRIVATE_DISPLAY: '1'
 
