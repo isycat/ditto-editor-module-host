@@ -35,7 +35,8 @@ answer which were not sent.
 - Quick search opens with Control+Space on macOS too, beside Cmd+K. Where a person has several input sources, macOS may keep that key for changing between them.
 - Native programs: quick search leaves out the files git ignores, as the Java host's does, and finds them and dotfiles where the person chose to show those in a file panel (EDITOR-111). A native test that works in a directory with the system's own files (`NativeHost`) calls `Product.start` first, as a program's main does.
 - `KeyAction`'s constructors take `hold` before `run`. Modules built for an older host keep working as they are, and calls that name `run` or give it as the lambda after the brackets need no change.
-- Escape closes Preferences whatever was pressed before they opened. A press on a notice leaves the document in front its keys (EDITOR-110).
+- Escape closes Preferences whatever was pressed before they opened. A press on a notice or on its buttons, such as its X, leaves the document in front its keys and the keyboard where it was (EDITOR-110). A notice of a program's own in `NoticePlace` does so too.
+- F12's card: once files are attached, typing goes on in its text field.
 - What is typed in the description of F12's card, or in a text on its picture, is kept when the field is left at once after typing over chosen text (EDITOR-106). The number and text fields have the same fix, from compose-lib.
 - Windows: a report of a program that hangs or runs on has each thread's native stack as it stood at one moment. Until now the stack of a thread that ran on could be wrong or end early.
 - What is selected is violet, #4A3A6E. A program that draws something not selected with `EditorColors.selection`, or with the theme's `primaryContainer` or `secondaryContainer`, sees it turn violet too.
