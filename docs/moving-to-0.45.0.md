@@ -4,6 +4,11 @@
 
 - Ask `reports.holds(it)` before your own keys, first in the window's `onPreviewKey`: `reports.holds(it) || ...`. Without it, a key your program binds still acts while F12's card is on its way. `runEditor`, `AppWindow` and `AppDialog` do so by themselves.
 
+## If your program has a `BugSubmitter` of its own
+
+It works as before and sends no attached files. To send them, override the `submit` that is given `files` and say in its
+answer which were not sent.
+
 ## New
 
 - **A modifier key alone is a key like another.** `KeyChord.alone(KeyCodes.ALT)` (Shift, Ctrl and Meta too) can be a command's default, stands in a keymap file as `Alt`, and is recorded on the keys page by pressing and letting go of the key by itself. It clashes with `Double Alt` only, never with `Alt+Enter` and the like.
@@ -14,13 +19,6 @@
   - A view that edits text hears it as any other place does, unless it says it is a field (`TextFocus.entered`). In a web page the key's letting go is heard there too, though Compose tells of no key let go while text is typed.
   - An editor embedded in a program of another runtime (`DocumentService.nextKey`) passes on chords, not modifier keys alone.
 - A native macOS program's window now hears Shift, Ctrl, Option and Cmd pressed by themselves, so double taps work there too.
-## If your program has a `BugSubmitter` of its own
-
-It works as before and sends no attached files. To send them, override the `submit` that is given `files` and say in its
-answer which were not sent.
-
-## New
-
 - Files a person attaches to F12 feedback go to dittoSPACE with it (EDITOR-ALIGN-17). They are there as its page opens in
   the browser. A file over one of dittoSPACE's limits is not sent, and a notice names it and the limit; the rest still
   goes. Files are sent as they are: names of home directories are taken out of the report and of the program's own text
