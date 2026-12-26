@@ -99,6 +99,9 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
     fun tapped(key: Int, down: Boolean, held: Set<Int>, at: Long, altGraph: Boolean = false): Boolean =
         heard(run(taps.key(key, down, held, at)), key, down, held, altGraph)
 
+    @Deprecated("Kept for programs built against 0.44.0", level = DeprecationLevel.HIDDEN)
+    fun tapped(key: Int, down: Boolean, held: Set<Int>, at: Long): Boolean = tapped(key, down, held, at, altGraph = false)
+
     /** As [tapped], for a key event through Compose. */
     fun tapped(event: KeyEvent, at: Long): Boolean {
         val down = event.isDown ?: return false
