@@ -47,6 +47,8 @@ class HostContext internal constructor(
 
     override fun showStart() = documents.showStart()
 
+    override fun chooseDirectory() = documents.chooseDirectory()
+
     override fun openPreferences(page: String?) = documents.openPreferences(page)
 
     override fun closePreferences() {

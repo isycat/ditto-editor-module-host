@@ -149,7 +149,7 @@ class HostDocks(
         layBeside(layouts.remove(editor))
     }
 
-    /** Where the panels work, which their own entries act through ([EditorPanel.headingMenu]); none until the host is made. */
+    /** Where the panels work, which their own entries act through ([EditorPanel.headingMenu]) and which says whether they show alone; none until the host is made. */
     internal var place: PanelPlace? = null
 
     override fun headingEntries(panel: HostPanel): List<MenuItem> = place?.let(panel.panel::headingMenu).orEmpty()
@@ -183,7 +183,18 @@ class HostDocks(
 
     override fun visible(panel: HostPanel): Boolean = panel.document ||
         (front()?.let { front -> panel.panel.showsBeside(front) && !(designing(front) && panel.panel.designs(front)) }
-            ?: middle()?.let { panel.panel.showsBesidePanel(it.panel) } ?: panel.panel.showsAlone)
+            ?: middle()?.let { panel.panel.showsBesidePanel(it.panel) } ?: place?.let(panel.panel::showsAlone) ?: panel.panel.showsAlone)
+
+    /**
+     * The panels that show now, the one with the keyboard first: each dock's in front but where its pane is hidden or it is
+     * folded to its heading, those in windows of their own, and the one in the middle. Preferences in front, they are the
+     * ones it stands over, which stay as they were.
+     */
+    fun showing(): List<HostPanel> {
+        val beside = Dock.entries.filter { it != Dock.CENTER && paneShown(it.pane) && !folds(it) }.mapNotNull(::shown)
+        val inMiddle = front()?.let(::designerOf) ?: middle()
+        return (beside + detached.filter(::visible) + listOfNotNull(inMiddle)).distinct().sortedByDescending { it == keyboardIn }
+    }
 
     /** The documents shown as themselves rather than in design ([HostDocuments.design]). */
     private val asThemselves = androidx.compose.runtime.mutableStateMapOf<EditorDocument, Boolean>()

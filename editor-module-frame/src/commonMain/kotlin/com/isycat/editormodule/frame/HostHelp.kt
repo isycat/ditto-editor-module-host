@@ -84,12 +84,12 @@ val HOST_SHORTCUTS: List<ShortcutGroup> = listOf(
 )
 
 /**
- * A program's Preferences pages: its own ([EditorProgram.pages]), Keyboard, with every key its modules declare and those of the document in front, and
+ * A program's Preferences pages: its own ([EditorProgram.pages]), Keyboard, with every key its modules declare and those of the document in front and the panels that show, and
  * the pages its modules add.
  */
 fun hostPreferencesPages(state: HostDocuments, program: EditorProgram): List<PreferencesPage> = program.pages(state) + listOf(
     toolkit.appshell.keys.keyboardPreferences(
-        state.settings.keymap, state.worksOn?.keyActions.orEmpty(),
+        state.settings.keymap, (state.worksOn?.keyActions.orEmpty() + state.panelActions).distinctBy { it.key },
         state.extensions.keySections + toolkit.appshell.keys.KeySection.byContext(program.keys), state.settings.mainView,
     ),
 ) + state.extensions.preferencesPages

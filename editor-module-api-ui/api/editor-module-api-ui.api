@@ -34,6 +34,7 @@ public final class com/isycat/editormodule/app/AppIconsKt {
 }
 
 public abstract interface class com/isycat/editormodule/extension/DocumentContext : com/isycat/editormodule/extension/ModuleContext {
+	public fun chooseDirectory ()V
 	public abstract fun close (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public fun closePreferences ()V
 	public fun getDocumentInFront ()Lcom/isycat/editormodule/extension/EditorDocument;
@@ -54,6 +55,7 @@ public abstract interface class com/isycat/editormodule/extension/DocumentContex
 }
 
 public final class com/isycat/editormodule/extension/DocumentContext$DefaultImpls {
+	public static fun chooseDirectory (Lcom/isycat/editormodule/extension/DocumentContext;)V
 	public static fun closePreferences (Lcom/isycat/editormodule/extension/DocumentContext;)V
 	public static fun getDocumentInFront (Lcom/isycat/editormodule/extension/DocumentContext;)Lcom/isycat/editormodule/extension/EditorDocument;
 	public static fun getFiles (Lcom/isycat/editormodule/extension/DocumentContext;)Ltoolkit/files/FileStore;
@@ -165,6 +167,7 @@ public abstract interface class com/isycat/editormodule/extension/EditorPanel {
 	public abstract fun getTitle ()Ljava/lang/String;
 	public fun headingMenu (Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
 	public fun keyActions (Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
+	public fun showsAlone (Lcom/isycat/editormodule/extension/PanelPlace;)Z
 	public fun showsBeside (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public fun showsBesidePanel (Lcom/isycat/editormodule/extension/EditorPanel;)Z
 }
@@ -180,6 +183,7 @@ public final class com/isycat/editormodule/extension/EditorPanel$DefaultImpls {
 	public static fun getSide (Lcom/isycat/editormodule/extension/EditorPanel;)Lcom/isycat/editormodule/extension/PanelSide;
 	public static fun headingMenu (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
 	public static fun keyActions (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
+	public static fun showsAlone (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Z
 	public static fun showsBeside (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun showsBesidePanel (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/EditorPanel;)Z
 }

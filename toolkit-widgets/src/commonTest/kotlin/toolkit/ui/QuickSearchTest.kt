@@ -44,7 +44,7 @@ class QuickSearchTest {
     }
 
     private fun result(title: String, random: Random) = SearchResult(
-        title, "", SearchKind.entries.random(random), null, enabled = random.nextInt(10) > 0, verb = "", what = "", local = random.nextInt(6) == 0,
+        title, "", SearchKind.entries.random(random), null, enabled = random.nextInt(10) > 0, verb = "", what = "", local = random.nextInt(6) == 0, leads = random.nextInt(6) > 0,
     ) {}
 
     /** A few words of few kinds, so that many titles score the same and their order is tested too. */
@@ -64,7 +64,7 @@ class QuickSearchTest {
     /** How quick search ranked before it read the titles once: each by itself, then all sorted. */
     private fun plainSearch(all: List<SearchResult>, query: String, limit: Int): List<SearchResult> {
         val candidates = all.filter { it.enabled }
-        if (query.isBlank()) return candidates.filter { it.kind == SearchKind.COMMAND }.sortedByDescending { it.local }.take(limit)
+        if (query.isBlank()) return candidates.filter { it.kind == SearchKind.COMMAND }.sortedByDescending { it.local && it.leads }.sortedByDescending { it.leads }.take(limit)
         return candidates.mapNotNull { candidate -> plainScore(query, candidate.title)?.let { candidate to it + if (candidate.local) LOCAL else 0 } }
             .sortedWith(compareByDescending<Pair<SearchResult, Int>> { it.second }.thenBy { it.first.kind.ordinal })
             .take(limit)

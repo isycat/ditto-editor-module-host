@@ -13,6 +13,12 @@ interface DocumentContext : ModuleContext {
     /** Shows the program's start in front, the documents left open behind it, as the tab bar's + does. */
     fun showStart() {}
 
+    /**
+     * Asks which directory to work in, then works in it ([workspace]), as the program's own Open a directory does;
+     * nothing where the host works in none. The person may choose none, and everything then stays as it is.
+     */
+    fun chooseDirectory() {}
+
     /** Opens quick search, as its keys, the tab bar's search box and the menu do. */
     fun quickSearch() {}
 

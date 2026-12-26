@@ -4,14 +4,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Dp
@@ -27,11 +30,13 @@ import com.isycat.editormodule.host.DesktopHost
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.HostExtensions
+import com.isycat.editormodule.host.LocalPreferencesContent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import toolkit.ui.EditorTheme
 import toolkit.ui.Label
 import toolkit.ui.Notice
+import toolkit.ui.clearOfNotice
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,12 +45,12 @@ import kotlin.test.assertTrue
 /** A window's notice stands in the middle of the whole window, whatever its panels, as far down as its program says ([HostBody]). */
 @OptIn(ExperimentalTestApi::class)
 class NoticePlaceTest {
-    private class Side(override val id: String, override val side: PanelSide) : EditorPanel<PanelPlace> {
+    private class Side(override val id: String, override val side: PanelSide, private val marked: Boolean = false) : EditorPanel<PanelPlace> {
         override val title = id
         override val icon = toolkit.ui.Icons.File
 
         @Composable
-        override fun Content(place: PanelPlace, modifier: Modifier) = Label("$id drawn")
+        override fun Content(place: PanelPlace, modifier: Modifier) = if (marked) Box(modifier.clearOfNotice()) { Label("$id drawn") } else Label("$id drawn")
     }
 
     private class Sides(private vararg val panels: EditorPanel<PanelPlace>) : EditorExtension {
@@ -58,10 +63,13 @@ class NoticePlaceTest {
     private fun opened(vararg panels: EditorPanel<PanelPlace>) =
         HostDocuments("Notes", HostExtensions.of(listOf(Sides(*panels))), Log(), SystemDialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined))
 
-    private fun ComposeUiTest.shows(state: HostDocuments, top: ((HostDocuments) -> Dp)? = null) {
-        val start: @Composable (HostDocuments) -> Unit = { Box(Modifier.fillMaxSize().testTag("free")) }
+    private fun ComposeUiTest.shows(state: HostDocuments, top: ((HostDocuments) -> Dp)? = null, width: Dp = 1000.dp, start: @Composable (HostDocuments) -> Unit = { Box(Modifier.fillMaxSize().testTag("free")) }) {
         val program = if (top == null) EditorProgram("notes", "Notes", start = start) else EditorProgram("notes", "Notes", noticeTop = top, start = start)
-        setContent { EditorTheme { Box(Modifier.size(1000.dp, 600.dp)) { HostScreen(state, program, null, {}) } } }
+        setContent {
+            CompositionLocalProvider(LocalPreferencesContent provides { Box(it.testTag("preferences")) }) {
+                EditorTheme { Box(Modifier.size(width, 600.dp)) { HostScreen(state, program, null, {}) } }
+            }
+        }
         state.notice = Notice(SAID)
         waitForIdle()
     }
@@ -95,12 +103,103 @@ class NoticePlaceTest {
         }
         runComposeUiTest {
             var toolbar by mutableStateOf(40.dp)
-            shows(opened()) { toolbar + 8.dp }
+            shows(opened(), { toolbar + 8.dp })
             assertEquals(from + 40f, said().top)
             toolbar = 0.dp
             waitForIdle()
             assertEquals(from, said().top, "it follows what the program says")
         }
+    }
+
+    private fun ComposeUiTest.free(): Rect = onNodeWithTag("free").fetchSemanticsNode().boundsInRoot
+
+    /** Where it spans the window, what it would cover stands below it while it stays; a wide window's stands as it did. */
+    @Test
+    fun aNarrowWindowsContentStandsBelowANoticeThatStays() {
+        for ((width, moves) in listOf(640.dp to true, 1000.dp to false)) runComposeUiTest {
+            val state = opened()
+            shows(state, width = width)
+            val under = free()
+            state.notice = null
+            waitForIdle()
+            val alone = free()
+            assertEquals(moves, under.top > alone.top, "$under in a window $width wide, $alone without the notice")
+            assertEquals(alone.bottom, under.bottom)
+            state.notice = Notice(SAID, goes = true)
+            waitForIdle()
+            assertEquals(alone, free(), "one that goes by itself moves nothing")
+            state.problem = "It could not be saved"
+            waitForIdle()
+            assertEquals(moves, free().top > alone.top, "what went wrong stays")
+        }
+    }
+
+    @Test
+    fun aNarrowWindowsNoticeKeepsItsPlaceAndIsClearOfTheContent() = runComposeUiTest {
+        val state = opened()
+        shows(state, width = 640.dp)
+        val said = said()
+        val under = free()
+        assertTrue(said.bottom < under.top, "$said above $under")
+        assertTrue(abs(said.center.x - 320f) <= 40f, "$said in the middle")
+    }
+
+    /** What is worked in at a document's top is never under a notice that stays, however wide the window; beside it, nothing moves. */
+    @Test
+    fun contentStandsBelowANoticeThatWouldCoverAMarkedPlace() = runComposeUiTest {
+        val state = opened()
+        var find by mutableStateOf(false)
+        var side by mutableStateOf(Alignment.TopEnd)
+        shows(state, start = {
+            Box(Modifier.fillMaxSize().testTag("free")) { if (find) Box(Modifier.align(side).clearOfNotice().size(600.dp, 40.dp).testTag("find")) }
+        })
+        val alone = free()
+        find = true
+        waitForIdle()
+        val under = onNodeWithTag("find").fetchSemanticsNode().boundsInRoot
+        assertTrue(said().bottom < under.top, "${said()} above $under")
+        assertEquals(alone.bottom, free().bottom)
+        find = false
+        waitForIdle()
+        assertEquals(alone, free(), "the find panel closed")
+        side = Alignment.BottomEnd
+        find = true
+        waitForIdle()
+        assertEquals(alone, free(), "a panel at the bottom is clear of it")
+        side = Alignment.TopEnd
+        state.notice = Notice(SAID, goes = true)
+        waitForIdle()
+        assertEquals(alone, free(), "one that goes by itself moves nothing")
+        state.notice = null
+        waitForIdle()
+        assertEquals(alone, free(), "nothing told")
+    }
+
+    /** Behind Preferences the panels stay composed, and what is marked in them makes no room there. */
+    @Test
+    fun whatIsKeptOutOfSightMakesNoRoom() = runComposeUiTest {
+        val state = opened(Side("Left", PanelSide.LEFT, marked = true))
+        state.docks.leftWidth = 600.dp
+        shows(state)
+        assertTrue(said().bottom < onNodeWithText("Left drawn").fetchSemanticsNode().boundsInRoot.top, "in sight it does")
+        state.openPreferences()
+        waitForIdle()
+        fun preferences() = onNodeWithTag("preferences").fetchSemanticsNode().boundsInRoot
+        val under = preferences()
+        state.notice = null
+        waitForIdle()
+        assertEquals(preferences(), under)
+    }
+
+    /** Set further down it is under the program's own toolbar, which stays where it is. */
+    @Test
+    fun aNoticeTheProgramPlacesMovesNothing() = runComposeUiTest {
+        val state = opened()
+        shows(state, { 48.dp }, 640.dp)
+        val under = free()
+        state.notice = null
+        waitForIdle()
+        assertEquals(free(), under)
     }
 
     private companion object {

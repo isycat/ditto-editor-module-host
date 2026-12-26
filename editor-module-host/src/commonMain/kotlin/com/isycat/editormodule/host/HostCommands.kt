@@ -163,12 +163,12 @@ fun hostSearchables(state: HostDocuments, program: EditorProgram, onSearch: () -
         listed += state.directoryFiles
         for (file in state.directoryFiles) {
             val within = (file.parent ?: directory).relativeTo(directory).ifEmpty { directory.name }
-            add(SearchResult(file.name, "in {directory}".loc("directory" to within), SearchKind.ASSET, Icons.File, verb = "opens".loc(context = "what Enter does to a file"), what = "File".loc) { state.open(file) })
+            add(SearchResult(file.name, "in {directory}".loc("directory" to within), SearchKind.ASSET, Icons.File, verb = "opens".loc(context = "what Enter does to a file"), what = "File".loc, file = file) { state.open(file) })
         }
     }
     for (file in state.recent) {
         if (file in listed) continue
-        add(SearchResult(file.name, "in {directory}".loc("directory" to file.parent?.shown.orEmpty()), SearchKind.ASSET, program.icon, verb = "opens".loc(context = "what Enter does to a file"), what = state.filesName) { state.open(file) })
+        add(SearchResult(file.name, "in {directory}".loc("directory" to file.parent?.shown.orEmpty()), SearchKind.ASSET, program.icon, verb = "opens".loc(context = "what Enter does to a file"), what = state.filesName, file = file) { state.open(file) })
     }
 }
 

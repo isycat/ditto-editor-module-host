@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.key
@@ -13,6 +14,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.isycat.compose.ditto.QuickSearch
 import com.isycat.compose.ditto.SearchItem
+import toolkit.files.FilePath
 import toolkit.text.SourceText
 import toolkit.text.loc
 
@@ -39,8 +41,30 @@ class SearchResult(
      * typed, and ranked a little above an equal match otherwise.
      */
     val local: Boolean = false,
+    /** The file it is, whose icon and colour are then the program's for such a file ([FileIcons]), else [icon]. */
+    val file: FilePath? = null,
+    /** Whether it may stand among the first with nothing typed: false for what nobody opens quick search for, as a step of the caret, which then comes last. */
+    val leads: Boolean = true,
     val run: () -> Unit,
-)
+) {
+    // Without file and leads, as modules built against 0.45.0 and older call it.
+    @Deprecated("Kept for modules built against 0.45.0", level = DeprecationLevel.HIDDEN)
+    constructor(
+        title: String, detail: String, kind: SearchKind, icon: ImageVector?, shortcut: String? = null, enabled: Boolean = true,
+        verb: String = "runs".loc(context = "what Enter does to a command"), what: String = kind.label.loc, local: Boolean = false, run: () -> Unit,
+    ) : this(title, detail, kind, icon, shortcut, enabled, verb, what, local, null, true, run)
+}
+
+/** What a kind of file is shown by in lists of files: its [icon], in [color], or in the list's own where that is not given. */
+class FileIcon(val icon: ImageVector, val color: Color = Color.Unspecified)
+
+/**
+ * The icon and colour quick search shows a file by, of its kind, as the program's own list of files does: a program, or
+ * the module that knows its files, sets [of] once as it starts. Null, for a file or by default, is the plain file's.
+ */
+object FileIcons {
+    var of: (FilePath) -> FileIcon? by toolkit.text.processStateOf { null }
+}
 
 /**
  * How well [query] matches [text], higher better, or null when it does not. Every letter of the query must appear in
@@ -56,8 +80,9 @@ fun matchScore(query: String, text: String): Int? {
 /**
  * The candidates matching [query] that can run now, best first, then commands before entities before assets, at most
  * [limit]; one that cannot ([SearchResult.enabled] false) is not listed, nothing greyed (docs/ux-standards.md K10). What is
- * in front's own actions ([SearchResult.local]) come first with nothing typed, and gain [LOCAL] otherwise: above an
- * equal match, never above a better kind of match.
+ * in front's own actions ([SearchResult.local]) come first with nothing typed, those that do not lead
+ * ([SearchResult.leads]) after everything, and gain [LOCAL] otherwise: above an equal match, never above a better kind of
+ * match.
  */
 fun search(all: List<SearchResult>, query: String, limit: Int = MOST_RESULTS): List<SearchResult> = SearchIndex(all).search(query, limit)
 
@@ -112,8 +137,12 @@ fun QuickSearchLayer(
     }
 }
 
-private fun SearchResult.inDitto(failures: CommandFailures?) =
-    SearchItem(title, what, icon, shortcut.orEmpty(), detail = detail, verb = verb) { runCommand(title, failures, run) }
+internal fun SearchResult.inDitto(failures: CommandFailures?): SearchItem {
+    val ofKind = file?.let(FileIcons.of)
+    return SearchItem(
+        title, what, ofKind?.icon ?: icon, shortcut.orEmpty(), detail = detail, verb = verb, iconColor = ofKind?.color ?: Color.Unspecified,
+    ) { runCommand(title, failures, run) }
+}
 
 /** What tells quick search's field apart, for tests to find it. */
 const val QUICK_SEARCH_FIELD_TAG = "quick-search-field"

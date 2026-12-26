@@ -69,6 +69,12 @@ class EditorProgram(
      * or action key: its standard scheme binds them so in place of their declared defaults. None by default.
      */
     val standardKeys: Map<String, List<toolkit.appshell.keys.KeyChord>> = emptyMap(),
+    /**
+     * The host's own commands ([com.isycat.editormodule.Command.STANDARD]) that nothing in the program does, as one with no
+     * view to fit a selection in has no use for [com.isycat.editormodule.Command.FRAME]: no key runs them, and its keys
+     * page does not list them. None by default.
+     */
+    val without: Set<com.isycat.editormodule.Command> = emptySet(),
     /** Its own pages of Preferences, before the keyboard's and its modules': none by default. */
     val pages: (HostDocuments) -> List<toolkit.appshell.PreferencesPage> = { emptyList() },
     /** Whether its menus take letters, each row's underlined, a letter pressed while one is open running its row: none by default. */

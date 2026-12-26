@@ -10,6 +10,7 @@ import toolkit.appshell.keys.KeyChord
 import toolkit.appshell.keys.KeyCodes
 import toolkit.appshell.keys.KeyContext
 import toolkit.appshell.keys.KeyDeclaration
+import toolkit.appshell.keys.MacKeySigns
 import toolkit.appshell.keys.Keymap
 import toolkit.text.Catalog
 import toolkit.text.English
@@ -54,5 +55,10 @@ class ShortcutsContentTest {
     }
 
     @Test
-    fun aMacsKeysAreItsOwn() = shows(mac = true, "Cmd+S", "Cmd+Space")
+    fun aMacsKeysAreItsOwn() {
+        MacKeySigns.shown = true
+        shows(mac = true, "⌘S", "⌘Space")
+        MacKeySigns.shown = false
+        shows(mac = true, "Cmd+S", "Cmd+Space")
+    }
 }

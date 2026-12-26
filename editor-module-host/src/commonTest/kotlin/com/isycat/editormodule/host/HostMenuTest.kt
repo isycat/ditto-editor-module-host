@@ -71,6 +71,30 @@ class HostMenuTest {
         assertEquals(listOf("first.note", "second.note"), found.filter { it.endsWith(".note") }.sorted())
     }
 
+    /** What the frame shows each by its kind: the host says which file it is, and nothing of how it looks. */
+    @Test
+    fun quickSearchKnowsTheFileOfEachItFinds() {
+        val program = Program(Platform(true, true))
+        val found = hostSearchables(program.state, program.program) {}
+        assertEquals(listOf("/notes/first.note", "/notes/second.note"), found.mapNotNull { it.file?.toString() }.sorted())
+    }
+
+    @Test
+    fun aCommandTheProgramIsWithoutHasNoKeys() {
+        val frame = com.isycat.editormodule.Command.FRAME
+        fun keymap(program: EditorProgram) = EditorSession(program, emptyList(), CoroutineScope(Dispatchers.Unconfined), NoDialogs, SessionHome.NOTHING, {}, Platform(true, true)).settings.keymap
+        val all = keymap(EditorProgram("notes", "Notes") {})
+        assertEquals(frame, all.command(frame.defaults.single()))
+        val without = keymap(EditorProgram("notes", "Notes", without = setOf(frame)) {})
+        assertEquals(null, without.command(frame.defaults.single()))
+        assertEquals(all.commands - frame, without.commands)
+    }
+
+    private object NoDialogs : HostDialogs {
+        override suspend fun openFile(title: String, directory: FilePath?, patterns: List<String>, description: String): FilePath? = null
+        override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String): FilePath? = null
+    }
+
     /** The entries that act, each by its place: its submenus' first. */
     private fun leaves(items: List<MenuItem>): List<MenuItem> =
         items.filter { it.label != null && !it.header && it.enabled }.flatMap { item -> item.children?.let(::leaves) ?: listOf(item) }

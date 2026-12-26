@@ -59,6 +59,7 @@ public final class toolkit/appshell/keys/KeyChord {
 	public final fun getShift ()Z
 	public final fun getThen ()Ltoolkit/appshell/keys/KeyChord;
 	public fun hashCode ()I
+	public final fun named (Z)Ljava/lang/String;
 	public final fun text ()Ljava/lang/String;
 	public final fun text (Z)Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
@@ -350,6 +351,13 @@ public final class toolkit/appshell/keys/Keymap$RemovedScheme {
 public final class toolkit/appshell/keys/KeysKt {
 	public static final fun getTEXT_EDITING_CHORDS ()Ljava/util/Set;
 	public static final fun getTypesText (Ltoolkit/appshell/keys/KeyChord;)Z
+}
+
+public final class toolkit/appshell/keys/MacKeySigns {
+	public static final field $stable I
+	public static final field INSTANCE Ltoolkit/appshell/keys/MacKeySigns;
+	public final fun getShown ()Z
+	public final fun setShown (Z)V
 }
 
 public final class toolkit/appshell/keys/ModifierHolds {

@@ -184,6 +184,11 @@ public final class toolkit/ui/ButtonsKt {
 	public static final fun TipText (Ljava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
 }
 
+public final class toolkit/ui/ClearOfNoticeKt {
+	public static final fun clearOfNotice (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+	public static final fun getLocalNoticeClearance ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class toolkit/ui/ComposableSingletons$AppShellKt {
 	public static final field INSTANCE Ltoolkit/ui/ComposableSingletons$AppShellKt;
 	public fun <init> ()V
@@ -321,6 +326,21 @@ public final class toolkit/ui/FieldsKt {
 
 public final class toolkit/ui/FieldsOfKt {
 	public static final fun FieldsOf (Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class toolkit/ui/FileIcon {
+	public static final field $stable I
+	public synthetic fun <init> (Landroidx/compose/ui/graphics/vector/ImageVector;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Landroidx/compose/ui/graphics/vector/ImageVector;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getColor-0d7_KjU ()J
+	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+}
+
+public final class toolkit/ui/FileIcons {
+	public static final field $stable I
+	public static final field INSTANCE Ltoolkit/ui/FileIcons;
+	public final fun getOf ()Lkotlin/jvm/functions/Function1;
+	public final fun setOf (Lkotlin/jvm/functions/Function1;)V
 }
 
 public final class toolkit/ui/FileVisibility {
@@ -901,6 +921,13 @@ public final class toolkit/ui/Notice$DefaultImpls {
 	public static fun getTone (Ltoolkit/ui/Notice;)Lcom/isycat/compose/ditto/Tone;
 }
 
+public final class toolkit/ui/NoticeClearance {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun getMeasured ()Landroidx/compose/ui/Modifier;
+	public final fun meets (Landroidx/compose/ui/geometry/Rect;)Z
+}
+
 public final class toolkit/ui/NoticeKt {
 	public static final field NOTICE_STAYS_MS J
 	public static final fun Notice (Ljava/lang/String;Ljava/lang/String;Lcom/isycat/compose/ditto/Tone;ZLjava/util/List;)Ltoolkit/ui/Notice;
@@ -1009,12 +1036,16 @@ public final class toolkit/ui/SearchKind : java/lang/Enum {
 
 public final class toolkit/ui/SearchResult {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ltoolkit/ui/SearchKind;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ltoolkit/ui/SearchKind;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ltoolkit/ui/SearchKind;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ltoolkit/ui/SearchKind;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;ZLtoolkit/files/FilePath;ZLkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ltoolkit/ui/SearchKind;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;ZLtoolkit/files/FilePath;ZLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getDetail ()Ljava/lang/String;
 	public final fun getEnabled ()Z
+	public final fun getFile ()Ltoolkit/files/FilePath;
 	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getKind ()Ltoolkit/ui/SearchKind;
+	public final fun getLeads ()Z
 	public final fun getLocal ()Z
 	public final fun getRun ()Lkotlin/jvm/functions/Function0;
 	public final fun getShortcut ()Ljava/lang/String;

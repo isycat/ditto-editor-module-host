@@ -715,6 +715,15 @@ final class toolkit.ui/EditorType { // toolkit.ui/EditorType|null[0]
         final fun <get-title>(): androidx.compose.ui.text/TextStyle // toolkit.ui/EditorType.title.<get-title>|<get-title>(){}[0]
 }
 
+final class toolkit.ui/FileIcon { // toolkit.ui/FileIcon|null[0]
+    constructor <init>(androidx.compose.ui.graphics.vector/ImageVector, androidx.compose.ui.graphics/Color = ...) // toolkit.ui/FileIcon.<init>|<init>(androidx.compose.ui.graphics.vector.ImageVector;androidx.compose.ui.graphics.Color){}[0]
+
+    final val color // toolkit.ui/FileIcon.color|{}color[0]
+        final fun <get-color>(): androidx.compose.ui.graphics/Color // toolkit.ui/FileIcon.color.<get-color>|<get-color>(){}[0]
+    final val icon // toolkit.ui/FileIcon.icon|{}icon[0]
+        final fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector // toolkit.ui/FileIcon.icon.<get-icon>|<get-icon>(){}[0]
+}
+
 final class toolkit.ui/FileVisibility { // toolkit.ui/FileVisibility|null[0]
     constructor <init>(toolkit.files/Preferences? = ...) // toolkit.ui/FileVisibility.<init>|<init>(toolkit.files.Preferences?){}[0]
 
@@ -969,6 +978,15 @@ final class toolkit.ui/MenuItem { // toolkit.ui/MenuItem|null[0]
     }
 }
 
+final class toolkit.ui/NoticeClearance { // toolkit.ui/NoticeClearance|null[0]
+    constructor <init>() // toolkit.ui/NoticeClearance.<init>|<init>(){}[0]
+
+    final val measured // toolkit.ui/NoticeClearance.measured|{}measured[0]
+        final fun <get-measured>(): androidx.compose.ui/Modifier // toolkit.ui/NoticeClearance.measured.<get-measured>|<get-measured>(){}[0]
+
+    final fun meets(androidx.compose.ui.geometry/Rect): kotlin/Boolean // toolkit.ui/NoticeClearance.meets|meets(androidx.compose.ui.geometry.Rect){}[0]
+}
+
 final class toolkit.ui/PopupPlaces { // toolkit.ui/PopupPlaces|null[0]
     constructor <init>() // toolkit.ui/PopupPlaces.<init>|<init>(){}[0]
 
@@ -1000,15 +1018,20 @@ final class toolkit.ui/RowReset { // toolkit.ui/RowReset|null[0]
 
 final class toolkit.ui/SearchResult { // toolkit.ui/SearchResult|null[0]
     constructor <init>(kotlin/String, kotlin/String, toolkit.ui/SearchKind, androidx.compose.ui.graphics.vector/ImageVector?, kotlin/String? = ..., kotlin/Boolean = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ..., kotlin/Function0<kotlin/Unit>) // toolkit.ui/SearchResult.<init>|<init>(kotlin.String;kotlin.String;toolkit.ui.SearchKind;androidx.compose.ui.graphics.vector.ImageVector?;kotlin.String?;kotlin.Boolean;kotlin.String;kotlin.String;kotlin.Boolean;kotlin.Function0<kotlin.Unit>){}[0]
+    constructor <init>(kotlin/String, kotlin/String, toolkit.ui/SearchKind, androidx.compose.ui.graphics.vector/ImageVector?, kotlin/String? = ..., kotlin/Boolean = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ..., toolkit.files/FilePath? = ..., kotlin/Boolean = ..., kotlin/Function0<kotlin/Unit>) // toolkit.ui/SearchResult.<init>|<init>(kotlin.String;kotlin.String;toolkit.ui.SearchKind;androidx.compose.ui.graphics.vector.ImageVector?;kotlin.String?;kotlin.Boolean;kotlin.String;kotlin.String;kotlin.Boolean;toolkit.files.FilePath?;kotlin.Boolean;kotlin.Function0<kotlin.Unit>){}[0]
 
     final val detail // toolkit.ui/SearchResult.detail|{}detail[0]
         final fun <get-detail>(): kotlin/String // toolkit.ui/SearchResult.detail.<get-detail>|<get-detail>(){}[0]
     final val enabled // toolkit.ui/SearchResult.enabled|{}enabled[0]
         final fun <get-enabled>(): kotlin/Boolean // toolkit.ui/SearchResult.enabled.<get-enabled>|<get-enabled>(){}[0]
+    final val file // toolkit.ui/SearchResult.file|{}file[0]
+        final fun <get-file>(): toolkit.files/FilePath? // toolkit.ui/SearchResult.file.<get-file>|<get-file>(){}[0]
     final val icon // toolkit.ui/SearchResult.icon|{}icon[0]
         final fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector? // toolkit.ui/SearchResult.icon.<get-icon>|<get-icon>(){}[0]
     final val kind // toolkit.ui/SearchResult.kind|{}kind[0]
         final fun <get-kind>(): toolkit.ui/SearchKind // toolkit.ui/SearchResult.kind.<get-kind>|<get-kind>(){}[0]
+    final val leads // toolkit.ui/SearchResult.leads|{}leads[0]
+        final fun <get-leads>(): kotlin/Boolean // toolkit.ui/SearchResult.leads.<get-leads>|<get-leads>(){}[0]
     final val local // toolkit.ui/SearchResult.local|{}local[0]
         final fun <get-local>(): kotlin/Boolean // toolkit.ui/SearchResult.local.<get-local>|<get-local>(){}[0]
     final val run // toolkit.ui/SearchResult.run|{}run[0]
@@ -1228,6 +1251,12 @@ final object toolkit.ui/BackForwardFocus { // toolkit.ui/BackForwardFocus|null[0
     final fun left(toolkit.ui/BackForward) // toolkit.ui/BackForwardFocus.left|left(toolkit.ui.BackForward){}[0]
     final fun letGo() // toolkit.ui/BackForwardFocus.letGo|letGo(){}[0]
     final fun take(toolkit.ui/BackForward) // toolkit.ui/BackForwardFocus.take|take(toolkit.ui.BackForward){}[0]
+}
+
+final object toolkit.ui/FileIcons { // toolkit.ui/FileIcons|null[0]
+    final var of // toolkit.ui/FileIcons.of|{}of[0]
+        final fun <get-of>(): kotlin/Function1<toolkit.files/FilePath, toolkit.ui/FileIcon?> // toolkit.ui/FileIcons.of.<get-of>|<get-of>(){}[0]
+        final fun <set-of>(kotlin/Function1<toolkit.files/FilePath, toolkit.ui/FileIcon?>) // toolkit.ui/FileIcons.of.<set-of>|<set-of>(kotlin.Function1<toolkit.files.FilePath,toolkit.ui.FileIcon?>){}[0]
 }
 
 final object toolkit.ui/Icons { // toolkit.ui/Icons|null[0]
@@ -1710,6 +1739,8 @@ final val toolkit.ui/LocalLayerKeys // toolkit.ui/LocalLayerKeys|{}LocalLayerKey
     final fun <get-LocalLayerKeys>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Function1<androidx.compose.ui.input.key/KeyEvent, kotlin/Boolean>> // toolkit.ui/LocalLayerKeys.<get-LocalLayerKeys>|<get-LocalLayerKeys>(){}[0]
 final val toolkit.ui/LocalLayerPresses // toolkit.ui/LocalLayerPresses|{}LocalLayerPresses[0]
     final fun <get-LocalLayerPresses>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Function0<kotlin/Unit>> // toolkit.ui/LocalLayerPresses.<get-LocalLayerPresses>|<get-LocalLayerPresses>(){}[0]
+final val toolkit.ui/LocalNoticeClearance // toolkit.ui/LocalNoticeClearance|{}LocalNoticeClearance[0]
+    final fun <get-LocalNoticeClearance>(): androidx.compose.runtime/ProvidableCompositionLocal<toolkit.ui/NoticeClearance?> // toolkit.ui/LocalNoticeClearance.<get-LocalNoticeClearance>|<get-LocalNoticeClearance>(){}[0]
 final val toolkit.ui/LocalPanelMenu // toolkit.ui/LocalPanelMenu|{}LocalPanelMenu[0]
     final fun <get-LocalPanelMenu>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Function0<kotlin.collections/List<toolkit.ui/MenuItem>>> // toolkit.ui/LocalPanelMenu.<get-LocalPanelMenu>|<get-LocalPanelMenu>(){}[0]
 final val toolkit.ui/LocalPopupPlaces // toolkit.ui/LocalPopupPlaces|{}LocalPopupPlaces[0]
@@ -1750,6 +1781,8 @@ final val toolkit.ui/toolkit_ui_CrashShown$stableprop // toolkit.ui/toolkit_ui_C
 final val toolkit.ui/toolkit_ui_DrawnLabels$stableprop // toolkit.ui/toolkit_ui_DrawnLabels$stableprop|#static{}toolkit_ui_DrawnLabels$stableprop[0]
 final val toolkit.ui/toolkit_ui_EditorColors$stableprop // toolkit.ui/toolkit_ui_EditorColors$stableprop|#static{}toolkit_ui_EditorColors$stableprop[0]
 final val toolkit.ui/toolkit_ui_EditorType$stableprop // toolkit.ui/toolkit_ui_EditorType$stableprop|#static{}toolkit_ui_EditorType$stableprop[0]
+final val toolkit.ui/toolkit_ui_FileIcon$stableprop // toolkit.ui/toolkit_ui_FileIcon$stableprop|#static{}toolkit_ui_FileIcon$stableprop[0]
+final val toolkit.ui/toolkit_ui_FileIcons$stableprop // toolkit.ui/toolkit_ui_FileIcons$stableprop|#static{}toolkit_ui_FileIcons$stableprop[0]
 final val toolkit.ui/toolkit_ui_FileVisibility$stableprop // toolkit.ui/toolkit_ui_FileVisibility$stableprop|#static{}toolkit_ui_FileVisibility$stableprop[0]
 final val toolkit.ui/toolkit_ui_FileVisibility_Filter$stableprop // toolkit.ui/toolkit_ui_FileVisibility_Filter$stableprop|#static{}toolkit_ui_FileVisibility_Filter$stableprop[0]
 final val toolkit.ui/toolkit_ui_GpuWarmUp$stableprop // toolkit.ui/toolkit_ui_GpuWarmUp$stableprop|#static{}toolkit_ui_GpuWarmUp$stableprop[0]
@@ -1774,6 +1807,7 @@ final val toolkit.ui/toolkit_ui_MarkupState$stableprop // toolkit.ui/toolkit_ui_
 final val toolkit.ui/toolkit_ui_MarkupStyle$stableprop // toolkit.ui/toolkit_ui_MarkupStyle$stableprop|#static{}toolkit_ui_MarkupStyle$stableprop[0]
 final val toolkit.ui/toolkit_ui_MenuItem$stableprop // toolkit.ui/toolkit_ui_MenuItem$stableprop|#static{}toolkit_ui_MenuItem$stableprop[0]
 final val toolkit.ui/toolkit_ui_Metrics$stableprop // toolkit.ui/toolkit_ui_Metrics$stableprop|#static{}toolkit_ui_Metrics$stableprop[0]
+final val toolkit.ui/toolkit_ui_NoticeClearance$stableprop // toolkit.ui/toolkit_ui_NoticeClearance$stableprop|#static{}toolkit_ui_NoticeClearance$stableprop[0]
 final val toolkit.ui/toolkit_ui_PopupPlaces$stableprop // toolkit.ui/toolkit_ui_PopupPlaces$stableprop|#static{}toolkit_ui_PopupPlaces$stableprop[0]
 final val toolkit.ui/toolkit_ui_RootOnScreen$stableprop // toolkit.ui/toolkit_ui_RootOnScreen$stableprop|#static{}toolkit_ui_RootOnScreen$stableprop[0]
 final val toolkit.ui/toolkit_ui_RowReset$stableprop // toolkit.ui/toolkit_ui_RowReset$stableprop|#static{}toolkit_ui_RowReset$stableprop[0]
@@ -1812,6 +1846,7 @@ final fun (androidx.compose.ui.input.pointer/PointerEvent).toolkit.ui/wheelLines
 final fun (androidx.compose.ui.input.pointer/PointerEvent).toolkit.ui/wheelNotches(): androidx.compose.ui.geometry/Offset // toolkit.ui/wheelNotches|wheelNotches@androidx.compose.ui.input.pointer.PointerEvent(){}[0]
 final fun (androidx.compose.ui.unit/Dp).toolkit.ui/forWords(): androidx.compose.ui.unit/Dp // toolkit.ui/forWords|forWords@androidx.compose.ui.unit.Dp(){}[0]
 final fun (androidx.compose.ui/Modifier).toolkit.ui/backForward(toolkit.ui/BackForward): androidx.compose.ui/Modifier // toolkit.ui/backForward|backForward@androidx.compose.ui.Modifier(toolkit.ui.BackForward){}[0]
+final fun (androidx.compose.ui/Modifier).toolkit.ui/clearOfNotice(androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui/Modifier // toolkit.ui/clearOfNotice|clearOfNotice@androidx.compose.ui.Modifier(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun (androidx.compose.ui/Modifier).toolkit.ui/ctrlClick(kotlin/Function0<kotlin/Unit>?): androidx.compose.ui/Modifier // toolkit.ui/ctrlClick|ctrlClick@androidx.compose.ui.Modifier(kotlin.Function0<kotlin.Unit>?){}[0]
 final fun (androidx.compose.ui/Modifier).toolkit.ui/leavesKeyboard(): androidx.compose.ui/Modifier // toolkit.ui/leavesKeyboard|leavesKeyboard@androidx.compose.ui.Modifier(){}[0]
 final fun (androidx.compose.ui/Modifier).toolkit.ui/middleButtonAutoScroll(androidx.compose.foundation.gestures/ScrollableState, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui/Modifier // toolkit.ui/middleButtonAutoScroll|middleButtonAutoScroll@androidx.compose.ui.Modifier(androidx.compose.foundation.gestures.ScrollableState;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
@@ -1935,6 +1970,8 @@ final fun toolkit.ui/toolkit_ui_CrashShown$stableprop_getter(): kotlin/Int // to
 final fun toolkit.ui/toolkit_ui_DrawnLabels$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_DrawnLabels$stableprop_getter|toolkit_ui_DrawnLabels$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_EditorColors$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_EditorColors$stableprop_getter|toolkit_ui_EditorColors$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_EditorType$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_EditorType$stableprop_getter|toolkit_ui_EditorType$stableprop_getter(){}[0]
+final fun toolkit.ui/toolkit_ui_FileIcon$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_FileIcon$stableprop_getter|toolkit_ui_FileIcon$stableprop_getter(){}[0]
+final fun toolkit.ui/toolkit_ui_FileIcons$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_FileIcons$stableprop_getter|toolkit_ui_FileIcons$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_FileVisibility$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_FileVisibility$stableprop_getter|toolkit_ui_FileVisibility$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_FileVisibility_Filter$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_FileVisibility_Filter$stableprop_getter|toolkit_ui_FileVisibility_Filter$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_GpuWarmUp$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_GpuWarmUp$stableprop_getter|toolkit_ui_GpuWarmUp$stableprop_getter(){}[0]
@@ -1959,6 +1996,7 @@ final fun toolkit.ui/toolkit_ui_MarkupState$stableprop_getter(): kotlin/Int // t
 final fun toolkit.ui/toolkit_ui_MarkupStyle$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_MarkupStyle$stableprop_getter|toolkit_ui_MarkupStyle$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_MenuItem$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_MenuItem$stableprop_getter|toolkit_ui_MenuItem$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_Metrics$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_Metrics$stableprop_getter|toolkit_ui_Metrics$stableprop_getter(){}[0]
+final fun toolkit.ui/toolkit_ui_NoticeClearance$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_NoticeClearance$stableprop_getter|toolkit_ui_NoticeClearance$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_PopupPlaces$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_PopupPlaces$stableprop_getter|toolkit_ui_PopupPlaces$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_RootOnScreen$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_RootOnScreen$stableprop_getter|toolkit_ui_RootOnScreen$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_RowReset$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_RowReset$stableprop_getter|toolkit_ui_RowReset$stableprop_getter(){}[0]
@@ -2060,6 +2098,9 @@ final val toolkit.ui/toolkit_ui_PageFiles$stableprop // toolkit.ui/toolkit_ui_Pa
 
 // Targets: [wasmJs]
 final val toolkit.ui/toolkit_ui_WebBytes$stableprop // toolkit.ui/toolkit_ui_WebBytes$stableprop|#static{}toolkit_ui_WebBytes$stableprop[0]
+
+// Targets: [wasmJs]
+final fun toolkit.ui/TypedInOrder(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.ui/TypedInOrder|TypedInOrder(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 
 // Targets: [wasmJs]
 final fun toolkit.ui/showWebApp(kotlin/String, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // toolkit.ui/showWebApp|showWebApp(kotlin.String;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]

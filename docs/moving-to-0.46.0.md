@@ -1,7 +1,28 @@
 # Host 0.46.0
 
+## Fixed
+
+- Web pages: letters typed fast into a text field keep their order where frames are slow (EDITOR-114). Seen in quick search
+  in Firefox and WebKit, it could happen in every field made with Compose, in any browser. `runBrowserEditor`,
+  `BrowserEditor` and `showWebApp` need nothing more, and a program's own fields inside them are right too. A page that
+  starts Compose itself puts its content in `TypedInOrder { … }`.
+
 ## New
 
+- `DocumentContext.chooseDirectory()` asks which directory to work in, as the menu's "Open a directory…" does: for a
+  button in a panel or document that has none (EDITOR-116).
+- `EditorPanel.showsAlone(place)`: a panel says by where it works whether it shows with no document in front. A tree of files
+  returns `place.documents.workspace != null`, so it is not there beside the start page and is there once a directory is
+  open. Without it `showsAlone` holds, as before.
+- `toolkit.ui.FileIcons.of`: the icon and colour quick search shows a file by, the same as in the program's tree of files. The
+  program, or the module that knows its files, sets it once as it starts: `FileIcons.of = { file -> FileIcon(icon, color) }`.
+  Null is the plain file's icon, and an icon without a colour has quick search's own. A program with a quick search of its
+  own finds the file in `SearchResult.file`.
+- `EditorProgram.without`: commands of the host's that nothing in the program does, such as `setOf(Command.FRAME)` for one
+  with no view to fit a selection in. They have no keys and are not on the Keyboard page.
+- `Modifier.clearOfNotice()` (`toolkit.ui`): marks what the person works in at the top of a document, such as its find panel.
+  Where a notice that stays would cover any of it, in a window of any width, the window's content stands below the notice
+  for as long as both show (EDITOR-117). It goes on the panel itself, not on the place it stands in.
 - **Web pages show in the browser version.** `toolkit.web.WebView` works in a browser page and `webViews` is true there, so
   code that hid a preview where it was false now shows it. `runBrowserEditor` and `BrowserEditor` need nothing more; a page
   that composes the view in a frame of its own gives it the program's files with `LocalPageFiles`.
@@ -12,5 +33,19 @@
 
 ## Changed
 
+- In a window under 900 dp wide, what is below the title bar stands below a notice for as long as the notice stays. It
+  covered the document's first lines, its view switch and its find field there. A notice that goes by itself moves nothing,
+  nor does one a program places itself with `noticeTop`.
+- `EditorPanel.keyActions(place)` is heard, as its documentation always said and the host never did: while the panel shows,
+  before the program's commands, wherever the keyboard is (EDITOR-122). A module that already gives some has them act now;
+  look at any on a plain key. They are on the Keyboard page too.
+- On macOS a program with the ditto frame writes keys as the Mac does: "⇧⌘S" for "Cmd+Shift+S", the modifiers in the order
+  ⌃ ⌥ ⇧ ⌘ (EDITOR-123). `KeyChord.text`, `Keymap.text` and `label` give that, so a program must not split what they give at
+  "+": `toolkit.ui.keyCaps` does it. Files keep "Ctrl+Shift+S". A program without the frame keeps the names unless it sets
+  `toolkit.appshell.keys.MacKeySigns.shown`.
+- Quick search, just opened, no longer begins with commands that only move the caret: an action whose own keys are the
+  arrows, Home, End or the page keys comes last until it is typed. Nothing needs to be marked.
+- compose-lib 1.0.8. In quick search and the commands' list a mouse at rest where they open chooses nothing (EDITOR-121),
+  Preferences' list has its bar, and its search order is the design's (EDITOR-119).
 - "Feedback saved in ..." and what else F12 says after its card stands below a notice of the window's that is in its place, no longer over it (EDITOR-115).
 - Programs on Linux: a modifier key held alone (`KeyHold`) is cancelled as the window manager takes the keyboard or a click for itself while the window stays the one in use, as for Alt+Tab with one window, or a window clicked or dragged with Alt.

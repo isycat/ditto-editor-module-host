@@ -1,5 +1,6 @@
 package com.isycat.editormodule.host
 
+import kotlin.test.assertFalse
 import toolkit.files.FilePath
 import com.isycat.editormodule.sample.NoteModule
 import androidx.compose.runtime.Composable
@@ -115,6 +116,45 @@ class HostDirectoriesTest {
         assertSame(documents.documentContext, documents.panelPlace.documents)
         // Kept for the next run, the latest first.
         assertEquals(listOf(documents.workspace), documents().recentDirectories)
+    }
+
+    /** A tree of files shows with none open once there is a directory, not at the start before; and its document can ask for one. */
+    @Test
+    fun aPanelShowsAloneByWhereItWorks() {
+        val tree = object : EditorPanel<PanelPlace> by Files_ {
+            override fun showsAlone(place: PanelPlace): Boolean = place.documents.workspace != null
+        }
+        val module = object : EditorExtension {
+            override val id = "tree"
+            override val name = "Tree"
+            override val apiVersion = com.isycat.editormodule.extension.EditorModuleApi.VERSION
+
+            override fun install(host: EditorExtensionHost) {
+                host.files(NoteModule.NoteType)
+                host.panel(tree)
+            }
+        }
+        val documents = HostDocuments("Notes", HostExtensions.of(listOf(module)), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined))
+        val panel = documents.docks.panels.single()
+        fun entries() = hostMenu(documents, EditorProgram("notes", "Notes") {}) {}.map { it.label }
+        assertFalse(documents.docks.visible(panel), "the start, with no directory")
+        assertFalse(documents.docks.paneShown(Pane.LEFT))
+        assertFalse("Hide the left panels" in entries())
+        // Its key does nothing there, and leaves the pane as it was for when there is something in it.
+        assertFalse(perform(documents, com.isycat.editormodule.Command.LEFT_PANELS))
+
+        val note = Files.writeString(Files.createDirectories(scratch.resolve("project")).resolve("Shopping.note"), "note: eggs")
+        documents.open(note.filePath)
+        assertTrue(documents.docks.visible(panel), "beside a file with no directory open")
+        documents.documentContext.chooseDirectory()
+        assertNull(documents.workspace, "none chosen")
+        chosen = note.parent
+        documents.documentContext.chooseDirectory()
+        assertEquals(note.parent.filePath, documents.workspace)
+        assertNull(documents.front)
+        assertTrue(documents.docks.visible(panel), "a directory with no file open")
+        assertTrue(documents.docks.paneShown(Pane.LEFT))
+        assertTrue("Hide the left panels" in entries())
     }
 
     @Test

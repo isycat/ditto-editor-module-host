@@ -1,8 +1,20 @@
 package toolkit.appshell.keys
 
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import toolkit.text.SourceText
 import toolkit.text.loc
+import toolkit.text.processStateOf
+
+/**
+ * Whether macOS's modifier keys read as the signs on them (⌃ ⌥ ⇧ ⌘, in that order, "⇧⌘S") rather than by name
+ * ("Cmd+Shift+S") wherever a chord is written for a person ([KeyChord.text]). That is the look's to say: a frame that draws
+ * the signs and has a font for them turns it on, and by name is how they read without one.
+ */
+object MacKeySigns {
+    var shown: Boolean by processStateOf(false)
+}
 
 /**
  * A key and the modifiers held with it, written as menus and the preferences write it: "Ctrl+Shift+S". [control] is
@@ -55,9 +67,29 @@ data class KeyChord(
 
     /**
      * How the chord reads to a person on a system, its keys named in the language in use, as a keyboard of that language
-     * labels them ("Strg+Leertaste" in German); [toString] is the form files keep.
+     * labels them ("Strg+Leertaste" in German), and on macOS its modifiers as signs where the program shows them so
+     * ([MacKeySigns]); [toString] is the form files keep.
      */
-    fun text(mac: Boolean): String = written(mac, shown = true)
+    fun text(mac: Boolean): String = if (mac && MacKeySigns.shown) signed() else named(mac)
+
+    /** [text] with every key by its name, signs shown or not: what a person may type to find it. */
+    fun named(mac: Boolean): String = written(mac, shown = true)
+
+    private fun signed(): String = buildString {
+        val name = KEY_NAMES[key]?.let { keyLabel(it, mac = true) } ?: keyName(key)
+        if (doubleTap) {
+            append(keyLabel("Double", mac = true)).append(' ').append(tapSign(key))
+            then!!.key.takeIf { it != key }?.let { append(KeyChord(it).signed()) }
+            return@buildString
+        }
+        if (loneModifier) return tapSign(key)
+        if (macControl) append('⌃')
+        if (alt) append('⌥')
+        if (shift) append('⇧')
+        if (control) append('⌘')
+        append(name)
+        if (then != null) append(' ').append(then.signed())
+    }
 
     private fun written(mac: Boolean, shown: Boolean): String = buildString {
         fun name(english: String) = if (shown) keyLabel(english, mac) else english
@@ -150,6 +182,13 @@ data class KeyChord(
             KeyCodes.CONTROL -> "Ctrl"
             KeyCodes.ALT -> if (mac) "Option" else "Alt"
             else -> if (mac) "Cmd" else "Meta"
+        }
+
+        private fun tapSign(key: Int): String = when (key) {
+            KeyCodes.SHIFT -> "⇧"
+            KeyCodes.CONTROL -> "⌃"
+            KeyCodes.ALT -> "⌥"
+            else -> "⌘"
         }
 
         private val MODIFIER_KEYS = setOf(KeyCodes.CONTROL, KeyCodes.SHIFT, KeyCodes.ALT, KeyCodes.META, KeyCodes.ALT_GRAPH, KeyCodes.WINDOWS)
