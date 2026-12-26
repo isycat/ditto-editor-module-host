@@ -1,5 +1,9 @@
 # Host 0.45.0
 
+## Do this when you raise the version, if your native program hands keys to `BugReporter` itself
+
+- Ask `reports.holds(it)` before your own keys, first in the window's `onPreviewKey`: `reports.holds(it) || ...`. Without it, a key your program binds still acts while F12's card is on its way. `runEditor`, `AppWindow` and `AppDialog` do so by themselves.
+
 ## New
 
 - **A modifier key alone is a key like another.** `KeyChord.alone(KeyCodes.ALT)` (Shift, Ctrl and Meta too) can be a command's default, stands in a keymap file as `Alt`, and is recorded on the keys page by pressing and letting go of the key by itself. It clashes with `Double Alt` only, never with `Alt+Enter` and the like.
@@ -13,5 +17,6 @@
 
 ## Changed
 
+- What is typed between F12 and its card stands in the card's field, in the order it was typed (EDITOR-107).
 - Quick search opens with Control+Space on macOS too, beside Cmd+K. Where a person has several input sources, macOS may keep that key for changing between them.
 - `KeyAction`'s constructors take `hold` before `run`: a module built for an older host is built again.
