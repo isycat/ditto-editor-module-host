@@ -9,3 +9,7 @@
   - `onLink` hears what it hears on the desktop: a link to a file beside the page is a `file:///` address of the program's files.
   - Serve the program without a content security policy, or with one that allows `'unsafe-inline'` and `data:`: the page is held to it too.
   - What it doesn't do is in `docs/webview.md`, "In a browser page".
+
+## Changed
+
+- "Feedback saved in ..." and what else F12 says after its card stands below a notice of the window's that is in its place, no longer over it (EDITOR-115).
