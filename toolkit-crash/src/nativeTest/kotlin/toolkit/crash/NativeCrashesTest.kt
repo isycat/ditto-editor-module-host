@@ -185,7 +185,10 @@ class CrashChild {
             }
             "busy" -> {
                 repeat(BUSY_THREADS) { number ->
-                    Worker.start().executeAfter(0) { while (true) callAndReturn(number + 3) }
+                    Worker.start().executeAfter(0) {
+                        var seed = number.toLong()
+                        while (true) seed = callAndReturn(seed, 20)
+                    }
                 }
                 repeat(BUSY_REPORTS) { checkNotNull(Crashes.report("busy")) { "no report was kept" } }
                 Crashes.ended()
@@ -204,8 +207,45 @@ class CrashChild {
     }
 }
 
-/** Calls and returns without end, some frames deep, so a stack read a moment later is another. */
-private fun callAndReturn(depth: Int): Int = if (depth == 0) 1 else callAndReturn(depth - 1) + callAndReturn(depth - 1) % 7
+/**
+ * Calls three functions in an order [seed] makes, each with a frame of another size, and returns: a stack read a moment later
+ * has its return addresses elsewhere, so a walk over two moments finds none where it looks.
+ */
+private fun callAndReturn(seed: Long, depth: Int): Long {
+    if (depth == 0) return seed
+    val next = seed * 6364136223846793005 + 1442695040888963407
+    return when (((next ushr 33) % 3).toInt()) {
+        0 -> smallFrame(next, depth - 1)
+        1 -> middleFrame(next, depth - 1)
+        else -> largeFrame(next, depth - 1)
+    }
+}
+
+private fun smallFrame(seed: Long, depth: Int): Long = callAndReturn(seed, depth) + 1
+
+private fun middleFrame(seed: Long, depth: Int): Long {
+    val a = seed xor 1
+    val b = seed xor 2
+    val c = seed xor 3
+    val d = seed xor 4
+    val e = seed xor 5
+    return callAndReturn(seed, depth) + a + b * c + d * e
+}
+
+private fun largeFrame(seed: Long, depth: Int): Long {
+    val a = seed xor 1
+    val b = seed xor 2
+    val c = seed xor 3
+    val d = seed xor 4
+    val e = seed xor 5
+    val f = seed xor 6
+    val g = seed xor 7
+    val h = seed xor 8
+    val i = seed xor 9
+    val j = seed xor 10
+    val k = seed xor 11
+    return callAndReturn(seed, depth) + a + b * c + d * e + f * g + h * i + j * k
+}
 
 /** What the runtime does with an exception no code caught: its hook, then the process's end. */
 @OptIn(kotlin.experimental.ExperimentalNativeApi::class)
