@@ -99,6 +99,27 @@ class HostPreferencesTest {
     }
 
     @Test
+    fun howeverPreferencesCloseTheDocumentUsedBeforeIsInFront() = runComposeUiTest {
+        shows()
+        assertTrue(state.new(NoteModule.NoteType))
+        val first = checkNotNull(state.front)
+        assertTrue(state.new(NoteModule.NoteType))
+        state.show(first)
+        val ways = listOf<Pair<String, () -> Unit>>(
+            "their tab's close button" to { state.close(checkNotNull(state.front)) },
+            "a module" to { state.documentContext.closePreferences() },
+            "the program" to { state.preferencesOpen = false },
+        )
+        for ((way, close) in ways) {
+            state.preferencesOpen = true
+            waitForIdle()
+            close()
+            assertFalse(state.preferencesOpen, way)
+            assertSame(first, state.front, "$way: not the tab beside")
+        }
+    }
+
+    @Test
     fun escapeIsFirstWhatIsUsedInPreferences() = runComposeUiTest {
         shows()
         state.openPreferences("keyboard")

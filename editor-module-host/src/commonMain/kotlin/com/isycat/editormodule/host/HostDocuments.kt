@@ -345,19 +345,18 @@ open class HostDocuments(
     var menuOpen by mutableStateOf(false)
 
     /** Preferences' tab, open or not. */
-    private val preferencesTab = PreferencesDocument(::putPreferencesAway) { preferencesFirst = null }
+    private val preferencesTab = PreferencesDocument({ preferencesOpen = false }) { preferencesFirst = null }
 
-    /** Closes Preferences, what they cover in front again. */
-    private fun putPreferencesAway() {
-        if (frontOf(null) is PreferencesDocument) leavePreferences()
-        preferencesOpen = false
-    }
-
-    /** Whether Preferences is open, in a tab of its own (the standard look's hostPreferencesPages); closed, it opens next at its first page. */
+    /**
+     * Whether Preferences is open, in a tab of its own (the standard look's hostPreferencesPages). Closed, however that
+     * is asked, what they cover is in front again, not the tab beside them; they open next at their first page.
+     */
     var preferencesOpen: Boolean
         get() = preferencesTab in documents
         set(open) {
-            if (open) show(preferencesTab) else this.open.drop(preferencesTab)
+            if (open) return show(preferencesTab)
+            if (frontOf(null) is PreferencesDocument) leavePreferences()
+            this.open.drop(preferencesTab)
         }
 
     /** The page Preferences shows, by its id or title: as [openPreferences] asked, then as the person turned to; the first where null. */
@@ -1069,7 +1068,7 @@ open class HostDocuments(
 
     /** Closes [document], asking first if it has work unsaved. */
     fun close(document: EditorDocument) {
-        if (closes(document)) open.close(document)
+        if (document is PreferencesDocument) preferencesOpen = false else if (closes(document)) open.close(document)
     }
 
     /** The documents finishing what they have under way ([EditorDocument.settle]), each with whether it did. */
