@@ -512,6 +512,12 @@ class TextFocus {
         fields += Field(token, leaves)
     }
 
+    /** [token]'s field has them too, [under] the others: a text that stands in a toolkit's field leaves to that how it ends. */
+    internal fun entered(token: Any, under: Boolean) {
+        left(token)
+        if (under) fields.add(0, Field(token, null)) else fields += Field(token, null)
+    }
+
     /** [token]'s field gave the text keys up, where it had them. */
     fun left(token: Any) {
         fields.removeAll { it.token === token }

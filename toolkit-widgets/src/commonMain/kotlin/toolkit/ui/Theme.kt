@@ -33,6 +33,7 @@ import com.isycat.compose.ditto.DittoTheme
 import com.isycat.compose.ditto.Layers
 import com.isycat.compose.ditto.LocalLayers
 import com.isycat.compose.ditto.LocalSigns
+import com.isycat.compose.ditto.LocalTypedIn
 import com.isycat.compose.ditto.SignFont
 import com.isycat.compose.ditto.TabLook
 import com.isycat.compose.ditto.carriedFonts
@@ -277,6 +278,7 @@ private val DittoLayers = Layers(frame = { PlacedPopup(it) }, keysThere = { Loca
 private fun DittoPopups(content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalLayers provides DittoLayers,
+        LocalTypedIn provides PartTypedIn,
         LocalSigns provides signFont,
         content = content,
     )

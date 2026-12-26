@@ -92,6 +92,14 @@ internal fun Modifier.typedIn(leaves: Boolean, atOnce: Boolean = false, onTyping
     }
 }
 
+/** What each text field of the design's own parts wears in the window, as a name given in a tree: a field like the toolkit's, which ends as its part says. */
+internal val PartTypedIn: Modifier = Modifier.composed {
+    val token = remember { Any() }
+    val text = checkNotNull(LocalTextFocus.current) { "a text field is drawn within an EditorTheme" }
+    DisposableEffect(token, text) { onDispose { text.left(token) } }
+    onFocusChanged { if (it.hasFocus) text.entered(token, under = true) else text.left(token) }
+}
+
 /**
  * A one-line text field that edits a draft and commits it on Enter or when focus leaves; Escape restores the
  * value. [live] commits on every keystroke instead, for fields such as names where typing should show at once.
