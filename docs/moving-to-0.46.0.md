@@ -79,6 +79,7 @@
   menu (EDITOR-133).
 - From compose-lib 1.0.9, seen without a change in the program: a dialog over a white page has its shade, `Rulers`' left ruler stands
   beside the page with upright numbers, and `Slider(small = true)` has a bar for a handle and is 28 high.
+- `Icons.Game` is the design's controller (EDITOR-138).
 - Quick search, just opened, no longer begins with commands that only move the caret: an action whose own keys are the
   arrows, Home, End or the page keys comes last until it is typed. Nothing needs to be marked.
 - compose-lib 1.0.9. In quick search and the commands' list a mouse at rest where they open chooses nothing (EDITOR-121),
