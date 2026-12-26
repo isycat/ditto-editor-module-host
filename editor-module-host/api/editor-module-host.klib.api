@@ -492,6 +492,8 @@ final class com.isycat.editormodule.host/HostRecovery : com.isycat.editormodule.
 final class com.isycat.editormodule.host/InputRouter { // com.isycat.editormodule.host/InputRouter|null[0]
     constructor <init>(com.isycat.editormodule.host/HostDocuments, toolkit.ui/TextFocus, kotlin/Function0<kotlin/Unit>) // com.isycat.editormodule.host/InputRouter.<init>|<init>(com.isycat.editormodule.host.HostDocuments;toolkit.ui.TextFocus;kotlin.Function0<kotlin.Unit>){}[0]
 
+    final val holding // com.isycat.editormodule.host/InputRouter.holding|{}holding[0]
+        final fun <get-holding>(): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.holding.<get-holding>|<get-holding>(){}[0]
     final val text // com.isycat.editormodule.host/InputRouter.text|{}text[0]
         final fun <get-text>(): toolkit.ui/TextFocus // com.isycat.editormodule.host/InputRouter.text.<get-text>|<get-text>(){}[0]
 

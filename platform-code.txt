@@ -137,6 +137,11 @@ seam web-engine = toolkit-webview-native/src/native/engine_windows.c toolkit-web
 seam system-keys = toolkit-ui/src/main/kotlin/toolkit/ui/host/Win32Keys.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Keys.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/MacKeys.kt
 untested system-keys windows macos
 
+# The keyboard taken by a window manager while the window stays the one in use (X11's grabs, FocusOut with NotifyGrab):
+# Windows and macOS have no such taking, so there is nothing to hear there.
+seam keyboard-grabs = toolkit-ui/src/main/kotlin/toolkit/ui/host/KeyboardGrabs.kt
+covers keyboard-grabs windows macos
+
 # Spell checking: Windows' Spell Checking API through COM, macOS' NSSpellChecker through Objective-C messages, and Enchant or
 # Hunspell where a Linux desktop installs them (found by soname, plain Kotlin).
 seam spell-check = toolkit-ui/src/main/kotlin/toolkit/ui/spell/WindowsSpell.kt toolkit-ui/src/main/kotlin/toolkit/ui/spell/MacSpell.kt toolkit-ui/src/main/kotlin/toolkit/ui/spell/LibrarySpell.kt

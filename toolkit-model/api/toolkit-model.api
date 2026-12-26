@@ -347,6 +347,7 @@ public final class toolkit/appshell/keys/KeysKt {
 public final class toolkit/appshell/keys/ModifierHolds {
 	public static final field $stable I
 	public fun <init> ()V
+	public final fun getHolding ()Z
 	public final fun interrupted ()V
 	public final fun key (IZLjava/util/Set;ZLkotlin/jvm/functions/Function1;)Z
 	public final fun left ()V

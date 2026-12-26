@@ -264,6 +264,9 @@ final class toolkit.appshell.keys/KeySection { // toolkit.appshell.keys/KeySecti
 final class toolkit.appshell.keys/ModifierHolds { // toolkit.appshell.keys/ModifierHolds|null[0]
     constructor <init>() // toolkit.appshell.keys/ModifierHolds.<init>|<init>(){}[0]
 
+    final val holding // toolkit.appshell.keys/ModifierHolds.holding|{}holding[0]
+        final fun <get-holding>(): kotlin/Boolean // toolkit.appshell.keys/ModifierHolds.holding.<get-holding>|<get-holding>(){}[0]
+
     final fun interrupted() // toolkit.appshell.keys/ModifierHolds.interrupted|interrupted(){}[0]
     final fun key(kotlin/Int, kotlin/Boolean, kotlin.collections/Set<kotlin/Int>, kotlin/Boolean, kotlin/Function1<toolkit.appshell.keys/KeyChord, toolkit.appshell.keys/KeyHold?>): kotlin/Boolean // toolkit.appshell.keys/ModifierHolds.key|key(kotlin.Int;kotlin.Boolean;kotlin.collections.Set<kotlin.Int>;kotlin.Boolean;kotlin.Function1<toolkit.appshell.keys.KeyChord,toolkit.appshell.keys.KeyHold?>){}[0]
     final fun left() // toolkit.appshell.keys/ModifierHolds.left|left(){}[0]

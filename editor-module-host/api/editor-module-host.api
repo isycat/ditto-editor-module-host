@@ -620,6 +620,7 @@ public final class com/isycat/editormodule/host/InputRouter {
 	public final fun binds-ZmokQxo (Ljava/lang/Object;)Z
 	public final fun first (Ltoolkit/appshell/keys/KeyChord;)Z
 	public final fun frontHoldsKeys ()Z
+	public final fun getHolding ()Z
 	public final fun getPending ()Ltoolkit/appshell/keys/KeyChord;
 	public final fun getText ()Ltoolkit/ui/TextFocus;
 	public final fun getToldBySystem ()Z
