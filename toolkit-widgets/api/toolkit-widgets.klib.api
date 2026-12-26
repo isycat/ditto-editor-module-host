@@ -2045,6 +2045,9 @@ final object toolkit.ui/WebBytes { // toolkit.ui/WebBytes|null[0]
 final val toolkit.ui/toolkit_ui_WebBytes$stableprop // toolkit.ui/toolkit_ui_WebBytes$stableprop|#static{}toolkit_ui_WebBytes$stableprop[0]
 
 // Targets: [wasmJs]
+final fun toolkit.ui/TypedInOrder(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.ui/TypedInOrder|TypedInOrder(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+
+// Targets: [wasmJs]
 final fun toolkit.ui/showWebApp(kotlin/String, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // toolkit.ui/showWebApp|showWebApp(kotlin.String;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
 
 // Targets: [wasmJs]

@@ -39,6 +39,7 @@ import toolkit.ui.LocalInterfaceSize
 import toolkit.ui.Label
 import toolkit.ui.LocalTextFocus
 import toolkit.ui.Theme
+import toolkit.ui.TypedInOrder
 import toolkit.ui.host.IdlePrefetched
 
 /**
@@ -91,11 +92,13 @@ fun BrowserEditor(
             onDispose { stop() }
         }
         EditorTheme {
-            BrowserScreen(state, program)
+            TypedInOrder {
+                BrowserScreen(state, program)
+                BrowserDialogLayer(dialogs)
+            }
             // A page that shows it under a loading note (toolkit.ui.showWebApp) takes the note away now.
             toolkit.ui.AppDrawn()
             SideEffect { dialogs.dropping = drops.over }
-            BrowserDialogLayer(dialogs)
             // An Open being asked says itself that a drop answers it.
             if (drops.over && !dialogs.opening) DropHint("Drop files to open them".loc)
         }

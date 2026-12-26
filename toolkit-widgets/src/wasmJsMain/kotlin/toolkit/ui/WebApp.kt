@@ -57,7 +57,7 @@ fun showWebApp(id: String, content: @Composable () -> Unit) {
                 }
                 Box(Modifier.fillMaxSize()) {
                     if (signs) {
-                        if (warming) WarmUp { warming = false } else IdlePrefetched(ui, content)
+                        if (warming) WarmUp { warming = false } else IdlePrefetched(ui) { TypedInOrder(content) }
                     }
                 }
                 LaunchedEffect(Unit) {
