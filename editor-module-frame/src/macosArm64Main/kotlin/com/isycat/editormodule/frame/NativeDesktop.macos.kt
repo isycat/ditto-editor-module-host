@@ -124,7 +124,6 @@ internal actual object NativeDesktop {
 
     actual fun entitle(title: String) {
         mainWindow?.title = title
-        caption?.settle()
     }
 
     actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) {
@@ -364,7 +363,6 @@ internal actual object NativeDesktop {
 
         override fun entitle(title: String) {
             window?.title = title
-            caption?.settle()
         }
 
         override fun takesInput(takes: Boolean) {}

@@ -19,20 +19,27 @@ import platform.AppKit.NSAppearanceNameDarkAqua
 import platform.AppKit.NSApplication
 import platform.AppKit.NSEvent
 import platform.AppKit.NSEventTypeLeftMouseUp
+import platform.AppKit.NSLayoutConstraint
+import platform.AppKit.NSView
 import platform.AppKit.NSWindow
 import platform.AppKit.NSWindowCloseButton
-import platform.AppKit.NSWindowDidBecomeKeyNotification
 import platform.AppKit.NSWindowDidExitFullScreenNotification
-import platform.AppKit.NSWindowDidResizeNotification
 import platform.AppKit.NSWindowMiniaturizeButton
 import platform.AppKit.NSWindowStyleMaskFullSizeContentView
 import platform.AppKit.NSWindowTitleHidden
 import platform.AppKit.NSWindowTitleVisible
 import platform.AppKit.NSWindowWillEnterFullScreenNotification
 import platform.AppKit.NSWindowZoomButton
+import platform.AppKit.bottomAnchor
+import platform.AppKit.centerXAnchor
+import platform.AppKit.centerYAnchor
 import platform.AppKit.currentEvent
-import platform.CoreGraphics.CGPointMake
-import platform.CoreGraphics.CGRectMake
+import platform.AppKit.heightAnchor
+import platform.AppKit.leftAnchor
+import platform.AppKit.rightAnchor
+import platform.AppKit.topAnchor
+import platform.AppKit.translatesAutoresizingMaskIntoConstraints
+import platform.AppKit.widthAnchor
 import platform.Foundation.NSNotificationCenter
 import platform.darwin.NSObjectProtocol
 import toolkit.ui.WindowControls
@@ -40,7 +47,7 @@ import toolkit.ui.WindowControls
 /**
  * A window's title bar on macOS: the system's, or the program's [own], which the window's content then draws up to the
  * window's top, with the system's three buttons left on it, in the middle of its height. AppKit lays those out for a bar of
- * its own height each time it lays the window's frame out: they are put back after ([settle]).
+ * its own height each time it lays the window's frame out, so constraints hold them there ([hold]).
  */
 internal class MacCaption(val window: NSWindow) : WindowControls {
     var own = false
@@ -50,12 +57,14 @@ internal class MacCaption(val window: NSWindow) : WindowControls {
     private var fullScreen by mutableStateOf(false)
 
     private val heard: List<NSObjectProtocol> = listOf(
-        on(NSWindowDidResizeNotification) { settle() },
-        on(NSWindowDidBecomeKeyNotification) { settle() },
-        on(NSWindowWillEnterFullScreenNotification) { fullScreen = true },
+        // There the bar is the system's own, which comes down with the menu bar.
+        on(NSWindowWillEnterFullScreenNotification) {
+            fullScreen = true
+            letGo()
+        },
         on(NSWindowDidExitFullScreenNotification) {
             fullScreen = false
-            settle()
+            hold()
         },
     )
 
@@ -73,20 +82,52 @@ internal class MacCaption(val window: NSWindow) : WindowControls {
         window.titleVisibility = if (own) NSWindowTitleHidden else NSWindowTitleVisible
         // Else AppKit takes every press in its bar's height to move the window by, those on the program's tabs too.
         window.movable = !own
-        settle()
+        letGo()
+        hold()
     }
 
-    /** Puts the system's buttons in the middle of the program's own bar. */
-    fun settle() {
-        if (!own || fullScreen) return
+    /** What holds the system's bar at the height of the program's, and its buttons in the middle of it. */
+    private var held: List<NSLayoutConstraint> = emptyList()
+    private var height: NSLayoutConstraint? = null
+    private var holding: List<NSView> = emptyList()
+
+    /** Holds the system's buttons in the middle of the program's own bar. */
+    private fun hold() {
+        if (!own || fullScreen || held.isNotEmpty()) return
         val buttons = listOf(NSWindowCloseButton, NSWindowMiniaturizeButton, NSWindowZoomButton).mapNotNull { window.standardWindowButton(it) }
         val bar = buttons.firstOrNull()?.superview ?: return
-        val (wide, high) = window.frame.useContents { size.width to size.height }
-        bar.superview?.setFrame(CGRectMake(0.0, high - tall, wide, tall))
-        bar.setFrame(CGRectMake(0.0, 0.0, wide, tall))
-        val places = buttons.map { button -> button.frame.useContents { origin.x to size.height } }
-        val shift = LEFT - places.first().first
-        buttons.zip(places) { button, (x, height) -> button.setFrameOrigin(CGPointMake(x + shift, (tall - height) / 2)) }
+        val container = bar.superview ?: return
+        val frame = container.superview ?: return
+        val apart = buttons.map { button -> button.frame.useContents { origin.x } }.let { it.last() - it.first() } / (buttons.size - 1).coerceAtLeast(1)
+        val tallAs = container.heightAnchor.constraintEqualToConstant(tall)
+        held = listOf(
+            tallAs,
+            container.topAnchor.constraintEqualToAnchor(frame.topAnchor),
+            container.leftAnchor.constraintEqualToAnchor(frame.leftAnchor),
+            container.widthAnchor.constraintEqualToAnchor(frame.widthAnchor),
+            bar.topAnchor.constraintEqualToAnchor(container.topAnchor),
+            bar.bottomAnchor.constraintEqualToAnchor(container.bottomAnchor),
+            bar.leftAnchor.constraintEqualToAnchor(container.leftAnchor),
+            bar.rightAnchor.constraintEqualToAnchor(container.rightAnchor),
+        ) + buttons.flatMapIndexed { index, button ->
+            listOf(
+                button.centerYAnchor.constraintEqualToAnchor(container.centerYAnchor),
+                button.centerXAnchor.constraintEqualToAnchor(container.leftAnchor, constant = FIRST + index * apart),
+            )
+        }
+        height = tallAs
+        holding = listOf(container, bar) + buttons
+        holding.forEach { it.translatesAutoresizingMaskIntoConstraints = false }
+        NSLayoutConstraint.activateConstraints(held)
+    }
+
+    /** Leaves the bar and its buttons to the system's own layout. */
+    private fun letGo() {
+        NSLayoutConstraint.deactivateConstraints(held)
+        holding.forEach { it.translatesAutoresizingMaskIntoConstraints = true }
+        held = emptyList()
+        holding = emptyList()
+        height = null
     }
 
     override val maximised: Boolean get() = window.zoomed
@@ -95,9 +136,8 @@ internal class MacCaption(val window: NSWindow) : WindowControls {
     override val systemButtons: Dp get() = if (fullScreen) 0.01.dp else ROOM
 
     override fun barIs(tall: Dp) {
-        if (this.tall == tall.value.toDouble()) return
         this.tall = tall.value.toDouble()
-        settle()
+        height?.constant = this.tall
     }
 
     override fun minimise() = window.miniaturize(null)
@@ -115,9 +155,9 @@ internal class MacCaption(val window: NSWindow) : WindowControls {
     }
 
     private companion object {
-        /** From the window's edge to the close button, and to where the program's part of the bar begins. */
-        const val LEFT = 12.0
-        val ROOM = 70.dp
+        /** From the window's edge to the close button's middle, as far as that is from its top, and to where the program's part of the bar begins. */
+        const val FIRST = 20.0
+        val ROOM = 74.dp
     }
 }
 

@@ -104,7 +104,7 @@ class MacTitleBarTest {
     private fun assertOnTheBar(window: NSWindow, said: String) {
         val at = buttons(window)
         assertTrue(at.all { abs(it.second - 20.0) <= 1.0 }, "$said: in the middle of a bar 40 high: $at")
-        assertTrue(at.first().first in 12.0..22.0 && at.last().first < 70.0, "$said: at the left: $at")
+        assertTrue(at.first().first in 12.0..22.0 && at.last().first in 55.0..68.0, "$said: at the left: $at")
     }
 
     @Test
@@ -112,15 +112,17 @@ class MacTitleBarTest {
         val content = assertNotNull(window.contentView).frame.useContents { size.height }
         assertEquals(window.frame.useContents { size.height }, content, "the content goes up to the window's top")
         assertEquals(NSAppearanceNameDarkAqua, window.appearance?.name)
-        assertOnTheBar(window, "as it opens")
+        // Laid out by the system since, once and again.
         delay(500)
         picture("opened")
+        assertOnTheBar(window, "as it opens")
         NativeDesktop.entitle("Shopping.note, Notes")
+        delay(300)
         assertOnTheBar(window, "titled anew")
         NativeDesktop.change(WindowChange(0, 0, WindowPlace(80, 80, 700, 420), ownCaption = true, centred = false)) {}
         delay(300)
-        assertOnTheBar(window, "smaller")
         picture("smaller")
+        assertOnTheBar(window, "smaller")
     }
 
     @Test
