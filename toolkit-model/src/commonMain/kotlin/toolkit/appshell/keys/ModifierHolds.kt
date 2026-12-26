@@ -19,6 +19,9 @@ class ModifierHolds {
     /** What its press began, until it ended. */
     private var begun: KeyHold? = null
 
+    /** Whether a modifier key's press began something that has not ended yet. */
+    val holding: Boolean get() = begun != null
+
     /**
      * A key [down] or up, with the modifier keys [held] (of Shift, Ctrl, Alt and Meta, as the event says, the key itself
      * included or not). [bound] gives what a modifier pressed alone does, null for one that does nothing; [altGraph]

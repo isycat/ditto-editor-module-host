@@ -38,5 +38,9 @@ internal actual object TestKeys {
         CFRelease(event)
     }
 
+    actual val mouseWithAlt: Boolean get() = true
+
+    actual fun grab(on: Boolean): Boolean = false
+
     actual fun away(): Boolean = false
 }
