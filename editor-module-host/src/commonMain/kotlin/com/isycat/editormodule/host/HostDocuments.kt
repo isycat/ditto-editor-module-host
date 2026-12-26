@@ -1061,9 +1061,49 @@ open class HostDocuments(
         val own = typeOf(document)?.extensions.orEmpty()
         scope.launch {
             val chosen = dialogs.saveFile("Save {file}".loc("file" to document.title), fileOf(document), own.map { "*.$it" }.ifEmpty { listOf("*") }, typeOf(document)?.name?.loc ?: filesName) ?: return@launch
-            // A name typed without an extension takes its type's own; one of its type's own keeps it.
-            val file = if (own.isEmpty() || chosen.extension.lowercase() in own) chosen else chosen.sibling("${chosen.name}.${own.first()}")
-            if (saveTo(document, file)) then()
+            if (saveTo(document, ofItsType(chosen, own))) then()
+        }
+    }
+
+    /** [file] with an extension of its type's [own]: a name without one takes the first; one of them keeps it. */
+    private fun ofItsType(file: FilePath, own: List<String>): FilePath =
+        if (own.isEmpty() || file.extension.lowercase() in own) file else file.sibling("${file.name}.${own.first()}")
+
+    /**
+     * Hands the person a copy of [document] as it stands, unsaved work included, as a download ([HostPlatform.download]),
+     * where the platform has them ([HostPlatform.downloads]). What Save would write, named as its file or, never saved, as
+     * its title; each further file its [EditorDocument.snapshot] writes is a download too. The document stays as unsaved as
+     * it was, and its file as it is. One that writes its own file alone (no snapshot) gives that file, once saved.
+     * [problem] says what failed.
+     */
+    fun download(document: EditorDocument) {
+        if (document is PreferencesDocument || !platform.downloads) return
+        scope.launch {
+            try {
+                val file = fileOf(document)
+                val name = if (document.untitled || document.file == null) ofItsType(file, typeOf(document)?.extensions.orEmpty()).name else file.name
+                val save = document.snapshot()
+                if (save == null && (document.file == null || document.untitled || document.dirty)) {
+                    return@launch warn("Save {file} first: only its saved file can be downloaded".loc("file" to document.title))
+                }
+                val copies = withContext(opensOn) {
+                    if (save == null) return@withContext listOf(name to documentContext.files.read(file))
+                    val aside = WrittenAside(documentContext.files)
+                    // In a directory of its own, so it finds no file there, its document's own last one among them.
+                    val copy = platform.documentsDirectory().resolve(DOWNLOADING).resolve(name)
+                    save.write(aside, copy)
+                    val taken = aside.taken()
+                    val first = taken[copy] ?: throw toolkit.files.FileProblem("nothing was written".loc)
+                    listOf(name to first) + (taken - copy).map { (path, bytes) -> path.name to bytes }
+                }
+                for ((called, bytes) in copies) platform.download(called, bytes)
+                problem = save?.said
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                problem = "{file} could not be downloaded: {why}".loc("file" to document.title, "why" to (failure.message ?: failure::class.simpleName))
+                log.error(problem!!, failure)
+            }
         }
     }
 
@@ -1236,6 +1276,9 @@ open class HostDocuments(
 
         /** How far down the causes of a scope's end a failure is looked for. */
         private const val CAUSES = 20
+
+        /** The directory a copy to download is written as if in ([download]), where nothing is. */
+        private const val DOWNLOADING = ".downloading"
 
         private const val RECENT_KEY = "recent-files"
         private const val RECENT_DIRECTORIES_KEY = "recent-directories"

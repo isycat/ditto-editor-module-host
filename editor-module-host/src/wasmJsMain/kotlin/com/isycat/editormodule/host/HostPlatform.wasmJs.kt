@@ -1,6 +1,9 @@
+@file:OptIn(ExperimentalWasmJsInterop::class)
+
 package com.isycat.editormodule.host
 
 import kotlinx.coroutines.Dispatchers
+import org.khronos.webgl.Int8Array
 import kotlin.coroutines.CoroutineContext
 import toolkit.files.BrowserFileStore
 import toolkit.files.ComputerDirectories
@@ -9,6 +12,7 @@ import toolkit.files.FileKind
 import toolkit.files.FilePath
 import toolkit.files.FileStore
 import toolkit.text.loc
+import toolkit.ui.WebBytes
 
 /**
  * A browser's: the origin's private files, and over them the directories of the computer the person picks
@@ -55,11 +59,31 @@ open class BrowserHost : HostPlatform {
 
     override fun reveal(file: FilePath, failed: (String) -> Unit) = failed("A browser has no file manager to show {file} in".loc("file" to file.name))
 
+    override val downloads: Boolean get() = true
+
+    /** The browser's own download: it puts the file where the person's downloads go, or asks them where, and says so itself. */
+    override suspend fun download(name: String, bytes: ByteArray) = startDownload(name, WebBytes.page(bytes))
+
     override fun documentsDirectory(): FilePath = FilePath.of("/")
 
 }
 
 actual val systemHost: HostPlatform = BrowserHost()
+
+// The address goes once any browser has long begun to read it: none says when it has.
+private fun startDownload(name: String, bytes: Int8Array): Unit = js(
+    """{
+        const address = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+        const link = document.createElement('a');
+        link.href = address;
+        link.download = name;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(address), 60000);
+    }""",
+)
 
 /** A browser runs a page's code on one thread: nothing to hold. */
 internal actual inline fun <T> locked(lock: Any, work: () -> T): T = work()
