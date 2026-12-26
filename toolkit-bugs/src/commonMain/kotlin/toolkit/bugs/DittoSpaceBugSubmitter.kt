@@ -12,6 +12,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import toolkit.shell.Web
 import kotlin.io.encoding.Base64
@@ -21,17 +22,34 @@ import kotlin.io.encoding.ExperimentalEncodingApi
  * Stages a bug report, or a crash an earlier run left, on dittoSPACE (`POST /api/reports/stage`) and opens the returned review URL in the system's
  * default browser (Windows, macOS, Linux via `toolkit.shell.Outside.browse`).
  *
- * The names of people's home directories are taken out of all it says ([withoutUserNames]).
+ * Files go after it, one request each, to the address its answer names and within the limits it names; the browser opens
+ * once they are there. One over a limit stays behind, and the rest still goes.
+ *
+ * The names of people's home directories are taken out of all it says ([withoutUserNames]), but not out of the files a
+ * person attached, which are sent as they are.
  *
  * Uses [DEFAULT_URL] (`https://dittospace.isy.cat`), overridable via the `DITTOSPACE_URL` environment variable.
  */
 class DittoSpaceBugSubmitter(
     private val baseUrlProvider: () -> String = { resolveDittoSpaceUrl() },
     private val post: (url: String, contentType: String, body: ByteArray) -> toolkit.shell.WebResponse? = { url, ct, body ->
-        Web.post(url, ct, body, timeoutMillis = 30_000)
+        // Half a minute, and as long again as the body takes on a slow line (100 kB a second).
+        Web.post(url, ct, body, timeoutMillis = 30_000 + body.size / 100)
     },
     private val browse: (String) -> Boolean = ::openUrlInDefaultBrowser,
 ) : BugSubmitter, CrashSubmitter {
+    override fun submit(
+        description: String,
+        source: BugSource,
+        window: PixelArea,
+        crop: PixelArea,
+        full: ByteArray,
+        screenshot: ByteArray,
+        original: ByteArray?,
+        marks: List<BugMark>,
+        feedback: Feedback,
+    ): String = submit(description, source, window, crop, full, screenshot, original, marks, feedback, emptyList()).url
+
     @OptIn(ExperimentalEncodingApi::class)
     override fun submit(
         description: String,
@@ -43,16 +61,21 @@ class DittoSpaceBugSubmitter(
         original: ByteArray?,
         marks: List<BugMark>,
         feedback: Feedback,
-    ): String {
+        files: List<FeedbackFile>,
+    ): SubmittedFeedback {
         val openProject = runCatching(source.project).getOrNull()?.takeIf { it.isNotBlank() }
         val attached = runCatching(source.attachments).getOrDefault(emptyMap())
+        // Short texts go within the report, where its page shows them; whatever else the program attached goes as a file.
+        val texts = attached.entries.mapNotNull { (name, bytes) -> shortText(bytes)?.let { name to it } }.take(MAX_ATTACHMENTS - 1).toMap()
+        val others = attached.filterKeys { it !in texts }.map { (name, bytes) -> FeedbackFile(name, bytes.size.toLong()) { withoutUserNames(bytes) } }
+        val pictureWithin = screenshot.size <= MAX_PICTURE_WITHIN_BYTES
 
         val payload = buildJsonObject {
             from(source)
             put("description", description.trim())
             put("type", feedback.type.id)
             feedback.vibe?.let { put("vibe", it.id) }
-            if (screenshot.isNotEmpty()) {
+            if (screenshot.isNotEmpty() && pictureWithin) {
                 put(SCREENSHOT, Base64.encode(screenshot))
             }
             put("window_size", "${window.width}x${window.height}")
@@ -76,30 +99,112 @@ class DittoSpaceBugSubmitter(
                     }
                 })
             }
-            if (attached.isNotEmpty()) {
+            if (texts.isNotEmpty()) {
                 put("attachments", buildJsonArray {
-                    for ((name, bytes) in attached.entries.take(MAX_ATTACHMENTS)) {
-                        val text = bytes.takeIf { it.size <= MAX_TEXT_ATTACHMENT_BYTES }?.decodeToString()
+                    for ((name, text) in texts) {
                         add(buildJsonObject {
                             put("name", name)
                             put("content_type", "text/plain")
-                            if (text != null) {
-                                put("text", text)
-                            }
+                            put("text", text)
                         })
                     }
                 })
             }
         }
 
-        return stage(payload)
+        val staged = stage(payload)
+        val uploads = Uploads(
+            staged,
+            count = texts.size + if (screenshot.isNotEmpty() && pictureWithin) 1 else 0,
+            bytes = texts.values.sumOf { it.encodeToByteArray().size.toLong() } + if (pictureWithin) screenshot.size else 0,
+        )
+        if (!pictureWithin) uploads.send(FeedbackFile("screenshot.png", screenshot.size.toLong()) { screenshot }, staged.pictureUrl, "image/png")
+        // The person's own first: a long log of the program's never takes their room.
+        for (file in files + others) uploads.send(file, staged.filesUrl?.let { "$it?name=${escaped(file.name)}" }, "application/octet-stream")
+        return SubmittedFeedback(open(staged), uploads.unsent, staged.limits)
     }
+
+    /** What is sent after a report was [staged], which holds [count] files of [bytes] together already; [unsent] is what stayed behind. */
+    private inner class Uploads(private val staged: Staged, private var count: Int, private var bytes: Long) {
+        val unsent = mutableListOf<UnsentFile>()
+
+        /** Whether the server stopped answering: nothing more is tried, as each try could wait for minutes. */
+        private var lost = false
+
+        fun send(file: FeedbackFile, url: String?, contentType: String) {
+            val limits = staged.limits
+            // Asked before it is read: a file over the limit may be larger than memory.
+            val over = when {
+                url == null || lost -> null
+                limits.files != null && count >= limits.files -> FeedbackLimit.FILES
+                limits.fileBytes != null && file.size > limits.fileBytes -> FeedbackLimit.FILE
+                limits.reportBytes != null && bytes + file.size > limits.reportBytes -> FeedbackLimit.REPORT
+                else -> null
+            }
+            val left = when {
+                url == null -> UnsentFile(file.name, null, "files can't be sent there")
+                lost -> UnsentFile(file.name, null, NO_ANSWER)
+                over != null -> UnsentFile(file.name, over)
+                else -> sent(file, url, contentType)
+            }
+            if (left != null) unsent += left
+        }
+
+        /** Sends [file], or says why it was not. */
+        private fun sent(file: FeedbackFile, url: String, contentType: String): UnsentFile? {
+            val body = try {
+                file.read()
+            } catch (failure: Exception) {
+                return UnsentFile(file.name, null, "it can't be read")
+            }
+            val response = post(url, contentType, body)
+            if (response == null) {
+                lost = true
+                return UnsentFile(file.name, null, NO_ANSWER)
+            }
+            if (response.status in 200..299) {
+                count++
+                bytes += body.size
+                return null
+            }
+            val refusal = Refusal.of(response)
+            return UnsentFile(file.name, refusal.limit, refusal.message ?: "dittoSPACE refused it (HTTP ${response.status})")
+        }
+    }
+
+    /** A report dittoSPACE holds until it is submitted: its review page, where its files and picture go, and the limits on them. */
+    private class Staged(val url: String, val filesUrl: String?, val pictureUrl: String?, val limits: FeedbackLimits)
+
+    /** Why dittoSPACE refused something, in its own words, and the limit it was over. */
+    private class Refusal(val message: String?, val limit: FeedbackLimit?) {
+        companion object {
+            fun of(response: toolkit.shell.WebResponse): Refusal {
+                val answer = runCatching { JSON.parseToJsonElement(response.body.decodeToString()).jsonObject }.getOrNull()
+                fun said(name: String) = (answer?.get(name) as? JsonPrimitive)?.contentOrNull
+                val limit = when (said("limit")) {
+                    "file" -> FeedbackLimit.FILE
+                    "report" -> FeedbackLimit.REPORT
+                    "files" -> FeedbackLimit.FILES
+                    else -> null
+                }
+                return Refusal(said("message") ?: said("error"), limit)
+            }
+        }
+    }
+
+    /** [bytes] as text where they are a short one, which goes within the report; null for a long one or none. */
+    private fun shortText(bytes: ByteArray): String? = if (bytes.size > MAX_TEXT_ATTACHMENT_BYTES) null else textOf(bytes)
+
+    private fun textOf(bytes: ByteArray): String? = runCatching { bytes.decodeToString(throwOnInvalidSequence = true) }.getOrNull()?.takeIf { '\u0000' !in it }
+
+    /** A file of the program's with no home directory's name in it, where it is text. */
+    private fun withoutUserNames(bytes: ByteArray): ByteArray = textOf(bytes)?.let { withoutUserNames(it).encodeToByteArray() } ?: bytes
 
     /**
      * Stages [crash], its title and words saying what happened, with the start of each of its files: whole ones, every
      * thread's stack among them, stay where the crash left them.
      */
-    override fun submit(crash: CrashFiling, source: BugSource): String = stage(
+    override fun submit(crash: CrashFiling, source: BugSource): String = open(stage(
         buildJsonObject {
             from(source)
             put("title", "Crash: ${crash.summary}")
@@ -115,7 +220,7 @@ class DittoSpaceBugSubmitter(
                 }
             })
         },
-    )
+    ))
 
     /** What every report says of the program it comes from. */
     private fun JsonObjectBuilder.from(source: BugSource) {
@@ -133,24 +238,22 @@ class DittoSpaceBugSubmitter(
         is JsonPrimitive -> if (json.isString) JsonPrimitive(withoutUserNames(json.content)) else json
     }
 
-    /** Stages [payload] and opens its review page, whose address it returns. */
-    private fun stage(payload: JsonObject): String {
+    /** Stages [payload], which nothing is filed of before the person submits it on its page. */
+    private fun stage(payload: JsonObject): Staged {
         val base = validateBaseUrl(baseUrlProvider().trim().trimEnd('/'))
         val bodyBytes = JSON.encodeToString(withoutUserNames(payload)).encodeToByteArray()
         val endpoint = "$base/api/reports/stage"
         val response = post(endpoint, "application/json", bodyBytes)
             ?: error("could not reach dittoSPACE at $base")
 
-        val responseText = response.body.decodeToString()
         if (response.status !in 200..299) {
-            val detail = runCatching {
-                val obj = JSON.parseToJsonElement(responseText).jsonObject
-                obj["message"]?.jsonPrimitive?.contentOrNull ?: obj["error"]?.jsonPrimitive?.contentOrNull
-            }.getOrNull()
+            val detail = Refusal.of(response).message
+            // Too much, or too soon after the last one: its own words name the limit.
+            if (detail != null && (response.status == 413 || response.status == 429)) error(detail)
             error("dittoSPACE rejected the report (HTTP ${response.status}${detail?.let { ": $it" }.orEmpty()})")
         }
 
-        val obj = runCatching { JSON.parseToJsonElement(responseText).jsonObject }.getOrNull()
+        val obj = runCatching { JSON.parseToJsonElement(response.body.decodeToString()).jsonObject }.getOrNull()
             ?: error("unexpected response from dittoSPACE")
         val url = resolveSafeReportUrl(
             base = base,
@@ -158,20 +261,48 @@ class DittoSpaceBugSubmitter(
             returnedUrl = obj["url"]?.jsonPrimitive?.contentOrNull,
         )
 
-        check(browse(url)) { "could not open $url in the default browser" }
-        return url
+        val token = url.substringAfterLast('/')
+        fun address(name: String, last: String) =
+            "/api/reports/stage/$token/$last".takeIf { it == (obj[name] as? JsonPrimitive)?.contentOrNull }?.let { base + it }
+        val limits = obj["limits"] as? JsonObject
+        fun limit(name: String) = (limits?.get(name) as? JsonPrimitive)?.longOrNull
+        return Staged(
+            url, address("files_url", "files"), address("screenshot_url", "screenshot"),
+            FeedbackLimits(limit("file_bytes"), limit("report_bytes"), limit("files")?.coerceIn(0, Int.MAX_VALUE.toLong())?.toInt()),
+        )
+    }
+
+    /** Opens the review page of what was [staged], whose address it returns. */
+    private fun open(staged: Staged): String {
+        check(browse(staged.url)) { "could not open ${staged.url} in the default browser" }
+        return staged.url
     }
 
     companion object {
         const val DEFAULT_URL = "https://dittospace.isy.cat"
         private const val SCREENSHOT = "screenshot_png_base64"
         const val ENV_URL = "DITTOSPACE_URL"
+
+        /** Files within a report itself, its picture among them; dittoSPACE refuses a report with more. */
         private const val MAX_ATTACHMENTS = 10
+
+        /** The largest picture dittoSPACE takes within a report; a larger one goes by itself, as files do. */
+        private const val MAX_PICTURE_WITHIN_BYTES = 10 * 1024 * 1024
+        private const val NO_ANSWER = "dittoSPACE did not answer"
         private const val MAX_TEXT_ATTACHMENT_BYTES = 128 * 1024
         private const val MAX_CRASH_FILE_CHARS = 48 * 1024
         private val JSON = Json { ignoreUnknownKeys = true }
         private val SAFE_TOKEN_RE = Regex("^[A-Za-z0-9_-]{8,128}$")
         private val SAFE_BASE_URL_RE = Regex("^https?://[A-Za-z0-9._:-]+(?:/[A-Za-z0-9._~/-]*)?$")
+
+        /** [text] as a value in an address: every byte but a plain letter, digit or mark as its number. */
+        internal fun escaped(text: String): String = buildString {
+            for (byte in text.encodeToByteArray()) {
+                val char = (byte.toInt() and 0xFF).toChar()
+                if (char in 'a'..'z' || char in 'A'..'Z' || char in '0'..'9' || char in "-._~") append(char)
+                else append('%').append((byte.toInt() and 0xFF).toString(16).uppercase().padStart(2, '0'))
+            }
+        }
 
         internal fun validateBaseUrl(base: String): String {
             check(base.isNotEmpty()) { "dittoSPACE URL is blank" }

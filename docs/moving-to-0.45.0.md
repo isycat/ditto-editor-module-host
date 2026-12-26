@@ -14,9 +14,23 @@
   - A view that edits text hears it as any other place does, unless it says it is a field (`TextFocus.entered`). In a web page the key's letting go is heard there too, though Compose tells of no key let go while text is typed.
   - An editor embedded in a program of another runtime (`DocumentService.nextKey`) passes on chords, not modifier keys alone.
 - A native macOS program's window now hears Shift, Ctrl, Option and Cmd pressed by themselves, so double taps work there too.
+## If your program has a `BugSubmitter` of its own
+
+It works as before and sends no attached files. To send them, override the `submit` that is given `files` and say in its
+answer which were not sent.
+
+## New
+
+- Files a person attaches to F12 feedback go to dittoSPACE with it (EDITOR-ALIGN-17). They are there as its page opens in
+  the browser. A file over one of dittoSPACE's limits is not sent, and a notice names it and the limit; the rest still
+  goes. Files are sent as they are: names of home directories are taken out of the report and of the program's own text
+  files, not out of a person's.
+- What a program attaches (`BugSource.attachments`) is sent whole. Until now a file over 128 KB was left out without a word.
+- Feedback that could not be submitted or saved comes back in its card, with everything that was written.
 
 ## Changed
 
 - What is typed between F12 and its card stands in the card's field, in the order it was typed (EDITOR-107).
 - Quick search opens with Control+Space on macOS too, beside Cmd+K. Where a person has several input sources, macOS may keep that key for changing between them.
 - `KeyAction`'s constructors take `hold` before `run`: a module built for an older host is built again.
+- Escape closes Preferences whatever was pressed before they opened. A press on a notice leaves the document in front its keys (EDITOR-110).

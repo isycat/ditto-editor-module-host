@@ -79,6 +79,8 @@ fun ColumnScope.HostBody(
     fileTypes: toolkit.appshell.FileTypesOffer? = null,
 ) {
     val covers = torn == null && front is PreferencesDocument
+    // Come forward, Preferences have the editing keys, as a document has them.
+    androidx.compose.runtime.LaunchedEffect(covers) { if (covers) state.keysToFront = true }
     Box(Modifier.weight(1f).fillMaxWidth()) {
         InSight(!covers, Modifier.fillMaxSize()) {
             androidx.compose.runtime.CompositionLocalProvider(com.isycat.editormodule.extension.LocalDocumentShown provides !covers) {
@@ -324,8 +326,8 @@ internal class KeysBeforePress {
 internal val LocalKeysBeforePress = androidx.compose.runtime.staticCompositionLocalOf<KeysBeforePress?> { null }
 
 /**
- * A press here, in the window's bar, leaves the editing keys where they were: what it opens, quick search or the menu,
- * is put away again, and the person goes on where they were.
+ * A press here, in the window's bar or on a notice, leaves the editing keys where they were: what it opens, quick search
+ * or the menu, is put away again, as the notice is, and the person goes on where they were.
  */
 @Composable
 internal fun Modifier.pressesLeaveKeys(state: HostDocuments): Modifier {

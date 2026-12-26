@@ -144,6 +144,11 @@ public final class toolkit/bugs/BugStatus$Companion {
 
 public abstract interface class toolkit/bugs/BugSubmitter {
 	public abstract fun submit (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;)Ljava/lang/String;
+	public fun submit (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;Ljava/util/List;)Ltoolkit/bugs/SubmittedFeedback;
+}
+
+public final class toolkit/bugs/BugSubmitter$DefaultImpls {
+	public static fun submit (Ltoolkit/bugs/BugSubmitter;Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;Ljava/util/List;)Ltoolkit/bugs/SubmittedFeedback;
 }
 
 public final class toolkit/bugs/BugsCli {
@@ -175,6 +180,7 @@ public final class toolkit/bugs/DittoSpaceBugSubmitter : toolkit/bugs/BugSubmitt
 	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun submit (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;)Ljava/lang/String;
+	public fun submit (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;Ljava/util/List;)Ltoolkit/bugs/SubmittedFeedback;
 	public fun submit (Ltoolkit/bugs/CrashFiling;Ltoolkit/bugs/BugSource;)Ljava/lang/String;
 }
 
@@ -199,6 +205,29 @@ public final class toolkit/bugs/Feedback {
 	public final fun getVibe ()Ltoolkit/bugs/Vibe;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class toolkit/bugs/FeedbackFile {
+	public fun <init> (Ljava/lang/String;JLkotlin/jvm/functions/Function0;)V
+	public final fun getName ()Ljava/lang/String;
+	public final fun getRead ()Lkotlin/jvm/functions/Function0;
+	public final fun getSize ()J
+}
+
+public final class toolkit/bugs/FeedbackLimit : java/lang/Enum {
+	public static final field FILE Ltoolkit/bugs/FeedbackLimit;
+	public static final field FILES Ltoolkit/bugs/FeedbackLimit;
+	public static final field REPORT Ltoolkit/bugs/FeedbackLimit;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltoolkit/bugs/FeedbackLimit;
+	public static fun values ()[Ltoolkit/bugs/FeedbackLimit;
+}
+
+public final class toolkit/bugs/FeedbackLimits {
+	public fun <init> (Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Integer;)V
+	public final fun getFileBytes ()Ljava/lang/Long;
+	public final fun getFiles ()Ljava/lang/Integer;
+	public final fun getReportBytes ()Ljava/lang/Long;
 }
 
 public final class toolkit/bugs/FeedbackType : java/lang/Enum {
@@ -233,6 +262,22 @@ public final class toolkit/bugs/PixelArea {
 	public final fun getY ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class toolkit/bugs/SubmittedFeedback {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ltoolkit/bugs/FeedbackLimits;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ltoolkit/bugs/FeedbackLimits;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getLimits ()Ltoolkit/bugs/FeedbackLimits;
+	public final fun getUnsent ()Ljava/util/List;
+	public final fun getUrl ()Ljava/lang/String;
+}
+
+public final class toolkit/bugs/UnsentFile {
+	public fun <init> (Ljava/lang/String;Ltoolkit/bugs/FeedbackLimit;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ltoolkit/bugs/FeedbackLimit;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getLimit ()Ltoolkit/bugs/FeedbackLimit;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getWhy ()Ljava/lang/String;
 }
 
 public final class toolkit/bugs/Vibe {
