@@ -31,6 +31,7 @@ abstract interface <#A: in com.isycat.editormodule.extension/PanelPlace> com.isy
     open fun designs(com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.designs|designs(com.isycat.editormodule.extension.EditorDocument){}[0]
     open fun headingMenu(#A): kotlin.collections/List<toolkit.ui/MenuItem> // com.isycat.editormodule.extension/EditorPanel.headingMenu|headingMenu(1:0){}[0]
     open fun keyActions(#A): kotlin.collections/List<toolkit.appshell.keys/KeyAction> // com.isycat.editormodule.extension/EditorPanel.keyActions|keyActions(1:0){}[0]
+    open fun showsAlone(#A): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.showsAlone|showsAlone(1:0){}[0]
     open fun showsBeside(com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.showsBeside|showsBeside(com.isycat.editormodule.extension.EditorDocument){}[0]
     open fun showsBesidePanel(com.isycat.editormodule.extension/EditorPanel<*>): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.showsBesidePanel|showsBesidePanel(com.isycat.editormodule.extension.EditorPanel<*>){}[0]
 }
@@ -41,6 +42,7 @@ abstract interface com.isycat.editormodule.extension/DocumentContext : com.isyca
 
     abstract fun close(com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.extension/DocumentContext.close|close(com.isycat.editormodule.extension.EditorDocument){}[0]
     abstract fun show(com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.extension/DocumentContext.show|show(com.isycat.editormodule.extension.EditorDocument){}[0]
+    open fun chooseDirectory() // com.isycat.editormodule.extension/DocumentContext.chooseDirectory|chooseDirectory(){}[0]
     open fun closePreferences() // com.isycat.editormodule.extension/DocumentContext.closePreferences|closePreferences(){}[0]
     open fun keep(toolkit.files/FilePath) // com.isycat.editormodule.extension/DocumentContext.keep|keep(toolkit.files.FilePath){}[0]
     open fun open(toolkit.files/FilePath): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.extension/DocumentContext.open|open(toolkit.files.FilePath){}[0]

@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +21,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.host.DockGeometry
 import com.isycat.editormodule.host.EditorProgram
@@ -27,6 +32,7 @@ import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.PreferencesDocument
 import com.isycat.editormodule.host.HostPanel
 import toolkit.text.loc
+import toolkit.ui.NOTICE_TOP
 import toolkit.ui.NoticePlace
 import toolkit.ui.NoticeShown
 import com.isycat.compose.ditto.ButtonKind
@@ -68,7 +74,8 @@ fun HostEffects(state: HostDocuments, program: EditorProgram, front: EditorDocum
 /**
  * Below the tab bar: the document in front, or the program's start, and over it the one notice there is, [fileTypes]'
  * offer among them, in the middle of the window; in the main window ([torn] null) with the modules' panels docked round it and what they draw over it. Preferences
- * covers the document and the panels there, which stay composed out of sight, as they were.
+ * covers the document and the panels there, which stay composed out of sight, as they were. In a narrow window they all
+ * stand below a notice that stays ([UnderNotice]).
  */
 @Composable
 fun ColumnScope.HostBody(
@@ -81,7 +88,13 @@ fun ColumnScope.HostBody(
     val covers = torn == null && front is PreferencesDocument
     // Come forward, Preferences have the editing keys, as a document has them.
     androidx.compose.runtime.LaunchedEffect(covers) { if (covers) state.keysToFront = true }
-    Box(Modifier.weight(1f).fillMaxWidth()) {
+    UnderNotice(
+        // Over the document or Preferences, whichever shows. A press on it leaves the editing keys where they were.
+        notice = { NoticePlace(program.noticeTop(state)) { Box(Modifier.pressesLeaveKeys(state)) { WindowNotice(state, program, torn, fileTypes) } } },
+        top = { program.noticeTop(state) },
+        goes = { noticeGoes(state, torn) },
+        Modifier.weight(1f).fillMaxWidth(),
+    ) {
         InSight(!covers, Modifier.fillMaxSize()) {
             androidx.compose.runtime.CompositionLocalProvider(com.isycat.editormodule.extension.LocalDocumentShown provides !covers) {
                 Column(Modifier.fillMaxSize()) { WorkArea(state, program, if (covers) state.worksOnIn(null) else front, torn, covers) }
@@ -92,9 +105,43 @@ fun ColumnScope.HostBody(
         }
         // What the modules draw over the main window, whichever of their panels show, and over Preferences (EditorExtensionHost.layer).
         if (torn == null) for (layer in state.extensions.layers) layer(state.panelPlace)
-        // Over the document or Preferences, whichever shows. A press on it leaves the editing keys where they were.
-        NoticePlace(program.noticeTop(state)) { Box(Modifier.pressesLeaveKeys(state)) { WindowNotice(state, program, torn, fileTypes) } }
     }
+}
+
+/**
+ * [content] with the window's [notice] over it. In a window narrower than [SMALL_WINDOW] a notice spans nearly all of it,
+ * over the document's first lines, its view switch and its find field: [content] then stands below it, for as long as it
+ * stays. One that [goes] by itself moves nothing, and nor does one the program places itself, further down than
+ * [NOTICE_TOP] ([EditorProgram.noticeTop], given as [top]), where it covers what it may.
+ */
+@Composable
+private fun UnderNotice(notice: @Composable BoxScope.() -> Unit, top: () -> Dp, goes: () -> Boolean, modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Layout(
+    content = {
+        Box(Modifier.fillMaxSize(), content = content)
+        Box(Modifier.fillMaxWidth(), content = notice)
+    },
+    modifier = modifier,
+) { (body, over), constraints ->
+    val told = over.measure(constraints.copy(minHeight = 0))
+    // With nothing told, all it has is its distance from the title bar.
+    val shows = told.height > top().coerceAtLeast(0.dp).roundToPx()
+    val room = if (shows && constraints.maxWidth < SMALL_WINDOW.roundToPx() && top() <= NOTICE_TOP && !goes()) told.height + NOTICE_TOP.roundToPx() else 0
+    val under = body.measure(Constraints.fixed(constraints.maxWidth, (constraints.maxHeight - room).coerceAtLeast(0)))
+    layout(constraints.maxWidth, constraints.maxHeight) {
+        under.place(0, constraints.maxHeight - under.height)
+        told.place(0, 0)
+    }
+}
+
+/** The design's small window: side panels give way under this width, and so does what a notice would cover. */
+private val SMALL_WINDOW = 900.dp
+
+/** Whether the notice [WindowNotice] shows goes by itself after a few seconds. */
+private fun noticeGoes(state: HostDocuments, torn: toolkit.ui.TabWindow<EditorDocument>?): Boolean {
+    if (state.problem != null) return false
+    state.told(torn)?.let { return it.goes }
+    // What the program tells comes after the questions, which stay.
+    return torn == null && state.leftTitles.isEmpty() && !state.settings.keymap.asking && state.notice?.goes == true
 }
 
 /**

@@ -68,6 +68,13 @@ interface EditorPanel<in P : PanelPlace> {
     val showsAlone: Boolean get() = true
 
     /**
+     * [showsAlone] for a panel that says so by where it works, read as state: one of a directory's files shows alone
+     * while the program works in one (`place.documents.workspace`), and not before. What the host asks; [showsAlone] by
+     * default.
+     */
+    fun showsAlone(place: P): Boolean = showsAlone
+
+    /**
      * Whether it designs [document] in the middle in place of what the document shows, as an interface editor its
      * interface's code: shown there while the document is in design, as it is when it first shows, and in its dock
      * beside the document while it shows as itself ([PanelPlace.design]). False by default.

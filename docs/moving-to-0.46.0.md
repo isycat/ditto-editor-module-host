@@ -1,0 +1,22 @@
+# Host 0.46.0
+
+## New
+
+- `DocumentContext.chooseDirectory()` asks which directory to work in, as the menu's "Open a directory…" does: for a
+  button in a panel or document that has none (EDITOR-116).
+- `EditorPanel.showsAlone(place)`: a panel says by where it works whether it shows with no document in front. A tree of files
+  returns `place.documents.workspace != null`, so it is not there beside the start page and is there once a directory is
+  open. Without it `showsAlone` holds, as before.
+- `toolkit.ui.FileIcons.of`: the icon quick search shows a file by. The program, or the module that knows its files, sets it
+  once as it starts; null is the plain file's icon. A program with a quick search of its own finds the file in
+  `SearchResult.file`. Icons keep quick search's own colour, as the design has them.
+- `EditorProgram.without`: commands of the host's that nothing in the program does, such as `setOf(Command.FRAME)` for one
+  with no view to fit a selection in. They have no keys and are not on the Keyboard page.
+
+## Changed
+
+- In a window under 900 dp wide, what is below the title bar stands below a notice for as long as the notice stays. It
+  covered the document's first lines, its view switch and its find field there. A notice that goes by itself moves nothing,
+  nor does one a program places itself with `noticeTop`.
+- Quick search, just opened, no longer begins with commands that only move the caret: an action whose own keys are the
+  arrows, Home, End or the page keys comes last until it is typed. Nothing needs to be marked.

@@ -43,7 +43,7 @@ internal class SearchIndex(all: List<SearchResult>) {
     /** The candidates matching [query], at most [limit], in the order [toolkit.ui.search] says. */
     fun search(query: String, limit: Int): List<SearchResult> {
         require(limit >= 0) { "at most $limit results" }
-        if (query.isBlank()) return candidates.filter { it.kind == SearchKind.COMMAND }.sortedByDescending { it.local }.take(limit)
+        if (query.isBlank()) return candidates.filter { it.kind == SearchKind.COMMAND }.sortedBy { if (!it.leads) 2 else if (it.local) 0 else 1 }.take(limit)
         val sought = Sought(query)
         val best = Best(minOf(limit, candidates.size))
         for (i in candidates.indices) {

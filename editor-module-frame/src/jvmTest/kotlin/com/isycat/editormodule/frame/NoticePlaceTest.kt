@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Dp
@@ -58,10 +59,10 @@ class NoticePlaceTest {
     private fun opened(vararg panels: EditorPanel<PanelPlace>) =
         HostDocuments("Notes", HostExtensions.of(listOf(Sides(*panels))), Log(), SystemDialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined))
 
-    private fun ComposeUiTest.shows(state: HostDocuments, top: ((HostDocuments) -> Dp)? = null) {
+    private fun ComposeUiTest.shows(state: HostDocuments, top: ((HostDocuments) -> Dp)? = null, width: Dp = 1000.dp) {
         val start: @Composable (HostDocuments) -> Unit = { Box(Modifier.fillMaxSize().testTag("free")) }
         val program = if (top == null) EditorProgram("notes", "Notes", start = start) else EditorProgram("notes", "Notes", noticeTop = top, start = start)
-        setContent { EditorTheme { Box(Modifier.size(1000.dp, 600.dp)) { HostScreen(state, program, null, {}) } } }
+        setContent { EditorTheme { Box(Modifier.size(width, 600.dp)) { HostScreen(state, program, null, {}) } } }
         state.notice = Notice(SAID)
         waitForIdle()
     }
@@ -95,12 +96,56 @@ class NoticePlaceTest {
         }
         runComposeUiTest {
             var toolbar by mutableStateOf(40.dp)
-            shows(opened()) { toolbar + 8.dp }
+            shows(opened(), { toolbar + 8.dp })
             assertEquals(from + 40f, said().top)
             toolbar = 0.dp
             waitForIdle()
             assertEquals(from, said().top, "it follows what the program says")
         }
+    }
+
+    private fun ComposeUiTest.free(): Rect = onNodeWithTag("free").fetchSemanticsNode().boundsInRoot
+
+    /** Where it spans the window, what it would cover stands below it while it stays; a wide window's stands as it did. */
+    @Test
+    fun aNarrowWindowsContentStandsBelowANoticeThatStays() {
+        for ((width, moves) in listOf(640.dp to true, 1000.dp to false)) runComposeUiTest {
+            val state = opened()
+            shows(state, width = width)
+            val under = free()
+            state.notice = null
+            waitForIdle()
+            val alone = free()
+            assertEquals(moves, under.top > alone.top, "$under in a window $width wide, $alone without the notice")
+            assertEquals(alone.bottom, under.bottom)
+            state.notice = Notice(SAID, goes = true)
+            waitForIdle()
+            assertEquals(alone, free(), "one that goes by itself moves nothing")
+            state.problem = "It could not be saved"
+            waitForIdle()
+            assertEquals(moves, free().top > alone.top, "what went wrong stays")
+        }
+    }
+
+    @Test
+    fun aNarrowWindowsNoticeKeepsItsPlaceAndIsClearOfTheContent() = runComposeUiTest {
+        val state = opened()
+        shows(state, width = 640.dp)
+        val said = said()
+        val under = free()
+        assertTrue(said.bottom < under.top, "$said above $under")
+        assertTrue(abs(said.center.x - 320f) <= 40f, "$said in the middle")
+    }
+
+    /** Set further down it is under the program's own toolbar, which stays where it is. */
+    @Test
+    fun aNoticeTheProgramPlacesMovesNothing() = runComposeUiTest {
+        val state = opened()
+        shows(state, { 48.dp }, 640.dp)
+        val under = free()
+        state.notice = null
+        waitForIdle()
+        assertEquals(free(), under)
     }
 
     private companion object {

@@ -149,7 +149,7 @@ class HostDocks(
         layBeside(layouts.remove(editor))
     }
 
-    /** Where the panels work, which their own entries act through ([EditorPanel.headingMenu]); none until the host is made. */
+    /** Where the panels work, which their own entries act through ([EditorPanel.headingMenu]) and which says whether they show alone; none until the host is made. */
     internal var place: PanelPlace? = null
 
     override fun headingEntries(panel: HostPanel): List<MenuItem> = place?.let(panel.panel::headingMenu).orEmpty()
@@ -183,7 +183,7 @@ class HostDocks(
 
     override fun visible(panel: HostPanel): Boolean = panel.document ||
         (front()?.let { front -> panel.panel.showsBeside(front) && !(designing(front) && panel.panel.designs(front)) }
-            ?: middle()?.let { panel.panel.showsBesidePanel(it.panel) } ?: panel.panel.showsAlone)
+            ?: middle()?.let { panel.panel.showsBesidePanel(it.panel) } ?: place?.let(panel.panel::showsAlone) ?: panel.panel.showsAlone)
 
     /** The documents shown as themselves rather than in design ([HostDocuments.design]). */
     private val asThemselves = androidx.compose.runtime.mutableStateMapOf<EditorDocument, Boolean>()
