@@ -5,6 +5,7 @@ package com.isycat.editormodule.frame
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.window.windowsOpenGlAfter
 import com.isycat.editormodule.host.HostDialogs
 import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.COpaquePointerVar
@@ -19,6 +20,7 @@ import kotlinx.cinterop.toCPointer
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.toLong
 import kotlinx.cinterop.value
+import kotlinx.coroutines.Job
 import platform.windows.BI_RGB
 import platform.windows.BITMAPINFO
 import platform.windows.CreateCompatibleDC
@@ -80,7 +82,9 @@ internal actual object NativeDesktop {
 
     private var mainHwnd: HWND? = null
 
-    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, made: () -> Unit, systemEnd: SystemEnd, content: @Composable (quit: () -> Unit) -> Unit) =
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, made: () -> Unit, systemEnd: SystemEnd, openGlAfter: Job?, content: @Composable (quit: () -> Unit) -> Unit) {
+        // Every window asks it, the dialogs' too; a program that set its own keeps it.
+        if (openGlAfter != null) windowsOpenGlAfter = openGlAfter
         windows.window(title, size, icon, onCloseRequest, opened = { window ->
             val hwnd = window.id.toLong().toCPointer<platform.windows.HWND__>()
             mainHwnd = hwnd
@@ -100,6 +104,7 @@ internal actual object NativeDesktop {
             if (place != null) hwnd?.let { Win32Place.open(it, WindowChange(0, 0, place, ownCaption, centred)) }
             made()
         }, content)
+    }
 
     actual fun focusWindow() {
         mainHwnd?.let { if (GetFocus() != it) SetFocus(it) }

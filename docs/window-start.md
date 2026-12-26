@@ -33,6 +33,11 @@ The OpenGL driver is most of it. The driver loads its own libraries and checks t
   `ChoosePixelFormat` (error 50) or never came back from it, as the main thread showed or moved that window meanwhile:
   67 crashes and 7 freezes in 2,144 starts on GitHub's machines, none in 2,144 since (EDITOR-65). A window opens as
   fast as before.
+- A program can hold the first OpenGL frame back until work of its own has ended (`runWindow(openGlAfter = job)`,
+  compose-kmp's `windowsOpenGlAfter`; EDITOR-127). Some graphics drivers are one library for OpenGL and other graphics APIs,
+  and find what they stored for a program's other drawing only if they hear of that drawing before the window's first OpenGL
+  program is compiled. The window opens as early as without it, on CPU frames; nothing waits on the main thread, and work
+  that hangs is waited for 10 seconds at most.
 - CPU frames differ from OpenGL ones by up to 11/255 on text edges, for the first ~150 ms. Every OpenGL frame is
   the same as before, pixel for pixel.
 - On Linux, GLX is ready as the window opens, so every frame goes through OpenGL. macOS and the web don't use this
