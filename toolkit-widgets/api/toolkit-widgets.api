@@ -163,6 +163,8 @@ public final class toolkit/ui/BugReporter {
 	public final fun getDraft ()Ltoolkit/ui/BugDraft;
 	public final fun getNote ()Ltoolkit/ui/BugNote;
 	public final fun getStyle ()Ltoolkit/ui/MarkupStyle;
+	public final fun getTakesKeys ()Z
+	public final fun holds-ZmokQxo (Ljava/lang/Object;)Z
 	public final fun key-ZmokQxo (Ljava/lang/Object;)Z
 	public final fun start ()V
 	public final fun submit (Ltoolkit/ui/BugDraft;)V

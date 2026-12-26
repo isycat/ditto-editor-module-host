@@ -157,7 +157,7 @@ private fun WithReports(keys: InputRouter, content: @Composable (reportKey: (Key
             val window = LocalOpenWindow.current
             // The last crash is the main window's to tell.
             val reports = rememberWindowReports(crashes = false, source = { BugFiling.source }) { checkNotNull(window?.window) { "the window is not open" }.capture() }
-            content { !keys.binds(it) && reports.key(it) }
+            content { reports.holds(it) || !keys.binds(it) && reports.key(it) }
             reports.Show()
         }
     }
