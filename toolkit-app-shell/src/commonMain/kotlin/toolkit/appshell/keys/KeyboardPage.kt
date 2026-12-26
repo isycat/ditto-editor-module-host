@@ -147,7 +147,7 @@ private fun matches(command: KeyCommand, keymap: Keymap<*>, query: String): Bool
     val wanted = query.trim()
     if (wanted.isEmpty()) return true
     return command.title.loc.contains(wanted, ignoreCase = true) || command.explains.loc.contains(wanted, ignoreCase = true) ||
-        keymap.chords(command).any { it.toString().contains(wanted, ignoreCase = true) || keymap.text(it).contains(wanted, ignoreCase = true) }
+        keymap.chords(command).any { it.toString().contains(wanted, ignoreCase = true) || keymap.text(it).contains(wanted, ignoreCase = true) || it.named(keymap.mac).contains(wanted, ignoreCase = true) }
 }
 
 /** The scheme in use, chosen among the standard one, the shipped presets and the person's own, copied, renamed or removed (put back where it was by mistake). */
@@ -288,7 +288,7 @@ private fun matches(action: KeyDeclaration, keymap: Keymap<*>, query: String): B
     val wanted = query.trim()
     if (wanted.isEmpty()) return true
     return action.title.loc.contains(wanted, ignoreCase = true) || action.explains.loc.contains(wanted, ignoreCase = true) ||
-        keymap.chords(action).any { it.toString().contains(wanted, ignoreCase = true) || keymap.text(it).contains(wanted, ignoreCase = true) }
+        keymap.chords(action).any { it.toString().contains(wanted, ignoreCase = true) || keymap.text(it).contains(wanted, ignoreCase = true) || it.named(keymap.mac).contains(wanted, ignoreCase = true) }
 }
 
 /**

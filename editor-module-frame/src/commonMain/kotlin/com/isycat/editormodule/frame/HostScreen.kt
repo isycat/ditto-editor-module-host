@@ -46,6 +46,8 @@ fun HostScreen(
     /** Whether a tab pulled off the bar goes to another of the program's windows or one of its own; a program of one window keeps its tabs on its bar. */
     tearsOff: Boolean = true,
 ) {
+    // As the design writes keys, in every window of a program with this frame.
+    remember { toolkit.appshell.keys.MacKeySigns.shown = true }
     val settings = state.settings
     val keymap = settings.keymap
     val front = state.frontOf(torn)

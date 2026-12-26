@@ -28,5 +28,9 @@
 - `EditorPanel.keyActions(place)` is heard, as its documentation always said and the host never did: while the panel shows,
   before the program's commands, wherever the keyboard is (EDITOR-122). A module that already gives some has them act now;
   look at any on a plain key. They are on the Keyboard page too.
+- On macOS a program with the ditto frame writes keys as the Mac does: "⇧⌘S" for "Cmd+Shift+S", the modifiers in the order
+  ⌃ ⌥ ⇧ ⌘ (EDITOR-123). `KeyChord.text`, `Keymap.text` and `label` give that, so a program must not split what they give at
+  "+": `toolkit.ui.keyCaps` does it. Files keep "Ctrl+Shift+S". A program without the frame keeps the names unless it sets
+  `toolkit.appshell.keys.MacKeySigns.shown`.
 - Quick search, just opened, no longer begins with commands that only move the caret: an action whose own keys are the
   arrows, Home, End or the page keys comes last until it is typed. Nothing needs to be marked.

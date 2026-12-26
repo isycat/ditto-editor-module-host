@@ -58,13 +58,17 @@ fun rememberTitleWindow(controls: WindowControls, wide: Boolean, onClose: () -> 
 private val WINDOW_BUTTON = 34.dp
 private val WIDE_WINDOW_BUTTON = 46.dp
 
-/** The keys [label] says ("Ctrl+Space"), each for a cap of its own; none for none. */
+/** The keys [label] says ("Ctrl+Space", or a Mac's "⇧⌘S"), each for a cap of its own; none for none. */
 fun keyCaps(label: String?): List<String> = when {
     label.isNullOrEmpty() -> emptyList()
+label.length > 1 && label[0] in MAC_MODIFIERS -> listOf(label.take(1)) + keyCaps(label.drop(1))
     label == "+" -> listOf(label)
     label.endsWith("++") -> keyCaps(label.dropLast(2)) + "+"
     else -> label.split('+')
 }
+
+/** macOS's modifier keys, as [toolkit.appshell.keys.MacKeySigns] writes them. */
+private const val MAC_MODIFIERS = "⌃⌥⇧⌘"
 
 /**
  * [undo]'s steps for a title bar's undo and redo and the lists beside them, named as it names them, with the keys that

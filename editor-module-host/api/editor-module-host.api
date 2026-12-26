@@ -331,6 +331,7 @@ public final class com/isycat/editormodule/host/HostDocks : com/isycat/editormod
 	public final fun panelOf (Lcom/isycat/editormodule/Command;)Lcom/isycat/editormodule/host/HostPanel;
 	public final fun setKeyboardAsked (Lcom/isycat/editormodule/host/KeyboardAsk;)V
 	public final fun setKeyboardIn (Lcom/isycat/editormodule/host/HostPanel;)V
+	public final fun showing ()Ljava/util/List;
 	public synthetic fun showsNamed (Lcom/isycat/editormodule/host/DockPanel;)Z
 	public fun showsNamed (Lcom/isycat/editormodule/host/HostPanel;)Z
 	public synthetic fun visible (Lcom/isycat/editormodule/host/DockPanel;)Z
@@ -382,6 +383,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getOpen ()Ltoolkit/appshell/OpenDocuments;
 	public final fun getOpening ()Landroidx/compose/runtime/snapshots/SnapshotStateList;
 	public fun getOwnCommands ()Ljava/util/Set;
+	public final fun getPanelActions ()Ljava/util/List;
 	public final fun getPanelPlace ()Lcom/isycat/editormodule/host/HostPanelPlace;
 	public final fun getPinned ()Ljava/util/List;
 	public final fun getPlatform ()Lcom/isycat/editormodule/host/HostPlatform;

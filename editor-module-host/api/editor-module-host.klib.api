@@ -376,6 +376,7 @@ final class com.isycat.editormodule.host/HostDocks : com.isycat.editormodule.hos
     final fun headingEntries(com.isycat.editormodule.host/HostPanel): kotlin.collections/List<toolkit.ui/MenuItem> // com.isycat.editormodule.host/HostDocks.headingEntries|headingEntries(com.isycat.editormodule.host.HostPanel){}[0]
     final fun keep() // com.isycat.editormodule.host/HostDocks.keep|keep(){}[0]
     final fun panelOf(com.isycat.editormodule/Command): com.isycat.editormodule.host/HostPanel? // com.isycat.editormodule.host/HostDocks.panelOf|panelOf(com.isycat.editormodule.Command){}[0]
+    final fun showing(): kotlin.collections/List<com.isycat.editormodule.host/HostPanel> // com.isycat.editormodule.host/HostDocks.showing|showing(){}[0]
     final fun showsNamed(com.isycat.editormodule.host/HostPanel): kotlin/Boolean // com.isycat.editormodule.host/HostDocks.showsNamed|showsNamed(com.isycat.editormodule.host.HostPanel){}[0]
     final fun visible(com.isycat.editormodule.host/HostPanel): kotlin/Boolean // com.isycat.editormodule.host/HostDocks.visible|visible(com.isycat.editormodule.host.HostPanel){}[0]
 }
@@ -816,6 +817,8 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
         final fun <get-open>(): toolkit.appshell/OpenDocuments<com.isycat.editormodule.extension/EditorDocument> // com.isycat.editormodule.host/HostDocuments.open.<get-open>|<get-open>(){}[0]
     final val opening // com.isycat.editormodule.host/HostDocuments.opening|{}opening[0]
         final fun <get-opening>(): androidx.compose.runtime.snapshots/SnapshotStateList<toolkit.files/FilePath> // com.isycat.editormodule.host/HostDocuments.opening.<get-opening>|<get-opening>(){}[0]
+    final val panelActions // com.isycat.editormodule.host/HostDocuments.panelActions|{}panelActions[0]
+        final fun <get-panelActions>(): kotlin.collections/List<toolkit.appshell.keys/KeyAction> // com.isycat.editormodule.host/HostDocuments.panelActions.<get-panelActions>|<get-panelActions>(){}[0]
     final val panelPlace // com.isycat.editormodule.host/HostDocuments.panelPlace|{}panelPlace[0]
         final fun <get-panelPlace>(): com.isycat.editormodule.host/HostPanelPlace // com.isycat.editormodule.host/HostDocuments.panelPlace.<get-panelPlace>|<get-panelPlace>(){}[0]
     final val pinned // com.isycat.editormodule.host/HostDocuments.pinned|{}pinned[0]

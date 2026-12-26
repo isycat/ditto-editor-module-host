@@ -8,6 +8,27 @@ import kotlin.test.assertTrue
 
 /** Chords as the keymap file and menus write them: two-key chords and macOS's Control key read back as written. */
 class KeyChordTest {
+    @kotlin.test.AfterTest
+    fun byName() {
+        MacKeySigns.shown = false
+    }
+
+    @Test
+    fun aMacsModifiersReadAsSignsWhereTheProgramShowsThemSo() {
+        val all = KeyChord(KeyCodes.C, control = true, shift = true, alt = true, macControl = true)
+        assertEquals("Ctrl+Cmd+Shift+Option+C", all.text(mac = true), "by name until it does")
+        MacKeySigns.shown = true
+        assertEquals("⌃⌥⇧⌘C", all.text(mac = true))
+        assertEquals("⌘Page Up", KeyChord(KeyCodes.PAGE_UP, control = true).text(mac = true))
+        assertEquals("⌘K ⌘C", KeyChord(KeyCodes.K, control = true, then = KeyChord(KeyCodes.C, control = true)).text(mac = true))
+        assertEquals("Double ⇧", KeyChord.doubleTap(KeyCodes.SHIFT).text(mac = true))
+        assertEquals("Double ⌃Page Up", KeyChord.doubleTap(KeyCodes.CONTROL, KeyCodes.PAGE_UP).text(mac = true))
+        assertEquals("⌥", KeyChord.alone(KeyCodes.ALT).text(mac = true))
+        assertEquals("MacCtrl+Ctrl+Shift+Alt+C", all.text(mac = false), "other systems' stay as they are")
+        assertEquals("Ctrl+Cmd+Shift+Option+C", all.named(mac = true))
+        assertEquals(all, KeyChord.parse(all.toString()), "and files as they were")
+    }
+
     @Test
     fun aTwoKeyChordWritesBothKeysAndReadsBack() {
         val chord = KeyChord(KeyCodes.K, control = true).copy(then = KeyChord(KeyCodes.C, control = true))
