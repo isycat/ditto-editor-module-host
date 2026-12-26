@@ -1,11 +1,11 @@
-# The system's web view
+# The web view
 
-A web page as a view of the interface, drawn by the system's own engine (WebView2 on Windows, WKWebView on macOS,
+A web page as a view of the interface, drawn on the desktop by the system's own engine (WebView2 on Windows, WKWebView on macOS,
 WebKitGTK on Linux) in a process of its own, for every program on the host (dittoCODE's HTML preview). No program ships
 a browser. Compose has no web view; the libraries that add one on the desktop bring Chromium and run on the JVM only.
 
-`toolkit.web.WebView(file, text, modifier, onLink)` (toolkit-webview) draws `text` as the page `file` holds, on the JVM
-and in a native program. A new text shows as it is given, scrolled where the page was.
+`toolkit.web.WebView(file, text, modifier, onLink)` (toolkit-webview) draws `text` as the page `file` holds, on the JVM,
+in a native program and in a browser page ([below](#in-a-browser-page)). A new text shows as it is given, scrolled where the page was.
 
 ## The bar, and where it stands
 
@@ -16,7 +16,6 @@ and in a native program. A new text shows as it is given, scrolled where the pag
 - The engine crashing or killed leaves the program running; the view says so and starts it again.
 - The page reaches nothing the person didn't open: a link goes to `onLink`, no window, menu, dialog, download or
   permission of the engine's own opens, and nothing a page stores is kept. The page's own files load from beside it.
-- On the web (wasm) there is no other process: `webViews` is false there. *Open:* the page as an iframe.
 
 ## Two ways to show it, and the choice
 
@@ -55,3 +54,34 @@ text's pictures are held until it stands and is scrolled back, so typing neither
 A JVM program writes `toolkit-web` out of its classes into its install's cache (`toolkit.shell.PackedProgram`); a native
 program has it in its own directory, where its packaging puts it from toolkit-webview-native's jar
 (`toolkit/web/native/<system>/`).
+
+## In a browser page
+
+There the browser draws the page, in an iframe (`PageFrames`). An iframe over the interface's canvas would hide its menus,
+so it stands **under the canvas**: the view clears its place on the canvas, the page is seen through it, and whatever the
+interface draws there is over the page. A menu that is a little see-through shows the page unblurred behind it.
+
+- **The pointer.** Once the interface finds the pointer over the view, the canvas lets it through to the frame. While it
+  does, the interface is asked again, at each move and every 150 ms, whether the view is still what is under the pointer;
+  where something opened over it the canvas takes the pointer back. Touches stay the canvas's: a tap and a drag are passed on.
+- **The keyboard.** A press in the page gives it the keyboard, Escape gives it back to what had it. A page that takes it
+  by itself, as one with a focused field does each time its text changes, loses it at once. The program's shortcuts do
+  nothing while the page has the keyboard, for the page's scripts could press them too.
+- **A new text** loads in a second frame under the first, which goes once the new one is drawn and scrolled.
+
+**What the page can't reach.** The frame's sandbox allows scripts alone, so its origin is its own: no storage, file or
+element of the program's, no window, dialog, form or download. The script that runs first in it (`PAGE_SCRIPT`) reports to
+the program by messages, which are taken for a stranger's: they carry a token the page's scripts don't see, a pointer's
+place is kept to the view, and a link counts only just after the person pressed something in the page, and never as
+`javascript:`, `data:` or `blob:`. A page that leaves for another address is put back; one that leaves as it opens is not shown.
+
+**The page's files.** The frame loads no address the program could make of a file (Chrome refuses it the program's `blob:`
+ones), so `PageText` puts them into the text as `data:` addresses: pictures, films, sounds, styles and what they import,
+fonts, scripts, and modules through an import map. They are read from `LocalPageFiles`, which `BrowserEditor` gives the
+program's files and the directory worked in; nothing outside that directory is read, or outside the page's own where it is
+not in it. As scripts read whatever stands in the page, only a file of the type wanted in its place goes in: an
+`<img src=".env">` stays empty.
+
+*Not there:* a file a script names as it runs; a frame of the page's with a file of its own; more than 64 MB of files.
+A program served with a content security policy hands it to the page too: one without `'unsafe-inline'` and `data:` stops
+its scripts. Tried in Chrome only.

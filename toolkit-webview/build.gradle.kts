@@ -1,8 +1,8 @@
 import ditto.gradle.opensWindows
 
-// The system's own web engine as a view (docs/webview.md): WebView draws a page as the person's browser would, in a
-// process of its own (toolkit-webview-native's toolkit-web, a program for each system), its pictures and its input passed
-// through that program's standard output and input. A browser page has no other process: there WebView says so.
+// A web page as a view (docs/webview.md): on the desktop the system's own web engine draws it, in a process of its own
+// (toolkit-webview-native's toolkit-web, a program for each system), its pictures and its input passed through that
+// program's standard output and input. In a browser page it is a frame of the browser's, under the interface's canvas.
 plugins {
     kotlin("multiplatform")
     kotlin("plugin.compose")
@@ -16,14 +16,26 @@ kotlin {
     macosArm64()
     linuxX64()
     mingwX64()
+    // The desktop's programs, the JVM's and the native ones, draw a page with toolkit-web.
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("desktop") {
+                withJvm()
+                group("native")
+            }
+        }
+    }
 
     sourceSets {
         commonMain.dependencies {
             // The menus a page's choices open in, the pointers, the wheel's lines and whose the text keys are.
             api(project(":toolkit-widgets"))
-            implementation(project(":toolkit-shell"))
             implementation(project(":toolkit-files"))
             implementation(libs.kotlinx.serialization.json)
+        }
+        getByName("desktopMain").dependencies {
+            implementation(project(":toolkit-shell"))
         }
         jvmMain.dependencies {
             // toolkit-web, for every system, which the program is written out of (toolkit.shell.PackedProgram).
@@ -35,6 +47,10 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
+        }
+        // The view on a page of the browser's own, its interface drawn on a canvas as a program's (PageViewTest).
+        wasmJsTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
         }
         jvmTest.dependencies {
             implementation(libs.compose.ui.test)
