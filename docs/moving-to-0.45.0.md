@@ -32,5 +32,6 @@ answer which were not sent.
 - Quick search opens with Control+Space on macOS too, beside Cmd+K. Where a person has several input sources, macOS may keep that key for changing between them.
 - `KeyAction`'s constructors take `hold` before `run`: a module built for an older host is built again.
 - Escape closes Preferences whatever was pressed before they opened. A press on a notice leaves the document in front its keys (EDITOR-110).
-- What is typed in the description of F12's card, or in a text on its picture, is kept when the field is left at once after typing over chosen text (EDITOR-106). The number and text fields have the same fix with compose-lib 1.0.6.
+- What is typed in the description of F12's card, or in a text on its picture, is kept when the field is left at once after typing over chosen text (EDITOR-106). The number and text fields have the same fix, from compose-lib.
 - Windows: a report of a program that hangs or runs on has each thread's native stack as it stood at one moment. Until now the stack of a thread that ran on could be wrong or end early.
+- compose-lib is 1.0.6: code is coloured in Tokyo Night until a person chooses another theme, and blurred grounds, icons and hover tips cost less to draw. A program that names a compose-lib of its own takes that line out: the host brings it.
