@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.type
@@ -64,16 +65,19 @@ class FeedbackCardKeysTest {
                     state = WindowState(position = OffScreen.position(WindowPosition.PlatformDefault), size = DpSize(900.dp, 700.dp)),
                     onPreviewKeyEvent = { heard += "first ${it.type} ${it.key.nativeKeyCode}"; false },
                     onKeyEvent = { heard += "last ${it.type} ${it.key.nativeKeyCode}"; true },
+                    ownsKey = { it.key == Key.E },
                 ) {
                     scene.set(LocalSceneWindow.current)
                     EditorTheme { Box(Modifier.fillMaxSize().background(Theme.colors.window)) }
                 }
             }
         }.apply { isDaemon = true; start() }
+        fun words(): String? = all(scene.get().canvas.accessibleContext).firstOrNull { it.accessibleRole == AccessibleRole.TEXT && it.accessibleEditableText != null }
+            ?.accessibleEditableText?.let { it.getTextRange(0, it.charCount) }
         fun await(what: String, holds: () -> Boolean) {
             val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(60)
             while (!onAwt(holds)) {
-                check(System.nanoTime() < until) { what }
+                check(System.nanoTime() < until) { "$what: ${onAwt(::words)}" }
                 onAwt { InterfaceFrames.request() }
             }
         }
@@ -81,8 +85,6 @@ class FeedbackCardKeysTest {
             val canvas = scene.get().canvas
             canvas.dispatchEvent(KeyEvent(canvas, id, System.currentTimeMillis(), 0, code, char))
         }
-        fun words(): String? = all(scene.get().canvas.accessibleContext).firstOrNull { it.accessibleRole == AccessibleRole.TEXT && it.accessibleEditableText != null }
-            ?.accessibleEditableText?.let { it.getTextRange(0, it.charCount) }
         try {
             await("the window never showed") { scene.get()?.window?.isShowing == true }
             // Held as the card opens, and let go over it.
@@ -96,7 +98,7 @@ class FeedbackCardKeysTest {
                 key(KeyEvent.KEY_TYPED, KeyEvent.VK_UNDEFINED, letter)
                 key(KeyEvent.KEY_RELEASED, letter.uppercaseChar().code, letter)
             }
-            await("the card has ${onAwt(::words)}") { words() == "ewe" }
+            await("the card has other words") { words() == "ewe" }
             assertEquals(emptyList(), onAwt { heard.filter { "KeyUp" !in it } }, "nothing pressed in the card is the program's")
             // Put away, the keys are the program's again.
             key(KeyEvent.KEY_PRESSED, KeyEvent.VK_ESCAPE)
@@ -104,6 +106,29 @@ class FeedbackCardKeysTest {
             onAwt { heard.clear() }
             key(KeyEvent.KEY_PRESSED, KeyEvent.VK_E, 'e')
             assertEquals(listOf("first KeyDown ${KeyEvent.VK_E}", "last KeyDown ${KeyEvent.VK_E}"), onAwt { heard.toList() })
+            // Typed straight after F12, before the card can be there: written in it as it shows, and none of it the program's.
+            onAwt {
+                heard.clear()
+                val canvas = scene.get().canvas
+                fun send(id: Int, code: Int, char: Char = KeyEvent.CHAR_UNDEFINED) = canvas.dispatchEvent(KeyEvent(canvas, id, System.currentTimeMillis(), 0, code, char))
+                send(KeyEvent.KEY_PRESSED, KeyEvent.VK_F12)
+                send(KeyEvent.KEY_RELEASED, KeyEvent.VK_F12)
+                for (letter in "eww") {
+                    send(KeyEvent.KEY_PRESSED, letter.uppercaseChar().code, letter)
+                    send(KeyEvent.KEY_TYPED, KeyEvent.VK_UNDEFINED, letter)
+                    send(KeyEvent.KEY_RELEASED, letter.uppercaseChar().code, letter)
+                }
+                send(KeyEvent.KEY_PRESSED, KeyEvent.VK_BACK_SPACE, '\b')
+                send(KeyEvent.KEY_TYPED, KeyEvent.VK_UNDEFINED, '\b')
+                send(KeyEvent.KEY_RELEASED, KeyEvent.VK_BACK_SPACE, '\b')
+                assertEquals(null, words(), "the card is not there yet")
+            }
+            await("the card has other words") { words() == "ew" }
+            onAwt { InterfaceFrames.request() }
+            key(KeyEvent.KEY_PRESSED, KeyEvent.VK_E, 'e')
+            key(KeyEvent.KEY_TYPED, KeyEvent.VK_UNDEFINED, 'e')
+            await("the card has other words") { words() == "ewe" }
+            assertEquals(emptyList(), onAwt { heard.toList() }, "nothing typed on the card's way is the program's")
         } finally {
             onAwt { exit.get()?.invoke() }
             application.join(TimeUnit.SECONDS.toMillis(60))
