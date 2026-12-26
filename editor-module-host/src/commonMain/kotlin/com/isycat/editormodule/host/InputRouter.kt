@@ -129,8 +129,8 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
         return !toldBySystem && holds.key(event.key.code, down, modifiersOf(event), event.isAltGraph) { null }
     }
 
-    /** Whether a modifier key bound alone is held, its press neither released nor cancelled yet ([KeyHold]). */
-    val holding: Boolean get() = holds.holding
+    /** What hears of a held modifier key's end where the window is not told of it, given by the frame; null where it is told of each. */
+    var holdWatch: toolkit.appshell.keys.HoldWatch? by holds::watch
 
     /** The mouse was pressed or its wheel turned in the window: a modifier held alone is no longer alone ([KeyHold.cancelled]). */
     fun interrupted() = holds.interrupted()

@@ -130,14 +130,14 @@ class LoneModifierWindowTest {
                             tap(TestKeys::alt)
                             TestKeys.shift(false)
                         }
-                        if (TestKeys.mouseWithAlt) hears("Alt and the wheel", "pressed", "cancelled") {
+                        if (TestKeys.wheelWithAlt) hears("Alt and the wheel", "pressed", "cancelled") {
                             TestKeys.alt(true)
                             delay(50)
                             TestKeys.wheel()
                             delay(100)
                             TestKeys.alt(false)
                         }
-                        if (TestKeys.mouseWithAlt) hears("Alt and a click", "pressed", "cancelled") {
+                        hears("Alt and a click", "pressed", "cancelled") {
                             TestKeys.alt(true)
                             delay(50)
                             click(TestMouse.pointer())

@@ -23,7 +23,7 @@ internal actual object TestKeys {
         com.isycat.editormodule.frame.x11mouse.test_mouse_button(5, 0)
     }
 
-    actual val mouseWithAlt: Boolean get() = !NativeDesktop.managed
+    actual val wheelWithAlt: Boolean get() = !NativeDesktop.managed
 
     actual fun grab(on: Boolean): Boolean = test_keyboard_grab(if (on) 1 else 0) != 0
 

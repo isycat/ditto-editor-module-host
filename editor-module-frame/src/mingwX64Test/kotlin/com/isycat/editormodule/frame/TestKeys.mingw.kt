@@ -29,7 +29,7 @@ internal actual object TestKeys {
 
     actual fun wheel() = mouse_event(MOUSEEVENTF_WHEEL.convert(), 0u, 0u, (-120).toUInt(), 0u)
 
-    actual val mouseWithAlt: Boolean get() = true
+    actual val wheelWithAlt: Boolean get() = true
 
     actual fun grab(on: Boolean): Boolean = false
 

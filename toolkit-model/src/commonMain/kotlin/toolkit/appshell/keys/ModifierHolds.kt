@@ -9,6 +9,18 @@ package toolkit.appshell.keys
 class KeyHold(val pressed: () -> Unit = {}, val cancelled: () -> Unit = {}, val released: () -> Unit)
 
 /**
+ * Hears what ends a held modifier key that the window itself is not told of, as an X11 window manager takes the keyboard
+ * or a click for itself.
+ */
+fun interface HoldWatch {
+    /**
+     * Watches from now until what it returns is closed. [mousePressed] is called where the mouse was pressed or its wheel
+     * turned, [keyboardTaken] where the key's letting go may go elsewhere: each on the interface's thread, as often as it likes.
+     */
+    fun begin(mousePressed: () -> Unit, keyboardTaken: () -> Unit): AutoCloseable
+}
+
+/**
  * Follows one window's modifier keys for those bound alone: each key going down or up goes to [key], a press of the
  * mouse or a turn of its wheel to [interrupted], and the window's losing the keyboard to [left].
  */
@@ -19,8 +31,27 @@ class ModifierHolds {
     /** What its press began, until it ended. */
     private var begun: KeyHold? = null
 
-    /** Whether a modifier key's press began something that has not ended yet. */
-    val holding: Boolean get() = begun != null
+    /** Started as a modifier key's press begins something and closed as that ends; null where the window hears of every end. */
+    var watch: HoldWatch? = null
+
+    private var watching: AutoCloseable? = null
+
+    /** Counts what was begun: a watch tells only of its own. */
+    private var count = 0
+
+    private fun begin(hold: KeyHold) {
+        begun = hold
+        val mine = ++count
+        watching = watch?.begin({ if (count == mine) interrupted() }, { if (count == mine && begun != null) left() })
+        hold.pressed()
+    }
+
+    /** What was begun, over now; null for nothing. */
+    private fun end(): KeyHold? {
+        watching?.close()
+        watching = null
+        return begun.also { begun = null }
+    }
 
     /**
      * A key [down] or up, with the modifier keys [held] (of Shift, Ctrl, Alt and Meta, as the event says, the key itself
@@ -33,8 +64,7 @@ class ModifierHolds {
         if (!down) {
             if (code != taken) return false
             taken = null
-            val ended = begun
-            begun = null
+            val ended = end()
             if (altGraph) ended?.cancelled?.invoke() else ended?.released?.invoke()
             return true
         }
@@ -44,16 +74,13 @@ class ModifierHolds {
         if (code !in KeyChord.TAPPED_KEYS || altGraph || (held - code).isNotEmpty()) return false
         val hold = bound(KeyChord.alone(code)) ?: return false
         taken = code
-        begun = hold
-        hold.pressed()
+        begin(hold)
         return true
     }
 
     /** Something else was pressed: what the modifier's press began is cancelled, and its letting go does nothing. */
     fun interrupted() {
-        val ended = begun ?: return
-        begun = null
-        ended.cancelled()
+        end()?.cancelled?.invoke()
     }
 
     /** The window has the keyboard no more, and may never hear the key let go: the next press is a new one. */

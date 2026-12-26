@@ -192,14 +192,13 @@ fun HostWindows(
 internal fun AppWindowScope.KeysReach(keys: InputRouter) {
     DisposableEffect(window, keys) {
         val window = window
-        val grabs = GrabsWhileHeld(keys)
         val dispatcher = java.awt.KeyEventDispatcher { key ->
             if (javax.swing.SwingUtilities.getWindowAncestor(key.component) !== window && key.component !== window) return@KeyEventDispatcher false
             // Pressed while F12's card shows, it is the card's; one let go may be one the program had held.
             if (key.id != java.awt.event.KeyEvent.KEY_RELEASED && toolkit.ui.host.SceneWindow.of(window)?.keysTaken?.invoke() == true) return@KeyEventDispatcher false
             // The key goes to what has the keyboard: the interface's surface, which the scene then hands it to, or else
             // the window itself or a view of a document's own.
-            hostKey(keys, key, interfaceHasKeys = toolkit.ui.host.SceneWindow.drawsInterface(key.component)).also { grabs.follow() }
+            hostKey(keys, key, interfaceHasKeys = toolkit.ui.host.SceneWindow.drawsInterface(key.component))
         }
         java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(dispatcher)
         // A press or a turn of the wheel anywhere in the program, a view of a document's own or a menu's window too.
@@ -210,28 +209,7 @@ internal fun AppWindowScope.KeysReach(keys: InputRouter) {
         onDispose {
             java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(dispatcher)
             java.awt.Toolkit.getDefaultToolkit().removeAWTEventListener(presses)
-            grabs.end()
         }
-    }
-}
-
-/** Cancels the modifier key held in the window of [keys] as a window manager takes the keyboard, which AWT tells nothing of. */
-private class GrabsWhileHeld(private val keys: InputRouter) {
-    private var watch: AutoCloseable? = null
-
-    /** After each key: watches from the press that began a hold to the key that ended it. */
-    fun follow() {
-        if (!keys.holding) return end()
-        if (watch != null) return
-        // One that the mouse ended meanwhile is no longer this watch's to end.
-        var mine: AutoCloseable? = null
-        mine = toolkit.ui.host.KeyboardGrabs.watch { java.awt.EventQueue.invokeLater { if (watch === mine) { end(); keys.keyboardLeft() } } }
-        watch = mine
-    }
-
-    fun end() {
-        watch?.close()
-        watch = null
     }
 }
 
