@@ -41,9 +41,10 @@ object InputGrabs {
         val event = MemoryUtil.nmemAllocChecked(EVENT_SIZE)
         try {
             Calls.focus.call(display, event, event + 8)
-            val window = MemoryUtil.memGetLong(event)
-            // Else none has it, or whichever window the pointer is in.
-            if (window > 1) Calls.select.call(display, window, FOCUS_CHANGE_MASK)
+            // 1 is whichever window the pointer is in, as with no window manager or one whose keyboard follows the mouse:
+            // the root window is told of a grab then. 0 is none.
+            val window = MemoryUtil.memGetLong(event).let { if (it == 1L) Xlib.rootWindow(display, Xlib.defaultScreen(display)) else it }
+            if (window != 0L) Calls.select.call(display, window, FOCUS_CHANGE_MASK)
             // Without XInput 2 the keyboard alone is watched.
             val input = runCatching { selectPresses(display) }.getOrDefault(-1)
             Calls.sync.call(display, 0)
