@@ -19,9 +19,6 @@
 - `Modifier.clearOfNotice()` (`toolkit.ui`): marks what the person works in at the top of a document, such as its find panel.
   Where a notice that stays would cover any of it, in a window of any width, the window's content stands below the notice
   for as long as both show (EDITOR-117). It goes on the panel itself, not on the place it stands in.
-
-## Changed
-
 - In a window under 900 dp wide, what is below the title bar stands below a notice for as long as the notice stays. It
   covered the document's first lines, its view switch and its find field there. A notice that goes by itself moves nothing,
   nor does one a program places itself with `noticeTop`.
@@ -34,3 +31,5 @@
   `toolkit.appshell.keys.MacKeySigns.shown`.
 - Quick search, just opened, no longer begins with commands that only move the caret: an action whose own keys are the
   arrows, Home, End or the page keys comes last until it is typed. Nothing needs to be marked.
+- compose-lib 1.0.8. In quick search and the commands' list a mouse at rest where they open chooses nothing (EDITOR-121),
+  Preferences' list has its bar, and its search order is the design's (EDITOR-119).
