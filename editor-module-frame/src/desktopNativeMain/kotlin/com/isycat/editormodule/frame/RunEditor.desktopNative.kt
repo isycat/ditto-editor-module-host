@@ -118,7 +118,7 @@ fun runEditor(
                 val text = checkNotNull(toolkit.ui.LocalTextFocus.current)
                 val keys = remember(state, text) { InputRouter(state, text, search) }
                 // Where its caption came off ([NativeDesktop.controls]) the tab bar is its title bar, as the JVM host's on
-                // Windows; elsewhere the system keeps its own, the tab bar under it. Its keys come through Compose alone,
+                // Windows; on Linux the system keeps its own, the tab bar under it. Its keys come through Compose alone,
                 // as a page's, in the order the JVM window's take; what opens over it, as layers of its one window.
                 val colors = toolkit.ui.Theme.colors
                 androidx.compose.runtime.SideEffect { NativeDesktop.colourFrame(colors.header, colors.text, colors.border) }

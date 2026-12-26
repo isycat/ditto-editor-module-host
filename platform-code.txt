@@ -37,9 +37,10 @@ covers finalizer-thread linux macos
 seam window-title-bar = toolkit-ui/src/main/kotlin/toolkit/ui/WindowTitleBars.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Frame.kt
 # macOS keeps its own title bar, the tab bar under it, its appearance dark or light as the interface's (WindowFrames).
 untested window-title-bar macos
-# The native frame's: Windows' caption comes off (Win32TitleBar); on Linux and macOS the system keeps its own title bar,
-# the tab bar under it (NativeDesktop.linux.kt, NativeDesktop.macos.kt), Linux's own still to come as the JVM host's X11Frame.
-seam native-title-bar = editor-module-frame/src/mingwX64Main/kotlin/com/isycat/editormodule/frame/Win32TitleBar.kt
+# The native frame's: Windows' caption comes off (Win32TitleBar), macOS's goes clear with the system's buttons left on the
+# program's bar (MacCaption); on Linux the system keeps its own title bar, the tab bar under it (NativeDesktop.linux.kt),
+# one of the program's still to come as the JVM host's X11Frame.
+seam native-title-bar = editor-module-frame/src/mingwX64Main/kotlin/com/isycat/editormodule/frame/Win32TitleBar.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/MacCaption.kt
 covers native-title-bar linux macos
 seam window-shapes = toolkit-ui/src/main/kotlin/toolkit/ui/WindowFrames.kt toolkit-lwjgl/src/main/kotlin/toolkit/lwjgl/AwtHandles.kt toolkit-ui/src/main/kotlin/toolkit/ui/host/X11Shape.kt
 # On macOS windows show through where they draw nothing, so none is cut; its frames are rounded by the system.
