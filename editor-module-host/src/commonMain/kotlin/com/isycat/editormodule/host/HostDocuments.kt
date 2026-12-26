@@ -25,6 +25,7 @@ import toolkit.appshell.DocumentKind
 import toolkit.appshell.OpenDocuments
 import toolkit.files.FilePath
 import toolkit.files.Preferences
+import toolkit.files.fileNameMatches
 import toolkit.files.shown
 import toolkit.files.unflushed
 import toolkit.text.loc
@@ -996,6 +997,25 @@ open class HostDocuments(
         }
         taken.forEach(::open)
         return taken.size
+    }
+
+    /**
+     * Those of [files], dropped on a window with [on] in front, that [on] is asked to take ([EditorDocument.dropped]): the
+     * ones of its [EditorDocument.dropPatterns], but none where the program opens another of them. By their names alone.
+     */
+    fun offered(files: List<FilePath>, on: EditorDocument? = front): List<FilePath> {
+        if (on == null || !takesInput) return emptyList()
+        val (its, others) = files.partition { fileNameMatches(it.name, on.dropPatterns) }
+        return if (others.any { extensions.typesFor(it).isNotEmpty() }) emptyList() else its
+    }
+
+    /**
+     * Gives [files] dropped on a window to [on], the document in front there, where it takes them ([offered]); otherwise
+     * opens them ([openDropped]). Whether anything came of them.
+     */
+    fun dropped(files: List<FilePath>, on: EditorDocument? = front): Boolean {
+        val its = offered(files, on)
+        return its.isNotEmpty() && on!!.dropped(its) || openDropped(files) > 0
     }
 
     /** Asks which of the program's files to open, then opens it. */

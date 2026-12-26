@@ -51,12 +51,12 @@ fun HostScreen(
     val settings = state.settings
     val keymap = settings.keymap
     val front = state.frontOf(torn)
-    // Files dropped on the window from the system's file manager open as Open opens them: the program's own files and those it
-    // brings in, the rest passed over.
+    // Files dropped on the window from the system's file manager go to the document in front where it takes them, or else
+    // open as Open opens them: the program's own files and those it brings in, the rest passed over.
     HostEffects(state, program, front, torn)
     val keysBefore = remember { KeysBeforePress() }
     Column(
-        Modifier.fillMaxSize().background(Theme.colors.window).filesDropped { files -> state.takesInput && state.openDropped(files) > 0 }
+        Modifier.fillMaxSize().background(Theme.colors.window).filesDropped { files -> state.takesInput && state.dropped(files, state.frontOf(torn)) }
             .onPreviewKeyEvent(onPreviewKey)
             // Nor does what has the keyboard hear a key while the program still opens what the window shows: Enter would
             // press a button of its start. The system's own key that closes the window (Alt+F4) goes on to it.

@@ -168,3 +168,7 @@ class FilePath private constructor(
         }
     }
 }
+
+/** Whether a file named [name] is one of [patterns], as a file dialog has them: `*.note`, any case, or `*` for any file. */
+fun fileNameMatches(name: String, patterns: List<String>): Boolean =
+    patterns.any { it == "*" || it == "*.*" || name.endsWith(it.removePrefix("*"), ignoreCase = true) }

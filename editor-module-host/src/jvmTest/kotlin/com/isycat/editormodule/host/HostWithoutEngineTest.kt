@@ -131,6 +131,48 @@ class HostWithoutEngineTest {
         assertTrue(documents.documents.isEmpty())
     }
 
+    /** A note with pictures: what it is given of those dropped on it, which it takes while it [takes] any. */
+    private class Album(private val note: NoteModule.Note, private val takes: Boolean = true) : com.isycat.editormodule.extension.EditorDocument by note {
+        val asked = mutableListOf<String>()
+        override val dropPatterns = listOf("*.png")
+        override fun dropped(files: List<FilePath>): Boolean = takes.also { asked += files.map { it.name } }
+    }
+
+    private fun album(takes: Boolean = true): Album {
+        documents.new(NoteModule.NoteType)
+        return Album(documents.front as NoteModule.Note, takes).also(documents::show)
+    }
+
+    private fun scratchFiles(vararg names: String) = names.map { name -> scratch.resolve(name).also { Files.writeString(it, "note:") }.filePath }
+
+    @Test
+    fun filesDroppedGoToTheDocumentInFrontThatTakesThem() {
+        val album = album()
+        assertTrue(documents.dropped(scratchFiles("Cat.PNG", "readme.txt", "dog.png")))
+        assertEquals(listOf("Cat.PNG", "dog.png"), album.asked, "those of its patterns alone")
+        assertNull(documents.problem)
+        assertSame<Any?>(album, documents.front)
+    }
+
+    @Test
+    fun aFileDroppedThatOpensTakesThoseDroppedWithItFromTheDocument() {
+        val album = album()
+        assertTrue(documents.dropped(scratchFiles("Trip.note", "cat.png")))
+        assertTrue(album.asked.isEmpty(), "the pictures are the opened file's")
+        assertEquals("Trip.note", documents.front?.title)
+    }
+
+    @Test
+    fun filesTheDocumentInFrontDoesNotTakeAreTheProgramsToOpen() {
+        val album = album(takes = false)
+        assertFalse(documents.dropped(scratchFiles("cat.png")))
+        assertEquals(listOf("cat.png"), album.asked)
+        assertEquals("Notes opens .note files: cat.png is none of them", documents.problem)
+        documents.front = null
+        assertFalse(documents.dropped(scratchFiles("cat.png")), "the start takes none")
+        assertEquals(listOf("cat.png"), album.asked)
+    }
+
     @Test
     fun quittingAsksAboutUnsavedWorkThenQuits() {
         val file = scratch.resolve("Kept.note").also { Files.writeString(it, "note:") }

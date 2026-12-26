@@ -30,6 +30,14 @@ class FilePathTest {
     }
 
     @Test
+    fun patternsOfAFileDialogMatchNamesOfAnyCase() {
+        assertTrue(fileNameMatches("Cat.PNG", listOf("*.jpg", "*.png")))
+        assertFalse(fileNameMatches("png", listOf("*.png")))
+        assertFalse(fileNameMatches("cat.png", emptyList()))
+        assertTrue(fileNameMatches("README", listOf("*")))
+    }
+
+    @Test
     fun resolvingAndWithin() {
         val home = FilePath.of("/home/me")
         assertEquals(FilePath.of("/home/me/plants/elm"), home.resolve("plants/elm"))

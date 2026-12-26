@@ -9,7 +9,10 @@
   in Firefox and WebKit, it could happen in every field made with Compose, in any browser.
 - Web pages: typing over a selected value, as a colour's, no longer stops the whole editor (EDITOR-128; `setBaseAndExtent`
   and "offset is larger than the node's length" in the browser's console).
-- Both hold for every text field within `EditorTheme`, a program's own and those in popups too, however the page starts
+- Web pages: files dropped together with one that opens are all kept, beside it and under their own names, so a deck shows the
+  pictures dropped with it (EDITOR-139). They were thrown away. Where a name is taken already, the drop gets a directory of its
+  own, named after the file that opens. One the browser can't read, as a directory, is said, and the rest opens.
+- The two about typing hold for every text field within `EditorTheme`, a program's own and those in popups too, however the page starts
   Compose. Nothing to do.
 - However Preferences close (their tab's close button, `closePreferences()`, `preferencesOpen = false`), what they covered is in
   front again, not the tab beside them (EDITOR-130). Only Escape did so. Nothing to do.
@@ -40,6 +43,13 @@
   (done, failed or cancelled; 10 seconds at most). The CPU draws its frames until then, so it opens as early as before. For
   a program that must reach the graphics driver through another graphics API before the window's own drawing does
   (EDITOR-127). Without it nothing changes.
+- `EditorDocument.dropPatterns` and `EditorDocument.dropped(files)`: a document takes files dropped on its window from the
+  computer, as pictures (EDITOR-139). `dropPatterns = listOf("*.png")` says which, by name, and `dropped` is given those and
+  returns whether it took them; false leaves them to the program, which opens them as before. A document that says nothing is
+  never asked. Nor is one where a file dropped with them is no file of its patterns and opens in the program, as a deck with
+  its pictures: the deck opens. A program with a window of its own calls `HostDocuments.dropped(files, document)` where it
+  called `openDropped(files)`. On a page the files given are copies in the program's own files. Native macOS windows take no
+  dropped files yet.
 - **Web pages show in the browser version.** `toolkit.web.WebView` works in a browser page and `webViews` is true there, so
   code that hid a preview where it was false now shows it. `runBrowserEditor` and `BrowserEditor` need nothing more; a page
   that composes the view in a frame of its own gives it the program's files with `LocalPageFiles`.

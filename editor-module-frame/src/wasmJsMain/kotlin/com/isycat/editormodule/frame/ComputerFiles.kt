@@ -40,6 +40,18 @@ interface ComputerFiles {
     /** Keeps [file] among the origin's files; where it was kept. */
     suspend fun keep(file: ComputerFile): FilePath
 
+    /** Keeps [file] in [directory], one of the origin's ([directoryFor]), as [keep] does at its root; where it was kept. */
+    suspend fun keep(file: ComputerFile, directory: FilePath): FilePath = keep(file)
+
+    /**
+     * Where [files] dropped together are kept so that each has its own name, as one that names the others needs: the root
+     * of the origin's files, or a new directory called [name] where any of their names is taken there.
+     */
+    suspend fun directoryFor(files: List<ComputerFile>, name: String): FilePath = FilePath.of("/")
+
+    /** Deletes [file], kept a moment ago for something that did not take it. */
+    suspend fun discard(file: FilePath) {}
+
     /** What picking a directory gives ([pickDirectory]). */
     val directories: DirectoriesOpen get() = DirectoriesOpen.NOT
 
@@ -72,14 +84,42 @@ class BrowserComputerFiles(private val platform: HostPlatform) : ComputerFiles {
         return (0 until picked.length).map { picked[it]!! }.map { ComputerFile(fileName(it), it) }
     }
 
-    override suspend fun keep(file: ComputerFile): FilePath {
-        val path = freePath(file.name) { platform.files.kind(it) == null }
-        if ((platform.files as? ComputerDirectories)?.base === BrowserFileStore || platform.files === BrowserFileStore) {
-            writeAtRoot(path.name, file.handle).await<JsAny?>()
-        } else {
-            platform.files.write(path, WebBytes.kotlin(bytesOf(file.handle).await()))
+    override suspend fun keep(file: ComputerFile): FilePath = keep(file, ROOT)
+
+    override suspend fun keep(file: ComputerFile, directory: FilePath): FilePath {
+        val files = platform.files
+        val path = directory.resolve(freePath(file.name) { files.kind(directory.resolve(it.name)) == null }.name)
+        try {
+            if (directory != ROOT) files.makeDirectories(directory)
+            if ((files as? ComputerDirectories)?.base === BrowserFileStore || files === BrowserFileStore) {
+                read(file.name, writeAt(path.text, file.handle))
+            } else {
+                files.write(path, WebBytes.kotlin(read(file.name, bytesOf(file.handle))!!.unsafeCast<Int8Array>()))
+            }
+        } catch (failure: Throwable) {
+            // The browser makes the file before it reads the one handed over, as a directory dropped, which it can't.
+            withContext(NonCancellable) { runCatching { discard(path) } }
+            throw failure
         }
         return path
+    }
+
+    /** What [reading] the computer's file [name] gives; a [FileProblem] with the browser's words where it can't be read. */
+    private suspend fun read(name: String, reading: Promise<JsAny?>): JsAny? {
+        val answer = settled(reading).await<JsAny>()
+        refusal(answer)?.let { why -> throw FileProblem("{file} could not be read: {why}".loc("file" to name, "why" to why)) }
+        return picked(answer)
+    }
+
+    override suspend fun directoryFor(files: List<ComputerFile>, name: String): FilePath =
+        if (files.all { platform.files.kind(ROOT.resolve(it.name)) == null }) ROOT
+        else freePath(name, extension = false) { platform.files.kind(it) == null }
+
+    override suspend fun discard(file: FilePath) {
+        val files = platform.files
+        if (files.kind(file) != null) files.delete(file)
+        val directory = file.parent ?: return
+        if (directory != ROOT && files.kind(directory) != null && files.entries(directory).isEmpty()) files.delete(directory)
     }
 
     /** In place where the browser has a picker that lets a page write, and the program's files take a directory. */
@@ -123,9 +163,7 @@ class BrowserComputerFiles(private val platform: HostPlatform) : ComputerFiles {
                 val within = relativePath(file).substringAfter('/')
                 val path = aside.resolve(within)
                 if (path == aside || !path.startsWith(aside)) throw FileProblem("{file} has a name no copy can have".loc("file" to within))
-                val bytes = settled(bytesOf(file)).await<JsAny>()
-                refusal(bytes)?.let { why -> throw FileProblem("{file} could not be read: {why}".loc("file" to within, "why" to why)) }
-                store.write(path, WebBytes.kotlin(picked(bytes)!!.unsafeCast<Int8Array>()))
+                store.write(path, WebBytes.kotlin(read(within, bytesOf(file))!!.unsafeCast<Int8Array>()))
                 copied(i + 1, files.size)
             }
             val name = "{directory} (copy)".loc("directory" to relativePath(files.first()).substringBefore('/'))
@@ -145,6 +183,8 @@ class BrowserComputerFiles(private val platform: HostPlatform) : ComputerFiles {
     }
 
     private companion object {
+        val ROOT = FilePath.of("/")
+
         /** Where directories being copied are gathered: hidden, as every dotfile, from what lists the page's files. */
         val COPYING = FilePath.of("/.copying")
     }
@@ -153,10 +193,6 @@ class BrowserComputerFiles(private val platform: HostPlatform) : ComputerFiles {
 /** What a file input accepts for [patterns]: `.note,.txt`, or nothing, so any file, where one of them is `*`. */
 internal fun acceptOf(patterns: List<String>): String =
     if (patterns.any(::isAny)) "" else patterns.joinToString(",") { it.removePrefix("*") }
-
-/** Whether [name] is a file of one of [patterns] (`*.note`, or `*` for any). */
-internal fun matches(name: String, patterns: List<String>): Boolean =
-    patterns.any { isAny(it) || name.endsWith(it.removePrefix("*"), ignoreCase = true) }
 
 private fun isAny(pattern: String) = pattern == "*" || pattern == "*.*"
 
@@ -230,11 +266,22 @@ private fun pickFiles(accept: String): Promise<JsArray<JsAny>> = js(
 )
 
 // The browser copies the file into the origin's files itself, never byte by byte through the program.
-private fun writeAtRoot(name: String, file: JsAny): Promise<JsAny?> = js(
-    """navigator.storage.getDirectory()
-        .then((root) => root.getFileHandle(name, { create: true }))
-        .then((handle) => handle.createWritable())
-        .then((stream) => stream.write(file).then(() => stream.close()))""",
+private fun writeAt(path: String, file: JsAny): Promise<JsAny?> = js(
+    """(async () => {
+        const names = path.split('/').filter((name) => name.length > 0);
+        const name = names.pop();
+        let directory = await navigator.storage.getDirectory();
+        for (const each of names) directory = await directory.getDirectoryHandle(each);
+        const stream = await (await directory.getFileHandle(name, { create: true })).createWritable();
+        try {
+            await stream.write(file);
+            await stream.close();
+        } catch (e) {
+            // Until it lets go of the file, nothing can delete it.
+            await stream.abort().catch(() => {});
+            throw e;
+        }
+    })()""",
 )
 
 // Whether the browser lets a page write into a directory the person picks.

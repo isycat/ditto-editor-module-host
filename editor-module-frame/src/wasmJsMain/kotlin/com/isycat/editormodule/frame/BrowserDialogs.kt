@@ -50,6 +50,7 @@ import kotlinx.coroutines.launch
 import toolkit.files.FileKind
 import toolkit.files.FilePath
 import toolkit.files.FileProblem
+import toolkit.files.fileNameMatches
 import toolkit.text.loc
 import com.isycat.compose.ditto.Button
 import toolkit.ui.TextInput
@@ -104,7 +105,7 @@ class BrowserDialogs(
     }
 
     override suspend fun openFile(title: String, directory: FilePath?, patterns: List<String>, description: String): FilePath? =
-        ask(Asked(title, "", allFiles().filter { file -> matches(file.name, patterns) }, "Open".loc, patterns, opens = true))
+        ask(Asked(title, "", allFiles().filter { file -> fileNameMatches(file.name, patterns) }, "Open".loc, patterns, opens = true))
 
     override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String): FilePath? =
         ask(Asked(title, suggested.text, emptyList(), "Save".loc, saves = true))
@@ -180,7 +181,7 @@ class BrowserDialogs(
 
     private suspend fun take(question: Asked, files: List<ComputerFile>) {
         if (files.isEmpty()) return
-        val taken = files.firstOrNull { matches(it.name, question.patterns) }
+        val taken = files.firstOrNull { fileNameMatches(it.name, question.patterns) }
         if (taken == null) {
             question.refused = "{files} is not a {types} file".loc(
                 files.size, "{files} are not {types} files",

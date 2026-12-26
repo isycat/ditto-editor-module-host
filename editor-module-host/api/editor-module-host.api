@@ -356,6 +356,8 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun cycle (I)Z
 	public final fun discardAsked ()V
 	public final fun documentsIn (Ltoolkit/ui/TabWindow;)Ljava/util/List;
+	public final fun dropped (Ljava/util/List;Lcom/isycat/editormodule/extension/EditorDocument;)Z
+	public static synthetic fun dropped$default (Lcom/isycat/editormodule/host/HostDocuments;Ljava/util/List;Lcom/isycat/editormodule/extension/EditorDocument;ILjava/lang/Object;)Z
 	public final fun editsMade ()I
 	public final fun frontOf (Ltoolkit/ui/TabWindow;)Lcom/isycat/editormodule/extension/EditorDocument;
 	public final fun getAboutOpen ()Z
@@ -419,6 +421,8 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun new (Lcom/isycat/editormodule/extension/FileDocumentType;)Z
 	public final fun newDocument ()V
 	public final fun offerLeft (Lcom/isycat/editormodule/host/HostDocuments$LeftWork;)V
+	public final fun offered (Ljava/util/List;Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
+	public static synthetic fun offered$default (Lcom/isycat/editormodule/host/HostDocuments;Ljava/util/List;Lcom/isycat/editormodule/extension/EditorDocument;ILjava/lang/Object;)Ljava/util/List;
 	public final fun open (Ltoolkit/files/FilePath;)V
 	public final fun openDirectory (Ltoolkit/files/FilePath;)V
 	public final fun openDropped (Ljava/util/List;)I
@@ -745,9 +749,11 @@ public final class com/isycat/editormodule/host/PreferencesDocument : com/isycat
 	public fun commands ()Ljava/util/List;
 	public fun crashCopy ()Lcom/isycat/editormodule/extension/DocumentSnapshot;
 	public fun discard ()V
+	public fun dropped (Ljava/util/List;)Z
 	public fun getBackForward ()Ltoolkit/ui/BackForward;
 	public fun getCanAutoSave ()Z
 	public fun getDirty ()Z
+	public fun getDropPatterns ()Ljava/util/List;
 	public fun getEditedBeside ()Z
 	public fun getEditor ()Ljava/lang/String;
 	public fun getFile ()Ltoolkit/files/FilePath;
