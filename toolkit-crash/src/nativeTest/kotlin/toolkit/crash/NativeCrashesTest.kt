@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import toolkit.files.FileKind
 import toolkit.files.FilePath
 import toolkit.files.systemFiles
+import kotlin.native.concurrent.Worker
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -83,6 +84,20 @@ class NativeCrashesTest {
         assertEquals(null, kind(kept.path.resolve(".seen")), "the next launch shows it")
     }
 
+    /** On Windows, whose reports have every thread's stack: a thread that runs on as it is reported has its stack of one moment, down to its start. */
+    @OptIn(kotlin.experimental.ExperimentalNativeApi::class)
+    @Test
+    fun aRunningThreadsStackIsWholeInAReport() {
+        if (Platform.osFamily != OsFamily.WINDOWS) return
+        run("busy", crashes = false)
+        val kept = runBlocking { systemFiles.entries(root) }.filter { it.kind == FileKind.DIRECTORY && it.path.name != "running" }
+        assertEquals(CrashChild.BUSY_REPORTS, kept.size)
+        val stacks = kept.flatMap { text(it.path.resolve("threads.txt")).split("\n  thread ").drop(1) }
+        val broken = stacks.filter { "RtlUserThreadStart" !in it }
+        assertTrue(stacks.size >= CrashChild.BUSY_REPORTS * CrashChild.BUSY_THREADS, "${stacks.size} stacks")
+        assertTrue(broken.isEmpty(), "${broken.size} of ${stacks.size} stacks don't reach their thread's start:\n${broken.take(3).joinToString("\n")}")
+    }
+
     @Test
     fun itsLaunchersRecordSaysHowAKilledRunEnded() {
         // The program's own process is not known before it runs: the launcher writes its record after.
@@ -147,6 +162,7 @@ class NativeCrashesTest {
  * The program [NativeCrashesTest] runs: this test program again, with this test alone, told by `TOOLKIT_CRASH_CHILD` how
  * to end. In any other run it does nothing.
  */
+@OptIn(kotlin.native.concurrent.ObsoleteWorkersApi::class)
 class CrashChild {
     @Test
     fun endAsTold() {
@@ -167,6 +183,14 @@ class CrashChild {
                 checkNotNull(Crashes.report("the graphics device was lost")) { "no report was kept" }
                 Crashes.ended()
             }
+            "busy" -> {
+                repeat(BUSY_THREADS) { number ->
+                    Worker.start().executeAfter(0) { while (true) callAndReturn(number + 3) }
+                }
+                repeat(BUSY_REPORTS) { checkNotNull(Crashes.report("busy")) { "no report was kept" } }
+                Crashes.ended()
+                exitNow(0)
+            }
             "clean" -> Crashes.ended()
         }
     }
@@ -175,8 +199,13 @@ class CrashChild {
         const val CHILD = "TOOLKIT_CRASH_CHILD"
         const val DIRECTORY = "TOOLKIT_CRASH_TEST_DIRECTORY"
         const val LOG = "program.log"
+        const val BUSY_THREADS = 4
+        const val BUSY_REPORTS = 10
     }
 }
+
+/** Calls and returns without end, some frames deep, so a stack read a moment later is another. */
+private fun callAndReturn(depth: Int): Int = if (depth == 0) 1 else callAndReturn(depth - 1) + callAndReturn(depth - 1) % 7
 
 /** What the runtime does with an exception no code caught: its hook, then the process's end. */
 @OptIn(kotlin.experimental.ExperimentalNativeApi::class)
