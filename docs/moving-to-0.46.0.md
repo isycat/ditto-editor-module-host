@@ -1,0 +1,11 @@
+# Host 0.46.0
+
+## New
+
+- **Web pages show in the browser version.** `toolkit.web.WebView` works in a browser page and `webViews` is true there, so
+  code that hid a preview where it was false now shows it. `runBrowserEditor` and `BrowserEditor` need nothing more; a page
+  that composes the view in a frame of its own gives it the program's files with `LocalPageFiles`.
+  - What the page names (pictures, styles, scripts, fonts) is read from the program's files, within the directory worked in.
+  - `onLink` hears what it hears on the desktop: a link to a file beside the page is a `file:///` address of the program's files.
+  - Serve the program without a content security policy, or with one that allows `'unsafe-inline'` and `data:`: the page is held to it too.
+  - What it doesn't do is in `docs/webview.md`, "In a browser page".
