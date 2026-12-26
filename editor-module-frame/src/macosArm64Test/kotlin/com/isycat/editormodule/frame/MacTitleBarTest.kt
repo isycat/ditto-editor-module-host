@@ -90,9 +90,16 @@ class MacTitleBarTest {
         assertTrue(done, "the test ran to its end")
     }
 
-    private suspend fun picture(name: String) = testPlatform().files.write(
-        pictureDirectory().resolve("mac-title-bar-$name.png"), Image.makeFromBitmap(NativeDesktop.captureWindow()).encodeToData(EncodedImageFormat.PNG)!!.bytes,
-    )
+    /** Keeps the window's picture, in which the program's sign stands where the program has it. */
+    private suspend fun picture(name: String) {
+        val seen = NativeDesktop.captureWindow()
+        testPlatform().files.write(pictureDirectory().resolve("mac-title-bar-$name.png"), Image.makeFromBitmap(seen).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+        for (y in listOf(sign.top + 2, sign.bottom - 3)) {
+            val color = seen.getColor(sign.center.x.toInt(), y.toInt())
+            // The screen's own colours are not quite the program's.
+            assertTrue((color shr 8 and 0xff) > 200 && (color shr 16 and 0xff) < 140 && (color and 0xff) < 100, "$name: the sign is drawn where it is, at $y: ${color.toUInt().toString(16)}")
+        }
+    }
 
     /** Each of the system's buttons' middle, from the window's left and top. */
     private fun buttons(window: NSWindow) = listOf(NSWindowCloseButton, NSWindowMiniaturizeButton, NSWindowZoomButton).map { kind ->

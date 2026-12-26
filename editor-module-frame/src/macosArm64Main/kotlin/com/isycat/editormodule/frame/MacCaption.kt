@@ -21,6 +21,7 @@ import platform.AppKit.NSEvent
 import platform.AppKit.NSEventTypeLeftMouseUp
 import platform.AppKit.NSLayoutConstraint
 import platform.AppKit.NSView
+import platform.AppKit.NSViewFrameDidChangeNotification
 import platform.AppKit.NSWindow
 import platform.AppKit.NSWindowCloseButton
 import platform.AppKit.NSWindowDidExitFullScreenNotification
@@ -84,6 +85,17 @@ internal class MacCaption(val window: NSWindow) : WindowControls {
         window.movable = !own
         letGo()
         hold()
+        redrawnInPlace()
+    }
+
+    /**
+     * Has what the window draws in take the content's place again once this turn is over: in the middle of a frame, as the
+     * window opens, a changed bar leaves it as far below the window's top as the system's bar was tall.
+     */
+    private fun redrawnInPlace() {
+        CoroutineScope(Dispatchers.Main).launch {
+            window.contentView?.let { NSNotificationCenter.defaultCenter.postNotificationName(NSViewFrameDidChangeNotification, it) }
+        }
     }
 
     /** What holds the system's bar at the height of the program's, and its buttons in the middle of it. */
