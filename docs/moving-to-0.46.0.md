@@ -7,9 +7,10 @@
 - `EditorPanel.showsAlone(place)`: a panel says by where it works whether it shows with no document in front. A tree of files
   returns `place.documents.workspace != null`, so it is not there beside the start page and is there once a directory is
   open. Without it `showsAlone` holds, as before.
-- `toolkit.ui.FileIcons.of`: the icon quick search shows a file by. The program, or the module that knows its files, sets it
-  once as it starts; null is the plain file's icon. A program with a quick search of its own finds the file in
-  `SearchResult.file`. Icons keep quick search's own colour, as the design has them.
+- `toolkit.ui.FileIcons.of`: the icon and colour quick search shows a file by, the same as in the program's tree of files. The
+  program, or the module that knows its files, sets it once as it starts: `FileIcons.of = { file -> FileIcon(icon, color) }`.
+  Null is the plain file's icon, and an icon without a colour has quick search's own. A program with a quick search of its
+  own finds the file in `SearchResult.file`.
 - `EditorProgram.without`: commands of the host's that nothing in the program does, such as `setOf(Command.FRAME)` for one
   with no view to fit a selection in. They have no keys and are not on the Keyboard page.
 
