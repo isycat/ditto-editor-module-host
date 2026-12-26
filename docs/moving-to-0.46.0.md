@@ -33,6 +33,17 @@
   with no view to fit a selection in. They have no keys and are not on the Keyboard page.
 - `ProgramAbout.facts`: further rows in the About window under the version, such as `facts = { listOf("Graphics" to card, "Java" to
   version) }` (EDITOR-134). They are read as it opens, and its copy button copies them too.
+- A docked panel says what its heading holds (EDITOR-136, 137), all of it read as state and none of it changing the panel's
+  `title` in the View menu and on the Keyboard page:
+  - `EditorPanel.namedThing(place)`: the one thing it shows, as an inspector the thing chosen. The heading has that thing's icon
+    and name instead of the title. The name is shown as it is, never translated. `about` is a line more, the heading's tip.
+  - `EditorPanel.headingActions(place)`: buttons at the end of the heading while the panel is in front, such as a lock (`on`) or a
+    plus that opens a `menu`. Take them out of the panel's own first row.
+  - `EditorPanel.heldThings(place)`: further things the panel holds, each a tab after its own that closes by its cross, a middle
+    click or a right click. The panel keeps the list and draws the chosen one as its content.
+
+  A panel that says any of these has its heading even where it is alone in its dock, so it draws no `PanelHeader` itself.
+  Programs with `Docks` of their own override the same three there.
 - `Modifier.clearOfNotice()` (`toolkit.ui`): marks what the person works in at the top of a document, such as its find panel.
   Where a notice that stays would cover any of it, in a window of any width, the window's content stands below the notice
   for as long as both show (EDITOR-117). It goes on the panel itself, not on the place it stands in.
@@ -50,6 +61,11 @@
 
 ## Changed
 
+- The headings of docked panels are as the design draws them (EDITOR-136): 34 high, names without icons, the one in front lit
+  with a line under it. Hovering one no longer shows a button that moves the panel into its own window: Float in its menu does,
+  and dragging it out.
+- `EditorPanel.showsNamed` has no effect and is deprecated, as is `Docks.showsNamed`: a heading's menu always has Fold, Dock left
+  or right, and Float after the panel's own entries. Remove it, and say which thing the panel shows with `namedThing`.
 - In a window under 900 dp wide, what is below the title bar stands below a notice for as long as the notice stays. It
   covered the document's first lines, its view switch and its find field there. A notice that goes by itself moves nothing,
   nor does one a program places itself with `noticeTop`.

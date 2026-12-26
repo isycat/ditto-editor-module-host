@@ -13,6 +13,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import com.isycat.editormodule.extension.HeldThings
+import com.isycat.editormodule.extension.NamedThing
+import com.isycat.editormodule.extension.PanelAction
 import toolkit.text.SourceText
 import toolkit.ui.follow
 
@@ -178,7 +181,16 @@ open class Docks<P : DockPanel>(
     /** [panel]'s own entries, over what every panel's heading can do in the menu a right press on it opens: none by default. */
     open fun headingEntries(panel: P): List<toolkit.ui.MenuItem> = emptyList()
 
-    /** Whether [panel] shows one named thing, whose own menu its heading opens alone ([headingEntries]). */
+    /** The one named thing [panel] shows now, which its heading names in place of its title, read as state; null for none. */
+    open fun namedThing(panel: P): NamedThing? = null
+
+    /** What [panel]'s heading offers at once while it is in front, read as state: nothing by default. */
+    open fun headingActions(panel: P): List<PanelAction> = emptyList()
+
+    /** The things [panel] holds beside what it shows by itself, read as state; null for none. */
+    open fun heldThings(panel: P): HeldThings? = null
+
+    @Deprecated("Has no effect: say which thing the panel shows with namedThing")
     open fun showsNamed(panel: P): Boolean = false
 
     /** Shows [pane] or hides it, its panels as they were. */

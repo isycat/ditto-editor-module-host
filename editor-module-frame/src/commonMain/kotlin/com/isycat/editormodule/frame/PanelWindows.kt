@@ -43,9 +43,9 @@ internal const val TORN_HEIGHT = 800
 internal fun <P : DockPanel> DetachedPanelBody(panel: P, docks: Docks<P>, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().background(Theme.colors.panel)) {
         CompositionLocalProvider(LocalPanelMenu provides remember(panel, docks) { { panelMenu(panel, docks, windows = true) } }) {
-            PanelHeader(panel.title.loc, panel.icon) {
-                IconButton(Icons.Attach, "Dock this panel back into the main window".loc) { docks.attach(panel) }
-            }
+            val back = @Composable { IconButton(Icons.Attach, "Dock this panel back into the main window".loc) { docks.attach(panel) } }
+            // One that says what its heading holds has it as in its dock.
+            if (saysHeading(docks, panel)) PanelHeadings(listOf(panel), panel, docks, geometry = null) { back() } else PanelHeader(panel.title.loc, panel.icon) { back() }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) { content() }
     }
