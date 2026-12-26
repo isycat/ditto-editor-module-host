@@ -103,7 +103,11 @@ interface EditorPanel<in P : PanelPlace> {
     /** Whether it shows one named thing: its heading then opens that thing's own menu, [headingMenu] alone. False by default. */
     val showsNamed: Boolean get() = false
 
-    /** The actions whose keys it hears while it shows, before the editor's commands, wherever the keys are. */
+    /**
+     * The actions whose keys it hears while it shows, before the editor's commands, wherever the keyboard is: with no
+     * document open and under Preferences too. The document in front hears its own first, and a field typed in the keys that
+     * type or edit in it. A panel put away or folded to its heading hears none.
+     */
     fun keyActions(place: P): List<KeyAction> = emptyList()
 
     /** What it shows, working through [place]. */

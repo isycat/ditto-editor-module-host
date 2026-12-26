@@ -25,5 +25,8 @@
 - In a window under 900 dp wide, what is below the title bar stands below a notice for as long as the notice stays. It
   covered the document's first lines, its view switch and its find field there. A notice that goes by itself moves nothing,
   nor does one a program places itself with `noticeTop`.
+- `EditorPanel.keyActions(place)` is heard, as its documentation always said and the host never did: while the panel shows,
+  before the program's commands, wherever the keyboard is (EDITOR-122). A module that already gives some has them act now;
+  look at any on a plain key. They are on the Keyboard page too.
 - Quick search, just opened, no longer begins with commands that only move the caret: an action whose own keys are the
   arrows, Home, End or the page keys comes last until it is typed. Nothing needs to be marked.

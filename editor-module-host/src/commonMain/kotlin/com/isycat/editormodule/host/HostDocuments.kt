@@ -174,6 +174,12 @@ open class HostDocuments(
     /** Where the modules' panels work: the documents, and the one in front. */
     val panelPlace = HostPanelPlace(this).also { docks.place = it }
 
+    /** The actions of the panels that show ([HostDocks.showing]), whose keys act wherever the keyboard is ([EditorPanel.keyActions]). */
+    val panelActions: List<toolkit.appshell.keys.KeyAction> get() {
+        val designer = worksOn?.let(docks::designerOf)
+        return docks.showing().flatMap { it.panel.keyActions(if (it == designer) designPlace else panelPlace) }
+    }
+
     /** Where a panel designing the document in front works, in the middle in its place ([EditorPanel.designs]). */
     val designPlace = HostPanelPlace(this, inMiddle = true)
 
