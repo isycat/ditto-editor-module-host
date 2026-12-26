@@ -21,7 +21,6 @@ import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.HostPanel
 import com.isycat.editormodule.host.PreferencesDocument
-import com.isycat.editormodule.host.hostMenu
 import com.isycat.editormodule.host.hostTitle
 import com.isycat.editormodule.host.perform
 import com.isycat.editormodule.host.saveFirst
@@ -71,7 +70,7 @@ internal fun HostTitleBar(state: HostDocuments, program: EditorProgram, controls
             // One of tabs dragged out goes as its system's own way to close it has it go: its tabs back to the main one.
             if (torn == null) state.quit() else state.closeWindow(torn)
         },
-        menu = { hostMenu(state, program, onSearch).inDitto(failures) },
+        menu = { frameMenu(state, program, onSearch).inDitto(failures) },
         menuState = TitleMenu(
             state.menuOpen,
             { open ->

@@ -25,7 +25,9 @@ public class com/isycat/editormodule/host/DesktopHost : com/isycat/editormodule/
 	public synthetic fun <init> (Lkotlin/coroutines/CoroutineContext;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun allow (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun documentsDirectory ()Ltoolkit/files/FilePath;
+	public fun download (Ljava/lang/String;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun filesOf (Ltoolkit/files/FilePath;Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getDownloads ()Z
 	public fun getFiles ()Ltoolkit/files/FileStore;
 	public fun getHasFileManager ()Z
 	public fun getOpening ()Lkotlin/coroutines/CoroutineContext;
@@ -363,6 +365,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun cycle (I)Z
 	public final fun discardAsked ()V
 	public final fun documentsIn (Ltoolkit/ui/TabWindow;)Ljava/util/List;
+	public final fun download (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public final fun editsMade ()I
 	public final fun frontOf (Ltoolkit/ui/TabWindow;)Lcom/isycat/editormodule/extension/EditorDocument;
 	public final fun getAboutOpen ()Z
@@ -562,7 +565,9 @@ public final class com/isycat/editormodule/host/HostPanelsKt {
 public abstract interface class com/isycat/editormodule/host/HostPlatform {
 	public fun allow (Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun documentsDirectory ()Ltoolkit/files/FilePath;
+	public fun download (Ljava/lang/String;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun filesOf (Ltoolkit/files/FilePath;Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getDownloads ()Z
 	public abstract fun getFiles ()Ltoolkit/files/FileStore;
 	public fun getHasFileManager ()Z
 	public abstract fun getOpening ()Lkotlin/coroutines/CoroutineContext;
@@ -573,6 +578,8 @@ public abstract interface class com/isycat/editormodule/host/HostPlatform {
 
 public final class com/isycat/editormodule/host/HostPlatform$DefaultImpls {
 	public static fun allow (Lcom/isycat/editormodule/host/HostPlatform;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun download (Lcom/isycat/editormodule/host/HostPlatform;Ljava/lang/String;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun getDownloads (Lcom/isycat/editormodule/host/HostPlatform;)Z
 	public static fun getHasFileManager (Lcom/isycat/editormodule/host/HostPlatform;)Z
 	public static fun getQuits (Lcom/isycat/editormodule/host/HostPlatform;)Z
 	public static fun reason (Lcom/isycat/editormodule/host/HostPlatform;Ljava/lang/Throwable;)Ljava/lang/String;

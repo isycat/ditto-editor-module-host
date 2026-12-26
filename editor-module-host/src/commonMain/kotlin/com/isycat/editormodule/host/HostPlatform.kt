@@ -2,6 +2,7 @@ package com.isycat.editormodule.host
 
 import kotlin.coroutines.CoroutineContext
 import toolkit.files.FilePath
+import toolkit.files.FileProblem
 import toolkit.files.FileStore
 
 /**
@@ -38,6 +39,15 @@ interface HostPlatform {
 
     /** Shows [file] in the system's file manager, selected in its directory; [failed] says why it could not. */
     fun reveal(file: FilePath, failed: (String) -> Unit)
+
+    /**
+     * Whether it hands the person a file as a download ([download]): a browser does, whose pages keep their files where
+     * nothing else on the computer reaches them.
+     */
+    val downloads: Boolean get() = false
+
+    /** Hands the person a file called [name] that holds [bytes], as a download, where it can ([downloads]); a failure where it can't. */
+    suspend fun download(name: String, bytes: ByteArray): Unit = throw FileProblem("There are no downloads here")
 
     /** Where Save as starts for a document that is no file's: the person's documents directory. */
     fun documentsDirectory(): FilePath
