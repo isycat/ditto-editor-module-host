@@ -39,3 +39,4 @@ answer which were not sent.
 - Windows: a report of a program that hangs or runs on has each thread's native stack as it stood at one moment. Until now the stack of a thread that ran on could be wrong or end early.
 - What is selected is violet, #4A3A6E. A program that draws something not selected with `EditorColors.selection`, or with the theme's `primaryContainer` or `secondaryContainer`, sees it turn violet too.
 - compose-lib is 1.0.7: code is coloured in Tokyo Night until a person chooses another theme, and blurred grounds, icons and hover tips cost less to draw. A program that names a compose-lib of its own takes that line out: the host brings it.
+- Windows, native programs: the window shows 6 to 8 ms sooner, as its first fonts are opened while it is made (EDITOR-102).
