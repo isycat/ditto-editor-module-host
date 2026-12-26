@@ -1642,6 +1642,10 @@ final object toolkit.ui/InterfaceLook { // toolkit.ui/InterfaceLook|null[0]
     final var tabs // toolkit.ui/InterfaceLook.tabs|{}tabs[0]
         final fun <get-tabs>(): com.isycat.compose.ditto/TabLook // toolkit.ui/InterfaceLook.tabs.<get-tabs>|<get-tabs>(){}[0]
         final fun <set-tabs>(com.isycat.compose.ditto/TabLook) // toolkit.ui/InterfaceLook.tabs.<set-tabs>|<set-tabs>(com.isycat.compose.ditto.TabLook){}[0]
+    final var touch // toolkit.ui/InterfaceLook.touch|{}touch[0]
+        final fun <get-touch>(): kotlin/Boolean // toolkit.ui/InterfaceLook.touch.<get-touch>|<get-touch>(){}[0]
+
+    final fun opens(androidx.compose.ui.unit/Dp) // toolkit.ui/InterfaceLook.opens|opens(androidx.compose.ui.unit.Dp){}[0]
 }
 
 final object toolkit.ui/Metrics { // toolkit.ui/Metrics|null[0]

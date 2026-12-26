@@ -1,5 +1,6 @@
 package com.isycat.editormodule.frame
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -77,6 +78,7 @@ fun BrowserEditor(
     makeDocuments: (EditorSession) -> HostDocuments = { session -> session.standardDocuments() },
     titleBarIcon: Painter? = null,
 ) {
+    remember { toolkit.ui.InterfaceLook.opens(kotlinx.browser.window.innerWidth.dp) }
     val scope = rememberCoroutineScope()
     val computer = remember { BrowserComputerFiles(platform) }
     val dialogs = remember { BrowserDialogs(platform, computer) }

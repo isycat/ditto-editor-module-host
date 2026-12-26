@@ -181,6 +181,19 @@ object InterfaceLook {
 
     /** Whether dialogs blur what lies behind them. */
     var blurDialogs: Boolean by toolkit.text.processStateOf(true)
+
+    /** Whether the parts have the design's sizes for a phone, in every window of the program: settled as it opens ([opens]). */
+    var touch: Boolean by toolkit.text.processStateOf(false)
+        private set
+
+    /**
+     * The program opens in a window [width] wide: under 600 it has the design's sizes for a phone, else those for a desktop,
+     * whatever device it is on and whatever points at it. Those stay however the window is resized. Each of the frame's
+     * windows and pages says this itself; a program never does.
+     */
+    fun opens(width: androidx.compose.ui.unit.Dp) {
+        touch = width < 600.dp
+    }
 }
 
 object Theme {
@@ -244,6 +257,7 @@ fun EditorTheme(content: @Composable () -> Unit) {
                 fonts = if (type === StandardType.now) interfaceFonts else DittoFonts(type.family, type.family, type.family, type.mono.fontFamily ?: interfaceFonts.mono, interfaceFonts.code),
                 blurDialogs = InterfaceLook.blurDialogs,
                 words = DittoWordsInLanguage,
+                touch = InterfaceLook.touch,
                 colors = androidx.compose.runtime.remember(colors) { colors.inDitto() },
             ) { DittoPopups { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { SystemDoubleClickTime { if (LocalInDialog.current) content() else BehindPopups(content = content) } } } }
             else content()

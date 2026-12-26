@@ -616,6 +616,8 @@ public final class toolkit/ui/InterfaceLook {
 	public static final field INSTANCE Ltoolkit/ui/InterfaceLook;
 	public final fun getBlurDialogs ()Z
 	public final fun getTabs ()Lcom/isycat/compose/ditto/TabLook;
+	public final fun getTouch ()Z
+	public final fun opens-0680j_4 (F)V
 	public final fun setBlurDialogs (Z)V
 	public final fun setTabs (Lcom/isycat/compose/ditto/TabLook;)V
 }

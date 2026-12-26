@@ -2,6 +2,7 @@
 
 package toolkit.ui
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -46,6 +47,7 @@ fun showWebApp(id: String, content: @Composable () -> Unit) {
     val ui = CoroutineScope(Dispatchers.Main)
     loadInterfaceFonts {
         ComposeViewport(id) {
+            remember { InterfaceLook.opens(kotlinx.browser.window.innerWidth.dp) }
             EditorTheme {
                 var warming by remember { mutableStateOf(true) }
                 // The interface's signs ready before any text is laid out, so none is drawn without them (symbolFamily).

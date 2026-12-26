@@ -104,6 +104,7 @@ fun HostWindows(
     var searching by remember { mutableStateOf(false) }
     val search = rememberHostSearch(state, program) { searching = true }
     val windows = remember(icon) { AwtWindows(icon) }
+    remember { toolkit.ui.InterfaceLook.opens(if (windowState.placement == WindowPlacement.Floating) windowState.size.width else androidx.compose.ui.unit.Dp.Infinity) }
     remember(program, state) {
         if (toolkit.bugs.BugFiling.source == null) {
             toolkit.bugs.BugFiling.source = toolkit.bugs.BugSource(
