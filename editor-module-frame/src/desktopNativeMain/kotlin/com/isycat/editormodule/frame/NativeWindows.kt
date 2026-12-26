@@ -171,7 +171,7 @@ internal abstract class OpenWindow(title: String) {
         if (LocalOpenWindow.current !== this) return
         WindowOfItsOwn {
             OfWindow({ window?.parent ?: 0L }) {
-                CompositionLocalProvider(LocalEmbeddedObscured provides { false }, LocalHostFocus provides { raise() }) {
+                CompositionLocalProvider(LocalEmbeddedObscured provides { false }, LocalHostFocus provides { raise() }, toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() }) {
                     WindowFileDialogs(content = content)
                 }
             }

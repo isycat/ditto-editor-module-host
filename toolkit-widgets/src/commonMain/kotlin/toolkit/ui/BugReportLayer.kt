@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -49,6 +50,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asComposeImageBitmap
@@ -92,6 +94,7 @@ import toolkit.bugs.FeedbackLimits
 import toolkit.bugs.PixelArea
 import toolkit.bugs.SubmittedFeedback
 import toolkit.bugs.UnsentFile
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -492,7 +495,7 @@ fun BugReportLayer(reporter: BugReporter) {
             if (reporter.note === note) reporter.note = null
         }
         // A popup of its own for each: why feedback could not be sent stands over the card that is back with it.
-        androidx.compose.runtime.key(note) { widgetPlatform.Popup(UnderTitleBar(with(LocalDensity.current) { (titleBarHeight + 8.dp).roundToPx() }), onDismissRequest = null, focusable = false, onPreviewKeyEvent = null) {
+        androidx.compose.runtime.key(note) { NotePopup(clearOfNotices = reporter.draft == null) {
             val reveal = reporter.reveal
             val directory = note.directory
             val left = note.unsent.isNotEmpty()
@@ -506,10 +509,37 @@ fun BugReportLayer(reporter: BugReporter) {
     }
 }
 
-/** Where the window's notices stand ([NoticePlace]), for one over all it holds: [top] from the window's top, in the middle. */
-private class UnderTitleBar(private val top: Int) : PopupPositionProvider {
-    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) =
-        IntOffset((windowSize.width - popupContentSize.width) / 2, top)
+/**
+ * [note] over all the window holds, where its notices stand ([NoticePlace]); below the window's own where one stands
+ * there and it is to be [clearOfNotices], which it need not be over the card that covers them.
+ */
+@Composable
+private fun NotePopup(clearOfNotices: Boolean, note: @Composable () -> Unit) {
+    val places = LocalPopupPlaces.current
+    val own = remember { Any() }
+    val gap = with(LocalDensity.current) { NOTICE_TOP.roundToPx() }
+    val top = with(LocalDensity.current) { titleBarHeight.roundToPx() } + gap
+    val pressed = LocalLayerPresses.current
+    val notices = if (clearOfNotices) places?.noticesBut(own).orEmpty() else emptyList()
+    // Kept as a notice's place, not a popup's: a view the system draws gives up its strip alone, and stays.
+    CompositionLocalProvider(LocalPopupPlaces provides null) {
+        widgetPlatform.Popup(ClearOfNotices(top, gap, notices), onDismissRequest = null, focusable = false, onPreviewKeyEvent = null) {
+            CompositionLocalProvider(LocalPopupPlaces provides places) { PlacedNotice(Modifier.tellsPresses(pressed), own, content = note) }
+        }
+    }
+}
+
+/** In the window's middle, [top] from its top, or [gap] below those of the [notices] it would stand on there. */
+internal class ClearOfNotices(private val top: Int, private val gap: Int, private val notices: List<Rect>) : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+        val left = (windowSize.width - popupContentSize.width) / 2
+        var at = top
+        for (notice in notices.sortedBy { it.top }) {
+            val here = Rect(left.toFloat(), at.toFloat(), (left + popupContentSize.width).toFloat(), (at + popupContentSize.height).toFloat())
+            if (notice.overlaps(here)) at = ceil(notice.bottom).toInt() + gap
+        }
+        return IntOffset(left, at)
+    }
 }
 
 /** The card: the picture to mark up and crop, what kind of feedback it is, the words, and Save / Submit / Cancel. */

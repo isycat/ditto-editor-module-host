@@ -9,6 +9,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.future.await
@@ -301,11 +302,14 @@ private fun <S : WindowScope> hosted(
     val current by rememberUpdatedState(content)
     val host = remember {
         SceneWindow(window, parent = parent) {
-            toolkit.ui.WindowFileDialogs(fileDialogs) {
-                // What the window draws over its content blurs it, though it is outside the content's own theme.
-                com.isycat.compose.ditto.BehindPopups {
-                    scope.current()
-                    layer()
+            // Its popups' and notices' places, which the content and what is drawn over it both keep.
+            CompositionLocalProvider(toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() }) {
+                toolkit.ui.WindowFileDialogs(fileDialogs) {
+                    // What the window draws over its content blurs it, though it is outside the content's own theme.
+                    com.isycat.compose.ditto.BehindPopups {
+                        scope.current()
+                        layer()
+                    }
                 }
             }
         }

@@ -57,7 +57,7 @@ fun BoxScope.NoticePlace(notice: @Composable () -> Unit) = NoticePlace(NOTICE_TO
 /** [NoticePlace], [top] under the title bar. */
 @Composable
 fun BoxScope.NoticePlace(top: Dp, notice: @Composable () -> Unit) {
-    PlacedNotice(Modifier.align(Alignment.TopCenter).padding(start = 8.dp, end = 8.dp, top = top.coerceAtLeast(0.dp)), notice)
+    PlacedNotice(Modifier.align(Alignment.TopCenter).padding(start = 8.dp, end = 8.dp, top = top.coerceAtLeast(0.dp)), content = notice)
 }
 
 /** How long a notice that goes by itself stays. */
