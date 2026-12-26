@@ -31,7 +31,7 @@ internal expect val glImportExtensions: List<String>
  * What the interface's OpenGL imports another API's pictures with (EXT_memory_object, EXT_semaphore and this system's
  * handles), looked up on the context current as a window draws: null where the context lacks any of them.
  */
-internal class SharingGl private constructor(private val found: Map<String, COpaquePointer>) {
+internal class SharingGl internal constructor(private val found: Map<String, COpaquePointer>) {
     private fun <F : Function<*>> function(name: String): CPointer<CFunction<F>> = found.getValue(name).reinterpret()
 
     fun genTexture(): UInt = memScoped {
@@ -61,7 +61,7 @@ internal class SharingGl private constructor(private val found: Map<String, COpa
         function<(UInt, UInt, CPointer<kotlinx.cinterop.IntVar>) -> Unit>("glMemoryObjectParameterivEXT")(memory, GL_DEDICATED_MEMORY_OBJECT_EXT, value.ptr)
     }
 
-    /** Imports [handle] into [memory] ([size] bytes), OpenGL owning the handle from then. */
+    /** Imports [handle] into [memory] ([size] bytes): the handle is the caller's no more. */
     fun importMemory(memory: UInt, size: Long, handle: Long) = importMemoryHandle(this, memory, size, handle)
 
     fun texStorageMem(width: Int, height: Int, memory: UInt) =
@@ -78,7 +78,7 @@ internal class SharingGl private constructor(private val found: Map<String, COpa
         function<(Int, CPointer<UIntVar>) -> Unit>("glDeleteSemaphoresEXT")(1, names.ptr)
     }
 
-    /** Imports [handle] into [semaphore], OpenGL owning the handle from then. */
+    /** Imports [handle] into [semaphore]: the handle is the caller's no more. */
     fun importSemaphore(semaphore: UInt, handle: Long) = importSemaphoreHandle(this, semaphore, handle)
 
     /** Has the GPU wait on [semaphore] before reading [texture], laid out to be read by shaders. */

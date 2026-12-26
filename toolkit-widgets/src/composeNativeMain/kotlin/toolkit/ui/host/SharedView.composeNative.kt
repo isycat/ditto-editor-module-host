@@ -190,7 +190,8 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
 
     /**
      * Imports [picture]'s memory and semaphores into the window's context by the platform's handles
-     * ([SharedPictures.Transport]); OpenGL owns each handle it imports from then, and closes it as the object it made goes.
+     * ([SharedPictures.Transport]). Each handle is closed by it: a file descriptor by OpenGL, which owns it from then, a
+     * Windows handle by the import itself ([importMemoryHandle], [importSemaphoreHandle]).
      */
     private fun import(gl: SharingGl, skia: org.jetbrains.skia.DirectContext, picture: SharedPictures.Picture): Imported {
         val handles = picture.takeHandles()

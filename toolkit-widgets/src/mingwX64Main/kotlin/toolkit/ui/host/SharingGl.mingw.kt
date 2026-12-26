@@ -6,6 +6,7 @@ import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.invoke
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.toCPointer
+import platform.windows.CloseHandle
 import platform.windows.GetProcAddress
 import platform.windows.LoadLibraryW
 import platform.windows.wglGetProcAddress
@@ -28,8 +29,14 @@ internal actual val glImportExtensions: List<String> = listOf("GL_EXT_memory_obj
 
 internal actual val importFunctions: List<String> = listOf("glImportMemoryWin32HandleEXT", "glImportSemaphoreWin32HandleEXT")
 
-internal actual fun importMemoryHandle(gl: SharingGl, memory: UInt, size: Long, handle: Long) =
+// OpenGL does not own a Windows handle it imports (EXT_external_objects_win32), and NVIDIA's driver closes none (measured on
+// 621.14, for memory and semaphores): each is closed here once imported, what it names living on in the object OpenGL made of it.
+internal actual fun importMemoryHandle(gl: SharingGl, memory: UInt, size: Long, handle: Long) {
     gl.named<(UInt, ULong, UInt, COpaquePointer?) -> Unit>("glImportMemoryWin32HandleEXT")(memory, size.toULong(), glHandleType, handle.toCPointer())
+    CloseHandle(handle.toCPointer())
+}
 
-internal actual fun importSemaphoreHandle(gl: SharingGl, semaphore: UInt, handle: Long) =
+internal actual fun importSemaphoreHandle(gl: SharingGl, semaphore: UInt, handle: Long) {
     gl.named<(UInt, UInt, COpaquePointer?) -> Unit>("glImportSemaphoreWin32HandleEXT")(semaphore, glHandleType, handle.toCPointer())
+    CloseHandle(handle.toCPointer())
+}

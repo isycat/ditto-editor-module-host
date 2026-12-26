@@ -21,7 +21,10 @@ import org.lwjgl.opengl.EXTSemaphore
 import org.lwjgl.opengl.EXTSemaphoreFD
 import org.lwjgl.opengl.EXTSemaphoreWin32
 import org.lwjgl.opengl.GL11
+import org.lwjgl.system.JNI
 import org.lwjgl.system.MemoryStack
+import org.lwjgl.system.windows.WindowsLibrary
+import toolkit.lwjgl.LwjglSetup
 import toolkit.pictures.SharedPictures
 
 /**
@@ -151,10 +154,9 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
 
     /**
      * Imports [picture]'s memory and semaphores into the interface's context, by Windows handle or file descriptor as the
-     * platform shares them ([SharedPictures.Transport]). OpenGL owns each handle it imports from then, and closes it as
-     * the object it made goes (for file descriptors, EXT_external_objects_fd says so): measured on NVIDIA's Windows driver, a process that imports pictures over
-     * and over without closing a handle holds no more handles, and one closed after its import was closed again by the
-     * driver, under whatever handle took its number since.
+     * platform shares them ([SharedPictures.Transport]). OpenGL owns a file descriptor it imports, and closes it
+     * (EXT_external_objects_fd). A Windows handle it does not (EXT_external_objects_win32): each is closed here once
+     * imported ([ImportedHandles]), what it names living on in the object OpenGL made of it.
      */
     private fun import(gl: GlContext, picture: SharedPictures.Picture): Imported {
         val transport = checkNotNull(gl.transport) { "the interface imports no shared pictures" }
@@ -164,7 +166,7 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
         EXTMemoryObject.glMemoryObjectParameteriEXT(memory, EXTMemoryObject.GL_DEDICATED_MEMORY_OBJECT_EXT, GL11.GL_TRUE)
         when (transport) {
             SharedPictures.Transport.WIN32_HANDLE ->
-                EXTMemoryObjectWin32.glImportMemoryWin32HandleEXT(memory, picture.memorySize, EXTMemoryObjectWin32.GL_HANDLE_TYPE_OPAQUE_WIN32_EXT, handles.memory)
+                EXTMemoryObjectWin32.glImportMemoryWin32HandleEXT(memory, picture.memorySize, EXTMemoryObjectWin32.GL_HANDLE_TYPE_OPAQUE_WIN32_EXT, handles.memory).also { ImportedHandles.close(handles.memory) }
             SharedPictures.Transport.FILE_DESCRIPTOR ->
                 EXTMemoryObjectFD.glImportMemoryFdEXT(memory, picture.memorySize, EXTMemoryObjectFD.GL_HANDLE_TYPE_OPAQUE_FD_EXT, handles.memory.toInt())
             SharedPictures.Transport.METAL -> error("OpenGL imports no Metal objects: macOS shows pictures with Metal")
@@ -176,7 +178,7 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
         fun semaphore(handle: Long): Int = EXTSemaphore.glGenSemaphoresEXT().also { made ->
             when (transport) {
                 SharedPictures.Transport.WIN32_HANDLE ->
-                    EXTSemaphoreWin32.glImportSemaphoreWin32HandleEXT(made, EXTMemoryObjectWin32.GL_HANDLE_TYPE_OPAQUE_WIN32_EXT, handle)
+                    EXTSemaphoreWin32.glImportSemaphoreWin32HandleEXT(made, EXTMemoryObjectWin32.GL_HANDLE_TYPE_OPAQUE_WIN32_EXT, handle).also { ImportedHandles.close(handle) }
                 SharedPictures.Transport.FILE_DESCRIPTOR ->
                     EXTSemaphoreFD.glImportSemaphoreFdEXT(made, EXTMemoryObjectFD.GL_HANDLE_TYPE_OPAQUE_FD_EXT, handle.toInt())
                 SharedPictures.Transport.METAL -> error("OpenGL imports no Metal objects: macOS shows pictures with Metal")
@@ -192,4 +194,19 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
         )
         return Imported(memory, texture, ready, done, image)
     }
+}
+
+/**
+ * The Windows handles OpenGL has imported, which stay the program's to close: neither the import nor the end of what
+ * OpenGL made of a handle closes it (measured on NVIDIA's driver 621.14, for memory and semaphores), and one left open
+ * keeps what it names. Closed right after the import, it is not closed again by the driver.
+ */
+internal object ImportedHandles {
+    private val closeHandle: Long by lazy {
+        LwjglSetup.ensure()
+        WindowsLibrary("kernel32").getFunctionAddress("CloseHandle")
+    }
+
+    /** Closes [handle]; false where it is no open handle. On Windows only. */
+    fun close(handle: Long): Boolean = JNI.invokePI(handle, closeHandle) != 0
 }

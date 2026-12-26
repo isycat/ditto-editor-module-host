@@ -14,6 +14,10 @@
 - However Preferences close (their tab's close button, `closePreferences()`, `preferencesOpen = false`), what they covered is in
   front again, not the tab beside them (EDITOR-130). Only Escape did so. Nothing to do.
 
+- Windows: the interface closes the handles of the pictures a `SharedView` shows once OpenGL has imported them (EDITOR-131). The
+  driver does not, so each picture left three open for as long as the program ran. What a `SharedPictures.Picture.takeHandles()`
+  gives is the interface's to close: a producer that closes those handles itself, to get round this, must stop.
+
 ## New
 
 - `DocumentContext.chooseDirectory()` asks which directory to work in, as the menu's "Open a directory…" does: for a

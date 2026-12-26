@@ -44,8 +44,8 @@ interface SharedPictures {
     }
 
     /**
-     * Windows handles, file descriptors or Metal objects, as [Transport.native] says: an importer owns each, and closes it
-     * by importing it (a Metal object by releasing it).
+     * Windows handles, file descriptors or Metal objects, as [Transport.native] says: an importer owns each, and closes it:
+     * a file descriptor by importing it, a Windows handle once it is imported, a Metal object by releasing it.
      */
     class Handles(val memory: Long, val ready: Long, val done: Long)
 
