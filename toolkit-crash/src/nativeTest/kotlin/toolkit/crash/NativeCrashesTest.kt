@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import toolkit.files.FileKind
 import toolkit.files.FilePath
 import toolkit.files.systemFiles
+import kotlin.native.concurrent.Worker
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -83,6 +84,20 @@ class NativeCrashesTest {
         assertEquals(null, kind(kept.path.resolve(".seen")), "the next launch shows it")
     }
 
+    /** On Windows, whose reports have every thread's stack: a thread that runs on as it is reported has its stack of one moment, down to its start. */
+    @OptIn(kotlin.experimental.ExperimentalNativeApi::class)
+    @Test
+    fun aRunningThreadsStackIsWholeInAReport() {
+        if (Platform.osFamily != OsFamily.WINDOWS) return
+        run("busy", crashes = false)
+        val kept = runBlocking { systemFiles.entries(root) }.filter { it.kind == FileKind.DIRECTORY && it.path.name != "running" }
+        assertEquals(CrashChild.BUSY_REPORTS, kept.size)
+        val stacks = kept.flatMap { text(it.path.resolve("threads.txt")).split("\n  thread ").drop(1) }
+        val broken = stacks.filter { "RtlUserThreadStart" !in it }
+        assertTrue(stacks.size >= CrashChild.BUSY_REPORTS * CrashChild.BUSY_THREADS, "${stacks.size} stacks")
+        assertTrue(broken.isEmpty(), "${broken.size} of ${stacks.size} stacks don't reach their thread's start:\n${broken.take(3).joinToString("\n")}")
+    }
+
     @Test
     fun itsLaunchersRecordSaysHowAKilledRunEnded() {
         // The program's own process is not known before it runs: the launcher writes its record after.
@@ -147,6 +162,7 @@ class NativeCrashesTest {
  * The program [NativeCrashesTest] runs: this test program again, with this test alone, told by `TOOLKIT_CRASH_CHILD` how
  * to end. In any other run it does nothing.
  */
+@OptIn(kotlin.native.concurrent.ObsoleteWorkersApi::class)
 class CrashChild {
     @Test
     fun endAsTold() {
@@ -167,6 +183,17 @@ class CrashChild {
                 checkNotNull(Crashes.report("the graphics device was lost")) { "no report was kept" }
                 Crashes.ended()
             }
+            "busy" -> {
+                repeat(BUSY_THREADS) { number ->
+                    Worker.start().executeAfter(0) {
+                        var seed = number.toLong()
+                        while (true) seed = callAndReturn(seed, 20)
+                    }
+                }
+                repeat(BUSY_REPORTS) { checkNotNull(Crashes.report("busy")) { "no report was kept" } }
+                Crashes.ended()
+                exitNow(0)
+            }
             "clean" -> Crashes.ended()
         }
     }
@@ -175,7 +202,49 @@ class CrashChild {
         const val CHILD = "TOOLKIT_CRASH_CHILD"
         const val DIRECTORY = "TOOLKIT_CRASH_TEST_DIRECTORY"
         const val LOG = "program.log"
+        const val BUSY_THREADS = 4
+        const val BUSY_REPORTS = 10
     }
+}
+
+/**
+ * Calls three functions in an order [seed] makes, each with a frame of another size, and returns: a stack read a moment later
+ * has its return addresses elsewhere, so a walk over two moments finds none where it looks.
+ */
+private fun callAndReturn(seed: Long, depth: Int): Long {
+    if (depth == 0) return seed
+    val next = seed * 6364136223846793005 + 1442695040888963407
+    return when (((next ushr 33) % 3).toInt()) {
+        0 -> smallFrame(next, depth - 1)
+        1 -> middleFrame(next, depth - 1)
+        else -> largeFrame(next, depth - 1)
+    }
+}
+
+private fun smallFrame(seed: Long, depth: Int): Long = callAndReturn(seed, depth) + 1
+
+private fun middleFrame(seed: Long, depth: Int): Long {
+    val a = seed xor 1
+    val b = seed xor 2
+    val c = seed xor 3
+    val d = seed xor 4
+    val e = seed xor 5
+    return callAndReturn(seed, depth) + a + b * c + d * e
+}
+
+private fun largeFrame(seed: Long, depth: Int): Long {
+    val a = seed xor 1
+    val b = seed xor 2
+    val c = seed xor 3
+    val d = seed xor 4
+    val e = seed xor 5
+    val f = seed xor 6
+    val g = seed xor 7
+    val h = seed xor 8
+    val i = seed xor 9
+    val j = seed xor 10
+    val k = seed xor 11
+    return callAndReturn(seed, depth) + a + b * c + d * e + f * g + h * i + j * k
 }
 
 /** What the runtime does with an exception no code caught: its hook, then the process's end. */
