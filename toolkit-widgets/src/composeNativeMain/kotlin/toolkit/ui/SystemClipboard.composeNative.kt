@@ -9,6 +9,8 @@ internal actual fun clipboardText(): String? = systemClipboard?.text()
 
 internal actual fun clipboardFiles(): List<FilePath> = systemClipboard?.files().orEmpty().map(FilePath::of)
 
+internal actual fun clipboardPicture(): ByteArray? = systemClipboard?.picture()
+
 internal actual fun putClipboardText(text: String) {
     systemClipboard?.setText(text)
 }
