@@ -146,7 +146,8 @@ class JvmEditorSurfaceTest {
     private fun drawn(child: SceneWindow): BufferedImage {
         repeat(FRAMES) {
             val picture = awt { child.capture() }.get(15, TimeUnit.SECONDS)
-            if (picture.getRGB(20, 20) != 0) return picture
+            // Smaller until the system has given it its size.
+            if (picture.width > 20 && picture.height > 20 && picture.getRGB(20, 20) != 0) return picture
         }
         error("the editor drew nothing in $FRAMES frames")
     }
