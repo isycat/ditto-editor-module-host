@@ -268,7 +268,7 @@ private fun AppWindowScope.HostFrame(
         val parent = remember(canvas) {
             { if (canvas != null && canvas.isDisplayable) com.sun.jna.Native.getComponentID(canvas) else 0L }
         }
-        CompositionLocalProvider(LocalEditorParent provides parent, toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() }, toolkit.ui.LocalCommandFailures provides state.log.failures, toolkit.ui.LocalTextFocus provides keys.text) {
+        CompositionLocalProvider(LocalEditorParent provides parent, toolkit.ui.LocalCommandFailures provides state.log.failures, toolkit.ui.LocalTextFocus provides keys.text) {
         around {
             EditorTheme {
                 TitleBar(Theme.colors.header)

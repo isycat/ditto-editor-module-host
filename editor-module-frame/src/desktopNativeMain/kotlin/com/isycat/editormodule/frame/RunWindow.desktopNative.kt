@@ -335,7 +335,9 @@ fun runWindow(
             quitting = quit
             // One for as long as it shows its content, which may become the next from an effect of its own.
             window = remember { OwnWindow(quit, NativeDesktop.controls, contents).also { contents.shown.window = it } }
-            WithDialogWindows(windows) { contents.Show() }
+            CompositionLocalProvider(toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() }) {
+                WithDialogWindows(windows) { contents.Show() }
+            }
         }
     }
 }

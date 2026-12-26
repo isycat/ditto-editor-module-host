@@ -37,8 +37,11 @@ import toolkit.text.loc
 import toolkit.ui.EditorTheme
 import toolkit.ui.LocalInterfaceSize
 import toolkit.ui.Label
+import toolkit.ui.LocalPageFiles
 import toolkit.ui.LocalTextFocus
+import toolkit.ui.PageFiles
 import toolkit.ui.Theme
+import toolkit.ui.TypedInOrder
 import toolkit.ui.host.IdlePrefetched
 
 /**
@@ -83,7 +86,12 @@ fun BrowserEditor(
     val unsaved = state.documents.any { state.unsaved(it) }
     androidx.compose.runtime.SideEffect { leaving.ask(unsaved) }
     androidx.compose.runtime.DisposableEffect(leaving) { onDispose { leaving.ask(false) } }
-    CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), toolkit.ui.LocalAppIcon provides titleBarIcon, *programColors(program)) {
+    // What a web page shown in a view names is read from the program's files, within the directory worked in.
+    val pageFiles = remember(state, platform) { PageFiles(platform.files) { state.workspace } }
+    CompositionLocalProvider(
+        LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), toolkit.ui.LocalAppIcon provides titleBarIcon, LocalPageFiles provides pageFiles,
+        *programColors(program),
+    ) {
         // Files dropped on the page from the computer answer an Open being asked, or else open as Open opens them.
         val drops = remember(state) { PageDrops { files -> scope.launch { openDropped(files, state, dialogs, computer) } } }
         androidx.compose.runtime.DisposableEffect(drops) {
@@ -91,11 +99,13 @@ fun BrowserEditor(
             onDispose { stop() }
         }
         EditorTheme {
-            BrowserScreen(state, program)
+            TypedInOrder {
+                BrowserScreen(state, program)
+                BrowserDialogLayer(dialogs)
+            }
             // A page that shows it under a loading note (toolkit.ui.showWebApp) takes the note away now.
             toolkit.ui.AppDrawn()
             SideEffect { dialogs.dropping = drops.over }
-            BrowserDialogLayer(dialogs)
             // An Open being asked says itself that a drop answers it.
             if (drops.over && !dialogs.opening) DropHint("Drop files to open them".loc)
         }
