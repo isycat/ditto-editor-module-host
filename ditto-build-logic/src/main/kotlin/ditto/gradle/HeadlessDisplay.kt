@@ -1,7 +1,6 @@
 package ditto.gradle
 
 import org.gradle.api.Task
-import org.gradle.api.invocation.Gradle
 import org.gradle.api.provider.Provider
 import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
@@ -133,8 +132,6 @@ abstract class HeadlessDisplay : BuildService<BuildServiceParameters.None>, Auto
         private const val WINDOW_MANAGER = "openbox"
         private val linux = System.getProperty("os.name").orEmpty().startsWith("Linux")
 
-        fun of(gradle: Gradle): Provider<HeadlessDisplay> = gradle.sharedServices.registerIfAbsent(NAME, HeadlessDisplay::class.java) {}
-
         /** One that [task] has to itself. */
         fun own(task: Task): Provider<HeadlessDisplay> = task.project.gradle.sharedServices.registerIfAbsent(NAME + task.path, HeadlessDisplay::class.java) {}
 
@@ -152,9 +149,12 @@ abstract class HeadlessDisplay : BuildService<BuildServiceParameters.None>, Auto
     }
 }
 
-/** Makes this task's process open its windows on [HeadlessDisplay]'s display, on Linux. */
+/**
+ * Makes this task's process open its windows on a [HeadlessDisplay] of its own, on Linux: a window that opens where one of
+ * another task's stands shows that one's pixels until it has drawn its own, and a display has one pointer.
+ */
 fun Task.opensWindows() {
-    val service = HeadlessDisplay.of(project.gradle)
+    val service = HeadlessDisplay.own(this)
     usesService(service)
     doFirst {
         val fork = this as? ProcessForkOptions ?: return@doFirst
