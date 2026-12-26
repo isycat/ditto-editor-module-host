@@ -1,5 +1,6 @@
 public final class toolkit/appshell/keys/ComposeKeysKt {
 	public static final fun chordOf-ZmokQxo (Ljava/lang/Object;)Ltoolkit/appshell/keys/KeyChord;
+	public static final fun modifiersOf-ZmokQxo (Ljava/lang/Object;)Ljava/util/Set;
 	public static final fun tapOf-5frJDVM (Ltoolkit/appshell/keys/DoubleTaps;Ljava/lang/Object;J)Ltoolkit/appshell/keys/KeyChord;
 }
 
@@ -938,6 +939,7 @@ public final class toolkit/ui/PopupPlaces {
 
 public final class toolkit/ui/PopupPlacesKt {
 	public static final fun PlacedPopup (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun getLocalLayerPresses ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalPopupPlaces ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 

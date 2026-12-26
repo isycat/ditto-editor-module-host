@@ -115,6 +115,7 @@ public final class com/isycat/editormodule/extension/EditorDocument$DefaultImpls
 	public static fun getTip (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/lang/String;
 	public static fun getUntitled (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun getViews (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
+	public static fun holdOf (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/Command;)Ltoolkit/appshell/keys/KeyHold;
 	public static fun keyLeft-ZmokQxo (Lcom/isycat/editormodule/extension/EditorDocument;Ljava/lang/Object;)Z
 	public static fun perform (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/Command;)Z
 	public static fun saveAndWait (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -242,6 +243,7 @@ public final class com/isycat/editormodule/extension/TextDocument$DefaultImpls {
 	public static fun getTip (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/lang/String;
 	public static fun getUntitled (Lcom/isycat/editormodule/extension/TextDocument;)Z
 	public static fun getViews (Lcom/isycat/editormodule/extension/TextDocument;)Ljava/util/List;
+	public static fun holdOf (Lcom/isycat/editormodule/extension/TextDocument;Lcom/isycat/editormodule/Command;)Ltoolkit/appshell/keys/KeyHold;
 	public static fun keyLeft-ZmokQxo (Lcom/isycat/editormodule/extension/TextDocument;Ljava/lang/Object;)Z
 	public static fun perform (Lcom/isycat/editormodule/extension/TextDocument;Lcom/isycat/editormodule/Command;)Z
 	public static fun saveAndWait (Lcom/isycat/editormodule/extension/TextDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

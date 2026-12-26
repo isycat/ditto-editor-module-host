@@ -9,13 +9,21 @@ import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import toolkit.appshell.keys.DoubleTaps
 import toolkit.appshell.keys.KeyAction
 import toolkit.appshell.keys.KeyChord
+import toolkit.appshell.keys.KeyHold
 import toolkit.appshell.keys.KeyRecording
+import toolkit.appshell.keys.ModifierHolds
+import toolkit.appshell.keys.code
+import toolkit.appshell.keys.modifiersOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -27,6 +35,7 @@ import toolkit.appshell.keys.TEXT_EDITING_CHORDS
 import toolkit.appshell.keys.typesText
 import toolkit.appshell.keys.chordOf
 import toolkit.ui.TextFocus
+import toolkit.ui.isAltGraph
 import kotlin.time.TimeSource
 
 /**
@@ -79,16 +88,66 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
     }
 
     private val taps = DoubleTaps()
+    private val holds = ModifierHolds()
 
     /**
-     * Any key, modifiers too, going [down] or up at [at] milliseconds, with the modifier keys [held] ([DoubleTaps.key]):
-     * where it ends a modifier key's double tap ([KeyChord.doubleTap]), as IntelliJ's Double Shift, what the tap runs,
-     * runs. Whether it was taken.
+     * Any key, modifiers too, going [down] or up at [at] milliseconds, with the modifier keys [held] ([DoubleTaps.key])
+     * and whether AltGr is ([ModifierHolds.key]): where it ends a modifier key's double tap ([KeyChord.doubleTap]), as
+     * IntelliJ's Double Shift, what the tap runs, runs; where it is a modifier bound alone ([KeyChord.loneModifier]), what
+     * it is bound to hears it ([KeyHold]). Whether it was taken.
      */
-    fun tapped(key: Int, down: Boolean, held: Set<Int>, at: Long): Boolean = run(taps.key(key, down, held, at))
+    fun tapped(key: Int, down: Boolean, held: Set<Int>, at: Long, altGraph: Boolean = false): Boolean =
+        heard(run(taps.key(key, down, held, at)), key, down, held, altGraph)
 
     /** As [tapped], for a key event through Compose. */
-    fun tapped(event: androidx.compose.ui.input.key.KeyEvent, at: Long): Boolean = run(tapOf(taps, event, at))
+    fun tapped(event: KeyEvent, at: Long): Boolean {
+        val down = event.isDown ?: return false
+        return heard(run(tapOf(taps, event, at)), event.key.code, down, modifiersOf(event), event.isAltGraph)
+    }
+
+    /** The key after its double tap, [ran] or not, which takes it from what it does alone. */
+    private fun heard(ran: Boolean, key: Int, down: Boolean, held: Set<Int>, altGraph: Boolean): Boolean {
+        if (ran) holds.interrupted()
+        return holds.key(key, down, held, altGraph, ::holdOf) || ran
+    }
+
+    /**
+     * Whether the frame gives [tapped] each key, pressed and let go, from the system itself, as a page does from its
+     * browser: what Compose then tells of the same keys ([routesFirst], [overheard]) is not heard twice.
+     */
+    var toldBySystem: Boolean = false
+
+    /**
+     * [event], a key in a menu or dialog over the window, which has the keyboard to itself: another key than a modifier
+     * held as it opened cancels that ([KeyHold.cancelled]), and its letting go is heard. Whether it was taken.
+     */
+    fun overheard(event: KeyEvent): Boolean {
+        val down = event.isDown ?: return false
+        return !toldBySystem && holds.key(event.key.code, down, modifiersOf(event), event.isAltGraph) { null }
+    }
+
+    /** The mouse was pressed or its wheel turned in the window: a modifier held alone is no longer alone ([KeyHold.cancelled]). */
+    fun interrupted() = holds.interrupted()
+
+    /** The window has the keyboard no more, or goes: a modifier held is cancelled, as its letting go may go elsewhere. */
+    fun keyboardLeft() = holds.left()
+
+    /**
+     * What [pressed], a modifier key alone, does here: what is bound to it hears its press and its end, or runs as it is
+     * let go where it has no use for those. Taken and doing nothing while a field is typed in or a menu is open. Null where
+     * nothing is bound to it, or a dialog or a keys page has the keys, or a two-key chord waits for its second.
+     */
+    private fun holdOf(pressed: KeyChord): KeyHold? {
+        if (standsAside() || pending != null) return null
+        val action = frontAction(pressed, frontActions())
+        val command = if (action == null) state.settings.keymap.command(pressed) ?: return null else null
+        if (text.typing || state.menuOpen || covered) return KeyHold {}
+        if (action != null) return action.hold ?: KeyHold { if (action.enabled()) action.run() }
+        return state.holdOf(command!!) ?: state.front?.takeIf { state.frontTakesKeys }?.holdOf(command) ?: KeyHold { perform(state, command, onSearch) }
+    }
+
+    /** Whether the shortcuts or the save prompt are over the document, which keep its actions from the keys. */
+    private val covered: Boolean get() = state.shortcutsOpen || state.open.asking != null
 
     private fun run(tap: KeyChord?): Boolean {
         if (tap == null || standsAside()) return false
@@ -135,7 +194,6 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
         val pressed = chordOf(event) ?: return false
         if (!state.takesInput) return false
         if (state.settings.keymap.command(pressed) != null) return true
-        val covered = state.shortcutsOpen || state.open.asking != null
         return !covered && !text.typing && frontAction(pressed, frontActions()) != null
     }
 
@@ -174,8 +232,15 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
      */
     fun routesFirst(event: KeyEvent): Boolean =
         // Compose's key events carry no time on every target: the time they arrive stands in.
-        tapped(event, STARTED.elapsedNow().inWholeMilliseconds) ||
+        !toldBySystem && tapped(event, STARTED.elapsedNow().inWholeMilliseconds) ||
             event.type == KeyEventType.KeyDown && chordOf(event)?.let(::first) == true
+}
+
+/** Whether the key went down, or up; null for an event of neither, as a character typed. */
+private val KeyEvent.isDown: Boolean? get() = when (type) {
+    KeyEventType.KeyDown -> true
+    KeyEventType.KeyUp -> false
+    else -> null
 }
 
 /** Whether a field being typed in takes the chord, whatever the keymap gives it: it edits the field's text or types into it. */
@@ -192,7 +257,14 @@ fun Modifier.routesKeys(router: InputRouter): Modifier = composed {
     var within by remember { mutableStateOf(false) }
     var own by remember { mutableStateOf(false) }
     LaunchedEffect(within) { if (!within) keyboard.requestFocus() }
-    onPreviewKeyEvent(router::routesFirst)
+    pointerInput(router) {
+        awaitPointerEventScope {
+            while (true) {
+                val type = awaitPointerEvent(PointerEventPass.Initial).type
+                if (type == PointerEventType.Press || type == PointerEventType.Scroll) router.interrupted()
+            }
+        }
+    }.onPreviewKeyEvent(router::routesFirst)
         .onKeyEvent { event -> router.left(event) || event.type == KeyEventType.KeyDown && chordOf(event)?.let(router::last) == true }
         .focusRequester(keyboard)
         .onFocusChanged {

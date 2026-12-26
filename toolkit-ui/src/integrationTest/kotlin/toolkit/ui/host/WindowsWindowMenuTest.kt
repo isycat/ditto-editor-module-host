@@ -59,6 +59,19 @@ class WindowsWindowMenuTest {
         // lParam: one press, the space bar's scan code, and the context bit (Alt held) that makes it a system key.
         val lParam = 1L or (SPACE_SCAN_CODE shl 16) or (1L shl 29)
         User32.PostMessage(null, to, WM_SYSKEYDOWN, VK_SPACE, lParam)
+        return aMenuOpens(frame, thread)
+    }
+
+    /** Posts Alt's press and its letting go to [to], nothing between, and says as [altSpaceOpensAMenu] whether a menu opened. */
+    private fun altOpensAMenu(to: Long, frame: Long, thread: Long): Boolean {
+        val key = 1L or (ALT_SCAN_CODE shl 16)
+        User32.PostMessage(null, to, WM_SYSKEYDOWN, VK_MENU, key or (1L shl 29))
+        // Up (the top bit), and down before it.
+        User32.PostMessage(null, to, WM_SYSKEYUP, VK_MENU, key or (1L shl 30) or (1L shl 31))
+        return aMenuOpens(frame, thread)
+    }
+
+    private fun aMenuOpens(frame: Long, thread: Long): Boolean {
         val until = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(500)
         while (System.nanoTime() < until) {
             if (inMenu(thread)) {
@@ -117,11 +130,58 @@ class WindowsWindowMenuTest {
         }
     }
 
+    @Test
+    fun altAloneTakenByTheProgramOpensNoMenuAndOtherwiseOpensIt() {
+        Assume.assumeTrue("Windows' window menu", windows)
+        val taking = AtomicBoolean(true)
+        val heard = java.util.Collections.synchronizedList(ArrayList<String>())
+        // As the host's window takes its keys, before anything else hears them.
+        val dispatcher = java.awt.KeyEventDispatcher { key ->
+            heard += "${key.id} ${key.keyCode}"
+            taking.get() && key.keyCode == java.awt.event.KeyEvent.VK_ALT
+        }
+        val window = onAwt {
+            java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(dispatcher)
+            SceneWindow("lone alt test", java.awt.datatransfer.Clipboard("lone alt test")) {
+                Box(Modifier.size(100.dp).background(Color.DarkGray))
+            }.also { it.show(java.awt.Rectangle(OffScreen.spot, OffScreen.spot, 320, 240)) }
+        }
+        try {
+            onAwt {
+                check(CustomTitleBar.install(window.window)) { "the caption did not come off" }
+                window.window.toFront()
+                window.canvas.requestFocus()
+            }
+            val frame = onAwt { NativeWindow.of(window.window) }
+            val thread = threadOf.value.call(frame, 0L)
+            val focused = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (System.nanoTime() < focused && guiThread(thread).second == 0L) Thread.sleep(10)
+            val to = guiThread(thread).second.takeIf { it != 0L } ?: frame
+            val taken = altOpensAMenu(to, frame, thread)
+            val heardTaken = heard.toList()
+            heard.clear()
+            taking.set(false)
+            val left = altOpensAMenu(to, frame, thread)
+            val report = "taken: menu $taken, heard $heardTaken; left: menu $left, heard ${heard.toList()}"
+            assertFalse(taken, "Alt taken by the program opens no menu ($report)")
+            assertTrue(left, "Alt left to the system opens the window menu, so the check sees one ($report)")
+        } finally {
+            onAwt {
+                java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(dispatcher)
+                CustomTitleBar.remove(window.window)
+                window.close()
+            }
+        }
+    }
+
     private companion object {
         const val WM_SYSKEYDOWN = 0x0104
+        const val WM_SYSKEYUP = 0x0105
         const val WM_CANCELMODE = 0x001F
         const val VK_SPACE = 0x20L
         const val SPACE_SCAN_CODE = 0x39L
+        const val VK_MENU = 0x12L
+        const val ALT_SCAN_CODE = 0x38L
         const val GUI_INMENUMODE = 0x4
         const val GUI_SYSTEMMENUMODE = 0x8
 

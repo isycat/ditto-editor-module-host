@@ -37,6 +37,12 @@ data class KeyChord(
             (second == KeyChord(key) || (second.key !in MODIFIER_KEYS && second == KeyChord(second.key)))
     }
 
+    /**
+     * Whether it is a modifier key alone, pressed and let go with nothing else ([alone]): "Alt", and a Mac's "Option". What
+     * runs it hears the press and how it ended ([KeyHold]).
+     */
+    val loneModifier: Boolean get() = then == null && key in TAPPED_KEYS && !control && !shift && !alt && !macControl
+
     /** Its first key alone, as pressed before [then]. */
     val first: KeyChord get() = if (then == null) this else copy(then = null)
 
@@ -57,6 +63,7 @@ data class KeyChord(
         fun name(english: String) = if (shown) keyLabel(english, mac) else english
         fun keyOf(code: Int) = KEY_NAMES[code]?.let(::name) ?: keyName(code)
         if (doubleTap) return name("Double") + " " + name(tapName(key, mac)) + then!!.key.takeIf { it != key }?.let { "+" + keyOf(it) }.orEmpty()
+        if (loneModifier) return name(tapName(key, mac))
         if (macControl) append(name(if (mac) "Ctrl" else "MacCtrl")).append('+')
         if (control) append(name(if (mac) "Cmd" else "Ctrl")).append('+')
         if (shift) append(name("Shift")).append('+')
@@ -87,6 +94,15 @@ data class KeyChord(
             return KeyChord(key, then = KeyChord(held ?: key))
         }
 
+        /**
+         * [key], one of Shift, Ctrl, Alt and Meta, by itself ([loneModifier]): the key named, as for [doubleTap], so
+         * [KeyCodes.CONTROL] is the Ctrl key on macOS too, and [KeyCodes.META] its Cmd.
+         */
+        fun alone(key: Int): KeyChord {
+            require(key in TAPPED_KEYS) { "only Shift, Ctrl, Alt and Meta are pressed alone: $key" }
+            return KeyChord(key)
+        }
+
         /** The chord [text] writes as [toString] writes it, or null for none. */
         fun parse(text: String): KeyChord? {
             val trimmed = text.trim()
@@ -96,6 +112,7 @@ data class KeyChord(
                 val held = rest.removePrefix(tapName(tapped, mac = false)).removePrefix("+").takeIf { it.isNotEmpty() }?.let { KEYS_BY_NAME[it] ?: return null }
                 return if (held != null && held in MODIFIER_KEYS) null else doubleTap(tapped, held)
             }
+            TAPPED_KEYS.firstOrNull { trimmed == tapName(it, mac = false) }?.let { return alone(it) }
             stroke(trimmed)?.let { return it }
             // Two keys, one after the other: split at the space between them (a key's own name may hold one, "Page Up").
             for ((at, c) in trimmed.withIndex()) {
@@ -126,7 +143,7 @@ data class KeyChord(
             return KEYS_BY_NAME[rest]?.let { KeyChord(it, control, shift, alt, macControl) }
         }
 
-        private val TAPPED_KEYS = setOf(KeyCodes.SHIFT, KeyCodes.CONTROL, KeyCodes.ALT, KeyCodes.META)
+        internal val TAPPED_KEYS = setOf(KeyCodes.SHIFT, KeyCodes.CONTROL, KeyCodes.ALT, KeyCodes.META)
 
         private fun tapName(key: Int, mac: Boolean): String = when (key) {
             KeyCodes.SHIFT -> "Shift"
@@ -353,11 +370,16 @@ class KeyAction(
     val fromWindow: Boolean = true,
     formerly: String? = null,
     scopes: List<KeyScope> = emptyList(),
+    /**
+     * What it does as a modifier key it is bound to alone ("Alt") goes down and ends, in place of [run], which any other
+     * key runs; where null, [run] runs as that key is let go with nothing else pressed meanwhile.
+     */
+    val hold: KeyHold? = null,
     val run: () -> Unit,
 ) : KeyDeclaration(id, title, explains, context, defaults, formerly, scopes) {
     /** The key [declared], as its module declared it, run by [run] where [enabled] says it can. */
-    constructor(declared: KeyDeclaration, enabled: () -> Boolean = { true }, fromWindow: Boolean = true, run: () -> Unit) :
-        this(declared.id, declared.title, declared.explains, declared.context, declared.defaults, enabled, fromWindow, declared.formerly, declared.scopes, run)
+    constructor(declared: KeyDeclaration, enabled: () -> Boolean = { true }, fromWindow: Boolean = true, hold: KeyHold? = null, run: () -> Unit) :
+        this(declared.id, declared.title, declared.explains, declared.context, declared.defaults, enabled, fromWindow, declared.formerly, declared.scopes, hold, run)
 }
 
 /**

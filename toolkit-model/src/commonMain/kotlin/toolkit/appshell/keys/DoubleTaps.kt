@@ -20,7 +20,7 @@ class DoubleTaps {
      * the key pressed; null for none.
      */
     fun key(key: Int, down: Boolean, held: Set<Int>, at: Long): KeyChord? {
-        if (key !in TAPPED) {
+        if (key !in KeyChord.TAPPED_KEYS) {
             if (steps == 3 && held == setOf(tapped)) {
                 if (!down) return null
                 pressedWhileHeld = true
@@ -52,9 +52,5 @@ class DoubleTaps {
         steps = 0
         tapped = -1
         pressedWhileHeld = false
-    }
-
-    private companion object {
-        val TAPPED = setOf(KeyCodes.SHIFT, KeyCodes.CONTROL, KeyCodes.ALT, KeyCodes.META)
     }
 }

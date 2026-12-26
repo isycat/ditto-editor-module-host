@@ -190,9 +190,11 @@ fun EditorWindow(
     } }
     // A menu or quick search has the keyboard to itself: what sees each of the window's keys first sees theirs too.
     val seesFirst = androidx.compose.runtime.rememberUpdatedState(onPreviewKey)
-    val layerKeys = remember { { event: KeyEvent -> seesFirst.value(event) } }
+    val layerKeys = remember(keys) { { event: KeyEvent -> seesFirst.value(event) || keys.overheard(event) } }
+    EndsHeldKeys(keys)
     CompositionLocalProvider(
         toolkit.ui.LocalLayerKeys provides if (composeKeys) layerKeys else toolkit.ui.LocalLayerKeys.current,
+        toolkit.ui.LocalLayerPresses provides keys::interrupted,
         toolkit.ui.LocalCommandFailures provides state.log.failures,
         toolkit.ui.LocalTextFocus provides keys.text,
         LocalFrameWindows provides windows,
@@ -238,6 +240,20 @@ fun EditorWindow(
         if (torn == null && state.aboutOpen) AboutProgram(state, program)
         if (torn == null && state.takesInput) AsksActionBar(state, program)
     }
+}
+
+/** Whether the window this is in has the keyboard, where its system tells the frame rather than Compose (macOS's native window); null elsewhere. */
+internal val LocalKeyboardHere = androidx.compose.runtime.staticCompositionLocalOf<(() -> Boolean)?> { null }
+
+/** Cancels the modifier key held in the window of [keys] as that loses the keyboard, or goes ([InputRouter.keyboardLeft]): its letting go may never be heard. */
+@Composable
+internal fun EndsHeldKeys(keys: InputRouter) {
+    val window = androidx.compose.ui.platform.LocalWindowInfo.current
+    val here = LocalKeyboardHere.current
+    androidx.compose.runtime.LaunchedEffect(keys, window, here) {
+        androidx.compose.runtime.snapshotFlow { window.isWindowFocused && here?.invoke() != false }.collect { if (!it) keys.keyboardLeft() }
+    }
+    androidx.compose.runtime.DisposableEffect(keys) { onDispose(keys::keyboardLeft) }
 }
 
 /** Preferences' pages in its tab ([com.isycat.editormodule.host.PreferencesDocument]), at the page it was asked for or turned to. */

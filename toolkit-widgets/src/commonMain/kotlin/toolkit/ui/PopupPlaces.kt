@@ -9,6 +9,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 
@@ -54,13 +57,25 @@ class PopupPlaces {
 /** The window's own popups' places, where something in it asks for them; null where nothing does. */
 val LocalPopupPlaces: ProvidableCompositionLocal<PopupPlaces?> = staticCompositionLocalOf { null }
 
+/** Told of each press of the mouse and turn of its wheel in a popup of the window's, before the popup hears it: what the window tells of its own. */
+val LocalLayerPresses: ProvidableCompositionLocal<() -> Unit> = staticCompositionLocalOf { {} }
+
 /** A popup's [content], its place kept in [LocalPopupPlaces] while it is open: what every [WidgetPlatform.Popup] shows its content in. */
 @Composable
 fun PlacedPopup(content: @Composable () -> Unit) {
     val places = LocalPopupPlaces.current ?: return content()
     val popup = remember { Any() }
     DisposableEffect(places) { onDispose { places.remove(popup) } }
-    Box(Modifier.onGloballyPositioned { places.put(popup, it.boundsInWindow()) }, propagateMinConstraints = true) { content() }
+    val pressed = LocalLayerPresses.current
+    val hears = Modifier.pointerInput(pressed) {
+        awaitPointerEventScope {
+            while (true) {
+                val type = awaitPointerEvent(PointerEventPass.Initial).type
+                if (type == PointerEventType.Press || type == PointerEventType.Scroll) pressed()
+            }
+        }
+    }
+    Box(hears.onGloballyPositioned { places.put(popup, it.boundsInWindow()) }, propagateMinConstraints = true) { content() }
 }
 
 /** A notice's [content], its place kept in [LocalPopupPlaces] while it shows. */

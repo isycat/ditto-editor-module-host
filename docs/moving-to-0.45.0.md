@@ -11,6 +11,14 @@ answer which were not sent.
 
 ## New
 
+- **A modifier key alone is a key like another.** `KeyChord.alone(KeyCodes.ALT)` (Shift, Ctrl and Meta too) can be a command's default, stands in a keymap file as `Alt`, and is recorded on the keys page by pressing and letting go of the key by itself. It clashes with `Double Alt` only, never with `Alt+Enter` and the like.
+- **What a command hears of it.** Give the action a hold: `KeyAction(declaration, hold = KeyHold(pressed = { … }, cancelled = { … }) { /* released */ }) { … }`. For a command of the program's, override `HostDocuments.holdOf(command)`, or `EditorDocument.holdOf(command)` for the document in front. After `pressed` comes exactly one of `released` and `cancelled`. It is cancelled by any other key or modifier, a press of the mouse, a turn of the wheel, and the window's losing the keyboard, as Alt+Tab does. What cancelled it still does its own work. Telling a tap from a hold is the program's own, by the time between the two.
+  - A command with no hold runs as the key is let go, if nothing cancelled it. Bound to an ordinary key too, that key only runs it.
+  - AltGr is never Alt.
+  - While the key is bound the system never gets it, so Windows opens no window menu and a browser no menu bar. In one of the host's fields, or under a menu, it does nothing and still opens nothing. Unbound, it is the system's as before. The Windows key bound as Meta still opens Start.
+  - A view that edits text hears it as any other place does, unless it says it is a field (`TextFocus.entered`). In a web page the key's letting go is heard there too, though Compose tells of no key let go while text is typed.
+  - An editor embedded in a program of another runtime (`DocumentService.nextKey`) passes on chords, not modifier keys alone.
+- A native macOS program's window now hears Shift, Ctrl, Option and Cmd pressed by themselves, so double taps work there too.
 - Files a person attaches to F12 feedback go to dittoSPACE with it (EDITOR-ALIGN-17). They are there as its page opens in
   the browser. A file over one of dittoSPACE's limits is not sent, and a notice names it and the limit; the rest still
   goes. Files are sent as they are: names of home directories are taken out of the report and of the program's own text
@@ -21,5 +29,9 @@ answer which were not sent.
 ## Changed
 
 - What is typed between F12 and its card stands in the card's field, in the order it was typed (EDITOR-107).
+- Quick search opens with Control+Space on macOS too, beside Cmd+K. Where a person has several input sources, macOS may keep that key for changing between them.
+- `KeyAction`'s constructors take `hold` before `run`: a module built for an older host is built again.
 - Escape closes Preferences whatever was pressed before they opened. A press on a notice leaves the document in front its keys (EDITOR-110).
-- What is typed in the description of F12's card, or in a text on its picture, is kept when the field is left at once after typing over chosen text (EDITOR-106). The number and text fields have the same fix with compose-lib 1.0.6.
+- What is typed in the description of F12's card, or in a text on its picture, is kept when the field is left at once after typing over chosen text (EDITOR-106). The number and text fields have the same fix, from compose-lib.
+- Windows: a report of a program that hangs or runs on has each thread's native stack as it stood at one moment. Until now the stack of a thread that ran on could be wrong or end early.
+- compose-lib is 1.0.6: code is coloured in Tokyo Night until a person chooses another theme, and blurred grounds, icons and hover tips cost less to draw. A program that names a compose-lib of its own takes that line out: the host brings it.

@@ -109,6 +109,12 @@ interface DocumentModel : AutoCloseable, DocumentSaving {
     fun perform(command: com.isycat.editormodule.Command): Boolean = false
 
     /**
+     * What [command] does here as a modifier key it is bound to alone goes down and ends, in place of [perform], which any
+     * other key goes to; null, the default, for one it [perform]s as such a key is let go with nothing else pressed.
+     */
+    fun holdOf(command: com.isycat.editormodule.Command): toolkit.appshell.keys.KeyHold? = null
+
+    /**
      * Its own actions, in a [toolkit.appshell.keys.KeyContext] of its kind's: their keys heard while it is in front, before
      * the editor's commands, so they may be keys those use; quick search lists them first while it is in front.
      */

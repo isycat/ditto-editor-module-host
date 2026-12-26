@@ -125,6 +125,13 @@ open class HostDocuments(
     open fun runs(command: Command): Boolean = false
 
     /**
+     * What [command], one of the program's own, does as a modifier key it is bound to alone goes down and ends, where it
+     * tells a tap from holding it: asked in place of [runs], which any other key goes to. Null, the default, for one that
+     * [runs] as such a key is let go with nothing else pressed.
+     */
+    open fun holdOf(command: Command): toolkit.appshell.keys.KeyHold? = null
+
+    /**
      * Whether the last press in the window was in the document in front, which its editing keys then reach; a press
      * elsewhere, in a panel, takes them from it, as a press in it or its coming forward gives them back. One on the
      * window's search box or menu leaves them where they are.

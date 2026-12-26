@@ -152,5 +152,10 @@ fun BrowserScreen(state: HostDocuments, program: EditorProgram) {
     // A page's keys come through Compose alone, in the order the desktop window's take ([InputRouter]).
     val text = checkNotNull(LocalTextFocus.current)
     val keys = remember(state, text) { InputRouter(state, text, search) }
+    // But for modifier keys by themselves, which the browser tells of whole ([PageKeys]).
+    androidx.compose.runtime.DisposableEffect(keys) {
+        val stop = PageKeys(keys).listen()
+        onDispose { stop() }
+    }
     EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search, searching, onSearched = { searching = false })
 }

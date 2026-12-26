@@ -6,7 +6,7 @@
 fluent = "0.1.0"
 kotlin = "2.4.21"
 # The ditto design's parts, which the widgets are thin names over (toolkit-widgets): isycat's, from repo.isycat.com.
-ditto-parts = "1.0.5"
+ditto-parts = "1.0.6"
 lwjgl = "3.3.6"
 # The other LWJGL a program may bring, by its own dependency on it: the host is built and published on `lwjgl` and works
 # on both (toolkit-lwjgl's lwjgl34 source set and tests, and the check lwjglVersions).

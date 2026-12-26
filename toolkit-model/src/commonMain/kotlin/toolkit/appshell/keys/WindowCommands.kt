@@ -17,10 +17,14 @@ object WindowCommands {
     /** The heading they stand under on the keys page. */
     const val HEADING: SourceText = "Window"
 
-    /** On macOS Spotlight keeps Cmd+Space. */
+    /**
+     * On macOS by the Control key with the space bar, since Spotlight keeps Cmd+Space. The system takes that one too, for
+     * the next input source, where the person has several and left its shortcut on.
+     */
     val QUICK_SEARCH: KeyCommand = Shared(
         "quick-search", "Quick search…", "Runs a command, or finds what is open, by name",
-        listOf(ctrl(KeyCodes.SPACE), KeyChord(KeyCodes.SPACE, alt = true), ctrl(KeyCodes.K)), listOf(ctrl(KeyCodes.K)),
+        listOf(ctrl(KeyCodes.SPACE), KeyChord(KeyCodes.SPACE, alt = true), ctrl(KeyCodes.K)),
+        listOf(ctrl(KeyCodes.K), KeyChord(KeyCodes.SPACE, macControl = true)),
     )
     /** On macOS by the Control key, as the system's own programs switch tabs (Cmd+Tab switches programs). */
     val NEXT_TAB: KeyCommand = Shared(

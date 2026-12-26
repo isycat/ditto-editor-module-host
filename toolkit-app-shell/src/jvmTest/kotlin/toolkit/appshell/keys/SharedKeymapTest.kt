@@ -109,4 +109,14 @@ class SharedKeymapTest {
         assertTrue("code/duplicate-lines = Ctrl+J" in own!!, "changed in the program's own: $own")
         assertTrue("code/duplicate-lines = Ctrl+K" in other!!, "the other's left as it was")
     }
+
+    @Test
+    fun controlSpaceIsQuickSearchsOnAMacToo() {
+        val all = listOf(WindowCommands.QUICK_SEARCH, WindowCommands.NEXT_TAB, WindowCommands.PREVIOUS_TAB)
+        val mac = Keymap(all, mac = true)
+        val chord = KeyChord(KeyCodes.SPACE, macControl = true)
+        assertEquals(WindowCommands.QUICK_SEARCH, mac.command(chord))
+        assertEquals(listOf(WindowCommands.QUICK_SEARCH), all.filter { chord in mac.chords(it) })
+        assertEquals("Cmd+K", mac.label(WindowCommands.QUICK_SEARCH))
+    }
 }

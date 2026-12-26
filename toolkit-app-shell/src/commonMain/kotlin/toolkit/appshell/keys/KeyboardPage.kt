@@ -54,6 +54,7 @@ import toolkit.ui.SearchField
 import toolkit.ui.TextInput
 import toolkit.ui.Theme
 import toolkit.ui.Tip
+import toolkit.ui.isAltGraph
 import toolkit.ui.keyCaps
 
 /**
@@ -354,10 +355,13 @@ private fun Keys(entry: KeyEntry, capturing: Boolean, modifier: Modifier, onCapt
     // The keys pressed so far while capturing: Enter keeps them, a second key makes a two-key chord of them, as VS Code's
     // keyboard shortcuts editor does; a modifier tapped twice (Double Shift) is kept at once.
     var recorded by remember { mutableStateOf<KeyChord?>(null) }
+    // One tapped once is recorded as it is let go, as nothing else was pressed with it.
     val taps = remember { DoubleTaps() }
+    val holds = remember { ModifierHolds() }
     val since = remember { kotlin.time.TimeSource.Monotonic.markNow() }
     LaunchedEffect(capturing) {
         recorded = null
+        holds.left()
         if (capturing) focus.requestFocus()
     }
     androidx.compose.runtime.DisposableEffect(capturing) {
@@ -376,6 +380,11 @@ private fun Keys(entry: KeyEntry, capturing: Boolean, modifier: Modifier, onCapt
                         onPressed(tap)
                         return@onPreviewKeyEvent true
                     }
+                    if (event.type == KeyEventType.KeyDown || event.type == KeyEventType.KeyUp) {
+                        holds.key(event.key.code, event.type == KeyEventType.KeyDown, modifiersOf(event), event.isAltGraph) { alone ->
+                            KeyHold { if (recorded?.loneModifier != false) recorded = alone }
+                        }
+                    }
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
                     val chord = chordOf(event) ?: return@onPreviewKeyEvent true
                     val first = recorded
@@ -383,7 +392,7 @@ private fun Keys(entry: KeyEntry, capturing: Boolean, modifier: Modifier, onCapt
                     when {
                         chord == KeyChord(KeyCodes.ESCAPE) -> onCapture(null)
                         chord == KeyChord(KeyCodes.ENTER) && first != null -> onPressed(first)
-                        first == null -> recorded = chord
+                        first == null || first.loneModifier -> recorded = chord
                         else -> onPressed(first.copy(then = chord))
                     }
                     true
@@ -396,7 +405,12 @@ private fun Keys(entry: KeyEntry, capturing: Boolean, modifier: Modifier, onCapt
             if (capturing) {
                 val pressed = recorded
                 Icon(Icons.Keyboard, size = 14.dp, tint = Theme.colors.accent)
-                Label(if (pressed != null) "{keys}, then Enter or a second key".loc("keys" to entry.text(pressed)) else "Press the keys…".loc, color = Theme.colors.accent, maxLines = 2)
+                val said = when {
+                    pressed == null -> "Press the keys…".loc
+                    pressed.loneModifier -> "{keys}, then Enter".loc("keys" to entry.text(pressed))
+                    else -> "{keys}, then Enter or a second key".loc("keys" to entry.text(pressed))
+                }
+                Label(said, color = Theme.colors.accent, maxLines = 2)
             } else if (entry.chords.isEmpty()) {
                 Label("None".loc, color = Theme.colors.textMuted)
             } else {
