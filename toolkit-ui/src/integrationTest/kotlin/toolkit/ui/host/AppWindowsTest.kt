@@ -59,7 +59,8 @@ class AppWindowsTest {
         val scene = AtomicReference<SceneWindow>()
         val exit = AtomicReference<() -> Unit>()
         val seen = CompletableFuture<Unit>()
-        OpeningPixels.watch(java.nio.file.Files.createTempDirectory("opening-pixels"))
+        val pictures = java.nio.file.Files.createTempDirectory("opening-pixels")
+        OpeningPixels.watch(pictures)
         val application = Thread {
             runApplication {
                 exit.set(::exitApplication)
@@ -87,7 +88,9 @@ class AppWindowsTest {
             assertTrue(onAwt { scene.get().frames } > 0, "then draws its own frames")
             val line = OpeningPixels.lines().single { it.startsWith("made ahead:") }
             assertTrue(" reads in " in line, line)
-            assertTrue(Regex("the lightest ([0-9.]+)% light").find(line)!!.groupValues[1].toDouble() < 1, line)
+            Thread.sleep(1000)
+            val shown = pictures.toFile().listFiles().orEmpty().sorted().joinToString(" ") { it.name + "=" + java.util.Base64.getEncoder().encodeToString(it.readBytes()) }
+            assertTrue(Regex("the lightest ([0-9.]+)% light").find(line)!!.groupValues[1].toDouble() < 1, "$line PICTURES $shown END")
         } finally {
             onAwt { exit.get()?.invoke() }
             application.join(TimeUnit.SECONDS.toMillis(HUNG_SECONDS))
