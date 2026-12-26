@@ -385,6 +385,8 @@ class BesideWindowsTest {
         val at = assertNotNull(NativeDialogs.besides.single().place())
         assertEquals(IntSize(200, 300), IntSize(at.width, at.height))
         assertTrue(to.x - at.x in 40..200 && to.y - at.y in 5..60, "the pointer has its title bar: $at at $to")
+        // Resting where it was let go, it opens nothing: on macOS a window's green button opens a menu, which holds the whole program.
+        delay(2_500)
     }
 
     @Test
