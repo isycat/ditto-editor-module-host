@@ -95,11 +95,46 @@ fun interface BugFiler {
     ): String
 }
 
+/** A file the person attached to their feedback: its [size] in bytes is known before [read] is asked for them. */
+class FeedbackFile(val name: String, val size: Long, val read: () -> ByteArray)
+
+/** The most a server takes: [fileBytes] of one file, and [reportBytes] and [files] of one report, its picture included. Null where it says none. */
+class FeedbackLimits(val fileBytes: Long?, val reportBytes: Long?, val files: Int?)
+
+/** Which of the [FeedbackLimits] a file is over. */
+enum class FeedbackLimit { FILE, REPORT, FILES }
+
+/** A file that was not sent: over a [limit] of the server's, or for another reason, which [why] says. */
+class UnsentFile(val name: String, val limit: FeedbackLimit?, val why: String? = null)
+
+/** Feedback open in the person's browser at [url], without the [unsent] files; the [limits] are those the server named. */
+class SubmittedFeedback(val url: String, val unsent: List<UnsentFile> = emptyList(), val limits: FeedbackLimits? = null)
+
 /**
  * Where the F12 card submits a report online (such as dittoSPACE): stages the report and opens it in the person's
  * default browser for review and submission. Returns the URL opened.
  */
 fun interface BugSubmitter {
+    /**
+     * Submits as the other [submit] does, with the [files] the person attached. One that can't be sent is named in what
+     * comes back, and the rest still goes; a submitter that has this from here sends none of them.
+     */
+    fun submit(
+        description: String,
+        source: BugSource,
+        window: PixelArea,
+        crop: PixelArea,
+        full: ByteArray,
+        screenshot: ByteArray,
+        original: ByteArray?,
+        marks: List<BugMark>,
+        feedback: Feedback,
+        files: List<FeedbackFile>,
+    ): SubmittedFeedback = SubmittedFeedback(
+        submit(description, source, window, crop, full, screenshot, original, marks, feedback),
+        files.map { UnsentFile(it.name, null, "files can't be sent there") },
+    )
+
     fun submit(
         description: String,
         source: BugSource,

@@ -86,7 +86,12 @@ import toolkit.bugs.BugFiler
 import toolkit.bugs.BugSource
 import toolkit.bugs.BugSubmitter
 import toolkit.bugs.Feedback
+import toolkit.bugs.FeedbackFile
+import toolkit.bugs.FeedbackLimit
+import toolkit.bugs.FeedbackLimits
 import toolkit.bugs.PixelArea
+import toolkit.bugs.SubmittedFeedback
+import toolkit.bugs.UnsentFile
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -133,11 +138,19 @@ class BugReporter(
     /** Its window has gone: the card goes, and nothing opens again. On the interface's thread. */
     fun close() {
         closed = true
-        draft = null
-        held.end()
+        for (open in returned) open.release()
+        returned.clear()
+        cancel()
     }
 
     private val held = HeldKeys()
+
+    /** Reports that could not be sent or saved while another was being written: each shows again once that one is put away. */
+    private val returned = ArrayDeque<BugDraft>()
+
+    /** The most the server took when feedback was last submitted here, which the card marks a larger file by; null before. */
+    internal var limits: FeedbackLimits? by mutableStateOf(null)
+        private set
 
     /** Whether the keys pressed in the window are the card's now: it shows, or is on its way ([holds]). */
     val takesKeys: Boolean get() = draft != null || held.holding
@@ -208,7 +221,8 @@ class BugReporter(
 
     /** Puts the card away, filing nothing. */
     fun cancel() {
-        draft = null
+        draft?.release()
+        draft = returned.removeFirstOrNull()
         held.end()
     }
 
@@ -225,7 +239,8 @@ class BugReporter(
 
     /**
      * Submits [open] online (via [submitter]) and opens it in the system's default browser: the card goes at once,
-     * and the report is staged and opened on a thread of its own.
+     * and the report is staged with its files and opened on a thread of its own. Where that fails, the card is back with
+     * all that was written.
      */
     fun submit(open: BugDraft) {
         if (submitter == null) return
@@ -236,10 +251,11 @@ class BugReporter(
         if (open.description.isBlank() || draft !== open) return
         val feedback = Feedback(open.type ?: return open.askType(), open.vibe)
         open.markup.finishText()
-        draft = null
+        // Held for the sending now, until it is done or the card is back.
+        draft = returned.removeFirstOrNull()
         held.end()
-        // The person's own files stay on this computer: what may be sent online is not decided yet.
-        val files = open.files.filter { !submitOnline || !it.picked }
+        // Submitted, the person's own files go by themselves, read once the server has said how large they may be.
+        val (own, files) = open.files.partition { submitOnline && it.picked }
         val source = open.source.let { from ->
             BugSource(from.app, from.version, from.name, attachments = { files.associate { it.name to it.read() } }, reportsTo = from.reportsTo, project = from.project)
         }
@@ -252,9 +268,8 @@ class BugReporter(
         val hiding = marks.filter { it.kind == MarkKind.PIXELATE || it.kind == MarkKind.REDACT }
         val original = if (marked == null || hiding.isEmpty()) null else open.drawing?.flatten(hiding)
         val noted = marks.map { it.note(open.picture.width, open.picture.height) }
-        open.hold()
         if (submitOnline) {
-            note = BugNote(true, "Opening your feedback in the browser…".loc, busy = true)
+            note = BugNote(true, if (own.isEmpty()) "Opening your feedback in the browser…".loc else "Sending your feedback and its files…".loc, busy = true)
         }
         scope.launch {
             // Written to its end even where the window closes or the program quits meanwhile ([filing]).
@@ -273,13 +288,17 @@ class BugReporter(
                         val shotPng = png(part)
                         val originalPng = marked?.let { png(original ?: open.picture) }
                         if (submitOnline) {
-                            checkNotNull(submitter)().submit(
+                            val sent = checkNotNull(submitter)().submit(
                                 description, source, windowArea, cropArea, full, shotPng, originalPng, noted, feedback,
+                                own.map { FeedbackFile(it.name, it.size, it.read) },
                             )
+                            val said = if (sent.unsent.isEmpty()) "Your feedback is open in the browser".loc else "Your feedback is open in the browser, but not every file was sent".loc
+                            BugNote(true, said).also { it.sent = sent }
                         } else {
-                            filer().file(
+                            val directory = filer().file(
                                 description, source, windowArea, cropArea, full, shotPng, originalPng, noted, feedback,
                             )
+                            BugNote(true, "Feedback saved in {directory}".loc("directory" to directory), directory)
                         }
                     } finally {
                         part.close()
@@ -288,18 +307,27 @@ class BugReporter(
             }
             marked?.close()
             original?.close()
-            open.release()
-            note = if (submitOnline) {
-                result.fold(
-                    { BugNote(true, "Your feedback is open in the browser".loc) },
-                    { BugNote(false, "The feedback could not be submitted: {why}".loc("why" to it.message)) },
-                )
-            } else {
-                result.fold(
-                    { BugNote(true, "Feedback saved in {directory}".loc("directory" to it), it) },
-                    { BugNote(false, "The feedback could not be saved: {why}".loc("why" to it.message)) },
-                )
-            }
+            note = result.fold(
+                {
+                    open.release()
+                    it.sent?.limits?.let { named -> limits = named }
+                    it
+                },
+                {
+                    bringBack(open)
+                    val why = "why" to it.message
+                    BugNote(false, if (submitOnline) "The feedback could not be submitted: {why}".loc(why) else "The feedback could not be saved: {why}".loc(why))
+                },
+            )
+        }
+    }
+
+    /** Shows [open] again, which could not be sent or saved, with all that was written: now, or once the card is free. */
+    private fun bringBack(open: BugDraft) {
+        when {
+            closed -> open.release()
+            draft == null -> draft = open
+            else -> returned += open
         }
     }
 
@@ -388,7 +416,7 @@ class BugDraft internal constructor(
         }
     }
 
-    /** Who still uses [picture]: the card while it shows, and the report being written from it. Closed at none. */
+    /** Who still uses [picture]: the reporter until the report is filed or put away, and the card while it shows. Closed at none. */
     private var holders = 1
 
     internal fun hold() {
@@ -410,7 +438,35 @@ class BugFile(val name: String, val size: Long, internal val picked: Boolean = t
 val LocalFilesToAttach = staticCompositionLocalOf<(suspend () -> List<BugFile>)?> { null }
 
 /** What the notice of a report says: whether a report was [filed], in [directory] as its filer named it, [text] in a line. */
-class BugNote(val filed: Boolean, val text: String, val directory: String? = null, /** Whether it is still under way. */ internal val busy: Boolean = false)
+class BugNote(val filed: Boolean, val text: String, val directory: String? = null, /** Whether it is still under way. */ internal val busy: Boolean = false) {
+    /** What was submitted, where it was. */
+    internal var sent: SubmittedFeedback? = null
+
+    /** The files that were not sent, and why. */
+    internal val unsent: List<UnsentFile> get() = sent?.unsent.orEmpty()
+}
+
+/** Which files were not sent, a line for each reason; a limit is named with what it is. */
+private fun unsentSaid(sent: SubmittedFeedback): String = sent.unsent.groupBy { it.limit to if (it.limit == null) it.why else null }.entries.joinToString("\n") { (reason, files) ->
+    val names = files.take(NAMES_SAID).joinToString(", ") { it.name }
+    val named = if (files.size > NAMES_SAID) "{files} and {count} more".loc("files" to names, "count" to files.size - NAMES_SAID) else names
+    val (limit, why) = reason
+    val most = when (limit) {
+        FeedbackLimit.FILE -> sent.limits?.fileBytes?.let { "over {size}, the most for one file".loc("size" to limitSize(it)) }
+        FeedbackLimit.REPORT -> sent.limits?.reportBytes?.let { "over {size}, the most for all files together".loc("size" to limitSize(it)) }
+        FeedbackLimit.FILES -> sent.limits?.files?.let { "over {count} files, the most with the picture".loc("count" to it) }
+        null -> why?.loc
+    }
+    "$named: ${most ?: "too big to send".loc}"
+}
+
+/** A server's limit as it states it, in whole binary megabytes; another number as any size. */
+private fun limitSize(bytes: Long): String = if (bytes > 0 && bytes % MEGABYTE == 0L) "${bytes / MEGABYTE} MB" else fileSize(bytes)
+
+private const val MEGABYTE = 1024L * 1024L
+
+/** How many files a reason names before it counts them. */
+private const val NAMES_SAID = 3
 
 /**
  * The feedback card over the window [reporter] reports from, while one is being written, and the note that one was
@@ -430,19 +486,23 @@ fun BugReportLayer(reporter: BugReporter) {
     reporter.note?.let { note ->
         LaunchedEffect(note) {
             // Under way, it stays until what comes of it is said.
-            if (note.busy) return@LaunchedEffect
+            // Files left behind are said until that is closed: the browser stands in front by now.
+            if (note.busy || note.unsent.isNotEmpty()) return@LaunchedEffect
             kotlinx.coroutines.delay(if (note.filed) NOTE_MILLIS else NOTE_MILLIS * 2)
             if (reporter.note === note) reporter.note = null
         }
-        widgetPlatform.Popup(UnderTitleBar(with(LocalDensity.current) { (titleBarHeight + 8.dp).roundToPx() }), onDismissRequest = null, focusable = false, onPreviewKeyEvent = null) {
+        // A popup of its own for each: why feedback could not be sent stands over the card that is back with it.
+        androidx.compose.runtime.key(note) { widgetPlatform.Popup(UnderTitleBar(with(LocalDensity.current) { (titleBarHeight + 8.dp).roundToPx() }), onDismissRequest = null, focusable = false, onPreviewKeyEvent = null) {
             val reveal = reporter.reveal
             val directory = note.directory
+            val left = note.unsent.isNotEmpty()
             NoticeBar(
-                note.text, tone = if (note.filed) Tone.Good else Tone.Failed, icon = DittoIcons.OpenInNew.takeIf { note.busy },
+                note.text, tone = if (left) Tone.Warning else if (note.filed) Tone.Good else Tone.Failed,
+                about = note.sent?.takeIf { left }?.let(::unsentSaid).orEmpty(), icon = DittoIcons.OpenInNew.takeIf { note.busy },
                 actions = if (directory != null && reveal != null) listOf(NoticeAction("Show".loc) { reveal(directory) }) else emptyList(),
                 onClose = { reporter.note = null },
             )
-        }
+        } }
     }
 }
 
@@ -464,7 +524,10 @@ private fun BugReportCard(
     onCancel: () -> Unit,
 ) {
     // The card's hold on the picture, let go once nothing draws it.
-    DisposableEffect(draft) { onDispose { draft.release() } }
+    DisposableEffect(draft) {
+        draft.hold()
+        onDispose { draft.release() }
+    }
     val file by rememberUpdatedState(onFile)
     val submit by rememberUpdatedState(onSubmit)
     val cancel by rememberUpdatedState(onCancel)
@@ -493,7 +556,10 @@ private fun BugReportCard(
     OverWindow({ reporter.holds(it) || keys(it) }) {
         BugReport(
             draft.card, draft.source.name.loc, onSubmit, onFile, onCancel, Modifier.fillMaxHeight(0.94f),
-            files = draft.files.map { file -> Attached(file.name, fileSize(file.size)) { draft.files -= file } },
+            files = draft.files.map { file -> 
+                val most = reporter.limits?.fileBytes
+                Attached(file.name, fileSize(file.size), tooBig = onSubmit != null && most != null && file.size > most) { draft.files -= file }
+            },
             onAttach = pick?.let { { scope.launch { draft.attach(it()) } } },
             keys = {
                 KeySaid("Enter", if (onSubmit != null) "submits it".loc(context = "what Enter does to feedback") else "saves it".loc(context = "what Enter does to feedback"))
@@ -501,14 +567,15 @@ private fun BugReportCard(
                 KeySaid("Esc", "cancels".loc(context = "what Escape does"))
             },
             where = if (onSubmit != null) "in {program}".loc("program" to appName.loc) else "in {program}, kept on this computer".loc("program" to appName.loc),
-            aboutFiles = if (onSubmit != null && draft.files.any { it.picked }) "Files you attach are kept with Save feedback. They can't be submitted yet.".loc else "",
+            aboutFiles = if (onSubmit != null && draft.files.any { it.picked }) "Files you attach are sent as they are.".loc else "",
             vibes = { VibeChoices(draft) },
             field = { DescriptionField(draft) { reporter.writeHeld(draft, keys) } },
         ) {
             val resolver = LocalFontFamilyResolver.current
             val density = LocalDensity.current
             val drawing = remember(draft) {
-                MarkupDrawing(draft.picture, TextMeasurer(resolver, Density(1f), LayoutDirection.Ltr), (PIXEL_BLOCK * density.density).roundToInt().coerceAtLeast(4))
+                // One that came back has its drawing.
+                draft.drawing ?: MarkupDrawing(draft.picture, TextMeasurer(resolver, Density(1f), LayoutDirection.Ltr), (PIXEL_BLOCK * density.density).roundToInt().coerceAtLeast(4))
                     .also { draft.drawing = it }
             }
             LaunchedEffect(style.tool) { if (style.tool == MarkupTool.PIXELATE) draft.pixelate() }
@@ -554,6 +621,7 @@ private fun DescriptionField(draft: BugDraft, onShown: () -> Unit) {
         field.text.isEmpty() -> TextFieldValue(draft.description, TextRange(draft.description.length))
         else -> field.copy(text = draft.description)
     }
+    val handedBack = remember { HandedBackText() }
     AreaFrame(focused, Modifier.fillMaxWidth().height(76.dp)) {
         if (draft.description.isEmpty()) Label(asking(draft.type).loc, color = colors.textMuted)
         // The misspelled words of the text, read again once typing has rested, away from the interface's thread.
@@ -590,6 +658,7 @@ private fun DescriptionField(draft: BugDraft, onShown: () -> Unit) {
         BasicTextField(
             shown,
             onValueChange = {
+                if (handedBack.older(it, shown, draft.description)) return@BasicTextField
                 field = it
                 draft.description = it.text
             },

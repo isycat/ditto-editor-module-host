@@ -52,6 +52,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -350,9 +351,18 @@ private fun TextMarkField(markup: Markup, drawing: MarkupDrawing, mark: TextMark
     LaunchedEffect(mark.id) { focus.requestFocus() }
     val density = LocalDensity.current
     val fontSize = with(density) { (mark.width * scale).toSp() }
+    var field by androidx.compose.runtime.remember(mark.id) { mutableStateOf(TextFieldValue(mark.text)) }
+    val shown = if (field.text == mark.text) field else field.copy(text = mark.text)
+    val handedBack = androidx.compose.runtime.remember(mark.id) { HandedBackText() }
     BasicTextField(
-        mark.text,
-        onValueChange = { text -> markup.live(withMark(markup, drawing.fitted(mark.copy(text = text)))) },
+        shown,
+        onValueChange = {
+            // As it stands by now, which may be newer than what was composed; gone once left empty.
+            val now = markup.marks.firstOrNull { other -> other.id == mark.id } as? TextMark ?: return@BasicTextField
+            if (handedBack.older(it, shown, now.text)) return@BasicTextField
+            field = it
+            if (it.text != now.text) markup.live(withMark(markup, drawing.fitted(now.copy(text = it.text))))
+        },
         modifier = Modifier
             .offset { IntOffset((mark.at.x * scale).roundToInt(), (mark.at.y * scale).roundToInt()) }
             .widthIn(min = with(density) { (mark.width * scale).toDp() })
