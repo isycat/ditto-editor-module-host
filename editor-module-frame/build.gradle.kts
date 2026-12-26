@@ -17,7 +17,7 @@ kotlin {
     jvm()
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs { browser() }
-    // Native desktops: macOS on Compose's own publication, Linux and Windows on compose-native's (ditto.gradle.ComposeNativeVariants).
+    // Native desktops: macOS on Compose's own publication, Linux and Windows on compose-kmp's.
     macosArm64()
     linuxX64 {
         compilations.getByName("main").cinterops {
@@ -141,8 +141,3 @@ tasks.register("nativePicture") {
 }
 
 tasks.named("check") { dependsOn("nativePicture") }
-
-// compose-native publishes each native desktop's library alone: Compose's common metadata stays JetBrains', which has no
-// Linux or Windows window. So the code shared by Linux and Windows on compose-native's window (composeNativeMain)
-// compiles into each system's library, as compose-native's own shared code does, never as metadata of its own.
-tasks.matching { it.name == "compileComposeNativeMainKotlinMetadata" }.configureEach { enabled = false }

@@ -5,6 +5,11 @@ pluginManagement {
     // tests open windows on.
     includeBuild("ditto-build-logic")
     repositories {
+        // isycat's Gradle plugins, from isycat's repository alone.
+        exclusiveContent {
+            forRepository { maven("https://repo.isycat.com") }
+            filter { includeGroupAndSubgroups("com.isycat.enhanced-maven-publish"); includeModule("com.isycat", "enhanced-maven-publish") }
+        }
         // Google's mirror of Maven Central first: Central answers a build resolving many artifacts at once with 429.
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
         gradlePluginPortal()

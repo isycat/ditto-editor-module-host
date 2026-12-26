@@ -1,3 +1,0 @@
-# Artifacts only a Mac can build. A release built without a Mac passes this file to `publication-check.py expected`
-# to omit them; the next release built on a Mac includes them again.
-toolkit-crash-macosarm64  # the macOS crash handler's klib needs Apple's toolchain

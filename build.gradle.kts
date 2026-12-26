@@ -8,15 +8,15 @@ plugins {
     base
     // ditto-build-logic's classes (HeadlessDisplay) on the root's class path, for the integration tests.
     id("com.isycat.native") apply false
+    // Uploads all modules' packages together, and fails a release that lacks a target the last one had.
+    id("com.isycat.enhanced-maven-publish") version "1.0.0"
 }
 
 allprojects {
-    // Compose for the native desktops Compose does not publish (compose-native).
-    ditto.gradle.ComposeNativeVariants.apply(this)
+    // compose-kmp's skiko for macOS' native programs, whose text shaping frees what it makes (ditto.gradle.SkikoOnMacos).
+    ditto.gradle.SkikoOnMacos.apply(this)
     // Skia's Windows DLL beside each Windows program and test (ditto.gradle.SkiaWindowsRuntime).
     ditto.gradle.SkiaWindowsRuntime.apply(this)
-    // The Linux desktop's libraries, which Kotlin/Native's sysroot lacks, for linuxX64 bindings and programs.
-    ditto.gradle.LinuxLibraries.apply(this)
     // As many Kotlin/Native links at once as the heap holds: more ran it out (ditto.gradle.NativeLinks).
     ditto.gradle.NativeLinks.apply(this)
     // Skia's Linux library (skiko) carries its native code as archives inside its own, which the Kotlin/Native compiler's
@@ -79,23 +79,10 @@ allprojects {
 // finds no yarn.lock (HOST-CI-YARN-LOCK, Windows CI). So the two never run at once.
 tasks.matching { it.name == "kotlinWasmToolingSetup" }.configureEach { mustRunAfter("kotlinWasmNpmInstall") }
 
-/** Every module's publications, as group:artifact:version, which `publicationManifest` writes for the publish's checks. */
-val publicationCoordinates = objects.listProperty<String>()
-
-tasks.register("publicationManifest") {
-    description = "Writes build/publication-manifest.txt: the publications a publish uploads."
-    group = "publishing"
-    val coordinates = publicationCoordinates
-    val manifest = layout.buildDirectory.file("publication-manifest.txt")
-    inputs.property("coordinates", coordinates)
-    outputs.file(manifest)
-    doLast { manifest.get().asFile.apply { parentFile.mkdirs() }.writeText(coordinates.get().distinct().sorted().joinToString("\n", postfix = "\n")) }
-}
-
 subprojects {
     // Every module but the samples publishes: to repo.isycat.com (or its /private) from the publish workflow
     // (ISYCAT_REPO_MASTER_TOKEN), and to mavenLocal for a program built beside a checkout of this one.
-    if (path !in setOf(":editor-module-sample", ":editor-module-browser-app", ":editor-module-desktop-app")) publishes(publicationCoordinates)
+    if (path !in setOf(":editor-module-sample", ":editor-module-browser-app", ":editor-module-desktop-app")) publishes()
 
     // Each module's jar carries the notice of the files others made that it holds (third-party/third-party.txt), which a
     // program taking it passes on (ditto.gradle.ModuleNotices).
@@ -206,19 +193,21 @@ subprojects {
 }
 
 /** Publishes the module: its jar with its sources, or each multiplatform target's. */
-fun Project.publishes(coordinates: ListProperty<String>) {
+fun Project.publishes() {
     apply(plugin = "maven-publish")
     extensions.configure<PublishingExtension> {
         repositories {
-            // The only repository a build publishes to: the stage, checked whole and uploaded by
-            // scripts/publication-check.py (no task sends one module to repo.isycat.com alone).
             maven {
-                name = "stage"
-                url = rootProject.layout.buildDirectory.dir("stage").get().asFile.toURI()
+                name = "isycat"
+                url = uri(providers.gradleProperty("publishTo").getOrElse("https://repo.isycat.com"))
+                credentials(HttpHeaderCredentials::class) {
+                    name = "Authorization"
+                    value = "Bearer " + System.getenv("ISYCAT_REPO_MASTER_TOKEN")
+                }
+                authentication { create<HttpHeaderAuthentication>("header") }
             }
         }
         publications.withType<MavenPublication>().configureEach {
-            coordinates.add(provider { "$groupId:$artifactId:$version" })
             pom {
                 url.set("https://github.com/isycat/ditto-editor-module-host")
                 scm {
