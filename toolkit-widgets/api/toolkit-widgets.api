@@ -1356,10 +1356,17 @@ public final class toolkit/ui/WidgetsKt {
 }
 
 public abstract interface class toolkit/ui/WindowControls {
+	public fun barIs-0680j_4 (F)V
 	public abstract fun getMaximised ()Z
+	public fun getSystemButtons-D9Ej5fM ()F
 	public abstract fun minimise ()V
 	public abstract fun move ()V
 	public abstract fun toggleMaximised ()V
+}
+
+public final class toolkit/ui/WindowControls$DefaultImpls {
+	public static fun barIs-0680j_4 (Ltoolkit/ui/WindowControls;F)V
+	public static fun getSystemButtons-D9Ej5fM (Ltoolkit/ui/WindowControls;)F
 }
 
 public final class toolkit/ui/WindowPlace {

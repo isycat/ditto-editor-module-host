@@ -1,6 +1,7 @@
 package toolkit.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -10,6 +11,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.isycat.compose.ditto.History
 import com.isycat.compose.ditto.TitleWindow
+import com.isycat.compose.ditto.titleBarHeight
 import toolkit.ui.model.DocumentHistory
 import toolkit.ui.model.HistoryStep
 
@@ -34,6 +36,12 @@ interface WindowControls {
 
     /** Starts the system's own move of the window from the pointer, as a press on a caption does. */
     fun move()
+
+    /** The room the system's own buttons take at the bar's left, in the desktop's units, where the system keeps them there, as on a Mac: the bar then draws none. */
+    val systemButtons: Dp get() = 0.dp
+
+    /** The bar is [tall], in the desktop's units: for the system's own buttons to stand in the middle of it. */
+    fun barIs(tall: Dp) {}
 }
 
 /** The window of [controls] as the title bar takes it: its buttons as far apart as Windows spaces its own where [wide], its X doing [onClose]. */
@@ -41,6 +49,10 @@ interface WindowControls {
 fun rememberTitleWindow(controls: WindowControls, wide: Boolean, onClose: () -> Unit): TitleWindow {
     val closes by rememberUpdatedState(onClose)
     val spaced by rememberUpdatedState(wide)
+    // The desktop's units are not the interface's where the person has it larger or smaller.
+    val scale by rememberUpdatedState(LocalInterfaceSize.current)
+    val tall = titleBarHeight * scale
+    SideEffect { controls.barIs(tall) }
     // The same one while the window is, or a click's second press would not know of the first.
     return remember(controls) {
         object : TitleWindow {
@@ -50,6 +62,7 @@ fun rememberTitleWindow(controls: WindowControls, wide: Boolean, onClose: () -> 
             override fun toggleMaximised() = controls.toggleMaximised()
             override fun close() = closes()
             override fun startMove() = controls.move()
+            override val systemButtons: Dp get() = controls.systemButtons / scale
         }
     }
 }

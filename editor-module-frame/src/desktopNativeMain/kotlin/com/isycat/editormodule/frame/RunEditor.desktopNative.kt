@@ -122,7 +122,7 @@ fun runEditor(
                 // as a page's, in the order the JVM window's take; what opens over it, as layers of its one window.
                 val colors = toolkit.ui.Theme.colors
                 androidx.compose.runtime.SideEffect { NativeDesktop.colourFrame(colors.header, colors.text, colors.border) }
-                // The system's own title, the window's title bar on Linux and macOS: what the program says there, as its
+                // The system's own title, the window's title bar on Linux: what the program says there, as its
                 // tab bar says it on Windows, or what it works on and its name.
                 val title = program.titleBar?.invoke(state)?.text ?: hostTitle(program, state)
                 androidx.compose.runtime.SideEffect { NativeDesktop.entitle(title) }
