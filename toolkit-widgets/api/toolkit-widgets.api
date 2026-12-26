@@ -1356,6 +1356,8 @@ public final class toolkit/ui/WidgetsKt {
 	public static final fun parseNumber (Ljava/lang/String;)Ljava/lang/Double;
 	public static final fun popupShadow-3ABfNKs (Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
 	public static final fun pressesEndFields (Landroidx/compose/ui/Modifier;Ltoolkit/ui/TextFocus;)Landroidx/compose/ui/Modifier;
+	public static final fun readableNumber (DZI)Ljava/lang/String;
+	public static synthetic fun readableNumber$default (DZIILjava/lang/Object;)Ljava/lang/String;
 	public static final fun rememberHover (Landroidx/compose/runtime/Composer;I)Ltoolkit/ui/Hover;
 	public static final fun submenuPosition-rPKYCbE (Landroidx/compose/ui/unit/IntRect;JJI)J
 	public static synthetic fun submenuPosition-rPKYCbE$default (Landroidx/compose/ui/unit/IntRect;JJIILjava/lang/Object;)J

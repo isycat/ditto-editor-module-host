@@ -277,10 +277,13 @@ fun SeedField(
     onScrubEnd: (() -> Unit)? = null,
 ) {
     val current = rememberUpdatedState(value)
-    NumberField(
-        value.toDouble(), { onChange(it.toInt()) }, modifier, step = 1.0, integer = true, range = range.first.toDouble()..range.last.toDouble(),
-        onScrubStart = onScrubStart, onScrubEnd = onScrubEnd, trailing = { DiceButton({ onChange(rollSeed(current.value, range)) }) },
-    )
+    // It names what grows from it, and is no amount.
+    CompositionLocalProvider(LocalThousandsApart provides false) {
+        NumberField(
+            value.toDouble(), { onChange(it.toInt()) }, modifier, step = 1.0, integer = true, range = range.first.toDouble()..range.last.toDouble(),
+            onScrubStart = onScrubStart, onScrubEnd = onScrubEnd, trailing = { DiceButton({ onChange(rollSeed(current.value, range)) }) },
+        )
+    }
 }
 
 /**
@@ -330,6 +333,7 @@ fun NumberField(
     // A bar filled evenly is dragged along its width, as a slider; another by its step.
     val even = range != null && fill != null && range.endInclusive > range.start && abs((value - range.start) / (range.endInclusive - range.start) - fill) < EVEN
     val keyboard = LocalFocusManager.current
+    val apart = LocalThousandsApart.current
     DittoNumberField(
         value, {
             if (!scrub.read) change(it)
@@ -360,7 +364,9 @@ fun NumberField(
             }
         },
         onSpace = onSpace.takeIf { onText == null }, word = word,
-        say = { formatNumber(it, integer, decimals) },
+        // Thousands stand apart until it is typed in: what is typed over, or copied, reads as a number anywhere.
+        say = { if (apart) readableNumber(it, integer, decimals) else formatNumber(it, integer, decimals) },
+        typed = formatNumber(value, integer, decimals).takeIf { apart && it != readableNumber(value, integer, decimals) },
         onEnter = {
             keyboard.clearFocus()
             true
@@ -376,6 +382,9 @@ fun NumberField(
     fill: Float? = null, decimals: Int = 4, onScrubStart: (() -> Unit)? = null, onScrubEnd: (() -> Unit)? = null, onText: ((String) -> Boolean)? = null, onSpace: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null, name: String = LocalFieldName.current,
 ) = NumberField(value, onChange, modifier, step, range, integer, accent, unit, fill, decimals, onScrubStart, onScrubEnd, onText, onSpace, trailing, name, "")
+
+/** Whether a number's thousands stand apart: not a seed's. */
+private val LocalThousandsApart = compositionLocalOf { true }
 
 /** How far off an even filling is still one: as far as rounding takes it. */
 private const val EVEN = 0.005

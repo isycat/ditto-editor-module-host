@@ -25,4 +25,18 @@ class NumbersInLanguageTest {
         // A point typed on any keyboard reads as the decimal mark too.
         assertEquals(1.5, parseNumber("1.5"))
     }
+
+    @Test
+    fun aNumberLookedAtHasItsThousandsApartAndReadsBack() {
+        val thin = "\u2009"
+        for ((value, reads) in listOf(0.5 to "0.5", 999.0 to "999", 1284.0 to "1${thin}284", -10000.0 to "-10${thin}000", 1482.6 to "1${thin}482.6", 170265.0 to "170${thin}265")) {
+            assertEquals(reads, readableNumber(value))
+            assertEquals(value, parseNumber(reads))
+            assertEquals(value, parseNumber(formatNumber(value)))
+        }
+        Languages.current = Catalog.of("de", emptyList())
+        assertEquals("10${thin}000,25", readableNumber(10000.25))
+        assertEquals(10000.25, parseNumber("10 000,25"))
+        assertEquals(null, parseNumber("1 2"))
+    }
 }

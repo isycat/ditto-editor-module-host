@@ -214,7 +214,8 @@ private const val OPENING_CONTEXT_ROWS = 3
 
 /**
  * [value] as a person writes it, to at most [decimals] places, with the decimal mark of the language in use: "0.25", not
- * "0.2500000003"; "0,25" in German. For a person to read only: files keep numbers as Kotlin writes them.
+ * "0.2500000003"; "0,25" in German. It reads back as it is ([parseNumber]), so a field has it to type over, and a copy; where
+ * it is only looked at, [readableNumber] is the design's. Files keep numbers as Kotlin writes them.
  */
 fun formatNumber(value: Double, integer: Boolean = false, decimals: Int = 4): String {
     if (integer) return value.roundToInt().toString()
@@ -225,9 +226,23 @@ fun formatNumber(value: Double, integer: Boolean = false, decimals: Int = 4): St
     return if (decimal == '.') written else written.replace('.', decimal)
 }
 
-/** The number a person typed, with the decimal mark of the language in use or a point, as either is on a keyboard: null for none. */
+/** [formatNumber], with a thin space between thousands as the design has every number that is looked at: "10 000", "1 482.6". */
+fun readableNumber(value: Double, integer: Boolean = false, decimals: Int = 4): String {
+    val written = formatNumber(value, integer, decimals)
+    val from = written.indexOfFirst(Char::isDigit)
+    val whole = written.drop(from).takeWhile(Char::isDigit)
+    val apart = whole.reversed().chunked(3).joinToString(THIN_SPACE).reversed()
+    return written.take(from) + apart + written.drop(from + whole.length)
+}
+
+private const val THIN_SPACE = "\u2009"
+
+/** The spaces between a number's thousands, thin or not, as in a number copied from where it is read. */
+private val BETWEEN_THOUSANDS = Regex("""(?<=\d)[ \u00A0\u2009\u202F](?=\d{3}(?!\d))""")
+
+/** The number a person typed, with the decimal mark of the language in use or a point, as either is on a keyboard, its thousands apart or not: null for none. */
 fun parseNumber(text: String): Double? =
-    text.trim().replace(Languages.current.decimal, '.').replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+    text.trim().replace(BETWEEN_THOUSANDS, "").replace(Languages.current.decimal, '.').replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
 
 /** A thin rule between groups. */
 @Composable
