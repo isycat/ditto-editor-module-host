@@ -20,6 +20,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.AnnotatedString
 import toolkit.bugs.BugReports
 import toolkit.bugs.BugSource
 import java.nio.file.Files
@@ -160,6 +162,27 @@ class MarkupUiTest {
         assertEquals("this panel", text.text)
         assertNull(draft.markup.editing)
         assertTrue(text.size.width > text.width * 3, "laid out: ${text.size}")
+    }
+
+    @Test
+    fun textTypedOverChosenTextAndLeftWithinOneFrameIsKept() = runComposeUiTest {
+        val draft = open()
+        onNodeWithTag(PICTURE_TAG).performMouseInput { click(center) }
+        key(Key.T)
+        onNodeWithTag(PICTURE_TAG).performMouseInput { click(Offset(width * 0.6f, height * 0.2f)) }
+        waitForIdle()
+        val field = onNodeWithTag(TEXT_MARK_TAG)
+        field.performTextInput("old")
+        field.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.A) } }
+        waitForIdle()
+        val type = assertNotNull(field.fetchSemanticsNode().config[SemanticsActions.SetText].action)
+        val leave = assertNotNull(onNodeWithTag(PICTURE_TAG).fetchSemanticsNode().config[SemanticsActions.RequestFocus].action)
+        runOnIdle {
+            type(AnnotatedString("new"))
+            leave()
+        }
+        waitForIdle()
+        assertEquals("new", assertIs<TextMark>(draft.markup.marks.single()).text)
     }
 
     @Test

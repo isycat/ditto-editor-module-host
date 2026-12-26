@@ -25,6 +25,8 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.AnnotatedString
 import toolkit.bugs.BugReports
 import toolkit.bugs.BugSource
 import toolkit.bugs.Feedback
@@ -99,6 +101,26 @@ class BugReportLayerTest {
         waitUntil { reporter.draft != null }
         onNodeWithText("in dem Beispieleditor, bleibt hier").assertExists()
         assertEquals("the sample editor", reporter.draft?.source?.name, "the report keeps the name in English")
+    }
+
+    @Test
+    fun wordsTypedOverChosenOnesAndLeftWithinOneFrameAreKept() = runComposeUiTest {
+        setContent { BugReportLayer(reporter) }
+        java.awt.EventQueue.invokeAndWait(reporter::start)
+        settle()
+        waitUntil { reporter.draft != null }
+        val field = onNode(hasSetTextAction())
+        field.performTextInput("old")
+        field.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.A) } }
+        waitForIdle()
+        val type = assertNotNull(field.fetchSemanticsNode().config[SemanticsActions.SetText].action)
+        val leave = assertNotNull(onNodeWithTag(PICTURE_TAG).fetchSemanticsNode().config[SemanticsActions.RequestFocus].action)
+        runOnIdle {
+            type(AnnotatedString("new"))
+            leave()
+        }
+        waitForIdle()
+        assertEquals("new", reporter.draft?.description)
     }
 
     @Test
@@ -190,8 +212,9 @@ class BugReportLayerTest {
                 description: String, source: BugSource, window: PixelArea, crop: PixelArea, full: ByteArray, screenshot: ByteArray,
                 original: ByteArray?, marks: List<toolkit.bugs.BugMark>, feedback: Feedback, files: List<toolkit.bugs.FeedbackFile>,
             ) = answer.also {
-                submitted = source.attachments().keys
                 own = files.map { "${it.name} ${it.size} ${it.read().decodeToString()}" }
+                // Last, as it is what is waited for, on another thread.
+                submitted = source.attachments().keys
             }
         }
         val both = BugReporter(

@@ -34,3 +34,4 @@ answer which were not sent.
 - Quick search opens with Control+Space on macOS too, beside Cmd+K. Where a person has several input sources, macOS may keep that key for changing between them.
 - `KeyAction`'s constructors take `hold` before `run`: a module built for an older host is built again.
 - Escape closes Preferences whatever was pressed before they opened. A press on a notice leaves the document in front its keys (EDITOR-110).
+- What is typed in the description of F12's card, or in a text on its picture, is kept when the field is left at once after typing over chosen text (EDITOR-106). The number and text fields have the same fix with compose-lib 1.0.6.
