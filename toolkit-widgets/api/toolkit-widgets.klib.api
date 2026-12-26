@@ -978,6 +978,15 @@ final class toolkit.ui/MenuItem { // toolkit.ui/MenuItem|null[0]
     }
 }
 
+final class toolkit.ui/NoticeClearance { // toolkit.ui/NoticeClearance|null[0]
+    constructor <init>() // toolkit.ui/NoticeClearance.<init>|<init>(){}[0]
+
+    final val measured // toolkit.ui/NoticeClearance.measured|{}measured[0]
+        final fun <get-measured>(): androidx.compose.ui/Modifier // toolkit.ui/NoticeClearance.measured.<get-measured>|<get-measured>(){}[0]
+
+    final fun meets(androidx.compose.ui.geometry/Rect): kotlin/Boolean // toolkit.ui/NoticeClearance.meets|meets(androidx.compose.ui.geometry.Rect){}[0]
+}
+
 final class toolkit.ui/PopupPlaces { // toolkit.ui/PopupPlaces|null[0]
     constructor <init>() // toolkit.ui/PopupPlaces.<init>|<init>(){}[0]
 
@@ -1730,6 +1739,8 @@ final val toolkit.ui/LocalLayerKeys // toolkit.ui/LocalLayerKeys|{}LocalLayerKey
     final fun <get-LocalLayerKeys>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Function1<androidx.compose.ui.input.key/KeyEvent, kotlin/Boolean>> // toolkit.ui/LocalLayerKeys.<get-LocalLayerKeys>|<get-LocalLayerKeys>(){}[0]
 final val toolkit.ui/LocalLayerPresses // toolkit.ui/LocalLayerPresses|{}LocalLayerPresses[0]
     final fun <get-LocalLayerPresses>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Function0<kotlin/Unit>> // toolkit.ui/LocalLayerPresses.<get-LocalLayerPresses>|<get-LocalLayerPresses>(){}[0]
+final val toolkit.ui/LocalNoticeClearance // toolkit.ui/LocalNoticeClearance|{}LocalNoticeClearance[0]
+    final fun <get-LocalNoticeClearance>(): androidx.compose.runtime/ProvidableCompositionLocal<toolkit.ui/NoticeClearance?> // toolkit.ui/LocalNoticeClearance.<get-LocalNoticeClearance>|<get-LocalNoticeClearance>(){}[0]
 final val toolkit.ui/LocalPanelMenu // toolkit.ui/LocalPanelMenu|{}LocalPanelMenu[0]
     final fun <get-LocalPanelMenu>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Function0<kotlin.collections/List<toolkit.ui/MenuItem>>> // toolkit.ui/LocalPanelMenu.<get-LocalPanelMenu>|<get-LocalPanelMenu>(){}[0]
 final val toolkit.ui/LocalPopupPlaces // toolkit.ui/LocalPopupPlaces|{}LocalPopupPlaces[0]
@@ -1796,6 +1807,7 @@ final val toolkit.ui/toolkit_ui_MarkupState$stableprop // toolkit.ui/toolkit_ui_
 final val toolkit.ui/toolkit_ui_MarkupStyle$stableprop // toolkit.ui/toolkit_ui_MarkupStyle$stableprop|#static{}toolkit_ui_MarkupStyle$stableprop[0]
 final val toolkit.ui/toolkit_ui_MenuItem$stableprop // toolkit.ui/toolkit_ui_MenuItem$stableprop|#static{}toolkit_ui_MenuItem$stableprop[0]
 final val toolkit.ui/toolkit_ui_Metrics$stableprop // toolkit.ui/toolkit_ui_Metrics$stableprop|#static{}toolkit_ui_Metrics$stableprop[0]
+final val toolkit.ui/toolkit_ui_NoticeClearance$stableprop // toolkit.ui/toolkit_ui_NoticeClearance$stableprop|#static{}toolkit_ui_NoticeClearance$stableprop[0]
 final val toolkit.ui/toolkit_ui_PopupPlaces$stableprop // toolkit.ui/toolkit_ui_PopupPlaces$stableprop|#static{}toolkit_ui_PopupPlaces$stableprop[0]
 final val toolkit.ui/toolkit_ui_RootOnScreen$stableprop // toolkit.ui/toolkit_ui_RootOnScreen$stableprop|#static{}toolkit_ui_RootOnScreen$stableprop[0]
 final val toolkit.ui/toolkit_ui_RowReset$stableprop // toolkit.ui/toolkit_ui_RowReset$stableprop|#static{}toolkit_ui_RowReset$stableprop[0]
@@ -1834,6 +1846,7 @@ final fun (androidx.compose.ui.input.pointer/PointerEvent).toolkit.ui/wheelLines
 final fun (androidx.compose.ui.input.pointer/PointerEvent).toolkit.ui/wheelNotches(): androidx.compose.ui.geometry/Offset // toolkit.ui/wheelNotches|wheelNotches@androidx.compose.ui.input.pointer.PointerEvent(){}[0]
 final fun (androidx.compose.ui.unit/Dp).toolkit.ui/forWords(): androidx.compose.ui.unit/Dp // toolkit.ui/forWords|forWords@androidx.compose.ui.unit.Dp(){}[0]
 final fun (androidx.compose.ui/Modifier).toolkit.ui/backForward(toolkit.ui/BackForward): androidx.compose.ui/Modifier // toolkit.ui/backForward|backForward@androidx.compose.ui.Modifier(toolkit.ui.BackForward){}[0]
+final fun (androidx.compose.ui/Modifier).toolkit.ui/clearOfNotice(androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui/Modifier // toolkit.ui/clearOfNotice|clearOfNotice@androidx.compose.ui.Modifier(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun (androidx.compose.ui/Modifier).toolkit.ui/ctrlClick(kotlin/Function0<kotlin/Unit>?): androidx.compose.ui/Modifier // toolkit.ui/ctrlClick|ctrlClick@androidx.compose.ui.Modifier(kotlin.Function0<kotlin.Unit>?){}[0]
 final fun (androidx.compose.ui/Modifier).toolkit.ui/leavesKeyboard(): androidx.compose.ui/Modifier // toolkit.ui/leavesKeyboard|leavesKeyboard@androidx.compose.ui.Modifier(){}[0]
 final fun (androidx.compose.ui/Modifier).toolkit.ui/middleButtonAutoScroll(androidx.compose.foundation.gestures/ScrollableState, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui/Modifier // toolkit.ui/middleButtonAutoScroll|middleButtonAutoScroll@androidx.compose.ui.Modifier(androidx.compose.foundation.gestures.ScrollableState;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
@@ -1983,6 +1996,7 @@ final fun toolkit.ui/toolkit_ui_MarkupState$stableprop_getter(): kotlin/Int // t
 final fun toolkit.ui/toolkit_ui_MarkupStyle$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_MarkupStyle$stableprop_getter|toolkit_ui_MarkupStyle$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_MenuItem$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_MenuItem$stableprop_getter|toolkit_ui_MenuItem$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_Metrics$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_Metrics$stableprop_getter|toolkit_ui_Metrics$stableprop_getter(){}[0]
+final fun toolkit.ui/toolkit_ui_NoticeClearance$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_NoticeClearance$stableprop_getter|toolkit_ui_NoticeClearance$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_PopupPlaces$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_PopupPlaces$stableprop_getter|toolkit_ui_PopupPlaces$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_RootOnScreen$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_RootOnScreen$stableprop_getter|toolkit_ui_RootOnScreen$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_RowReset$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_RowReset$stableprop_getter|toolkit_ui_RowReset$stableprop_getter(){}[0]

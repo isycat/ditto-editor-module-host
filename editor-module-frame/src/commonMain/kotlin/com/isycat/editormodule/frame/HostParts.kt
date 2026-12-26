@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Modifier
@@ -20,8 +22,12 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -32,7 +38,9 @@ import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.PreferencesDocument
 import com.isycat.editormodule.host.HostPanel
 import toolkit.text.loc
+import toolkit.ui.LocalNoticeClearance
 import toolkit.ui.NOTICE_TOP
+import toolkit.ui.NoticeClearance
 import toolkit.ui.NoticePlace
 import toolkit.ui.NoticeShown
 import com.isycat.compose.ditto.ButtonKind
@@ -74,8 +82,8 @@ fun HostEffects(state: HostDocuments, program: EditorProgram, front: EditorDocum
 /**
  * Below the tab bar: the document in front, or the program's start, and over it the one notice there is, [fileTypes]'
  * offer among them, in the middle of the window; in the main window ([torn] null) with the modules' panels docked round it and what they draw over it. Preferences
- * covers the document and the panels there, which stay composed out of sight, as they were. In a narrow window they all
- * stand below a notice that stays ([UnderNotice]).
+ * covers the document and the panels there, which stay composed out of sight, as they were. Where a notice that stays
+ * would cover what is worked in, they all stand below it ([UnderNotice]).
  */
 @Composable
 fun ColumnScope.HostBody(
@@ -90,13 +98,13 @@ fun ColumnScope.HostBody(
     androidx.compose.runtime.LaunchedEffect(covers) { if (covers) state.keysToFront = true }
     UnderNotice(
         // Over the document or Preferences, whichever shows. A press on it leaves the editing keys where they were.
-        notice = { NoticePlace(program.noticeTop(state)) { Box(Modifier.pressesLeaveKeys(state)) { WindowNotice(state, program, torn, fileTypes) } } },
+        notice = { placed -> NoticePlace(program.noticeTop(state)) { Box(placed.pressesLeaveKeys(state)) { WindowNotice(state, program, torn, fileTypes) } } },
         top = { program.noticeTop(state) },
         goes = { noticeGoes(state, torn) },
         Modifier.weight(1f).fillMaxWidth(),
     ) {
         InSight(!covers, Modifier.fillMaxSize()) {
-            androidx.compose.runtime.CompositionLocalProvider(com.isycat.editormodule.extension.LocalDocumentShown provides !covers) {
+            DocumentShown(!covers) {
                 Column(Modifier.fillMaxSize()) { WorkArea(state, program, if (covers) state.worksOnIn(null) else front, torn, covers) }
             }
         }
@@ -109,27 +117,37 @@ fun ColumnScope.HostBody(
 }
 
 /**
- * [content] with the window's [notice] over it. In a window narrower than [SMALL_WINDOW] a notice spans nearly all of it,
- * over the document's first lines, its view switch and its find field: [content] then stands below it, for as long as it
- * stays. One that [goes] by itself moves nothing, and nor does one the program places itself, further down than
- * [NOTICE_TOP] ([EditorProgram.noticeTop], given as [top]), where it covers what it may.
+ * [content] with the window's [notice] over it, or below it for as long as it stays, where it would cover what is worked
+ * in: in a window narrower than [SMALL_WINDOW], where it spans nearly all of it, over the document's first lines and its
+ * view switch; and in any other where it meets what is marked [toolkit.ui.clearOfNotice], such as a find panel. One that
+ * [goes] by itself moves nothing, and nor does one the program places itself, further down than [NOTICE_TOP]
+ * ([EditorProgram.noticeTop], given as [top]), where it covers what it may.
  */
 @Composable
-private fun UnderNotice(notice: @Composable BoxScope.() -> Unit, top: () -> Dp, goes: () -> Boolean, modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Layout(
-    content = {
-        Box(Modifier.fillMaxSize(), content = content)
-        Box(Modifier.fillMaxWidth(), content = notice)
-    },
-    modifier = modifier,
-) { (body, over), constraints ->
-    val told = over.measure(constraints.copy(minHeight = 0))
-    // With nothing told, all it has is its distance from the title bar.
-    val shows = told.height > top().coerceAtLeast(0.dp).roundToPx()
-    val room = if (shows && constraints.maxWidth < SMALL_WINDOW.roundToPx() && top() <= NOTICE_TOP && !goes()) told.height + NOTICE_TOP.roundToPx() else 0
-    val under = body.measure(Constraints.fixed(constraints.maxWidth, (constraints.maxHeight - room).coerceAtLeast(0)))
-    layout(constraints.maxWidth, constraints.maxHeight) {
-        under.place(0, constraints.maxHeight - under.height)
-        told.place(0, 0)
+private fun UnderNotice(notice: @Composable BoxScope.(placed: Modifier) -> Unit, top: () -> Dp, goes: () -> Boolean, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
+    val clearance = remember { NoticeClearance() }
+    // Where the notice is in its row, which starts where the content does while nothing makes room.
+    var at by remember { mutableStateOf(Rect.Zero) }
+    val row = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    Layout(
+        content = {
+            CompositionLocalProvider(LocalNoticeClearance provides clearance) { Box(clearance.measured.fillMaxSize(), content = content) }
+            Box(Modifier.fillMaxWidth().onPlaced { row[0] = it }) {
+                notice(Modifier.onGloballyPositioned { bar -> row[0]?.takeIf { it.isAttached }?.let { at = it.localBoundingBoxOf(bar) } })
+            }
+        },
+        modifier = modifier,
+    ) { (body, over), constraints ->
+        val told = over.measure(constraints.copy(minHeight = 0))
+        // With nothing told, all it has is its distance from the title bar.
+        val shows = told.height > top().coerceAtLeast(0.dp).roundToPx()
+        val moves = shows && top() <= NOTICE_TOP && !goes() && (constraints.maxWidth < SMALL_WINDOW.roundToPx() || clearance.meets(at))
+        val room = if (moves) told.height + NOTICE_TOP.roundToPx() else 0
+        val under = body.measure(Constraints.fixed(constraints.maxWidth, (constraints.maxHeight - room).coerceAtLeast(0)))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            under.place(0, constraints.maxHeight - under.height)
+            told.place(0, 0)
+        }
     }
 }
 
@@ -318,7 +336,7 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
             Box(Modifier.fillMaxSize().then(if (keptShown) Modifier else Modifier.clearAndSetSemantics {})) {
                 kept.document?.let { document ->
                     key(document) {
-                        androidx.compose.runtime.CompositionLocalProvider(com.isycat.editormodule.extension.LocalDocumentShown provides keptShown) {
+                        DocumentShown(keptShown) {
                             document.Content(Modifier.fillMaxSize())
                         }
                     }

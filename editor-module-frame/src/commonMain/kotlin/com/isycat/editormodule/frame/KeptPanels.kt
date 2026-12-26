@@ -20,6 +20,7 @@ import com.isycat.editormodule.extension.LocalDocumentShown
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.HostPanel
 import com.isycat.editormodule.host.PreferencesDocument
+import toolkit.ui.LocalNoticeClearance
 
 /**
  * The main window's panels that keep themselves composed ([EditorPanel.keptComposed]). Where one shows it also stays
@@ -40,7 +41,7 @@ internal class KeptPanels(private val state: HostDocuments, private val content:
                 val focus = LocalFocusManager.current
                 val focused = remember { booleanArrayOf(false) }
                 LaunchedEffect(shown) { if (!shown && focused[0]) focus.clearFocus(force = true) }
-                CompositionLocalProvider(LocalDocumentShown provides shown) {
+                DocumentShown(shown) {
                     Box(Modifier.fillMaxSize().onFocusChanged { focused[0] = it.hasFocus }) { content(panel) }
                 }
             }
@@ -102,3 +103,8 @@ internal fun InSight(shown: Boolean, modifier: Modifier, content: @Composable ()
         layout(placeables.maxOfOrNull { it.width } ?: 0, placeables.maxOfOrNull { it.height } ?: 0) { placeables.forEach { it.place(0, 0) } }
     }
 }
+
+/** Tells [content] whether it is [shown] ([LocalDocumentShown]): out of sight, no notice makes room for it either. */
+@Composable
+internal fun DocumentShown(shown: Boolean, content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalDocumentShown provides shown, LocalNoticeClearance provides LocalNoticeClearance.current.takeIf { shown }, content = content)

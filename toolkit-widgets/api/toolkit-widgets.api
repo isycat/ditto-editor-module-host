@@ -184,6 +184,11 @@ public final class toolkit/ui/ButtonsKt {
 	public static final fun TipText (Ljava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
 }
 
+public final class toolkit/ui/ClearOfNoticeKt {
+	public static final fun clearOfNotice (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+	public static final fun getLocalNoticeClearance ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class toolkit/ui/ComposableSingletons$AppShellKt {
 	public static final field INSTANCE Ltoolkit/ui/ComposableSingletons$AppShellKt;
 	public fun <init> ()V
@@ -914,6 +919,13 @@ public final class toolkit/ui/Notice$DefaultImpls {
 	public static fun getGoes (Ltoolkit/ui/Notice;)Z
 	public static fun getProgress (Ltoolkit/ui/Notice;)Lcom/isycat/compose/ditto/Progress;
 	public static fun getTone (Ltoolkit/ui/Notice;)Lcom/isycat/compose/ditto/Tone;
+}
+
+public final class toolkit/ui/NoticeClearance {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun getMeasured ()Landroidx/compose/ui/Modifier;
+	public final fun meets (Landroidx/compose/ui/geometry/Rect;)Z
 }
 
 public final class toolkit/ui/NoticeKt {
