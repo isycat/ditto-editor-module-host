@@ -248,6 +248,8 @@ internal class TestChild(mode: String, private val directory: FilePath, test: St
                 SystemEndChild.MODE to mode, SystemEndChild.DIRECTORY to directory.text,
                 // Where the frame reports its crashes, and marks its run ended well.
                 "TOOLKIT_CRASH_DIRECTORY" to directory.resolve("crashes").text,
+                // Where a child that names itself this product keeps what is the person's.
+                "TOOLKIT_TEST_PREFERENCES_HOME" to directory.resolve("product").text,
             ),
         ),
     ) { "the program did not start" }

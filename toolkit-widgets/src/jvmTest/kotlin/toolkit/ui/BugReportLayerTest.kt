@@ -24,7 +24,12 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.AnnotatedString
 import toolkit.bugs.BugReports
@@ -300,6 +305,35 @@ class BugReportLayerTest {
         waitForIdle()
         assertNull(refused.draft)
         assertTrue(draft.picture.isClosed, "let go of once it is sent")
+    }
+
+    /** The note stands where the window's notices do, and below one that stands there already, for as long as it does. */
+    @Test
+    fun theNoteStandsClearOfTheWindowsNotice() = runComposeUiTest {
+        val place = 48.dp
+        var notice by androidx.compose.runtime.mutableStateOf<androidx.compose.ui.unit.Dp?>(null)
+        setContent {
+            androidx.compose.runtime.CompositionLocalProvider(LocalPopupPlaces provides androidx.compose.runtime.remember { PopupPlaces() }) {
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                    notice?.let { top -> NoticePlace(top) { com.isycat.compose.ditto.NoticeBar("Main had changes not saved") } }
+                }
+                BugReportLayer(reporter)
+            }
+        }
+        fun top(text: String) = onNodeWithText(text).fetchSemanticsNode().let { it.positionInWindow.y + it.size.height / 2 }
+        reporter.note = BugNote(true, "Feedback saved", busy = true)
+        waitForIdle()
+        val alone = top("Feedback saved")
+        notice = place
+        waitForIdle()
+        assertEquals(alone, top("Main had changes not saved"), 2f, "the notice keeps its place")
+        assertTrue(top("Feedback saved") >= alone + 50f, "the note stands below it, at ${top("Feedback saved")} rather than $alone")
+        notice = 300.dp
+        waitForIdle()
+        assertEquals(alone, top("Feedback saved"), "a notice elsewhere moves nothing")
+        notice = null
+        waitForIdle()
+        assertEquals(alone, top("Feedback saved"))
     }
 
     @Test
