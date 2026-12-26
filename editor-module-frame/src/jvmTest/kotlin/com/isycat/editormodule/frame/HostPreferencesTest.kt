@@ -108,6 +108,7 @@ class HostPreferencesTest {
         val ways = listOf<Pair<String, () -> Unit>>(
             "their tab's close button" to { state.close(checkNotNull(state.front)) },
             "a module" to { state.documentContext.closePreferences() },
+            "a module, as a document" to { state.documentContext.close(checkNotNull(state.front)) },
             "the program" to { state.preferencesOpen = false },
         )
         for ((way, close) in ways) {
@@ -117,6 +118,47 @@ class HostPreferencesTest {
             assertFalse(state.preferencesOpen, way)
             assertSame(first, state.front, "$way: not the tab beside")
         }
+    }
+
+    @Test
+    fun preferencesClosedFromAnotherWindowLeaveThatOneInUse() = runComposeUiTest {
+        shows()
+        val (first, _, torn) = List(3) {
+            assertTrue(state.new(NoteModule.NoteType))
+            checkNotNull(state.front)
+        }
+        state.show(first)
+        state.preferencesOpen = true
+        state.tearOff(torn, null)
+        val window = checkNotNull(state.active)
+        state.documentContext.closePreferences()
+        assertFalse(state.preferencesOpen)
+        assertSame(first, state.frontOf(null), "not the tab beside")
+        assertSame(window, state.active)
+        assertSame(torn, state.front)
+    }
+
+    @Test
+    fun preferencesWhoseCoveredDocumentClosedGiveWayToTheTabBeside() = runComposeUiTest {
+        shows()
+        assertTrue(state.new(NoteModule.NoteType))
+        val first = checkNotNull(state.front)
+        assertTrue(state.new(NoteModule.NoteType))
+        val second = checkNotNull(state.front)
+        state.preferencesOpen = true
+        state.open.drop(second)
+        state.preferencesOpen = false
+        assertSame(first, state.front, "not the program's start, with a tab open")
+    }
+
+    @Test
+    fun preferencesOpenedOverTheStartGoBackToIt() = runComposeUiTest {
+        shows()
+        assertTrue(state.new(NoteModule.NoteType))
+        state.showStart()
+        state.preferencesOpen = true
+        state.preferencesOpen = false
+        assertEquals(null, state.front)
     }
 
     @Test

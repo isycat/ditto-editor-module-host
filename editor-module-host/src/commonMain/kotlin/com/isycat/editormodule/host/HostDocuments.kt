@@ -355,7 +355,8 @@ open class HostDocuments(
         get() = preferencesTab in documents
         set(open) {
             if (open) return show(preferencesTab)
-            if (frontOf(null) is PreferencesDocument) leavePreferences()
+            // In the main window alone, as another may be in use; where what they covered has closed, the tab beside them comes.
+            if (windows.mainFront === preferencesTab && covered.let { it == null || it in documentsIn(null) }) windows.mainFront = covered
             this.open.drop(preferencesTab)
         }
 
@@ -1068,7 +1069,8 @@ open class HostDocuments(
 
     /** Closes [document], asking first if it has work unsaved. */
     fun close(document: EditorDocument) {
-        if (document is PreferencesDocument) preferencesOpen = false else if (closes(document)) open.close(document)
+        if (!closes(document)) return
+        if (document is PreferencesDocument) preferencesOpen = false else open.close(document)
     }
 
     /** The documents finishing what they have under way ([EditorDocument.settle]), each with whether it did. */

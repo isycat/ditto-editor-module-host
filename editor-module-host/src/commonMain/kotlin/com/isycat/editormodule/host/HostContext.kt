@@ -60,7 +60,8 @@ class HostContext internal constructor(
     }
 
     override fun close(document: EditorDocument) {
-        if (documents.closes(document)) documents.open.drop(document)
+        if (!documents.closes(document)) return
+        if (document is PreferencesDocument) documents.preferencesOpen = false else documents.open.drop(document)
     }
 
     override fun preview(file: FilePath) = documents.preview(file)
