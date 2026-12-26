@@ -621,6 +621,7 @@ private fun DescriptionField(draft: BugDraft, onShown: () -> Unit) {
         field.text.isEmpty() -> TextFieldValue(draft.description, TextRange(draft.description.length))
         else -> field.copy(text = draft.description)
     }
+    val handedBack = remember { HandedBackText() }
     AreaFrame(focused, Modifier.fillMaxWidth().height(76.dp)) {
         if (draft.description.isEmpty()) Label(asking(draft.type).loc, color = colors.textMuted)
         // The misspelled words of the text, read again once typing has rested, away from the interface's thread.
@@ -657,6 +658,7 @@ private fun DescriptionField(draft: BugDraft, onShown: () -> Unit) {
         BasicTextField(
             shown,
             onValueChange = {
+                if (handedBack.older(it, shown, draft.description)) return@BasicTextField
                 field = it
                 draft.description = it.text
             },
