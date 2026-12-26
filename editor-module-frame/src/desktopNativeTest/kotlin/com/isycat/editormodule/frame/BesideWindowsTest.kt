@@ -381,9 +381,6 @@ class BesideWindowsTest {
         docks.places[tray] = com.isycat.editormodule.host.FloatingPlace(0, 0, 200, 300)
         val to = IntOffset(main.x + main.width + 90, 200)
         drag(onScreen(lies.left + 40 * scale, lies.top - 12 * scale), to)
-        waitFor("its opening") { NativeDialogs.besides.isNotEmpty() }
-        // Off the new window's title bar: a pointer at rest on its zoom button opens macOS's menu there, which waits for a person.
-        TestMouse.put(IntOffset(main.x + main.width / 2, main.y + main.height / 2))
         waitFor("its window") { shows(Color.Blue) }
         val at = assertNotNull(NativeDialogs.besides.single().place())
         assertEquals(IntSize(200, 300), IntSize(at.width, at.height))
