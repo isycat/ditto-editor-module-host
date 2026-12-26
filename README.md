@@ -208,6 +208,8 @@ A program with pictures of its recent documents, presets or cards of its own pas
 A program with an action bar gives a piece of it as `EditorProgram.actionBar`: the first time it opens it asks whether
 the person wants the bar's tools alone or buttons for hide, isolate and delete too, and `state.settings.actionBar` says
 which. A panel's own entries in its heading's menu are its `commands`, unless it says others in `headingMenu`.
+Its heading names the thing it shows where it says one (`namedThing`), with buttons (`headingActions`) and tabs of further
+things (`heldThings`).
 
 Unsaved work is kept every minute, and as an error in the interface ends the program: the next start offers it back. A
 program with a window of its own asks for the latter itself, by calling `documents.keepAfterFailure()` in a `runBlocking`:

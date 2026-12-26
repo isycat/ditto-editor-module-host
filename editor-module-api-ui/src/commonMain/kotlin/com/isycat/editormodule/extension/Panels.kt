@@ -1,6 +1,7 @@
 package com.isycat.editormodule.extension
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import toolkit.appshell.keys.KeyAction
@@ -25,6 +26,40 @@ interface PanelPlace {
     /** Shows [document] in design, its designing panel in the middle in its place, or as itself ([EditorPanel.designs]). */
     fun design(document: EditorDocument, design: Boolean) {}
 }
+
+/**
+ * The one thing a panel shows, as an inspector the thing chosen ([EditorPanel.namedThing]): its [name] as it is, in no
+ * need of translation, its [icon], and a line more [about] it where there is one, as what it is made of.
+ */
+@Stable
+class NamedThing(val name: String, val icon: ImageVector, val about: String = "")
+
+/**
+ * What a panel's heading offers at once, beside its menu ([EditorPanel.headingActions]): called [name], in the person's
+ * language, by its [icon]. [on] is whether what it turns on is on, as a lock is. One with a [menu] opens that instead of
+ * running its [action], made as it opens.
+ */
+@Stable
+class PanelAction(
+    val name: String,
+    val icon: ImageVector,
+    val on: Boolean = false,
+    val enabled: Boolean = true,
+    val menu: (() -> List<MenuItem>)? = null,
+    val action: () -> Unit = {},
+)
+
+/** A thing a panel holds beside what it shows by itself ([HeldThings]), known by its [key]; [menu] is the thing's own, made as it opens. */
+@Stable
+class HeldThing(val key: Any, val thing: NamedThing, val menu: () -> List<MenuItem> = { emptyList() })
+
+/**
+ * The [things] a panel holds beside what it shows by itself, as an inspector things kept in sight whatever is chosen
+ * ([EditorPanel.heldThings]). [chosen] is the key of the one it shows now, null while it shows its own; [choose] asks for
+ * another, or for its own by null, and [close] lets one go. The panel keeps them, and draws the one chosen as its content.
+ */
+@Stable
+class HeldThings(val things: List<HeldThing>, val chosen: Any?, val choose: (key: Any?) -> Unit, val close: (key: Any) -> Unit)
 
 /**
  * A panel a module docks beside the documents ([EditorExtensionHost.panel]). [P] is the place it works in: a
@@ -96,12 +131,25 @@ interface EditorPanel<in P : PanelPlace> {
 
     /**
      * Its own entries in the menu a right press on its heading opens, over Fold, Dock left or right, and Float, which every
-     * panel has there: its [commands] by default.
+     * panel has there: its [commands] by default, and for one that shows one named thing ([namedThing]) that thing's own.
      */
     fun headingMenu(place: P): List<MenuItem> = commands(place)
 
-    /** Whether it shows one named thing: its heading then opens that thing's own menu, [headingMenu] alone. False by default. */
+    /** Said whether its heading opened [headingMenu] alone. No heading does: every panel can be folded, docked and floated from there. */
+    @Deprecated("Has no effect: say which thing the panel shows with namedThing")
     val showsNamed: Boolean get() = false
+
+    /**
+     * The one named thing it shows now, which its heading names in place of its [title], read as state; null for none. The
+     * title still names the panel in the View menu and on the keys page. For a panel docked beside the documents.
+     */
+    fun namedThing(place: P): NamedThing? = null
+
+    /** What its heading offers at once while it is in front, read as state, the last at the end: few, as a lock or what adds to its list. */
+    fun headingActions(place: P): List<PanelAction> = emptyList()
+
+    /** The things it holds beside what it shows by itself, each to be turned to and closed, read as state; null where it holds none. */
+    fun heldThings(place: P): HeldThings? = null
 
     /**
      * The actions whose keys it hears while it shows, before the editor's commands, wherever the keyboard is: with no

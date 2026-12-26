@@ -11,6 +11,12 @@ public final class com/isycat/editormodule/frame/ComposableSingletons$OverPanels
 	public final fun getLambda$1091231691$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function2;
 }
 
+public final class com/isycat/editormodule/frame/ComposableSingletons$PanelHeadingsKt {
+	public static final field INSTANCE Lcom/isycat/editormodule/frame/ComposableSingletons$PanelHeadingsKt;
+	public fun <init> ()V
+	public final fun getLambda$-1238350171$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function3;
+}
+
 public final class com/isycat/editormodule/frame/ComposableSingletons$RunEditorKt {
 	public static final field INSTANCE Lcom/isycat/editormodule/frame/ComposableSingletons$RunEditorKt;
 	public fun <init> ()V
@@ -164,9 +170,11 @@ public final class com/isycat/editormodule/frame/EmbeddedDocument : com/isycat/e
 	public fun commands ()Ljava/util/List;
 	public fun crashCopy ()Lcom/isycat/editormodule/extension/DocumentSnapshot;
 	public fun discard ()V
+	public fun dropped (Ljava/util/List;)Z
 	public fun getBackForward ()Ltoolkit/ui/BackForward;
 	public fun getCanAutoSave ()Z
 	public fun getDirty ()Z
+	public fun getDropPatterns ()Ljava/util/List;
 	public fun getEditedBeside ()Z
 	public fun getEditor ()Ljava/lang/String;
 	public fun getFile ()Ltoolkit/files/FilePath;

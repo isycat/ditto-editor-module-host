@@ -7,6 +7,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.isycat.editormodule.Command
 import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.extension.EditorPanel
+import com.isycat.editormodule.extension.HeldThings
+import com.isycat.editormodule.extension.NamedThing
+import com.isycat.editormodule.extension.PanelAction
 import com.isycat.editormodule.extension.PanelPlace
 import com.isycat.editormodule.extension.PanelSide
 import toolkit.files.Preferences
@@ -154,7 +157,11 @@ class HostDocks(
 
     override fun headingEntries(panel: HostPanel): List<MenuItem> = place?.let(panel.panel::headingMenu).orEmpty()
 
-    override fun showsNamed(panel: HostPanel): Boolean = panel.panel.showsNamed
+    override fun namedThing(panel: HostPanel): NamedThing? = place?.let(panel.panel::namedThing)
+
+    override fun headingActions(panel: HostPanel): List<PanelAction> = place?.let(panel.panel::headingActions).orEmpty()
+
+    override fun heldThings(panel: HostPanel): HeldThings? = place?.let(panel.panel::heldThings)
 
     /** Folds it, the keyboard going back from it to the document in front. */
     override fun fold(panel: HostPanel) {

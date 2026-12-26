@@ -3,6 +3,7 @@ package com.isycat.editormodule.extension
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import toolkit.files.FilePath
 
 /**
  * A document an extension opens, with what it shows: its [DocumentModel] (file, title, unsaved changes, undo, saving)
@@ -76,6 +77,20 @@ interface EditorDocument : DocumentModel {
      * (docs/ux-standards.md W7), never as buttons in its panes.
      */
     fun commands(): List<toolkit.ui.MenuItem> = emptyList()
+
+    /**
+     * The files it takes when they are dropped on its window from the computer, by name: `*.png`, or `*` for any. Read as
+     * they are dropped, before a browser hands over what they hold. None by default: the program opens what it can of them.
+     */
+    val dropPatterns: List<String> get() = emptyList()
+
+    /**
+     * Takes [files], those of its [dropPatterns] among the ones dropped on its window while it is in front; whether it
+     * did. Where it took none, the program opens them as Open does. It isn't asked where a file it does not take, and the
+     * program opens, was dropped with them, as a deck of cards with its pictures. On a page they are copies, kept among
+     * the program's files for good once taken.
+     */
+    fun dropped(files: List<FilePath>): Boolean = false
 
     /** Gives the keyboard to what it shows, as the panel that had it hides; nothing where it takes none. */
     fun takeKeyboard() {}

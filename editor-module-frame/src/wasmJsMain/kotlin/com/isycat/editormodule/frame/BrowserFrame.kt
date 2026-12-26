@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -28,8 +29,10 @@ import com.isycat.editormodule.host.HostSettings
 import com.isycat.editormodule.host.InputRouter
 import com.isycat.editormodule.host.systemHost
 import kotlinx.browser.document
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import toolkit.files.FilePath
 import toolkit.files.Preferences
@@ -91,8 +94,8 @@ fun BrowserEditor(
         LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), toolkit.ui.LocalAppIcon provides titleBarIcon, LocalPageFiles provides pageFiles,
         *programColors(program),
     ) {
-        // Files dropped on the page from the computer answer an Open being asked, or else open as Open opens them.
-        val drops = remember(state) { PageDrops { files -> scope.launch { openDropped(files, state, dialogs, computer) } } }
+        // Files dropped on the page from the computer answer an Open being asked, or else go to the document in front or open.
+        val drops = remember(state) { PageDrops { files -> scope.launch { takeDropped(files, state, dialogs, computer) } } }
         androidx.compose.runtime.DisposableEffect(drops) {
             val stop = drops.listen()
             onDispose { stop() }
@@ -104,7 +107,7 @@ fun BrowserEditor(
             SideEffect { dialogs.dropping = drops.over }
             BrowserDialogLayer(dialogs)
             // An Open being asked says itself that a drop answers it.
-            if (drops.over && !dialogs.opening) DropHint("Drop files to open them".loc)
+            if (drops.over && !dialogs.opening) DropHint(if (state.front?.dropPatterns.isNullOrEmpty()) "Drop files to open them".loc else "Drop files to add or open them".loc)
         }
     }
 }
@@ -125,14 +128,42 @@ internal fun pageSession(
 )
 
 /**
- * Opens [files] dropped on the page: the answer to the Open [dialogs] is asking, where it asks; otherwise each that the
- * program opens, kept among the origin's files first, as Open opens it, and where it opens none, [state] says why.
+ * Takes [files] dropped on the page: the answer to the Open [dialogs] is asking, where it asks; otherwise the document in
+ * front's, where it takes them ([HostDocuments.offered]), or else those the program opens open as Open opens them. What
+ * either takes is kept among the origin's files first, and with a file that opens all that were dropped with it, side by
+ * side under their own names, as a deck of cards has its pictures. Nothing is kept where nothing takes any, and [state]
+ * says why.
  */
-internal suspend fun openDropped(files: List<ComputerFile>, state: HostDocuments, dialogs: BrowserDialogs, computer: ComputerFiles) {
+internal suspend fun takeDropped(files: List<ComputerFile>, state: HostDocuments, dialogs: BrowserDialogs, computer: ComputerFiles) {
     if (dialogs.opening) return dialogs.dropped(files)
-    val named = files.map { it to FilePath.of("/" + it.name) }
-    val taken = named.filter { (_, path) -> state.extensions.typesFor(path).isNotEmpty() }
-    state.openDropped(if (taken.isEmpty()) named.map { it.second } else taken.map { computer.keep(it.first) })
+    val named = files.map { FilePath.of("/" + it.name) }
+    val front = state.front
+    val offered = state.offered(named, front)
+    val opened = named.filter { state.extensions.typesFor(it).isNotEmpty() }
+    if (offered.isEmpty() && opened.isEmpty()) {
+        state.openDropped(named)
+        return
+    }
+    val wanted = if (offered.isEmpty()) files else files.filterIndexed { i, _ -> named[i] in offered }
+    val together = offered.isEmpty() && opened.size < files.size
+    val directory = if (together) computer.directoryFor(files, opened.first().nameWithoutExtension) else FilePath.of("/")
+    var unread: String? = null
+    val kept = wanted.mapNotNull { file ->
+        try {
+            computer.keep(file, directory)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            null.also { unread = unread ?: failure.message ?: failure::class.simpleName }
+        }
+    }
+    // The document may have closed while its files were copied: they are then the program's to open, or no one's.
+    val taken = kept.isEmpty() || state.dropped(kept, front.takeIf { offered.isNotEmpty() && it in state.documents })
+    if (!taken) kept.forEach { computer.discard(it) }
+    if (unread == null) return
+    // A document that shows puts away what is said before it.
+    snapshotFlow { state.opening.isEmpty() }.first { it }
+    if (!taken || state.problem == null) state.problem = unread
 }
 
 /** Over the whole page while files are dragged over it: what dropping them does. */

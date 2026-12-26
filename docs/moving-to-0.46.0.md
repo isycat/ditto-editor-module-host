@@ -9,7 +9,10 @@
   in Firefox and WebKit, it could happen in every field made with Compose, in any browser.
 - Web pages: typing over a selected value, as a colour's, no longer stops the whole editor (EDITOR-128; `setBaseAndExtent`
   and "offset is larger than the node's length" in the browser's console).
-- Both hold for every text field within `EditorTheme`, a program's own and those in popups too, however the page starts
+- Web pages: files dropped together with one that opens are all kept, beside it and under their own names, so a deck shows the
+  pictures dropped with it (EDITOR-139). They were thrown away. Where a name is taken already, the drop gets a directory of its
+  own, named after the file that opens. One the browser can't read, as a directory, is said, and the rest opens.
+- The two about typing hold for every text field within `EditorTheme`, a program's own and those in popups too, however the page starts
   Compose. Nothing to do.
 - However Preferences close (their tab's close button, `closePreferences()`, `preferencesOpen = false`), what they covered is in
   front again, not the tab beside them (EDITOR-130). Only Escape did so. Nothing to do.
@@ -33,6 +36,19 @@
   with no view to fit a selection in. They have no keys and are not on the Keyboard page.
 - `ProgramAbout.facts`: further rows in the About window under the version, such as `facts = { listOf("Graphics" to card, "Java" to
   version) }` (EDITOR-134). They are read as it opens, and its copy button copies them too.
+- A docked panel says what its heading holds (EDITOR-136, 137), all of it read as state and none of it changing the panel's
+  `title` in the View menu and on the Keyboard page:
+  - `EditorPanel.namedThing(place)`: the one thing it shows, as an inspector the thing chosen. The heading has that thing's icon
+    and name instead of the title. The name is shown as it is, never translated. `about` is a line more, the heading's tip.
+  - `EditorPanel.headingActions(place)`: buttons at the end of the heading while the panel is in front, such as a lock (`on`) or a
+    plus that opens a `menu`. Take them out of the panel's own first row.
+  - `EditorPanel.heldThings(place)`: further things the panel holds, each a tab after its own that closes by its cross, a middle
+    click or a right click. The panel keeps the list and draws the chosen one as its content.
+
+  A panel that says any of these has its heading even where it is alone in its dock, so it draws no `PanelHeader` itself.
+  Programs with `Docks` of their own override the same three there.
+- `NumberField(word = "Wall")` (`toolkit.ui`) has a small word before its number, for a field with no label beside it, and
+  `Section(icon = …)` an icon before its title (EDITOR-141).
 - `Modifier.clearOfNotice()` (`toolkit.ui`): marks what the person works in at the top of a document, such as its find panel.
   Where a notice that stays would cover any of it, in a window of any width, the window's content stands below the notice
   for as long as both show (EDITOR-117). It goes on the panel itself, not on the place it stands in.
@@ -40,6 +56,13 @@
   (done, failed or cancelled; 10 seconds at most). The CPU draws its frames until then, so it opens as early as before. For
   a program that must reach the graphics driver through another graphics API before the window's own drawing does
   (EDITOR-127). Without it nothing changes.
+- `EditorDocument.dropPatterns` and `EditorDocument.dropped(files)`: a document takes files dropped on its window from the
+  computer, as pictures (EDITOR-139). `dropPatterns = listOf("*.png")` says which, by name, and `dropped` is given those and
+  returns whether it took them; false leaves them to the program, which opens them as before. A document that says nothing is
+  never asked. Nor is one where a file dropped with them is no file of its patterns and opens in the program, as a deck with
+  its pictures: the deck opens. A program with a window of its own calls `HostDocuments.dropped(files, document)` where it
+  called `openDropped(files)`. On a page the files given are copies in the program's own files. Native macOS windows take no
+  dropped files yet.
 - Web pages: "Download a copy" in the menu, after "Save as…", and in quick search hands the document in front to the browser as
   a download, for every program with the ditto frame (EDITOR-135). It holds what Save would write, unsaved work included, and
   the document stays as unsaved as it was. Nothing to do where a document has a `snapshot()`; one without gives its own
@@ -57,6 +80,11 @@
 
 ## Changed
 
+- The headings of docked panels are as the design draws them (EDITOR-136): 34 high, names without icons, the one in front lit
+  with a line under it. Hovering one no longer shows a button that moves the panel into its own window: Float in its menu does,
+  and dragging it out.
+- `EditorPanel.showsNamed` has no effect and is deprecated, as is `Docks.showsNamed`: a heading's menu always has Fold, Dock left
+  or right, and Float after the panel's own entries. Remove it, and say which thing the panel shows with `namedThing`.
 - In a window under 900 dp wide, what is below the title bar stands below a notice for as long as the notice stays. It
   covered the document's first lines, its view switch and its find field there. A notice that goes by itself moves nothing,
   nor does one a program places itself with `noticeTop`.
@@ -79,6 +107,7 @@
   menu (EDITOR-133).
 - From compose-lib 1.0.9, seen without a change in the program: a dialog over a white page has its shade, `Rulers`' left ruler stands
   beside the page with upright numbers, and `Slider(small = true)` has a bar for a handle and is 28 high.
+- `InspectorHeading` looks as a section's heading does: 12, semi-bold, in the text's own colour instead of grey (EDITOR-141).
 - `Icons.Game` is the design's controller (EDITOR-138).
 - Quick search, just opened, no longer begins with commands that only move the caret: an action whose own keys are the
   arrows, Home, End or the page keys comes last until it is typed. Nothing needs to be marked.

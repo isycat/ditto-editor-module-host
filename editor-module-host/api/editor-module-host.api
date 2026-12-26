@@ -104,12 +104,15 @@ public class com/isycat/editormodule/host/Docks {
 	public final fun getRightSplit ()F
 	public final fun getRightWidth-D9Ej5fM ()F
 	public final fun getTabs ()Ljava/util/Map;
+	public fun headingActions (Lcom/isycat/editormodule/host/DockPanel;)Ljava/util/List;
 	public fun headingEntries (Lcom/isycat/editormodule/host/DockPanel;)Ljava/util/List;
+	public fun heldThings (Lcom/isycat/editormodule/host/DockPanel;)Lcom/isycat/editormodule/extension/HeldThings;
 	public final fun holdsPanels (Lcom/isycat/editormodule/host/Pane;)Z
 	public final fun keepPlace (Lcom/isycat/editormodule/host/DockPanel;)V
 	public final fun load (Ljava/lang/String;)V
 	public final fun moveTo (Lcom/isycat/editormodule/host/DockPanel;Lcom/isycat/editormodule/host/Dock;I)V
 	public static synthetic fun moveTo$default (Lcom/isycat/editormodule/host/Docks;Lcom/isycat/editormodule/host/DockPanel;Lcom/isycat/editormodule/host/Dock;IILjava/lang/Object;)V
+	public fun namedThing (Lcom/isycat/editormodule/host/DockPanel;)Lcom/isycat/editormodule/extension/NamedThing;
 	public final fun paneShown (Lcom/isycat/editormodule/host/Pane;)Z
 	public final fun placedBy (Lcom/isycat/editormodule/host/DockPanel;Lkotlin/jvm/functions/Function0;)V
 	public fun reset ()V
@@ -327,15 +330,19 @@ public final class com/isycat/editormodule/host/HostDocks : com/isycat/editormod
 	public final fun getKeyboardAsked ()Lcom/isycat/editormodule/host/KeyboardAsk;
 	public final fun getKeyboardIn ()Lcom/isycat/editormodule/host/HostPanel;
 	public final fun getPanels ()Ljava/util/List;
+	public synthetic fun headingActions (Lcom/isycat/editormodule/host/DockPanel;)Ljava/util/List;
+	public fun headingActions (Lcom/isycat/editormodule/host/HostPanel;)Ljava/util/List;
 	public synthetic fun headingEntries (Lcom/isycat/editormodule/host/DockPanel;)Ljava/util/List;
 	public fun headingEntries (Lcom/isycat/editormodule/host/HostPanel;)Ljava/util/List;
+	public synthetic fun heldThings (Lcom/isycat/editormodule/host/DockPanel;)Lcom/isycat/editormodule/extension/HeldThings;
+	public fun heldThings (Lcom/isycat/editormodule/host/HostPanel;)Lcom/isycat/editormodule/extension/HeldThings;
 	public final fun keep ()V
+	public synthetic fun namedThing (Lcom/isycat/editormodule/host/DockPanel;)Lcom/isycat/editormodule/extension/NamedThing;
+	public fun namedThing (Lcom/isycat/editormodule/host/HostPanel;)Lcom/isycat/editormodule/extension/NamedThing;
 	public final fun panelOf (Lcom/isycat/editormodule/Command;)Lcom/isycat/editormodule/host/HostPanel;
 	public final fun setKeyboardAsked (Lcom/isycat/editormodule/host/KeyboardAsk;)V
 	public final fun setKeyboardIn (Lcom/isycat/editormodule/host/HostPanel;)V
 	public final fun showing ()Ljava/util/List;
-	public synthetic fun showsNamed (Lcom/isycat/editormodule/host/DockPanel;)Z
-	public fun showsNamed (Lcom/isycat/editormodule/host/HostPanel;)Z
 	public synthetic fun visible (Lcom/isycat/editormodule/host/DockPanel;)Z
 	public fun visible (Lcom/isycat/editormodule/host/HostPanel;)Z
 }
@@ -359,6 +366,8 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun discardAsked ()V
 	public final fun documentsIn (Ltoolkit/ui/TabWindow;)Ljava/util/List;
 	public final fun download (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public final fun dropped (Ljava/util/List;Lcom/isycat/editormodule/extension/EditorDocument;)Z
+	public static synthetic fun dropped$default (Lcom/isycat/editormodule/host/HostDocuments;Ljava/util/List;Lcom/isycat/editormodule/extension/EditorDocument;ILjava/lang/Object;)Z
 	public final fun editsMade ()I
 	public final fun frontOf (Ltoolkit/ui/TabWindow;)Lcom/isycat/editormodule/extension/EditorDocument;
 	public final fun getAboutOpen ()Z
@@ -422,6 +431,8 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun new (Lcom/isycat/editormodule/extension/FileDocumentType;)Z
 	public final fun newDocument ()V
 	public final fun offerLeft (Lcom/isycat/editormodule/host/HostDocuments$LeftWork;)V
+	public final fun offered (Ljava/util/List;Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
+	public static synthetic fun offered$default (Lcom/isycat/editormodule/host/HostDocuments;Ljava/util/List;Lcom/isycat/editormodule/extension/EditorDocument;ILjava/lang/Object;)Ljava/util/List;
 	public final fun open (Ltoolkit/files/FilePath;)V
 	public final fun openDirectory (Ltoolkit/files/FilePath;)V
 	public final fun openDropped (Ljava/util/List;)I
@@ -752,9 +763,11 @@ public final class com/isycat/editormodule/host/PreferencesDocument : com/isycat
 	public fun commands ()Ljava/util/List;
 	public fun crashCopy ()Lcom/isycat/editormodule/extension/DocumentSnapshot;
 	public fun discard ()V
+	public fun dropped (Ljava/util/List;)Z
 	public fun getBackForward ()Ltoolkit/ui/BackForward;
 	public fun getCanAutoSave ()Z
 	public fun getDirty ()Z
+	public fun getDropPatterns ()Ljava/util/List;
 	public fun getEditedBeside ()Z
 	public fun getEditor ()Ljava/lang/String;
 	public fun getFile ()Ltoolkit/files/FilePath;
