@@ -52,6 +52,10 @@
   ⌃ ⌥ ⇧ ⌘ (EDITOR-123). `KeyChord.text`, `Keymap.text` and `label` give that, so a program must not split what they give at
   "+": `toolkit.ui.keyCaps` does it. Files keep "Ctrl+Shift+S". A program without the frame keeps the names unless it sets
   `toolkit.appshell.keys.MacKeySigns.shown`.
+- On macOS a native program's window has one title bar, the program's own, with the system's three buttons at its left and
+  the program's mark after them (EDITOR-124). `runEditor` does this by itself. `runWindow(ownCaption = true)`, which macOS
+  passed over before, now gives `controls` there as on Windows: lay a `TitleBar` with them, or pass `ownCaption = false` and
+  keep the system's bar. A bar of the program's own making leaves `WindowControls.systemButtons` free at its left.
 - Quick search, just opened, no longer begins with commands that only move the caret: an action whose own keys are the
   arrows, Home, End or the page keys comes last until it is typed. Nothing needs to be marked.
 - compose-lib 1.0.8. In quick search and the commands' list a mouse at rest where they open chooses nothing (EDITOR-121),

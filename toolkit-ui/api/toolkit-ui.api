@@ -1,7 +1,9 @@
 public final class toolkit/ui/AwtWindowControls : toolkit/ui/WindowControls {
 	public static final field $stable I
 	public fun <init> (Ljava/awt/Window;Landroidx/compose/ui/window/WindowState;)V
+	public fun barIs-0680j_4 (F)V
 	public fun getMaximised ()Z
+	public fun getSystemButtons-D9Ej5fM ()F
 	public fun minimise ()V
 	public fun move ()V
 	public fun toggleMaximised ()V

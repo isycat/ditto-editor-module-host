@@ -11,7 +11,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.window.Window
@@ -30,9 +29,6 @@ import kotlinx.cinterop.value
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import platform.AppKit.NSAppearance
-import platform.AppKit.NSAppearanceNameAqua
-import platform.AppKit.NSAppearanceNameDarkAqua
 import platform.AppKit.NSApplication
 import platform.AppKit.NSApplicationActivationPolicy
 import platform.AppKit.NSApplicationDelegateProtocol
@@ -43,6 +39,7 @@ import platform.AppKit.NSScreen
 import platform.AppKit.NSWindow
 import platform.AppKit.NSWindowAbove
 import platform.AppKit.NSWindowStyleMaskClosable
+import platform.AppKit.NSWindowStyleMaskFullSizeContentView
 import platform.AppKit.NSWindowStyleMaskMiniaturizable
 import platform.AppKit.NSWindowStyleMaskResizable
 import platform.AppKit.NSWindowStyleMaskTitled
@@ -120,18 +117,24 @@ internal actual object NativeDesktop {
     // Compose's own window loop paces the frames, at the display's refreshes.
     actual val frames: Pair<Long, Long>? get() = null
 
-    /** The system keeps the window's own title bar here. */
-    actual val controls: toolkit.ui.WindowControls? get() = null
+    /** The main window's title bar, the system's or the program's own. */
+    private var caption: MacCaption? = null
+
+    /** Where the bar is the program's own, the system's buttons stay on it. */
+    actual val controls: toolkit.ui.WindowControls? get() = caption?.takeIf { it.own }
 
     actual fun entitle(title: String) {
         mainWindow?.title = title
     }
 
-    actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) {}
+    actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) {
+        // The system draws its bar, its buttons and the window's edge light or dark, and in no colour given.
+        this.caption?.window?.dress(caption)
+    }
 
     actual val mainThread: kotlinx.coroutines.CoroutineDispatcher get() = Dispatchers.Main
 
-    actual fun captionControls(): toolkit.ui.WindowControls? = null
+    actual fun captionControls(): toolkit.ui.WindowControls? = caption
 
     private var mainWindow: NSWindow? = null
 
@@ -164,7 +167,7 @@ internal actual object NativeDesktop {
         val area = (window.screen ?: NSScreen.mainScreen)?.let(::visible) ?: standing(window)
         // The size asked for is in device pixels, the desktop in points.
         val scale = window.backingScaleFactor
-        val content = window.contentRectForFrameRect(window.frame).useContents { size.height }
+        val content = window.content(window.frame, change.ownCaption).useContents { size.height }
         val title = (window.frame.useContents { size.height } - content).roundToInt()
         val points = WindowChange((change.width / scale).roundToInt(), (change.height / scale).roundToInt(), change.place, change.ownCaption, change.centred)
         val now = if (window.zoomed) unzoomed ?: standing(window) else standing(window)
@@ -179,8 +182,12 @@ internal actual object NativeDesktop {
         // Zoomed, a window fills the screen it is most on.
         val outer = if (change.maximised) NSScreen.screens.map { visible(it as NSScreen) }.maxByOrNull { it.shared(to) } ?: to else to
         val scale = window.backingScaleFactor
-        return window.contentRectForFrameRect(rect(outer)).useContents { IntSize((size.width * scale).roundToInt(), (size.height * scale).roundToInt()) }
+        return window.content(rect(outer), change.ownCaption).useContents { IntSize((size.width * scale).roundToInt(), (size.height * scale).roundToInt()) }
     }
+
+    /** Of the window, its frame [frame], what its content has: all of it where the title bar is [own], the program's. */
+    private fun NSWindow.content(frame: CValue<CGRect>, own: Boolean): CValue<CGRect> =
+        if (own) frame else NSWindow.contentRectForFrameRect(frame, styleMask and NSWindowStyleMaskFullSizeContentView.inv())
 
     private fun Bounds.shared(other: Bounds): Long =
         (minOf(x + width, other.x + other.width) - maxOf(x, other.x)).coerceAtLeast(0).toLong() *
@@ -192,6 +199,7 @@ internal actual object NativeDesktop {
 
     private fun put(window: NSWindow, change: WindowChange) {
         val to = after(window, change)
+        caption?.own(change.ownCaption)
         window.setFrame(rect(to), display = !change.maximised)
         unzoomed = to
         if (change.maximised) zoomAtOnce(window)
@@ -251,7 +259,7 @@ internal actual object NativeDesktop {
 
     actual fun beside(look: BesideLook, onCloseRequest: () -> Unit, content: @Composable (toolkit.ui.WindowControls?) -> Unit): OtherWindow {
         val window = closed.removeLastOrNull() ?: MacWindow()
-        window.open(look, onCloseRequest) { content(null) }
+        window.open(look, onCloseRequest) { content(window.controls) }
         return window
     }
 
@@ -281,10 +289,17 @@ internal actual object NativeDesktop {
         var window: NSWindow? = null
             private set
 
+        private var caption: MacCaption? = null
+
+        /** Where its title bar is the program's own. */
+        val controls: toolkit.ui.WindowControls? get() = caption?.takeIf { ownCaption }
+        private var ownCaption = false
+
         /** Where it stood before it was last zoomed. */
         private var usual: Bounds? = null
 
         fun open(look: DialogLook, over: NSWindow?, onCloseRequest: () -> Unit, content: @Composable () -> Unit) {
+            ownCaption = false
             val window = opened(look.title, look.size, look.caption, if (look.resizable) NSWindowStyleMaskResizable else 0uL, onCloseRequest, content)
             // In points, as the desktop is, its title bar included; in the middle of the window it is over, clear of the menu bar and the Dock.
             val area = (over?.screen ?: NSScreen.mainScreen)?.let(::visible) ?: standing(window)
@@ -297,6 +312,7 @@ internal actual object NativeDesktop {
 
         /** Opens it beside the main window, where [look] says or else a step down and right of that. */
         fun open(look: BesideLook, onCloseRequest: () -> Unit, content: @Composable () -> Unit) {
+            ownCaption = look.ownCaption
             val window = opened(look.title, look.size, look.caption, NSWindowStyleMaskResizable or NSWindowStyleMaskMiniaturizable, onCloseRequest, content)
             val area = (mainWindow?.screen ?: NSScreen.mainScreen)?.let(::visible) ?: standing(window)
             val size = look.sized(1f)
@@ -319,6 +335,7 @@ internal actual object NativeDesktop {
                 Window(title, size) {
                     androidx.compose.runtime.remember(window) {
                         this@MacWindow.window = window
+                        this@MacWindow.caption = MacCaption(window)
                         // Compose has it on the screen already: unseen until its content is on it.
                         window.alphaValue = 0.0
                         window.delegate = asks
@@ -338,7 +355,8 @@ internal actual object NativeDesktop {
             val window = checkNotNull(window) { "the window's content was not composed as it opened" }
             window.title = title
             window.styleMask = NSWindowStyleMaskTitled or NSWindowStyleMaskClosable or style
-            window.appearance = NSAppearance.appearanceNamed(if (caption.luminance() < 0.5f) NSAppearanceNameDarkAqua else NSAppearanceNameAqua)
+            this.caption?.own(ownCaption)
+            window.dress(caption)
             return window
         }
 
@@ -439,6 +457,7 @@ internal actual object NativeDesktop {
         // macOS shows no window's icon: the Dock shows the app's bundle's, as for the JVM host's windows. So no [icon].
         Window(title, size) {
             androidx.compose.runtime.remember(window) {
+                caption = MacCaption(window).also { it.own(ownCaption) }
                 place?.let { put(window, WindowChange(0, 0, it, ownCaption, centred)) }
                 // Compose has it on the screen already, where it is not to be seen blank however long [made] takes.
                 window.alphaValue = 0.0
@@ -449,7 +468,11 @@ internal actual object NativeDesktop {
                 mainWindow = window
                 window.delegate = closing
                 onDispose {
-                    if (mainWindow === window) mainWindow = null
+                    if (mainWindow === window) {
+                        mainWindow = null
+                        caption?.end()
+                        caption = null
+                    }
                     window.delegate = null
                 }
             }
