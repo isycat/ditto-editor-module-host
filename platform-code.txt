@@ -139,7 +139,7 @@ untested system-keys windows macos
 
 # The keyboard or a click taken by a window manager while the window stays the one in use (X11's grabs):
 # Windows and macOS have no such taking, so there is nothing to hear there.
-seam input-grabs = toolkit-ui/src/main/kotlin/toolkit/ui/host/InputGrabs.kt
+seam input-grabs = toolkit-ui/src/main/kotlin/toolkit/ui/host/InputGrabs.kt editor-module-frame/src/linuxX64Main/kotlin/com/isycat/editormodule/frame/HoldWatch.linux.kt editor-module-frame/src/mingwX64Main/kotlin/com/isycat/editormodule/frame/HoldWatch.mingw.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/HoldWatch.macos.kt
 covers input-grabs windows macos
 
 # Spell checking: Windows' Spell Checking API through COM, macOS' NSSpellChecker through Objective-C messages, and Enchant or
