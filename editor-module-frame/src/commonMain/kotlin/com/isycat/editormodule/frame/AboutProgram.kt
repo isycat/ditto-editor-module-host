@@ -12,16 +12,18 @@ import com.isycat.editormodule.host.HostDocuments
 import toolkit.ui.Icons
 import toolkit.ui.OverWindow
 
-/** What [program] is ([EditorProgram.about]) over its window, its name and version copied by a press. */
+/** What [program] is ([EditorProgram.about]) over its window, its name, version and facts copied by a press. */
 @Suppress("DEPRECATION")
 @Composable
 internal fun AboutProgram(state: HostDocuments, program: EditorProgram) {
     val about = program.about ?: return
     val clipboard = LocalClipboardManager.current
+    val facts = remember(about) { about.facts() }
     OverWindow {
         About(
             program.name, about.line, about.version, programMark(program), onClose = { state.aboutOpen = false },
-            onCopy = { clipboard.setText(AnnotatedString("${program.name} ${about.version}")) }, wordmark = about.wordmark,
+            onCopy = { clipboard.setText(AnnotatedString((listOf("${program.name} ${about.version}") + facts.map { (what, says) -> "$what: $says" }).joinToString("\n"))) },
+            wordmark = about.wordmark, facts = facts,
         )
     }
 }

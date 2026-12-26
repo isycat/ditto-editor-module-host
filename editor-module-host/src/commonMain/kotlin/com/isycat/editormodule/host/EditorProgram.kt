@@ -14,9 +14,18 @@ class ProgramAbout(
     val version: String,
     /** Its mark, drawn large; the program's icon in its accent where null. */
     val mark: (@Composable () -> androidx.compose.ui.graphics.painter.Painter)? = null,
+    /**
+     * What else a report of a fault needs, under its version, each by its name: "Graphics" to the graphics card, "Java" to
+     * its version. Read as its About shows, so it may name what is known only once a window has opened.
+     */
+    val facts: () -> List<Pair<String, String>> = { emptyList() },
     /** Its name as it writes it, in place of plain text. */
     val wordmark: (@Composable () -> Unit)? = null,
-)
+) {
+    @Deprecated("Kept for programs built against 0.45.0", level = DeprecationLevel.HIDDEN)
+    constructor(line: String, version: String, mark: (@Composable () -> androidx.compose.ui.graphics.painter.Painter)? = null, wordmark: (@Composable () -> Unit)? = null) :
+        this(line, version, mark, { emptyList() }, wordmark)
+}
 
 /**
  * A piece of a program's own action bar, by which it asks the first time it opens how many buttons the person wants

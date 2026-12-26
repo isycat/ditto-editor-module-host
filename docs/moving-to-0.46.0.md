@@ -31,6 +31,8 @@
   own finds the file in `SearchResult.file`.
 - `EditorProgram.without`: commands of the host's that nothing in the program does, such as `setOf(Command.FRAME)` for one
   with no view to fit a selection in. They have no keys and are not on the Keyboard page.
+- `ProgramAbout.facts`: further rows in the About window under the version, such as `facts = { listOf("Graphics" to card, "Java" to
+  version) }` (EDITOR-134). They are read as it opens, and its copy button copies them too.
 - `Modifier.clearOfNotice()` (`toolkit.ui`): marks what the person works in at the top of a document, such as its find panel.
   Where a notice that stays would cover any of it, in a window of any width, the window's content stands below the notice
   for as long as both show (EDITOR-117). It goes on the panel itself, not on the place it stands in.
@@ -68,9 +70,11 @@
 - `AddMenu` in a panel's heading (`PanelHeader`) is as large as the heading's other buttons, 28, so its plus stands in line with
   theirs; it was the 20 of a section's heading, which it keeps there. It has the small corner triangle of a button that opens a
   menu (EDITOR-133).
+- From compose-lib 1.0.9, seen without a change in the program: a dialog over a white page has its shade, `Rulers`' left ruler stands
+  beside the page with upright numbers, and `Slider(small = true)` has a bar for a handle and is 28 high.
 - Quick search, just opened, no longer begins with commands that only move the caret: an action whose own keys are the
   arrows, Home, End or the page keys comes last until it is typed. Nothing needs to be marked.
-- compose-lib 1.0.8. In quick search and the commands' list a mouse at rest where they open chooses nothing (EDITOR-121),
+- compose-lib 1.0.9. In quick search and the commands' list a mouse at rest where they open chooses nothing (EDITOR-121),
   Preferences' list has its bar, and its search order is the design's (EDITOR-119).
 - "Feedback saved in ..." and what else F12 says after its card stands below a notice of the window's that is in its place, no longer over it (EDITOR-115).
 - Programs on Linux: a modifier key held alone (`KeyHold`) is cancelled as the window manager takes the keyboard or a click for itself while the window stays the one in use, as for Alt+Tab with one window, or a window clicked or dragged with Alt.

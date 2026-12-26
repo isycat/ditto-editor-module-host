@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
@@ -222,6 +223,34 @@ class LayerWindowsTest {
         waitForIdle()
         assertFalse(state.aboutOpen)
         assertTrue(keys.only(shortcuts), "and act again once it is away")
+    }
+
+    @Test
+    fun aboutShowsAndCopiesAProgramsFacts() = runComposeUiTest {
+        val keys = com.isycat.editormodule.host.InputRouter(state, toolkit.ui.TextFocus()) {}
+        var graphics = "not known yet"
+        val about = com.isycat.editormodule.host.ProgramAbout("Keeps notes.", "1.2", facts = { listOf("Graphics" to graphics, "Java" to "25.0.1") })
+        val program = EditorProgram("notes", "Notes", about = about) { toolkit.ui.Label("Start a note") }
+        var copied: String? = null
+        @Suppress("DEPRECATION")
+        val clipboard = object : androidx.compose.ui.platform.ClipboardManager {
+            override fun setText(annotatedString: androidx.compose.ui.text.AnnotatedString) { copied = annotatedString.text }
+            override fun getText() = copied?.let { androidx.compose.ui.text.AnnotatedString(it) }
+        }
+        setContent {
+            @Suppress("DEPRECATION")
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalClipboardManager provides clipboard) {
+                EditorTheme { Box(Modifier.size(1100.dp, 700.dp)) { EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}) } }
+            }
+        }
+        waitForIdle()
+        graphics = "A graphics card"
+        state.aboutOpen = true
+        waitForIdle()
+        onNodeWithText("Java").assertExists()
+        onNodeWithText("A graphics card").assertExists()
+        onNodeWithContentDescription(com.isycat.compose.ditto.DittoWords().copyAbout).performClick()
+        assertEquals("Notes 1.2\nGraphics: A graphics card\nJava: 25.0.1", copied)
     }
 
     @Test
