@@ -319,6 +319,8 @@ fun NumberField(
     trailing: (@Composable () -> Unit)? = null,
     /** What it is called, for who cannot see its label; its row's name otherwise. */
     name: String = LocalFieldName.current,
+    /** A small word before the number, inside it, for a field with no label beside it: "Wall" beside a button that hollows. */
+    word: String = "",
 ) = forSubject(keeps = trailing == null) { use ->
     val change by rememberUpdatedState(onChange)
     val scrub = rememberScrub(onScrubStart, onScrubEnd)
@@ -333,7 +335,7 @@ fun NumberField(
             if (!scrub.read) change(it)
             scrub.end()
         },
-        name, modifier.fillMaxWidth().usedBy(use).typedIn(leaves = true) {
+        name.ifEmpty { word }, modifier.fillMaxWidth().usedBy(use).typedIn(leaves = true) {
             scrub.typing = it
             if (it) use.used = true
         },
@@ -357,7 +359,7 @@ fun NumberField(
                 }
             }
         },
-        onSpace = onSpace.takeIf { onText == null },
+        onSpace = onSpace.takeIf { onText == null }, word = word,
         say = { formatNumber(it, integer, decimals) },
         onEnter = {
             keyboard.clearFocus()
@@ -366,6 +368,14 @@ fun NumberField(
         trail = trailing?.let { end -> { end() } },
     )
 }
+
+@Deprecated("Kept for modules built against 0.45.0", level = DeprecationLevel.HIDDEN)
+@Composable
+fun NumberField(
+    value: Double, onChange: (Double) -> Unit, modifier: Modifier = Modifier, step: Double = 0.1, range: ClosedFloatingPointRange<Double>? = null, integer: Boolean = false, accent: Color? = null, unit: String? = null,
+    fill: Float? = null, decimals: Int = 4, onScrubStart: (() -> Unit)? = null, onScrubEnd: (() -> Unit)? = null, onText: ((String) -> Boolean)? = null, onSpace: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null, name: String = LocalFieldName.current,
+) = NumberField(value, onChange, modifier, step, range, integer, accent, unit, fill, decimals, onScrubStart, onScrubEnd, onText, onSpace, trailing, name, "")
 
 /** How far off an even filling is still one: as far as rounding takes it. */
 private const val EVEN = 0.005
