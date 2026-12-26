@@ -380,6 +380,17 @@ class KeyAction(
     /** The key [declared], as its module declared it, run by [run] where [enabled] says it can. */
     constructor(declared: KeyDeclaration, enabled: () -> Boolean = { true }, fromWindow: Boolean = true, hold: KeyHold? = null, run: () -> Unit) :
         this(declared.id, declared.title, declared.explains, declared.context, declared.defaults, enabled, fromWindow, declared.formerly, declared.scopes, hold, run)
+
+    // Without hold, as modules built against 0.44.0 and older call them.
+    @Deprecated("Kept for modules built against 0.44.0", level = DeprecationLevel.HIDDEN)
+    constructor(
+        id: String, title: SourceText, explains: SourceText, context: KeyContext, defaults: List<KeyChord>, enabled: () -> Boolean = { true },
+        fromWindow: Boolean = true, formerly: String? = null, scopes: List<KeyScope> = emptyList(), run: () -> Unit,
+    ) : this(id, title, explains, context, defaults, enabled, fromWindow, formerly, scopes, null, run)
+
+    @Deprecated("Kept for modules built against 0.44.0", level = DeprecationLevel.HIDDEN)
+    constructor(declared: KeyDeclaration, enabled: () -> Boolean = { true }, fromWindow: Boolean = true, run: () -> Unit) :
+        this(declared, enabled, fromWindow, null, run)
 }
 
 /**
