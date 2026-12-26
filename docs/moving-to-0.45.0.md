@@ -21,3 +21,4 @@ answer which were not sent.
 ## Changed
 
 - What is typed between F12 and its card stands in the card's field, in the order it was typed (EDITOR-107).
+- Escape closes Preferences whatever was pressed before they opened. A press on a notice leaves the document in front its keys (EDITOR-110).
