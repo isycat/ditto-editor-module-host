@@ -73,23 +73,9 @@ jobs:
 
             # JVM, wasm and native compiles; the JVM unit tests and those that open windows (on Linux, on Xvfb).
             - name: One test over and over
-              # On Linux's build, or on the one part the run asks for ('only').
-              if: inputs.repeat != '' && (inputs.part == 'build' || inputs.only != '')
+              if: inputs.repeat != ''
               shell: bash
-              run: |
-                  IFS=: read -r module task test count <<< "${{ inputs.repeat }}"
-                  # As the full build loads the machine: every core busy beside the test (a flake of a loaded run shows only so).
-                  for c in $(seq "$(getconf _NPROCESSORS_ONLN)"); do (while :; do :; done) & done
-                  failed=0
-                  for i in $(seq "$count"); do
-                      if ! ./gradlew -q ":$module:$task" --rerun --tests "$test" -Pditto.system=${{ inputs.system }} ${{ inputs.covered }} > run.log 2>&1; then
-                          failed=$((failed+1)); echo "run $i FAILED"; grep -E "FAILED|AssertionError|expected|Exception|Failure" run.log | head -5
-                          grep -ho '<failure message="[^"]*"' "$module"/build/test-results/*/TEST-*.xml | head -5 || true
-                      fi
-                  done
-                  if [ "$failed" -gt 0 ] && [ "$RUNNER_OS" = macOS ]; then .github/scripts/mac-crashes.sh; fi
-                  echo "failed $failed of $count"
-                  kill $(jobs -p) 2>/dev/null || true
+              run: .github/scripts/mac-hang.sh
               env:
                   # Without it the native window tests skip on Windows and macOS, and every run counts as passed.
                   TOOLKIT_PRIVATE_DISPLAY: ${{ runner.os != 'Linux' && '1' || '' }}
