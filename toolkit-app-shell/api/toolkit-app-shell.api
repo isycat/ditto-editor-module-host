@@ -360,6 +360,7 @@ public final class toolkit/appshell/keys/KeyboardPageKt {
 	public static final fun KeyboardPage (Ltoolkit/appshell/keys/Keymap;Landroidx/compose/ui/Modifier;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun actionEntry (Ltoolkit/appshell/keys/KeyDeclaration;Ltoolkit/appshell/keys/Keymap;Ljava/util/List;Ljava/lang/String;)Ltoolkit/appshell/keys/KeyEntry;
 	public static synthetic fun actionEntry$default (Ltoolkit/appshell/keys/KeyDeclaration;Ltoolkit/appshell/keys/Keymap;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ltoolkit/appshell/keys/KeyEntry;
+	public static final fun caps (Ltoolkit/appshell/keys/KeyChord;Z)Ljava/util/List;
 	public static final fun commandEntry (Ltoolkit/appshell/keys/KeyCommand;Ltoolkit/appshell/keys/Keymap;Ljava/lang/String;)Ltoolkit/appshell/keys/KeyEntry;
 	public static final fun keyboardPreferences (Ltoolkit/appshell/keys/Keymap;Ljava/util/List;Ljava/util/List;Ljava/lang/String;)Ltoolkit/appshell/PreferencesPage;
 	public static synthetic fun keyboardPreferences$default (Ltoolkit/appshell/keys/Keymap;Ljava/util/List;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ltoolkit/appshell/PreferencesPage;

@@ -186,6 +186,19 @@ private fun SchemeRow(keymap: Keymap<*>, onNote: (String) -> Unit) {
 /** A scheme's name as the page shows it: the standard one's in the language shown, the person's own as they wrote it. */
 private fun schemeName(scheme: String): String = if (scheme == Keymap.STANDARD) scheme.loc else scheme
 
+/**
+ * The caps the chord is drawn in on a system, by the keys pressed one after another: Ctrl and K, then Ctrl and C. Its
+ * [KeyChord.text] can't be taken apart at its spaces, as a key's own name may hold one, "Page Up".
+ */
+fun KeyChord.caps(mac: Boolean): List<List<String>> {
+    val second = then
+    return when {
+        doubleTap -> text(mac).split(' ', limit = 2).map(::keyCaps)
+        second == null -> listOf(keyCaps(text(mac)))
+        else -> listOf(keyCaps(first.text(mac)), keyCaps(second.text(mac)))
+    }
+}
+
 /** What a keys row edits: a command or a tab's or tool's own action, which the page treats alike. */
 class KeyEntry(
     val id: String,
@@ -218,7 +231,10 @@ class KeyEntry(
     val offered: List<KeyScope> = emptyList(),
     val acting: Set<KeyScope> = emptySet(),
     val toggle: ((KeyScope) -> String)? = null,
-)
+) {
+    /** The caps each of [chords] is drawn in, in their order; where it gives none, they are read from the text. */
+    internal var caps: List<List<List<String>>> = emptyList()
+}
 
 /** Of [chords], those [keymap] says the system keeps, as text, each with what the system does with it. */
 private fun heldOf(chords: List<KeyChord>, keymap: Keymap<*>): Map<String, String> =
@@ -245,7 +261,7 @@ fun commandEntry(command: KeyCommand, keymap: Keymap<*>, mainView: String?) = Ke
     scopeTitle = { it.title(mainView) },
     held = heldOf(keymap.chords(command), keymap),
     text = keymap::text,
-)
+).also { it.caps = keymap.chords(command).map { chord -> chord.caps(keymap.mac) } }
 
 /** The keys page's row for [action], one of [among], its context's keys, bound by [keymap]. */
 fun actionEntry(action: KeyDeclaration, keymap: Keymap<*>, among: List<KeyDeclaration>, mainView: String? = null) = KeyEntry(
@@ -270,7 +286,7 @@ fun actionEntry(action: KeyDeclaration, keymap: Keymap<*>, among: List<KeyDeclar
             "“{command}” keys act {where}.".loc("command" to action.title.loc, "where" to listed(action.scopes.filter { it in next }.map { it.within(mainView) }))
         }
     } else null,
-)
+).also { it.caps = keymap.chords(action).map { chord -> chord.caps(keymap.mac) } }
 
 /** What a note says where [keys] now run [command]: taken from [previous] (its title and the keys it keeps) where another had them. */
 private fun assigned(keys: String, command: String, previous: Pair<String, String?>?): String = when {
@@ -417,12 +433,12 @@ private fun Keys(entry: KeyEntry, capturing: Boolean, modifier: Modifier, onCapt
                 // Those that do not fit beside the first, their names longer in some languages, go on a line below, and
                 // the row grows, as it does for a chord of two keys, which breaks between them.
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    for (keys in entry.chords) FlowRow(
+                    for ((at, keys) in entry.chords.withIndex()) FlowRow(
                         Modifier.testTag("keys ${entry.id} $keys").clearAndSetSemantics { text = AnnotatedString(keys) },
                         Arrangement.spacedBy(6.dp), Arrangement.spacedBy(3.dp),
                     ) {
                         // Keys the system keeps are struck through: they are bound, and never arrive.
-                        for (chord in keys.split(' ')) Keycaps(keyCaps(chord), refused = keys in entry.held)
+                        for (caps in entry.caps.getOrNull(at) ?: keys.split(' ').map(::keyCaps)) Keycaps(caps, refused = keys in entry.held)
                     }
                 }
             }

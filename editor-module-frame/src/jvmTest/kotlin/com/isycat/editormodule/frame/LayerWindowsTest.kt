@@ -64,10 +64,10 @@ class LayerWindowsTest {
         state.shortcutsOpen = true
         waitForIdle()
         assertTrue(onAllNodesWithText("Keyboard shortcuts").fetchSemanticsNodes().isNotEmpty())
-        onNodeWithText("Preferences ▸ Keyboard changes the keys of any command here.").assertExists()
+        onNodeWithText("Select all").assertExists()
         state.shortcutsOpen = false
         waitForIdle()
-        onNodeWithText("Preferences ▸ Keyboard changes the keys of any command here.").assertDoesNotExist()
+        onNodeWithText("Select all").assertDoesNotExist()
     }
 
     /** A program's own quick search or dialogs may be a module's layer: they open over Preferences as over a document. */

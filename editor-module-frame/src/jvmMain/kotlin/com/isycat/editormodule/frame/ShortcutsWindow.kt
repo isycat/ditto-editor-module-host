@@ -3,8 +3,6 @@ package com.isycat.editormodule.frame
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.rememberDialogState
 import com.isycat.editormodule.Command
 import toolkit.appshell.keys.Keymap
@@ -20,7 +18,7 @@ import toolkit.ui.scaled
 @Composable
 fun ShortcutsWindow(keymap: Keymap<Command>, groups: List<ShortcutGroup>, focusable: Boolean = true, onClose: () -> Unit) {
     AppDialog(
-        onCloseRequest = onClose, title = "Keyboard shortcuts".loc, state = rememberDialogState(position = OffScreen.dialogPosition, size = scaled(DpSize(560.dp, 640.dp))),
+        onCloseRequest = onClose, title = "Keyboard shortcuts".loc, state = rememberDialogState(position = OffScreen.dialogPosition, size = scaled(SHORTCUTS_SIZE)),
         focusable = focusable,
     ) {
         EditorTheme {

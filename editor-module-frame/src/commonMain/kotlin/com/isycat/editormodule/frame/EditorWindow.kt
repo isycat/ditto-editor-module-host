@@ -232,7 +232,7 @@ fun EditorWindow(
             )
         }
         if (torn == null && state.shortcutsOpen) {
-            windows.Dialog("Keyboard shortcuts".loc, DpSize(560.dp, 640.dp), Theme.colors.panel, resizable = true, onClose = { state.shortcutsOpen = false }, onPreviewKey = onPreviewKey) { modifier ->
+            windows.Dialog("Keyboard shortcuts".loc, SHORTCUTS_SIZE, Theme.colors.panel, resizable = true, onClose = { state.shortcutsOpen = false }, onPreviewKey = onPreviewKey) { modifier ->
                 ShortcutsContent(state.settings.keymap, shortcutGroups(HOST_SHORTCUTS, state.extensions.shortcuts), modifier)
             }
         }

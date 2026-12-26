@@ -1,32 +1,17 @@
 package com.isycat.editormodule.frame
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.Command
 import com.isycat.editormodule.extension.ShortcutLine
+import com.isycat.editormodule.host.EditorProgram
+import com.isycat.editormodule.host.HostDocuments
+import com.isycat.editormodule.host.HostExtensions
 import toolkit.appshell.PreferencesPage
 import toolkit.appshell.keys.KeyDeclaration
 import toolkit.appshell.keys.Keymap
 import toolkit.text.SourceText
-import toolkit.text.loc
-import toolkit.ui.Label
-import toolkit.ui.ScrollColumn
-import toolkit.ui.Shape
-import toolkit.ui.Theme
-import com.isycat.editormodule.host.EditorProgram
-import com.isycat.editormodule.host.HostDocuments
-import com.isycat.editormodule.host.HostExtensions
 
 /** A row of the shortcuts window: keys and a gesture, fixed, or a command, whose keys the person's keymap gives. */
 sealed interface ShortcutRow {
@@ -94,35 +79,9 @@ fun hostPreferencesPages(state: HostDocuments, program: EditorProgram): List<Pre
     ),
 ) + state.extensions.preferencesPages
 
-/** The keyboard shortcuts, [groups], as the person's [keymap] has them: the shortcuts window's content, or a layer's where a program has one window. */
+/**
+ * The keyboard shortcuts, [groups], as the person's [keymap] has them: the shortcuts window's content, or a layer's where a
+ * program has one window. In two columns where there is room, the groups one after another through both.
+ */
 @Composable
-fun ShortcutsContent(keymap: Keymap<Command>, groups: List<ShortcutGroup>, modifier: Modifier = Modifier) {
-    ScrollColumn(modifier.background(Theme.colors.panel), Modifier.padding(18.dp)) {
-        Label("Preferences ▸ Keyboard changes the keys of any command here.".loc, style = Theme.type.small, color = Theme.colors.textMuted)
-        Spacer(Modifier.height(12.dp))
-        for (group in groups) {
-            Label(group.title.loc, style = Theme.type.heading)
-            Spacer(Modifier.height(6.dp))
-            for (row in group.rows) {
-                val (keys, does) = when (row) {
-                    is ShortcutRow.Gesture -> row.keys.loc to row.does.loc
-                    is ShortcutRow.Of -> (keymap.chords(row.command).joinToString("  ") { keymap.text(it) }.ifEmpty { "None".loc }) to row.command.title.loc
-                    is ShortcutRow.Declared -> (keymap.chords(row.key).joinToString("  ") { keymap.text(it) }.ifEmpty { "None".loc }) to row.key.title.loc
-                    ShortcutRow.Given -> continue
-                }
-                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.width(210.dp)) {
-                        Label(
-                            keys,
-                            Modifier.clip(Shape).background(Theme.colors.panelRaised).padding(horizontal = 6.dp, vertical = 2.dp),
-                            // On more lines where their names, longer in some languages, do not fit on one.
-                            style = Theme.type.small, color = Theme.colors.text, maxLines = 3,
-                        )
-                    }
-                    Label(does, Modifier.weight(1f), style = Theme.type.small, color = Theme.colors.textSecondary, maxLines = 2)
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-        }
-    }
-}
+fun ShortcutsContent(keymap: Keymap<Command>, groups: List<ShortcutGroup>, modifier: Modifier = Modifier) = ShortcutLines(keymap, groups, modifier)

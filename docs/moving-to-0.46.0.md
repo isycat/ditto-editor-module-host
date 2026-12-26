@@ -58,6 +58,9 @@
   the program's mark after them (EDITOR-124). `runEditor` does this by itself. `runWindow(ownCaption = true)`, which macOS
   passed over before, now gives `controls` there as on Windows: lay a `TitleBar` with them, or pass `ownCaption = false` and
   keep the system's bar. A bar of the program's own making leaves `WindowControls.systemButtons` free at its left.
+- The Keyboard shortcuts window is as the design draws it: keys in caps, a search, and two columns, 940 wide (EDITOR-132). In a
+  module's `ShortcutLine.Gesture` the names of keys, "Click", "Drag", "Wheel" and "Right click" get caps, written "Ctrl+click",
+  "Q W E R" or "Drag from empty space"; other words stand as they are.
 - Quick search, just opened, no longer begins with commands that only move the caret: an action whose own keys are the
   arrows, Home, End or the page keys comes last until it is typed. Nothing needs to be marked.
 - compose-lib 1.0.8. In quick search and the commands' list a mouse at rest where they open chooses nothing (EDITOR-121),

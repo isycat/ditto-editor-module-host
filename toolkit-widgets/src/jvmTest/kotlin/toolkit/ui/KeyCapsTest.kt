@@ -13,6 +13,8 @@ class KeyCapsTest {
             "Ctrl++" to listOf("Ctrl", "+"),
             "⇧⌘S" to listOf("⇧", "⌘", "S"),
             "⌘+" to listOf("⌘", "+"),
+            "Ctrl+Num +" to listOf("Ctrl", "Num +"),
+            "⌘Num +" to listOf("⌘", "Num +"),
             "⌃Space" to listOf("⌃", "Space"),
             "⌥" to listOf("⌥"),
         )) assertEquals(caps, keyCaps(label))

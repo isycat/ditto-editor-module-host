@@ -1,25 +1,30 @@
 package com.isycat.editormodule.frame
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import com.isycat.editormodule.Command
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertTrue
 import toolkit.appshell.keys.KeyChord
 import toolkit.appshell.keys.KeyCodes
 import toolkit.appshell.keys.KeyContext
 import toolkit.appshell.keys.KeyDeclaration
-import toolkit.appshell.keys.MacKeySigns
 import toolkit.appshell.keys.Keymap
+import toolkit.appshell.keys.MacKeySigns
 import toolkit.text.Catalog
 import toolkit.text.English
 import toolkit.text.Languages
 import toolkit.text.messageId
 import toolkit.ui.EditorTheme
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertTrue
 
 /** The shortcuts window names keys as menus do: in the language in use, and as the system's keyboard labels them. */
 @OptIn(ExperimentalTestApi::class)
@@ -60,5 +65,26 @@ class ShortcutsContentTest {
         shows(mac = true, "⌘S", "⌘Space")
         MacKeySigns.shown = false
         shows(mac = true, "Cmd+S", "Cmd+Space")
+    }
+
+    @Test
+    fun aSearchFindsByWhatItDoesAndByKeys() = runComposeUiTest {
+        val groups = listOf(ShortcutGroup("Files", listOf(ShortcutRow.Of(Command.SAVE), ShortcutRow.Declared(key), ShortcutRow.Gesture("Drop a file", "Opens it"))))
+        setContent { EditorTheme { ShortcutsContent(Keymap(listOf(Command.SAVE), mac = false), groups) } }
+        fun search(text: String) = onNode(hasSetTextAction()).performTextReplacement(text)
+        search("ctrl+s")
+        onNodeWithText("Ctrl+S").assertExists()
+        onNodeWithText("Opens it").assertDoesNotExist()
+        search("opens")
+        onNodeWithText("Drop a file").assertExists()
+        onNodeWithText("Ctrl+S").assertDoesNotExist()
+    }
+
+    @Test
+    fun aWideWindowHasTwoColumns() = runComposeUiTest {
+        setContent { EditorTheme { ShortcutsContent(Keymap(Command.STANDARD, mac = false), HOST_SHORTCUTS, Modifier.size(SHORTCUTS_SIZE)) } }
+        val files = onNodeWithText("Files").getUnclippedBoundsInRoot()
+        val window = onNodeWithText("Window").getUnclippedBoundsInRoot()
+        assertTrue(window.left > files.left + 400.dp, "Files at ${files.left}, Window at ${window.left}")
     }
 }

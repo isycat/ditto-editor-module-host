@@ -74,9 +74,10 @@ private val WIDE_WINDOW_BUTTON = 46.dp
 /** The keys [label] says ("Ctrl+Space", or a Mac's "⇧⌘S"), each for a cap of its own; none for none. */
 fun keyCaps(label: String?): List<String> = when {
     label.isNullOrEmpty() -> emptyList()
-label.length > 1 && label[0] in MAC_MODIFIERS -> listOf(label.take(1)) + keyCaps(label.drop(1))
+    label.length > 1 && label[0] in MAC_MODIFIERS -> listOf(label.take(1)) + keyCaps(label.drop(1))
     label == "+" -> listOf(label)
-    label.endsWith("++") -> keyCaps(label.dropLast(2)) + "+"
+    // A key whose own name ends so: "Ctrl++", and the number pad's, "Ctrl+Num +".
+    label.endsWith('+') -> label.dropLast(1).let { keyCaps(it.substringBeforeLast('+', "")) + (it.substringAfterLast('+') + "+") }
     else -> label.split('+')
 }
 
