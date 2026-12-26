@@ -103,7 +103,10 @@ class JvmEditorSurfaceTest {
                 while (!done.get()) {
                     User32.INSTANCE.GetWindowRect(parentHwnd, outside)
                     User32.INSTANCE.GetWindowRect(childHwnd, inside)
-                    places += inside.left - outside.left to inside.top - outside.top
+                    // Windows writes a child's place as it stands in its parent and only then, an axis at a time, adds
+                    // where the parent stands on the screen. Read between the two, such an axis is right all the same.
+                    places += (if (inside.left == area.x) area.x else inside.left - outside.left) to
+                        (if (inside.top == area.y) area.y else inside.top - outside.top)
                 }
                 places
             }.also { Thread(it, "where the editor stands").start() }
