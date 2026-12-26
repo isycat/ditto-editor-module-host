@@ -2067,6 +2067,16 @@ final fun toolkit.ui.host/showNewerPictures() // toolkit.ui.host/showNewerPictur
 final fun toolkit.ui.host/toolkit_ui_host_InterfaceDevice$stableprop_getter(): kotlin/Int // toolkit.ui.host/toolkit_ui_host_InterfaceDevice$stableprop_getter|toolkit_ui_host_InterfaceDevice$stableprop_getter(){}[0]
 
 // Targets: [wasmJs]
+final class toolkit.ui/PageFiles { // toolkit.ui/PageFiles|null[0]
+    constructor <init>(toolkit.files/FileStore, kotlin/Function0<toolkit.files/FilePath?>) // toolkit.ui/PageFiles.<init>|<init>(toolkit.files.FileStore;kotlin.Function0<toolkit.files.FilePath?>){}[0]
+
+    final val directory // toolkit.ui/PageFiles.directory|{}directory[0]
+        final fun <get-directory>(): kotlin/Function0<toolkit.files/FilePath?> // toolkit.ui/PageFiles.directory.<get-directory>|<get-directory>(){}[0]
+    final val files // toolkit.ui/PageFiles.files|{}files[0]
+        final fun <get-files>(): toolkit.files/FileStore // toolkit.ui/PageFiles.files.<get-files>|<get-files>(){}[0]
+}
+
+// Targets: [wasmJs]
 final object toolkit.ui/WebBytes { // toolkit.ui/WebBytes|null[0]
     final fun ofSize(kotlin/Int): org.khronos.webgl/Int8Array // toolkit.ui/WebBytes.ofSize|ofSize(kotlin.Int){}[0]
     final fun put(kotlin/ByteArray, kotlin/Int, org.khronos.webgl/Int8Array, kotlin/Int, kotlin/Int) // toolkit.ui/WebBytes.put|put(kotlin.ByteArray;kotlin.Int;org.khronos.webgl.Int8Array;kotlin.Int;kotlin.Int){}[0]
@@ -2080,10 +2090,20 @@ final object toolkit.ui/WebBytes { // toolkit.ui/WebBytes|null[0]
 }
 
 // Targets: [wasmJs]
+final val toolkit.ui/LocalPageFiles // toolkit.ui/LocalPageFiles|{}LocalPageFiles[0]
+    final fun <get-LocalPageFiles>(): androidx.compose.runtime/ProvidableCompositionLocal<toolkit.ui/PageFiles?> // toolkit.ui/LocalPageFiles.<get-LocalPageFiles>|<get-LocalPageFiles>(){}[0]
+
+// Targets: [wasmJs]
+final val toolkit.ui/toolkit_ui_PageFiles$stableprop // toolkit.ui/toolkit_ui_PageFiles$stableprop|#static{}toolkit_ui_PageFiles$stableprop[0]
+
+// Targets: [wasmJs]
 final val toolkit.ui/toolkit_ui_WebBytes$stableprop // toolkit.ui/toolkit_ui_WebBytes$stableprop|#static{}toolkit_ui_WebBytes$stableprop[0]
 
 // Targets: [wasmJs]
 final fun toolkit.ui/showWebApp(kotlin/String, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // toolkit.ui/showWebApp|showWebApp(kotlin.String;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
+
+// Targets: [wasmJs]
+final fun toolkit.ui/toolkit_ui_PageFiles$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_PageFiles$stableprop_getter|toolkit_ui_PageFiles$stableprop_getter(){}[0]
 
 // Targets: [wasmJs]
 final fun toolkit.ui/toolkit_ui_WebBytes$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_WebBytes$stableprop_getter|toolkit_ui_WebBytes$stableprop_getter(){}[0]

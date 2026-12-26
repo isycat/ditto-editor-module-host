@@ -37,6 +37,9 @@ class PopupPlaces {
         return area.copy(top = foot.coerceAtMost(area.bottom))
     }
 
+    /** Where the window's notices stand, all but [own]. */
+    internal fun noticesBut(own: Any): List<Rect> = notices.filterKeys { it !== own }.values.toList()
+
     internal fun putNotice(notice: Any, at: Rect) {
         notices[notice] = at
     }
@@ -66,23 +69,23 @@ fun PlacedPopup(content: @Composable () -> Unit) {
     val places = LocalPopupPlaces.current ?: return content()
     val popup = remember { Any() }
     DisposableEffect(places) { onDispose { places.remove(popup) } }
-    val pressed = LocalLayerPresses.current
-    val hears = Modifier.pointerInput(pressed) {
-        awaitPointerEventScope {
-            while (true) {
-                val type = awaitPointerEvent(PointerEventPass.Initial).type
-                if (type == PointerEventType.Press || type == PointerEventType.Scroll) pressed()
-            }
-        }
-    }
-    Box(hears.onGloballyPositioned { places.put(popup, it.boundsInWindow()) }, propagateMinConstraints = true) { content() }
+    Box(Modifier.tellsPresses(LocalLayerPresses.current).onGloballyPositioned { places.put(popup, it.boundsInWindow()) }, propagateMinConstraints = true) { content() }
 }
 
-/** A notice's [content], its place kept in [LocalPopupPlaces] while it shows. */
+/** Tells [pressed] of each press and turn of the wheel, before what hears them ([LocalLayerPresses]). */
+internal fun Modifier.tellsPresses(pressed: () -> Unit): Modifier = pointerInput(pressed) {
+    awaitPointerEventScope {
+        while (true) {
+            val type = awaitPointerEvent(PointerEventPass.Initial).type
+            if (type == PointerEventType.Press || type == PointerEventType.Scroll) pressed()
+        }
+    }
+}
+
+/** A notice's [content], its place kept in [LocalPopupPlaces] as [notice]'s while it shows. */
 @Composable
-internal fun PlacedNotice(modifier: Modifier, content: @Composable () -> Unit) {
+internal fun PlacedNotice(modifier: Modifier, notice: Any = remember { Any() }, content: @Composable () -> Unit) {
     val places = LocalPopupPlaces.current
-    val notice = remember { Any() }
     DisposableEffect(places) { onDispose { places?.removeNotice(notice) } }
     Box(modifier.onGloballyPositioned { if (it.size.height > 0) places?.putNotice(notice, it.boundsInWindow()) else places?.removeNotice(notice) }) { content() }
 }

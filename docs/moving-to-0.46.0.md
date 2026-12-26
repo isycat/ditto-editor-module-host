@@ -13,12 +13,19 @@
   own finds the file in `SearchResult.file`.
 - `EditorProgram.without`: commands of the host's that nothing in the program does, such as `setOf(Command.FRAME)` for one
   with no view to fit a selection in. They have no keys and are not on the Keyboard page.
-
-## Changed
-
 - `Modifier.clearOfNotice()` (`toolkit.ui`): marks what the person works in at the top of a document, such as its find panel.
   Where a notice that stays would cover any of it, in a window of any width, the window's content stands below the notice
   for as long as both show (EDITOR-117). It goes on the panel itself, not on the place it stands in.
+- **Web pages show in the browser version.** `toolkit.web.WebView` works in a browser page and `webViews` is true there, so
+  code that hid a preview where it was false now shows it. `runBrowserEditor` and `BrowserEditor` need nothing more; a page
+  that composes the view in a frame of its own gives it the program's files with `LocalPageFiles`.
+  - What the page names (pictures, styles, scripts, fonts) is read from the program's files, within the directory worked in.
+  - `onLink` hears what it hears on the desktop: a link to a file beside the page is a `file:///` address of the program's files.
+  - Serve the program without a content security policy, or with one that allows `'unsafe-inline'` and `data:`: the page is held to it too.
+  - What it doesn't do is in `docs/webview.md`, "In a browser page".
+
+## Changed
+
 - In a window under 900 dp wide, what is below the title bar stands below a notice for as long as the notice stays. It
   covered the document's first lines, its view switch and its find field there. A notice that goes by itself moves nothing,
   nor does one a program places itself with `noticeTop`.
@@ -33,3 +40,4 @@
   arrows, Home, End or the page keys comes last until it is typed. Nothing needs to be marked.
 - compose-lib 1.0.8. In quick search and the commands' list a mouse at rest where they open chooses nothing (EDITOR-121),
   Preferences' list has its bar, and its search order is the design's (EDITOR-119).
+- "Feedback saved in ..." and what else F12 says after its card stands below a notice of the window's that is in its place, no longer over it (EDITOR-115).

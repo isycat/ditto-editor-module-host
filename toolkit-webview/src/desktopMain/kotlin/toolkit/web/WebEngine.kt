@@ -19,9 +19,6 @@ import org.jetbrains.skia.ImageInfo
 import toolkit.files.FilePath
 import toolkit.shell.ChildProcess
 
-/** Whether this program can draw a page with the system's web engine: on the desktop. A browser page starts no other process. */
-expect val webViews: Boolean
-
 /** Where a program's blocking reads and writes wait. */
 internal expect val waiting: CoroutineDispatcher
 
