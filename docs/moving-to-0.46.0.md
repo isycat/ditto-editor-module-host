@@ -11,6 +11,8 @@
   and "offset is larger than the node's length" in the browser's console).
 - Both hold for every text field within `EditorTheme`, a program's own and those in popups too, however the page starts
   Compose. Nothing to do.
+- However Preferences close (their tab's close button, `closePreferences()`, `preferencesOpen = false`), what they covered is in
+  front again, not the tab beside them (EDITOR-130). Only Escape did so. Nothing to do.
 
 ## New
 
