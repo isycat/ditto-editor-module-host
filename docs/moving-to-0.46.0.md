@@ -43,7 +43,6 @@
   (done, failed or cancelled; 10 seconds at most). The CPU draws its frames until then, so it opens as early as before. For
   a program that must reach the graphics driver through another graphics API before the window's own drawing does
   (EDITOR-127). Without it nothing changes.
-<<<<<<< HEAD
 - `EditorDocument.dropPatterns` and `EditorDocument.dropped(files)`: a document takes files dropped on its window from the
   computer, as pictures (EDITOR-139). `dropPatterns = listOf("*.png")` says which, by name, and `dropped` is given those and
   returns whether it took them; false leaves them to the program, which opens them as before. A document that says nothing is
@@ -51,7 +50,6 @@
   its pictures: the deck opens. A program with a window of its own calls `HostDocuments.dropped(files, document)` where it
   called `openDropped(files)`. On a page the files given are copies in the program's own files. Native macOS windows take no
   dropped files yet.
-=======
 - Web pages: "Download a copy" in the menu, after "Save as…", and in quick search hands the document in front to the browser as
   a download, for every program with the ditto frame (EDITOR-135). It holds what Save would write, unsaved work included, and
   the document stays as unsaved as it was. Nothing to do where a document has a `snapshot()`; one without gives its own
@@ -59,7 +57,6 @@
   - A program with a frame of its own calls `HostDocuments.download(document)` where `HostPlatform.downloads` is true.
   - A platform of the program's own over `BrowserHost` has both already. One that hands files over in another way overrides
     `HostPlatform.download(name, bytes)`.
->>>>>>> origin/dev
 - **Web pages show in the browser version.** `toolkit.web.WebView` works in a browser page and `webViews` is true there, so
   code that hid a preview where it was false now shows it. `runBrowserEditor` and `BrowserEditor` need nothing more; a page
   that composes the view in a frame of its own gives it the program's files with `LocalPageFiles`.
