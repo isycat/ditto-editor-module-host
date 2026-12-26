@@ -24,14 +24,19 @@ answer which were not sent.
   goes. Files are sent as they are: names of home directories are taken out of the report and of the program's own text
   files, not out of a person's.
 - What a program attaches (`BugSource.attachments`) is sent whole. Until now a file over 128 KB was left out without a word.
+- Web pages: a `DittoSpaceBugSubmitter` given a `post` of the page's own opens the review page in a new tab, which can't reach
+  the program's page (EDITOR-112). Where the browser blocks the tab, submitting fails and says the address. The host still sends nothing from a page by itself.
 - Feedback that could not be submitted or saved comes back in its card, with everything that was written.
 
 ## Changed
 
 - What is typed between F12 and its card stands in the card's field, in the order it was typed (EDITOR-107).
 - Quick search opens with Control+Space on macOS too, beside Cmd+K. Where a person has several input sources, macOS may keep that key for changing between them.
+- Native programs: quick search leaves out the files git ignores, as the Java host's does, and finds them and dotfiles where the person chose to show those in a file panel (EDITOR-111). A native test that works in a directory with the system's own files (`NativeHost`) calls `Product.start` first, as a program's main does.
 - `KeyAction`'s constructors take `hold` before `run`: a module built for an older host is built again.
 - Escape closes Preferences whatever was pressed before they opened. A press on a notice leaves the document in front its keys (EDITOR-110).
 - What is typed in the description of F12's card, or in a text on its picture, is kept when the field is left at once after typing over chosen text (EDITOR-106). The number and text fields have the same fix, from compose-lib.
 - Windows: a report of a program that hangs or runs on has each thread's native stack as it stood at one moment. Until now the stack of a thread that ran on could be wrong or end early.
-- compose-lib is 1.0.6: code is coloured in Tokyo Night until a person chooses another theme, and blurred grounds, icons and hover tips cost less to draw. A program that names a compose-lib of its own takes that line out: the host brings it.
+- What is selected is violet, #4A3A6E. A program that draws something not selected with `EditorColors.selection`, or with the theme's `primaryContainer` or `secondaryContainer`, sees it turn violet too.
+- compose-lib is 1.0.7: code is coloured in Tokyo Night until a person chooses another theme, and blurred grounds, icons and hover tips cost less to draw. A program that names a compose-lib of its own takes that line out: the host brings it.
+- Windows, native programs: the window shows 6 to 8 ms sooner, as its first fonts are opened while it is made (EDITOR-102).
