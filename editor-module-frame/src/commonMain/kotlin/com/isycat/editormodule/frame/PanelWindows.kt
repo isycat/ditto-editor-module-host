@@ -29,7 +29,8 @@ import toolkit.ui.Theme
 
 /** How large a panel's window opens, and where on it the pointer lies that dragged its tab out, from its corner. */
 internal val PANEL_WINDOW = DpSize(720.dp, 480.dp)
-internal const val PANEL_GRIP_X = 60
+// Past macOS' three buttons at the left: the pointer resting on the green one opens its menu, which holds the program until it goes.
+internal const val PANEL_GRIP_X = 110
 internal const val PANEL_GRIP_Y = 14
 
 /** As a panel's, a window's that a document's tab was dragged out to. */
