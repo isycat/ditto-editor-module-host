@@ -326,13 +326,15 @@ fun NumberField(
     word: String = "",
     /** Whether a space stands between its thousands: not in pixels ("2048"), nor in a number that only names something, as a port or a year does. */
     thousands: Boolean = unit?.trim() != "px",
+    /** Dragged by its [step] though it is filled evenly: for a [range] far wider than what is mostly set, as 0 to 100 m where half a metre counts. */
+    stepped: Boolean = false,
 ) = forSubject(keeps = trailing == null) { use ->
     val change by rememberUpdatedState(onChange)
     val scrub = rememberScrub(onScrubStart, onScrubEnd)
     val sums = LocalMaths.current
     val current by rememberUpdatedState(value)
     val measure = unit?.takeIf { it.isNotBlank() }?.let { remember(it) { measured(it) } }
-    // A bar filled evenly is dragged along its width, as a slider; another by its step.
+    // A bar filled evenly is dragged along its width, as a slider, unless it is [stepped]; another by its step.
     val even = range != null && fill != null && range.endInclusive > range.start && abs((value - range.start) / (range.endInclusive - range.start) - fill) < EVEN
     val keyboard = LocalFocusManager.current
     DittoNumberField(
@@ -345,7 +347,7 @@ fun NumberField(
             if (it) use.used = true
         },
         unit = measure, axis = accent ?: Color.Unspecified, step = step, decimals = if (integer) 0 else decimals, fill = fill,
-        limits = range?.let { Limits(it.start, it.endInclusive, fills = even) },
+        limits = range?.let { Limits(it.start, it.endInclusive, fills = even, logarithmic = false, stepped = stepped) },
         // What is typed shows before it is kept only where that is one step with it.
         onLive = {
             if ((it != current || scrub.on) && (!scrub.typing || onScrubStart != null && onScrubEnd != null)) {
