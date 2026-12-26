@@ -30,7 +30,7 @@ public static class W {
 Get-ChildItem -Recurse "$Root\a" | Select-Object -ExpandProperty Name | Out-String | Write-Host
 $file = "$Root\one.note"; [IO.File]::WriteAllText($file, "note: one")
 function Median($x) { $y = @($x | Sort-Object); if ($y.Count) { $y[[int][math]::Floor($y.Count / 2)] } }
-foreach ($rate in 0, 2500) {
+foreach ($rate in 0, 1250) {
     $shown = @{}; $composed = @{}; $failed = @{}; $said = @{}
     foreach ($m in $Modes) { $shown[$m] = @(); $composed[$m] = @(); $failed[$m] = 0 }
     foreach ($n in 0..$Runs) { foreach ($k in 0..($Modes.Count - 1)) {

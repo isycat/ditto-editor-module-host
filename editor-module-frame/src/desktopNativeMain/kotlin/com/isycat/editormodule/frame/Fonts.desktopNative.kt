@@ -20,7 +20,7 @@ import toolkit.ui.useSymbolFont
  * `fonts/toolkit-symbols.ttf` (from toolkit-widgets' jar) and the ditto design's as `ditto-fonts/` (from compose-lib-ditto's).
  * The system's own fonts are drawn for what is not there.
  */
-@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class, androidx.compose.ui.InternalComposeUiApi::class)
 internal fun readFonts() {
     val beside = programDirectory() ?: return
     fun read(path: FilePath): ByteArray = runBlocking { systemHost.files.read(path) }
@@ -30,6 +30,7 @@ internal fun readFonts() {
     val trial = platform.posix.getenv("DITTO_TRIAL")?.toKString() ?: "0"
     if (trial == "0") return
     val fonts = toolkit.ui.interfaceFonts
+    androidx.compose.ui.platform.registerSkikoComposeImplementation()
     CoroutineScope(Dispatchers.Default).launch {
         val ahead = createFontFamilyResolver()
         val begun = kotlin.time.TimeSource.Monotonic.markNow()
