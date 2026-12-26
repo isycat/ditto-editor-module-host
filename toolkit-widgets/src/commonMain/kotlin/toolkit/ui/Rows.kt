@@ -157,7 +157,10 @@ fun PanelHeader(title: String, icon: ImageVector?, modifier: Modifier = Modifier
     PanelHeading(title, modifier, icon, { menu().inDitto(failures) }) { CompositionLocalProvider(LocalInPanelHeader provides true) { actions() } }
 }
 
-/** A collapsible group under its [title]; a right press on that calls [onMenu] with where it landed, for its menu. */
+/**
+ * A collapsible group under its [title]; a right press on that calls [onMenu] with where it landed, for its menu. An [icon]
+ * stands before the title in the few panels whose groups are told apart by one.
+ */
 @Composable
 fun Section(
     title: String,
@@ -167,5 +170,16 @@ fun Section(
     leading: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
     onMenu: ((IntOffset) -> Unit)? = null,
+    icon: ImageVector? = null,
     content: @Composable () -> Unit,
-) = DittoSection(title, !collapsed, onToggle, lead = leading, actions = { actions() }, heading = if (onMenu == null) Modifier else Modifier.rightPress(onMenu)) { content() }
+) {
+    val heading = if (onMenu == null) Modifier else Modifier.rightPress(onMenu)
+    if (icon == null) DittoSection(title, !collapsed, onToggle, lead = leading, actions = { actions() }, heading = heading) { content() }
+    else DittoSection(title, icon, !collapsed, onToggle, lead = leading, actions = { actions() }, heading = heading) { content() }
+}
+
+@Deprecated("Kept for modules built against 0.45.0", level = DeprecationLevel.HIDDEN)
+@Composable
+fun Section(
+    title: String, collapsed: Boolean, onToggle: (Boolean) -> Unit, leading: (@Composable () -> Unit)? = null, actions: @Composable () -> Unit = {}, onMenu: ((IntOffset) -> Unit)? = null, content: @Composable () -> Unit,
+) = Section(title, collapsed, onToggle, leading, actions, onMenu, null, content)

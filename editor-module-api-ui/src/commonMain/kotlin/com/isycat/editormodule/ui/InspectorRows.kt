@@ -5,13 +5,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import toolkit.ui.Icon
 import toolkit.ui.Icons
@@ -24,10 +25,10 @@ import toolkit.ui.Theme
  * one kind's rows look as another's: a heading over a group, a warning, a quiet hint.
  */
 
-/** A heading over a few rows, as a component's groups have. */
+/** A heading over a few rows, as a component's groups have: it looks as a [toolkit.ui.Section]'s does, and doesn't fold. */
 @Composable
 fun InspectorHeading(name: String) =
-    Label(name, Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp), Theme.type.small.copy(fontWeight = FontWeight.SemiBold), Theme.colors.textSecondary)
+    Label(name, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 24.dp).wrapContentHeight(), Theme.type.heading, Theme.colors.text)
 
 /** Something wrong with what the rows show, in the warning colour: what does not read, or does not compile. */
 @Composable

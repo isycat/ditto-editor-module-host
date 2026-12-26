@@ -33,6 +33,8 @@
   with no view to fit a selection in. They have no keys and are not on the Keyboard page.
 - `ProgramAbout.facts`: further rows in the About window under the version, such as `facts = { listOf("Graphics" to card, "Java" to
   version) }` (EDITOR-134). They are read as it opens, and its copy button copies them too.
+- `NumberField(word = "Wall")` (`toolkit.ui`) has a small word before its number, for a field with no label beside it, and
+  `Section(icon = …)` an icon before its title (EDITOR-141).
 - `Modifier.clearOfNotice()` (`toolkit.ui`): marks what the person works in at the top of a document, such as its find panel.
   Where a notice that stays would cover any of it, in a window of any width, the window's content stands below the notice
   for as long as both show (EDITOR-117). It goes on the panel itself, not on the place it stands in.
@@ -79,6 +81,7 @@
   menu (EDITOR-133).
 - From compose-lib 1.0.9, seen without a change in the program: a dialog over a white page has its shade, `Rulers`' left ruler stands
   beside the page with upright numbers, and `Slider(small = true)` has a bar for a handle and is 28 high.
+- `InspectorHeading` looks as a section's heading does: 12, semi-bold, in the text's own colour instead of grey (EDITOR-141).
 - `Icons.Game` is the design's controller (EDITOR-138).
 - Quick search, just opened, no longer begins with commands that only move the caret: an action whose own keys are the
   arrows, Home, End or the page keys comes last until it is typed. Nothing needs to be marked.
