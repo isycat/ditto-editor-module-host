@@ -44,7 +44,7 @@ internal fun <P : DockPanel> DetachedPanelBody(panel: P, docks: Docks<P>, conten
     Column(Modifier.fillMaxSize().background(Theme.colors.panel)) {
         CompositionLocalProvider(LocalPanelMenu provides remember(panel, docks) { { panelMenu(panel, docks, windows = true) } }) {
             PanelHeader(panel.title.loc, panel.icon) {
-                IconButton(Icons.Attach, "Dock this panel back into the main window".loc, size = 24.dp) { docks.attach(panel) }
+                IconButton(Icons.Attach, "Dock this panel back into the main window".loc) { docks.attach(panel) }
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) { content() }

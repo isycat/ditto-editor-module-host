@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -43,7 +44,7 @@ fun TipText(text: String, wrap: Boolean = false) {
     if (wrap) TooltipSurface { DittoText(text, style = Ditto.type.small, lines = Int.MAX_VALUE) } else TooltipSurface(text)
 }
 
-/** A square icon button, known by its [tooltip]; [selected] shows it as an active toggle, and [small] is one inside a field, a row or a heading. */
+/** A square icon button, known by its [tooltip]; [selected] shows it as an active toggle, and [small] is one inside a field, a row or a [Section]'s heading. */
 @Composable
 fun IconButton(
     icon: ImageVector,
@@ -88,15 +89,19 @@ fun MenuButton(icon: ImageVector, text: String, tooltip: String?, items: () -> L
 /**
  * The + on a list's heading that adds to that list, opening a menu of what can be added ([items], made as it opens).
  * Every editor's lists add this one way (docs/ux-standards.md I5, W7): an icon on the heading, its words in [tooltip].
+ * It is as large as the design has buttons where it stands: 28 in a panel's heading ([PanelHeader]), 20 in a [Section]'s.
  */
 @Composable
 fun AddMenu(tooltip: String, modifier: Modifier = Modifier, items: () -> List<MenuItem>) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(Icons.Plus, tooltip, modifier, selected = open, small = true) { open = true }
+        IconButton(Icons.Plus, tooltip, modifier, selected = open, small = !LocalInPanelHeader.current, opensMenu = true) { open = true }
         if (open) PopupMenu(items(), onDismiss = { open = false }, below = true)
     }
 }
+
+/** Whether this is among a panel's heading's actions ([PanelHeader]), whose buttons are larger than a [Section]'s. */
+internal val LocalInPanelHeader = staticCompositionLocalOf { false }
 
 /** How long the pointer rests on a thing before its tip shows, in milliseconds. */
 const val TIP_DELAY: Long = com.isycat.compose.ditto.DittoMotion.TIP

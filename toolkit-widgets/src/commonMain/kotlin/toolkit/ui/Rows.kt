@@ -154,7 +154,7 @@ val LocalPanelMenu = androidx.compose.runtime.staticCompositionLocalOf<() -> Lis
 fun PanelHeader(title: String, icon: ImageVector?, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
     val menu = LocalPanelMenu.current
     val failures = LocalCommandFailures.current
-    PanelHeading(title, modifier, icon, { menu().inDitto(failures) }, actions)
+    PanelHeading(title, modifier, icon, { menu().inDitto(failures) }) { CompositionLocalProvider(LocalInPanelHeader provides true) { actions() } }
 }
 
 /** A collapsible group under its [title]; a right press on that calls [onMenu] with where it landed, for its menu. */
