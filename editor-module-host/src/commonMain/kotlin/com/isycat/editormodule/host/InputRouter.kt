@@ -112,12 +112,18 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
     }
 
     /**
+     * Whether the frame gives [tapped] each key, pressed and let go, from the system itself, as a page does from its
+     * browser: what Compose then tells of the same keys ([routesFirst], [overheard]) is not heard twice.
+     */
+    var toldBySystem: Boolean = false
+
+    /**
      * [event], a key in a menu or dialog over the window, which has the keyboard to itself: another key than a modifier
      * held as it opened cancels that ([KeyHold.cancelled]), and its letting go is heard. Whether it was taken.
      */
     fun overheard(event: KeyEvent): Boolean {
         val down = event.isDown ?: return false
-        return holds.key(event.key.code, down, modifiersOf(event), event.isAltGraph) { null }
+        return !toldBySystem && holds.key(event.key.code, down, modifiersOf(event), event.isAltGraph) { null }
     }
 
     /** The mouse was pressed or its wheel turned in the window: a modifier held alone is no longer alone ([KeyHold.cancelled]). */
@@ -226,7 +232,7 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
      */
     fun routesFirst(event: KeyEvent): Boolean =
         // Compose's key events carry no time on every target: the time they arrive stands in.
-        tapped(event, STARTED.elapsedNow().inWholeMilliseconds) ||
+        !toldBySystem && tapped(event, STARTED.elapsedNow().inWholeMilliseconds) ||
             event.type == KeyEventType.KeyDown && chordOf(event)?.let(::first) == true
 }
 

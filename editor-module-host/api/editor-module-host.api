@@ -622,6 +622,7 @@ public final class com/isycat/editormodule/host/InputRouter {
 	public final fun frontHoldsKeys ()Z
 	public final fun getPending ()Ltoolkit/appshell/keys/KeyChord;
 	public final fun getText ()Ltoolkit/ui/TextFocus;
+	public final fun getToldBySystem ()Z
 	public final fun interrupted ()V
 	public final fun keyboardLeft ()V
 	public final fun last (Ltoolkit/appshell/keys/KeyChord;)Z
@@ -629,6 +630,7 @@ public final class com/isycat/editormodule/host/InputRouter {
 	public final fun only (Ltoolkit/appshell/keys/KeyChord;)Z
 	public final fun overheard-ZmokQxo (Ljava/lang/Object;)Z
 	public final fun routesFirst-ZmokQxo (Ljava/lang/Object;)Z
+	public final fun setToldBySystem (Z)V
 	public final fun tapped (IZLjava/util/Set;JZ)Z
 	public static synthetic fun tapped$default (Lcom/isycat/editormodule/host/InputRouter;IZLjava/util/Set;JZILjava/lang/Object;)Z
 	public final fun tapped-YhN2O0w (Ljava/lang/Object;J)Z

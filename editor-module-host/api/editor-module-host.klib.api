@@ -497,6 +497,9 @@ final class com.isycat.editormodule.host/InputRouter { // com.isycat.editormodul
 
     final var pending // com.isycat.editormodule.host/InputRouter.pending|{}pending[0]
         final fun <get-pending>(): toolkit.appshell.keys/KeyChord? // com.isycat.editormodule.host/InputRouter.pending.<get-pending>|<get-pending>(){}[0]
+    final var toldBySystem // com.isycat.editormodule.host/InputRouter.toldBySystem|{}toldBySystem[0]
+        final fun <get-toldBySystem>(): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.toldBySystem.<get-toldBySystem>|<get-toldBySystem>(){}[0]
+        final fun <set-toldBySystem>(kotlin/Boolean) // com.isycat.editormodule.host/InputRouter.toldBySystem.<set-toldBySystem>|<set-toldBySystem>(kotlin.Boolean){}[0]
 
     final fun binds(androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.binds|binds(androidx.compose.ui.input.key.KeyEvent){}[0]
     final fun first(toolkit.appshell.keys/KeyChord): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.first|first(toolkit.appshell.keys.KeyChord){}[0]

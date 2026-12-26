@@ -6,7 +6,8 @@
 - **What a command hears of it.** Give the action a hold: `KeyAction(declaration, hold = KeyHold(pressed = { … }, cancelled = { … }) { /* released */ }) { … }`. For a command of the program's, override `HostDocuments.holdOf(command)`, or `EditorDocument.holdOf(command)` for the document in front. After `pressed` comes exactly one of `released` and `cancelled`. It is cancelled by any other key or modifier, a press of the mouse, a turn of the wheel, and the window's losing the keyboard, as Alt+Tab does. What cancelled it still does its own work. Telling a tap from a hold is the program's own, by the time between the two.
   - A command with no hold runs as the key is let go, if nothing cancelled it. Bound to an ordinary key too, that key only runs it.
   - AltGr is never Alt.
-  - While the key is bound the system never gets it, so Windows opens no window menu and a browser no menu bar. In a field, or under a menu, it does nothing and still opens nothing. Unbound, it is the system's as before. The Windows key bound as Meta still opens Start.
+  - While the key is bound the system never gets it, so Windows opens no window menu and a browser no menu bar. In one of the host's fields, or under a menu, it does nothing and still opens nothing. Unbound, it is the system's as before. The Windows key bound as Meta still opens Start.
+  - A view that edits text hears it as any other place does, unless it says it is a field (`TextFocus.entered`). In a web page the key's letting go is heard there too, though Compose tells of no key let go while text is typed.
   - An editor embedded in a program of another runtime (`DocumentService.nextKey`) passes on chords, not modifier keys alone.
 - A native macOS program's window now hears Shift, Ctrl, Option and Cmd pressed by themselves, so double taps work there too.
 
