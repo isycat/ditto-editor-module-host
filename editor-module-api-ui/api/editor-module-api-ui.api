@@ -169,8 +169,11 @@ public abstract interface class com/isycat/editormodule/extension/EditorPanel {
 	public fun getShowsNamed ()Z
 	public fun getSide ()Lcom/isycat/editormodule/extension/PanelSide;
 	public abstract fun getTitle ()Ljava/lang/String;
+	public fun headingActions (Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
 	public fun headingMenu (Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
+	public fun heldThings (Lcom/isycat/editormodule/extension/PanelPlace;)Lcom/isycat/editormodule/extension/HeldThings;
 	public fun keyActions (Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
+	public fun namedThing (Lcom/isycat/editormodule/extension/PanelPlace;)Lcom/isycat/editormodule/extension/NamedThing;
 	public fun showsAlone (Lcom/isycat/editormodule/extension/PanelPlace;)Z
 	public fun showsBeside (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public fun showsBesidePanel (Lcom/isycat/editormodule/extension/EditorPanel;)Z
@@ -185,8 +188,11 @@ public final class com/isycat/editormodule/extension/EditorPanel$DefaultImpls {
 	public static fun getShowsAlone (Lcom/isycat/editormodule/extension/EditorPanel;)Z
 	public static fun getShowsNamed (Lcom/isycat/editormodule/extension/EditorPanel;)Z
 	public static fun getSide (Lcom/isycat/editormodule/extension/EditorPanel;)Lcom/isycat/editormodule/extension/PanelSide;
+	public static fun headingActions (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
 	public static fun headingMenu (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
+	public static fun heldThings (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Lcom/isycat/editormodule/extension/HeldThings;
 	public static fun keyActions (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Ljava/util/List;
+	public static fun namedThing (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Lcom/isycat/editormodule/extension/NamedThing;
 	public static fun showsAlone (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Z
 	public static fun showsBeside (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun showsBesidePanel (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/EditorPanel;)Z
@@ -205,11 +211,50 @@ public final class com/isycat/editormodule/extension/FileDocumentType$DefaultImp
 	public static fun recover (Lcom/isycat/editormodule/extension/FileDocumentType;Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class com/isycat/editormodule/extension/HeldThing {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/Object;Lcom/isycat/editormodule/extension/NamedThing;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/Object;Lcom/isycat/editormodule/extension/NamedThing;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getKey ()Ljava/lang/Object;
+	public final fun getMenu ()Lkotlin/jvm/functions/Function0;
+	public final fun getThing ()Lcom/isycat/editormodule/extension/NamedThing;
+}
+
+public final class com/isycat/editormodule/extension/HeldThings {
+	public static final field $stable I
+	public fun <init> (Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
+	public final fun getChoose ()Lkotlin/jvm/functions/Function1;
+	public final fun getChosen ()Ljava/lang/Object;
+	public final fun getClose ()Lkotlin/jvm/functions/Function1;
+	public final fun getThings ()Ljava/util/List;
+}
+
 public final class com/isycat/editormodule/extension/KeyPressesKt {
 	public static final fun keysIn (Lcom/isycat/editormodule/Command;Lcom/isycat/editormodule/extension/DocumentContext;)Ljava/lang/String;
 	public static final fun keysIn (Ltoolkit/appshell/keys/KeyDeclaration;Lcom/isycat/editormodule/extension/DocumentContext;)Ljava/lang/String;
 	public static final fun pressedBy-5frJDVM (Lcom/isycat/editormodule/Command;Ljava/lang/Object;Lcom/isycat/editormodule/extension/DocumentContext;)Z
 	public static final fun pressedBy-5frJDVM (Ltoolkit/appshell/keys/KeyDeclaration;Ljava/lang/Object;Lcom/isycat/editormodule/extension/DocumentContext;)Z
+}
+
+public final class com/isycat/editormodule/extension/NamedThing {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAbout ()Ljava/lang/String;
+	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getName ()Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/extension/PanelAction {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAction ()Lkotlin/jvm/functions/Function0;
+	public final fun getEnabled ()Z
+	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getMenu ()Lkotlin/jvm/functions/Function0;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getOn ()Z
 }
 
 public abstract interface class com/isycat/editormodule/extension/PanelPlace {
