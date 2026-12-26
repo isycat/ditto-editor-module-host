@@ -23,8 +23,11 @@ run() { # name, seconds, arguments
     done
     wait $pid; echo "ENDED $name code $? in $((SECONDS - began)) s"; grep -E "FAILED|Error|Exception|expected" out.log | head -8
 }
-run whole 300
-for round in 1 2 3; do
-    for test in LoneModifierWindowTest FeedbackFilesTest TypingGoesOnWindowTest FeedbackCardKeysTest; do run "$test-$round" 90 "--ktest_filter=*$test*"; done
+round=0
+while [ $SECONDS -lt 2700 ]; do
+    round=$((round + 1))
+    # Every other round on a busy machine, as beside a build.
+    busy=""; if [ $((round % 2)) = 0 ]; then for c in 1 2 3; do (while :; do :; done) & busy="$busy $!"; done; fi
+    run "whole-$round" 240
+    [ -n "$busy" ] && kill $busy 2>/dev/null
 done
-run whole-again 300
