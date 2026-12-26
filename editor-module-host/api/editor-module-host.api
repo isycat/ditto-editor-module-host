@@ -632,6 +632,7 @@ public final class com/isycat/editormodule/host/InputRouter {
 	public final fun overheard-ZmokQxo (Ljava/lang/Object;)Z
 	public final fun routesFirst-ZmokQxo (Ljava/lang/Object;)Z
 	public final fun setToldBySystem (Z)V
+	public final synthetic fun tapped (IZLjava/util/Set;J)Z
 	public final fun tapped (IZLjava/util/Set;JZ)Z
 	public static synthetic fun tapped$default (Lcom/isycat/editormodule/host/InputRouter;IZLjava/util/Set;JZILjava/lang/Object;)Z
 	public final fun tapped-YhN2O0w (Ljava/lang/Object;J)Z

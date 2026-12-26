@@ -514,6 +514,7 @@ final class com.isycat.editormodule.host/InputRouter { // com.isycat.editormodul
     final fun overheard(androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.overheard|overheard(androidx.compose.ui.input.key.KeyEvent){}[0]
     final fun routesFirst(androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.routesFirst|routesFirst(androidx.compose.ui.input.key.KeyEvent){}[0]
     final fun tapped(androidx.compose.ui.input.key/KeyEvent, kotlin/Long): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.tapped|tapped(androidx.compose.ui.input.key.KeyEvent;kotlin.Long){}[0]
+    final fun tapped(kotlin/Int, kotlin/Boolean, kotlin.collections/Set<kotlin/Int>, kotlin/Long): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.tapped|tapped(kotlin.Int;kotlin.Boolean;kotlin.collections.Set<kotlin.Int>;kotlin.Long){}[0]
     final fun tapped(kotlin/Int, kotlin/Boolean, kotlin.collections/Set<kotlin/Int>, kotlin/Long, kotlin/Boolean = ...): kotlin/Boolean // com.isycat.editormodule.host/InputRouter.tapped|tapped(kotlin.Int;kotlin.Boolean;kotlin.collections.Set<kotlin.Int>;kotlin.Long;kotlin.Boolean){}[0]
 }
 

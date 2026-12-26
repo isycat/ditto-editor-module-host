@@ -17,8 +17,12 @@ public final class toolkit/appshell/keys/EditingCommands {
 
 public final class toolkit/appshell/keys/KeyAction : toolkit/appshell/keys/KeyDeclaration {
 	public static final field $stable I
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/appshell/keys/KeyContext;Ljava/util/List;Lkotlin/jvm/functions/Function0;ZLjava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/appshell/keys/KeyContext;Ljava/util/List;Lkotlin/jvm/functions/Function0;ZLjava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/appshell/keys/KeyContext;Ljava/util/List;Lkotlin/jvm/functions/Function0;ZLjava/lang/String;Ljava/util/List;Ltoolkit/appshell/keys/KeyHold;Lkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/appshell/keys/KeyContext;Ljava/util/List;Lkotlin/jvm/functions/Function0;ZLjava/lang/String;Ljava/util/List;Ltoolkit/appshell/keys/KeyHold;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ltoolkit/appshell/keys/KeyDeclaration;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ltoolkit/appshell/keys/KeyDeclaration;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Ltoolkit/appshell/keys/KeyDeclaration;Lkotlin/jvm/functions/Function0;ZLtoolkit/appshell/keys/KeyHold;Lkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Ltoolkit/appshell/keys/KeyDeclaration;Lkotlin/jvm/functions/Function0;ZLtoolkit/appshell/keys/KeyHold;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getEnabled ()Lkotlin/jvm/functions/Function0;
