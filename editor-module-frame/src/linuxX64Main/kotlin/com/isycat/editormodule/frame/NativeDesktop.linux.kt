@@ -21,6 +21,7 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.toKString
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
@@ -369,7 +370,7 @@ internal actual object NativeDesktop {
     }
 
     /** [centred] or not, the window manager places a new window: X11 takes a program's place for it only as a hint, and a person's own ([place]) as it is. */
-    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, made: () -> Unit, systemEnd: SystemEnd, content: @Composable (quit: () -> Unit) -> Unit) {
+    actual fun window(title: String, size: DpSize, icon: Painter?, onCloseRequest: () -> Unit, ownCaption: Boolean, centred: Boolean, place: WindowPlace?, made: () -> Unit, systemEnd: SystemEnd, openGlAfter: Job?, content: @Composable (quit: () -> Unit) -> Unit) {
         // Read by every window as it is made, the dialogs' too; a program that set its own keeps it.
         if (windowsAppId == null) windowsAppId = programWindowClass()
         val change = place?.let { WindowChange(0, 0, it, ownCaption, centred) }

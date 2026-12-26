@@ -26,6 +26,10 @@
 - `Modifier.clearOfNotice()` (`toolkit.ui`): marks what the person works in at the top of a document, such as its find panel.
   Where a notice that stays would cover any of it, in a window of any width, the window's content stands below the notice
   for as long as both show (EDITOR-117). It goes on the panel itself, not on the place it stands in.
+- `runWindow(openGlAfter = job)`: on Windows, the window's first OpenGL frame waits until that work of the program's has ended
+  (done, failed or cancelled; 10 seconds at most). The CPU draws its frames until then, so it opens as early as before. For
+  a program that must reach the graphics driver through another graphics API before the window's own drawing does
+  (EDITOR-127). Without it nothing changes.
 - **Web pages show in the browser version.** `toolkit.web.WebView` works in a browser page and `webViews` is true there, so
   code that hid a preview where it was false now shows it. `runBrowserEditor` and `BrowserEditor` need nothing more; a page
   that composes the view in a frame of its own gives it the program's files with `LocalPageFiles`.

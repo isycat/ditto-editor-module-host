@@ -14,7 +14,7 @@ lwjgl34 = "3.4.3"
 kotlinx-serialization = "1.9.0"
 compose = "1.13.0"
 # isycat's build of that Compose for native Linux and Windows, which leads every other target to JetBrains' (compose-kmp).
-composekmp = "1.13.0-19"
+composekmp = "1.13.0-20"
 skiko = "0.156.1"
 kotlinx-coroutines = "1.10.2"
 jna = "5.14.0"

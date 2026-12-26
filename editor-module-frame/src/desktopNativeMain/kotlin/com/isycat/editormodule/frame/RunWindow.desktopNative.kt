@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.DpSize
 import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import toolkit.files.programDirectory
@@ -317,6 +318,13 @@ fun runWindow(
      * The state it and that thread set by then is what [content] reads.
      */
     beforeContent: (() -> Unit)? = null,
+    /**
+     * Work of the program's own that the window's first OpenGL frame waits for, on Windows: what has to reach the graphics
+     * driver before the window's first OpenGL programs do. The window opens as early as without it, the CPU drawing its
+     * frames until the work has ended, however it ended: done, failed or cancelled. It is waited for 10 seconds at most.
+     * Content shown from the graphics card (`SharedView`) shows once OpenGL draws. Linux and macOS don't wait for it.
+     */
+    openGlAfter: Job? = null,
     content: @Composable (OwnWindow) -> Unit,
 ) {
     // This run claimed from its launcher at once, so a program it starts in turn never takes its splash.
@@ -331,7 +339,7 @@ fun runWindow(
     NativeDialogs.begin()
     contents = WindowContents(WindowContent(onCloseRequest) { val own = checkNotNull(window); Seen(own) { Filed(files) { content(own) } } }, files)
     InterfaceFailure.during({ contents.shown.window?.onFailure }) {
-        NativeDesktop.window(title, size, icon, onCloseRequest = { contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred, place = place, made = { beforeContent?.let { Snapshot.global(it) } }, systemEnd = SystemEnd({ contents.shown.window?.onSystemEnd }, { contents.shown.window?.holdsSystemEnd?.invoke() })) { quit ->
+        NativeDesktop.window(title, size, icon, onCloseRequest = { contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred, place = place, made = { beforeContent?.let { Snapshot.global(it) } }, systemEnd = SystemEnd({ contents.shown.window?.onSystemEnd }, { contents.shown.window?.holdsSystemEnd?.invoke() }), openGlAfter = openGlAfter) { quit ->
             quitting = quit
             // One for as long as it shows its content, which may become the next from an effect of its own.
             window = remember { OwnWindow(quit, NativeDesktop.controls, contents).also { contents.shown.window = it } }
@@ -361,7 +369,7 @@ fun runWindow(
     onCloseRequest: ((quit: () -> Unit) -> Unit)? = null,
     ownCaption: Boolean = false,
     content: @Composable (OwnWindow) -> Unit,
-) = runWindow(title, size, icon, onCloseRequest, ownCaption, centred = false, place = null, files = null, beforeContent = null, content)
+) = runWindow(title, size, icon, onCloseRequest, ownCaption, centred = false, place = null, files = null, beforeContent = null, openGlAfter = null, content)
 
 /** 0.38.0's [runWindow], kept in the binary for programs built against it. */
 @Deprecated("Kept for programs built against 0.38.0", level = DeprecationLevel.HIDDEN)
@@ -373,4 +381,19 @@ fun runWindow(
     ownCaption: Boolean = false,
     centred: Boolean = false,
     content: @Composable (OwnWindow) -> Unit,
-) = runWindow(title, size, icon, onCloseRequest, ownCaption, centred, place = null, files = null, beforeContent = null, content)
+) = runWindow(title, size, icon, onCloseRequest, ownCaption, centred, place = null, files = null, beforeContent = null, openGlAfter = null, content)
+
+/** 0.45.0's [runWindow], kept in the binary for programs built against it. */
+@Deprecated("Kept for programs built against 0.45.0", level = DeprecationLevel.HIDDEN)
+fun runWindow(
+    title: String,
+    size: DpSize,
+    icon: Painter?,
+    onCloseRequest: ((quit: () -> Unit) -> Unit)? = null,
+    ownCaption: Boolean = false,
+    centred: Boolean = false,
+    place: WindowPlace? = null,
+    files: FilesInWindow? = null,
+    beforeContent: (() -> Unit)? = null,
+    content: @Composable (OwnWindow) -> Unit,
+) = runWindow(title, size, icon, onCloseRequest, ownCaption, centred, place, files, beforeContent, openGlAfter = null, content)
