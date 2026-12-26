@@ -139,14 +139,17 @@ fun runEditor(
                 }
                 // A run that ends by itself is a check's, and shows no crash.
                 val reports = rememberWindowReports(crashes = run.quitAfter == null)
-                EditorWindow(
-                    state, program, windows, keys, composeKeys = true, search, searching,
-                    onSearched = { searching = false },
-                    controls = NativeDesktop.controls,
-                    onPreviewKey = { reports.holds(it) || !keys.binds(it) && reports.key(it) },
-                    fileTypes = fileTypes,
-                )
-                reports.Show()
+                // Its file dialogs are the window's, F12's card included, which attaches files through them.
+                toolkit.ui.WindowFileDialogs {
+                    EditorWindow(
+                        state, program, windows, keys, composeKeys = true, search, searching,
+                        onSearched = { searching = false },
+                        controls = NativeDesktop.controls,
+                        onPreviewKey = { reports.holds(it) || !keys.binds(it) && reports.key(it) },
+                        fileTypes = fileTypes,
+                    )
+                    reports.Show()
+                }
             } }
         }
     } }

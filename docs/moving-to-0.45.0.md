@@ -23,6 +23,7 @@ answer which were not sent.
   the browser. A file over one of dittoSPACE's limits is not sent, and a notice names it and the limit; the rest still
   goes. Files are sent as they are: names of home directories are taken out of the report and of the program's own text
   files, not out of a person's.
+- F12's card in the main window of a native program run by `runEditor` has its Attach files button too.
 - What a program attaches (`BugSource.attachments`) is sent whole. Until now a file over 128 KB was left out without a word.
 - Web pages: a `DittoSpaceBugSubmitter` given a `post` of the page's own opens the review page in a new tab, which can't reach
   the program's page (EDITOR-112). Where the browser blocks the tab, submitting fails and says the address. The host still sends nothing from a page by itself.
@@ -33,7 +34,7 @@ answer which were not sent.
 - What is typed between F12 and its card stands in the card's field, in the order it was typed (EDITOR-107).
 - Quick search opens with Control+Space on macOS too, beside Cmd+K. Where a person has several input sources, macOS may keep that key for changing between them.
 - Native programs: quick search leaves out the files git ignores, as the Java host's does, and finds them and dotfiles where the person chose to show those in a file panel (EDITOR-111). A native test that works in a directory with the system's own files (`NativeHost`) calls `Product.start` first, as a program's main does.
-- `KeyAction`'s constructors take `hold` before `run`: a module built for an older host is built again.
+- `KeyAction`'s constructors take `hold` before `run`. Modules built for an older host keep working as they are, and calls that name `run` or give it as the lambda after the brackets need no change.
 - Escape closes Preferences whatever was pressed before they opened. A press on a notice leaves the document in front its keys (EDITOR-110).
 - What is typed in the description of F12's card, or in a text on its picture, is kept when the field is left at once after typing over chosen text (EDITOR-106). The number and text fields have the same fix, from compose-lib.
 - Windows: a report of a program that hangs or runs on has each thread's native stack as it stood at one moment. Until now the stack of a thread that ran on could be wrong or end early.
