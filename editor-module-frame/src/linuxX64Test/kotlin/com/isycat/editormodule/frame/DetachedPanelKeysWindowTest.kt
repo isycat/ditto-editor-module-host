@@ -83,6 +83,7 @@ class DetachedPanelKeysWindowTest {
                         press("F12")
                         // The card has the keyboard: the program's key types into it.
                         waitFor("the card") { cardShown() }
+                        waitFor("the card's button to attach files") { StagedHand.window(own)?.texts().orEmpty().any { it.text == "Attach files" } }
                         delay(300)
                         press("e")
                         delay(300)
