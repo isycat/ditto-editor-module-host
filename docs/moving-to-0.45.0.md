@@ -24,6 +24,8 @@ answer which were not sent.
   goes. Files are sent as they are: names of home directories are taken out of the report and of the program's own text
   files, not out of a person's.
 - What a program attaches (`BugSource.attachments`) is sent whole. Until now a file over 128 KB was left out without a word.
+- Web pages: a `DittoSpaceBugSubmitter` given a `post` of the page's own opens the review page in a new tab, which can't reach
+  the program's page (EDITOR-112). Where the browser blocks the tab, submitting fails and says the address. The host still sends nothing from a page by itself.
 - Feedback that could not be submitted or saved comes back in its card, with everything that was written.
 
 ## Changed
