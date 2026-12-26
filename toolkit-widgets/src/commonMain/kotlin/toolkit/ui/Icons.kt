@@ -269,8 +269,8 @@ object Icons {
     val LookFrom = icon("M3 7h12.5v10H3z", "M15.5 10.5L21 7.5v9l-5.5-3", "M9.25 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4")
     /** Making a child: a branch stepping down to a new entry. */
     val AddChild = icon("M5 4v9.5h6", "M17 10v7M13.5 13.5h7")
-    /** The environment's settings: grass on the ground under a sun, apart from the terrain's hills. */
-    val Environment = icon("M2.5 19.5h19", "M5.5 19.5v-3.5M8 19.5v-5M10.5 19.5v-3", "M16.5 5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5", "M16.5 2v.8M16.5 12.2v.8M20.2 7.5h.8M12 7.5h.8")
+    /** The environment, all a level stands in: mountains under a sun, as the design draws it. */
+    val Environment = icon("M2.5 19.5l6-9.5 4.2 6.2 2.6-3.6 6.2 6.9z", "M17 4a2.4 2.4 0 1 0 0 4.8a2.4 2.4 0 1 0 0-4.8")
     /** A skinned mesh: a bone lying flat, its two knobbed ends, which the mesh follows; apart from scaling's diagonal. */
     val Bone = icon(
         "M7 12h10",
