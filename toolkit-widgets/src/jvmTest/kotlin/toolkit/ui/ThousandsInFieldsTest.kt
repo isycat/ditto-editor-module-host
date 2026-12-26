@@ -28,7 +28,7 @@ class ThousandsInFieldsTest {
     fun thousandsStandApartUntilItIsTypedIn() = runComposeUiTest {
         var far by mutableDoubleStateOf(10000.0)
         setContent { EditorTheme { Column(Modifier.width(300.dp)) { NumberField(far, { far = it }, unit = "m", name = "Far") } } }
-        onNodeWithText("10\u2009000", substring = true, useUnmergedTree = true).assertExists()
+        onNodeWithText("10\u00A0000", substring = true, useUnmergedTree = true).assertExists()
         onNodeWithText("m", substring = true, useUnmergedTree = true).assertExists()
         onNodeWithContentDescription("Far").performClick()
         waitForIdle()
@@ -37,12 +37,20 @@ class ThousandsInFieldsTest {
         onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
         waitForIdle()
         assertEquals(100000.0, far)
-        onNodeWithText("100\u2009000", substring = true, useUnmergedTree = true).assertExists()
+        onNodeWithText("100\u00A0000", substring = true, useUnmergedTree = true).assertExists()
     }
 
     @Test
-    fun aSeedIsOneNumber() = runComposeUiTest {
-        setContent { EditorTheme { Column(Modifier.width(300.dp)) { SeedField(48213, {}) } } }
-        onNodeWithText("48213", substring = true, useUnmergedTree = true).assertExists()
+    fun pixelsSeedsAndNamesAreOneNumber() = runComposeUiTest {
+        setContent {
+            EditorTheme {
+                Column(Modifier.width(300.dp)) {
+                    SeedField(48213, {})
+                    NumberField(2048.0, {}, integer = true, unit = "px")
+                    NumberField(8080.0, {}, integer = true, thousands = false)
+                }
+            }
+        }
+        for (reads in listOf("48213", "2048", "8080")) onNodeWithText(reads, substring = true, useUnmergedTree = true).assertExists()
     }
 }

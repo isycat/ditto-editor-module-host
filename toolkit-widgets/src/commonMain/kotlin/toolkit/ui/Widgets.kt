@@ -226,16 +226,17 @@ fun formatNumber(value: Double, integer: Boolean = false, decimals: Int = 4): St
     return if (decimal == '.') written else written.replace('.', decimal)
 }
 
-/** [formatNumber], with a thin space between thousands as the design has every number that is looked at: "10 000", "1 482.6". */
+/** [formatNumber], with a space between thousands as the design has every amount that is looked at: "10 000", "1 482.6". */
 fun readableNumber(value: Double, integer: Boolean = false, decimals: Int = 4): String {
     val written = formatNumber(value, integer, decimals)
     val from = written.indexOfFirst(Char::isDigit)
     val whole = written.drop(from).takeWhile(Char::isDigit)
-    val apart = whole.reversed().chunked(3).joinToString(THIN_SPACE).reversed()
+    val apart = whole.reversed().chunked(3).joinToString(THOUSANDS).reversed()
     return written.take(from) + apart + written.drop(from + whole.length)
 }
 
-private const val THIN_SPACE = "\u2009"
+/** A no-break space, as wide as the design draws it: the design's typeface has a thin space (U+2009) of half a pixel, which nobody sees. */
+private const val THOUSANDS = "\u00A0"
 
 /** The spaces between a number's thousands, thin or not, as in a number copied from where it is read. */
 private val BETWEEN_THOUSANDS = Regex("""(?<=\d)[ \u00A0\u2009\u202F](?=\d{3}(?!\d))""")

@@ -37,6 +37,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.IntOffset
+import com.isycat.compose.ditto.Axis
 import com.isycat.compose.ditto.Ditto
 import com.isycat.compose.ditto.Field
 import com.isycat.compose.ditto.FieldButton
@@ -53,6 +55,7 @@ import com.isycat.compose.ditto.SelectField
 import com.isycat.compose.ditto.Worked
 import kotlin.math.abs
 import toolkit.text.loc
+import com.isycat.compose.ditto.AxisField as DittoAxisField
 import com.isycat.compose.ditto.NumberField as DittoNumberField
 import com.isycat.compose.ditto.SearchField as DittoSearchField
 
@@ -277,13 +280,10 @@ fun SeedField(
     onScrubEnd: (() -> Unit)? = null,
 ) {
     val current = rememberUpdatedState(value)
-    // It names what grows from it, and is no amount.
-    CompositionLocalProvider(LocalThousandsApart provides false) {
-        NumberField(
-            value.toDouble(), { onChange(it.toInt()) }, modifier, step = 1.0, integer = true, range = range.first.toDouble()..range.last.toDouble(),
-            onScrubStart = onScrubStart, onScrubEnd = onScrubEnd, trailing = { DiceButton({ onChange(rollSeed(current.value, range)) }) },
-        )
-    }
+    NumberField(
+        value.toDouble(), { onChange(it.toInt()) }, modifier, step = 1.0, integer = true, range = range.first.toDouble()..range.last.toDouble(),
+        onScrubStart = onScrubStart, onScrubEnd = onScrubEnd, trailing = { DiceButton({ onChange(rollSeed(current.value, range)) }) }, thousands = false,
+    )
 }
 
 /**
@@ -324,6 +324,8 @@ fun NumberField(
     name: String = LocalFieldName.current,
     /** A small word before the number, inside it, for a field with no label beside it: "Wall" beside a button that hollows. */
     word: String = "",
+    /** Whether a space stands between its thousands: not in pixels ("2048"), nor in a number that only names something, as a port or a year does. */
+    thousands: Boolean = unit?.trim() != "px",
 ) = forSubject(keeps = trailing == null) { use ->
     val change by rememberUpdatedState(onChange)
     val scrub = rememberScrub(onScrubStart, onScrubEnd)
@@ -333,7 +335,6 @@ fun NumberField(
     // A bar filled evenly is dragged along its width, as a slider; another by its step.
     val even = range != null && fill != null && range.endInclusive > range.start && abs((value - range.start) / (range.endInclusive - range.start) - fill) < EVEN
     val keyboard = LocalFocusManager.current
-    val apart = LocalThousandsApart.current
     DittoNumberField(
         value, {
             if (!scrub.read) change(it)
@@ -365,8 +366,8 @@ fun NumberField(
         },
         onSpace = onSpace.takeIf { onText == null }, word = word,
         // Thousands stand apart until it is typed in: what is typed over, or copied, reads as a number anywhere.
-        say = { if (apart) readableNumber(it, integer, decimals) else formatNumber(it, integer, decimals) },
-        typed = formatNumber(value, integer, decimals).takeIf { apart && it != readableNumber(value, integer, decimals) },
+        say = { if (thousands) readableNumber(it, integer, decimals) else formatNumber(it, integer, decimals) },
+        typed = formatNumber(value, integer, decimals).takeIf { thousands && it != readableNumber(value, integer, decimals) },
         onEnter = {
             keyboard.clearFocus()
             true
@@ -383,8 +384,60 @@ fun NumberField(
     trailing: (@Composable () -> Unit)? = null, name: String = LocalFieldName.current,
 ) = NumberField(value, onChange, modifier, step, range, integer, accent, unit, fill, decimals, onScrubStart, onScrubEnd, onText, onSpace, trailing, name, "")
 
-/** Whether a number's thousands stand apart: not a seed's. */
-private val LocalThousandsApart = compositionLocalOf { true }
+@Deprecated("Kept for modules built against 0.46.0", level = DeprecationLevel.HIDDEN)
+@Composable
+fun NumberField(
+    value: Double, onChange: (Double) -> Unit, modifier: Modifier = Modifier, step: Double = 0.1, range: ClosedFloatingPointRange<Double>? = null, integer: Boolean = false, accent: Color? = null, unit: String? = null,
+    fill: Float? = null, decimals: Int = 4, onScrubStart: (() -> Unit)? = null, onScrubEnd: (() -> Unit)? = null, onText: ((String) -> Boolean)? = null, onSpace: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null, name: String = LocalFieldName.current, word: String = "",
+) = NumberField(value, onChange, modifier, step, range, integer, accent, unit, fill, decimals, onScrubStart, onScrubEnd, onText, onSpace, trailing, name, word, unit?.trim() != "px")
+
+/** One of the three numbers of an [AxisField]: its value, what sets it, and its own [range] and [onText], as a [NumberField]'s. */
+class AxisNumber(
+    val value: Double,
+    val onChange: (Double) -> Unit,
+    val range: ClosedFloatingPointRange<Double>? = null,
+    val onText: ((String) -> Boolean)? = null,
+)
+
+/**
+ * A point, a turn, a size or a direction: three [NumberField]s in one row behind the [name], each with its axis's colour at
+ * its left edge, on the line under it where they don't fit; a press on the name unfolds a row for each. What is done in one
+ * of them, scrubbed or typed, stands between [onScrubStart] and [onScrubEnd], and undoes in one step. [reset] is the way back
+ * to its default, as a [FieldRow]'s.
+ */
+@Composable
+fun AxisField(
+    name: String,
+    x: AxisNumber,
+    y: AxisNumber,
+    z: AxisNumber,
+    modifier: Modifier = Modifier,
+    step: Double = 0.1,
+    unit: String? = null,
+    decimals: Int = 4,
+    onScrubStart: (() -> Unit)? = null,
+    onScrubEnd: (() -> Unit)? = null,
+    reset: RowReset? = null,
+    tooltip: String = "",
+    /** Called with where in the window a right-click on the name landed, for [PopupMenu]'s `at`, to open a menu there. */
+    onMenu: ((IntOffset) -> Unit)? = null,
+) = CompositionLocalProvider(LocalLabelColumn provides rowColumn()) {
+    DittoAxisField(
+        name, modifier, reset?.takeIf { it.moved }?.let { it.default.ifEmpty { "none".loc } }, { reset?.onReset?.invoke() },
+        if (onMenu == null) Modifier else Modifier.rightPress(onMenu), tooltip,
+    ) { axis, place ->
+        val number = when (axis) {
+            Axis.X -> x
+            Axis.Y -> y
+            Axis.Z -> z
+        }
+        NumberField(
+            number.value, number.onChange, place, step, number.range, accent = axis.color(), unit = unit, decimals = decimals,
+            onScrubStart = onScrubStart, onScrubEnd = onScrubEnd, onText = number.onText, name = "$name ${axis.name}",
+        )
+    }
+}
 
 /** How far off an even filling is still one: as far as rounding takes it. */
 private const val EVEN = 0.005
