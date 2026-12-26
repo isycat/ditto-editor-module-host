@@ -22,6 +22,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -56,10 +57,10 @@ import androidx.compose.ui.unit.toSize
 import com.isycat.compose.ditto.Ditto
 import com.isycat.editormodule.extension.HeldThing
 import com.isycat.editormodule.extension.HeldThings
-import com.isycat.editormodule.extension.PanelAction
 import com.isycat.editormodule.host.DockGeometry
 import com.isycat.editormodule.host.DockPanel
 import com.isycat.editormodule.host.Docks
+import com.isycat.editormodule.host.HeadingMenu
 import com.isycat.editormodule.host.TabDrag
 import kotlin.math.roundToInt
 import toolkit.text.loc
@@ -115,24 +116,29 @@ internal fun <P : DockPanel> PanelHeadings(
                 for (thing in held?.things.orEmpty()) key(thing.key) { HeldTab(thing, panel == front && shows == thing.key, held!!) { layout.show(panel) } }
             }
         }
-        if (acts) HeadingActions(layout.headingActions(front))
+        if (acts) HeadingActions(front, layout)
         end()
     }
 }
 
-/** What a panel offers at once at the end of its heading. */
+/** What [panel] offers at once at the end of its heading. */
 @Composable
-private fun HeadingActions(actions: List<PanelAction>) {
+private fun <P : DockPanel> HeadingActions(panel: P, layout: Docks<P>) {
     val failures = LocalCommandFailures.current
-    for (action in actions) key(action.name) {
+    for (action in layout.headingActions(panel)) key(panel, action.name) {
         val menu = action.menu
         if (menu == null) {
             IconButton(action.icon, action.name, selected = action.on, enabled = action.enabled) { runCommand(action.name, failures, action.action) }
         } else {
-            var open by remember { mutableStateOf(false) }
+            fun open() = layout.menuOpen?.takeIf { it.panel == panel && it.action == action.name }
+            // Gone with its button, it does not open again as that comes back.
+            DisposableEffect(layout) { onDispose { if (open() != null) layout.menuOpen = null } }
             Box {
-                IconButton(action.icon, action.name, selected = action.on || open, enabled = action.enabled, opensMenu = true) { open = true }
-                if (open) PopupMenu(menu(), onDismiss = { open = false }, below = true)
+                val open = open()
+                IconButton(action.icon, action.name, selected = action.on || open != null, enabled = action.enabled, opensMenu = true) {
+                    layout.menuOpen = HeadingMenu(panel, action.name)
+                }
+                if (open != null) key(open) { PopupMenu(menu(), onDismiss = { if (layout.menuOpen === open) layout.menuOpen = null }, below = true, opened = open.opened) }
             }
         }
     }

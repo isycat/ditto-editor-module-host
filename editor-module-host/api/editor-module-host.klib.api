@@ -137,6 +137,17 @@ final class <#A: com.isycat.editormodule.host/DockPanel> com.isycat.editormodule
         final fun <set-workspace>(androidx.compose.ui.geometry/Rect) // com.isycat.editormodule.host/DockGeometry.workspace.<set-workspace>|<set-workspace>(androidx.compose.ui.geometry.Rect){}[0]
 }
 
+final class <#A: com.isycat.editormodule.host/DockPanel> com.isycat.editormodule.host/HeadingMenu { // com.isycat.editormodule.host/HeadingMenu|null[0]
+    constructor <init>(#A, kotlin/String, kotlin.collections/List<kotlin/String> = ...) // com.isycat.editormodule.host/HeadingMenu.<init>|<init>(1:0;kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
+
+    final val action // com.isycat.editormodule.host/HeadingMenu.action|{}action[0]
+        final fun <get-action>(): kotlin/String // com.isycat.editormodule.host/HeadingMenu.action.<get-action>|<get-action>(){}[0]
+    final val opened // com.isycat.editormodule.host/HeadingMenu.opened|{}opened[0]
+        final fun <get-opened>(): kotlin.collections/List<kotlin/String> // com.isycat.editormodule.host/HeadingMenu.opened.<get-opened>|<get-opened>(){}[0]
+    final val panel // com.isycat.editormodule.host/HeadingMenu.panel|{}panel[0]
+        final fun <get-panel>(): #A // com.isycat.editormodule.host/HeadingMenu.panel.<get-panel>|<get-panel>(){}[0]
+}
+
 final class <#A: com.isycat.editormodule.host/DockPanel> com.isycat.editormodule.host/TabDrag { // com.isycat.editormodule.host/TabDrag|null[0]
     constructor <init>(#A) // com.isycat.editormodule.host/TabDrag.<init>|<init>(1:0){}[0]
 
@@ -751,6 +762,9 @@ open class <#A: com.isycat.editormodule.host/DockPanel> com.isycat.editormodule.
     final var leftWidth // com.isycat.editormodule.host/Docks.leftWidth|{}leftWidth[0]
         final fun <get-leftWidth>(): androidx.compose.ui.unit/Dp // com.isycat.editormodule.host/Docks.leftWidth.<get-leftWidth>|<get-leftWidth>(){}[0]
         final fun <set-leftWidth>(androidx.compose.ui.unit/Dp) // com.isycat.editormodule.host/Docks.leftWidth.<set-leftWidth>|<set-leftWidth>(androidx.compose.ui.unit.Dp){}[0]
+    final var menuOpen // com.isycat.editormodule.host/Docks.menuOpen|{}menuOpen[0]
+        final fun <get-menuOpen>(): com.isycat.editormodule.host/HeadingMenu<#A>? // com.isycat.editormodule.host/Docks.menuOpen.<get-menuOpen>|<get-menuOpen>(){}[0]
+        final fun <set-menuOpen>(com.isycat.editormodule.host/HeadingMenu<#A>?) // com.isycat.editormodule.host/Docks.menuOpen.<set-menuOpen>|<set-menuOpen>(com.isycat.editormodule.host.HeadingMenu<1:0>?){}[0]
     final var rightSplit // com.isycat.editormodule.host/Docks.rightSplit|{}rightSplit[0]
         final fun <get-rightSplit>(): kotlin/Float // com.isycat.editormodule.host/Docks.rightSplit.<get-rightSplit>|<get-rightSplit>(){}[0]
         final fun <set-rightSplit>(kotlin/Float) // com.isycat.editormodule.host/Docks.rightSplit.<set-rightSplit>|<set-rightSplit>(kotlin.Float){}[0]
@@ -769,6 +783,7 @@ open class <#A: com.isycat.editormodule.host/DockPanel> com.isycat.editormodule.
     final fun keepPlace(#A) // com.isycat.editormodule.host/Docks.keepPlace|keepPlace(1:0){}[0]
     final fun load(kotlin/String) // com.isycat.editormodule.host/Docks.load|load(kotlin.String){}[0]
     final fun moveTo(#A, com.isycat.editormodule.host/Dock, kotlin/Int = ...) // com.isycat.editormodule.host/Docks.moveTo|moveTo(1:0;com.isycat.editormodule.host.Dock;kotlin.Int){}[0]
+    final fun openMenu(#A, kotlin/String, kotlin.collections/List<kotlin/String> = ...): kotlin/Boolean // com.isycat.editormodule.host/Docks.openMenu|openMenu(1:0;kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
     final fun paneShown(com.isycat.editormodule.host/Pane): kotlin/Boolean // com.isycat.editormodule.host/Docks.paneShown|paneShown(com.isycat.editormodule.host.Pane){}[0]
     final fun placedBy(#A, kotlin/Function0<com.isycat.editormodule.host/FloatingPlace?>?) // com.isycat.editormodule.host/Docks.placedBy|placedBy(1:0;kotlin.Function0<com.isycat.editormodule.host.FloatingPlace?>?){}[0]
     final fun save(): kotlin/String // com.isycat.editormodule.host/Docks.save|save(){}[0]
@@ -1016,6 +1031,7 @@ final val com.isycat.editormodule.host/com_isycat_editormodule_host_DocumentReco
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_EditorProgram$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_EditorProgram$stableprop|#static{}com_isycat_editormodule_host_EditorProgram$stableprop[0]
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_EditorSession$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_EditorSession$stableprop|#static{}com_isycat_editormodule_host_EditorSession$stableprop[0]
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_FloatingPlace$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_FloatingPlace$stableprop|#static{}com_isycat_editormodule_host_FloatingPlace$stableprop[0]
+final val com.isycat.editormodule.host/com_isycat_editormodule_host_HeadingMenu$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_HeadingMenu$stableprop|#static{}com_isycat_editormodule_host_HeadingMenu$stableprop[0]
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_HostContext$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_HostContext$stableprop|#static{}com_isycat_editormodule_host_HostContext$stableprop[0]
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_HostDocks$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_HostDocks$stableprop|#static{}com_isycat_editormodule_host_HostDocks$stableprop[0]
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_HostDocuments$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_HostDocuments$stableprop|#static{}com_isycat_editormodule_host_HostDocuments$stableprop[0]
@@ -1052,6 +1068,7 @@ final fun com.isycat.editormodule.host/com_isycat_editormodule_host_DocumentReco
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_EditorProgram$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_EditorProgram$stableprop_getter|com_isycat_editormodule_host_EditorProgram$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_EditorSession$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_EditorSession$stableprop_getter|com_isycat_editormodule_host_EditorSession$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_FloatingPlace$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_FloatingPlace$stableprop_getter|com_isycat_editormodule_host_FloatingPlace$stableprop_getter(){}[0]
+final fun com.isycat.editormodule.host/com_isycat_editormodule_host_HeadingMenu$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_HeadingMenu$stableprop_getter|com_isycat_editormodule_host_HeadingMenu$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_HostContext$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_HostContext$stableprop_getter|com_isycat_editormodule_host_HostContext$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_HostDocks$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_HostDocks$stableprop_getter|com_isycat_editormodule_host_HostDocks$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_HostDocuments$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_HostDocuments$stableprop_getter|com_isycat_editormodule_host_HostDocuments$stableprop_getter(){}[0]

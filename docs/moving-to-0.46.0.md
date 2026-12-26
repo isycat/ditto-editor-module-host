@@ -41,7 +41,8 @@
   - `EditorPanel.namedThing(place)`: the one thing it shows, as an inspector the thing chosen. The heading has that thing's icon
     and name instead of the title. The name is shown as it is, never translated. `about` is a line more, the heading's tip.
   - `EditorPanel.headingActions(place)`: buttons at the end of the heading while the panel is in front, such as a lock (`on`) or a
-    plus that opens a `menu`. Take them out of the panel's own first row.
+    plus that opens a `menu`. Take them out of the panel's own first row. A program opens such a menu itself with
+    `Docks.openMenu(panel, "Create", listOf("Light"))`, the last being the submenus that show, and closes it by `menuOpen = null` (EDITOR-144).
   - `EditorPanel.heldThings(place)`: further things the panel holds, each a tab after its own that closes by its cross, a middle
     click or a right click. The panel keeps the list and draws the chosen one as its content.
 

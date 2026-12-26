@@ -71,7 +71,7 @@ class PanelHeadingsTest {
         override fun namedThing(panel: Sample) = if (panel == inspector) NamedThing(shown, Icons.Settings, "Holds a mesh") else null
         override fun headingEntries(panel: Sample) = if (panel == inspector) listOf(MenuItem("Copy stable id")) else emptyList()
         override fun headingActions(panel: Sample) = when (panel) {
-            tree -> listOf(PanelAction("Create", Icons.Plus, menu = { listOf(MenuItem("Cube") { made = "cube" }) }))
+            tree -> listOf(PanelAction("Create", Icons.Plus, menu = { listOf(MenuItem("Cube") { made = "cube" }, MenuItem("Light", children = listOf(MenuItem("Lamp") { made = "lamp" }))) }))
             inspector -> listOf(PanelAction("Lock", Icons.Lock, on = locked) { locked = !locked })
             else -> emptyList()
         }
@@ -138,6 +138,35 @@ class PanelHeadingsTest {
         assertEquals("cube", made)
         onNodeWithText("Layers").performClick()
         onNodeWithContentDescription("Create").assertDoesNotExist()
+    }
+
+    @Test
+    fun theProgramOpensAnActionsMenuByName() = runComposeUiTest {
+        docks.show(layers)
+        show()
+        assertTrue(!docks.openMenu(inspector, "Lock") && !docks.openMenu(tree, "Delete"), "neither is a menu")
+        assertEquals(null, docks.menuOpen)
+        // Behind another panel, it comes to the front, and the submenu asked for shows.
+        assertTrue(docks.openMenu(tree, "Create", listOf("Light")))
+        waitForIdle()
+        onNodeWithText("Hierarchy").assertIsSelected()
+        onNodeWithText("Cube").assertExists()
+        onNodeWithText("Lamp").performClick()
+        waitForIdle()
+        assertEquals("lamp", made)
+        assertEquals(null, docks.menuOpen, "closed by the choice")
+        docks.openMenu(tree, "Create")
+        waitForIdle()
+        onNodeWithText("Lamp").assertDoesNotExist()
+        docks.menuOpen = null
+        waitForIdle()
+        onNodeWithText("Cube").assertDoesNotExist()
+        // Its panel put behind another, its menu goes and stays away.
+        docks.openMenu(tree, "Create")
+        waitForIdle()
+        docks.show(layers)
+        waitForIdle()
+        assertEquals(null, docks.menuOpen)
     }
 
     @Test

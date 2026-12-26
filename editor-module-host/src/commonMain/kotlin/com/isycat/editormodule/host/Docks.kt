@@ -86,6 +86,12 @@ data class TabDrop(val dock: Dock?, val index: Int, val zone: Rect, val floats: 
 data class FloatingPlace(val x: Int, val y: Int, val width: Int, val height: Int, val maximised: Boolean = false)
 
 /**
+ * The menu open at the end of [panel]'s heading, that of its action called [action] ([Docks.openMenu]); [opened] are the
+ * entries whose submenus show as it opens, by their labels, the menu's first and that submenu's next.
+ */
+class HeadingMenu<P : DockPanel>(val panel: P, val action: String, val opened: List<String> = emptyList())
+
+/**
  * Which of a program's panels sits where: tabs in each dock, the sizes between them, and the panels that float in
  * windows of their own. It saves as a few lines of text, so the layout reopens exactly as it was left, and resets to
  * [defaults], where each panel docks by default, in order. [named] finds a panel by the name a saved layout keeps.
@@ -186,6 +192,21 @@ open class Docks<P : DockPanel>(
 
     /** What [panel]'s heading offers at once while it is in front, read as state: nothing by default. */
     open fun headingActions(panel: P): List<PanelAction> = emptyList()
+
+    /** The heading's menu that is open, as the person or [openMenu] opened it; null for none, and null closes it. */
+    var menuOpen: HeadingMenu<P>? by mutableStateOf(null)
+
+    /**
+     * Brings [panel] to the front and opens the menu of its action called [action] ([headingActions]), as a press on that
+     * does, with the submenus [opened] names by their labels showing, the menu's first and that submenu's next, as a tour
+     * opens them. False where the panel offers no such menu now, and nothing happens.
+     */
+    fun openMenu(panel: P, action: String, opened: List<String> = emptyList()): Boolean {
+        if (headingActions(panel).none { it.name == action && it.enabled && it.menu != null }) return false
+        show(panel)
+        menuOpen = HeadingMenu(panel, action, opened)
+        return true
+    }
 
     /** The things [panel] holds beside what it shows by itself, read as state; null for none. */
     open fun heldThings(panel: P): HeldThings? = null
