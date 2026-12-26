@@ -583,6 +583,7 @@ private fun BugReportCard(
     }
     val scope = rememberCoroutineScope()
     val pick = LocalFilesToAttach.current
+    val words = remember { FocusRequester() }
     OverWindow({ reporter.holds(it) || keys(it) }) {
         BugReport(
             draft.card, draft.source.name.loc, onSubmit, onFile, onCancel, Modifier.fillMaxHeight(0.94f),
@@ -590,7 +591,15 @@ private fun BugReportCard(
                 val most = reporter.limits?.fileBytes
                 Attached(file.name, fileSize(file.size), tooBig = onSubmit != null && most != null && file.size > most) { draft.files -= file }
             },
-            onAttach = pick?.let { { scope.launch { draft.attach(it()) } } },
+            onAttach = pick?.let {
+                {
+                    scope.launch {
+                        draft.attach(it())
+                        // The button has the keyboard by now; what is typed next is about the files.
+                        words.requestFocus()
+                    }
+                }
+            },
             keys = {
                 KeySaid("Enter", if (onSubmit != null) "submits it".loc(context = "what Enter does to feedback") else "saves it".loc(context = "what Enter does to feedback"))
                 KeySaid("Shift Enter", "starts a new line".loc(context = "what Shift Enter does"))
@@ -599,7 +608,7 @@ private fun BugReportCard(
             where = if (onSubmit != null) "in {program}".loc("program" to appName.loc) else "in {program}, kept on this computer".loc("program" to appName.loc),
             aboutFiles = if (onSubmit != null && draft.files.any { it.picked }) "Files you attach are sent as they are.".loc else "",
             vibes = { VibeChoices(draft) },
-            field = { DescriptionField(draft) { reporter.writeHeld(draft, keys) } },
+            field = { DescriptionField(draft, words) { reporter.writeHeld(draft, keys) } },
         ) {
             val resolver = LocalFontFamilyResolver.current
             val density = LocalDensity.current
@@ -636,9 +645,8 @@ private fun KeySaid(keys: String, does: String) = Row(horizontalArrangement = Ar
  * one. [onShown] is called once it has the keyboard, and as it shows other words than before.
  */
 @Composable
-private fun DescriptionField(draft: BugDraft, onShown: () -> Unit) {
+private fun DescriptionField(draft: BugDraft, focus: FocusRequester, onShown: () -> Unit) {
     val colors = Theme.colors
-    val focus = remember { FocusRequester() }
     val focuses = androidx.compose.ui.platform.LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { focus.requestFocus() }
