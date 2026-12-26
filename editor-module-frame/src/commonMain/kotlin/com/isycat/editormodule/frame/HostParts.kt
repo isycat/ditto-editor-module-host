@@ -304,7 +304,7 @@ private fun hostSearch(state: HostDocuments, program: EditorProgram, opens: () -
     lateinit var search: () -> Unit
     search = {
         state.lookForFiles()
-        own { com.isycat.editormodule.host.hostSearchables(state, program, search) }
+        own { frameSearchables(state, program, search) }
     }
     return search
 }

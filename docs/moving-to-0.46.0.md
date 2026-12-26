@@ -43,6 +43,7 @@
   (done, failed or cancelled; 10 seconds at most). The CPU draws its frames until then, so it opens as early as before. For
   a program that must reach the graphics driver through another graphics API before the window's own drawing does
   (EDITOR-127). Without it nothing changes.
+<<<<<<< HEAD
 - `EditorDocument.dropPatterns` and `EditorDocument.dropped(files)`: a document takes files dropped on its window from the
   computer, as pictures (EDITOR-139). `dropPatterns = listOf("*.png")` says which, by name, and `dropped` is given those and
   returns whether it took them; false leaves them to the program, which opens them as before. A document that says nothing is
@@ -50,6 +51,15 @@
   its pictures: the deck opens. A program with a window of its own calls `HostDocuments.dropped(files, document)` where it
   called `openDropped(files)`. On a page the files given are copies in the program's own files. Native macOS windows take no
   dropped files yet.
+=======
+- Web pages: "Download a copy" in the menu, after "Save as…", and in quick search hands the document in front to the browser as
+  a download, for every program with the ditto frame (EDITOR-135). It holds what Save would write, unsaved work included, and
+  the document stays as unsaved as it was. Nothing to do where a document has a `snapshot()`; one without gives its own
+  file, once saved. Where a snapshot writes several files each is a download, and the browser may ask the person to allow that.
+  - A program with a frame of its own calls `HostDocuments.download(document)` where `HostPlatform.downloads` is true.
+  - A platform of the program's own over `BrowserHost` has both already. One that hands files over in another way overrides
+    `HostPlatform.download(name, bytes)`.
+>>>>>>> origin/dev
 - **Web pages show in the browser version.** `toolkit.web.WebView` works in a browser page and `webViews` is true there, so
   code that hid a preview where it was false now shows it. `runBrowserEditor` and `BrowserEditor` need nothing more; a page
   that composes the view in a frame of its own gives it the program's files with `LocalPageFiles`.
@@ -82,6 +92,7 @@
   menu (EDITOR-133).
 - From compose-lib 1.0.9, seen without a change in the program: a dialog over a white page has its shade, `Rulers`' left ruler stands
   beside the page with upright numbers, and `Slider(small = true)` has a bar for a handle and is 28 high.
+- `Icons.Game` is the design's controller (EDITOR-138).
 - Quick search, just opened, no longer begins with commands that only move the caret: an action whose own keys are the
   arrows, Home, End or the page keys comes last until it is typed. Nothing needs to be marked.
 - compose-lib 1.0.9. In quick search and the commands' list a mouse at rest where they open chooses nothing (EDITOR-121),
