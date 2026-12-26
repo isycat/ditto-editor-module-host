@@ -103,7 +103,10 @@ class JvmEditorSurfaceTest {
                 while (!done.get()) {
                     User32.INSTANCE.GetWindowRect(parentHwnd, outside)
                     User32.INSTANCE.GetWindowRect(childHwnd, inside)
-                    places += inside.left - outside.left to inside.top - outside.top
+                    // Windows writes a child's place as it stands in its parent and only then, an axis at a time, adds
+                    // where the parent stands on the screen. Read between the two, such an axis is right all the same.
+                    places += (if (inside.left == area.x) area.x else inside.left - outside.left) to
+                        (if (inside.top == area.y) area.y else inside.top - outside.top)
                 }
                 places
             }.also { Thread(it, "where the editor stands").start() }
@@ -143,7 +146,8 @@ class JvmEditorSurfaceTest {
     private fun drawn(child: SceneWindow): BufferedImage {
         repeat(FRAMES) {
             val picture = awt { child.capture() }.get(15, TimeUnit.SECONDS)
-            if (picture.getRGB(20, 20) != 0) return picture
+            // Smaller until the system has given it its size.
+            if (picture.width > 20 && picture.height > 20 && picture.getRGB(20, 20) != 0) return picture
         }
         error("the editor drew nothing in $FRAMES frames")
     }
