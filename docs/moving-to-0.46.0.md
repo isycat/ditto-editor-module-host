@@ -2,6 +2,9 @@
 
 ## Fixed
 
+- A native program that sets `EditorProgram.icon` starts again (EDITOR-126). It ended at once with "No Compose UI graphics
+  implementation is registered". One that gives `runEditor` an `icon` of its own to get round it may leave that out.
+  `appIconPainter` can be called anywhere in `main`, before any window.
 - Web pages: letters typed fast into a text field keep their order where frames are slow (EDITOR-114). Seen in quick search
   in Firefox and WebKit, it could happen in every field made with Compose, in any browser. `runBrowserEditor`,
   `BrowserEditor` and `showWebApp` need nothing more, and a program's own fields inside them are right too. A page that
