@@ -110,6 +110,7 @@
   beside the page with upright numbers, and `Slider(small = true)` has a bar for a handle and is 28 high.
 - `InspectorHeading` looks as a section's heading does: 12, semi-bold, in the text's own colour instead of grey (EDITOR-141).
 - `Icons.Game` is the design's controller (EDITOR-138).
+- `Icons.Environment` is the design's mountains under a sun (EDITOR-146).
 - Quick search, just opened, no longer begins with commands that only move the caret: an action whose own keys are the
   arrows, Home, End or the page keys comes last until it is typed. Nothing needs to be marked.
 - compose-lib 1.0.9. In quick search and the commands' list a mouse at rest where they open chooses nothing (EDITOR-121),
