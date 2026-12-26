@@ -1,6 +1,0 @@
-# What a release may stop offering, each line: artifact feature, then # why. A feature a release lost without a line here fails the publish
-# (scripts/publication-check.py keeps). Features are capability:..., file:... or target:..., as that command prints them.
-editor-module-frame file:-cinterop-gio.klib  # 0b8e9c5: the frame's file dialogs (the GLib bindings) moved to toolkit-dialogs
-editor-module-frame-linuxx64 file:-cinterop-gio.klib  # the same, for its Linux target (toolkit-dialogs-linuxx64 carries it)
-toolkit-crash file:-metadata.jar  # 12-15: a release built without a Mac has no Apple placeholder jar (0.26.3, 0.26.4 too); scripts/off-mac.txt
-toolkit-crash target:-macosarm64  # the same: its macOS artifact is left out of a release built off a Mac

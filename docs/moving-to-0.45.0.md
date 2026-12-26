@@ -1,5 +1,14 @@
 # Host 0.45.0
 
+## Do this when you raise the version, if your native program hands keys to `BugReporter` itself
+
+- Ask `reports.holds(it)` before your own keys, first in the window's `onPreviewKey`: `reports.holds(it) || ...`. Without it, a key your program binds still acts while F12's card is on its way. `runEditor`, `AppWindow` and `AppDialog` do so by themselves.
+
+## If your program has a `BugSubmitter` of its own
+
+It works as before and sends no attached files. To send them, override the `submit` that is given `files` and say in its
+answer which were not sent.
+
 ## New
 
 - Files a person attaches to F12 feedback go to dittoSPACE with it (EDITOR-ALIGN-17). They are there as its page opens in
@@ -9,7 +18,6 @@
 - What a program attaches (`BugSource.attachments`) is sent whole. Until now a file over 128 KB was left out without a word.
 - Feedback that could not be submitted or saved comes back in its card, with everything that was written.
 
-## If your program has a `BugSubmitter` of its own
+## Changed
 
-It works as before and sends no attached files. To send them, override the `submit` that is given `files` and say in its
-answer which were not sent.
+- What is typed between F12 and its card stands in the card's field, in the order it was typed (EDITOR-107).

@@ -4,6 +4,7 @@
 plugins {
     `kotlin-dsl`
     `maven-publish`
+    id("com.isycat.enhanced-maven-publish") version "1.0.0"
 }
 
 kotlin {
@@ -40,22 +41,14 @@ tasks.jar { manifest { attributes("Implementation-Version" to project.version) }
 // Published beside the modules, so a program builds native code as they do: plugins { id("com.isycat.native") }.
 publishing {
     repositories {
-        // Staged beside the modules' (the root's build/stage). There is no other repository to publish to: the stage is
-        // checked whole and uploaded by scripts/publication-check.py, so nothing reaches repo.isycat.com in part.
         maven {
-            name = "stage"
-            url = rootProject.layout.projectDirectory.dir("../build/stage").asFile.toURI()
+            name = "isycat"
+            url = uri(providers.gradleProperty("publishTo").getOrElse("https://repo.isycat.com"))
+            credentials(HttpHeaderCredentials::class) {
+                name = "Authorization"
+                value = "Bearer " + System.getenv("ISYCAT_REPO_MASTER_TOKEN")
+            }
+            authentication { create<HttpHeaderAuthentication>("header") }
         }
     }
-}
-
-/** Its publications (the plugins' jar and their markers), as group:artifact:version, for the publish's checks. */
-tasks.register("publicationManifest") {
-    description = "Writes ../build/publication-manifest-build-logic.txt: the publications a publish uploads."
-    group = "publishing"
-    val coordinates = provider { publishing.publications.withType<MavenPublication>().map { "${it.groupId}:${it.artifactId}:${it.version}" } }
-    val manifest = layout.projectDirectory.file("../build/publication-manifest-build-logic.txt")
-    inputs.property("coordinates", coordinates)
-    outputs.file(manifest)
-    doLast { manifest.asFile.apply { parentFile.mkdirs() }.writeText(coordinates.get().distinct().sorted().joinToString("\n", postfix = "\n")) }
 }
