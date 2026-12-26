@@ -50,14 +50,17 @@ fun NoticeShown(notice: Notice, onClose: () -> Unit) {
 /** How far under a window's title bar its notices stand, where the program says nothing else. */
 val NOTICE_TOP: Dp = 8.dp
 
-/** Where a window's notice stands: over what the window holds, [NOTICE_TOP] under its title bar, in the middle. One shows at a time. */
+/**
+ * Where a window's notice stands: over what the window holds, [NOTICE_TOP] under its title bar, in the middle. One shows at
+ * a time. A press on its buttons leaves the keyboard where it was, as the notice, and the button with it, goes.
+ */
 @Composable
 fun BoxScope.NoticePlace(notice: @Composable () -> Unit) = NoticePlace(NOTICE_TOP, notice)
 
 /** [NoticePlace], [top] under the title bar. */
 @Composable
 fun BoxScope.NoticePlace(top: Dp, notice: @Composable () -> Unit) {
-    PlacedNotice(Modifier.align(Alignment.TopCenter).padding(start = 8.dp, end = 8.dp, top = top.coerceAtLeast(0.dp)), notice)
+    PlacedNotice(Modifier.align(Alignment.TopCenter).padding(start = 8.dp, end = 8.dp, top = top.coerceAtLeast(0.dp)).leavesKeyboard(), notice)
 }
 
 /** How long a notice that goes by itself stays. */
