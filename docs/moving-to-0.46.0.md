@@ -6,9 +6,11 @@
   implementation is registered". One that gives `runEditor` an `icon` of its own to get round it may leave that out.
   `appIconPainter` can be called anywhere in `main`, before any window.
 - Web pages: letters typed fast into a text field keep their order where frames are slow (EDITOR-114). Seen in quick search
-  in Firefox and WebKit, it could happen in every field made with Compose, in any browser. `runBrowserEditor`,
-  `BrowserEditor` and `showWebApp` need nothing more, and a program's own fields inside them are right too. A page that
-  starts Compose itself puts its content in `TypedInOrder { … }`.
+  in Firefox and WebKit, it could happen in every field made with Compose, in any browser.
+- Web pages: typing over a selected value, as a colour's, no longer stops the whole editor (EDITOR-128; `setBaseAndExtent`
+  and "offset is larger than the node's length" in the browser's console).
+- Both hold for every text field within `EditorTheme`, a program's own and those in popups too, however the page starts
+  Compose. Nothing to do.
 
 ## New
 

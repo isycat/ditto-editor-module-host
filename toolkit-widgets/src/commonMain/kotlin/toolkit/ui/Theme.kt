@@ -245,7 +245,7 @@ fun EditorTheme(content: @Composable () -> Unit) {
                 blurDialogs = InterfaceLook.blurDialogs,
                 words = DittoWordsInLanguage,
                 colors = androidx.compose.runtime.remember(colors) { colors.inDitto() },
-            ) { DittoPopups { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { SystemDoubleClickTime { if (LocalInDialog.current) content() else BehindPopups(content = content) } } } }
+            ) { DittoPopups { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.pressesEndFields(text!!).keysEnter(text), propagateMinConstraints = true) { SystemDoubleClickTime { TypedInOrder { if (LocalInDialog.current) content() else BehindPopups(content = content) } } } } }
             else content()
         }
     }
