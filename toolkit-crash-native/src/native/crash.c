@@ -435,45 +435,7 @@ static void describeAddress(Out *out, DWORD64 address) {
     }
 }
 
-/* The most of a thread's stack that is copied for its walk: some thousand frames. */
-#define STACK_COPIED (256 * 1024)
-
-/* A thread's stack from its stack pointer up, as it stood when its registers were read. Written by the reporting thread alone. */
-static struct {
-    DWORD64 from;
-    SIZE_T size;
-    char *bytes;
-} stackCopy;
-
-/* Copies the suspended thread's stack, by calls into the kernel alone. Without it a thread that runs on is walked over a stack that changes. */
-static void copyStack(DWORD64 from) {
-    MEMORY_BASIC_INFORMATION region;
-    SIZE_T size, copied = 0;
-    stackCopy.size = 0;
-    if (stackCopy.bytes == NULL || VirtualQuery((const void *)(ULONG_PTR)from, &region, sizeof region) == 0) return;
-    size = (SIZE_T)((DWORD64)(ULONG_PTR)region.BaseAddress + region.RegionSize - from);
-    if (size > STACK_COPIED) size = STACK_COPIED;
-    if (!ReadProcessMemory(GetCurrentProcess(), (const void *)(ULONG_PTR)from, stackCopy.bytes, size, &copied)) return;
-    stackCopy.from = from;
-    stackCopy.size = copied;
-}
-
-/* What a walk reads: the copied stack where it lies in it, the process's memory elsewhere (the code's unwind information). */
-static BOOL CALLBACK readForWalk(HANDLE process, DWORD64 address, PVOID into, DWORD size, LPDWORD read) {
-    SIZE_T copied = 0;
-    (void)process;
-    if (address >= stackCopy.from && address - stackCopy.from < stackCopy.size && size <= stackCopy.size - (address - stackCopy.from)) {
-        memcpy(into, stackCopy.bytes + (address - stackCopy.from), size);
-        *read = size;
-        return TRUE;
-    }
-    BOOL got = ReadProcessMemory(GetCurrentProcess(), (const void *)(ULONG_PTR)address, into, size, &copied);
-    *read = (DWORD)copied;
-    return got;
-}
-
-/* Walks from [start]; [copied] when the thread runs on and its stack is in [stackCopy], else the thread stands still. */
-static void walk(Out *out, HANDLE thread, const CONTEXT *start, BOOL copied) {
+static void walk(Out *out, HANDLE thread, const CONTEXT *start) {
     CONTEXT c = *start;
     int frame = 0;
     /* A jump into memory that holds no code leaves no unwind information: its caller is the return address the call pushed. */
@@ -496,7 +458,7 @@ static void walk(Out *out, HANDLE thread, const CONTEXT *start, BOOL copied) {
     f.AddrStack.Offset = c.Rsp;
     f.AddrStack.Mode = AddrModeFlat;
     while (frame < MAX_FRAMES) {
-        if (!stackWalk64(IMAGE_FILE_MACHINE_AMD64, symbols, thread, &f, &c, copied ? readForWalk : NULL, symFunctionTableAccess64, symGetModuleBase64, NULL)) break;
+        if (!stackWalk64(IMAGE_FILE_MACHINE_AMD64, symbols, thread, &f, &c, NULL, symFunctionTableAccess64, symGetModuleBase64, NULL)) break;
         if (f.AddrPC.Offset == 0) break;
         /* Past a frame with no unwind information the walk reads guesses: one landing outside any code is no frame, and ends it. */
         if (!executable((const void *)(ULONG_PTR)f.AddrPC.Offset)) {
@@ -529,7 +491,6 @@ static void writeOtherThreads(Out *out) {
     if (snapshot == INVALID_HANDLE_VALUE) return;
     THREADENTRY32 entry;
     entry.dwSize = sizeof entry;
-    stackCopy.bytes = VirtualAlloc(NULL, STACK_COPIED, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
     DWORD self = GetCurrentThreadId(), process = GetCurrentProcessId();
     say(out, "Every thread but the one that crashed, by its native stack:\n");
     for (BOOL more = Thread32First(snapshot, &entry); more; more = Thread32Next(snapshot, &entry)) {
@@ -541,22 +502,18 @@ static void writeOtherThreads(Out *out) {
         CONTEXT c;
         memset(&c, 0, sizeof c);
         c.ContextFlags = CONTEXT_FULL;
-        /* Suspended only to read its registers and copy its stack, by calls into the kernel alone: whatever lock it holds, nothing here waits for it. */
+        /* Suspended only to read its registers, by calls into the kernel alone: whatever lock it holds, nothing here waits for it. */
         BOOL got = SuspendThread(thread) != (DWORD)-1;
         if (got) {
             got = GetThreadContext(thread, &c);
-            if (got) copyStack(c.Rsp);
             ResumeThread(thread);
         }
         say(out, "\n  %s\n", name);
-        if (got) walk(out, thread, &c, TRUE);
+        if (got) walk(out, thread, &c);
         flush(out);
         CloseHandle(thread);
     }
     CloseHandle(snapshot);
-    if (stackCopy.bytes != NULL) VirtualFree(stackCopy.bytes, 0, MEM_RELEASE);
-    stackCopy.bytes = NULL;
-    stackCopy.size = 0;
 }
 
 static void writeModules(Out *out) {
@@ -639,7 +596,7 @@ static void writeCrash(Out *out, EXCEPTION_POINTERS *pointers) {
     say(out, "Seen by: %s\n", crashHow);
     say(out, "\nThe thread that crashed, %s:\n", name);
     HANDLE crashed = OpenThread(THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, crashThread);
-    walk(out, crashed, c, FALSE);
+    walk(out, crashed, c);
     if (crashed != NULL) CloseHandle(crashed);
     writeRegisters(out, c);
 }
