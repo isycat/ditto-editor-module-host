@@ -130,7 +130,7 @@ class LoneModifierWindowTest {
                             tap(TestKeys::alt)
                             TestKeys.shift(false)
                         }
-                        hears("Alt and the wheel", "pressed", "cancelled") {
+                        if (TestKeys.wheelWithAlt) hears("Alt and the wheel", "pressed", "cancelled") {
                             TestKeys.alt(true)
                             delay(50)
                             TestKeys.wheel()
@@ -145,6 +145,14 @@ class LoneModifierWindowTest {
                         }
                         hears("AltGr") { if (TestKeys.altGraph(true)) { delay(50); tap(TestKeys::q); TestKeys.altGraph(false) } }
                         hears("Alt alone again", "pressed", "released") { tap(TestKeys::alt) }
+                        said.clear()
+                        TestKeys.alt(true)
+                        waitFor("the press before the grab") { said == listOf("pressed") }
+                        if (TestKeys.grab(true)) hears("the window manager's taking the keyboard", "cancelled") {}
+                        TestKeys.alt(false)
+                        TestKeys.grab(false)
+                        delay(200)
+                        hears("Alt alone after it", "pressed", "released") { tap(TestKeys::alt) }
                         said.clear()
                         TestKeys.alt(true)
                         waitFor("the press") { said == listOf("pressed") }

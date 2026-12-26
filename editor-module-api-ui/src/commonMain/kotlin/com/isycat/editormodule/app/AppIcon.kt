@@ -33,13 +33,16 @@ import kotlin.math.ceil
  * An app's window icon: its own [icon] in [tint], its accent, on no background, filling its square as the system's own
  * app icons do ([toolkit.shell.APP_ICON_FILL]), sharp at whatever size the window manager draws it.
  *
- * It needs no composition, so a window can wear it before its first frame. It draws [icon] as Compose's vector painter
+ * It needs no composition, so a window can wear it before its first frame. Nor does making it need Compose's graphics,
+ * which are registered only as the first window is made: a program makes it before that. It draws [icon] as Compose's vector painter
  * does, to the pixel: the vector at its drawn size into an image of whole pixels, which is then drawn in [tint].
  */
-fun appIconPainter(icon: ImageVector, tint: Color): Painter = AppIconPainter(icon, ColorFilter.tint(tint))
+fun appIconPainter(icon: ImageVector, tint: Color): Painter = AppIconPainter(icon, tint)
 
-private class AppIconPainter(private val icon: ImageVector, private val tint: ColorFilter) : Painter() {
-    private val bounds = icon.inkBounds()
+private class AppIconPainter(private val icon: ImageVector, private val color: Color) : Painter() {
+    // Made as it is first drawn: both take Compose's graphics, which are not registered yet where a program makes its icon.
+    private val tint by lazy(LazyThreadSafetyMode.NONE) { ColorFilter.tint(color) }
+    private val bounds by lazy(LazyThreadSafetyMode.NONE) { icon.inkBounds() }
     private val paths = HashMap<VectorPath, Path>()
     private val clips = HashMap<VectorGroup, Path>()
 

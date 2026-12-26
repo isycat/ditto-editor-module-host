@@ -14,6 +14,12 @@ internal expect object TestKeys {
     /** Turns the wheel one step towards the hand. */
     fun wheel()
 
+    /** Whether the wheel turned with Alt held leaves the window where it is: a window manager may turn to another desktop with it. */
+    val wheelWithAlt: Boolean
+
+    /** Takes the keyboard as a window manager does for Alt+Tab, the window in use staying so, or gives it back; false where the system has no such thing. */
+    fun grab(on: Boolean): Boolean
+
     /** Gives the keyboard to a window that is not the program's interface; false where a test cannot. */
     fun away(): Boolean
 }

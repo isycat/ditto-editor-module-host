@@ -29,6 +29,10 @@ internal actual object TestKeys {
 
     actual fun wheel() = mouse_event(MOUSEEVENTF_WHEEL.convert(), 0u, 0u, (-120).toUInt(), 0u)
 
+    actual val wheelWithAlt: Boolean get() = true
+
+    actual fun grab(on: Boolean): Boolean = false
+
     actual fun away(): Boolean {
         val other = CreateWindowExW(0u, "STATIC", "Other", (WS_POPUP.toLong() or WS_VISIBLE.toLong()).convert(), 0, 0, 20, 20, null, null, null, null) ?: return false
         SetForegroundWindow(other)

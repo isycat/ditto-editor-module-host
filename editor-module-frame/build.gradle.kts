@@ -24,6 +24,7 @@ kotlin {
             create("x11Capture") { definitionFile.set(file("src/nativeInterop/cinterop/x11Capture.def")) }
             create("x11Place") { definitionFile.set(file("src/nativeInterop/cinterop/x11Place.def")) }
             create("systemEnd") { definitionFile.set(file("src/nativeInterop/cinterop/systemEnd.def")) }
+            create("x11Held") { definitionFile.set(file("src/nativeInterop/cinterop/x11Held.def")) }
             create("x11Pointer") { definitionFile.set(file("src/nativeInterop/cinterop/x11Pointer.def")) }
         }
         compilations.getByName("test").cinterops {

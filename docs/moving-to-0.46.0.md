@@ -2,6 +2,9 @@
 
 ## Fixed
 
+- A native program that sets `EditorProgram.icon` starts again (EDITOR-126). It ended at once with "No Compose UI graphics
+  implementation is registered". One that gives `runEditor` an `icon` of its own to get round it may leave that out.
+  `appIconPainter` can be called anywhere in `main`, before any window.
 - Web pages: letters typed fast into a text field keep their order where frames are slow (EDITOR-114). Seen in quick search
   in Firefox and WebKit, it could happen in every field made with Compose, in any browser. `runBrowserEditor`,
   `BrowserEditor` and `showWebApp` need nothing more, and a program's own fields inside them are right too. A page that
@@ -52,3 +55,4 @@
 - compose-lib 1.0.8. In quick search and the commands' list a mouse at rest where they open chooses nothing (EDITOR-121),
   Preferences' list has its bar, and its search order is the design's (EDITOR-119).
 - "Feedback saved in ..." and what else F12 says after its card stands below a notice of the window's that is in its place, no longer over it (EDITOR-115).
+- Programs on Linux: a modifier key held alone (`KeyHold`) is cancelled as the window manager takes the keyboard or a click for itself while the window stays the one in use, as for Alt+Tab with one window, or a window clicked or dragged with Alt.

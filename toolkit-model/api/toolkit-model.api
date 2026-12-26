@@ -15,6 +15,10 @@ public final class toolkit/appshell/keys/EditingCommands {
 	public final fun getRENAME ()Ltoolkit/appshell/keys/KeyCommand;
 }
 
+public abstract interface class toolkit/appshell/keys/HoldWatch {
+	public abstract fun begin (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
+}
+
 public final class toolkit/appshell/keys/KeyAction : toolkit/appshell/keys/KeyDeclaration {
 	public static final field $stable I
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/appshell/keys/KeyContext;Ljava/util/List;Lkotlin/jvm/functions/Function0;ZLjava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function0;)V
@@ -359,9 +363,11 @@ public final class toolkit/appshell/keys/MacKeySigns {
 public final class toolkit/appshell/keys/ModifierHolds {
 	public static final field $stable I
 	public fun <init> ()V
+	public final fun getWatch ()Ltoolkit/appshell/keys/HoldWatch;
 	public final fun interrupted ()V
 	public final fun key (IZLjava/util/Set;ZLkotlin/jvm/functions/Function1;)Z
 	public final fun left ()V
+	public final fun setWatch (Ltoolkit/appshell/keys/HoldWatch;)V
 }
 
 public final class toolkit/appshell/keys/ProgramCommand : toolkit/appshell/keys/KeyCommand {

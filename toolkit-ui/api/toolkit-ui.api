@@ -170,6 +170,13 @@ public final class toolkit/ui/host/ComposableSingletons$AppWindowsKt {
 	public final fun getLambda$1743643277$com_isycat_toolkit_ui ()Lkotlin/jvm/functions/Function2;
 }
 
+public final class toolkit/ui/host/InputGrabs {
+	public static final field $stable I
+	public static final field INSTANCE Ltoolkit/ui/host/InputGrabs;
+	public final fun getKnown ()Z
+	public final fun watch (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
+}
+
 public final class toolkit/ui/host/InterfaceDevice {
 	public static final field $stable I
 	public static final field INSTANCE Ltoolkit/ui/host/InterfaceDevice;

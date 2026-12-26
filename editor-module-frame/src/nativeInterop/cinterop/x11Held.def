@@ -1,0 +1,98 @@
+# Linux: what a window manager takes from a window while a modifier key is held there (HoldWatch.linux.kt), via libX11.so.6 and libXi.so.6, loaded at runtime as x11Capture's.
+package = com.isycat.editormodule.frame.x11
+linkerOpts = -ldl
+---
+#include <dlfcn.h>
+#include <poll.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct { int type; unsigned long serial; int send_event; void *display; unsigned long window; int mode, detail; } toolkit_x11_held_focus;
+typedef struct { int type; unsigned long serial; int send_event; void *display; int extension, evtype; unsigned int cookie; void *data; } toolkit_x11_held_cookie;
+typedef struct { int deviceid, mask_len; unsigned char *mask; } toolkit_x11_held_mask;
+
+typedef struct { void *display; int opcode; } toolkit_x11_held;
+
+static struct toolkit_x_held_functions {
+    void *(*OpenDisplay)(const char *);
+    int (*CloseDisplay)(void *);
+    unsigned long (*DefaultRootWindow)(void *);
+    int (*Sync)(void *, int);
+    int (*QueryExtension)(void *, const char *, int *, int *, int *);
+    int (*ConnectionNumber)(void *);
+    int (*Pending)(void *);
+    int (*NextEvent)(void *, void *);
+    int (*SelectInput)(void *, unsigned long, long);
+    int (*GetInputFocus)(void *, unsigned long *, int *);
+    int (*IQueryVersion)(void *, int *, int *);
+    int (*ISelectEvents)(void *, unsigned long, toolkit_x11_held_mask *, int);
+} toolkit_xh;
+
+static int toolkit_x11_held_ready(void) {
+    void *x = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
+    if (x == NULL) return 0;
+#define TOOLKIT_TAKE(lib, name) if ((*(void **)&toolkit_xh.name = dlsym(lib, "X" #name)) == NULL) return 0
+    TOOLKIT_TAKE(x, OpenDisplay);
+    TOOLKIT_TAKE(x, CloseDisplay);
+    TOOLKIT_TAKE(x, DefaultRootWindow);
+    TOOLKIT_TAKE(x, Sync);
+    TOOLKIT_TAKE(x, QueryExtension);
+    TOOLKIT_TAKE(x, ConnectionNumber);
+    TOOLKIT_TAKE(x, Pending);
+    TOOLKIT_TAKE(x, NextEvent);
+    TOOLKIT_TAKE(x, SelectInput);
+    TOOLKIT_TAKE(x, GetInputFocus);
+    // Without XInput 2 the keyboard alone is watched.
+    void *input = dlopen("libXi.so.6", RTLD_NOW | RTLD_LOCAL);
+    if (input == NULL) return 1;
+    TOOLKIT_TAKE(input, IQueryVersion);
+    TOOLKIT_TAKE(input, ISelectEvents);
+#undef TOOLKIT_TAKE
+    return 1;
+}
+
+// Listens from now to the keyboard of the window that has it, and to every press of the mouse; NULL with no X server.
+static toolkit_x11_held *toolkit_x11_held_open(void) {
+    if (!toolkit_x11_held_ready()) return NULL;
+    void *display = toolkit_xh.OpenDisplay(NULL);
+    if (display == NULL) return NULL;
+    toolkit_x11_held *held = calloc(1, sizeof(*held));
+    held->display = display;
+    held->opcode = -1;
+    unsigned long window = 0;
+    int reverts, event, error, major = 2, minor = 2;
+    toolkit_xh.GetInputFocus(display, &window, &reverts);
+    // 0 and 1 are none and whichever window the pointer is in.
+    if (window > 1) toolkit_xh.SelectInput(display, window, 1L << 21); // FocusChangeMask
+    if (toolkit_xh.ISelectEvents != NULL && toolkit_xh.QueryExtension(display, "XInputExtension", &held->opcode, &event, &error)
+        && toolkit_xh.IQueryVersion(display, &major, &minor) == 0) {
+        unsigned char bits[4] = {0};
+        bits[15 / 8] |= 1 << (15 % 8); // XI_RawButtonPress, which since 2.1 comes whoever has the pointer grabbed
+        toolkit_x11_held_mask mask = {1, sizeof(bits), bits}; // XIAllMasterDevices
+        toolkit_xh.ISelectEvents(display, toolkit_xh.DefaultRootWindow(display), &mask, 1);
+    }
+    toolkit_xh.Sync(display, 0);
+    return held;
+}
+
+// Waits a twentieth of a second at most: 1 where the mouse was pressed or its wheel turned, 2 where the keyboard was taken, else 0.
+static int toolkit_x11_held_wait(toolkit_x11_held *held) {
+    if (!toolkit_xh.Pending(held->display)) {
+        struct pollfd ready = {toolkit_xh.ConnectionNumber(held->display), POLLIN, 0};
+        poll(&ready, 1, 50);
+    }
+    while (toolkit_xh.Pending(held->display)) {
+        long event[24];
+        toolkit_xh.NextEvent(held->display, event);
+        int type = *(int *)event;
+        if (type == 10 && ((toolkit_x11_held_focus *)event)->mode == 1) return 2; // FocusOut, NotifyGrab
+        toolkit_x11_held_cookie *cookie = (toolkit_x11_held_cookie *)event;
+        if (type == 35 && cookie->extension == held->opcode && cookie->evtype == 15) return 1; // GenericEvent
+    }
+    return 0;
+}
+
+static void toolkit_x11_held_close(toolkit_x11_held *held) {
+    toolkit_xh.CloseDisplay(held->display);
+    free(held);
+}

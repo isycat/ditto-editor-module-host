@@ -97,4 +97,30 @@ class ModifierHoldsTest {
         assertFalse(key(KeyCodes.UNDEFINED, true, alt))
         assertEquals(listOf("Alt pressed", "Alt cancelled"), said())
     }
+
+    @Test
+    fun aWatchLastsAsLongAsTheHoldAndEndsOnlyItsOwn() {
+        val ends = ArrayList<Pair<() -> Unit, () -> Unit>>()
+        var open = 0
+        holds.watch = HoldWatch { mouse, keyboard ->
+            ends += mouse to keyboard
+            open++
+            AutoCloseable { open-- }
+        }
+        key(alt, true, alt)
+        assertEquals(1, open)
+        ends[0].first()
+        assertEquals(0, open)
+        assertTrue(key(alt, false), "after a click the key's letting go still comes, and is taken")
+        key(alt, true, alt)
+        ends[0].second()
+        assertEquals(listOf("Alt pressed", "Alt cancelled", "Alt pressed"), said(), "the first watch is over")
+        ends[1].second()
+        assertEquals(listOf("Alt cancelled"), said())
+        // Its letting go went elsewhere.
+        key(alt, true, alt)
+        key(alt, false)
+        assertEquals(listOf("Alt pressed", "Alt released"), said())
+        assertEquals(0, open)
+    }
 }

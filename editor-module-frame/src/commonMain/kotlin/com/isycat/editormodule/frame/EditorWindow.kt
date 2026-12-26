@@ -245,11 +245,15 @@ fun EditorWindow(
 /** Whether the window this is in has the keyboard, where its system tells the frame rather than Compose (macOS's native window); null elsewhere. */
 internal val LocalKeyboardHere = androidx.compose.runtime.staticCompositionLocalOf<(() -> Boolean)?> { null }
 
+/** What this system does not tell a window of a held modifier key's end ([InputRouter.holdWatch]); null where it tells all. */
+internal expect val holdWatch: toolkit.appshell.keys.HoldWatch?
+
 /** Cancels the modifier key held in the window of [keys] as that loses the keyboard, or goes ([InputRouter.keyboardLeft]): its letting go may never be heard. */
 @Composable
 internal fun EndsHeldKeys(keys: InputRouter) {
     val window = androidx.compose.ui.platform.LocalWindowInfo.current
     val here = LocalKeyboardHere.current
+    androidx.compose.runtime.SideEffect { keys.holdWatch = holdWatch }
     androidx.compose.runtime.LaunchedEffect(keys, window, here) {
         androidx.compose.runtime.snapshotFlow { window.isWindowFocused && here?.invoke() != false }.collect { if (!it) keys.keyboardLeft() }
     }

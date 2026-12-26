@@ -6,6 +6,10 @@
 // - Show declarations: true
 
 // Library unique name: <com.isycat:toolkit-model>
+abstract fun interface toolkit.appshell.keys/HoldWatch { // toolkit.appshell.keys/HoldWatch|null[0]
+    abstract fun begin(kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>): kotlin/AutoCloseable // toolkit.appshell.keys/HoldWatch.begin|begin(kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>){}[0]
+}
+
 abstract fun interface toolkit.ui/CommandFailures { // toolkit.ui/CommandFailures|null[0]
     abstract fun failed(kotlin/String, kotlin/Exception) // toolkit.ui/CommandFailures.failed|failed(kotlin.String;kotlin.Exception){}[0]
 }
@@ -266,6 +270,10 @@ final class toolkit.appshell.keys/KeySection { // toolkit.appshell.keys/KeySecti
 
 final class toolkit.appshell.keys/ModifierHolds { // toolkit.appshell.keys/ModifierHolds|null[0]
     constructor <init>() // toolkit.appshell.keys/ModifierHolds.<init>|<init>(){}[0]
+
+    final var watch // toolkit.appshell.keys/ModifierHolds.watch|{}watch[0]
+        final fun <get-watch>(): toolkit.appshell.keys/HoldWatch? // toolkit.appshell.keys/ModifierHolds.watch.<get-watch>|<get-watch>(){}[0]
+        final fun <set-watch>(toolkit.appshell.keys/HoldWatch?) // toolkit.appshell.keys/ModifierHolds.watch.<set-watch>|<set-watch>(toolkit.appshell.keys.HoldWatch?){}[0]
 
     final fun interrupted() // toolkit.appshell.keys/ModifierHolds.interrupted|interrupted(){}[0]
     final fun key(kotlin/Int, kotlin/Boolean, kotlin.collections/Set<kotlin/Int>, kotlin/Boolean, kotlin/Function1<toolkit.appshell.keys/KeyChord, toolkit.appshell.keys/KeyHold?>): kotlin/Boolean // toolkit.appshell.keys/ModifierHolds.key|key(kotlin.Int;kotlin.Boolean;kotlin.collections.Set<kotlin.Int>;kotlin.Boolean;kotlin.Function1<toolkit.appshell.keys.KeyChord,toolkit.appshell.keys.KeyHold?>){}[0]
