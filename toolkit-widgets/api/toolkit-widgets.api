@@ -474,6 +474,7 @@ public final class toolkit/ui/Icons {
 	public final fun getFont ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getForward ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getFrost ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getFunction ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getGame ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getGlobalIllumination ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getGrid ()Landroidx/compose/ui/graphics/vector/ImageVector;
