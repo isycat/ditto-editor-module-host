@@ -25,9 +25,22 @@
   is asked with the place, so that a panel shows beside the design alone, or the code alone. `showsBeside(front)` holds without it.
 - A program on the core without the frame draws its own switch, or none: `HostDocks.designs(document)` says whether there is a
   choice, `designerOf(document)` what is chosen, and `design(document, design)` chooses.
+- Under 600 wide (EDITOR-129): a program whose window or page opens narrower than that has the design's sizes for a phone, whatever
+  the device. The title bar then shows the open document, with the others behind it, and undo and redo stand in a bar at the foot.
+  The frame does it by itself; `InterfaceLook.touch` says so to a program that draws parts of its own.
+- `NumberField` writes a space between the thousands of a number that is only looked at (EDITOR-142). What is typed over or copied
+  stays a plain number. `thousands = false` turns it off, for pixels, ports, years and seeds; a field in `px` has none anyway.
+  `readableNumber(value)` writes the same in a program's own text, and `parseNumber` reads it. The space is a no-break one, U+00A0,
+  which a test that compares such a text has to expect.
+- `AxisField(name, x, y, z)`, three number fields in the design's row, each an `AxisNumber`: a scrub, a typed number and Escape are
+  each one step to undo (EDITOR-143).
+- `ReferenceRow(goIcon, iconColor)`: a sign of the program's own for the way to what is referred to, and the colour of its kind;
+  `NumberField(stepped)`: a wide range is dragged by its step (EDITOR-147).
 
 ## Fixed
 
+- A name typed in a tree, a table or a panel's heading has the text keys (EDITOR-145): Delete takes a letter, and no longer the
+  chosen thing.
 - A document that keeps itself composed (`keptComposed`) shows its designing panel too, where a panel designs it (EDITOR-155). It
   always showed as code. Turned to design, it stays as it was left.
 - `CHANNEL_ACCENTS`' fourth colour, W's edge, is the design's quiet text, `#A9A7C1` (EDITOR-152).
