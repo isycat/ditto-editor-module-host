@@ -56,7 +56,7 @@ internal class KeptPanels(private val state: HostDocuments, private val content:
     fun keeps(panel: HostPanel): Boolean {
         if (panel !in kept) return false
         val docks = state.docks
-        val open = docks.visible(panel) || state.documents.any(panel.panel::showsBeside) ||
+        val open = docks.visible(panel) || state.documents.any { docks.showsBeside(panel, it) } ||
             docks.panels.any { it.document && it !== panel && panel.panel.showsBesidePanel(it.panel) }
         val designs = state.worksOnIn(null)?.let(docks::designerOf) === panel
         if (!open || designs) kept.remove(panel)

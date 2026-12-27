@@ -338,6 +338,7 @@ public final class com/isycat/editormodule/host/HostDocks : com/isycat/editormod
 	public final fun call (Lcom/isycat/editormodule/host/HostPanel;)V
 	public final fun design (Lcom/isycat/editormodule/extension/EditorDocument;Z)V
 	public final fun designerOf (Lcom/isycat/editormodule/extension/EditorDocument;)Lcom/isycat/editormodule/host/HostPanel;
+	public final fun designs (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public synthetic fun fold (Lcom/isycat/editormodule/host/DockPanel;)V
 	public fun fold (Lcom/isycat/editormodule/host/HostPanel;)V
 	public final fun getKeyboardAsked ()Lcom/isycat/editormodule/host/KeyboardAsk;
@@ -356,6 +357,7 @@ public final class com/isycat/editormodule/host/HostDocks : com/isycat/editormod
 	public final fun setKeyboardAsked (Lcom/isycat/editormodule/host/KeyboardAsk;)V
 	public final fun setKeyboardIn (Lcom/isycat/editormodule/host/HostPanel;)V
 	public final fun showing ()Ljava/util/List;
+	public final fun showsBeside (Lcom/isycat/editormodule/host/HostPanel;Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public synthetic fun visible (Lcom/isycat/editormodule/host/DockPanel;)Z
 	public fun visible (Lcom/isycat/editormodule/host/HostPanel;)Z
 }
@@ -572,6 +574,7 @@ public final class com/isycat/editormodule/host/HostPanelPlace : com/isycat/edit
 	public fun getDocuments ()Lcom/isycat/editormodule/extension/DocumentContext;
 	public fun getFront ()Lcom/isycat/editormodule/extension/EditorDocument;
 	public fun getInMiddle ()Z
+	public fun inDesign (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 }
 
 public final class com/isycat/editormodule/host/HostPanelsKt {

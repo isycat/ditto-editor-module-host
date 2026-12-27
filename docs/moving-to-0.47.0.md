@@ -14,3 +14,17 @@
 - `Icons.Function`: the design's fx (EDITOR-150).
 - `NamedThing` needs no icon: `NamedThing("Sparks")` is headed by its name alone (EDITOR-151). What makes one with an icon compiles
   and runs as before. `NamedThing.icon` may be null now, which only a program that reads it has to handle.
+- `PanelSide.LEFT_LOWER`: a module's panel docks under what docks on the left (EDITOR-155). A `when` over every side needs a branch
+  for it.
+- The frame draws a Design and Code switch over each document a panel designs (`EditorPanel.designs`), in both states, 16 from the
+  top right of the middle (EDITOR-155). A program or module that draws one of its own there removes it. A panel with tools over what
+  it designs says how high they are with `designTop(place)`, and the switch stands below them.
+- `PanelPlace.inDesign(document)` says whether a document is in design or shows as code, and `EditorPanel.showsBeside(front, place)`
+  is asked with the place, so that a panel shows beside the design alone, or the code alone. `showsBeside(front)` holds without it.
+- A program on the core without the frame draws its own switch, or none: `HostDocks.designs(document)` says whether there is a
+  choice, `designerOf(document)` what is chosen, and `design(document, design)` chooses.
+
+## Fixed
+
+- A document that keeps itself composed (`keptComposed`) shows its designing panel too, where a panel designs it (EDITOR-155). It
+  always showed as code. Turned to design, it stays as it was left.

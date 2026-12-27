@@ -386,6 +386,7 @@ public final class com/isycat/editormodule/extension/ModuleDeclarations$DefaultI
 public final class com/isycat/editormodule/extension/PanelSide : java/lang/Enum {
 	public static final field BOTTOM Lcom/isycat/editormodule/extension/PanelSide;
 	public static final field LEFT Lcom/isycat/editormodule/extension/PanelSide;
+	public static final field LEFT_LOWER Lcom/isycat/editormodule/extension/PanelSide;
 	public static final field MIDDLE Lcom/isycat/editormodule/extension/PanelSide;
 	public static final field RIGHT Lcom/isycat/editormodule/extension/PanelSide;
 	public static final field RIGHT_LOWER Lcom/isycat/editormodule/extension/PanelSide;

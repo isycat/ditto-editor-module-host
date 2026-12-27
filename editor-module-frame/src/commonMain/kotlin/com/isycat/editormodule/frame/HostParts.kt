@@ -31,6 +31,8 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.isycat.compose.ditto.Choice
+import com.isycat.compose.ditto.ViewSwitch
 import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.host.DockGeometry
 import com.isycat.editormodule.host.EditorProgram
@@ -320,13 +322,16 @@ private class KeptDocument {
  * window, and the middle's panels that do ([panels]). Such a document stays composed while another shows, unplaced, so
  * it takes no pointer and draws nothing, and is laid out and drawn again as it shows, nothing composed anew; kept behind,
  * it tells the semantics nothing. Each document in a composition of its own: what it remembers, a view's own window among
- * it, is its own, never the document shown before it in the same place.
+ * it, is its own, never the document shown before it in the same place. Over a document a panel designs stands the
+ * choice between design and code ([DesignChoice]).
  */
 @Composable
 private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: toolkit.ui.TabWindow<EditorDocument>?, panels: KeptPanels, covered: Boolean, start: @Composable () -> Unit) {
     val kept = remember { KeptDocument() }
-    if (torn == null) kept.document = (front?.takeIf { it.keptComposed } ?: kept.document)?.takeIf { it in state.documentsIn(null) }
-    val keptShown = !covered && front != null && front === kept.document
+    // In design, its designing panel shows in its place (EditorPanel.designs).
+    val designer = front?.let(state.docks::designerOf)
+    if (torn == null) kept.document = (front?.takeIf { it.keptComposed && designer == null } ?: kept.document)?.takeIf { it in state.documentsIn(null) }
+    val keptShown = !covered && front != null && designer == null && front === kept.document
     val middle = state.middle.takeIf { torn == null && front == null }
     // Come forward, it has the editing keys, until a press elsewhere takes them.
     androidx.compose.runtime.LaunchedEffect(front) { state.keysToFront = true }
@@ -345,23 +350,40 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
             Box(Modifier.fillMaxSize()) {
                 when {
                     front == null -> if (middle == null) start()
-                    // A document in design shows its designing panel in its place (EditorPanel.designs).
                     // Covered, one that does not keep itself composed goes, as with any other tab in front.
                     !keptShown && !covered -> key(front) {
-                        val designer = state.docks.designerOf(front)
                         if (designer != null) designer.panel.Content(state.designPlace, Modifier.fillMaxSize()) else front.Content(Modifier.fillMaxSize())
                     }
                 }
             }
             val docked = if (torn == null) state.docks.tabs.getValue(com.isycat.editormodule.host.Dock.CENTER).filter { it === middle || panels.keeps(it) } else emptyList()
             OneShown(docked, middle, Modifier.fillMaxSize()) { panel -> panels.Content(panel) }
+            Box { if (front != null && !covered && state.docks.designs(front)) DesignChoice(state, front) }
         },
         modifier = Modifier.fillMaxSize().pressesGiveKeys(state, toFront = true),
     ) { screens, constraints ->
         val shown = screens[if (keptShown) 0 else if (middle != null) 2 else 1].measure(constraints)
-        layout(constraints.maxWidth, constraints.maxHeight) { shown.place(0, 0) }
+        val choice = screens[3].measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val top = designer?.panel?.designTop(state.designPlace) ?: 0.dp
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            shown.place(0, 0)
+            choice.place(constraints.maxWidth - choice.width - CHOICE_INSET.roundToPx(), (top + CHOICE_INSET).roundToPx())
+        }
     }
 }
+
+/** How far the choice between design and code stands from the right and top of what it is over. */
+private val CHOICE_INSET = 16.dp
+
+/** The choice of whether [document], which a panel designs ([com.isycat.editormodule.extension.EditorPanel.designs]), shows in design or as its code. */
+@Composable
+private fun DesignChoice(state: HostDocuments, document: EditorDocument) = ViewSwitch(
+    listOf(
+        Choice(true, "Design".loc, tip = "Edit what it makes as it looks".loc),
+        Choice(false, "Code".loc, tip = "Edit it as it is written".loc),
+    ),
+    state.docks.designerOf(document) != null, { state.docks.design(document, it) },
+)
 
 /**
  * A press here says where the editing keys go ([HostDocuments.keysToFront]): to the document in front for a press in

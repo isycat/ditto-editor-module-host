@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import toolkit.appshell.keys.KeyAction
 import toolkit.appshell.keys.KeyChord
 import toolkit.text.SourceText
@@ -22,6 +24,12 @@ interface PanelPlace {
 
     /** Whether the panel shows in the middle, designing the document in front in place of it ([EditorPanel.designs]). */
     val inMiddle: Boolean get() = false
+
+    /**
+     * Whether [document] is in design, a panel designing it in the middle in its place, read as state: false while it shows
+     * as itself, as code, and for one no panel designs ([EditorPanel.designs]).
+     */
+    fun inDesign(document: EditorDocument): Boolean = false
 
     /** Shows [document] in design, its designing panel in the middle in its place, or as itself ([EditorPanel.designs]). */
     fun design(document: EditorDocument, design: Boolean) {}
@@ -94,6 +102,12 @@ interface EditorPanel<in P : PanelPlace> {
     fun showsBeside(front: EditorDocument): Boolean = true
 
     /**
+     * [showsBeside] for a panel that says so by where it works, read as state: a palette of elements shows beside an
+     * interface's code only while that is in design ([PanelPlace.inDesign]). What the host asks; [showsBeside] by default.
+     */
+    fun showsBeside(front: EditorDocument, place: P): Boolean = showsBeside(front)
+
+    /**
      * Whether it shows beside [middle], a panel docked in the middle ([PanelSide.MIDDLE]) in front while no document is:
      * an inspector of the world beside the world's view, not the game's. True by default.
      */
@@ -119,6 +133,12 @@ interface EditorPanel<in P : PanelPlace> {
      * beside the document while it shows as itself ([PanelPlace.design]). False by default.
      */
     fun designs(document: EditorDocument): Boolean = false
+
+    /**
+     * How far below its top what it designs begins, in the middle, where tools of its own stand over that: what a program
+     * draws over the design, as the choice between design and code, stands below them. Read as state; 0 by default.
+     */
+    fun designTop(place: P): Dp = 0.dp
 
     /**
      * Whether it stays as it was left while its dock shows another panel or its pane is hidden, or while what is in front

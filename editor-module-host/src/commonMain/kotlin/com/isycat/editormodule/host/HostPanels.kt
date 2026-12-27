@@ -80,7 +80,7 @@ internal fun showable(state: HostDocuments, panel: HostPanel): Boolean =
     state.docks.visible(panel) || besideDocument(state, panel) != null || besideMiddle(state, panel) != null
 
 private fun besideDocument(state: HostDocuments, panel: HostPanel): EditorDocument? =
-    state.open.history.last { it in state.documents && panel.panel.showsBeside(it) } ?: state.documents.firstOrNull(panel.panel::showsBeside)
+    state.open.history.last { it in state.documents && state.docks.showsBeside(panel, it) } ?: state.documents.firstOrNull { state.docks.showsBeside(panel, it) }
 
 private fun besideMiddle(state: HostDocuments, panel: HostPanel): HostPanel? =
     state.docks.panels.firstOrNull { it.document && panel.panel.showsBesidePanel(it.panel) }
@@ -188,8 +188,12 @@ class HostDocks(
     /** The panel whose show command [command] is ([showCommand]); null for any other command. */
     fun panelOf(command: Command): HostPanel? = panels.firstOrNull { it.command == command }
 
+    /** Whether [panel] shows beside [document], in front or not, as it stands now: in design or as itself ([EditorPanel.showsBeside]). */
+    fun showsBeside(panel: HostPanel, document: EditorDocument): Boolean =
+        place?.let { panel.panel.showsBeside(document, it) } ?: panel.panel.showsBeside(document)
+
     override fun visible(panel: HostPanel): Boolean = panel.document ||
-        (front()?.let { front -> panel.panel.showsBeside(front) && !(designing(front) && panel.panel.designs(front)) }
+        (front()?.let { front -> showsBeside(panel, front) && !(designing(front) && panel.panel.designs(front)) }
             ?: middle()?.let { panel.panel.showsBesidePanel(it.panel) } ?: place?.let(panel.panel::showsAlone) ?: panel.panel.showsAlone)
 
     /**
@@ -209,6 +213,12 @@ class HostDocks(
     /** The panel designing [document] in the middle in its place ([EditorPanel.designs]), where one does and it is in design. */
     fun designerOf(document: EditorDocument): HostPanel? =
         if (asThemselves[document] == true) null else panels.firstOrNull { it.panel.designs(document) }
+
+    /**
+     * Whether a panel designs [document] ([EditorPanel.designs]), in design now or not: one to offer the choice between the
+     * two for. Which shows is [designerOf]'s to say, and [design] turns to the other.
+     */
+    fun designs(document: EditorDocument): Boolean = panels.any { it.panel.designs(document) }
 
     private fun designing(document: EditorDocument): Boolean = designerOf(document) != null
 
@@ -241,6 +251,7 @@ class HostDocks(
 
         private fun defaultsOf(panels: List<HostPanel>): List<Pair<Dock, List<HostPanel>>> = listOf(
             Dock.LEFT to panels.filter { it.panel.side == PanelSide.LEFT },
+            Dock.LEFT_LOWER to panels.filter { it.panel.side == PanelSide.LEFT_LOWER },
             Dock.CENTER to panels.filter { it.panel.side == PanelSide.MIDDLE },
             Dock.RIGHT to panels.filter { it.panel.side == PanelSide.RIGHT },
             Dock.RIGHT_LOWER to panels.filter { it.panel.side == PanelSide.RIGHT_LOWER },
@@ -253,5 +264,6 @@ class HostDocks(
 class HostPanelPlace(private val state: HostDocuments, override val inMiddle: Boolean = false) : PanelPlace {
     override val documents get() = state.moduleContext
     override val front: EditorDocument? get() = state.worksOn
+    override fun inDesign(document: EditorDocument): Boolean = state.docks.designerOf(document) != null
     override fun design(document: EditorDocument, design: Boolean) = state.docks.design(document, design)
 }

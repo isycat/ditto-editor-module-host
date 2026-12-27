@@ -28,6 +28,7 @@ abstract interface <#A: in com.isycat.editormodule.extension/PanelPlace> com.isy
 
     abstract fun Content(#A, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.extension/EditorPanel.Content|Content(1:0;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     open fun commands(#A): kotlin.collections/List<toolkit.ui/MenuItem> // com.isycat.editormodule.extension/EditorPanel.commands|commands(1:0){}[0]
+    open fun designTop(#A): androidx.compose.ui.unit/Dp // com.isycat.editormodule.extension/EditorPanel.designTop|designTop(1:0){}[0]
     open fun designs(com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.designs|designs(com.isycat.editormodule.extension.EditorDocument){}[0]
     open fun headingActions(#A): kotlin.collections/List<com.isycat.editormodule.extension/PanelAction> // com.isycat.editormodule.extension/EditorPanel.headingActions|headingActions(1:0){}[0]
     open fun headingMenu(#A): kotlin.collections/List<toolkit.ui/MenuItem> // com.isycat.editormodule.extension/EditorPanel.headingMenu|headingMenu(1:0){}[0]
@@ -36,6 +37,7 @@ abstract interface <#A: in com.isycat.editormodule.extension/PanelPlace> com.isy
     open fun namedThing(#A): com.isycat.editormodule.extension/NamedThing? // com.isycat.editormodule.extension/EditorPanel.namedThing|namedThing(1:0){}[0]
     open fun showsAlone(#A): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.showsAlone|showsAlone(1:0){}[0]
     open fun showsBeside(com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.showsBeside|showsBeside(com.isycat.editormodule.extension.EditorDocument){}[0]
+    open fun showsBeside(com.isycat.editormodule.extension/EditorDocument, #A): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.showsBeside|showsBeside(com.isycat.editormodule.extension.EditorDocument;1:0){}[0]
     open fun showsBesidePanel(com.isycat.editormodule.extension/EditorPanel<*>): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.showsBesidePanel|showsBesidePanel(com.isycat.editormodule.extension.EditorPanel<*>){}[0]
 }
 
@@ -119,6 +121,7 @@ abstract interface com.isycat.editormodule.extension/PanelPlace { // com.isycat.
         open fun <get-inMiddle>(): kotlin/Boolean // com.isycat.editormodule.extension/PanelPlace.inMiddle.<get-inMiddle>|<get-inMiddle>(){}[0]
 
     open fun design(com.isycat.editormodule.extension/EditorDocument, kotlin/Boolean) // com.isycat.editormodule.extension/PanelPlace.design|design(com.isycat.editormodule.extension.EditorDocument;kotlin.Boolean){}[0]
+    open fun inDesign(com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.extension/PanelPlace.inDesign|inDesign(com.isycat.editormodule.extension.EditorDocument){}[0]
 }
 
 abstract interface com.isycat.editormodule.extension/TextDocument : com.isycat.editormodule.extension/EditorDocument, com.isycat.editormodule.extension/TextModel { // com.isycat.editormodule.extension/TextDocument|null[0]

@@ -386,6 +386,7 @@ final class com.isycat.editormodule.host/HostDocks : com.isycat.editormodule.hos
     final fun call(com.isycat.editormodule.host/HostPanel) // com.isycat.editormodule.host/HostDocks.call|call(com.isycat.editormodule.host.HostPanel){}[0]
     final fun design(com.isycat.editormodule.extension/EditorDocument, kotlin/Boolean) // com.isycat.editormodule.host/HostDocks.design|design(com.isycat.editormodule.extension.EditorDocument;kotlin.Boolean){}[0]
     final fun designerOf(com.isycat.editormodule.extension/EditorDocument): com.isycat.editormodule.host/HostPanel? // com.isycat.editormodule.host/HostDocks.designerOf|designerOf(com.isycat.editormodule.extension.EditorDocument){}[0]
+    final fun designs(com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.host/HostDocks.designs|designs(com.isycat.editormodule.extension.EditorDocument){}[0]
     final fun fold(com.isycat.editormodule.host/HostPanel) // com.isycat.editormodule.host/HostDocks.fold|fold(com.isycat.editormodule.host.HostPanel){}[0]
     final fun headingActions(com.isycat.editormodule.host/HostPanel): kotlin.collections/List<com.isycat.editormodule.extension/PanelAction> // com.isycat.editormodule.host/HostDocks.headingActions|headingActions(com.isycat.editormodule.host.HostPanel){}[0]
     final fun headingEntries(com.isycat.editormodule.host/HostPanel): kotlin.collections/List<toolkit.ui/MenuItem> // com.isycat.editormodule.host/HostDocks.headingEntries|headingEntries(com.isycat.editormodule.host.HostPanel){}[0]
@@ -394,6 +395,7 @@ final class com.isycat.editormodule.host/HostDocks : com.isycat.editormodule.hos
     final fun namedThing(com.isycat.editormodule.host/HostPanel): com.isycat.editormodule.extension/NamedThing? // com.isycat.editormodule.host/HostDocks.namedThing|namedThing(com.isycat.editormodule.host.HostPanel){}[0]
     final fun panelOf(com.isycat.editormodule/Command): com.isycat.editormodule.host/HostPanel? // com.isycat.editormodule.host/HostDocks.panelOf|panelOf(com.isycat.editormodule.Command){}[0]
     final fun showing(): kotlin.collections/List<com.isycat.editormodule.host/HostPanel> // com.isycat.editormodule.host/HostDocks.showing|showing(){}[0]
+    final fun showsBeside(com.isycat.editormodule.host/HostPanel, com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.host/HostDocks.showsBeside|showsBeside(com.isycat.editormodule.host.HostPanel;com.isycat.editormodule.extension.EditorDocument){}[0]
     final fun visible(com.isycat.editormodule.host/HostPanel): kotlin/Boolean // com.isycat.editormodule.host/HostDocks.visible|visible(com.isycat.editormodule.host.HostPanel){}[0]
 }
 
@@ -477,6 +479,7 @@ final class com.isycat.editormodule.host/HostPanelPlace : com.isycat.editormodul
         final fun <get-inMiddle>(): kotlin/Boolean // com.isycat.editormodule.host/HostPanelPlace.inMiddle.<get-inMiddle>|<get-inMiddle>(){}[0]
 
     final fun design(com.isycat.editormodule.extension/EditorDocument, kotlin/Boolean) // com.isycat.editormodule.host/HostPanelPlace.design|design(com.isycat.editormodule.extension.EditorDocument;kotlin.Boolean){}[0]
+    final fun inDesign(com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.host/HostPanelPlace.inDesign|inDesign(com.isycat.editormodule.extension.EditorDocument){}[0]
 }
 
 final class com.isycat.editormodule.host/HostRecovery : com.isycat.editormodule.host/DocumentRecovery { // com.isycat.editormodule.host/HostRecovery|null[0]
