@@ -131,7 +131,7 @@ private fun <P : DockPanel> SidePane(
             if (split) Splitter(vertical = true) { drag(it) }
             DockArea(second, showsSecond, secondFolds, layout, geometry, loneTabs, keeps, if (secondFolds) heading(second) else rest, content)
         } else Column(Modifier.fillMaxSize()) {
-            val heading = Modifier.height(HEADINGS).fillMaxWidth()
+            val heading = Modifier.height(headingHeight).fillMaxWidth()
             val rest = Modifier.weight(1f).fillMaxWidth()
             DockArea(first, showsFirst, firstFolds, layout, geometry, loneTabs, keeps, if (firstFolds) heading else if (split) Modifier.fillMaxHeight(share()).fillMaxWidth() else if (secondFolds) rest else Modifier.fillMaxSize(), content)
             if (split) Splitter(vertical = false) { drag(it) }
@@ -154,7 +154,8 @@ internal val DROP_BAND = 72.dp
 fun <P : DockPanel> DockDropHighlight(layout: Docks<P>, geometry: DockGeometry<P>) {
     val drag = geometry.dragging ?: return
     val density = LocalDensity.current
-    val drop = with(density) { layout.dropAt(drag.pointer, geometry, DROP_BAND.toPx(), HEADINGS.toPx(), drag.panel) }
+    val heading = headingHeight
+    val drop = with(density) { layout.dropAt(drag.pointer, geometry, DROP_BAND.toPx(), heading.toPx(), drag.panel) }
     val zone = drop.zone
     if (drop.dock == null || zone.isEmpty) return
     Box {
