@@ -96,6 +96,20 @@ class KeyboardPageTest {
         onNodeWithText("Language").assertExists()
     }
 
+    /** Under 600 wide a command's name stands above its keys, and each can be left without keys though nothing points at it. */
+    @Test
+    fun underSixHundredWideTheKeysHaveTheWidthBelowTheName() = runComposeUiTest {
+        val keymap = Keymap(listOf(ProgramCommand("inspect", "Inspect", "", "View", listOf(KeyChord(KeyCodes.F1)))), mac = false)
+        val pages = listOf(keyboardPreferences(keymap))
+        setContent { EditorTheme { PreferencesContent(pages, pages[0], Modifier.width(390.dp).height(600.dp), listed = false) {} } }
+        val name = onNodeWithText("Inspect").getUnclippedBoundsInRoot()
+        assertTrue(onNodeWithTag("keys inspect F1", useUnmergedTree = true).getUnclippedBoundsInRoot().top >= name.bottom)
+        assertTrue(onNodeWithTag("scheme remove").getUnclippedBoundsInRoot().right <= 390.dp, "nothing is cut off")
+        onNodeWithContentDescription("Leave it without keys; its menu still runs it").performClick()
+        waitForIdle()
+        assertTrue(keymap.chords(keymap.commands.single()).isEmpty())
+    }
+
     @Test
     fun aModifierAloneIsRecordedAsItIsLetGoAndShown() = runComposeUiTest {
         val command = ProgramCommand("inspect", "Inspect", "", "View", listOf(KeyChord(KeyCodes.F1)))

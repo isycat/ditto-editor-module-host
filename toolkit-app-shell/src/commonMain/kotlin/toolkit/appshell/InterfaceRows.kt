@@ -1,6 +1,5 @@
 package toolkit.appshell
 
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.isycat.compose.ditto.BarFill
@@ -10,7 +9,7 @@ import com.isycat.compose.ditto.PropertyRow
 import com.isycat.compose.ditto.Setting
 import com.isycat.compose.ditto.SettingsSection
 import com.isycat.compose.ditto.TabLook
-import com.isycat.compose.ditto.settingWidth
+import com.isycat.compose.ditto.asSettingWide
 import toolkit.text.Languages
 import toolkit.text.loc
 import toolkit.ui.Dropdown
@@ -26,12 +25,12 @@ fun interfaceSection(settings: InterfaceSettings): SettingsSection {
         Setting(
             "Language".loc, "The language the interface shows its text in; System follows the computer's where there is a translation into it".loc,
             default = languageName(null).takeIf { settings.language != null }, onDefault = { settings.chooseLanguage(null) },
-        ) { LanguageDropdown(settings, Modifier.width(settingWidth)) },
+        ) { LanguageDropdown(settings, Modifier.asSettingWide()) },
         Setting(
             "Interface size".loc, "How large the interface draws its text and controls; the keyboard changes it too (Preferences ▸ Keyboard)".loc,
             default = sizeName(InterfaceSettings.DEFAULT_INTERFACE_SIZE).takeIf { settings.interfaceSize != InterfaceSettings.DEFAULT_INTERFACE_SIZE },
             onDefault = { settings.chooseInterfaceSize(InterfaceSettings.DEFAULT_INTERFACE_SIZE) },
-        ) { Dropdown(settings.interfaceSize, InterfaceSettings.INTERFACE_SIZES, ::sizeName, settings::chooseInterfaceSize, Modifier.width(settingWidth)) },
+        ) { Dropdown(settings.interfaceSize, InterfaceSettings.INTERFACE_SIZES, ::sizeName, settings::chooseInterfaceSize, Modifier.asSettingWide()) },
         choiceSetting(
             "Selected tab".loc, "How the document in front is marked among the tabs: filled with its page's colour, or underlined".loc,
             listOf(TabLook.Filled to "Filled".loc, TabLook.Underlined to "Underlined".loc), settings.tabLook, InterfaceSettings.DEFAULT_TAB_LOOK, settings::chooseTabLook,

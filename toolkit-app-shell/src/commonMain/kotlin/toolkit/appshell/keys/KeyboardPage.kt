@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import com.isycat.compose.ditto.Ditto
 import com.isycat.compose.ditto.Keycaps
 import com.isycat.compose.ditto.Setting
 import com.isycat.compose.ditto.SettingsPage
@@ -43,6 +44,7 @@ import com.isycat.compose.ditto.SettingsPageBody
 import com.isycat.compose.ditto.SettingsSection
 import toolkit.appshell.PreferencesPage
 import toolkit.text.listed
+import toolkit.appshell.LocalOneColumn
 import toolkit.text.loc
 import toolkit.ui.Dropdown
 import toolkit.ui.Icon
@@ -130,7 +132,8 @@ private fun keyboardSettings(page: PreferencesPage, keymap: Keymap<*>, local: Li
         top = { reset ->
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 SearchField(query, { query = it }, Modifier.weight(1f), placeholder = "Find a command, or keys such as Ctrl+D".loc)
-                Tip("Every command back to the keys it starts with, in every program that shares these keys".loc) { reset() }
+                // In one column the page's own head has it.
+                if (!LocalOneColumn.current) Tip("Every command back to the keys it starts with, in every program that shares these keys".loc) { reset() }
             }
             SchemeRow(keymap, onNote = { note = it })
             Label(
@@ -157,6 +160,7 @@ private fun SchemeRow(keymap: Keymap<*>, onNote: (String) -> Unit) {
     var typed by remember { mutableStateOf("") }
     var gone by remember { mutableStateOf<Keymap.RemovedScheme?>(null) }
     val focus = remember { FocusRequester() }
+    if (LocalOneColumn.current && naming == null) Label("Keys by".loc, Modifier.padding(top = 8.dp), color = Theme.colors.textMuted)
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         if (naming != null) {
             LaunchedEffect(naming) { focus.requestFocus() }
@@ -170,8 +174,9 @@ private fun SchemeRow(keymap: Keymap<*>, onNote: (String) -> Unit) {
                 focusRequester = focus, onEscape = { naming = null },
             )
         } else {
-            Label("Keys by".loc, Modifier.padding(end = 6.dp), color = Theme.colors.textMuted)
-            Dropdown(keymap.scheme, keymap.schemes, ::schemeName, { keymap.choose(it); onNote("Keys now by {scheme}.".loc("scheme" to schemeName(it))) }, Modifier.width(SCHEME).testTag("scheme"))
+            val oneColumn = LocalOneColumn.current
+            if (!oneColumn) Label("Keys by".loc, Modifier.padding(end = 6.dp), color = Theme.colors.textMuted)
+            Dropdown(keymap.scheme, keymap.schemes, ::schemeName, { keymap.choose(it); onNote("Keys now by {scheme}.".loc("scheme" to schemeName(it))) }, (if (oneColumn) Modifier.weight(1f) else Modifier.width(SCHEME)).testTag("scheme"))
             IconButton(Icons.Duplicate, "Copy this scheme under a name of its own, to change it there".loc, Modifier.testTag("scheme copy")) { typed = ""; naming = "copy" }
             IconButton(Icons.Rename, if (keymap.shipped) "{scheme} is shipped and keeps its name".loc("scheme" to schemeName(keymap.scheme)) else "Rename this scheme".loc, Modifier.testTag("scheme rename"), enabled = !keymap.shipped) { typed = keymap.scheme; naming = "rename" }
             IconButton(Icons.Trash, if (keymap.shipped) "{scheme} is shipped and stays".loc("scheme" to schemeName(keymap.scheme)) else "Remove this scheme".loc, Modifier.testTag("scheme remove"), enabled = !keymap.shipped) {
@@ -320,47 +325,67 @@ private fun ColumnScope.KeyRow(
     onPressed: (KeyChord) -> Unit,
     onNote: (String) -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        // Its name as the menus call it, on a second line where one is too short for it, and what it does under it.
-        Column(Modifier.weight(NAME)) {
+    // Its name as the menus call it, on a second line where one is too short for it, and what it does under it.
+    val name: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier) {
             Label(entry.title, maxLines = 2)
             if (entry.explains.isNotEmpty()) Tip(entry.explains) { Label(entry.explains, style = Theme.type.small, color = Theme.colors.textMuted, maxLines = 1) }
         }
-        Keys(entry, capturing, Modifier.weight(KEYS), onCapture, onPressed)
-        entry.setWhere?.let { set ->
-            Tip("Where its keys act: a scope's keys win over the same keys bound everywhere".loc, Modifier.weight(WHERE)) {
-                Dropdown(entry.where!!, entry.scopes, entry.scopeTitle, { onNote(set(it)) }, Modifier.fillMaxWidth().testTag("where ${entry.id}"))
-            }
-        }
-        entry.toggle?.let { toggle ->
-            // A toggle a scope, in the order declared: those its keys act in shown chosen.
-            Row(Modifier.weight(WHERE), verticalAlignment = Alignment.CenterVertically) {
-                for (scope in entry.offered) {
-                    IconButton(
-                        (scope as? ShownKeyScope)?.icon ?: Icons.Keyboard, entry.scopeTitle(scope), Modifier.testTag("scope ${entry.id} ${scope.id}"),
-                        selected = scope in entry.acting, size = SCOPE_TOGGLE,
-                    ) { onNote(toggle(scope)) }
-                }
-            }
-        }
-        if (entry.setWhere == null && entry.toggle == null) Spacer(Modifier.weight(WHERE))
-        // Leaving a command without keys is offered on the row under the pointer, and going back to its own keys on a
-        // changed row: neither crowds every row, and each keeps its place, so nothing moves as the pointer passes.
+    }
+    val oneColumn = LocalOneColumn.current
+    // Leaving a command without keys is offered on the row under the pointer, or in one column, where a finger points at
+    // nothing, on every one, and going back to its own keys on a changed row: neither crowds every row, and each keeps
+    // its place, so nothing moves as the pointer passes.
+    val end: @Composable () -> Unit = {
         Row {
-            val clearable = pointed && entry.chords.isNotEmpty()
-            IconButton(
+            val clearable = (pointed || oneColumn) && entry.chords.isNotEmpty()
+            if (clearable || !oneColumn) IconButton(
                 Icons.Close, if (clearable) "Leave it without keys; its menu still runs it".loc else null,
                 Modifier.alpha(if (clearable) 1f else 0f), size = AT_END, enabled = clearable,
             ) { onNote(entry.clear()) }
-            IconButton(
+            if (entry.changed || !oneColumn) IconButton(
                 Icons.Reset, if (entry.changed) "Back to its own keys, {keys}".loc("keys" to entry.defaults) else null,
                 Modifier.alpha(if (entry.changed) 1f else 0f), size = AT_END, enabled = entry.changed,
             ) { onNote(entry.reset()) }
         }
     }
+    if (oneColumn) Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            name(Modifier.weight(1f))
+            end()
+        }
+        Keys(entry, capturing, Modifier.fillMaxWidth(), onCapture, onPressed)
+        Where(entry, Modifier.fillMaxWidth(), onNote)
+    } else Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        name(Modifier.weight(NAME))
+        Keys(entry, capturing, Modifier.weight(KEYS), onCapture, onPressed)
+        if (entry.setWhere == null && entry.toggle == null) Spacer(Modifier.weight(WHERE)) else Where(entry, Modifier.weight(WHERE), onNote)
+        end()
+    }
     for ((keys, use) in entry.held) Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         Icon(Icons.Warning, size = 14.dp, tint = Theme.colors.warning)
         Label("The system keeps {keys} for {use}, so it will not reach the program.".loc("keys" to keys, "use" to use), style = Theme.type.small, color = Theme.colors.textMuted, maxLines = 3)
+    }
+}
+
+/** Where [entry]'s keys act, chosen, or toggled a scope each; nothing where they act in one place alone. */
+@Composable
+private fun Where(entry: KeyEntry, modifier: Modifier, onNote: (String) -> Unit) {
+    entry.setWhere?.let { set ->
+        Tip("Where its keys act: a scope's keys win over the same keys bound everywhere".loc, modifier) {
+            Dropdown(entry.where!!, entry.scopes, entry.scopeTitle, { onNote(set(it)) }, Modifier.fillMaxWidth().testTag("where ${entry.id}"))
+        }
+    }
+    entry.toggle?.let { toggle ->
+        // A toggle a scope, in the order declared: those its keys act in shown chosen.
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            for (scope in entry.offered) {
+                IconButton(
+                    (scope as? ShownKeyScope)?.icon ?: Icons.Keyboard, entry.scopeTitle(scope), Modifier.testTag("scope ${entry.id} ${scope.id}"),
+                    selected = scope in entry.acting, size = SCOPE_TOGGLE,
+                ) { onNote(toggle(scope)) }
+            }
+        }
     }
 }
 
@@ -386,7 +411,7 @@ private fun Keys(entry: KeyEntry, capturing: Boolean, modifier: Modifier, onCapt
     }
     Tip(if (capturing) "Press the keys for it, then Enter; a second key after them makes a two-key chord. Escape keeps what it had".loc else "Click, then press the keys for it".loc, modifier) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = Metrics.fieldHeight).background(Theme.colors.field, FIELD)
+            Modifier.fillMaxWidth().heightIn(min = maxOf(Metrics.fieldHeight, Ditto.sizes.control)).background(Theme.colors.field, FIELD)
                 .then(if (capturing) Modifier.border(2.dp, Theme.colors.accent, FIELD) else Modifier)
                 .focusRequester(focus)
                 .onFocusChanged { if (!it.isFocused && capturing) onCapture(null) }

@@ -28,6 +28,11 @@
 - Under 600 wide (EDITOR-129): a program whose window or page opens narrower than that has the design's sizes for a phone, whatever
   the device. The title bar then shows the open document, with the others behind it, and undo and redo stand in a bar at the foot.
   The frame does it by itself; `InterfaceLook.touch` says so to a program that draws parts of its own.
+- Preferences under 600 wide show the list of pages first, then a page in its place (EDITOR-129). The arrow over the page, Back and,
+  on a web page, the browser's or the phone's own Back return to the list. The Keyboard page has a command's name above its keys
+  there. A program's own settings pages give a field `Modifier.asSettingWide()` in place of `.width(settingWidth)`, both compose-lib's:
+  it then has the whole width below its name. A program that shows `PreferencesContent` itself may say with `listed` and `onListed`
+  which of the two is seen.
 - `NumberField` writes a space between the thousands of a number that is only looked at (EDITOR-142). What is typed over or copied
   stays a plain number. `thousands = false` turns it off, for pixels, ports, years and seeds; a field in `px` has none anyway.
   `readableNumber(value)` writes the same in a program's own text, and `parseNumber` reads it. The space is a no-break one, U+00A0,

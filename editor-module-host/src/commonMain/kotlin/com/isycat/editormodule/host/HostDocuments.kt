@@ -346,7 +346,10 @@ open class HostDocuments(
     var menuOpen by mutableStateOf(false)
 
     /** Preferences' tab, open or not. */
-    private val preferencesTab = PreferencesDocument({ preferencesOpen = false }) { preferencesFirst = null }
+    private val preferencesTab: PreferencesDocument = PreferencesDocument({ preferencesOpen = false }, PreferencesSteps()) {
+        preferencesFirst = null
+        preferencesListed = true
+    }
 
     /**
      * Whether Preferences is open, in a tab of its own (the standard look's hostPreferencesPages). Closed, however that
@@ -365,9 +368,28 @@ open class HostDocuments(
     var preferencesFirst: String? by mutableStateOf(null)
         private set
 
+    /**
+     * Whether Preferences shows the list of its pages rather than one of them, where it has room for one alone
+     * ([preferencesOneAtATime]): first, unless it is opened at a page.
+     */
+    var preferencesListed: Boolean by mutableStateOf(true)
+
+    /** Whether Preferences has room for the list of its pages or for a page, not both: said by what shows it. Back then goes from the page to the list. */
+    var preferencesOneAtATime: Boolean by mutableStateOf(false)
+
+    /** Back from the page that took the list's place to the list, and Forward to it again. */
+    private inner class PreferencesSteps : toolkit.ui.BackForward {
+        override fun back(): Boolean = (preferencesOneAtATime && !preferencesListed).also { if (it) preferencesListed = true }
+
+        override fun forward(): Boolean = (preferencesOneAtATime && preferencesListed && preferencesFirst != null).also { if (it) preferencesListed = false }
+    }
+
     /** Shows Preferences, turned to the page [page] names, by its id or title; where null, to the page it shows, the first as it opens. */
     fun openPreferences(page: String? = null) {
-        if (page != null) preferencesFirst = page
+        if (page != null) {
+            preferencesFirst = page
+            preferencesListed = false
+        }
         show(preferencesTab)
     }
 

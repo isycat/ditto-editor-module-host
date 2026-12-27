@@ -70,6 +70,48 @@ class HostPreferencesTest {
         onNodeWithText("Ruled lines").assertDoesNotExist()
     }
 
+    /** With no room for both, the list of pages comes first; Back goes from a page to it, and only then to what is behind Preferences. */
+    @Test
+    fun backGoesFromAPageToTheListWhereOnlyOneFits() = runComposeUiTest {
+        val keys = InputRouter(state, toolkit.ui.TextFocus()) {}
+        setContent {
+            EditorTheme { Box(Modifier.size(390.dp, 700.dp)) { EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}) } }
+        }
+        state.openPreferences()
+        waitForIdle()
+        onNodeWithText("Ruled lines").assertDoesNotExist()
+        onNodeWithText("Paper").performClick()
+        waitForIdle()
+        onNodeWithText("Ruled lines").assertExists()
+        assertTrue(state.step(back = true))
+        waitForIdle()
+        onNodeWithText("Ruled lines").assertDoesNotExist()
+        onNodeWithText("Paper").assertExists()
+        assertTrue(state.step(back = false), "Forward to the page again")
+        waitForIdle()
+        onNodeWithText("Ruled lines").assertExists()
+        state.step(back = true)
+        state.step(back = true)
+        assertTrue(state.preferencesListed)
+        state.openPreferences("paper")
+        waitForIdle()
+        onNodeWithText("Ruled lines").assertExists()
+        state.preferencesOpen = false
+        state.openPreferences()
+        waitForIdle()
+        onNodeWithText("Ruled lines").assertDoesNotExist()
+    }
+
+    /** Beside its list a page has no step of its own to take. */
+    @Test
+    fun backIsNotPreferencesWhereTheListStandsBesideThePage() = runComposeUiTest {
+        shows()
+        state.openPreferences("paper")
+        waitForIdle()
+        state.step(back = true)
+        assertFalse(state.preferencesListed)
+    }
+
     private fun androidx.compose.ui.test.ComposeUiTest.shows() {
         val keys = InputRouter(state, toolkit.ui.TextFocus()) {}
         setContent {

@@ -19,6 +19,7 @@ import toolkit.appshell.keys.KeyRecording
 import toolkit.appshell.keys.KeyScope
 import toolkit.files.FilePath
 import toolkit.text.loc
+import toolkit.ui.BackForward
 import toolkit.ui.Icons
 import toolkit.ui.model.DocumentHistory
 
@@ -27,7 +28,11 @@ import toolkit.ui.model.DocumentHistory
  * save, as everything in it applies at once. In front of the main window it covers all of it below the title bar, the
  * panels and the status line too, which stay as they are behind it ([HostDocuments.worksOn]).
  */
-class PreferencesDocument internal constructor(private val onEscape: () -> Unit, private val onClosed: () -> Unit) : EditorDocument {
+class PreferencesDocument internal constructor(
+    private val onEscape: () -> Unit,
+    override val backForward: BackForward,
+    private val onClosed: () -> Unit,
+) : EditorDocument {
     override val file: FilePath? get() = null
     override val title: String get() = "Preferences".loc
     override val tip: String get() = title
