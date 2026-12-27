@@ -34,6 +34,10 @@
   English, as "Right click", is one in any translation. Inside a longer part, "Drag from empty space", the mouse's words are found by
   their translation. The host ships German ones; for other words or languages, a program translates "Drag", "Right click" and so on in
   its own .ftl files with the context "a mouse gesture".
+- Web pages on Linux and Windows: Alt with a letter, digit or sign is heard while a text field or code has the keyboard, by the
+  program's commands and by what a document or field hears itself (EDITOR-157). It was lost. It holds wherever `EditorTheme` is,
+  with or without the frame, and a key that is taken is kept from the browser. AltGr, Option on a Mac, and Alt with the number
+  pad's digits on Windows type as before. In `onKeyEvent` such a key has no browser event of its own.
 
 ## Changed
 

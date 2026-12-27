@@ -46,6 +46,7 @@ internal actual fun TypedInOrder(content: @Composable () -> Unit) {
                 nextHandler.startInputMethod(WrittenOnceRead(request, unread))
         }
     }
+    AltKeysHeard()
     InterceptPlatformTextInput(interceptor, content)
 }
 

@@ -13,6 +13,12 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
@@ -21,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.CompletableDeferred
@@ -37,6 +45,12 @@ class PageTypingTest {
     private var typed by mutableStateOf(TextFieldValue(""))
     private var keyboard: SoftwareKeyboardController? = null
 
+    /** The keys pressed with Alt that the field left. */
+    private val said = ArrayList<String>()
+
+    /** Whether they are taken. */
+    private var takes = true
+
     /** Runs [then] with a field in the page that has the keyboard, showing [typed] and telling [heard] what is typed. */
     private fun inAField(heard: (TextFieldValue) -> Unit = { typed = it }, then: suspend () -> Unit) = runTest {
         val page = document.createElement("div") as HTMLElement
@@ -47,7 +61,12 @@ class PageTypingTest {
             EditorTheme {
                 keyboard = LocalSoftwareKeyboardController.current
                 val keys = remember { FocusRequester() }
-                BasicTextField(typed, heard, Modifier.size(200.dp, 30.dp).focusRequester(keys))
+                val pressed = Modifier.onKeyEvent {
+                    // A field takes what it types itself: what it leaves is told here.
+                    if (it.type == KeyEventType.KeyDown && it.isAltPressed && it.key != Key.AltLeft) said += "${it.key} after ${typed.text}"
+                    takes && it.isAltPressed
+                }
+                BasicTextField(typed, heard, pressed.size(200.dp, 30.dp).focusRequester(keys))
                 LaunchedEffect(Unit) { keys.requestFocus() }
             }
         }
@@ -102,6 +121,44 @@ class PageTypingTest {
             delay(200)
             assertEquals("xy", typed.text)
         }
+    }
+
+    @Test
+    fun altWithACharacterIsHeardWhileTextIsTyped(): TestResult {
+        typed = TextFieldValue("a", TextRange(1))
+        return inAField {
+            assertTrue(alt("1", "Digit1"), "the browser's own use of a key that is taken")
+            assertTrue(alt("j", "KeyJ"))
+            assertTrue(alt("+", "Equal"))
+            takes = false
+            assertFalse(alt("k", "KeyK"), "the browser's own use of a key nothing takes")
+            delay(200)
+            assertEquals(listOf(Key.One, Key.J, Key.Equals, Key.K).map { "$it after a" }, said)
+            assertEquals("a", typed.text, "nothing of it is typed")
+        }
+    }
+
+    @Test
+    fun altWithACharacterComesAfterWhatWasTypedBefore() = inAField {
+        put("x")
+        alt("j", "KeyJ")
+        delay(200)
+        assertEquals("x", typed.text)
+        assertEquals(1, said.size)
+        delay(200)
+        put("y")
+        delay(200)
+        assertEquals("xy", typed.text)
+    }
+
+    @Test
+    fun whatTypesWithAltStaysTyped() = inAField {
+        assertFalse(alt("@", "KeyQ", altGraph = true), "AltGr")
+        onPlatform("MacIntel") { assertFalse(alt("∆", "KeyJ"), "Option on a Mac") }
+        onPlatform("Win32") { assertFalse(alt("1", "Numpad1"), "a character by its number on Windows") }
+        delay(200)
+        assertEquals(emptyList(), said)
+        assertEquals("", typed.text)
     }
 
     private companion object {
@@ -159,4 +216,30 @@ private fun shift(): Unit = js(
     while (at.shadowRoot && at.shadowRoot.activeElement) at = at.shadowRoot.activeElement;
     at.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift', code: 'ShiftLeft', keyCode: 16, bubbles: true, composed: true }));
 }""",
+)
+
+/** Alt with [key], pressed as the browser tells of it. Whether the page kept it from the browser. */
+private fun alt(key: String, code: String, altGraph: Boolean = false): Boolean = js(
+    """{
+    let at = document.activeElement;
+    while (at.shadowRoot && at.shadowRoot.activeElement) at = at.shadowRoot.activeElement;
+    const pressed = new KeyboardEvent('keydown', {
+        key: key, code: code, altKey: true, modifierAltGraph: altGraph, bubbles: true, composed: true, cancelable: true,
+    });
+    return !at.dispatchEvent(pressed);
+}""",
+)
+
+/** Runs [then] in a page that says it is on [platform]. */
+private inline fun onPlatform(platform: String, then: () -> Unit) {
+    sayPlatform(platform)
+    try {
+        then()
+    } finally {
+        sayPlatform(null)
+    }
+}
+
+private fun sayPlatform(platform: String?): Unit = js(
+    "{ if (platform === null) delete navigator.platform; else Object.defineProperty(navigator, 'platform', { value: platform, configurable: true }); }",
 )
