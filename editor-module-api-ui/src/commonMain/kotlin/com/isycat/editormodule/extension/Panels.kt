@@ -48,18 +48,26 @@ class NamedThing(val name: String, val icon: ImageVector? = null, val about: Str
 
 /**
  * What a panel's heading offers at once, beside its menu ([EditorPanel.headingActions]): called [name], in the person's
- * language, by its [icon]. [on] is whether what it turns on is on, as a lock is. One with a [menu] opens that instead of
- * running its [action], made as it opens.
+ * language, by its [icon], or in words where that is null. [on] is whether what it turns on is on, as a lock is. One with
+ * a [menu] opens that instead of running its [action], made as it opens.
  */
 @Stable
-class PanelAction(
+class PanelAction private constructor(
     val name: String,
-    val icon: ImageVector,
-    val on: Boolean = false,
-    val enabled: Boolean = true,
-    val menu: (() -> List<MenuItem>)? = null,
-    val action: () -> Unit = {},
-)
+    val on: Boolean,
+    val enabled: Boolean,
+    val menu: (() -> List<MenuItem>)?,
+    val action: () -> Unit,
+    val icon: ImageVector?,
+) {
+    /** One shown by its [icon], its [name] told as the pointer rests on it. */
+    constructor(name: String, icon: ImageVector, on: Boolean = false, enabled: Boolean = true, menu: (() -> List<MenuItem>)? = null, action: () -> Unit = {}) :
+        this(name, on, enabled, menu, action, icon)
+
+    /** One shown by its [name] in words, where no icon says it: "Open the entity". */
+    constructor(name: String, enabled: Boolean = true, menu: (() -> List<MenuItem>)? = null, action: () -> Unit = {}) :
+        this(name, false, enabled, menu, action, null)
+}
 
 /** A thing a panel holds beside what it shows by itself ([HeldThings]), known by its [key]; [menu] is the thing's own, made as it opens. */
 @Stable

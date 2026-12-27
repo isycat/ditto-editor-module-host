@@ -14,6 +14,8 @@
 - `Icons.Function`: the design's fx (EDITOR-150).
 - `NamedThing` needs no icon: `NamedThing("Sparks")` is headed by its name alone (EDITOR-151). What makes one with an icon compiles
   and runs as before. `NamedThing.icon` may be null now, which only a program that reads it has to handle.
+- `PanelAction(name) { … }`, without an icon, is a button in words in the panel's heading; it takes `enabled` and `menu` too
+  (EDITOR-156). `PanelAction.icon` may be null now, which only a program that reads it has to handle.
 - `PanelSide.LEFT_LOWER`: a module's panel docks under what docks on the left (EDITOR-155). A `when` over every side needs a branch
   for it.
 - The frame draws a Design and Code switch over each document a panel designs (`EditorPanel.designs`), in both states, 16 from the
