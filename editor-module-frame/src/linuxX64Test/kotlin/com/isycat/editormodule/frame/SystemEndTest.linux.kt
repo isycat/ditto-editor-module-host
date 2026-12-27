@@ -5,6 +5,7 @@ package com.isycat.editormodule.frame
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.cinterop.toKString
 import kotlinx.coroutines.awaitCancellation
 import platform.posix.SIGTERM
@@ -60,6 +61,8 @@ class DisplayLostTest {
             assertEquals("1", Disk.read(directory.resolve("worked")).decodeToString())
             assertEquals("400x300", Disk.read(directory.resolve("place")).decodeToString(), "where its window last stood")
             assertFalse(exists(directory.resolve("crashes/running")), "its run counts as ended well")
+            val said = child.output()
+            assertTrue("the connection to the X server broke" in said, "it says why it ended: $said")
         } finally {
             if (before != null) setenv("DISPLAY", before, 1)
             child?.kill()

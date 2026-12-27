@@ -89,6 +89,8 @@ internal object LinuxSystemEnd {
             return
         }
         end?.now()
+        // Else nothing tells this end from a window the person closed. After the program's work, as its output may be gone too.
+        println("the connection to the X server broke: the program ended")
         toolkit_end_now()
     }
 
