@@ -59,6 +59,7 @@ class PanelHeadingsTest {
     private val all = listOf(tree, layers, inspector)
 
     private var shown by mutableStateOf("Ball")
+    private var icon by mutableStateOf<ImageVector?>(Icons.Settings)
     private var kind by mutableStateOf("")
     private var locked by mutableStateOf(false)
     private var chosen by mutableStateOf<Any?>(null)
@@ -69,7 +70,7 @@ class PanelHeadingsTest {
         { name -> all.firstOrNull { it.name == name } },
         listOf(Dock.RIGHT to listOf(tree, layers), Dock.RIGHT_LOWER to listOf(inspector)),
     ) {
-        override fun namedThing(panel: Sample) = if (panel == inspector) NamedThing(shown, Icons.Settings, "Holds a mesh", kind) else null
+        override fun namedThing(panel: Sample) = if (panel == inspector) NamedThing(shown, icon, "Holds a mesh", kind) else null
         override fun headingEntries(panel: Sample) = if (panel == inspector) listOf(MenuItem("Copy stable id")) else emptyList()
         override fun headingActions(panel: Sample) = when (panel) {
             tree -> listOf(PanelAction("Create", Icons.Plus, menu = { listOf(MenuItem("Cube") { made = "cube" }, MenuItem("Light", children = listOf(MenuItem("Lamp") { made = "lamp" }))) }))
@@ -168,6 +169,18 @@ class PanelHeadingsTest {
         docks.show(layers)
         waitForIdle()
         assertEquals(null, docks.menuOpen)
+    }
+
+    @Test
+    fun aThingWithoutAnIconIsHeadedByItsNameAlone() = runComposeUiTest {
+        show()
+        val before = onNodeWithText("Ball").getUnclippedBoundsInRoot()
+        icon = null
+        waitForIdle()
+        val after = onNodeWithText("Ball").assertIsSelected().getUnclippedBoundsInRoot()
+        assertEquals(before.left, after.left)
+        // The icon's 16 and the 6 after it are gone, not left empty.
+        assertEquals(22f, ((before.right - before.left) - (after.right - after.left)).value, 0.6f)
     }
 
     @Test

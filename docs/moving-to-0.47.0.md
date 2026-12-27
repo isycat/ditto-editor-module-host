@@ -12,3 +12,5 @@
 - Native Linux programs: a long text or file list that another program hands over in parts can be pasted. It was read as a few
   stray bytes or as nothing.
 - `Icons.Function`: the design's fx (EDITOR-150).
+- `NamedThing` needs no icon: `NamedThing("Sparks")` is headed by its name alone (EDITOR-151). What makes one with an icon compiles
+  and runs as before. `NamedThing.icon` may be null now, which only a program that reads it has to handle.
