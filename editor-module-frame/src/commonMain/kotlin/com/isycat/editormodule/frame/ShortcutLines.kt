@@ -38,8 +38,8 @@ import toolkit.ui.Theme
 /** How large the shortcuts window opens. */
 internal val SHORTCUTS_SIZE = DpSize(940.dp, 640.dp)
 
-/** One line of the window: its keys, as [keys] says them, and what they do. A gesture has no [chords]. */
-private class Line(val group: String, val keys: String, val chords: List<KeyChord>, val does: String, val names: List<String>) {
+/** One line of the window: its keys, as [keys] says them, and what they do. A gesture has no [chords], but the English it was [written] in. */
+private class Line(val group: String, val keys: String, val chords: List<KeyChord>, val does: String, val names: List<String>, val written: String = keys) {
     fun matches(wanted: String) = wanted.isEmpty() || does.contains(wanted, ignoreCase = true) || group.contains(wanted, ignoreCase = true) ||
         names.any { it.contains(wanted, ignoreCase = true) }
 }
@@ -51,7 +51,7 @@ private fun lines(keymap: Keymap<Command>, groups: List<ShortcutGroup>): List<Li
     }
     group.rows.mapNotNull { row ->
         when (row) {
-            is ShortcutRow.Gesture -> Line(group.title.loc, row.keys.loc, emptyList(), row.does.loc, listOf(row.keys.loc))
+            is ShortcutRow.Gesture -> Line(group.title.loc, row.keys.loc, emptyList(), row.does.loc, listOf(row.keys.loc), row.keys)
             is ShortcutRow.Of -> of(keymap.chords(row.command), row.command.title.loc)
             is ShortcutRow.Declared -> of(keymap.chords(row.key), row.key.title.loc)
             ShortcutRow.Given -> null
@@ -103,7 +103,7 @@ private fun ShortcutColumn(lines: List<Line>, before: String?, mac: Boolean, mod
                     Modifier.width(178.dp).clearAndSetSemantics { text = AnnotatedString(line.keys) },
                     Arrangement.spacedBy(if (line.chords.isEmpty()) 3.dp else 8.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically,
                 ) {
-                    if (line.chords.isEmpty()) for (part in gestureParts(line.keys)) {
+                    if (line.chords.isEmpty()) for (part in gestureParts(line.keys, line.written)) {
                         if (part.key) Keycap(part.text) else Label(part.text, style = Theme.type.small, color = Theme.colors.textMuted)
                     } else for (chord in line.chords) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         for (step in chord.caps(mac)) Keycaps(step)
@@ -121,27 +121,70 @@ internal data class GesturePart(val text: String, val key: Boolean)
 /**
  * What a gesture is written in, "Ctrl+click, Shift+click": the keys and the mouse's own parts each for a cap, the words
  * between them as they are. What stands behind a key, a comma, goes to the word after it.
+ *
+ * [gesture] is in the language shown, and the English it was [written] in says which of the mouse's words have a cap: a
+ * part between commas that is one cap in English is one in every language, whatever its words, and inside a longer part
+ * the words are found by their translation ([mouseNames]).
  */
-internal fun gestureParts(gesture: String): List<GesturePart> = buildList {
-    val names = keyNames()
-    fun isKey(word: String) = word in names || word in MOUSE || (word.length == 1 && (word[0].isUpperCase() || word[0].isDigit())) || FUNCTION_KEY.matches(word)
-    val words = gesture.split(' ').filter { it.isNotEmpty() }
-    var at = 0
-    while (at < words.size) {
-        // Two words that are one: "Page Up", and "Right click", whose first alone is the arrow key.
-        val pair = words.getOrNull(at + 1)?.let { words[at] + " " + it.trimEnd(',', ';', '.', ':') }
-        val whole = pair?.takeIf { it in names || (words[at] in BUTTONS && it.substringAfter(' ').lowercase() in PRESSES) }
-        val word = whole ?: words[at].trimEnd(',', ';', '.', ':')
-        val behind = (if (whole != null) words[at + 1] else words[at]).takeLastWhile { it in ",;.:" }
-        at += if (whole != null) 2 else 1
-        val keys = if (whole == null && word.length > 1 && '+' in word) word.split('+').filter { it.isNotEmpty() } else listOf(word)
-        for (key in keys) add(GesturePart(key, whole != null || isKey(key)))
-        if (behind.isNotEmpty()) {
-            val lastOne = last()
-            if (lastOne.key) add(GesturePart(behind, false)) else set(lastIndex, lastOne.copy(text = lastOne.text + behind))
+internal fun gestureParts(gesture: String, written: String = gesture): List<GesturePart> {
+    val keys = keyNames()
+    val mouse = mouseNames()
+    val english = pieces(written).map { parts(it, keys + mouse.keys) }
+    if (gesture == written) return english.flatten()
+    val capped = english.flatten().filter { it.key }.mapTo(mutableSetOf()) { it.text }
+    val said = mouse.filterKeys { it in capped }.values.mapTo(mutableSetOf()) { it.lowercase() }
+    val pieces = pieces(gesture)
+    return pieces.flatMapIndexed { at, piece ->
+        val whole = pieces.size == english.size && english[at].let { it.first().key && it.count { part -> part.key || part.text.any(Char::isLetterOrDigit) } == 1 }
+        if (!whole) parts(piece, keys + mouse.keys, said) else {
+            val name = piece.trimEnd { it in MARKS || it == ' ' }
+            listOfNotNull(GesturePart(name, true), piece.drop(name.length).trim().takeIf { it.isNotEmpty() }?.let { GesturePart(it, false) })
         }
     }
 }
+
+/** [gesture] cut behind each comma, which some languages write without a space after it. */
+private fun pieces(gesture: String): List<String> = buildList {
+    var from = 0
+    for (at in gesture.indices) if (gesture[at] in COMMAS) {
+        add(gesture.substring(from, at + 1))
+        from = at + 1
+    }
+    add(gesture.substring(from))
+}.map { it.trim() }.filter { it.isNotEmpty() }
+
+/** One word of a gesture without the marks [behind] it; [added] with a plus to the one before, "click" in "Ctrl+click". */
+private class Word(val text: String, val behind: String, val added: Boolean)
+
+/** [piece] in its words, those that [names] has, or [said] in lower case, as keys: "Page Up" is one, as the longest name is taken. */
+private fun parts(piece: String, names: Set<String>, said: Set<String> = emptySet()): List<GesturePart> = buildList {
+    val words = piece.split(' ').filter { it.isNotEmpty() }.flatMap { word ->
+        val text = word.trimEnd { it in MARKS }
+        val behind = word.drop(text.length)
+        val added = if (text.length > 1) text.split('+').filter { it.isNotEmpty() } else listOf(text)
+        added.mapIndexed { at, part -> Word(part, if (at == added.lastIndex) behind else "", at > 0) }
+    }
+    val longest = (names + said).maxOfOrNull { name -> name.count { it == ' ' } + 1 } ?: 1
+    var at = 0
+    while (at < words.size) {
+        val key = (minOf(longest, words.size - at) downTo 1).firstOrNull { count ->
+            val of = words.subList(at, at + count)
+            val name = of.joinToString(" ") { it.text }
+            (1 until count).none { of[it].added || of[it - 1].behind.isNotEmpty() } && (name in names || name.lowercase() in said || (count == 1 && isKey(name)))
+        }
+        val taken = words.subList(at, at + (key ?: 1))
+        val behind = taken.last().behind
+        val text = taken.joinToString(" ") { it.text }
+        if (key == null) add(GesturePart(text + behind, false)) else {
+            add(GesturePart(text, true))
+            if (behind.isNotEmpty()) add(GesturePart(behind, false))
+        }
+        at += taken.size
+    }
+}
+
+/** Whether [word] is a key by itself: a letter, a digit, F2. */
+private fun isKey(word: String) = (word.length == 1 && (word[0].isUpperCase() || word[0].isDigit())) || FUNCTION_KEY.matches(word)
 
 /** The names keys have in the language shown, and in English, which a module's own words may keep. */
 private fun keyNames(): Set<String> = buildSet {
@@ -157,9 +200,29 @@ private val NAMED = listOf(
     KeyCodes.DELETE, KeyCodes.BACK_SPACE, KeyCodes.INSERT, KeyCodes.HOME, KeyCodes.END, KeyCodes.PAGE_UP, KeyCodes.PAGE_DOWN,
     KeyCodes.ENTER, KeyCodes.TAB, KeyCodes.SPACE, KeyCodes.ESCAPE, KeyCodes.LEFT, KeyCodes.RIGHT, KeyCodes.UP, KeyCodes.DOWN,
 )
-private val MOUSE = setOf("Click", "Drag", "Wheel")
-private val BUTTONS = setOf("Left", "Right", "Middle")
-private val PRESSES = setOf("click", "drag", "press", "button")
+
+/** What a gesture does with the mouse, by its English, in the language shown: a program's own translation of one stands before the host's. */
+private fun mouseNames(): Map<String, String> = mapOf(
+    "Click" to "Click".loc(context = "a mouse gesture"),
+    "Drag" to "Drag".loc(context = "a mouse gesture"),
+    "Wheel" to "Wheel".loc(context = "a mouse gesture"),
+    "Left click" to "Left click".loc(context = "a mouse gesture"),
+    "Left drag" to "Left drag".loc(context = "a mouse gesture"),
+    "Left press" to "Left press".loc(context = "a mouse gesture"),
+    "Left button" to "Left button".loc(context = "a mouse gesture"),
+    "Right click" to "Right click".loc(context = "a mouse gesture"),
+    "Right drag" to "Right drag".loc(context = "a mouse gesture"),
+    "Right press" to "Right press".loc(context = "a mouse gesture"),
+    "Right button" to "Right button".loc(context = "a mouse gesture"),
+    "Middle click" to "Middle click".loc(context = "a mouse gesture"),
+    "Middle drag" to "Middle drag".loc(context = "a mouse gesture"),
+    "Middle press" to "Middle press".loc(context = "a mouse gesture"),
+    "Middle button" to "Middle button".loc(context = "a mouse gesture"),
+)
+
+/** Commas and semicolons, Chinese, Japanese and Arabic ones too, and with them the other marks that end a word. */
+private const val COMMAS = ",;，；、،؛"
+private const val MARKS = "$COMMAS.:。："
 private val FUNCTION_KEY = Regex("F[0-9]{1,2}")
 
 /** From how wide on the shortcuts stand in two columns. */
