@@ -88,6 +88,9 @@ internal val HEADINGS = 34.dp
 private val NAMED = 190.dp
 private val HELD = 150.dp
 
+/** The most room the word for a thing's kind has at the heading's end, so that a long one leaves the tabs theirs. */
+private val KIND = 120.dp
+
 /** Whether [panel] says what its heading holds, which then shows over it even where it is alone in its dock. */
 @Composable
 internal fun <P : DockPanel> saysHeading(layout: Docks<P>, panel: P): Boolean {
@@ -99,7 +102,7 @@ internal fun <P : DockPanel> saysHeading(layout: Docks<P>, panel: P): Boolean {
 
 /**
  * The headings of [tabs], panels that share a place, [front] being the one that shows, with the things each holds after
- * it. What the one in front offers stands at the end where it [acts], and then [end]. They scroll where they have no
+ * it. The kind of thing it shows and what it offers stand at the end where the one in front [acts], and then [end]. They scroll where they have no
  * room, the chosen one in sight. [geometry] is where they are dragged among; null where they stay.
  */
 @Composable
@@ -111,14 +114,28 @@ internal fun <P : DockPanel> PanelHeadings(
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
             for (panel in tabs) key(panel) {
                 val held = layout.heldThings(panel)
-                val shows = held?.chosen?.takeIf { chosen -> held.things.any { it.key == chosen } }
+                val shows = held?.shown()?.key
                 PanelTab(panel, panel == front && shows == null, held, layout, geometry)
                 for (thing in held?.things.orEmpty()) key(thing.key) { HeldTab(thing, panel == front && shows == thing.key, held!!) { layout.show(panel) } }
             }
         }
-        if (acts) HeadingActions(front, layout)
+        if (acts) {
+            HeadingKind(front, layout)
+            HeadingActions(front, layout)
+        }
         end()
     }
+}
+
+/** The thing held that shows in place of the panel's own, null while that shows. */
+private fun HeldThings.shown(): HeldThing? = chosen?.let { chosen -> things.firstOrNull { it.key == chosen } }
+
+/** The word for the kind of thing [panel] shows, its own or one it holds, quiet at the end of its heading. */
+@Composable
+private fun <P : DockPanel> HeadingKind(panel: P, layout: Docks<P>) {
+    val held = layout.heldThings(panel)?.shown()
+    val kind = (if (held != null) held.thing else layout.namedThing(panel))?.kind.orEmpty()
+    if (kind.isNotEmpty()) Label(kind, Modifier.padding(end = 8.dp).widthIn(max = KIND), Theme.type.small, Ditto.colors.onSurfaceVariant)
 }
 
 /** What [panel] offers at once at the end of its heading. */

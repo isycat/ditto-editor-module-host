@@ -215,11 +215,14 @@ final class com.isycat.editormodule.extension/HeldThings { // com.isycat.editorm
 
 final class com.isycat.editormodule.extension/NamedThing { // com.isycat.editormodule.extension/NamedThing|null[0]
     constructor <init>(kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin/String = ...) // com.isycat.editormodule.extension/NamedThing.<init>|<init>(kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.String){}[0]
+    constructor <init>(kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin/String = ..., kotlin/String = ...) // com.isycat.editormodule.extension/NamedThing.<init>|<init>(kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.String;kotlin.String){}[0]
 
     final val about // com.isycat.editormodule.extension/NamedThing.about|{}about[0]
         final fun <get-about>(): kotlin/String // com.isycat.editormodule.extension/NamedThing.about.<get-about>|<get-about>(){}[0]
     final val icon // com.isycat.editormodule.extension/NamedThing.icon|{}icon[0]
         final fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector // com.isycat.editormodule.extension/NamedThing.icon.<get-icon>|<get-icon>(){}[0]
+    final val kind // com.isycat.editormodule.extension/NamedThing.kind|{}kind[0]
+        final fun <get-kind>(): kotlin/String // com.isycat.editormodule.extension/NamedThing.kind.<get-kind>|<get-kind>(){}[0]
     final val name // com.isycat.editormodule.extension/NamedThing.name|{}name[0]
         final fun <get-name>(): kotlin/String // com.isycat.editormodule.extension/NamedThing.name.<get-name>|<get-name>(){}[0]
 }

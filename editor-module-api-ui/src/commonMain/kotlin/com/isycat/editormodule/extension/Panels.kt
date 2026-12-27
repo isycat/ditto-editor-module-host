@@ -29,10 +29,14 @@ interface PanelPlace {
 
 /**
  * The one thing a panel shows, as an inspector the thing chosen ([EditorPanel.namedThing]): its [name] as it is, in no
- * need of translation, its [icon], and a line more [about] it where there is one, as what it is made of.
+ * need of translation, its [icon], and a line more [about] it where there is one, as what it is made of. [kind] is a word
+ * for the sort of thing it is, in the person's language, as "Maths" for a node that reckons; empty for none.
  */
 @Stable
-class NamedThing(val name: String, val icon: ImageVector, val about: String = "")
+class NamedThing(val name: String, val icon: ImageVector, val about: String = "", val kind: String = "") {
+    @Deprecated("Kept for programs built against 0.46.0", level = DeprecationLevel.HIDDEN)
+    constructor(name: String, icon: ImageVector, about: String = "") : this(name, icon, about, "")
+}
 
 /**
  * What a panel's heading offers at once, beside its menu ([EditorPanel.headingActions]): called [name], in the person's

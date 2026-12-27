@@ -59,6 +59,7 @@ class PanelHeadingsTest {
     private val all = listOf(tree, layers, inspector)
 
     private var shown by mutableStateOf("Ball")
+    private var kind by mutableStateOf("")
     private var locked by mutableStateOf(false)
     private var chosen by mutableStateOf<Any?>(null)
     private val things = mutableStateListOf("Crate", "Sun")
@@ -68,7 +69,7 @@ class PanelHeadingsTest {
         { name -> all.firstOrNull { it.name == name } },
         listOf(Dock.RIGHT to listOf(tree, layers), Dock.RIGHT_LOWER to listOf(inspector)),
     ) {
-        override fun namedThing(panel: Sample) = if (panel == inspector) NamedThing(shown, Icons.Settings, "Holds a mesh") else null
+        override fun namedThing(panel: Sample) = if (panel == inspector) NamedThing(shown, Icons.Settings, "Holds a mesh", kind) else null
         override fun headingEntries(panel: Sample) = if (panel == inspector) listOf(MenuItem("Copy stable id")) else emptyList()
         override fun headingActions(panel: Sample) = when (panel) {
             tree -> listOf(PanelAction("Create", Icons.Plus, menu = { listOf(MenuItem("Cube") { made = "cube" }, MenuItem("Light", children = listOf(MenuItem("Lamp") { made = "lamp" }))) }))
@@ -76,7 +77,7 @@ class PanelHeadingsTest {
             else -> emptyList()
         }
         override fun heldThings(panel: Sample) = if (panel != inspector) null else HeldThings(
-            things.map { HeldThing(it, NamedThing(it, Icons.File)) { listOf(MenuItem("Rename $it")) } },
+            things.map { HeldThing(it, NamedThing(it, Icons.File, kind = if (it == "Sun") "Light" else "")) { listOf(MenuItem("Rename $it")) } },
             chosen, { chosen = it }, { key -> things.remove(key); if (chosen == key) chosen = null },
         )
     }
@@ -167,6 +168,33 @@ class PanelHeadingsTest {
         docks.show(layers)
         waitForIdle()
         assertEquals(null, docks.menuOpen)
+    }
+
+    @Test
+    fun theKindOfThingShownStandsAtTheEnd() = runComposeUiTest {
+        kind = "Maths"
+        show()
+        val word = onNodeWithText("Maths").getUnclippedBoundsInRoot()
+        val lock = onNodeWithContentDescription("Lock").getUnclippedBoundsInRoot()
+        // 8 after it, and the 2 between all that stands in the strip.
+        assertEquals(10f, (lock.left - word.right).value, 0.6f)
+        assertEquals((lock.top + lock.bottom).value / 2, (word.top + word.bottom).value / 2, 1f)
+        // A thing held has its own, or none.
+        onNodeWithText("Sun").performClick()
+        onNodeWithText("Light").assertExists()
+        onNodeWithText("Maths").assertDoesNotExist()
+        onNodeWithText("Crate").performClick()
+        onNodeWithText("Light").assertDoesNotExist()
+        onNodeWithText("Maths").assertDoesNotExist()
+        onNodeWithText("Ball").performClick()
+        kind = "A kind with a name far longer than the heading has room for"
+        waitForIdle()
+        val long = onNodeWithText(kind).getUnclippedBoundsInRoot()
+        assertTrue(long.right - long.left <= 120.dp, "it leaves the tabs their room")
+        kind = ""
+        waitForIdle()
+        onNodeWithText("Ball").assertIsSelected()
+        assertEquals(lock, onNodeWithContentDescription("Lock").getUnclippedBoundsInRoot())
     }
 
     @Test
