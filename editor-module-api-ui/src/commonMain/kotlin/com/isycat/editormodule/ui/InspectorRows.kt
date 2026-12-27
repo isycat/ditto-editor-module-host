@@ -49,8 +49,8 @@ fun Hint(text: String) {
     Label(text, Modifier.padding(vertical = 3.dp), style = Theme.type.small, color = Theme.colors.textMuted, maxLines = 3)
 }
 
-/** The accents of a vector's fields, x, y, z and w, as every editor colours them. */
-val CHANNEL_ACCENTS: List<Color> = listOf(Color(0xFFE5534B), Color(0xFF57AB5A), Color(0xFF6B9CF6), Color(0xFF9BA3AD))
+/** The accents of a vector's fields, x, y, z and w, as every editor colours them: the axes' own, and the quiet text's for w, which is none. */
+val CHANNEL_ACCENTS: List<Color> = listOf(Color(0xFFE5534B), Color(0xFF57AB5A), Color(0xFF6B9CF6), Color(0xFFA9A7C1))
 
 /**
  * A shader identifier as a reader names it: "baseColor" and "base_color" are "Base color", "color1" is "Color 1",
