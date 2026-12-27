@@ -232,13 +232,14 @@ final class com.isycat.editormodule.extension/NamedThing { // com.isycat.editorm
 
 final class com.isycat.editormodule.extension/PanelAction { // com.isycat.editormodule.extension/PanelAction|null[0]
     constructor <init>(kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Function0<kotlin.collections/List<toolkit.ui/MenuItem>>? = ..., kotlin/Function0<kotlin/Unit> = ...) // com.isycat.editormodule.extension/PanelAction.<init>|<init>(kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.Boolean;kotlin.Boolean;kotlin.Function0<kotlin.collections.List<toolkit.ui.MenuItem>>?;kotlin.Function0<kotlin.Unit>){}[0]
+    constructor <init>(kotlin/String, kotlin/Boolean = ..., kotlin/Function0<kotlin.collections/List<toolkit.ui/MenuItem>>? = ..., kotlin/Function0<kotlin/Unit> = ...) // com.isycat.editormodule.extension/PanelAction.<init>|<init>(kotlin.String;kotlin.Boolean;kotlin.Function0<kotlin.collections.List<toolkit.ui.MenuItem>>?;kotlin.Function0<kotlin.Unit>){}[0]
 
     final val action // com.isycat.editormodule.extension/PanelAction.action|{}action[0]
         final fun <get-action>(): kotlin/Function0<kotlin/Unit> // com.isycat.editormodule.extension/PanelAction.action.<get-action>|<get-action>(){}[0]
     final val enabled // com.isycat.editormodule.extension/PanelAction.enabled|{}enabled[0]
         final fun <get-enabled>(): kotlin/Boolean // com.isycat.editormodule.extension/PanelAction.enabled.<get-enabled>|<get-enabled>(){}[0]
     final val icon // com.isycat.editormodule.extension/PanelAction.icon|{}icon[0]
-        final fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector // com.isycat.editormodule.extension/PanelAction.icon.<get-icon>|<get-icon>(){}[0]
+        final fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector? // com.isycat.editormodule.extension/PanelAction.icon.<get-icon>|<get-icon>(){}[0]
     final val menu // com.isycat.editormodule.extension/PanelAction.menu|{}menu[0]
         final fun <get-menu>(): kotlin/Function0<kotlin.collections/List<toolkit.ui/MenuItem>>? // com.isycat.editormodule.extension/PanelAction.menu.<get-menu>|<get-menu>(){}[0]
     final val name // com.isycat.editormodule.extension/PanelAction.name|{}name[0]

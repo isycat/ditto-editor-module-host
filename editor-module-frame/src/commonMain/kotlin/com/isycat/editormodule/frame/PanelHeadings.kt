@@ -54,9 +54,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import com.isycat.compose.ditto.Button
+import com.isycat.compose.ditto.ButtonKind
 import com.isycat.compose.ditto.Ditto
 import com.isycat.editormodule.extension.HeldThing
 import com.isycat.editormodule.extension.HeldThings
+import com.isycat.editormodule.extension.PanelAction
 import com.isycat.editormodule.host.DockGeometry
 import com.isycat.editormodule.host.DockPanel
 import com.isycat.editormodule.host.Docks
@@ -145,20 +148,26 @@ private fun <P : DockPanel> HeadingActions(panel: P, layout: Docks<P>) {
     for (action in layout.headingActions(panel)) key(panel, action.name) {
         val menu = action.menu
         if (menu == null) {
-            IconButton(action.icon, action.name, selected = action.on, enabled = action.enabled) { runCommand(action.name, failures, action.action) }
+            ActionButton(action) { runCommand(action.name, failures, action.action) }
         } else {
             fun open() = layout.menuOpen?.takeIf { it.panel == panel && it.action == action.name }
             // Gone with its button, it does not open again as that comes back.
             DisposableEffect(layout) { onDispose { if (open() != null) layout.menuOpen = null } }
             Box {
                 val open = open()
-                IconButton(action.icon, action.name, selected = action.on || open != null, enabled = action.enabled, opensMenu = true) {
-                    layout.menuOpen = HeadingMenu(panel, action.name)
-                }
+                ActionButton(action, menuShows = open != null) { layout.menuOpen = HeadingMenu(panel, action.name) }
                 if (open != null) key(open) { PopupMenu(menu(), onDismiss = { if (layout.menuOpen === open) layout.menuOpen = null }, below = true, opened = open.opened) }
             }
         }
     }
+}
+
+/** The button of [action], by its icon or in words; [menuShows] while its menu is open. */
+@Composable
+private fun ActionButton(action: PanelAction, menuShows: Boolean = false, onClick: () -> Unit) {
+    val icon = action.icon
+    if (icon != null) IconButton(icon, action.name, selected = action.on || menuShows, enabled = action.enabled, opensMenu = action.menu != null, onClick = onClick)
+    else Button(action.name, onClick, kind = ButtonKind.Text, enabled = action.enabled)
 }
 
 /**

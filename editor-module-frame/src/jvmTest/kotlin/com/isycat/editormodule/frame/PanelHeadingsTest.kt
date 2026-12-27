@@ -60,6 +60,7 @@ class PanelHeadingsTest {
 
     private var shown by mutableStateOf("Ball")
     private var icon by mutableStateOf<ImageVector?>(Icons.Settings)
+    private var worded by mutableStateOf(emptyList<PanelAction>())
     private var kind by mutableStateOf("")
     private var locked by mutableStateOf(false)
     private var chosen by mutableStateOf<Any?>(null)
@@ -74,7 +75,7 @@ class PanelHeadingsTest {
         override fun headingEntries(panel: Sample) = if (panel == inspector) listOf(MenuItem("Copy stable id")) else emptyList()
         override fun headingActions(panel: Sample) = when (panel) {
             tree -> listOf(PanelAction("Create", Icons.Plus, menu = { listOf(MenuItem("Cube") { made = "cube" }, MenuItem("Light", children = listOf(MenuItem("Lamp") { made = "lamp" }))) }))
-            inspector -> listOf(PanelAction("Lock", Icons.Lock, on = locked) { locked = !locked })
+            inspector -> listOf(PanelAction("Lock", Icons.Lock, on = locked) { locked = !locked }) + worded
             else -> emptyList()
         }
         override fun heldThings(panel: Sample) = if (panel != inspector) null else HeldThings(
@@ -140,6 +141,23 @@ class PanelHeadingsTest {
         assertEquals("cube", made)
         onNodeWithText("Layers").performClick()
         onNodeWithContentDescription("Create").assertDoesNotExist()
+    }
+
+    @Test
+    fun anActionWithoutAnIconIsSaidInWords() = runComposeUiTest {
+        worded = listOf(PanelAction("Open the entity") { made = "opened" }, PanelAction("More", menu = { listOf(MenuItem("Cone") { made = "cone" }) }))
+        show()
+        onNodeWithText("Open the entity").performClick()
+        assertEquals("opened", made)
+        onNodeWithText("More").performClick()
+        onNodeWithText("Cone").performClick()
+        assertEquals("cone", made)
+        // The strip is as high as without it.
+        onNodeWithText("Ball").assertHeightIsEqualTo(34.dp)
+        worded = listOf(PanelAction("Open the entity", enabled = false) { made = "again" })
+        waitForIdle()
+        onNodeWithText("Open the entity").performClick()
+        assertEquals("cone", made)
     }
 
     @Test
