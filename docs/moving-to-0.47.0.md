@@ -28,3 +28,10 @@
 
 - A document that keeps itself composed (`keptComposed`) shows its designing panel too, where a panel designs it (EDITOR-155). It
   always showed as code. Turned to design, it stays as it was left.
+- `CHANNEL_ACCENTS`' fourth colour, W's edge, is the design's quiet text, `#A9A7C1` (EDITOR-152).
+- A native Linux program whose connection to the X server breaks says so in one line as it ends. It ended without a word.
+
+## Changed
+
+- `ConsolePanel` looks as the design draws it (EDITOR-154). Nothing to do. A test that reads its texts finds the count as "× 3" and
+  the filter's placeholder as "Filter", and rows are 36 high.
