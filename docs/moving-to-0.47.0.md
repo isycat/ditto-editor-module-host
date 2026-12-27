@@ -30,6 +30,10 @@
   always showed as code. Turned to design, it stays as it was left.
 - `CHANNEL_ACCENTS`' fourth colour, W's edge, is the design's quiet text, `#A9A7C1` (EDITOR-152).
 - A native Linux program whose connection to the X server breaks says so in one line as it ends. It ended without a word.
+- In the shortcuts window a gesture has its key caps in every language (EDITOR-158): a part between commas that is one cap in
+  English, as "Right click", is one in any translation. Inside a longer part, "Drag from empty space", the mouse's words are found by
+  their translation. The host ships German ones; for other words or languages, a program translates "Drag", "Right click" and so on in
+  its own .ftl files with the context "a mouse gesture".
 
 ## Changed
 
