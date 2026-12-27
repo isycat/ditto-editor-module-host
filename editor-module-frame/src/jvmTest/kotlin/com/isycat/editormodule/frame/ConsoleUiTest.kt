@@ -58,7 +58,7 @@ class ConsoleUiTest {
         onAllNodesWithText("Spinner: boom").assertCountEquals(2)
         onNodeWithText("Collapse").performClick()
         onAllNodesWithText("Spinner: boom").assertCountEquals(1)
-        onNodeWithText("×2").assertExists()
+        onNodeWithText("× 2").assertExists()
 
         // Hiding errors says so, and shows them again when asked.
         onNodeWithContentDescription("errors: 2").performClick()
@@ -132,5 +132,17 @@ class ConsoleUiTest {
         onNodeWithText(message).performMouseInput { moveTo(center) }
         waitForIdle()
         assertEquals(before, onNodeWithText(message).fetchSemanticsNode().boundsInRoot, "the message did not move or change width")
+    }
+
+    /** However narrow the panel, its filter can be typed in and its bin pressed. */
+    @Test
+    fun aNarrowPanelKeepsItsFilterAndItsBin() = runComposeUiTest {
+        val log = Log()
+        log.info("Saved")
+        setContent { EditorTheme { ConsolePanel(log, Modifier.size(260.dp, 300.dp)) } }
+        assertTrue(onNodeWithText("Filter", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.let { it.width > 0 && it.right <= 260f })
+        onNodeWithText("Saved").assertIsDisplayed()
+        onNodeWithContentDescription("Clear the console").performClick()
+        onAllNodesWithText("Saved").assertCountEquals(0)
     }
 }
