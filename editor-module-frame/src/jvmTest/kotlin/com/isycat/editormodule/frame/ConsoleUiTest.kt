@@ -80,7 +80,8 @@ class ConsoleUiTest {
             waitForIdle()
             onNodeWithText("Line $said").assertIsDisplayed()
         }
-        onNodeWithText("Line $said").performMouseInput { moveTo(center); scroll(-5f) }
+        // Three rows away at the least, on Windows, whose wheel moves less: a list keeps the row just past its edge composed.
+        onNodeWithText("Line $said").performMouseInput { moveTo(center); scroll(-10f) }
         waitForIdle()
         val away = said
         onAllNodesWithText("Line $away").assertCountEquals(0)
