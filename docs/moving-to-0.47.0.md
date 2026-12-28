@@ -61,8 +61,8 @@
 - `ProgramAbout.line` may be empty and then leaves no gap, on the start page and in About.
 - `HostStart(presetsName)`: one heading over all presets, as "New from a preset", with each group under a small name (EDITOR-164).
 - `PanelSpec(iconColor)`, compose-lib's: the colour of a docked panel's icon where it says its kind (EDITOR-164).
-- `Tree(gap)`, compose-lib's: the room between two rows, 1 without it (EDITOR-165). The design draws trees 1 apart in dittoCAD, ditto3D
-  and the host's Files, and touching in moonshine and dittoCODE, which give `gap = 0.dp`.
+- `Tree(gap)`, compose-lib's: the room between two rows, 1 without it (EDITOR-165). The design draws some programs' trees 1 apart,
+  as the host's Files, and others' touching: those give `gap = 0.dp`. A program's own boards say which.
 
 ## Fixed
 

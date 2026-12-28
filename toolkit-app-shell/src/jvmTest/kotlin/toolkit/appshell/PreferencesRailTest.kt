@@ -53,6 +53,10 @@ class PreferencesRailTest {
         var shown by mutableStateOf(pages.first())
         setContent { EditorTheme { PreferencesContent(pages, shown, Modifier.size(820.dp, 600.dp)) { shown = it } } }
         waitForIdle()
+        // Only while Code or a page under it is open.
+        onNodeWithText("Kotlin").assertDoesNotExist()
+        onNodeWithText("Code").performClick()
+        waitForIdle()
         val codePlace = onNodeWithText("Code", useUnmergedTree = true).getBoundsInRoot()
         val kotlinPlace = onNodeWithText("Kotlin", useUnmergedTree = true).getBoundsInRoot()
         val keyboardPlace = onNodeWithText("Keyboard", useUnmergedTree = true).getBoundsInRoot()
@@ -70,6 +74,8 @@ class PreferencesRailTest {
         val pages = listOf(page("General"), code)
         var shown by mutableStateOf(pages.first())
         setContent { EditorTheme { PreferencesContent(pages, shown, Modifier.size(820.dp, 400.dp)) { shown = it } } }
+        waitForIdle()
+        onNodeWithText("Code").performClick()
         waitForIdle()
         onNodeWithText("Language 30").performScrollTo().performClick()
         waitForIdle()
