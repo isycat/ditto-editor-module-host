@@ -464,25 +464,40 @@ class BesideWindowsTest {
     }
 
     @Test
-    fun aWindowUnderTheKeyboardShortcutsHasAWholePicture() = run { window ->
+    fun aWindowUnderADialogHasAWholePicture() = run { window ->
         notes("Shopping")
         waitFor("the note") { window.texts().any { it.text == "note: eggs milk" } }
         delay(300)
-        // The tray's, blue, which the shortcuts cover.
+        // The tray's, blue, under the dialog.
         fun Bitmap.tray() = Color(getColor(width / 4, height * 3 / 4))
         assertTrue(window.capture().tray().near(Color.Blue), "the tray in sight")
-        val hand = window.stagedInput()
-        hand.key(Key.F1, true)
-        hand.key(Key.F1, false)
-        waitFor("the shortcuts") { window.others().singleOrNull()?.texts()?.isNotEmpty() == true }
+        asks = true
+        waitFor("the dialog") { window.others().size == 1 }
         delay(300)
         val under = window.capture()
         val over = window.others().single().capture()
-        picture("under-shortcuts", under)
-        picture("shortcuts", over)
-        assertTrue(under.tray().near(Color.Blue), "the tray under the shortcuts, not ${under.tray()}")
-        assertTrue((0 until over.height).any { y -> !over.getColor(over.width / 4, y).let(::Color).near(Color.Black) }, "the shortcuts' own picture")
+        picture("under-dialog", under)
+        picture("dialog", over)
+        assertTrue(under.tray().near(Color.Blue), "the tray under the dialog, not ${under.tray()}")
+        assertTrue(over.middle().near(Color.Green), "the dialog's own picture")
         delay(300)
         assertTrue(window.capture().tray().near(Color.Blue), "again")
+    }
+
+    @Test
+    fun theKeyboardShortcutsShowInTheWindowThemselves() = run { window ->
+        notes("Shopping")
+        waitFor("the note") { window.texts().any { it.text == "note: eggs milk" } }
+        delay(300)
+        val hand = window.stagedInput()
+        hand.key(Key.F1, true)
+        hand.key(Key.F1, false)
+        waitFor("the shortcuts") { window.texts().any { it.text == "Select all" } }
+        delay(300)
+        picture("shortcuts", window.capture())
+        assertTrue(window.others().isEmpty(), "no window of their own")
+        hand.key(Key.Escape, true)
+        hand.key(Key.Escape, false)
+        waitFor("their closing") { !state.shortcutsOpen && window.texts().none { it.text == "Select all" } }
     }
 }
