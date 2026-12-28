@@ -94,7 +94,12 @@ class SceneWindow(
 
     /** The one native window everything is drawn on; the system's input methods compose text for it. */
     val canvas: java.awt.Canvas = object : InterfaceCanvas() {
-        override fun paint(g: java.awt.Graphics) = Unit
+        // X11 asks for what it lost of the window: with no compositor it keeps nothing of what another window covers, as the
+        // opening card does while this one opens. Windows and macOS keep each window's picture themselves.
+        override fun paint(g: java.awt.Graphics) {
+            if (org.lwjgl.system.Platform.get() == org.lwjgl.system.Platform.LINUX) changed()
+        }
+
         override fun update(g: java.awt.Graphics) = Unit
         override fun getInputMethodRequests(): java.awt.im.InputMethodRequests? = textInput.requests
 
