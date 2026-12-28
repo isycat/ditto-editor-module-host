@@ -21,7 +21,7 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
 - A program that makes windows of its own and composes `WindowFileDialogs` in them may say more of each with `FileWindow`: whether
   it keeps other windows from input, whether it is in sight, and how it comes to the front.
 
-## Dialogs and lists as the design has them (compose-lib 1.0.11)
+## Dialogs and lists as the design has them (compose-lib 1.0.12)
 
 - What a dialog holds of its own has the standard size, 40 high: its fields, choices, buttons and foot (EDITOR-ALIGN-25). Rows of
   settings, menus, trees and files in it stay 28. It holds in `Dialog`, `DialogFrame`, `ListDialogFrame` and in the windows
@@ -40,6 +40,7 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
 - `ItemList` can be asked for one column, `PickerGrid` is gone through by the arrow keys, and `rememberCarry()` lets a program drive a
   drag of its own, with `CarryFace` for what is seen of it (EDITOR-180).
 - `FileKind` without endings is a project's directory in Save as, and `FileKind(about)` says what a kind is.
+- Escape closes a popup that holds a `PickerGrid` or is `PickField`'s once its search is empty; `PickerGrid(onEscape)` hears it.
 - compose-lib's own `Splitter` and `Split` draw their line unless told `line = false`.
 - `Preferences` searches for words put in just as its search gets the keyboard; they were at times left out.
 - `SettingsSection(note)`: a line between a section's heading and its settings (EDITOR-176).
