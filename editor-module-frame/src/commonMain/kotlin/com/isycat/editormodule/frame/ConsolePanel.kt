@@ -126,14 +126,14 @@ fun RowScope.ConsoleTopRow(view: ConsoleView) {
                 // Narrower than the levels, they scroll and the filter and the bin stay in reach.
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { ConsoleLevels(view) }
                 if (wide) SearchField(view.query, { view.query = it }, Modifier.width(FILTER), placeholder = "Filter".loc)
-                else IconButton(Icons.Search, "Filter".loc, size = Ditto.sizes.control) { view.filtering = true }
+                else IconButton(Icons.Search, "Filter".loc) { view.filtering = true }
             } else {
                 fun close() {
                     view.query = ""
                     view.filtering = false
                 }
                 SearchField(view.query, { view.query = it }, Modifier.weight(1f), placeholder = "Filter".loc, onEscape = ::close, autoFocus = view.filtering)
-                IconButton(Icons.Close, "Close the filter".loc, size = Ditto.sizes.control) { close() }
+                IconButton(Icons.Close, "Close the filter".loc) { close() }
             }
             ConsoleBin(view.log)
         }
@@ -160,7 +160,7 @@ private fun ConsoleLevels(view: ConsoleView) {
 }
 
 @Composable
-private fun ConsoleBin(log: Log) = IconButton(Icons.Trash, "Clear the console".loc, size = Ditto.sizes.control) { log.clear() }
+private fun ConsoleBin(log: Log) = IconButton(Icons.Trash, "Clear the console".loc) { log.clear() }
 
 /** The messages of a console whose filters are elsewhere, as in its panel's top row ([ConsoleTopRow]). */
 @Composable

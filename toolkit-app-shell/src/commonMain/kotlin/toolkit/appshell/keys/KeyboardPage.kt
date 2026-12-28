@@ -341,11 +341,11 @@ private fun ColumnScope.KeyRow(
             val clearable = (pointed || oneColumn) && entry.chords.isNotEmpty()
             if (clearable || !oneColumn) IconButton(
                 Icons.Close, if (clearable) "Leave it without keys; its menu still runs it".loc else null,
-                Modifier.alpha(if (clearable) 1f else 0f), size = AT_END, enabled = clearable,
+                Modifier.alpha(if (clearable) 1f else 0f), enabled = clearable,
             ) { onNote(entry.clear()) }
             if (entry.changed || !oneColumn) IconButton(
                 Icons.Reset, if (entry.changed) "Back to its own keys, {keys}".loc("keys" to entry.defaults) else null,
-                Modifier.alpha(if (entry.changed) 1f else 0f), size = AT_END, enabled = entry.changed,
+                Modifier.alpha(if (entry.changed) 1f else 0f), enabled = entry.changed,
             ) { onNote(entry.reset()) }
         }
     }
@@ -479,8 +479,7 @@ private const val WHERE = 178f
 /** How wide the choice of a scheme is. */
 private val SCHEME = 240.dp
 
-/** A scope's toggle on a key's row, and the buttons at its end. */
+/** A scope's toggle on a key's row. */
 private val SCOPE_TOGGLE = 22.dp
-private val AT_END = 28.dp
 
 private val FIELD = RoundedCornerShape(8.dp)
