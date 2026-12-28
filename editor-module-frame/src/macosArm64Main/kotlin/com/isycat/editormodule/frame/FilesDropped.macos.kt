@@ -30,6 +30,8 @@ import platform.AppKit.registerForDraggedTypes
 import platform.Foundation.NSPoint
 import platform.Foundation.NSURL
 import toolkit.files.FilePath
+import toolkit.ui.FilePicker
+import toolkit.ui.LocalFileDialogs
 
 // AppKit's drop: Compose's own macOS window takes none, so a view over what it draws does, wherever this lies in it.
 internal actual fun Modifier.filesDropped(onDrop: (List<FilePath>) -> Boolean): Modifier = this then FilesDroppedElement(onDrop)
@@ -59,9 +61,12 @@ private class FilesDroppedNode(var onDrop: (List<FilePath>) -> Boolean) : Modifi
             // The window has its content's view once it has drawn, not while it is first composed.
             withFrameNanos {}
             val content = currentValueOf(LocalEditorParent)().takeIf { it != 0L }?.let(MacPointer::window)?.contentView ?: return@launch
-            view = DropView(content, { at -> lies.contains(at) }, { files -> onDrop(files) }).also(content::addSubview)
+            view = DropView(content, ::takes, { files -> onDrop(files) }).also(content::addSubview)
         }
     }
+
+    /** Not while the window's own file picker is over it, which asks for a file itself. */
+    private fun takes(at: Offset) = lies.contains(at) && (currentValueOf(LocalFileDialogs) as? FilePicker)?.showing != true
 
     override fun onDetach() {
         view?.removeFromSuperview()

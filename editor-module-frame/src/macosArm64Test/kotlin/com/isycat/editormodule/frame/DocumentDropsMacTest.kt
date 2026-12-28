@@ -42,6 +42,9 @@ import platform.Foundation.NSPoint
 import platform.Foundation.NSURL
 import toolkit.files.Disk
 import toolkit.files.FilePath
+import toolkit.ui.FilePicker
+import toolkit.ui.FilesInWindow
+import toolkit.ui.LocalFileDialogs
 import toolkit.ui.TextFocus
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -126,8 +129,9 @@ class DocumentDropsMacTest {
         val source = Source()
         var failure: Throwable? = null
         var done = false
-        runWindow("Drops", DpSize(600.dp, 400.dp), null, place = WindowPlace(60, 60, 600, 400)) { window ->
+        runWindow("Drops", DpSize(600.dp, 400.dp), null, place = WindowPlace(60, 60, 600, 400), files = FilesInWindow()) { window ->
             EditorWindow(state, EditorProgram("notes", "Notes") {}, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {})
+            val picker = LocalFileDialogs.current as FilePicker
             LaunchedEffect(Unit) {
                 CoroutineScope(NativeDesktop.mainThread).launch {
                     var from: NSWindow? = null
@@ -144,6 +148,12 @@ class DocumentDropsMacTest {
                         assertTrue(Disk.read(album.given.single()).size == 1, "the file itself: ${album.given}")
                         assertEquals(null, state.problem)
                         assertEquals(NSDragOperationNone, drag(source, IntOffset(SOURCE.x + 140, SOURCE.y + 140), picture), "let go beside the window, where the desktop would take it, on its own source")
+                        assertEquals(1, album.given.size)
+                        val asked = launch { picker.openFile("Open a note", directory, listOf("*.note"), "Notes") }
+                        waitFor("the file picker") { picker.showing }
+                        assertEquals(NSDragOperationNone, drag(source, over, picture), "nothing behind the file picker takes it")
+                        picker.cancel()
+                        asked.join()
                         assertEquals(1, album.given.size)
                         assertEquals(NSDragOperationCopy, drag(source, over, note, picture), "the program opens it")
                         waitFor("the note") { state.front?.title == "Trip.note" }
