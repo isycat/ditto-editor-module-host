@@ -1,5 +1,6 @@
 package com.isycat.editormodule.frame
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -10,7 +11,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import com.isycat.compose.ditto.BottomBar
+import com.isycat.compose.ditto.Ditto
 import com.isycat.compose.ditto.DocumentTab
+import com.isycat.compose.ditto.History
 import com.isycat.compose.ditto.TabSet
 import com.isycat.compose.ditto.TitleBar
 import com.isycat.compose.ditto.TitleMenu
@@ -52,6 +56,8 @@ const val HOST_MENU_TAG = "host-menu"
  * document and each panel docked in the middle, the program's and its modules' own signs, quick search, undo and redo,
  * and the window's buttons where its caption came off ([controls]). Tabs drag along it to a new order; pulled off it,
  * where the program [tearsOff], they go to another of its windows let go on that one's bar, or a window of their own.
+ * In a program that opened under 600 wide it holds the mark, the menu, the front document's name, which lists them all, and
+ * quick search; the rest is in [HostBottomBar].
  *
  * Never skipped: an undo stack tells no one of its changes, nor need what a program's tabs' icons and tips stand on.
  */
@@ -87,25 +93,48 @@ internal fun HostTitleBar(state: HostDocuments, program: EditorProgram, controls
         atHome = front == null && (torn != null || state.middle == null), homeKeys = keyCaps(keymap.label(Command.NEW)),
         tabs = hostTabs(state, program, front, torn, tearsOff),
         onSearch = if (SearchBar.shown) onSearch else null, searchKeys = keyCaps(keymap.label(Command.QUICK_SEARCH)),
-        // The buttons follow the front document's edits, as its tab's mark does.
-        history = front?.dirty.let {
-            titleHistory(
-                front?.undo, keymap.label(Command.UNDO), keymap.label(Command.REDO),
-                onUndo = { perform(state, Command.UNDO) }, onRedo = { perform(state, Command.REDO) },
-            )
-        },
+        history = hostHistory(state, front),
         // While the program still opens what the window shows, the bar is the window's alone: to move, put away or close.
         waiting = !state.takesInput,
         doors = Modifier.leavesKeyboard().pressesLeaveKeys(state),
     ) {
-        if (torn == null) program.barStart(this, state)
-        // The modules' signs, as the jobs a module's work runs: none where no module adds one.
-        for (item in state.extensions.barItems) {
-            item()
-            Spacer(Modifier.width(2.dp))
-        }
+        HostSigns(state, program, torn)
     }
 }
+
+/** The undo and redo of the document in [front], for a bar's buttons, which follow its edits as its tab's mark does. */
+@Composable
+@NonSkippableComposable
+private fun hostHistory(state: HostDocuments, front: EditorDocument?): History = front?.dirty.let {
+    val keymap = state.settings.keymap
+    titleHistory(
+        front?.undo, keymap.label(Command.UNDO), keymap.label(Command.REDO),
+        onUndo = { perform(state, Command.UNDO) }, onRedo = { perform(state, Command.REDO) },
+    )
+}
+
+/** The program's own signs and buttons in the main window ([torn] null), then its modules', as the jobs a module's work runs. */
+@Composable
+@NonSkippableComposable
+private fun RowScope.HostSigns(state: HostDocuments, program: EditorProgram, torn: TabWindow<EditorDocument>?) {
+    if (torn == null) program.barStart(this, state)
+    // None where no module adds one.
+    for (item in state.extensions.barItems) {
+        item()
+        Spacer(Modifier.width(2.dp))
+    }
+}
+
+/**
+ * The bar at the foot of a program that opened in a window under 600 wide ([InterfaceLook.touch]), with what its title bar
+ * has no room for: undo and redo, whose steps a long press lists, and the program's and its modules' own signs.
+ *
+ * Never skipped, as [HostTitleBar].
+ */
+@Composable
+@NonSkippableComposable
+internal fun HostBottomBar(state: HostDocuments, program: EditorProgram, torn: TabWindow<EditorDocument>?) =
+    BottomBar(hostHistory(state, state.frontOf(torn)), Modifier.leavesKeyboard().pressesLeaveKeys(state)) { HostSigns(state, program, torn) }
 
 /** The tabs of the window [torn] is, the main one where null: the panels docked in the middle first, then its documents, then the files still opening. */
 @Composable
@@ -141,6 +170,11 @@ private fun hostTabs(state: HostDocuments, program: EditorProgram, front: Editor
         },
         onTear = if (tearsOff) strip::letGo else null,
         onKeep = { key -> (key as? EditorDocument)?.file?.let(state::keep) },
+        // A phone's list of the documents ends in it. Elsewhere the start's button and the menu are where a new one begins.
+        onAdd = if (!Ditto.touch) null else ({
+            state.active = torn
+            perform(state, Command.NEW)
+        }),
         look = InterfaceLook.tabs, ground = Theme.colors.window,
         closeKeys = state.settings.keymap.label(Command.CLOSE_TAB).orEmpty(),
         places = strip.places,

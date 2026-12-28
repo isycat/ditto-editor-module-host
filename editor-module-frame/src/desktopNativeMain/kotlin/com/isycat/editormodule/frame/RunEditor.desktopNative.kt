@@ -91,6 +91,7 @@ fun runEditor(
     val windows = NativeWindows(icon)
     NativeDialogs.begin()
     InterfaceFailure.during({ running?.let { session -> { session.endedByFailure() } } }) { NativeDesktop.window(hostTitle(program), SIZE, icon, onCloseRequest = { closeAsked() }, systemEnd = systemEnd) { quit ->
+        remember { toolkit.ui.InterfaceLook.opens(SIZE.width) }
         val scope = rememberCoroutineScope()
         val session = remember {
             EditorSession(program, modules, scope, NativeDesktop.dialogs, kept, onQuit = quit, shared = settings, makeDocuments = makeDocuments).also { it.open(run.files) }

@@ -26,6 +26,8 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -264,8 +266,16 @@ internal fun EndsHeldKeys(keys: InputRouter) {
 @Composable
 private fun PreferencesPages(state: HostDocuments, program: EditorProgram, modifier: Modifier) {
     val pages = hostPreferencesPages(state, program)
-    PreferencesContent(pages, preferencesPageNamed(pages, state.preferencesFirst), modifier) { state.turnPreferences(it.id) }
+    val density = LocalDensity.current
+    PreferencesContent(
+        pages, preferencesPageNamed(pages, state.preferencesFirst), modifier.onSizeChanged { state.preferencesOneAtATime = it.width < with(density) { ONE_AT_A_TIME.toPx() } },
+        listed = state.preferencesListed, onListed = { state.preferencesListed = it },
+    ) { state.turnPreferences(it.id) }
+    PageBack(state.preferencesOneAtATime && !state.preferencesListed) { state.preferencesListed = true }
 }
+
+/** Under which width Preferences shows its list or a page, as compose-lib's [com.isycat.compose.ditto.Preferences] has it. */
+private val ONE_AT_A_TIME = 600.dp
 
 /** What quick search finds besides commands ([hostSearchables]). */
 private const val FINDS: SourceText = "files opened lately"

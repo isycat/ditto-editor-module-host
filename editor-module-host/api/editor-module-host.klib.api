@@ -645,6 +645,8 @@ final class com.isycat.editormodule.host/OverPlace { // com.isycat.editormodule.
 }
 
 final class com.isycat.editormodule.host/PreferencesDocument : com.isycat.editormodule.extension/EditorDocument { // com.isycat.editormodule.host/PreferencesDocument|null[0]
+    final val backForward // com.isycat.editormodule.host/PreferencesDocument.backForward|{}backForward[0]
+        final fun <get-backForward>(): toolkit.ui/BackForward // com.isycat.editormodule.host/PreferencesDocument.backForward.<get-backForward>|<get-backForward>(){}[0]
     final val dirty // com.isycat.editormodule.host/PreferencesDocument.dirty|{}dirty[0]
         final fun <get-dirty>(): kotlin/Boolean // com.isycat.editormodule.host/PreferencesDocument.dirty.<get-dirty>|<get-dirty>(){}[0]
     final val editor // com.isycat.editormodule.host/PreferencesDocument.editor|{}editor[0]
@@ -904,6 +906,12 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
         final fun <set-notice>(toolkit.ui/Notice?) // com.isycat.editormodule.host/HostDocuments.notice.<set-notice>|<set-notice>(toolkit.ui.Notice?){}[0]
     final var preferencesFirst // com.isycat.editormodule.host/HostDocuments.preferencesFirst|{}preferencesFirst[0]
         final fun <get-preferencesFirst>(): kotlin/String? // com.isycat.editormodule.host/HostDocuments.preferencesFirst.<get-preferencesFirst>|<get-preferencesFirst>(){}[0]
+    final var preferencesListed // com.isycat.editormodule.host/HostDocuments.preferencesListed|{}preferencesListed[0]
+        final fun <get-preferencesListed>(): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.preferencesListed.<get-preferencesListed>|<get-preferencesListed>(){}[0]
+        final fun <set-preferencesListed>(kotlin/Boolean) // com.isycat.editormodule.host/HostDocuments.preferencesListed.<set-preferencesListed>|<set-preferencesListed>(kotlin.Boolean){}[0]
+    final var preferencesOneAtATime // com.isycat.editormodule.host/HostDocuments.preferencesOneAtATime|{}preferencesOneAtATime[0]
+        final fun <get-preferencesOneAtATime>(): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.preferencesOneAtATime.<get-preferencesOneAtATime>|<get-preferencesOneAtATime>(){}[0]
+        final fun <set-preferencesOneAtATime>(kotlin/Boolean) // com.isycat.editormodule.host/HostDocuments.preferencesOneAtATime.<set-preferencesOneAtATime>|<set-preferencesOneAtATime>(kotlin.Boolean){}[0]
     final var preferencesOpen // com.isycat.editormodule.host/HostDocuments.preferencesOpen|{}preferencesOpen[0]
         final fun <get-preferencesOpen>(): kotlin/Boolean // com.isycat.editormodule.host/HostDocuments.preferencesOpen.<get-preferencesOpen>|<get-preferencesOpen>(){}[0]
         final fun <set-preferencesOpen>(kotlin/Boolean) // com.isycat.editormodule.host/HostDocuments.preferencesOpen.<set-preferencesOpen>|<set-preferencesOpen>(kotlin.Boolean){}[0]

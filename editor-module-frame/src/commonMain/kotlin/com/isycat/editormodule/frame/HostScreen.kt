@@ -70,6 +70,7 @@ fun HostScreen(
         androidx.compose.runtime.CompositionLocalProvider(LocalKeysBeforePress provides keysBefore) {
             HostTitleBar(state, program, controls, torn, tearsOff, onSearch)
             HostBody(state, program, front, torn, fileTypes)
+            if (com.isycat.compose.ditto.Ditto.touch) HostBottomBar(state, program, torn)
         }
     }
 }

@@ -105,10 +105,7 @@ fun FieldRow(
     reset: RowReset? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val panels = LocalLabelColumn.current
-    val width = (labelWidth ?: Metrics.labelWidth.forWords()).coerceAtLeast(Metrics.labelMinWidth)
-    val column = if (labelWidth == null && panels != null) panels else remember(width) { LabelColumn(width, range = width..width) }
-    CompositionLocalProvider(LocalLabelColumn provides column, LocalFieldName provides label) {
+    CompositionLocalProvider(LocalLabelColumn provides rowColumn(labelWidth), LocalFieldName provides label) {
         PropertyRow(
             label, modifier, changed = reset?.takeIf { it.moved }?.let { it.default.ifEmpty { "none".loc } }, onBack = { reset?.onReset?.invoke() },
             label = if (onMenu == null) Modifier else Modifier.rightPress(onMenu), tip = tooltip.orEmpty(), wraps = wraps, onPage = labelWidth != null,
@@ -117,6 +114,14 @@ fun FieldRow(
             if (unit != null) Label(unit, Modifier.widthIn(min = UNIT), style = Theme.type.small, color = Theme.colors.textMuted)
         }
     }
+}
+
+/** The column a row's name stands in: the panel's, or one of its own, [labelWidth] wide where that is given. */
+@Composable
+internal fun rowColumn(labelWidth: Dp? = null): LabelColumn {
+    val panels = LocalLabelColumn.current
+    val width = (labelWidth ?: Metrics.labelWidth.forWords()).coerceAtLeast(Metrics.labelMinWidth)
+    return if (labelWidth == null && panels != null) panels else remember(width) { LabelColumn(width, range = width..width) }
 }
 
 /** Calls [onPress] with where in the window a right press on this landed, for [PopupMenu]'s `at`. */

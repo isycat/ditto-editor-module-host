@@ -9,7 +9,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -217,6 +219,15 @@ class OwnWindow internal constructor(
     }
 }
 
+/** How wide a window opens at [size], or where [place] says, whose units are device pixels but on macOS. */
+@OptIn(kotlin.experimental.ExperimentalNativeApi::class)
+private fun openingWidth(size: DpSize, place: WindowPlace?, density: Float): Dp = when {
+    place == null -> size.width
+    place.maximised -> Dp.Infinity
+    Platform.osFamily == OsFamily.MACOSX -> place.width.dp
+    else -> (place.width / density).dp
+}
+
 /** What a program's window is to become, composed before it does ([OwnWindow.prepare]). Any thread may call it. */
 class NextWindow internal constructor(
     private val title: String,
@@ -268,6 +279,8 @@ class NextWindow internal constructor(
         if (!contents.awaits(content)) return
         steps?.done("window changed")
         window.arrived(title)
+        // Another window of the program's opens, in this one's place.
+        toolkit.ui.InterfaceLook.opens((NativeDesktop.contentSize(change).width / contents.scale).dp)
         contents.arrived { main.launch { steps?.run { done("alone"); report() } } }
     }
 
@@ -341,6 +354,8 @@ fun runWindow(
     InterfaceFailure.during({ contents.shown.window?.onFailure }) {
         NativeDesktop.window(title, size, icon, onCloseRequest = { contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred, place = place, made = { beforeContent?.let { Snapshot.global(it) } }, systemEnd = SystemEnd({ contents.shown.window?.onSystemEnd }, { contents.shown.window?.holdsSystemEnd?.invoke() }), openGlAfter = openGlAfter) { quit ->
             quitting = quit
+            val density = androidx.compose.ui.platform.LocalDensity.current.density
+            remember { toolkit.ui.InterfaceLook.opens(openingWidth(size, place, density)) }
             // One for as long as it shows its content, which may become the next from an effect of its own.
             window = remember { OwnWindow(quit, NativeDesktop.controls, contents).also { contents.shown.window = it } }
             CompositionLocalProvider(toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() }) {

@@ -415,6 +415,8 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getPinned ()Ljava/util/List;
 	public final fun getPlatform ()Lcom/isycat/editormodule/host/HostPlatform;
 	public final fun getPreferencesFirst ()Ljava/lang/String;
+	public final fun getPreferencesListed ()Z
+	public final fun getPreferencesOneAtATime ()Z
 	public final fun getPreferencesOpen ()Z
 	public final fun getPreviewing ()Lcom/isycat/editormodule/extension/EditorDocument;
 	public final fun getProblem ()Ljava/lang/String;
@@ -473,6 +475,8 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun setKeysToFront (Z)V
 	public final fun setMenuOpen (Z)V
 	public final fun setNotice (Ltoolkit/ui/Notice;)V
+	public final fun setPreferencesListed (Z)V
+	public final fun setPreferencesOneAtATime (Z)V
 	public final fun setPreferencesOpen (Z)V
 	public final fun setProblem (Ljava/lang/String;)V
 	public final fun setSearchAsked (Z)V

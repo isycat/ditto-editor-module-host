@@ -148,7 +148,8 @@ public final class toolkit/appshell/OpenDocumentsKt {
 }
 
 public final class toolkit/appshell/PreferencesContentKt {
-	public static final fun PreferencesContent (Ljava/util/List;Ltoolkit/appshell/PreferencesPage;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public static final fun PreferencesContent (Ljava/util/List;Ltoolkit/appshell/PreferencesPage;Landroidx/compose/ui/Modifier;Ljava/lang/Boolean;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final synthetic fun PreferencesContent (Ljava/util/List;Ltoolkit/appshell/PreferencesPage;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
 	public static final fun preferencesPageNamed (Ljava/util/List;Ljava/lang/String;)Ltoolkit/appshell/PreferencesPage;
 }
 

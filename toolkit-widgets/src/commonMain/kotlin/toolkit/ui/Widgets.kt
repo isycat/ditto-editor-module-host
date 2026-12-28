@@ -214,7 +214,8 @@ private const val OPENING_CONTEXT_ROWS = 3
 
 /**
  * [value] as a person writes it, to at most [decimals] places, with the decimal mark of the language in use: "0.25", not
- * "0.2500000003"; "0,25" in German. For a person to read only: files keep numbers as Kotlin writes them.
+ * "0.2500000003"; "0,25" in German. It reads back as it is ([parseNumber]), so a field has it to type over, and a copy; where
+ * it is only looked at, [readableNumber] is the design's. Files keep numbers as Kotlin writes them.
  */
 fun formatNumber(value: Double, integer: Boolean = false, decimals: Int = 4): String {
     if (integer) return value.roundToInt().toString()
@@ -225,9 +226,24 @@ fun formatNumber(value: Double, integer: Boolean = false, decimals: Int = 4): St
     return if (decimal == '.') written else written.replace('.', decimal)
 }
 
-/** The number a person typed, with the decimal mark of the language in use or a point, as either is on a keyboard: null for none. */
+/** [formatNumber], with a space between thousands as the design has every amount that is looked at: "10 000", "1 482.6". */
+fun readableNumber(value: Double, integer: Boolean = false, decimals: Int = 4): String {
+    val written = formatNumber(value, integer, decimals)
+    val from = written.indexOfFirst(Char::isDigit)
+    val whole = written.drop(from).takeWhile(Char::isDigit)
+    val apart = whole.reversed().chunked(3).joinToString(THOUSANDS).reversed()
+    return written.take(from) + apart + written.drop(from + whole.length)
+}
+
+/** A no-break space, as wide as the design draws it: the design's typeface has a thin space (U+2009) of half a pixel, which nobody sees. */
+private const val THOUSANDS = "\u00A0"
+
+/** The spaces between a number's thousands, thin or not, as in a number copied from where it is read. */
+private val BETWEEN_THOUSANDS = Regex("""(?<=\d)[ \u00A0\u2009\u202F](?=\d{3}(?!\d))""")
+
+/** The number a person typed, with the decimal mark of the language in use or a point, as either is on a keyboard, its thousands apart or not: null for none. */
 fun parseNumber(text: String): Double? =
-    text.trim().replace(Languages.current.decimal, '.').replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+    text.trim().replace(BETWEEN_THOUSANDS, "").replace(Languages.current.decimal, '.').replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
 
 /** A thin rule between groups. */
 @Composable
@@ -494,6 +510,12 @@ class TextFocus {
     fun entered(token: Any, leaves: Leaving? = null) {
         left(token)
         fields += Field(token, leaves)
+    }
+
+    /** [token]'s field has them too, [under] the others: a text that stands in a toolkit's field leaves to that how it ends. */
+    internal fun entered(token: Any, under: Boolean) {
+        left(token)
+        if (under) fields.add(0, Field(token, null)) else fields += Field(token, null)
     }
 
     /** [token]'s field gave the text keys up, where it had them. */
