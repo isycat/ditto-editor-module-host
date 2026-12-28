@@ -96,6 +96,12 @@ jobs:
                   # Without it the native window tests skip on Windows and macOS, and every run counts as passed.
                   TOOLKIT_PRIVATE_DISPLAY: ${{ runner.os != 'Linux' && '1' || '' }}
 
+            # First, while Gradle's process holds little else: after half the build this link, the largest, ran its 4 GB heap out,
+            # and the machine has no more to give it.
+            - name: Link the desktop program
+              if: inputs.repeat == '' && inputs.tests == '' && inputs.part != 'picture' && inputs.part != 'start' && runner.os == 'Linux'
+              run: ./gradlew :editor-module-desktop-app:linkReleaseExecutableLinuxX64 -Pditto.system=${{ inputs.system }} ${{ inputs.covered }} --max-workers=2
+
             - name: Build and test
               if: inputs.repeat == '' && inputs.tests == '' && inputs.part != 'picture' && inputs.part != 'start'
               shell: bash
