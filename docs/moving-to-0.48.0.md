@@ -11,6 +11,16 @@ chips beside a field are centred on it. A dialog's own chips stay 40, those in c
 The host's own messages do (EDITOR-ALIGN-26): "no type of file Notes opens takes it". A program's own texts are its own to change:
 `NamedThing.kind`, names of its file types, labels of its settings.
 
+## Tabs and panes
+
+- A document's icon on its tab is in its kind of file's colour, the one `FileIcons.of` gives for it, as in lists of files. A program
+  that sets `FileIcons.of` changes nothing; a tab that shows its icon alone keeps the bar's colour.
+- `EditorProgram.codeDockSizes`: the panes' sizes while a document that a panel designs shows as its code. What a person drags is then
+  kept for design and code apart. Without it both share `dockSizes`, as before.
+- `AddMenu` in a panel's own top row is as large as the row's other buttons. A row of a module's own over a panel says so with
+  `InPanelHeading { … }`.
+- `EditorColors.playTint` is `#2E7D5B`, the frame the design draws round a running game.
+
 ## The compact size is 32, not 28
 
 Rows, fields, choices, icon buttons, chips and searches in panels, title bars, settings rows and lists are 32 high in every program

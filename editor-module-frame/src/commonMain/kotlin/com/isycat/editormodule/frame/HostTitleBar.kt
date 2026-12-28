@@ -31,6 +31,7 @@ import com.isycat.editormodule.host.saveFirst
 import toolkit.files.FilePath
 import toolkit.files.shown
 import toolkit.text.loc
+import toolkit.ui.FileIcons
 import toolkit.ui.Icons
 import toolkit.ui.InterfaceLook
 import toolkit.ui.LocalAppIcon
@@ -186,7 +187,7 @@ private fun documentTab(state: HostDocuments, program: EditorProgram, document: 
     val file: FilePath? = document.takeUnless { it.untitled }?.file
     val manager = state.platform.hasFileManager
     return DocumentTab(
-        document, document.title, tabIcon(program, document),
+        document, document.title, tabIcon(program, document), iconColor = tabIconColor(program, document),
         directory = file?.parent?.name.orEmpty(), path = file?.shown.orEmpty(),
         unsaved = state.unsaved(document), passing = state.previews(document), iconOnly = tabIconAlone(program, document),
         onReveal = if (manager && file != null) ({ state.reveal(file) }) else null, whyNoReveal = if (manager && document !is PreferencesDocument) saveFirst else "",
@@ -198,6 +199,10 @@ private fun documentTab(state: HostDocuments, program: EditorProgram, document: 
 /** A document's icon on its tab: its own, else what the program knows of it ([EditorProgram.documentIcon]), else the program's. */
 internal fun tabIcon(program: EditorProgram, document: EditorDocument): ImageVector =
     document.icon ?: program.documentIcon(document) ?: program.icon ?: Icons.File
+
+/** What a document's icon on its tab is drawn in: its kind of file's colour, as lists of files draw it ([FileIcons]); the tab's own for one with none, or that shows its icon alone. */
+internal fun tabIconColor(program: EditorProgram, document: EditorDocument): Color =
+    if (tabIconAlone(program, document)) Color.Unspecified else document.file?.let(FileIcons.of)?.color ?: Color.Unspecified
 
 /** Whether a document's tab shows its icon and no title: where it asks so ([EditorDocument.iconAlone]) and has an icon that tells it from others. */
 internal fun tabIconAlone(program: EditorProgram, document: EditorDocument): Boolean =

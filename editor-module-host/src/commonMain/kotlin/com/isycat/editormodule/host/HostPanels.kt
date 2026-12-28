@@ -125,8 +125,41 @@ class HostDocks(
             sizeBy(editor)
         }
 
+    /** The same while the document in front shows as its code ([design]); null, as [sizes] says ([EditorProgram.codeDockSizes]). */
+    var codeSizes: ((editor: String?) -> DockSizes)? = null
+        set(value) {
+            if (value == null) turn(false)
+            field = value
+            sizeBy(editor)
+        }
+
+    /** Whether the panes have the sizes for code now ([codeSizes]); what was dragged of them in design is then in [aside], and the other way round. */
+    private var asCode = false
+
+    /** What was dragged in each editor, by [editor], in the one of design and code whose sizes the panes don't have now, or for code alone where the editor isn't in front. */
+    private val aside = HashMap<String, String>()
+
+    /** Gives the panes the sizes they have over code, or in design again. */
+    private fun turn(code: Boolean) {
+        if (code == asCode) return
+        val now = dragged
+        dragged = aside[editor]
+        aside[editor] = now.orEmpty()
+        asCode = code
+        sizeBy(editor)
+    }
+
+    /** Also what was dragged of the sizes this editor's panes don't have now, in design or over code. */
+    override fun reset() {
+        super.reset()
+        aside.remove(editor)
+    }
+
+    /** Whether [document] is one a panel designs that shows as its code, where that has sizes of its own. */
+    private fun coded(document: EditorDocument?): Boolean = codeSizes != null && document != null && designs(document) && !designing(document)
+
     private fun sizeBy(editor: String) {
-        defaultSizes = sizes(editor.takeIf { it != START })
+        defaultSizes = (codeSizes.takeIf { asCode } ?: sizes)(editor.takeIf { it != START })
     }
 
     init {
@@ -140,8 +173,10 @@ class HostDocks(
         val lines = StringBuilder()
         fun end() {
             name?.let {
-                layouts[it] = lines.toString()
-                editor = it
+                if (it.endsWith(AS_CODE)) aside[it.removeSuffix(AS_CODE)] = lines.toString() else {
+                    layouts[it] = lines.toString()
+                    editor = it
+                }
             }
             lines.clear()
         }
@@ -157,10 +192,18 @@ class HostDocks(
     /**
      * Lays the panels out as [editor] left them, its first time by default, keeping the layout of the one before; the
      * documents' tabs stay as they are ([layBeside]). Null, no document in front, leaves the panels as they are; so does
-     * the first editor of all, which takes them as the person laid them out at the start.
+     * the first editor of all, which takes them as the person laid them out at the start. [document] is the one in front.
      */
-    internal fun follow(editor: String?) {
-        if (editor == null || editor == this.editor) return
+    internal fun follow(editor: String?, document: EditorDocument? = null) {
+        if (editor == null) return
+        // A layout is kept with the sizes of design.
+        if (editor != this.editor) turn(false)
+        move(editor)
+        turn(coded(document))
+    }
+
+    private fun move(editor: String) {
+        if (editor == this.editor) return
         val before = this.editor
         this.editor = editor
         if (before == START && editor !in layouts) return sizeBy(editor)
@@ -250,6 +293,7 @@ class HostDocks(
     /** Shows [document] in design, its designing panel in the middle, or as itself with that panel docked beside. */
     fun design(document: EditorDocument, design: Boolean) {
         if (design) asThemselves.remove(document) else asThemselves[document] = true
+        if (document == front()) turn(coded(document))
     }
 
     /** Forgets [document] as it closes. */
@@ -260,13 +304,20 @@ class HostDocks(
     /** Keeps every editor's layout in the preferences, the one in use last, as it stands now. */
     fun keep() {
         if (panels.isEmpty()) return
-        val all = layouts + (editor to save())
+        val was = asCode
+        turn(false)
+        // Those for code first: the last is the layout in use.
+        val all = aside.mapKeys { it.key + AS_CODE } + layouts + (editor to save())
+        turn(was)
         preferences?.write(KEY, buildString { for ((name, layout) in all) append(EDITOR).append(name).append('\n').append(layout) })
     }
 
     internal companion object {
         private const val KEY = "docks"
         private const val EDITOR = "editor "
+
+        /** Ends the name of what is kept of an editor's sizes over code ([codeSizes]). */
+        private const val AS_CODE = " as code"
 
         /** The editor named until a first document comes in front of the main window: the program's start. */
         const val START = "start"

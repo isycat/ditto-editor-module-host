@@ -2,6 +2,7 @@ package toolkit.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,7 +90,7 @@ fun MenuButton(icon: ImageVector, text: String, tooltip: String?, items: () -> L
 /**
  * The + on a list's heading that adds to that list, opening a menu of what can be added ([items], made as it opens).
  * Every editor's lists add this one way (docs/ux-standards.md I5, W7): an icon on the heading, its words in [tooltip].
- * It is as large as the design has buttons where it stands: 32 in a panel's heading ([PanelHeader]), 20 in a [Section]'s.
+ * It is as large as the design has buttons where it stands: 32 in a panel's heading ([PanelHeader]) or its own top row ([InPanelHeading]), 20 in a [Section]'s.
  */
 @Composable
 fun AddMenu(tooltip: String, modifier: Modifier = Modifier, items: () -> List<MenuItem>) {
@@ -102,6 +103,10 @@ fun AddMenu(tooltip: String, modifier: Modifier = Modifier, items: () -> List<Me
 
 /** Whether this is among a panel's heading's actions ([PanelHeader]), whose buttons are larger than a [Section]'s. */
 internal val LocalInPanelHeader = staticCompositionLocalOf { false }
+
+/** [content] is in a row over a panel that is no [PanelHeader], as the panel's own top row: its buttons are a heading's ([AddMenu]). */
+@Composable
+fun InPanelHeading(content: @Composable () -> Unit) = CompositionLocalProvider(LocalInPanelHeader provides true, content)
 
 /** How long the pointer rests on a thing before its tip shows, in milliseconds. */
 const val TIP_DELAY: Long = com.isycat.compose.ditto.DittoMotion.TIP

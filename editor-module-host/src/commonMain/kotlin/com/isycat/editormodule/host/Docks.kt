@@ -188,6 +188,34 @@ open class Docks<P : DockPanel>(
         get() = draggedBottomSplit ?: defaultSizes.bottomSplit.coerceIn(SPLITS)
         set(value) { draggedBottomSplit = value }
 
+    /** What the person dragged of the panes' sizes and splits, as [save] writes it; set, it is that, and null none of it. */
+    internal var dragged: String?
+        get() = buildString {
+            append("sizes")
+            for (size in listOf(draggedLeft, draggedRight, draggedBottom)) append(' ').append(size?.value ?: "-")
+            append(' ').append(DRAGGED).append('\n')
+            append("splits")
+            for (split in listOf(draggedLeftSplit, draggedRightSplit, draggedBottomSplit)) append(' ').append(split ?: "-")
+            append(' ').append(DRAGGED).append('\n')
+        }
+        set(text) {
+            val lines = text.orEmpty().lines().map { line -> line.trim().split(' ').filter { it.isNotEmpty() } }
+            fun read(name: String, first: List<Float>): List<Float?> {
+                val words = lines.lastOrNull { it.firstOrNull() == name }.orEmpty()
+                val read = words.drop(1).take(3).map { it.toFloatOrNull() }.takeIf { it.size == 3 } ?: return listOf(null, null, null)
+                // Before 0.47.0 every one was written, dragged or not: one that is what they all began with was not.
+                return if (words.getOrNull(4) == DRAGGED) read else read.zip(first) { size, began -> size.takeIf { it != began } }
+            }
+            val (left, right, bottom) = read("sizes", FIRST_SIZES)
+            draggedLeft = left?.coerceIn(120f, 1200f)?.dp
+            draggedRight = right?.coerceIn(160f, 1200f)?.dp
+            draggedBottom = bottom?.coerceIn(80f, 1200f)?.dp
+            val (leftSplit, rightSplit, bottomSplit) = read("splits", FIRST_SPLITS)
+            draggedLeftSplit = leftSplit?.coerceIn(SPLITS)
+            draggedRightSplit = rightSplit?.coerceIn(SPLITS)
+            draggedBottomSplit = bottomSplit?.coerceIn(SPLITS)
+        }
+
     /** [pane] goes back to the size it has until it is dragged ([defaultSizes]). */
     fun resetSize(pane: Pane) {
         when (pane) {
@@ -412,12 +440,7 @@ open class Docks<P : DockPanel>(
             tabs.getValue(dock) += panels
             panels.firstOrNull()?.let { active[dock] = it }
         }
-        draggedLeft = null
-        draggedRight = null
-        draggedBottom = null
-        draggedLeftSplit = null
-        draggedRightSplit = null
-        draggedBottomSplit = null
+        dragged = null
     }
 
     /**
@@ -455,12 +478,7 @@ open class Docks<P : DockPanel>(
         append("detached")
         for (panel in detached) append(' ').append(panel.name).append(':').append(home[panel]?.name ?: defaultDock(panel).name)
         append('\n')
-        append("sizes")
-        for (size in listOf(draggedLeft, draggedRight, draggedBottom)) append(' ').append(size?.value ?: "-")
-        append(' ').append(DRAGGED).append('\n')
-        append("splits")
-        for (split in listOf(draggedLeftSplit, draggedRightSplit, draggedBottomSplit)) append(' ').append(split ?: "-")
-        append(' ').append(DRAGGED).append('\n')
+        append(dragged)
         if (hidden.isNotEmpty()) append("hidden ").append(hidden.joinToString(" ") { it.name }).append('\n')
         if (folded.isNotEmpty()) append("folded ").append(folded.joinToString(" ") { it.name }).append('\n')
         for ((panel, at) in places) {
@@ -476,14 +494,12 @@ open class Docks<P : DockPanel>(
      * ends up somewhere.
      */
     fun load(text: String) {
-        reset()
+        layDefaults()
         val version = text.lines().firstNotNullOfOrNull { line -> line.trim().takeIf { it.startsWith("layout ") }?.removePrefix("layout ")?.toIntOrNull() }
         if (version != VERSION) return
         val placed = HashSet<P>()
         val docks = HashMap<Dock, Pair<P?, List<P>>>()
         val floating = ArrayList<Pair<P, Dock>>()
-        var sizes: List<Float?>? = null
-        var splits: List<Float?>? = null
         var hiddenPanes: List<Pane> = emptyList()
         var foldedDocks: List<Dock> = emptyList()
         val stood = HashMap<P, FloatingPlace>()
@@ -499,14 +515,6 @@ open class Docks<P : DockPanel>(
                     val panel = named(word.substringBefore(':')) ?: continue
                     val dock = Dock.entries.firstOrNull { it.name == word.substringAfter(':') }?.takeIf { panel.document == (it == Dock.CENTER) } ?: defaultDock(panel)
                     if (placed.add(panel)) floating += panel to dock
-                }
-                "sizes" -> sizes = words.drop(1).take(3).map { it.toFloatOrNull() }.takeIf { it.size == 3 }?.let { read ->
-                    // Before 0.47.0 every size was written, dragged or not: one that is what they all began with was not.
-                    if (words.getOrNull(4) == DRAGGED) read else read.zip(FIRST_SIZES) { size, first -> size.takeIf { it != first } }
-                }
-                "splits" -> splits = words.drop(1).take(3).map { it.toFloatOrNull() }.takeIf { it.size == 3 }?.let { read ->
-                    // As the sizes: before 0.47.0 each was written, dragged or not.
-                    if (words.getOrNull(4) == DRAGGED) read else read.zip(FIRST_SPLITS) { split, first -> split.takeIf { it != first } }
                 }
                 "place" -> {
                     val panel = words.getOrNull(1)?.let(named) ?: continue
@@ -539,18 +547,9 @@ open class Docks<P : DockPanel>(
                 if (active[dock] == null) active[dock] = panel
             }
         }
-        sizes?.let { (left, right, bottom) ->
-            draggedLeft = left?.coerceIn(120f, 1200f)?.dp
-            draggedRight = right?.coerceIn(160f, 1200f)?.dp
-            draggedBottom = bottom?.coerceIn(80f, 1200f)?.dp
-        }
+        dragged = text
         hidden += hiddenPanes.distinct()
         folded += foldedDocks.distinct()
-        splits?.let { (left, right, bottom) ->
-            draggedLeftSplit = left?.coerceIn(SPLITS)
-            draggedRightSplit = right?.coerceIn(SPLITS)
-            draggedBottomSplit = bottom?.coerceIn(SPLITS)
-        }
     }
 
     /** Where [panel] docks by default: as [defaults] say, else the middle for a document, the right for a panel. */

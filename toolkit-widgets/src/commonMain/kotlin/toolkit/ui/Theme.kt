@@ -76,7 +76,7 @@ class EditorColors(
     val prefab: Color = DarkColors.tertiary,
     val play: Color = DarkColors.success,
     /** Tints the whole frame while the game runs, so play mode is unmistakable. */
-    val playTint: Color = DarkColors.successContainer,
+    val playTint: Color = Color(0xFF2E7D5B),
     val shadow: Color = Color(0x80000000),
     val scrim: Color = DarkColors.scrim,
 )

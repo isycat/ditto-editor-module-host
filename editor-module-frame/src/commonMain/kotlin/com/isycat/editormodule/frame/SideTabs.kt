@@ -63,6 +63,7 @@ import com.isycat.editormodule.host.Docks
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.HostPanel
 import toolkit.text.loc
+import toolkit.ui.InPanelHeading
 import toolkit.ui.PopupMenu
 import toolkit.ui.widgetPlatform
 
@@ -206,7 +207,7 @@ fun <P : DockPanel> PanelTopRow(layout: Docks<P>, panel: P, modifier: Modifier =
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().height(headingHeight).padding(horizontal = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             beside?.run { Before() }
-            Row(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { row() }
+            Row(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { InPanelHeading { row() } }
             beside?.run { After() }
         }
         if (layout.topRowLine(panel)) Box(Modifier.fillMaxWidth().height(1.dp).background(Ditto.colors.outlineVariant.copy(alpha = 0.8f)))

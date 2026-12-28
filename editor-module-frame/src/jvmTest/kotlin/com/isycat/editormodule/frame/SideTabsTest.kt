@@ -42,6 +42,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import toolkit.ui.AddMenu
 import toolkit.ui.EditorTheme
 import toolkit.ui.Icons
 import toolkit.ui.Label
@@ -62,7 +63,10 @@ class SideTabsTest {
 
     private val docks = object : Docks<Sample>({ name -> all.firstOrNull { it.name == name } }, listOf(Dock.BOTTOM to listOf(assets, code, console), Dock.RIGHT to listOf(layers))) {
         override fun topRow(panel: Sample): (@Composable RowScope.() -> Unit)? = if (panel == code || panel == layers) null else {
-            { Label("${panel.title} row") }
+            {
+                Label("${panel.title} row")
+                if (panel == assets) AddMenu("Add an asset") { emptyList() }
+            }
         }
 
         override fun topRowLine(panel: Sample) = panel != console
@@ -122,6 +126,12 @@ class SideTabsTest {
         assertEquals(top + 35.dp, onNodeWithText("Assets here").getUnclippedBoundsInRoot().top)
         // The other panes keep their names on top.
         onNodeWithText("Layers").assertExists()
+    }
+
+    @Test
+    fun whatAddsInAPanelsOwnRowIsAsLargeAsItsOtherButtons() = runComposeUiTest {
+        show()
+        assertEquals(button to button, icon("Add an asset").let { it.right - it.left to it.bottom - it.top })
     }
 
     @Test
