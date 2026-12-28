@@ -40,7 +40,8 @@ private fun arranged(state: HostDocuments, program: EditorProgram, rows: HostMen
 
 /**
  * The host's rows of a program's menu, each as it stands now, for the program to order ([EditorProgram.menuOrder]): in
- * its menu, or in one inside it, as [shortcuts] and [about] in Help. A row it leaves out keeps its key and is still
+ * its menu, or in one inside it, as [shortcuts] and [about] in Help, under an icon or a name of its own where it asks
+ * ([MenuItem.shownAs]). A row it leaves out keeps its key and is still
  * found by quick search. What the program or its platform has not is null or empty.
  */
 class HostMenu internal constructor(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit) {
@@ -99,10 +100,10 @@ class HostMenu internal constructor(state: HostDocuments, program: EditorProgram
         over.panels.map { panel -> MenuItem(panel.title(), icon = panel.icon, checked = !over[panel].collapsed) { over.fold(panel) } }
     }.orEmpty()
     val quickSearch: MenuItem = MenuItem("Quick search…".loc, keys.label(Command.QUICK_SEARCH), Icons.Search) { onSearch() }
-    val preferences: MenuItem = MenuItem("Preferences…".loc, keys.label(Command.PREFERENCES), Icons.Settings) { state.openPreferences() }
+    val preferences: MenuItem = MenuItem("Preferences".loc, keys.label(Command.PREFERENCES), Icons.Settings) { state.openPreferences() }
     val shortcuts: MenuItem = MenuItem("Keyboard shortcuts".loc, keys.label(Command.SHORTCUTS), Icons.Keyboard) { state.shortcutsOpen = true }
     val about: MenuItem? = program.about?.let { MenuItem("About {program}".loc("program" to program.name), icon = Icons.Info) { state.aboutOpen = true } }
-    val quit: MenuItem? = if (state.platform.quits) MenuItem("Quit".loc) { state.quit() } else null
+    val quit: MenuItem? = if (state.platform.quits) MenuItem("Quit".loc, keys.label(Command.QUIT)) { state.quit() } else null
 
     // The program's own View menu, where it has one, lists the panels too, first: one menu of that name, not two.
     private val given = program.menu(state)
@@ -188,8 +189,8 @@ private fun showInFileManager(state: HostDocuments, document: EditorDocument?): 
 /** Why a document not yet saved is shown in no file manager. */
 val saveFirst: String get() = "Save it first: it is in no file yet".loc
 
-/** [items] and all in the menus inside them. */
-private fun placed(items: List<MenuItem>): Set<MenuItem> = items.flatMapTo(HashSet()) { item -> item.children?.let(::placed).orEmpty() + item }
+/** What acts among [items] and in the menus inside them; each is known by what it does, however a program shows it ([MenuItem.shownAs]). */
+private fun leaves(items: List<MenuItem>): List<MenuItem> = items.filter { it.label != null }.flatMap { item -> item.children?.let(::leaves) ?: listOf(item) }
 
 /** What quick search finds in a program: its menu's commands, the commands its modules add, and the files it opened lately. */
 fun hostSearchables(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit): List<SearchResult> = buildList {
@@ -215,8 +216,8 @@ fun hostSearchables(state: HostDocuments, program: EditorProgram, onSearch: () -
     walk(menu, program.name, null)
     // The host's rows the program's order leaves out.
     if (program.menuOrder != null) {
-        val placed = placed(menu)
-        walk(rows.standard().filter { it !in placed && it.children?.any(placed::contains) != true }, program.name, null)
+        val placed = leaves(menu).mapTo(HashSet()) { it.action }
+        walk(rows.standard().filter { row -> leaves(listOf(row)).none { it.action in placed } }, program.name, null)
     }
     // The commands the program's modules add.
     for (command in state.extensions.commands) add(SearchResult(command.title.loc, program.name, SearchKind.COMMAND, null, run = command.run))
@@ -258,6 +259,7 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
         // Pressed again while quick search shows, its key puts it away.
         Command.QUICK_SEARCH -> state.searchDismiss?.invoke() ?: onSearch()
         Command.PREFERENCES -> state.openPreferences()
+        Command.QUIT -> if (state.platform.quits) state.quit() else return false
         Command.SHORTCUTS -> state.shortcutsOpen = true
         Command.BACK -> return state.step(back = true)
         Command.FORWARD -> return state.step(back = false)
@@ -285,7 +287,7 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
  * commands do too ([showCommand]).
  */
 val HOST_COMMANDS = setOf(
-    Command.NEW, Command.OPEN, Command.SAVE, Command.SAVE_AS, Command.CLOSE_TAB, Command.QUICK_SEARCH, Command.PREFERENCES, Command.SHORTCUTS,
+    Command.NEW, Command.OPEN, Command.SAVE, Command.SAVE_AS, Command.CLOSE_TAB, Command.QUICK_SEARCH, Command.PREFERENCES, Command.SHORTCUTS, Command.QUIT,
     Command.LARGER_INTERFACE, Command.SMALLER_INTERFACE, Command.INTERFACE_AS_SET, Command.NEXT_TAB, Command.PREVIOUS_TAB, Command.LEFT_PANELS,
 )
 

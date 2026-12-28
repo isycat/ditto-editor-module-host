@@ -368,6 +368,8 @@ final class com.isycat.editormodule/Command : toolkit.appshell.keys/KeyCommand {
             final fun <get-PREVIOUS_TAB>(): com.isycat.editormodule/Command // com.isycat.editormodule/Command.Companion.PREVIOUS_TAB.<get-PREVIOUS_TAB>|<get-PREVIOUS_TAB>(){}[0]
         final val QUICK_SEARCH // com.isycat.editormodule/Command.Companion.QUICK_SEARCH|{}QUICK_SEARCH[0]
             final fun <get-QUICK_SEARCH>(): com.isycat.editormodule/Command // com.isycat.editormodule/Command.Companion.QUICK_SEARCH.<get-QUICK_SEARCH>|<get-QUICK_SEARCH>(){}[0]
+        final val QUIT // com.isycat.editormodule/Command.Companion.QUIT|{}QUIT[0]
+            final fun <get-QUIT>(): com.isycat.editormodule/Command // com.isycat.editormodule/Command.Companion.QUIT.<get-QUIT>|<get-QUIT>(){}[0]
         final val REDO // com.isycat.editormodule/Command.Companion.REDO|{}REDO[0]
             final fun <get-REDO>(): com.isycat.editormodule/Command // com.isycat.editormodule/Command.Companion.REDO.<get-REDO>|<get-REDO>(){}[0]
         final val RENAME // com.isycat.editormodule/Command.Companion.RENAME|{}RENAME[0]

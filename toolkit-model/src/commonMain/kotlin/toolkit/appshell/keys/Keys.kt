@@ -209,7 +209,8 @@ internal fun keyLabel(english: String, mac: Boolean): String = when (english) {
     "Alt" -> "Alt".loc(context = "a key")
     "Option" -> "Option".loc(context = "a key")
     "Meta" -> "Meta".loc(context = "a key")
-    "Delete" -> "Delete".loc(context = "a key")
+    // Beside a menu's entries and on key caps, as the design writes them. A Mac's Delete is another key on most keyboards.
+    "Delete" -> if (mac) "Delete".loc(context = "a key") else "Del".loc(context = "a key")
     "Backspace" -> "Backspace".loc(context = "a key")
     "Insert" -> "Insert".loc(context = "a key")
     "Home" -> "Home".loc(context = "a key")
@@ -219,7 +220,7 @@ internal fun keyLabel(english: String, mac: Boolean): String = when (english) {
     "Enter" -> "Enter".loc(context = "a key")
     "Tab" -> "Tab".loc(context = "a key")
     "Space" -> "Space".loc(context = "a key")
-    "Escape" -> "Escape".loc(context = "a key")
+    "Escape" -> "Esc".loc(context = "a key")
     "Left" -> "Left".loc(context = "a key")
     "Right" -> "Right".loc(context = "a key")
     "Up" -> "Up".loc(context = "a key")

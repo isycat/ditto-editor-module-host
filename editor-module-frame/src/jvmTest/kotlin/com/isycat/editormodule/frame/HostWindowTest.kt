@@ -7,8 +7,11 @@ import toolkit.files.FilePath
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
@@ -73,6 +76,22 @@ class HostWindowTest {
         onNodeWithText("Shopping.note").assertExists()
         onNodeWithText("note: eggs").assertExists()
         onNodeWithText("Start a note").assertDoesNotExist()
+    }
+
+    /** The plus after the tabs does what New does; a program whose tabs open from elsewhere has none. */
+    @Test
+    fun aPlusAfterTheTabsBeginsANewDocument() = runComposeUiTest {
+        var shown by androidx.compose.runtime.mutableStateOf(program)
+        setContent { EditorTheme { Box(Modifier.size(1100.dp, 640.dp)) { HostScreen(state, shown, null, WindowState(), {}) } } }
+        state.open(scratch.resolve("Shopping.note").also { Files.writeString(it, "note: eggs") }.filePath)
+        waitForIdle()
+        onNodeWithText("Start a note").assertDoesNotExist()
+        onNodeWithContentDescription("New tab").performClick()
+        waitForIdle()
+        onNodeWithText("Start a note").assertExists()
+        shown = EditorProgram("notes", "Notes", newTab = false) { toolkit.ui.Label("Start a note") }
+        waitForIdle()
+        onNodeWithContentDescription("New tab").assertDoesNotExist()
     }
 
     @Test
@@ -146,7 +165,7 @@ class HostWindowTest {
             "Notes", HostExtensions.of(listOf(NoteModule(), module)), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined),
         )
         val menu = hostMenu(documents, program) {}
-        assertEquals(documents.settings.keymap.label(Command.PREFERENCES), menu.single { it.label == "Preferences…" }.shortcut)
+        assertEquals(documents.settings.keymap.label(Command.PREFERENCES), menu.single { it.label == "Preferences" }.shortcut)
         menu.single { it.label == "Keyboard shortcuts" }.action()
         assertTrue(documents.shortcutsOpen)
         assertTrue(perform(documents, Command.PREFERENCES))

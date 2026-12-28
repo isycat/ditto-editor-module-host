@@ -885,6 +885,8 @@ public final class toolkit/ui/MenuItem {
 	public final fun getSearchAs ()Ljava/lang/String;
 	public final fun getShortcut ()Ljava/lang/String;
 	public final fun getTip ()Ljava/lang/String;
+	public final fun shownAs (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;)Ltoolkit/ui/MenuItem;
+	public static synthetic fun shownAs$default (Ltoolkit/ui/MenuItem;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ILjava/lang/Object;)Ltoolkit/ui/MenuItem;
 }
 
 public final class toolkit/ui/MenuItem$Companion {

@@ -124,6 +124,11 @@ class EditorProgram(
      */
     val startTab: Boolean = true,
     /**
+     * Whether a plus after its tabs does what New does, as the design has it: false for a program whose tabs open from
+     * elsewhere, as an IDE's from its files. A narrow window's list of the documents ends in it either way.
+     */
+    val newTab: Boolean = true,
+    /**
      * What its window works on, after its name in the window's title and alone in its title bar, as a game editor's
      * project by its name: the directory it works in ([HostDocuments.workspace]) by default, none while it works in none.
      */

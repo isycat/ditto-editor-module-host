@@ -137,14 +137,15 @@ class HostMenuTest {
             "notes", "Notes", about = ProgramAbout("Keeps notes", "1.0"), menu = { listOf(MenuItem("Tidy")) },
             menuOrder = { _, host ->
                 listOf(
-                    MenuItem.SEPARATOR, host.new, host.open, MenuItem("Open recent".loc, children = listOf(MenuItem("Meadow") { opened = "Meadow" })), MenuItem.SEPARATOR,
+                    MenuItem.SEPARATOR, host.new.shownAs(icon = toolkit.ui.Icons.File), host.open, MenuItem("Open recent".loc, children = listOf(MenuItem("Meadow") { opened = "Meadow" })), MenuItem.SEPARATOR,
                     MenuItem.SEPARATOR, MenuItem("Help", children = listOfNotNull(host.shortcuts, host.about)),
                 ) + host.program + listOf(MenuItem.SEPARATOR, host.preferences, MenuItem.SEPARATOR)
             },
         ) {}
         val menu = hostMenu(made.state, program) {}
-        assertEquals(listOf("New…", "Open…", "Open recent", null, "Help", "Tidy", null, "Preferences…"), menu.map { it.label })
+        assertEquals(listOf("New…", "Open…", "Open recent", null, "Help", "Tidy", null, "Preferences"), menu.map { it.label })
         assertEquals(listOf("Keyboard shortcuts", "About Notes"), menu.single { it.label == "Help" }.children!!.map { it.label })
+        assertEquals(toolkit.ui.Icons.File, menu.first().icon)
         menu[2].children!!.single().action()
         assertEquals("Meadow", opened)
 
@@ -155,6 +156,21 @@ class HostMenuTest {
         val shortcuts = found.single { it.title == "Keyboard shortcuts" }
         assertEquals("Notes › Help", shortcuts.detail)
         assertEquals(made.state.settings.keymap.label(com.isycat.editormodule.Command.SHORTCUTS), shortcuts.shortcut, "its key, in a menu inside the menu too")
+    }
+
+    /** Quit has Cmd+Q on macOS, elsewhere the key a program binds it to, and none on a page, which does not end. */
+    @Test
+    fun quitHasTheKeyOfTheSystemOrTheProgram() {
+        val quit = com.isycat.editormodule.Command.QUIT
+        val q = toolkit.appshell.keys.KeyChord(toolkit.appshell.keys.KeyCodes.Q, control = true)
+        assertEquals(listOf(q), toolkit.appshell.keys.Keymap(com.isycat.editormodule.Command.STANDARD, mac = true).chords(quit))
+        assertEquals(emptyList(), toolkit.appshell.keys.Keymap(com.isycat.editormodule.Command.STANDARD, mac = false).chords(quit))
+        fun session(quits: Boolean) = EditorSession(
+            EditorProgram("notes", "Notes", standardKeys = mapOf(quit.id to listOf(q))) {}, emptyList(), CoroutineScope(Dispatchers.Unconfined), NoDialogs, SessionHome.NOTHING, {}, Platform(true, quits),
+        )
+        val state = session(quits = true).documents
+        assertEquals(state.settings.keymap.text(q), hostMenu(state, EditorProgram("notes", "Notes") {}) {}.last().shortcut)
+        assertTrue(quit !in session(quits = false).settings.keymap.commands)
     }
 
     /** Quit from the menu, with work unsaved, asks first; Save then ends the program with the work in its file. */

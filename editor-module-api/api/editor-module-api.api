@@ -50,6 +50,7 @@ public final class com/isycat/editormodule/Command$Companion {
 	public final fun getPREFERENCES ()Lcom/isycat/editormodule/Command;
 	public final fun getPREVIOUS_TAB ()Lcom/isycat/editormodule/Command;
 	public final fun getQUICK_SEARCH ()Lcom/isycat/editormodule/Command;
+	public final fun getQUIT ()Lcom/isycat/editormodule/Command;
 	public final fun getREDO ()Lcom/isycat/editormodule/Command;
 	public final fun getRENAME ()Lcom/isycat/editormodule/Command;
 	public final fun getSAVE ()Lcom/isycat/editormodule/Command;
