@@ -42,6 +42,7 @@ internal object DittoWordsInLanguage : DittoWords() {
     override val brightness: String get() = "Strength and light".loc
     override val hue: String get() = "Hue".loc
     override val opacity: String get() = "Opacity".loc
+    override val intensity: String get() = "Intensity".loc
     override val notAColour: String get() = "This is no colour".loc
     override val pressKeys: String get() = "Press the keys".loc
     override val anchors: List<String>

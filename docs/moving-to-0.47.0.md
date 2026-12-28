@@ -35,8 +35,8 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
 - `PropertyRow(back)`: the round way back of a value that is set over one from elsewhere, named after where that is (EDITOR-168). A
   dialog that `deletes` has its answer outlined.
 - `NestedList` and `ItemList` name a row where it stands: `naming` says which, `onName` hears the name, or null where it stays.
-  `ColourField` with a `LightColour` takes colours brighter than white, and `LightColourField(opacity = true)` has an opacity
-  (EDITOR-178).
+  `ColourField` with a `LightColour` takes colours brighter than white, shown as "#FF8000 ×4", and `LightColourField(opacity = true)`
+  has an opacity (EDITOR-178).
 - `GraphNode(names)`: the room names have beside their fields (EDITOR-179).
 - Icons: `DittoIcons.Key`, `Android`, `Rotation3d`, `MoreVert`. A document tab's icon is 16.
 
