@@ -59,6 +59,13 @@ class EditorProgram(
     /** Its menu's own entries, after New, for the documents as they stand: none by default. */
     val menu: (HostDocuments) -> List<MenuItem> = { emptyList() },
     /**
+     * Its whole menu, in its own order: the host's rows, each by its name, with its own among them and menus of its own
+     * inside, as a Help that holds [HostMenu.shortcuts] and [HostMenu.about], or its own menu of what was opened lately
+     * in place of [HostMenu.recent]. A line that would come first, last or after another is left out. The host's order
+     * where null, with [menu]'s entries after New.
+     */
+    val menuOrder: ((HostDocuments, HostMenu) -> List<MenuItem>)? = null,
+    /**
      * Whether it works in a directory, as an IDE does ([HostDocuments.openDirectory]): its menu opens one and lists those worked
      * in lately, and its documents and panels work with it ([com.isycat.editormodule.extension.DocumentContext.workspace]).
      */
@@ -90,7 +97,7 @@ class EditorProgram(
      * host's commands it wants there too; the host's own list where null.
      */
     val shortcuts: List<ShortcutGroup>? = null,
-    /** Its own pages of Preferences, before the keyboard's and its modules': none by default. */
+    /** Its own pages of Preferences, the first before the keyboard's, the rest after it, then its modules': none by default. */
     val pages: (HostDocuments) -> List<toolkit.appshell.PreferencesPage> = { emptyList() },
     /** Whether its menus take letters, each row's underlined, a letter pressed while one is open running its row: none by default. */
     val menuLetters: Boolean = false,
@@ -150,7 +157,7 @@ class EditorProgram(
     val searchables: (HostDocuments) -> List<toolkit.ui.SearchResult> = { emptyList() },
     /** What the host's quick search says it finds besides commands, in its empty box; the host's words where null. */
     val searchFinds: String? = null,
-    /** Whether its documents are text: quick search then shades the window a little, where it leaves a view as it is. */
+    /** Whether its documents are text. Nothing reads it since 0.47.0: quick search shades the window over views as well. */
     val overText: Boolean = false,
     /** What runs along the main window's foot, under its work area: what the program is doing, and where; none where null. */
     val statusBar: (@Composable (HostDocuments) -> Unit)? = null,

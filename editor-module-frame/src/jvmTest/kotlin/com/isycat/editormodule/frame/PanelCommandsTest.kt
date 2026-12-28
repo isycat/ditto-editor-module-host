@@ -139,7 +139,7 @@ class PanelCommandsTest {
     @Test
     fun theViewMenuListsEachPanelWithItsKeyAndQuickSearchFindsIt() {
         val view = hostMenu(state, program) {}.single { it.label == PANELS }
-        assertEquals(listOf("Outline", "World", "Numbers", "List"), view.children!!.map { it.label })
+        assertEquals(listOf("Outline", "World", "Numbers"), view.children!!.map { it.label }, "not the list, with no document open that it shows beside")
         val entry = view.children!!.first()
         assertEquals("Outline", entry.label)
         assertEquals(state.settings.keymap.label(command), entry.shortcut)
@@ -152,7 +152,7 @@ class PanelCommandsTest {
         fun check(view: String) {
             val menu = hostMenu(state, program) {}
             assertEquals(1, menu.count { it.label == view }, "one $view menu")
-            assertEquals(listOf("Outline", "World", "Numbers", "List", null, "Reset layout"), menu[2].children!!.map { it.label })
+            assertEquals(listOf("Outline", "World", "Numbers", null, "Reset layout"), menu[2].children!!.map { it.label })
             assertEquals(1, hostSearchables(state, program) {}.count { it.title == "Outline" })
         }
         check("View")
@@ -166,18 +166,17 @@ class PanelCommandsTest {
 
     @Test
     fun aPanelOfOneDocumentBringsThatDocumentForward() = runComposeUiTest {
-        fun entry() = hostMenu(state, program) {}.single { it.label == PANELS }.children!!.single { it.label == "List" }
+        fun entry() = hostMenu(state, program) {}.single { it.label == PANELS }.children!!.singleOrNull { it.label == "List" }
         fun open(name: String) = state.open(scratch.resolve("$name.note").also { Files.writeString(it, "note: eggs") }.filePath)
         val command = extensions.panelCommands[3]
         open("Diary")
-        assertFalse(entry().enabled, "greyed with no document open that it shows beside")
+        assertEquals(null, entry(), "not listed with no document open that it shows beside")
         assertFalse(perform(state, command))
         for (name in listOf("Shopping", "Shopping more", "Diary")) open(name)
         state.show(state.documents.single { it.title.startsWith("Shopping.") })
         state.show(state.documents.single { it.title.startsWith("Diary") })
         setContent { EditorTheme { Box(Modifier.size(1100.dp, 640.dp)) { HostScreen(state, program, null, {}) } } }
-        assertTrue(entry().enabled)
-        entry().action()
+        entry()!!.action()
         waitForIdle()
         assertEquals("Shopping.note", state.front?.title, "the one turned to last of those it shows beside")
         onNodeWithText("List here").assertExists()

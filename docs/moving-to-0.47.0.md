@@ -19,6 +19,11 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
 
 ## New
 
+- `EditorProgram.menuOrder`: the program's whole menu in its own order (EDITOR-173). It is given the host's rows as a `HostMenu`,
+  each by its name, and puts them among its own and in menus of its own: a Help that holds `shortcuts` and `about`, or its own
+  menu of what was opened lately in place of `recent`. `HostMenu.program` has the entries of `menu`, `panels` those of the View
+  menu. What is null on a platform is left out with `listOfNotNull`, and a line with nothing before or after it goes by itself. A
+  row the program leaves out keeps its key, and quick search still finds it. A program that gives none has the menu it had.
 - `EditorProgram.shortcuts`: what a program's keyboard shortcuts list, as `ShortcutGroup`s of its commands, its keys and what the
   mouse does (EDITOR-166). It stands in place of the host's list, so it names the host's commands it wants there too; `HOST_SHORTCUTS`
   has the host's groups, to put some of them in. Modules' lines come where a group has `ShortcutRow.Given`, or first in it. A
@@ -115,6 +120,15 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
 
 ## Changed
 
+- The View menu lists the panels that can show now, and no greyed ones of documents that are not open (EDITOR-173). A test that looks
+  for a greyed one finds none.
+- Preferences: the Keyboard page is the second, after the first of the program's own (`EditorProgram.pages`), which is General in
+  most; the rest of the program's follow it (EDITOR-173). It came after all of them.
+- Quick search names the key of a command in a menu inside the menu too, and shades the window behind it in every program.
+  `EditorProgram.overText` does nothing now.
+- Preferences' key is Ctrl+, as before, and Cmd+, on macOS. A program that bound another one by itself, and moves to this, keeps both
+  for the people who use it: `standardKeys = mapOf(Command.PREFERENCES.id to listOf(KeyChord(KeyCodes.COMMA, control = true),
+  KeyChord(KeyCodes.S, control = true, alt = true)))`. The menu shows the first. `control` is Cmd on macOS.
 - `ConsolePanel` looks as the design draws it (EDITOR-154). Nothing to do. A test that reads its texts finds the count as "× 3" and
   the filter's placeholder as "Filter", and rows are 36 high.
 - The window's own buttons are 46 wide, as the design has them, where the person did not choose. Preferences, Wide window buttons, turned

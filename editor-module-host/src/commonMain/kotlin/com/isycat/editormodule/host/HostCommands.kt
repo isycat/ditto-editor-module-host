@@ -29,80 +29,133 @@ fun hostTitle(program: EditorProgram, state: HostDocuments): String = toolkit.ap
  * A program's menu: New, the program's own entries ([EditorProgram.menu]), Open and the files opened lately, Save, Save
  * as and Close for the document in front, quick search, Preferences, the keyboard shortcuts, and Quit; each with the key
  * the keymap gives its command. The modules' panels are in a View menu ([PANELS]): the program's own where it has one of
- * that name, before what that lists, else one of the host's. What the platform cannot do ([HostPlatform.hasFileManager], [HostPlatform.quits]) is not offered.
+ * that name, before what that lists, else one of the host's; one that has nothing to show beside now is not in it. A program may order all of it itself
+ * ([EditorProgram.menuOrder]). What the platform cannot do ([HostPlatform.hasFileManager], [HostPlatform.quits]) is not offered.
  */
-fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit): List<MenuItem> {
-    val keys = state.settings.keymap
-    val front = state.front
-    val saves = front != null && front !is PreferencesDocument
-    val directories = recentDirectories(state.recent)
-    val recent = state.recent.map { file -> MenuItem(file.name, tip = file.shown, detail = directories[file]) { state.open(file) } }
-    return buildList {
-        if (Command.NEW in state.ownCommands) add(MenuItem(ownTitle(state, Command.NEW), keys.label(Command.NEW), Icons.Plus) { state.runs(Command.NEW) })
-        else add(MenuItem(if (state.newMakesDocument) "New file".loc else "New…".loc, keys.label(Command.NEW), Icons.Plus, searchAs = "New".loc) { state.newDocument() })
-        val own = program.menu(state)
-        val panels = panelEntries(state)
-        // The program's own View menu, where it has one, lists the panels too, first: one menu of that name, not two.
-        val view = if (panels.isEmpty()) null else own.firstOrNull { it.children != null && (it.label == PANELS.loc || it.label == PANELS) }
-        addAll(own.map { if (it === view) it.after(panels) else it })
-        add(MenuItem.SEPARATOR)
-        if (Command.OPEN in state.ownCommands) add(MenuItem(ownTitle(state, Command.OPEN), keys.label(Command.OPEN), Icons.Directory) { state.runs(Command.OPEN) })
-        else add(MenuItem("Open…".loc, keys.label(Command.OPEN), Icons.Directory) { state.chooseFile() })
-        add(
-            MenuItem(
-                RECENT.loc, enabled = recent.isNotEmpty(), children = recent,
-                tip = if (recent.isEmpty()) "Nothing opened yet".loc else null,
-            ),
+fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit): List<MenuItem> = arranged(state, program, HostMenu(state, program, onSearch))
+
+/** [rows] as the program orders them ([EditorProgram.menuOrder]), else in the host's own order. */
+private fun arranged(state: HostDocuments, program: EditorProgram, rows: HostMenu): List<MenuItem> =
+    program.menuOrder?.let { order -> tidied(order(state, rows)) } ?: rows.standard()
+
+/**
+ * The host's rows of a program's menu, each as it stands now, for the program to order ([EditorProgram.menuOrder]): in
+ * its menu, or in one inside it, as [shortcuts] and [about] in Help. A row it leaves out keeps its key and is still
+ * found by quick search. What the program or its platform has not is null or empty.
+ */
+class HostMenu internal constructor(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit) {
+    private val keys = state.settings.keymap
+    private val front = state.front
+    private val saves = front != null && front !is PreferencesDocument
+
+    val new: MenuItem =
+        if (Command.NEW in state.ownCommands) MenuItem(ownTitle(state, Command.NEW), keys.label(Command.NEW), Icons.Plus) { state.runs(Command.NEW) }
+        else MenuItem(if (state.newMakesDocument) "New file".loc else "New…".loc, keys.label(Command.NEW), Icons.Plus, searchAs = "New".loc) { state.newDocument() }
+    val open: MenuItem =
+        if (Command.OPEN in state.ownCommands) MenuItem(ownTitle(state, Command.OPEN), keys.label(Command.OPEN), Icons.Directory) { state.runs(Command.OPEN) }
+        else MenuItem("Open…".loc, keys.label(Command.OPEN), Icons.Directory) { state.chooseFile() }
+
+    /** The files opened lately, in a menu of their own; a program that keeps its own list of them puts its own menu here. */
+    val recent: MenuItem = recentDirectories(state.recent).let { directories ->
+        val files = state.recent.map { file -> MenuItem(file.name, tip = file.shown, detail = directories[file]) { state.open(file) } }
+        MenuItem(RECENT.loc, enabled = files.isNotEmpty(), children = files, tip = if (files.isEmpty()) "Nothing opened yet".loc else null)
+    }
+
+    /** What opens a directory, and those worked in lately, where the program works in one ([EditorProgram.directories]). */
+    val directories: List<MenuItem> = if (!program.directories) emptyList() else {
+        val worked = state.recentDirectories.map { directory -> MenuItem(directory.name, tip = directory.shown) { state.openDirectory(directory) } }
+        listOf(
+            MenuItem("Open a directory…".loc, icon = Icons.Directory) { state.chooseDirectory() },
+            MenuItem(RECENT_DIRECTORIES.loc, enabled = worked.isNotEmpty(), children = worked, tip = if (worked.isEmpty()) "No directory opened yet".loc else null),
         )
-        if (program.directories) {
-            add(MenuItem("Open a directory…".loc, icon = Icons.Directory) { state.chooseDirectory() })
-            val worked = state.recentDirectories.map { directory -> MenuItem(directory.name, tip = directory.shown) { state.openDirectory(directory) } }
-            add(MenuItem(RECENT_DIRECTORIES.loc, enabled = worked.isNotEmpty(), children = worked, tip = if (worked.isEmpty()) "No directory opened yet".loc else null))
-        }
-        add(MenuItem("Save".loc, keys.label(Command.SAVE), Icons.Save, enabled = saves) { front?.let(state::save) })
-        add(MenuItem("Save as…".loc, keys.label(Command.SAVE_AS), enabled = saves) { front?.let { state.saveAs(it) } })
-        add(MenuItem("Close".loc, keys.label(Command.CLOSE_TAB), enabled = front != null && state.closes(front)) { front?.let(state::close) })
-        if (state.platform.hasFileManager) add(showInFileManager(state, front))
-        // The document in front's own commands, as its exports (docs/ux-standards.md W7).
-        front?.commands()?.takeIf { it.isNotEmpty() }?.let {
+    }
+    val save: MenuItem = MenuItem("Save".loc, keys.label(Command.SAVE), Icons.Save, enabled = saves) { front?.let(state::save) }
+    val saveAs: MenuItem = MenuItem("Save as…".loc, keys.label(Command.SAVE_AS), enabled = saves) { front?.let { state.saveAs(it) } }
+    val close: MenuItem = MenuItem("Close".loc, keys.label(Command.CLOSE_TAB), enabled = front != null && state.closes(front)) { front?.let(state::close) }
+    val showInFileManager: MenuItem? = if (state.platform.hasFileManager) showInFileManager(state, front) else null
+
+    /** The document in front's own commands, as its exports (docs/ux-standards.md W7). */
+    val document: List<MenuItem> = front?.commands().orEmpty()
+
+    /** The front document's last step to undo and redo, by name, with their keys. */
+    val undo: MenuItem = front?.undo.let { undo ->
+        MenuItem(undo?.undoLabel ?: "Undo".loc, keys.label(Command.UNDO), Icons.Undo, enabled = undo?.canUndo == true, searchAs = "Undo".loc) { undo?.undo() }
+    }
+    val redo: MenuItem = front?.undo.let { undo ->
+        MenuItem(undo?.redoLabel ?: "Redo".loc, keys.label(Command.REDO), Icons.Redo, enabled = undo?.canRedo == true, searchAs = "Redo".loc) { undo?.redo() }
+    }
+
+    /** What shows or hides the left pane, where the program's modules dock any panels there (the IDE's files). */
+    val leftPanels: MenuItem? = if (!state.docks.holdsPanels(Pane.LEFT)) null else {
+        val shown = state.docks.paneShown(Pane.LEFT)
+        MenuItem(if (shown) "Hide the left panels".loc else "Show the left panels".loc, keys.label(Command.LEFT_PANELS)) { state.docks.showPane(Pane.LEFT, !shown) }
+    }
+
+    /** What brings each panel that can show now to the front, for a View menu. */
+    val panels: List<MenuItem> = panelEntries(state)
+
+    /** The panels over the documents, each ticked while it is open, folded to its title or opened by its row. */
+    val overPanels: List<MenuItem> = state.settings.overPanels?.let { over ->
+        over.panels.map { panel -> MenuItem(panel.title(), icon = panel.icon, checked = !over[panel].collapsed) { over.fold(panel) } }
+    }.orEmpty()
+    val quickSearch: MenuItem = MenuItem("Quick search…".loc, keys.label(Command.QUICK_SEARCH), Icons.Search) { onSearch() }
+    val preferences: MenuItem = MenuItem("Preferences…".loc, keys.label(Command.PREFERENCES), Icons.Settings) { state.openPreferences() }
+    val shortcuts: MenuItem = MenuItem("Keyboard shortcuts".loc, keys.label(Command.SHORTCUTS), Icons.Keyboard) { state.shortcutsOpen = true }
+    val about: MenuItem? = program.about?.let { MenuItem("About {program}".loc("program" to program.name), icon = Icons.Info) { state.aboutOpen = true } }
+    val quit: MenuItem? = if (state.platform.quits) MenuItem("Quit".loc) { state.quit() } else null
+
+    // The program's own View menu, where it has one, lists the panels too, first: one menu of that name, not two.
+    private val given = program.menu(state)
+    private val view = if (panels.isEmpty()) null else given.firstOrNull { it.children != null && (it.label == PANELS.loc || it.label == PANELS) }
+
+    /** The program's own entries ([EditorProgram.menu]), its View menu with the [panels] first. */
+    val program: List<MenuItem> = given.map { if (it === view) it.after(panels) else it }
+
+    /** Every row, the program's own too, in the order the host has them in by itself. */
+    internal fun standard(): List<MenuItem> = buildList {
+        add(new)
+        addAll(program)
+        add(MenuItem.SEPARATOR)
+        add(open)
+        add(recent)
+        addAll(directories)
+        add(save)
+        add(saveAs)
+        add(close)
+        showInFileManager?.let(::add)
+        if (document.isNotEmpty()) {
             add(MenuItem.SEPARATOR)
-            addAll(it)
+            addAll(document)
         }
         add(MenuItem.SEPARATOR)
-        // The front document's last step to undo and redo, by name, with their keys.
-        val undo = front?.undo
-        add(MenuItem(undo?.undoLabel ?: "Undo".loc, keys.label(Command.UNDO), Icons.Undo, enabled = undo?.canUndo == true, searchAs = "Undo".loc) { undo?.undo() })
-        add(MenuItem(undo?.redoLabel ?: "Redo".loc, keys.label(Command.REDO), Icons.Redo, enabled = undo?.canRedo == true, searchAs = "Redo".loc) { undo?.redo() })
+        add(undo)
+        add(redo)
         add(MenuItem.SEPARATOR)
-        // The left pane's panels shown or hidden, where the program's modules dock any there (the IDE's files).
-        if (state.docks.holdsPanels(Pane.LEFT)) {
-            val shown = state.docks.paneShown(Pane.LEFT)
-            add(MenuItem(if (shown) "Hide the left panels".loc else "Show the left panels".loc, keys.label(Command.LEFT_PANELS)) { state.docks.showPane(Pane.LEFT, !shown) })
-        }
+        leftPanels?.let(::add)
         if (panels.isNotEmpty() && view == null) add(MenuItem(PANELS.loc, children = panels))
-        // The panels over the documents, each ticked while it is open, folded to its title or opened by its row.
-        state.settings.overPanels?.let { over ->
-            over.panels.forEach { panel ->
-                add(MenuItem(panel.title(), icon = panel.icon, checked = !over[panel].collapsed) { over.fold(panel) })
-            }
-        }
-        add(MenuItem("Quick search…".loc, keys.label(Command.QUICK_SEARCH), Icons.Search) { onSearch() })
-        add(MenuItem("Preferences…".loc, keys.label(Command.PREFERENCES), Icons.Settings) { state.openPreferences() })
-        add(MenuItem("Keyboard shortcuts".loc, keys.label(Command.SHORTCUTS), Icons.Keyboard) { state.shortcutsOpen = true })
-        program.about?.let { add(MenuItem("About {program}".loc("program" to program.name), icon = Icons.Info) { state.aboutOpen = true }) }
-        if (state.platform.quits) {
+        addAll(overPanels)
+        add(quickSearch)
+        add(preferences)
+        add(shortcuts)
+        about?.let(::add)
+        quit?.let {
             add(MenuItem.SEPARATOR)
-            add(MenuItem("Quit".loc) { state.quit() })
+            add(it)
         }
     }
 }
 
-/** Each panel, brought to the front with the keyboard, with its show command's key where the keymap has it. */
+/** [items] with no line first, last or after another, as where what stood between two is not there now. */
+private fun tidied(items: List<MenuItem>): List<MenuItem> = items.filterIndexed { at, item ->
+    item !== MenuItem.SEPARATOR || (at > 0 && items[at - 1] !== MenuItem.SEPARATOR && items.drop(at).any { it !== MenuItem.SEPARATOR })
+}.dropWhile { it === MenuItem.SEPARATOR }
+
+/** Each panel that can show now, brought to the front with the keyboard, with its show command's key where the keymap has it. */
 private fun panelEntries(state: HostDocuments): List<MenuItem> {
     val keys = state.settings.keymap
-    return state.docks.panels.map { panel ->
+    return state.docks.panels.filter { showable(state, it) }.map { panel ->
         val key = keys.label(panel.command).takeIf { panel.command in keys.commands }
-        MenuItem(panel.title.loc, key, panel.icon, enabled = showable(state, panel)) { bring(state, panel) }
+        MenuItem(panel.title.loc, key, panel.icon) { bring(state, panel) }
     }
 }
 
@@ -135,6 +188,9 @@ private fun showInFileManager(state: HostDocuments, document: EditorDocument?): 
 /** Why a document not yet saved is shown in no file manager. */
 val saveFirst: String get() = "Save it first: it is in no file yet".loc
 
+/** [items] and all in the menus inside them. */
+private fun placed(items: List<MenuItem>): Set<MenuItem> = items.flatMapTo(HashSet()) { item -> item.children?.let(::placed).orEmpty() + item }
+
 /** What quick search finds in a program: its menu's commands, the commands its modules add, and the files it opened lately. */
 fun hostSearchables(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit): List<SearchResult> = buildList {
     val keys = state.settings.keymap
@@ -142,19 +198,26 @@ fun hostSearchables(state: HostDocuments, program: EditorProgram, onSearch: () -
     state.front?.let { front -> addAll(localSearchables(front.keyActions, keys)) }
     // Each entry by its own name, said to be from the submenus it is in, however deep: "Create cube", from
     // Entity › Shape. The files opened lately are found as files, below.
-    fun walk(items: List<toolkit.ui.MenuItem>, group: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, top: Boolean) {
+    fun walk(items: List<toolkit.ui.MenuItem>, group: String, icon: androidx.compose.ui.graphics.vector.ImageVector?) {
         for (item in items) {
             val label = item.label ?: continue
             if (item.header) continue
             val children = item.children
             if (children == null) {
-                add(SearchResult((item.searchAs ?: label).removeSuffix("…"), group, SearchKind.COMMAND, item.icon ?: icon, item.shortcut.takeIf { top }, item.enabled, run = item.action))
+                add(SearchResult((item.searchAs ?: label).removeSuffix("…"), group, SearchKind.COMMAND, item.icon ?: icon, item.shortcut, item.enabled, run = item.action))
             } else if (label != RECENT.loc) {
-                walk(children, "$group › $label", item.icon ?: icon, top = false)
+                walk(children, "$group › $label", item.icon ?: icon)
             }
         }
     }
-    walk(hostMenu(state, program, onSearch), program.name, null, top = true)
+    val rows = HostMenu(state, program, onSearch)
+    val menu = arranged(state, program, rows)
+    walk(menu, program.name, null)
+    // The host's rows the program's order leaves out.
+    if (program.menuOrder != null) {
+        val placed = placed(menu)
+        walk(rows.standard().filter { it !in placed && it.children?.any(placed::contains) != true }, program.name, null)
+    }
     // The commands the program's modules add.
     for (command in state.extensions.commands) add(SearchResult(command.title.loc, program.name, SearchKind.COMMAND, null, run = command.run))
     // The directory's files, as an IDE's quick search finds them, and those opened lately that are not among them.

@@ -52,6 +52,14 @@ class HostPreferencesTest {
         pages = { listOf(PreferencesPage("Paper", Icons.File, "How notes look") { Label("Ruled lines") }) },
     ) { Label("Start a note") }
 
+    /** The pages every program has come first: its first, General in most, then the keys. */
+    @Test
+    fun theKeyboardPageComesAfterTheProgramsFirst() {
+        fun page(title: String) = PreferencesPage(title, Icons.File, title) { Label(title) }
+        val program = EditorProgram("notes", "Notes", pages = { listOf(page("General"), page("Paper"), page("Ink")) }) {}
+        assertEquals(listOf("General", "Keyboard", "Paper", "Ink"), hostPreferencesPages(state, program).map { it.title })
+    }
+
     @Test
     fun aDocumentOpensPreferencesAtAPageAndPutsThemAway() = runComposeUiTest {
         val keys = InputRouter(state, toolkit.ui.TextFocus()) {}
