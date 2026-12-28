@@ -94,6 +94,24 @@ class HostWindowTest {
         onNodeWithContentDescription("New tab").assertDoesNotExist()
     }
 
+    /** What the plus opens is the program's to say, and New does what it did. */
+    @Test
+    fun aPlusOpensWhatTheProgramSays() = runComposeUiTest {
+        var opened = 0
+        val own = EditorProgram("notes", "Notes", onNewTab = { opened++ }) { toolkit.ui.Label("Start a note") }
+        setContent { EditorTheme { Box(Modifier.size(1100.dp, 640.dp)) { HostScreen(state, own, null, WindowState(), {}) } } }
+        state.open(scratch.resolve("Shopping.note").also { Files.writeString(it, "note: eggs") }.filePath)
+        waitForIdle()
+        onNodeWithContentDescription("New tab").performClick()
+        waitForIdle()
+        assertEquals(1, opened)
+        onNodeWithText("Start a note").assertDoesNotExist()
+        perform(state, Command.NEW)
+        waitForIdle()
+        assertEquals(1, opened)
+        onNodeWithText("Start a note").assertExists()
+    }
+
     @Test
     fun theMenuNamesEachCommandsKeysAndRunsIt() {
         state.open(scratch.resolve("Shopping.note").also { Files.writeString(it, "note: eggs") }.filePath)

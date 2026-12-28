@@ -129,6 +129,11 @@ class EditorProgram(
      */
     val newTab: Boolean = true,
     /**
+     * What that plus does in place of what New does, as `{ it.showStart() }` for one whose New makes a document at once
+     * ([newMakesDocument]) and whose plus shows its start. New in the menu and its keys stay as they are.
+     */
+    val onNewTab: ((HostDocuments) -> Unit)? = null,
+    /**
      * What its window works on, after its name in the window's title and alone in its title bar, as a game editor's
      * project by its name: the directory it works in ([HostDocuments.workspace]) by default, none while it works in none.
      */

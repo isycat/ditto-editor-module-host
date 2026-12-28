@@ -13,6 +13,11 @@ The host's own messages do (EDITOR-ALIGN-26): "no type of file Notes opens takes
 
 ## Tabs and panes
 
+- Home in the title bar is a tab again (EDITOR-ALIGN-32, compose-lib 1.0.15): its icon alone, right before the first document's, drawn and
+  marked as every tab is. A program changes nothing. A test finds it by its role `Tab` and its name, "Start".
+- `EditorProgram.onNewTab` says what the plus after the tabs opens, apart from New (EDITOR-ALIGN-33). A program whose New makes a document
+  at once and whose plus shows its start sets `onNewTab = { it.showStart() }`. Without it the plus does what New does; `newTab = false`
+  still takes it away.
 - A document's icon on its tab is in its kind of file's colour, the one `FileIcons.of` gives for it, as in lists of files. A program
   that sets `FileIcons.of` changes nothing; a tab that shows its icon alone keeps the bar's colour.
 - `EditorProgram.codeDockSizes`: the panes' sizes while a document that a panel designs shows as its code. What a person drags is then

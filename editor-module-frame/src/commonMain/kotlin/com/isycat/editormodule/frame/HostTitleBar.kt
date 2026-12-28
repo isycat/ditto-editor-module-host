@@ -174,7 +174,7 @@ private fun hostTabs(state: HostDocuments, program: EditorProgram, front: Editor
         // A phone's list of the documents ends in it.
         onAdd = if (!Ditto.touch && !program.newTab) null else ({
             state.active = torn
-            perform(state, Command.NEW)
+            program.onNewTab?.invoke(state) ?: perform(state, Command.NEW)
         }),
         look = InterfaceLook.tabs, ground = Theme.colors.window,
         closeKeys = state.settings.keymap.label(Command.CLOSE_TAB).orEmpty(),
