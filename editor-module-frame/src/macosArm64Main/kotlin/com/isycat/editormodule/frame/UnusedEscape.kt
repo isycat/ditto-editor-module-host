@@ -3,12 +3,14 @@
 package com.isycat.editormodule.frame
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigationevent.NavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.interpretObjCPointerOrNull
 import kotlinx.cinterop.toCPointer
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import platform.AppKit.NSEvent
 import platform.AppKit.NSResponder
 import platform.AppKit.NSView
@@ -17,18 +19,20 @@ import platform.AppKit.NSView
 @Composable
 internal actual fun ClosesPopupsOnEscape(parent: () -> Long) {
     val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher ?: return
-    DisposableEffect(dispatcher) {
+    LaunchedEffect(dispatcher) {
+        // Given just after its content is first composed.
+        while (parent() == 0L) delay(1)
+        val view = interpretObjCPointerOrNull<NSView>(checkNotNull(parent().toCPointer<ByteVar>()).rawValue) ?: return@LaunchedEffect
         val back = GoesBack()
         dispatcher.addInput(back)
-        val view = parent().toCPointer<ByteVar>()?.let { interpretObjCPointerOrNull<NSView>(it.rawValue) }
         // AppKit holds the next one weakly: this effect holds it.
         val hears = HearsEscape(back)
-        view?.let {
-            hears.nextResponder = it.nextResponder
-            it.nextResponder = hears
-        }
-        onDispose {
-            if (view?.nextResponder === hears) view.nextResponder = hears.nextResponder
+        hears.nextResponder = view.nextResponder
+        view.nextResponder = hears
+        try {
+            awaitCancellation()
+        } finally {
+            if (view.nextResponder === hears) view.nextResponder = hears.nextResponder
             dispatcher.removeInput(back)
         }
     }
