@@ -184,7 +184,7 @@ class EditorProgram(
      */
     val noticeTop: (HostDocuments) -> androidx.compose.ui.unit.Dp = { toolkit.ui.NOTICE_TOP },
     /**
-     * How wide its panels' panes are at the sides and how high at the bottom, until the person drags them: for each of its editors
+     * How wide its panels' panes are at the sides and how high at the bottom, and where a split one divides, until the person drags them: for each of its editors
      * ([com.isycat.editormodule.extension.EditorDocument.editor]), and null for no document in front. The host's by default.
      */
     val dockSizes: (editor: String?) -> DockSizes = { DockSizes() },

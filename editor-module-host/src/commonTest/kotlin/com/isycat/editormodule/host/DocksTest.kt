@@ -99,6 +99,25 @@ class DocksTest {
     }
 
     @Test
+    fun aProgramsSplitsHoldUntilThePersonDragsThem() {
+        val sizes = DockSizes(leftSplit = 0.52f, bottomSplit = 0.95f)
+        fun reopened(text: String) = docks().apply { load(text) }.apply { defaultSizes = sizes }.let { listOf(it.leftSplit, it.rightSplit, it.bottomSplit) }
+        val docks = docks()
+        assertEquals(listOf(0.52f, 0.36f, 0.88f), reopened(docks.save()), "none dragged, and no half without room")
+        docks.leftSplit = 0.5f
+        assertEquals(listOf(0.5f, 0.36f, 0.88f), reopened(docks.save()))
+        // As hosts wrote it that knew no more than the splits themselves.
+        fun before(line: String) = docks.save().lines().joinToString("\n") { if (it.startsWith("splits")) line else it }
+        assertEquals(listOf(0.52f, 0.36f, 0.88f), reopened(before("splits 0.5 0.36 0.5")))
+        assertEquals(listOf(0.52f, 0.4f, 0.88f), reopened(before("splits 0.5 0.4 0.5")))
+        docks.resetSplit(Pane.LEFT)
+        docks.leftWidth = 500.dp
+        docks.resetSize(Pane.LEFT)
+        docks.defaultSizes = sizes
+        assertEquals(0.52f to Docks.DEFAULT_LEFT, docks.leftSplit to docks.leftWidth)
+    }
+
+    @Test
     fun theBandOfAnEmptyLeftPaneEndsOverABottomPaneThatRunsUnderIt() {
         val docks = docks()
         docks.moveTo(tree, Dock.RIGHT)

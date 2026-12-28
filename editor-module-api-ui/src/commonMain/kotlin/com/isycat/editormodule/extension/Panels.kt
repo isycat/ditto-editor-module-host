@@ -193,6 +193,12 @@ interface EditorPanel<in P : PanelPlace> {
     fun topRow(place: P): (@Composable RowScope.() -> Unit)? = null
 
     /**
+     * Whether a line parts its [topRow] from its [Content]: false for one whose content parts itself from the row, as a map on
+     * a ground of its own, or goes on from it, as figures under their sum. True by default.
+     */
+    val topRowLine: Boolean get() = true
+
+    /**
      * Whether it has its tab above it while it is alone in its dock, in a program whose lone panels have theirs: false for
      * one that is a fixed part of its editor, as the parts and the details of what is edited. That one is headed by its
      * [namedThing] with its [headingActions], as no tab, or by its title where [loneTitle], and else by nothing. It has its

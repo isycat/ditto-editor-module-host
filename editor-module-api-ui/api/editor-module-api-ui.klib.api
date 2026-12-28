@@ -29,6 +29,8 @@ abstract interface <#A: in com.isycat.editormodule.extension/PanelPlace> com.isy
         open fun <get-showsNamed>(): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.showsNamed.<get-showsNamed>|<get-showsNamed>(){}[0]
     open val side // com.isycat.editormodule.extension/EditorPanel.side|{}side[0]
         open fun <get-side>(): com.isycat.editormodule.extension/PanelSide // com.isycat.editormodule.extension/EditorPanel.side.<get-side>|<get-side>(){}[0]
+    open val topRowLine // com.isycat.editormodule.extension/EditorPanel.topRowLine|{}topRowLine[0]
+        open fun <get-topRowLine>(): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.topRowLine.<get-topRowLine>|<get-topRowLine>(){}[0]
 
     abstract fun Content(#A, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.extension/EditorPanel.Content|Content(1:0;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     open fun commands(#A): kotlin.collections/List<toolkit.ui/MenuItem> // com.isycat.editormodule.extension/EditorPanel.commands|commands(1:0){}[0]

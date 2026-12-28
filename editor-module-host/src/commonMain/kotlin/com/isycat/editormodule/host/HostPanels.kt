@@ -182,6 +182,8 @@ class HostDocks(
 
     override fun topRow(panel: HostPanel): (@Composable RowScope.() -> Unit)? = place?.let(panel.panel::topRow)
 
+    override fun topRowLine(panel: HostPanel): Boolean = panel.panel.topRowLine
+
     override fun loneTab(panel: HostPanel): Boolean = panel.panel.loneTab
 
     override fun loneTitle(panel: HostPanel): Boolean = panel.panel.loneTitle

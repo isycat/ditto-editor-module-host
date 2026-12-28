@@ -235,19 +235,28 @@ final class com.isycat.editormodule.host/ActionBarPiece { // com.isycat.editormo
 }
 
 final class com.isycat.editormodule.host/DockSizes { // com.isycat.editormodule.host/DockSizes|null[0]
-    constructor <init>(androidx.compose.ui.unit/Dp = ..., androidx.compose.ui.unit/Dp = ..., androidx.compose.ui.unit/Dp = ...) // com.isycat.editormodule.host/DockSizes.<init>|<init>(androidx.compose.ui.unit.Dp;androidx.compose.ui.unit.Dp;androidx.compose.ui.unit.Dp){}[0]
+    constructor <init>(androidx.compose.ui.unit/Dp = ..., androidx.compose.ui.unit/Dp = ..., androidx.compose.ui.unit/Dp = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ...) // com.isycat.editormodule.host/DockSizes.<init>|<init>(androidx.compose.ui.unit.Dp;androidx.compose.ui.unit.Dp;androidx.compose.ui.unit.Dp;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
 
     final val bottom // com.isycat.editormodule.host/DockSizes.bottom|{}bottom[0]
         final fun <get-bottom>(): androidx.compose.ui.unit/Dp // com.isycat.editormodule.host/DockSizes.bottom.<get-bottom>|<get-bottom>(){}[0]
+    final val bottomSplit // com.isycat.editormodule.host/DockSizes.bottomSplit|{}bottomSplit[0]
+        final fun <get-bottomSplit>(): kotlin/Float // com.isycat.editormodule.host/DockSizes.bottomSplit.<get-bottomSplit>|<get-bottomSplit>(){}[0]
     final val left // com.isycat.editormodule.host/DockSizes.left|{}left[0]
         final fun <get-left>(): androidx.compose.ui.unit/Dp // com.isycat.editormodule.host/DockSizes.left.<get-left>|<get-left>(){}[0]
+    final val leftSplit // com.isycat.editormodule.host/DockSizes.leftSplit|{}leftSplit[0]
+        final fun <get-leftSplit>(): kotlin/Float // com.isycat.editormodule.host/DockSizes.leftSplit.<get-leftSplit>|<get-leftSplit>(){}[0]
     final val right // com.isycat.editormodule.host/DockSizes.right|{}right[0]
         final fun <get-right>(): androidx.compose.ui.unit/Dp // com.isycat.editormodule.host/DockSizes.right.<get-right>|<get-right>(){}[0]
+    final val rightSplit // com.isycat.editormodule.host/DockSizes.rightSplit|{}rightSplit[0]
+        final fun <get-rightSplit>(): kotlin/Float // com.isycat.editormodule.host/DockSizes.rightSplit.<get-rightSplit>|<get-rightSplit>(){}[0]
 
     final fun component1(): androidx.compose.ui.unit/Dp // com.isycat.editormodule.host/DockSizes.component1|component1(){}[0]
     final fun component2(): androidx.compose.ui.unit/Dp // com.isycat.editormodule.host/DockSizes.component2|component2(){}[0]
     final fun component3(): androidx.compose.ui.unit/Dp // com.isycat.editormodule.host/DockSizes.component3|component3(){}[0]
-    final fun copy(androidx.compose.ui.unit/Dp = ..., androidx.compose.ui.unit/Dp = ..., androidx.compose.ui.unit/Dp = ...): com.isycat.editormodule.host/DockSizes // com.isycat.editormodule.host/DockSizes.copy|copy(androidx.compose.ui.unit.Dp;androidx.compose.ui.unit.Dp;androidx.compose.ui.unit.Dp){}[0]
+    final fun component4(): kotlin/Float // com.isycat.editormodule.host/DockSizes.component4|component4(){}[0]
+    final fun component5(): kotlin/Float // com.isycat.editormodule.host/DockSizes.component5|component5(){}[0]
+    final fun component6(): kotlin/Float // com.isycat.editormodule.host/DockSizes.component6|component6(){}[0]
+    final fun copy(androidx.compose.ui.unit/Dp = ..., androidx.compose.ui.unit/Dp = ..., androidx.compose.ui.unit/Dp = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ...): com.isycat.editormodule.host/DockSizes // com.isycat.editormodule.host/DockSizes.copy|copy(androidx.compose.ui.unit.Dp;androidx.compose.ui.unit.Dp;androidx.compose.ui.unit.Dp;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.editormodule.host/DockSizes.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.isycat.editormodule.host/DockSizes.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.isycat.editormodule.host/DockSizes.toString|toString(){}[0]
@@ -469,6 +478,7 @@ final class com.isycat.editormodule.host/HostDocks : com.isycat.editormodule.hos
     final fun showing(): kotlin.collections/List<com.isycat.editormodule.host/HostPanel> // com.isycat.editormodule.host/HostDocks.showing|showing(){}[0]
     final fun showsBeside(com.isycat.editormodule.host/HostPanel, com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.host/HostDocks.showsBeside|showsBeside(com.isycat.editormodule.host.HostPanel;com.isycat.editormodule.extension.EditorDocument){}[0]
     final fun topRow(com.isycat.editormodule.host/HostPanel): kotlin/Function3<androidx.compose.foundation.layout/RowScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? // com.isycat.editormodule.host/HostDocks.topRow|topRow(com.isycat.editormodule.host.HostPanel){}[0]
+    final fun topRowLine(com.isycat.editormodule.host/HostPanel): kotlin/Boolean // com.isycat.editormodule.host/HostDocks.topRowLine|topRowLine(com.isycat.editormodule.host.HostPanel){}[0]
     final fun visible(com.isycat.editormodule.host/HostPanel): kotlin/Boolean // com.isycat.editormodule.host/HostDocks.visible|visible(com.isycat.editormodule.host.HostPanel){}[0]
 }
 
@@ -934,6 +944,8 @@ open class <#A: com.isycat.editormodule.host/DockPanel> com.isycat.editormodule.
     final fun openMenu(#A, kotlin/String, kotlin.collections/List<kotlin/String> = ...): kotlin/Boolean // com.isycat.editormodule.host/Docks.openMenu|openMenu(1:0;kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
     final fun paneShown(com.isycat.editormodule.host/Pane): kotlin/Boolean // com.isycat.editormodule.host/Docks.paneShown|paneShown(com.isycat.editormodule.host.Pane){}[0]
     final fun placedBy(#A, kotlin/Function0<com.isycat.editormodule.host/FloatingPlace?>?) // com.isycat.editormodule.host/Docks.placedBy|placedBy(1:0;kotlin.Function0<com.isycat.editormodule.host.FloatingPlace?>?){}[0]
+    final fun resetSize(com.isycat.editormodule.host/Pane) // com.isycat.editormodule.host/Docks.resetSize|resetSize(com.isycat.editormodule.host.Pane){}[0]
+    final fun resetSplit(com.isycat.editormodule.host/Pane) // com.isycat.editormodule.host/Docks.resetSplit|resetSplit(com.isycat.editormodule.host.Pane){}[0]
     final fun save(): kotlin/String // com.isycat.editormodule.host/Docks.save|save(){}[0]
     final fun showPane(com.isycat.editormodule.host/Pane, kotlin/Boolean) // com.isycat.editormodule.host/Docks.showPane|showPane(com.isycat.editormodule.host.Pane;kotlin.Boolean){}[0]
     final fun shown(com.isycat.editormodule.host/Dock): #A? // com.isycat.editormodule.host/Docks.shown|shown(com.isycat.editormodule.host.Dock){}[0]
@@ -949,6 +961,7 @@ open class <#A: com.isycat.editormodule.host/DockPanel> com.isycat.editormodule.
     open fun show(#A) // com.isycat.editormodule.host/Docks.show|show(1:0){}[0]
     open fun showsNamed(#A): kotlin/Boolean // com.isycat.editormodule.host/Docks.showsNamed|showsNamed(1:0){}[0]
     open fun topRow(#A): kotlin/Function3<androidx.compose.foundation.layout/RowScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? // com.isycat.editormodule.host/Docks.topRow|topRow(1:0){}[0]
+    open fun topRowLine(#A): kotlin/Boolean // com.isycat.editormodule.host/Docks.topRowLine|topRowLine(1:0){}[0]
     open fun visible(#A): kotlin/Boolean // com.isycat.editormodule.host/Docks.visible|visible(1:0){}[0]
 
     final object Companion { // com.isycat.editormodule.host/Docks.Companion|null[0]
