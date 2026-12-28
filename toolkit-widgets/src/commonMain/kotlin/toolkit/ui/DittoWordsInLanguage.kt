@@ -158,6 +158,7 @@ internal object DittoWordsInLanguage : DittoWords() {
     override val recent: String get() = "Recent".loc
     override val nothingRecent: String get() = "Nothing opened yet".loc
     override val findIt: String get() = "Find it".loc
+    override fun missing(path: String): String = "Missing: {path}".loc("path" to path)
     override val howManyButtons: String get() = "How many buttons do you want?".loc
     override val slickOrClicky: String get() = "Slick keeps the action bar to its tools. Clicky adds buttons for hide, isolate and delete.".loc
     override val slick: String get() = "Slick".loc
@@ -200,6 +201,10 @@ internal object DittoWordsInLanguage : DittoWords() {
         )
     override fun alreadyThere(file: String): String = "{file} is already there. Replace it?".loc("file" to file)
     override fun cannotRead(directory: String?, why: String): String = "{directory} can't be read: {why}".loc("directory" to (directory ?: "The drives".loc), "why" to why)
+    override fun backTo(what: String): String = "Back to {what}".loc("what" to what)
+    override fun lock(what: String): String = "Lock {what}".loc("what" to what)
+    override fun unlock(what: String): String = "Unlock {what}".loc("what" to what)
+    override val notALight: String get() = "Three numbers, or a colour".loc
     override fun choose(what: String): String = "Choose {what}".loc("what" to what)
     override fun files(count: Int): String = "{count} file".loc(count, "{count} files")
     override fun isOutside(path: String, directory: String): String = "{path} is outside {directory}".loc("path" to path, "directory" to directory)
