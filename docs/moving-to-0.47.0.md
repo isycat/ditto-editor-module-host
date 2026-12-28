@@ -26,6 +26,8 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
   native and JVM (EDITOR-140). A web page reads its own clipboard, as before. It asks the program that copied the picture,
   which may take a moment with a large one, so call it as the person pastes and not to find out whether there is one. A
   copied file that is a picture is in `SystemClipboard.files()`.
+- Native macOS programs take files dropped on their windows, from Finder or another program (EDITOR-159), as Linux and Windows do:
+  they go to the document in front where it takes them (`EditorDocument.dropPatterns`, `dropped`), or else open. Nothing to do.
 - Native Linux programs: a long text or file list that another program hands over in parts can be pasted. It was read as a few
   stray bytes or as nothing.
 - `Icons.Function`: the design's fx (EDITOR-150).

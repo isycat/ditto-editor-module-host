@@ -38,7 +38,7 @@ What draws in the window (`FilePicker`, `FileBrowser`, `FilesInWindow`, `WindowF
 picker for the JVM and native programs, over `Disk` and `SystemPlaces` (toolkit-shell, the places each system lists). A JVM
 window reads `LocalFilesInWindow` (`AppWindow`); a native one is given it (`runWindow`'s `files`), for every content it
 becomes. On Linux and Windows a file dropped on the picker opens there where the window hands files over; the native macOS
-window (Compose's own) has no drops.
+window takes files dropped on it too, but none while its picker shows.
 `toolkit-ui` takes `toolkit-dialogs` as an `api` dependency. The frame's `WindowDialogs` (its `HostDialogs`,
 in its desktop code for the JVM and native alike) asks `FrontFileDialogs`, so the program's dialogs and its modules' are one code. The browser keeps the frame's own
 `BrowserDialogs` (asked in the page).
