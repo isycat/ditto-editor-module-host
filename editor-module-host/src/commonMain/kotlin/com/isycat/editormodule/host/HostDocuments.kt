@@ -725,7 +725,7 @@ open class HostDocuments(
             typed(document, type)
             return document
         }
-        throw IllegalArgumentException("no kind of file $programName opens takes it")
+        throw IllegalArgumentException("no type of file $programName opens takes it")
     }
 
     /** Work a run that crashed left, as a document of the type it was kept as, else of one naming its file's extension. */
@@ -736,7 +736,7 @@ open class HostDocuments(
             typed(document, type)
             return document
         }
-        throw IllegalArgumentException("no kind of file $programName opens keeps work of it")
+        throw IllegalArgumentException("no type of file $programName opens keeps work of it")
     }
 
     /**

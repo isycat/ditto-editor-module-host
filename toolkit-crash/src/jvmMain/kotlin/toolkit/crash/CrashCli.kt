@@ -11,7 +11,7 @@ import kotlin.system.exitProcess
  * toolkit-crash gather <directory>               gathers what ended runs left in <directory>, prints every report not
  *                                               yet shown and marks it shown
  * toolkit-crash list <directory>                 prints every report in <directory>, newest first
- * toolkit-crash crash <kind> [--directory <f>]   installs the handler and crashes as <kind> says, to see it reported:
+ * toolkit-crash crash <type> [--directory <f>]   installs the handler and crashes as <type> says, to see it reported:
  *                                               null-call, null-write-native-thread, null-call-native-thread, abort
  * ```
  */
@@ -70,6 +70,6 @@ fun describe(report: CrashReport): String = buildString {
 }
 
 private fun usage(): Nothing {
-    System.err.println("usage: toolkit-crash gather <directory> | list <directory> | crash <kind> [--directory <directory>]")
+    System.err.println("usage: toolkit-crash gather <directory> | list <directory> | crash <type> [--directory <directory>]")
     exitProcess(2)
 }
