@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInRoot
@@ -44,7 +45,9 @@ import toolkit.ui.Theme
  * panes round them, each showing only while something in it does, split in two where something docks in its second
  * half. Each dock says where it lies in [geometry], for tabs dragged between them. A dock holding one panel draws
  * its tab above it where [loneTabs], as the game editor's docks do, or where that panel says what its heading holds
- * ([Docks.namedThing], [Docks.headingActions], [Docks.heldThings]); else that panel alone, with no strip above it.
+ * ([Docks.namedThing], [Docks.headingActions], [Docks.heldThings]); else that panel alone, with no strip above it. The
+ * bottom pane's tabs stand down its left edge instead where [DockLook.sideTabs]. [content] draws a panel's own top row
+ * ([Docks.topRow]) by [PanelTopRow], over the rest of it.
  */
 @Composable
 fun <P : DockPanel> androidx.compose.foundation.layout.ColumnScope.DockedPanels(
@@ -125,7 +128,7 @@ private fun <P : DockPanel> SidePane(
         val secondFolds = showsSecond && layout.folds(second) && !firstFolds
         val split = showsFirst && showsSecond && !firstFolds && !secondFolds
         if (across) Row(Modifier.fillMaxSize()) {
-            fun heading(dock: Dock) = Modifier.width(FOLDED_TAB * layout.shownTabs(dock).size).fillMaxHeight()
+            @Composable fun heading(dock: Dock) = Modifier.width(if (DockLook.sideTabs) sideTabsWidth else FOLDED_TAB * layout.shownTabs(dock).size).fillMaxHeight()
             val rest = Modifier.weight(1f).fillMaxHeight()
             DockArea(first, showsFirst, firstFolds, layout, geometry, loneTabs, keeps, if (firstFolds) heading(first) else if (split) Modifier.fillMaxWidth(share()).fillMaxHeight() else if (secondFolds) rest else Modifier.fillMaxSize(), content)
             if (split) Splitter(vertical = true) { drag(it) }
@@ -184,10 +187,24 @@ private fun <P : DockPanel> DockArea(
     if (composed.isEmpty() && !folded) return
     val windows = LocalOpensWindows.current
     InSight(front != null, modifier.background(Theme.colors.panel).onGloballyPositioned { geometry.docks[dock] = it.boundsInRoot() }) {
-        Column(Modifier.fillMaxSize()) {
-            DockHeadings(tabs, front, loneTabs || folded || tabs.size > 1, folded, layout, geometry)
-            OneShown(composed, active, Modifier.weight(1f).fillMaxWidth()) { panel ->
-                CompositionLocalProvider(LocalPanelMenu provides remember(panel, layout, windows) { { panelMenu(panel, layout, windows) } }) { content(panel) }
+        val side = dock.pane == Pane.BOTTOM && DockLook.sideTabs
+        val column = with(LocalDensity.current) { sideTabsWidth.toPx() }
+        DisposableEffect(geometry, dock, side, column) {
+            if (side) geometry.columns[dock] = column
+            onDispose { geometry.columns.remove(dock) }
+        }
+        // The same places in the composition wherever the tabs stand, so that a panel kept stays as it is.
+        Row(Modifier.fillMaxSize()) {
+            if (side && front != null && (folded || tabs.size > 1)) SideTabs(tabs, front, layout, geometry, Modifier.fillMaxHeight(), folded)
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                if (!side) DockHeadings(tabs, front, loneTabs || folded || tabs.size > 1, folded, layout, geometry)
+                else if (active != null) SideHeading(active, tabs.size == 1, layout, geometry)
+                OneShown(composed, active, Modifier.weight(1f).fillMaxWidth()) { panel ->
+                    CompositionLocalProvider(
+                        LocalPanelMenu provides remember(panel, layout, windows) { { panelMenu(panel, layout, windows) } },
+                        LocalRowBeside provides remember(panel, layout, geometry, dock, side) { if (side) RowBeside(panel, dock, layout, geometry) else null },
+                    ) { content(panel) }
+                }
             }
         }
     }

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalWasmJsInterop::class)
+
 package com.isycat.editormodule.frame
 
 import kotlinx.browser.window

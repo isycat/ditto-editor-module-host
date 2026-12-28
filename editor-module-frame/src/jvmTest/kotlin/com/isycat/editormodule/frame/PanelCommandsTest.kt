@@ -1,6 +1,7 @@
 package com.isycat.editormodule.frame
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
@@ -10,6 +11,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
@@ -188,6 +190,29 @@ class PanelCommandsTest {
         waitForIdle()
         assertEquals("Shopping.note", state.front?.title)
         onNodeWithText("List here").assertExists()
+    }
+
+    @Test
+    fun aPanelsTopRowIsThePanelsForTheKeyboardAndStandsOverItsContent() = runComposeUiTest {
+        val shelf = object : Said("SHELF", "Shelf", PanelSide.BOTTOM) {
+            override fun topRow(place: PanelPlace): @Composable RowScope.() -> Unit = { BasicTextField("", {}, Modifier.testTag("search")) }
+        }
+        val extensions = HostExtensions.of(listOf(object : EditorExtension {
+            override val id = "test.shelf"
+            override val name = "Shelf"
+            override val apiVersion = EditorModuleApi.VERSION
+            override fun install(host: EditorExtensionHost) = host.panel(shelf)
+        }))
+        val state = HostDocuments(
+            "Notes", extensions, Log(), dialogs, CoroutineScope(Dispatchers.Unconfined),
+            settings = HostSettings(null, Command.STANDARD + extensions.panelCommands, EditorProgram.SCOPES), platform = DesktopHost(Dispatchers.Unconfined),
+        )
+        setContent { EditorTheme { Box(Modifier.size(1100.dp, 640.dp)) { HostScreen(state, program, null, {}) } } }
+        assertTrue(perform(state, extensions.panelCommands.single()))
+        waitForIdle()
+        onNodeWithTag("search").assertIsFocused()
+        assertEquals("SHELF", state.docks.keyboardIn?.name)
+        assertTrue(onNodeWithTag("search").getUnclippedBoundsInRoot().bottom <= onNodeWithText("Shelf here").getUnclippedBoundsInRoot().top)
     }
 
     @Test
