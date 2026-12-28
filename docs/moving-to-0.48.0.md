@@ -21,6 +21,14 @@ The host's own messages do (EDITOR-ALIGN-26): "no type of file Notes opens takes
   `InPanelHeading { … }`.
 - `EditorColors.playTint` is `#2E7D5B`, the frame the design draws round a running game.
 
+## Buttons in panels' headings, and empty panels (compose-lib 1.0.15)
+
+- Every button in a panel's heading, the fold arrow included, is 32 with an icon of 18 (EDITOR-ALIGN-30), whatever `size` it asks for.
+  So the same button stands in the same column in every panel that folds. A `Section`'s heading keeps its small ones of 20.
+- The corner triangle of a button that opens a menu is clear of the icon at every size.
+- An unfolded `Panel` with nothing in it is only its heading. In a `PanelArea` a height given by hand comes back with its content.
+- `EmptyState`: a text alone is regular and quiet. With `about` it is the semibold title over that line. Its action is the light pill.
+
 ## The compact size is 32, not 28
 
 Rows, fields, choices, icon buttons, chips and searches in panels, title bars, settings rows and lists are 32 high in every program
