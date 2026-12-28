@@ -31,6 +31,13 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
 - `ViewLabel`: a few words on a thing in a view, solid and of one size at every zoom.
 - Quick search has its keys as caps in a column before what each thing is, and lines round its rows (EDITOR-174). What Enter does reads
   "run", "open": a program's own `SearchResult.verb` says "open", and no longer "opens". Those words are translated anew.
+- `Section`: its buttons stand before its arrow, and its icon 14 from its name (EDITOR-180).
+- `SearchMenu` opens with its first entry lit, so Enter runs that one at once (EDITOR-180).
+- `ItemList` can be asked for one column, `PickerGrid` is gone through by the arrow keys, and `rememberCarry()` lets a program drive a
+  drag of its own, with `CarryFace` for what is seen of it (EDITOR-180).
+- `FileKind` without endings is a project's directory in Save as, and `FileKind(about)` says what a kind is.
+- compose-lib's own `Splitter` and `Split` draw their line unless told `line = false`.
+- `Preferences` searches for words put in just as its search gets the keyboard; they were at times left out.
 - `SettingsSection(note)`: a line between a section's heading and its settings (EDITOR-176).
 - `PropertyRow(back)`: the round way back of a value that is set over one from elsewhere, named after where that is (EDITOR-168). A
   dialog that `deletes` has its answer outlined.
