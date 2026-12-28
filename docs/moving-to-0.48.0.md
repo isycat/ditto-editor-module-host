@@ -26,7 +26,14 @@ The host's own messages do (EDITOR-ALIGN-26): "no type of file Notes opens takes
 - Every button in a panel's heading, the fold arrow included, is 32 with an icon of 18 (EDITOR-ALIGN-30), whatever `size` it asks for.
   So the same button stands in the same column in every panel that folds. A `Section`'s heading keeps its small ones of 20.
 - The corner triangle of a button that opens a menu is clear of the icon at every size.
-- An unfolded `Panel` with nothing in it is only its heading. In a `PanelArea` a height given by hand comes back with its content.
+- One press anywhere on a `Panel`'s heading folds it, as it is let go; 8 px of movement carry it instead. In a `PanelArea` a name with
+  `PanelSpec.onRename` is typed anew by F2 while the panel has the keyboard, or by "Rename" in the heading's menu, which stands there
+  unless the program's own entries have one. A slow second press does it only where there is nothing to fold.
+- A `Panel` with nothing in it is only its heading, without the fold arrow, whose place stays free so that the buttons keep their
+  column. An open one finds that out by itself. A program whose list can be empty says so by the new `empty` of `Panel` and `PanelSpec`,
+  or a folded one keeps its arrow; it then opens with its first item. With an `EmptyState` in it a panel is not empty.
+  In a `PanelArea` a height given by hand comes back with its content.
+- Swap, expand and close of a `SecondView` are as large as the buttons of every panel's heading.
 - `EmptyState`: a text alone is regular and quiet. With `about` it is the semibold title over that line. Its action is the light pill.
 
 ## The compact size is 32, not 28
