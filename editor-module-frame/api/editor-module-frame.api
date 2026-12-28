@@ -190,6 +190,7 @@ public final class com/isycat/editormodule/frame/EmbeddedDocument : com/isycat/e
 	public fun dropped (Ljava/util/List;)Z
 	public fun getBackForward ()Ltoolkit/ui/BackForward;
 	public fun getCanAutoSave ()Z
+	public fun getCoversWindow ()Z
 	public fun getDirty ()Z
 	public fun getDropPatterns ()Ljava/util/List;
 	public fun getEditedBeside ()Z
@@ -357,48 +358,6 @@ public final class com/isycat/editormodule/frame/RunEditorKt {
 	public static final fun runEditor (Lcom/isycat/editormodule/host/EditorProgram;[Ljava/lang/String;Ljava/util/List;Ljava/nio/file/Path;Ltoolkit/appshell/FileTypesOffer;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lcom/isycat/editormodule/host/HostSettings;Lcom/isycat/editormodule/host/HostDialogs;Ltoolkit/ui/FilesInWindow;)Ljava/lang/Void;
 	public static synthetic fun runEditor$default (Lcom/isycat/editormodule/host/EditorProgram;[Ljava/lang/String;Ljava/util/List;Ljava/nio/file/Path;Ltoolkit/appshell/FileTypesOffer;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lcom/isycat/editormodule/host/HostSettings;Lcom/isycat/editormodule/host/HostDialogs;ILjava/lang/Object;)Ljava/lang/Void;
 	public static synthetic fun runEditor$default (Lcom/isycat/editormodule/host/EditorProgram;[Ljava/lang/String;Ljava/util/List;Ljava/nio/file/Path;Ltoolkit/appshell/FileTypesOffer;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lcom/isycat/editormodule/host/HostSettings;Lcom/isycat/editormodule/host/HostDialogs;Ltoolkit/ui/FilesInWindow;ILjava/lang/Object;)Ljava/lang/Void;
-}
-
-public final class com/isycat/editormodule/frame/ShortcutGroup {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
-	public final fun getRows ()Ljava/util/List;
-	public final fun getTitle ()Ljava/lang/String;
-}
-
-public abstract interface class com/isycat/editormodule/frame/ShortcutRow {
-	public static final field Companion Lcom/isycat/editormodule/frame/ShortcutRow$Companion;
-}
-
-public final class com/isycat/editormodule/frame/ShortcutRow$Companion {
-	public final fun of (Lcom/isycat/editormodule/extension/ShortcutLine;)Lcom/isycat/editormodule/frame/ShortcutRow;
-}
-
-public final class com/isycat/editormodule/frame/ShortcutRow$Declared : com/isycat/editormodule/frame/ShortcutRow {
-	public static final field $stable I
-	public fun <init> (Ltoolkit/appshell/keys/KeyDeclaration;)V
-	public final fun getKey ()Ltoolkit/appshell/keys/KeyDeclaration;
-}
-
-public final class com/isycat/editormodule/frame/ShortcutRow$Gesture : com/isycat/editormodule/frame/ShortcutRow {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun getDoes ()Ljava/lang/String;
-	public final fun getKeys ()Ljava/lang/String;
-}
-
-public final class com/isycat/editormodule/frame/ShortcutRow$Given : com/isycat/editormodule/frame/ShortcutRow {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/isycat/editormodule/frame/ShortcutRow$Given;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/isycat/editormodule/frame/ShortcutRow$Of : com/isycat/editormodule/frame/ShortcutRow {
-	public static final field $stable I
-	public fun <init> (Lcom/isycat/editormodule/Command;)V
-	public final fun getCommand ()Lcom/isycat/editormodule/Command;
 }
 
 public final class com/isycat/editormodule/frame/ShortcutsWindowKt {

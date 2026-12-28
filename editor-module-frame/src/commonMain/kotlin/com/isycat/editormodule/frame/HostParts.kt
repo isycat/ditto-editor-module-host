@@ -37,7 +37,6 @@ import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.host.DockGeometry
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDocuments
-import com.isycat.editormodule.host.PreferencesDocument
 import com.isycat.editormodule.host.HostPanel
 import toolkit.text.loc
 import toolkit.ui.LocalNoticeClearance
@@ -83,8 +82,8 @@ fun HostEffects(state: HostDocuments, program: EditorProgram, front: EditorDocum
 
 /**
  * Below the tab bar: the document in front, or the program's start, and over it the one notice there is, [fileTypes]'
- * offer among them, in the middle of the window; in the main window ([torn] null) with the modules' panels docked round it and what they draw over it. Preferences
- * covers the document and the panels there, which stay composed out of sight, as they were. Where a notice that stays
+ * offer among them, in the middle of the window; in the main window ([torn] null) with the modules' panels docked round it and what they draw over it. Preferences,
+ * or a document of the program's that does as much ([EditorDocument.coversWindow]), covers the document and the panels there, which stay composed out of sight, as they were. Where a notice that stays
  * would cover what is worked in, they all stand below it ([UnderNotice]).
  */
 @Composable
@@ -95,8 +94,8 @@ fun ColumnScope.HostBody(
     torn: toolkit.ui.TabWindow<EditorDocument>?,
     fileTypes: toolkit.appshell.FileTypesOffer? = null,
 ) {
-    val covers = torn == null && front is PreferencesDocument
-    // Come forward, Preferences have the editing keys, as a document has them.
+    val covers = torn == null && front?.coversWindow == true
+    // Come forward, such a document has the editing keys, as a document has them.
     androidx.compose.runtime.LaunchedEffect(covers) { if (covers) state.keysToFront = true }
     UnderNotice(
         // Over the document or Preferences, whichever shows. A press on it leaves the editing keys where they were.
@@ -111,7 +110,7 @@ fun ColumnScope.HostBody(
             }
         }
         if (covers) Box(Modifier.fillMaxSize().pressesGiveKeys(state, toFront = true)) {
-            front.Content(Modifier.fillMaxSize())
+            key(front) { front?.Content(Modifier.fillMaxSize()) }
         }
         // What the modules draw over the main window, whichever of their panels show, and over Preferences (EditorExtensionHost.layer).
         if (torn == null) for (layer in state.extensions.layers) layer(state.panelPlace)
@@ -186,7 +185,7 @@ private fun WindowNotice(state: HostDocuments, program: EditorProgram, torn: too
     }
 }
 
-/** What [HostBody] shows but Preferences; [covered] while that is over it. */
+/** What [HostBody] shows but what covers the window; [covered] while that is over it. */
 @Composable
 private fun ColumnScope.WorkArea(state: HostDocuments, program: EditorProgram, front: EditorDocument?, torn: toolkit.ui.TabWindow<EditorDocument>?, covered: Boolean) {
     val panels = remember(state) {

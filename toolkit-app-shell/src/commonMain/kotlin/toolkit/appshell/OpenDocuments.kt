@@ -32,6 +32,9 @@ interface DocumentKind<D> {
      */
     fun settle(documents: List<D>, then: () -> Unit) = then()
 
+    /** [document] is about to go, still in its window: where another than the tab beside it is to come forward in its place, this shows that one. */
+    fun closing(document: D) {}
+
     /** Releases what [document] holds, its tab gone. */
     fun closed(document: D)
 }
@@ -238,6 +241,7 @@ class OpenDocuments<D : Any>(
     fun drop(document: D) {
         val index = documents.indexOf(document)
         if (index < 0) return
+        kind.closing(document)
         windows.closing(document)
         documents.removeAt(index)
         history.closed(document)

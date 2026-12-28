@@ -40,6 +40,7 @@ class PreferencesDocument internal constructor(
     override val dirty: Boolean get() = false
     override val undo: DocumentHistory? get() = null
     override val editor: String get() = "preferences"
+    override val coversWindow: Boolean get() = true
 
     /** No document's keys act in it. */
     override val keyScope: KeyScope get() = KeyScope.EVERYWHERE

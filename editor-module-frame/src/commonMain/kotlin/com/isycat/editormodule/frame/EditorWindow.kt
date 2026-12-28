@@ -62,8 +62,8 @@ interface FrameWindows {
     val popupsAreLayers: Boolean get() = this === LayerWindows
 
     /**
-     * [content] as a dialog over its window, [title]d on [titleColor], [size] large at first: the keyboard
-     * shortcuts, the save prompt. Where it is a window, the person resizes it where [resizable]. It closes by Escape, by
+     * [content] as a dialog over its window, [title]d on [titleColor], [size] large at first: a program's
+     * own, as its export. Where it is a window, the person resizes it where [resizable]. It closes by Escape, by
      * [onClose], and, as a layer, by a click outside it; [onPreviewKey] sees its keys first.
      */
     @Composable
@@ -120,8 +120,8 @@ object LayerWindows : FrameWindows {
 /**
  * What each of a program's windows holds, the same on every platform: its screen ([HostScreen]: the tab bar, with
  * [controls] where the window's caption came off, and the document in front), quick search over it while [searching]
- * in it, and the save prompt while closing asks about its documents; over the main one ([torn] null),
- * the keyboard shortcuts while they are open. What opens over it opens as [windows] show it. Its keys reach the program
+ * in it, the keyboard shortcuts while they are open and it is the one in use, and the save prompt while closing asks
+ * about its documents. What opens over it opens as [windows] show it. Its keys reach the program
  * through [keys]: through Compose where [composeKeys] (a page, a native window), else the platform's own hook takes them
  * before (AWT's); [onPreviewKey] sees each first. [fileTypes] is the offer
  * to open the program's files on a double-click, a notice of the main window.
@@ -151,7 +151,7 @@ fun EditorWindow(
     // The save prompt is over this window only while it asks: no question is over the main window too ([torn] null).
     val dialogsOpen = remember(state, torn) {
         androidx.compose.runtime.derivedStateOf {
-            (torn == null && state.shortcutsOpen) || state.open.asking?.let { it.over === torn } == true
+            (state.shortcutsOpen && state.active === torn) || state.open.asking?.let { it.over === torn } == true
         }
     }
     val popupsOpen = remember(state, torn) {
@@ -166,15 +166,15 @@ fun EditorWindow(
         lender.value = null
         if (state.front === document) document.takeKeyboard()
     }
-    // A document covered by Preferences has the keyboard again as those go.
-    val prefers = state.frontOf(torn) is com.isycat.editormodule.host.PreferencesDocument
+    // A document covered by Preferences, or another that covers it, has the keyboard again as those go.
+    val prefers = state.frontOf(torn)?.coversWindow == true
     val preferred = remember { booleanArrayOf(false) }
     androidx.compose.runtime.LaunchedEffect(prefers) {
         if (preferred[0] && !prefers && state.active === torn) state.front?.takeKeyboard()
         preferred[0] = prefers
     }
     val obscured = remember(windows, dialogsOpen, popupsOpen) {
-        { windows.popupsAreLayers && popupsOpen.value || windows === LayerWindows && dialogsOpen.value || state.open.asking?.over === torn && state.open.asking != null }
+        { windows.popupsAreLayers && popupsOpen.value || dialogsOpen.value }
     }
     val embeddedKey = remember(state, keys, overlaid, focusHost) { { chord: toolkit.appshell.keys.KeyChord, preview: Boolean ->
         val beforeFront = state.front
@@ -233,10 +233,11 @@ fun EditorWindow(
                 onDismiss = onSearched,
             )
         }
-        if (torn == null && state.shortcutsOpen) {
-            windows.Dialog("Keyboard shortcuts".loc, SHORTCUTS_SIZE, Theme.colors.panel, resizable = true, onClose = { state.shortcutsOpen = false }, onPreviewKey = onPreviewKey) { modifier ->
-                ShortcutsContent(state.settings.keymap, shortcutGroups(HOST_SHORTCUTS, state.extensions.shortcuts), modifier)
-            }
+        if (state.shortcutsOpen && state.active === torn) {
+            // Asked for in the window of a panel out of the docks, they are over the one in use, which comes forward.
+            androidx.compose.runtime.LaunchedEffect(Unit) { if (state.docks.detached.isNotEmpty()) state.windows.raiseActive() }
+            val groups = remember(program, state.extensions) { shortcutGroups(program.shortcuts ?: HOST_SHORTCUTS, state.extensions.shortcuts) }
+            ShortcutsDialog(state.settings.keymap, groups, onPreviewKey) { state.shortcutsOpen = false }
         }
         SavePrompt(state.open, torn) { tabIcon(program, it) }
         if (torn == null && state.aboutOpen) AboutProgram(state, program)

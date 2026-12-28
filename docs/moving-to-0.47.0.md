@@ -32,6 +32,15 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
 
 ## New
 
+- `EditorProgram.shortcuts`: what a program's keyboard shortcuts list, as `ShortcutGroup`s of its commands, its keys and what the
+  mouse does (EDITOR-166). It stands in place of the host's list, so it names the host's commands it wants there too; `HOST_SHORTCUTS`
+  has the host's groups, to put some of them in. Modules' lines come where a group has `ShortcutRow.Given`, or first in it. A
+  program that gives none shows the host's list, as before. The shortcuts are a dialog over the window in use now, with the search in
+  its heading, and no window of their own.
+- `ShortcutGroup` and `ShortcutRow` are in `com.isycat.editormodule.host` now. A program that made rows changes its import; the
+  frame's names stay for the types alone.
+- `EditorDocument.coversWindow`: a program's own page that covers the panels and the status line too, as its project's settings,
+  and as Preferences do (EDITOR-167). The panels stay as they were behind it, and what it covered is in front again as it closes.
 - `NamedThing(kind)`: a word for the sort of thing a panel shows, as "Maths" for a node, quiet at the right end of the panel's
   heading, before its buttons (EDITOR-149). A thing held beside it (`HeldThing`) has its own, shown while it is chosen. The word is
   given translated. `about` stays the heading's tooltip.

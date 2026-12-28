@@ -19,7 +19,6 @@ import com.isycat.editormodule.extension.EditorPanel
 import com.isycat.editormodule.extension.LocalDocumentShown
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.HostPanel
-import com.isycat.editormodule.host.PreferencesDocument
 import toolkit.ui.LocalNoticeClearance
 
 /**
@@ -65,7 +64,7 @@ internal class KeptPanels(private val state: HostDocuments, private val content:
 
     /** Whether the main window shows [panel]: in front in its dock, its pane shown. */
     private fun shows(panel: HostPanel): Boolean {
-        if (state.frontOf(null) is PreferencesDocument) return false
+        if (state.frontOf(null)?.coversWindow == true) return false
         if (panel.document) return state.frontOf(null) == null && state.middle === panel
         val dock = state.docks.dockOf(panel) ?: return false
         return state.docks.paneShown(dock.pane) && !state.docks.folds(dock) && state.docks.shown(dock) === panel

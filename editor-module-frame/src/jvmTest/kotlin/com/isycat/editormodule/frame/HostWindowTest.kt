@@ -1,6 +1,7 @@
 package com.isycat.editormodule.frame
 
 import com.isycat.editormodule.host.DesktopHost
+import com.isycat.editormodule.host.ShortcutRow
 import toolkit.files.filePath
 import toolkit.files.FilePath
 import androidx.compose.foundation.layout.Box
