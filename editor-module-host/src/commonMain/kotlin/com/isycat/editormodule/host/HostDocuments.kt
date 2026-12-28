@@ -1101,7 +1101,9 @@ open class HostDocuments(
     fun chooseFile() {
         scope.launch {
             val directory = worksOn?.let { fileOf(it).parent } ?: recent.firstOrNull()?.parent
-            val patterns = (opened + brought).map { "*.$it" }.ifEmpty { listOf("*") }
+            // One that takes any file names none: the dialog then shows all, and has the named ones as a kind to choose.
+            val named = (opened + brought).map { "*.$it" }
+            val patterns = if (named.isEmpty() || types.any { it.extensions.isEmpty() }) listOf("*") + named else named
             dialogs.openFile("Open".loc, directory, patterns, filesName)?.let(::open)
         }
     }

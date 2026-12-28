@@ -11,7 +11,8 @@ import toolkit.files.FilePath
 interface FileDialogs {
     /**
      * A file to open, starting at [start], filtered to [patterns] such as `*.png`, described as [description]; null if
-     * cancelled. [within] keeps it to a part of the open project, its content or its source, for what belongs to the
+     * cancelled. With `*` among them every file shows, and a picker drawn in the window has the others as a kind to
+     * choose. [within] keeps it to a part of the open project, its content or its source, for what belongs to the
      * project: a picker drawn in the window then shows that directory's tree and nothing above it. The system's dialogs
      * know no project and start at [start].
      */
