@@ -39,7 +39,7 @@ fun PreferencesContent(
     @Composable
     fun settingsOf(page: PreferencesPage): SettingsPage = key(page.id) {
         val own = if (page.id == shown.id || query.isNotEmpty()) page.settings(page) else page.settingsPage()
-        SettingsPage(own.key, own.name, own.icon, own.sections, own.onReset, own.changed, own.about, page.pages.map { settingsOf(it) }, own.top, own.content)
+        SettingsPage(own.key, own.name, own.icon, own.sections, own.onReset, own.changed, own.about, page.pages.map { settingsOf(it) }, own.top, own.content, own.aside)
     }
     BoxWithConstraints(modifier.background(Theme.colors.window)) {
         CompositionLocalProvider(LocalOneColumn provides (maxWidth < 600.dp)) {

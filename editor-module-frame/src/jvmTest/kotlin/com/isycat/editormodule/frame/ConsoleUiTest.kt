@@ -1,28 +1,33 @@
 package com.isycat.editormodule.frame
 
-import toolkit.files.FilePath
-import toolkit.ui.EditorTheme
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.Modifier
-import com.isycat.editormodule.CodeLocation
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import com.isycat.editormodule.CodeLocation
 import com.isycat.editormodule.Log
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import toolkit.files.FilePath
+import toolkit.ui.EditorTheme
+import toolkit.ui.Label
 
 /** The console: repeats collapsed when asked, filters that show their state, and the chosen message whole. */
 @OptIn(ExperimentalTestApi::class)
@@ -65,6 +70,30 @@ class ConsoleUiTest {
         onAllNodesWithText("Spinner: boom").assertCountEquals(0)
         onNodeWithContentDescription("errors: 2").performClick()
         onAllNodesWithText("Spinner: boom").assertCountEquals(1)
+    }
+
+    /** A message is chosen only to be read whole, so a press elsewhere, in the console or beside it, or Escape ends that (EDITOR-ALIGN-20). */
+    @Test
+    fun aChosenMessageClosesAtAPressElsewhereAndByEscape() = runComposeUiTest {
+        val log = Log()
+        log.info("Saved")
+        log.warning("Slow frame")
+        setContent { EditorTheme { Column { ConsolePanel(log, Modifier.size(700.dp, 300.dp)); Label("Elsewhere") } } }
+        fun open(message: String, count: Int) = onAllNodesWithText(message).assertCountEquals(count)
+
+        onNodeWithText("Saved").performClick()
+        open("Saved", 2)
+        // Another message takes its place, and what is shown of it can be pressed, as to copy it.
+        onNodeWithText("Slow frame").performClick()
+        open("Saved", 1)
+        open("Slow frame", 2)
+        onAllNodesWithText("Slow frame")[1].performClick()
+        open("Slow frame", 2)
+        onNodeWithText("Elsewhere").performClick()
+        open("Slow frame", 1)
+        onNodeWithText("Saved").performClick()
+        onRoot().performKeyInput { pressKey(Key.Escape) }
+        open("Saved", 1)
     }
 
     /** The newest message stays in view however many come in one frame, until the person scrolls up, and again once they are back (EDITOR-28). */

@@ -41,6 +41,17 @@
   each one step to undo (EDITOR-143).
 - `ReferenceRow(goIcon, iconColor)`: a sign of the program's own for the way to what is referred to, and the colour of its kind;
   `NumberField(stepped)`: a wide range is dragged by its step (EDITOR-147).
+- `PreferencesPage.of(aside)`: what a thing picked on the page is set by, in a panel at the right of it while one is picked
+  (EDITOR-ALIGN-20). The page's column stays where it is, and a press anywhere else or Escape puts the panel away. Rules in an
+  `ItemList` stand in columns where they fit. `Looking` and `Modifier.lookedAt()`, compose-lib's, do the same in a place of a program's
+  own where something is picked only to see its details.
+- `Setting.note` writes a setting's help out under it. A setting's `about` is its tooltip, which is enough for nearly all of them: the
+  note is for help that costs something when it isn't read, or without which the setting can't be filled in.
+- `ProgramAbout.line` may be empty and then leaves no gap, on the start page and in About.
+- `HostStart(presetsName)`: one heading over all presets, as "New from a preset", with each group under a small name (EDITOR-164).
+- `PanelSpec(iconColor)`, compose-lib's: the colour of a docked panel's icon where it says its kind (EDITOR-164).
+- `Tree(gap)`, compose-lib's: the room between two rows, 1 without it (EDITOR-165). The design draws trees 1 apart in dittoCAD, ditto3D
+  and the host's Files, and touching in moonshine and dittoCODE, which give `gap = 0.dp`.
 
 ## Fixed
 
@@ -63,3 +74,10 @@
 
 - `ConsolePanel` looks as the design draws it (EDITOR-154). Nothing to do. A test that reads its texts finds the count as "× 3" and
   the filter's placeholder as "Filter", and rows are 36 high.
+- A menu's chosen row keeps its icon, and its check stands at the right, before its keys (EDITOR-ALIGN-23). `MenuItem.detail`, as a
+  count, stands straight after the name. The same in a `Dropdown`'s list and in quick menus. A picture test of a menu shows it.
+- Preferences (EDITOR-ALIGN-22): pages under a page show in the list only while that page or one of them is open. Opening one from
+  elsewhere, as by its name, and the search show them.
+- The middle mouse button scrolls Preferences' columns, the start page, menus, quick search and every list (EDITOR-ALIGN-24).
+- The console's chosen message closes at a press anywhere else in the window or by Escape (EDITOR-ALIGN-20). It stayed open until it was
+  pressed again.
