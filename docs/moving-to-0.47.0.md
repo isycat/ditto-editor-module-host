@@ -17,6 +17,19 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
 - A program that makes windows of its own and composes `WindowFileDialogs` in them may say more of each with `FileWindow`: whether
   it keeps other windows from input, whether it is in sight, and how it comes to the front.
 
+## Dialogs and lists as the design has them (compose-lib 1.0.11)
+
+- What a dialog holds of its own has the standard size, 40 high: its fields, choices, buttons and foot (EDITOR-ALIGN-25). Rows of
+  settings, menus, trees and files in it stay 28. It holds in `Dialog`, `DialogFrame`, `ListDialogFrame` and in the windows
+  `LocalFrameWindows.current.Dialog` opens. A dialog of a program's own fixed height may need more of it. `DittoSized(DittoSizes.Standard)`
+  gives the size to a window a program makes itself, and `DialogRow(name) { … }` is a dialog's field with its name before it.
+- `ListDialogFrame`: a dialog with a list at its left, as Open, Save and Export: list, work, and head and foot each on a ground of
+  its own (EDITOR-ALIGN-19). `DialogKinds` is the list of what can be exported, in a `listWidth` of `DialogKindsWidth`.
+- `TabularList` and `GroupedTabularList`: rows with columns to pick from, sorted by a press on a column's name and picked by a
+  drag from beside them. `Table` is for values that are edited: it picks cells, by a drag, Shift and Control, and has the rows'
+  numbers with `numbers = true`.
+- `ViewLabel`: a few words on a thing in a view, solid and of one size at every zoom.
+
 ## New
 
 - `NamedThing(kind)`: a word for the sort of thing a panel shows, as "Maths" for a node, quiet at the right end of the panel's
