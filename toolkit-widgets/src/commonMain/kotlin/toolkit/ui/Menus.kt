@@ -115,7 +115,7 @@ fun List<MenuItem>.inDitto(failures: CommandFailures?): List<MenuEntry> = map { 
         item.label == null -> MenuLine
         item.header -> MenuHeading(item.label)
         else -> DittoMenuItem(
-            item.label, item.icon.takeUnless { item.checked == true }, item.shortcut.orEmpty(), item.checked == true, item.enabled,
+            item.label, item.icon, item.shortcut.orEmpty(), item.checked == true, item.enabled,
             why = if (item.enabled) "" else item.tip.orEmpty(), about = item.tip.orEmpty(), detail = item.detail.orEmpty(),
             submenu = item.children?.let { { it.inDitto(failures) } }, deletes = item.deletes,
         ) { runCommand(item.label, failures, item.action) }

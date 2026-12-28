@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.isycat.compose.ditto.AnswerRow
@@ -54,6 +55,7 @@ import toolkit.files.fileNameMatches
 import toolkit.text.loc
 import com.isycat.compose.ditto.Button
 import toolkit.ui.TextInput
+import toolkit.ui.middleButtonAutoScroll
 
 /**
  * Where a page's program asks which file to open or to save to, and which directory to work in: in the page itself,
@@ -264,7 +266,8 @@ fun BrowserDialogLayer(dialogs: BrowserDialogs) {
                 }
                 if (asked.choices.isNotEmpty()) {
                     if (asked.opens) Text("Kept in this browser".loc, Modifier.padding(top = 6.dp), Ditto.type.caption, quiet)
-                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = KEPT_HEIGHT)) {
+                    val list = rememberLazyListState()
+                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = KEPT_HEIGHT).middleButtonAutoScroll(list), list) {
                         items(asked.choices) { choice ->
                             // Opening, a click on a kept file opens it; otherwise it fills the path, to change or answer with.
                             KeptFile(choice.text, if (asked.directories == DirectoriesOpen.NOT) DittoIcons.Draft else DittoIcons.Folder, chosen = typing && choice.text == typed) {

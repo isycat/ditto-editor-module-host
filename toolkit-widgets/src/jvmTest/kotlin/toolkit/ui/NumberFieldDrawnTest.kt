@@ -16,7 +16,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -41,7 +40,7 @@ class NumberFieldDrawnTest {
         waitForIdle()
         assertEquals(1, onAllNodes(hasSetTextAction() and isFocused()).fetchSemanticsNodes().size, "the click gave the text field the keyboard")
         // Its number selected: typing replaces it whole.
-        onNode(hasSetTextAction()).performTextInput("7"); onNode(hasSetTextAction()).performImeAction()
+        onNode(hasSetTextAction()).performTextInput("7"); onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
         waitForIdle()
         assertEquals(7.0, value)
         // Done with, it is drawn as its text again.
@@ -64,7 +63,7 @@ class NumberFieldDrawnTest {
         onNodeWithTag("name").performKeyInput { pressKey(Key.Tab) }
         waitForIdle()
         assertEquals(1, onAllNodes(hasSetTextAction() and isFocused() and SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString("2"))).fetchSemanticsNodes().size)
-        onNode(hasSetTextAction() and isFocused()).performTextInput("5"); onNode(hasSetTextAction() and isFocused()).performImeAction()
+        onNode(hasSetTextAction() and isFocused()).performTextInput("5"); onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
         waitForIdle()
         assertEquals(5.0, value)
     }

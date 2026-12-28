@@ -15,7 +15,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
@@ -51,7 +50,7 @@ class FieldsOfTest {
         assertEquals(listOf("lamp: typed"), set)
         assertEquals(0, onAllNodes(isFocused()).fetchSemanticsNodes().size, "fresh, without the keyboard")
         typeInto("later")
-        onNode(hasSetTextAction() and isFocused()).performImeAction()
+        onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
         waitForIdle()
         assertEquals(listOf("lamp: typed", "door: later"), set)
     }
@@ -104,7 +103,7 @@ class FieldsOfTest {
         repeat(3) { ticks++; waitForIdle() }
         onNode(hasSetTextAction() and isFocused()).performTextInput("ed")
         assertEquals(emptyList(), set)
-        onNode(hasSetTextAction() and isFocused()).performImeAction()
+        onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
         waitForIdle()
         assertEquals(listOf("3: typed"), set, "with what sets it now")
     }
@@ -151,7 +150,7 @@ class FieldsOfTest {
         assertEquals("door ends", set.last())
         set.clear()
         typeInto("4")
-        onNode(hasSetTextAction() and isFocused()).performImeAction()
+        onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
         waitForIdle()
         assertEquals("door: 4.0", set.first { ':' in it })
         assertEquals(emptyList(), set.filter { "lamp" in it })
@@ -163,7 +162,7 @@ class FieldsOfTest {
         waitForIdle()
         // Typed in and left with a value its object refuses: nothing of it shows on the next.
         typeInto("2")
-        onNode(hasSetTextAction() and isFocused()).performImeAction()
+        onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
         waitForIdle()
         val used = fieldId()
         chosen = "door"
@@ -199,7 +198,7 @@ class FieldsOfTest {
         onNodeWithTag("field").performMouseInput { click(center) }
         waitForIdle()
         onNode(isFocused()).performKeyInput { keyDown(Key.CtrlLeft); pressKey(Key.Z); keyUp(Key.CtrlLeft) }
-        onNode(isFocused()).performImeAction()
+        onNode(isFocused()).performKeyInput { pressKey(Key.Enter) }
         waitForIdle()
         assertEquals(emptyList(), set)
         onNodeWithText("text of door").assertExists()

@@ -2,6 +2,9 @@ package com.isycat.editormodule.frame
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -21,6 +24,11 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.isycat.compose.ditto.ItemList
+import com.isycat.compose.ditto.ListItem
+import com.isycat.compose.ditto.Setting
+import com.isycat.compose.ditto.SettingsAside
+import com.isycat.compose.ditto.SettingsSection
 import com.isycat.editormodule.Log
 import com.isycat.editormodule.host.DesktopHost
 import com.isycat.editormodule.host.EditorProgram
@@ -28,17 +36,17 @@ import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.HostExtensions
 import com.isycat.editormodule.host.InputRouter
 import com.isycat.editormodule.sample.NoteModule
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import toolkit.appshell.PreferencesPage
 import toolkit.ui.EditorTheme
 import toolkit.ui.Icons
 import toolkit.ui.Label
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertSame
-import kotlin.test.assertTrue
 
 /** A document opens the program's Preferences at a page of its choosing, and puts them away, in the window's own Preferences. */
 @OptIn(ExperimentalTestApi::class)
@@ -68,6 +76,37 @@ class HostPreferencesTest {
         waitForIdle()
         assertFalse(state.preferencesOpen)
         onNodeWithText("Ruled lines").assertDoesNotExist()
+    }
+
+    /** Pages under a page show only while it or one of them is open (EDITOR-ALIGN-22), and a picked thing's settings close by themselves (EDITOR-ALIGN-20). */
+    @Test
+    fun pagesFoldByThemselvesAndEscapePutsAPickedThingsSettingsAwayFirst() = runComposeUiTest {
+        var picked by mutableStateOf<String?>(null)
+        val program = EditorProgram("notes", "Notes", pages = {
+            listOf(PreferencesPage.of(
+                "Paper", Icons.File, "How notes look",
+                pages = listOf(PreferencesPage("Margins", Icons.File, "The room at the sides") { Label("Wide margins") }),
+                aside = { picked?.let { SettingsAside(it, { picked = null }) { Label("Its lines") } } },
+            ) { listOf(SettingsSection("Rules", listOf(Setting("Kinds", row = { ItemList(listOf(ListItem("a", "Ruled")), picked, { picked = it }) })))) })
+        }) { Label("Start a note") }
+        val keys = InputRouter(state, toolkit.ui.TextFocus()) {}
+        setContent {
+            EditorTheme { Box(Modifier.size(1100.dp, 700.dp)) { EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}) } }
+        }
+        state.documentContext.openPreferences("keyboard")
+        waitForIdle()
+        onNodeWithText("Margins").assertDoesNotExist()
+        state.documentContext.openPreferences("margins")
+        waitForIdle()
+        onNodeWithText("Wide margins").assertExists()
+        onNodeWithText("Paper").performClick()
+        onNodeWithText("Margins").assertExists()
+        onNodeWithText("Ruled").performClick()
+        onNodeWithText("Its lines").assertExists()
+        onNodeWithText("Ruled").performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+        onNodeWithText("Its lines").assertDoesNotExist()
+        assertTrue(state.preferencesOpen)
     }
 
     /** With no room for both, the list of pages comes first; Back goes from a page to it, and only then to what is behind Preferences. */

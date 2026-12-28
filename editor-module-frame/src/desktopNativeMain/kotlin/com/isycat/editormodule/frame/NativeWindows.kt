@@ -42,6 +42,8 @@ import androidx.compose.ui.scene.LocalComposeScene
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import com.isycat.compose.ditto.DittoSized
+import com.isycat.compose.ditto.DittoSizes
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDocuments
 import kotlinx.coroutines.CoroutineScope
@@ -217,7 +219,10 @@ internal class OpenDialog(val look: DialogLook) : OpenWindow(look.title) {
                 .focusTarget(),
         ) {
             // Its menus have the keyboard to themselves, and leave F12 to it.
-            CompositionLocalProvider(LocalLayerKeys provides reports::key) { content(Modifier.fillMaxSize()) }
+            CompositionLocalProvider(LocalLayerKeys provides reports::key) {
+                // Its controls are as large as in a dialog that is a layer.
+                DittoSized(DittoSizes.Standard) { content(Modifier.fillMaxSize()) }
+            }
             reports.Show()
         }
     }

@@ -9,7 +9,7 @@ import toolkit.ui.MenuItem
 
 /** What a program says of itself in its About. */
 class ProgramAbout(
-    /** What it is for, in a sentence. */
+    /** What it is for, in a sentence; empty for a program whose name says it, which leaves no gap. */
     val line: String,
     val version: String,
     /** Its mark, drawn large; the program's icon in its accent where null. */

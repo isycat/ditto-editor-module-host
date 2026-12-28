@@ -17,6 +17,19 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
 - A program that makes windows of its own and composes `WindowFileDialogs` in them may say more of each with `FileWindow`: whether
   it keeps other windows from input, whether it is in sight, and how it comes to the front.
 
+## Dialogs and lists as the design has them (compose-lib 1.0.11)
+
+- What a dialog holds of its own has the standard size, 40 high: its fields, choices, buttons and foot (EDITOR-ALIGN-25). Rows of
+  settings, menus, trees and files in it stay 28. It holds in `Dialog`, `DialogFrame`, `ListDialogFrame` and in the windows
+  `LocalFrameWindows.current.Dialog` opens. A dialog of a program's own fixed height may need more of it. `DittoSized(DittoSizes.Standard)`
+  gives the size to a window a program makes itself, and `DialogRow(name) { … }` is a dialog's field with its name before it.
+- `ListDialogFrame`: a dialog with a list at its left, as Open, Save and Export: list, work, and head and foot each on a ground of
+  its own (EDITOR-ALIGN-19). `DialogKinds` is the list of what can be exported, in a `listWidth` of `DialogKindsWidth`.
+- `TabularList` and `GroupedTabularList`: rows with columns to pick from, sorted by a press on a column's name and picked by a
+  drag from beside them. `Table` is for values that are edited: it picks cells, by a drag, Shift and Control, and has the rows'
+  numbers with `numbers = true`.
+- `ViewLabel`: a few words on a thing in a view, solid and of one size at every zoom.
+
 ## New
 
 - `NamedThing(kind)`: a word for the sort of thing a panel shows, as "Maths" for a node, quiet at the right end of the panel's
@@ -76,6 +89,17 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
   each one step to undo (EDITOR-143).
 - `ReferenceRow(goIcon, iconColor)`: a sign of the program's own for the way to what is referred to, and the colour of its kind;
   `NumberField(stepped)`: a wide range is dragged by its step (EDITOR-147).
+- `PreferencesPage.of(aside)`: what a thing picked on the page is set by, in a panel at the right of it while one is picked
+  (EDITOR-ALIGN-20). The page's column stays where it is, and a press anywhere else or Escape puts the panel away. Rules in an
+  `ItemList` stand in columns where they fit. `Looking` and `Modifier.lookedAt()`, compose-lib's, do the same in a place of a program's
+  own where something is picked only to see its details.
+- `Setting.note` writes a setting's help out under it. A setting's `about` is its tooltip, which is enough for nearly all of them: the
+  note is for help that costs something when it isn't read, or without which the setting can't be filled in.
+- `ProgramAbout.line` may be empty and then leaves no gap, on the start page and in About.
+- `HostStart(presetsName)`: one heading over all presets, as "New from a preset", with each group under a small name (EDITOR-164).
+- `PanelSpec(iconColor)`, compose-lib's: the colour of a docked panel's icon where it says its kind (EDITOR-164).
+- `Tree(gap)`, compose-lib's: the room between two rows, 1 without it (EDITOR-165). The design draws some programs' trees 1 apart,
+  as the host's Files, and others' touching: those give `gap = 0.dp`. A program's own boards say which.
 
 ## Fixed
 
@@ -98,3 +122,10 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
 
 - `ConsolePanel` looks as the design draws it (EDITOR-154). Nothing to do. A test that reads its texts finds the count as "× 3" and
   the filter's placeholder as "Filter", and rows are 36 high.
+- A menu's chosen row keeps its icon, and its check stands at the right, before its keys (EDITOR-ALIGN-23). `MenuItem.detail`, as a
+  count, stands straight after the name. The same in a `Dropdown`'s list and in quick menus. A picture test of a menu shows it.
+- Preferences (EDITOR-ALIGN-22): pages under a page show in the list only while that page or one of them is open. Opening one from
+  elsewhere, as by its name, and the search show them.
+- The middle mouse button scrolls Preferences' columns, the start page, menus, quick search and every list (EDITOR-ALIGN-24).
+- The console's chosen message closes at a press anywhere else in the window or by Escape (EDITOR-ALIGN-20). It stayed open until it was
+  pressed again.

@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
+import com.isycat.compose.ditto.DittoSized
+import com.isycat.compose.ditto.DittoSizes
 import com.isycat.editormodule.extension.EditorDocument
 import toolkit.files.Preferences
 import toolkit.text.loc
@@ -316,7 +318,8 @@ private class AwtWindows(private val icon: Painter?) : FrameWindows {
         ) {
             EditorTheme {
                 TitleBar(titleColor)
-                content(androidx.compose.ui.Modifier.fillMaxSize())
+                // A dialog, so its controls are as large as in one that is a layer.
+                DittoSized(DittoSizes.Standard) { content(androidx.compose.ui.Modifier.fillMaxSize()) }
             }
         }
     }
