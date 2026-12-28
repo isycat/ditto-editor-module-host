@@ -18,6 +18,8 @@ private val endpoint = NativeEndpoint(CountingCodec, object : Counting {
     override suspend fun classPath() = emptyList<String>()
 
     override suspend fun loads() = true
+
+    override suspend fun draw() = error("unused")
 })
 
 @CName("editor_bridge_test")

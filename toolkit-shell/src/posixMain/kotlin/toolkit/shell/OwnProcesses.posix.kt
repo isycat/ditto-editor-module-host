@@ -75,6 +75,11 @@ actual object OwnProcesses {
         return true
     }
 
+    /** Stops what the program started now, as its exit does, for an end that runs nothing registered for the exit ([ProgramEnd]). */
+    internal fun stop() {
+        if (contained.value != 0) stopAll()
+    }
+
     /** The keeper's id, which [stopAll] leaves running. */
     internal fun keeperId(): Int = keeper.value
 

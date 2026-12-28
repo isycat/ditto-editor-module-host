@@ -47,7 +47,9 @@ The Kotlin compiler's own start (its classes, its first analysis) dominates eith
   A call whose caller is cancelled is cancelled in the JVM too (`BridgeServer.cancel`, sent on a thread of its own),
   where its code next checks, and its caller waits for it no longer. A cancel that overtakes its call cancels it as it
   starts.
-- **Lifetime.** The JVM lives until the host quits. A part that fails (an exception) returns the failure as a message
+- **Lifetime.** The JVM lives until the host quits. Its threads run to the very end, and one may draw (a plugin's Java
+  editor), so the host ends its process by `toolkit.shell.ProgramEnd.now()` in place of `exitProcess`: on Linux and macOS no library
+  is cleaned up under them. `runEditor` does. A part that fails (an exception) returns the failure as a message
   the client throws as `ServiceFailure`, with the part's stack trace in its detail.
 
 ## Proof

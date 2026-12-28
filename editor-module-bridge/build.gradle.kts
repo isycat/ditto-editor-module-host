@@ -22,6 +22,10 @@ kotlin {
         jvmMain.dependencies {
             implementation(libs.jna.platform)
         }
+        nativeMain.dependencies {
+            // The program's end, told of the JVM's threads (toolkit.shell.ProgramEnd).
+            implementation(project(":toolkit-shell"))
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)

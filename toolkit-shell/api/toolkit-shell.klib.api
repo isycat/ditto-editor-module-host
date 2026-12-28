@@ -179,6 +179,12 @@ final object toolkit.shell/Processes { // toolkit.shell/Processes|null[0]
 }
 
 // Targets: [native]
+final object toolkit.shell/ProgramEnd { // toolkit.shell/ProgramEnd|null[0]
+    final fun now(kotlin/Int = ...): kotlin/Nothing // toolkit.shell/ProgramEnd.now|now(kotlin.Int){}[0]
+    final fun threadsRunOn() // toolkit.shell/ProgramEnd.threadsRunOn|threadsRunOn(){}[0]
+}
+
+// Targets: [native]
 final fun toolkit.shell/documentsDirectory(): toolkit.files/FilePath // toolkit.shell/documentsDirectory|documentsDirectory(){}[0]
 
 // Targets: [native]

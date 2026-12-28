@@ -148,6 +148,10 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
 
 ## Fixed
 
+- A native Linux program could crash as it quit after a plugin's Java editor was shown (EDITOR-181): the graphics driver cleaned up
+  while Java still drew. Work was saved by then. `runEditor` ends well now, with nothing to do. A program that starts a JVM through
+  the module bridge and ends by itself after `runWindow` calls `toolkit.shell.ProgramEnd.now(status)`, of toolkit-shell, in place of
+  `exitProcess(status)`. It ends without delay whatever Java does, and what was registered with `atexit` is then left out on Linux and macOS.
 - `programDirectory()` asked from a plugin's library on Windows is the program's directory, as on Linux and macOS (EDITOR-177). It
   was the plugin's own, so its spell checker found no word lists. The plugin is what has to be built with this version.
 - A name typed in a tree, a table or a panel's heading has the text keys (EDITOR-145): Delete takes a letter, and no longer the
