@@ -45,15 +45,18 @@ val HOST_SHORTCUTS: List<ShortcutGroup> = listOf(
 )
 
 /**
- * A program's Preferences pages: its own ([EditorProgram.pages]), Keyboard, with every key its modules declare and those of the document in front and the panels that show, and
- * the pages its modules add.
+ * A program's Preferences pages: the first of its own ([EditorProgram.pages]), General in most; Keyboard, with every key
+ * its modules declare and those of the document in front and the panels that show; the rest of its own; and the pages its
+ * modules add. The two that every program has come first, as the design's boards have them.
  */
-fun hostPreferencesPages(state: HostDocuments, program: EditorProgram): List<PreferencesPage> = program.pages(state) + listOf(
-    toolkit.appshell.keys.keyboardPreferences(
+fun hostPreferencesPages(state: HostDocuments, program: EditorProgram): List<PreferencesPage> {
+    val own = program.pages(state)
+    val keyboard = toolkit.appshell.keys.keyboardPreferences(
         state.settings.keymap, (state.worksOn?.keyActions.orEmpty() + state.panelActions).distinctBy { it.key },
         state.extensions.keySections + toolkit.appshell.keys.KeySection.byContext(program.keys), state.settings.mainView,
-    ),
-) + state.extensions.preferencesPages
+    )
+    return own.take(1) + keyboard + own.drop(1) + state.extensions.preferencesPages
+}
 
 /**
  * The keyboard shortcuts, [groups], as the person's [keymap] has them: the shortcuts window's content, or a layer's where a
