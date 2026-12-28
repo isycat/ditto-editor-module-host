@@ -150,26 +150,23 @@ open class Docks<P : DockPanel>(
         standing[panel]?.invoke()?.let { places[panel] = it }
     }
 
-    var leftWidth: Dp by mutableStateOf(DEFAULT_LEFT)
-    var rightWidth: Dp by mutableStateOf(DEFAULT_RIGHT)
-    var bottomHeight: Dp by mutableStateOf(DEFAULT_BOTTOM)
+    /** The panes' sizes until the person drags them ([leftWidth], [rightWidth], [bottomHeight]). */
+    var defaultSizes: DockSizes by mutableStateOf(DockSizes())
 
-    /** Whether the sizes are those of a layout that was saved ([load]). */
-    private var sizesRead = false
+    // As the person dragged them; null for one never dragged, which goes by [defaultSizes] and is saved as such.
+    private var draggedLeft: Dp? by mutableStateOf(null)
+    private var draggedRight: Dp? by mutableStateOf(null)
+    private var draggedBottom: Dp? by mutableStateOf(null)
 
-    /**
-     * The panes' sizes by default. Set later than the panes were laid out, it changes those that still have the default before,
-     * and none of a layout that was saved: the person has seen those.
-     */
-    var defaultSizes: DockSizes = DockSizes()
-        set(value) {
-            val before = field
-            field = value
-            if (sizesRead) return
-            if (leftWidth == before.left) leftWidth = value.left
-            if (rightWidth == before.right) rightWidth = value.right
-            if (bottomHeight == before.bottom) bottomHeight = value.bottom
-        }
+    var leftWidth: Dp
+        get() = draggedLeft ?: defaultSizes.left
+        set(value) { draggedLeft = value }
+    var rightWidth: Dp
+        get() = draggedRight ?: defaultSizes.right
+        set(value) { draggedRight = value }
+    var bottomHeight: Dp
+        get() = draggedBottom ?: defaultSizes.bottom
+        set(value) { draggedBottom = value }
 
     /** Where each split pane divides, as a share of it: of the left and right panes' height, the bottom's width. */
     var leftSplit by mutableStateOf(DEFAULT_SPLIT)
@@ -371,10 +368,9 @@ open class Docks<P : DockPanel>(
             tabs.getValue(dock) += panels
             panels.firstOrNull()?.let { active[dock] = it }
         }
-        sizesRead = false
-        leftWidth = defaultSizes.left
-        rightWidth = defaultSizes.right
-        bottomHeight = defaultSizes.bottom
+        draggedLeft = null
+        draggedRight = null
+        draggedBottom = null
         leftSplit = DEFAULT_SPLIT
         rightSplit = DEFAULT_RIGHT_SPLIT
         bottomSplit = DEFAULT_SPLIT
@@ -415,7 +411,9 @@ open class Docks<P : DockPanel>(
         append("detached")
         for (panel in detached) append(' ').append(panel.name).append(':').append(home[panel]?.name ?: defaultDock(panel).name)
         append('\n')
-        append("sizes ").append(leftWidth.value).append(' ').append(rightWidth.value).append(' ').append(bottomHeight.value).append('\n')
+        append("sizes")
+        for (size in listOf(draggedLeft, draggedRight, draggedBottom)) append(' ').append(size?.value ?: "-")
+        append(' ').append(DRAGGED).append('\n')
         append("splits ").append(leftSplit).append(' ').append(rightSplit).append(' ').append(bottomSplit).append('\n')
         if (hidden.isNotEmpty()) append("hidden ").append(hidden.joinToString(" ") { it.name }).append('\n')
         if (folded.isNotEmpty()) append("folded ").append(folded.joinToString(" ") { it.name }).append('\n')
@@ -438,7 +436,7 @@ open class Docks<P : DockPanel>(
         val placed = HashSet<P>()
         val docks = HashMap<Dock, Pair<P?, List<P>>>()
         val floating = ArrayList<Pair<P, Dock>>()
-        var sizes: List<Float>? = null
+        var sizes: List<Float?>? = null
         var splits: List<Float>? = null
         var hiddenPanes: List<Pane> = emptyList()
         var foldedDocks: List<Dock> = emptyList()
@@ -456,7 +454,10 @@ open class Docks<P : DockPanel>(
                     val dock = Dock.entries.firstOrNull { it.name == word.substringAfter(':') }?.takeIf { panel.document == (it == Dock.CENTER) } ?: defaultDock(panel)
                     if (placed.add(panel)) floating += panel to dock
                 }
-                "sizes" -> sizes = words.drop(1).mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 3 }
+                "sizes" -> sizes = words.drop(1).take(3).map { it.toFloatOrNull() }.takeIf { it.size == 3 }?.let { read ->
+                    // Before 0.47.0 every size was written, dragged or not: one that is what they all began with was not.
+                    if (words.getOrNull(4) == DRAGGED) read else read.zip(FIRST_SIZES) { size, first -> size.takeIf { it != first } }
+                }
                 "splits" -> splits = words.drop(1).mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 3 }
                 "place" -> {
                     val panel = words.getOrNull(1)?.let(named) ?: continue
@@ -490,10 +491,9 @@ open class Docks<P : DockPanel>(
             }
         }
         sizes?.let { (left, right, bottom) ->
-            sizesRead = true
-            leftWidth = left.coerceIn(120f, 1200f).dp
-            rightWidth = right.coerceIn(160f, 1200f).dp
-            bottomHeight = bottom.coerceIn(80f, 1200f).dp
+            draggedLeft = left?.coerceIn(120f, 1200f)?.dp
+            draggedRight = right?.coerceIn(160f, 1200f)?.dp
+            draggedBottom = bottom?.coerceIn(80f, 1200f)?.dp
         }
         hidden += hiddenPanes.distinct()
         folded += foldedDocks.distinct()
@@ -521,6 +521,12 @@ open class Docks<P : DockPanel>(
 
         /** The share of a pane, its far part, that a tab dropped on splits it. */
         private const val SPLIT_ZONE = 0.35f
+
+        /** Ends the line of saved sizes that holds only those the person dragged, `-` for the others. */
+        private const val DRAGGED = "dragged"
+
+        /** The sizes every layout began with before a program could choose them: these stay as they were, whatever the defaults become. */
+        private val FIRST_SIZES = listOf(320f, 370f, 230f)
 
         /** What a saved place says of a window that was maximised. */
         private const val MAXIMISED = "maximised"

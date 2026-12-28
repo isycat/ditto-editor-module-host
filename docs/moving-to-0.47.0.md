@@ -68,7 +68,8 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
   and not under the right one (EDITOR-ALIGN-21). Off by default. A core program that draws its docks itself says so in
   `DockGeometry.bottomUnderLeft`.
 - `EditorProgram(dockSizes = { editor -> DockSizes(left, right, bottom) })`: how large the panes are until the person drags them, for
-  each kind of document. A layout that was saved keeps its sizes; `Docks.reset()` lays the panes out by the new ones.
+  each kind of document. A saved layout holds the sizes that were dragged and no others. One that an older host saved held them all: those
+  that are 320, 370 and 230, what the left, right and bottom panes began with, count as not dragged.
 - `PanelTopRow` ends with a line across the panel, 1 high, so a program's row needs none of its own.
 - `ConsoleView(log)`, kept by a panel, gives the console's levels, filter and bin to the panel's top row (EDITOR-ALIGN-21):
   `topRow(place) = { ConsoleTopRow(view) }`, and `ConsolePanel(view, …)` in its `Content` is the messages alone. Under 600 wide the
