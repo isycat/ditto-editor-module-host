@@ -180,7 +180,7 @@ class SideTabsTest {
         assertTrue(docks.folds(Dock.BOTTOM_RIGHT))
         waitForIdle()
         onNodeWithContentDescription("Console").assertIsNotSelected()
-        assertEquals(40f, geometry.docks.getValue(Dock.BOTTOM_RIGHT).width / density.density, 0.6f)
+        assertEquals(button.value + 12, geometry.docks.getValue(Dock.BOTTOM_RIGHT).width / density.density, 0.6f)
         onNodeWithContentDescription("Console").performClick()
         assertTrue(!docks.folds(Dock.BOTTOM_RIGHT))
         // Let go between the other part's icons, it goes there, though the empty left pane has a band along that edge.
