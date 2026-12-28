@@ -1,5 +1,6 @@
 package toolkit.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -14,6 +15,8 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -229,6 +232,33 @@ class FilePickerTest {
             asksIn(main)
         } finally {
             listOf(main, other, ahead).forEach { it.drawn.close() }
+        }
+    }
+
+    /** As the card of a bug report asks for the files to go with it. */
+    @Test
+    fun askedByWhatIsOverTheWindowItIsDrawnOverThatAndHasTheKeys() = atTheWindow {
+        var dialogs: FileDialogs? = null
+        var heard = 0
+        val drawn = Drawn(this) {
+            WindowFileDialogs {
+                dialogs = LocalFileDialogs.current
+                OverWindow({ heard++; false }) { Box(Modifier.fillMaxSize().background(Color.Red)) }
+            }
+        }
+        try {
+            drawn.until("composed") { dialogs != null }
+            assertEquals(Color.Red.toArgb(), drawn.colour(Offset(500f, 350f)))
+            val picker = assertIs<FilePicker>(dialogs)
+            val answered = async(Dispatchers.Default) { picker.openFiles("Attach files", root) }
+            drawn.until("showing its rows") { picker.showing && "being read" !in picker.state }
+            assertTrue(drawn.colour(Offset(500f, 350f)) != Color.Red.toArgb(), "drawn over it")
+            drawn.press(Key.Escape)
+            drawn.until("answered") { answered.isCompleted }
+            assertEquals(0, heard, "keys are the picker's while it asks")
+            assertEquals(Color.Red.toArgb(), drawn.colour(Offset(500f, 350f)))
+        } finally {
+            drawn.close()
         }
     }
 
