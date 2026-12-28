@@ -33,11 +33,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import com.isycat.compose.ditto.Button
 import com.isycat.compose.ditto.ButtonKind
@@ -133,13 +131,9 @@ internal fun <P : DockPanel> LoneHeading(panel: P, layout: Docks<P>, geometry: D
                         .semantics { heading() },
                     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
                 ) {
-                    if (thing == null) Text(panel.title.loc, style = Ditto.type.panelTitle, color = Ditto.colors.primary)
-                    else {
-                        thing.icon?.let { Icon(it, null, size = Ditto.sizes.smallIcon, tint = Ditto.colors.primary) }
-                        val body = Ditto.type.body
-                        Text(thing.name, style = body.copy(lineHeight = if (Ditto.touch) body.lineHeight else 20.sp, fontWeight = FontWeight.SemiBold), color = Ditto.colors.onSurface)
-                        if (thing.kind.isNotEmpty()) Text(thing.kind, Modifier.weight(1f), Ditto.type.caption, Ditto.colors.onSurfaceVariant)
-                    }
+                    thing?.icon?.let { Icon(it, null, size = Ditto.sizes.smallIcon, tint = Ditto.colors.primary) }
+                    Text(thing?.name ?: panel.title.loc, style = Ditto.type.panelTitle, color = Ditto.colors.primary)
+                    if (!thing?.kind.isNullOrEmpty()) Text(thing.kind, Modifier.weight(1f), Ditto.type.caption, Ditto.colors.onSurfaceVariant)
                 }
             }
             menu?.let { at -> PopupMenu(panelMenu(panel, layout, windows), onDismiss = { menu = null }, at = at) }
