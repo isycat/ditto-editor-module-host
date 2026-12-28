@@ -21,6 +21,9 @@ option-e3b8feb4 = Wahl
 # Delete (a key)
 delete-242c8c6a = Entf
 
+# Del (a key)
+del-4c1534ea = Entf
+
 # Backspace (a key)
 backspace-c9f24dcc = Rücktaste
 
@@ -48,8 +51,8 @@ tab-1339feec = Tab
 # Space (a key)
 space-d2ca4825 = Leertaste
 
-# Escape (a key)
-escape-84501426 = Esc
+# Esc (a key)
+esc-e256e05e = Esc
 
 # Left (a key)
 left-e6fe8a90 = Nach-links

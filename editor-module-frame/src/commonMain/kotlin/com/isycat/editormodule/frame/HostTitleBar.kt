@@ -170,8 +170,8 @@ private fun hostTabs(state: HostDocuments, program: EditorProgram, front: Editor
         },
         onTear = if (tearsOff) strip::letGo else null,
         onKeep = { key -> (key as? EditorDocument)?.file?.let(state::keep) },
-        // A phone's list of the documents ends in it. Elsewhere the start's button and the menu are where a new one begins.
-        onAdd = if (!Ditto.touch) null else ({
+        // A phone's list of the documents ends in it.
+        onAdd = if (!Ditto.touch && !program.newTab) null else ({
             state.active = torn
             perform(state, Command.NEW)
         }),

@@ -985,6 +985,8 @@ final class toolkit.ui/MenuItem { // toolkit.ui/MenuItem|null[0]
     final val tip // toolkit.ui/MenuItem.tip|{}tip[0]
         final fun <get-tip>(): kotlin/String? // toolkit.ui/MenuItem.tip.<get-tip>|<get-tip>(){}[0]
 
+    final fun shownAs(kotlin/String? = ..., androidx.compose.ui.graphics.vector/ImageVector? = ...): toolkit.ui/MenuItem // toolkit.ui/MenuItem.shownAs|shownAs(kotlin.String?;androidx.compose.ui.graphics.vector.ImageVector?){}[0]
+
     final object Companion { // toolkit.ui/MenuItem.Companion|null[0]
         final const val NEEDS_SELECTION // toolkit.ui/MenuItem.Companion.NEEDS_SELECTION|{}NEEDS_SELECTION[0]
             final fun <get-NEEDS_SELECTION>(): kotlin/String // toolkit.ui/MenuItem.Companion.NEEDS_SELECTION.<get-NEEDS_SELECTION>|<get-NEEDS_SELECTION>(){}[0]

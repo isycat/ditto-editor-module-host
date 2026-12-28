@@ -37,6 +37,11 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
   menu of what was opened lately in place of `recent`. `HostMenu.program` has the entries of `menu`, `panels` those of the View
   menu. What is null on a platform is left out with `listOfNotNull`, and a line with nothing before or after it goes by itself. A
   row the program leaves out keeps its key, and quick search still finds it. A program that gives none has the menu it had.
+  `MenuItem.shownAs(label, icon)` shows a row under an icon or a name of the program's own, as `host.new.shownAs(icon = …)`; quick
+  search lists it once.
+- `Command.QUIT` (EDITOR-175): Cmd+Q on macOS. Elsewhere it has no key by itself, as a module may have Ctrl+Q for something else. A
+  program that wants Ctrl+Q beside Quit says `standardKeys = mapOf(Command.QUIT.id to listOf(KeyChord(KeyCodes.Q, control = true)))`,
+  which is Cmd+Q on macOS. It asks about unsaved work first. Web pages do not have it.
 - `EditorProgram.shortcuts`: what a program's keyboard shortcuts list, as `ShortcutGroup`s of its commands, its keys and what the
   mouse does (EDITOR-166). It stands in place of the host's list, so it names the host's commands it wants there too; `HOST_SHORTCUTS`
   has the host's groups, to put some of them in. Modules' lines come where a group has `ShortcutRow.Given`, or first in it. A
@@ -147,6 +152,11 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
 
 ## Changed
 
+- A plus stands after the tabs and does what New does (EDITOR-175). A program whose tabs open from elsewhere, as an IDE's from its files,
+  turns it off: `EditorProgram(newTab = false)`.
+- The menu and the Keyboard page say "Preferences", without dots, and keys are written "Del" and "Esc" as on the design's key caps
+  (EDITOR-175). On macOS Delete stays "Delete". A program with languages of its own translates "Preferences" again, and "Del" and "Esc"
+  with the context "a key"; the host ships the German ones. The keymap's files say "Delete" and "Escape", as before.
 - The View menu lists the panels that can show now, and no greyed ones of documents that are not open (EDITOR-173). A test that looks
   for a greyed one finds none.
 - Preferences: the Keyboard page is the second, after the first of the program's own (`EditorProgram.pages`), which is General in

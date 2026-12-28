@@ -44,6 +44,10 @@ class MenuItem(
     val deletes: Boolean = false,
     val action: () -> Unit = {},
 ) {
+    /** The same entry under another [label], or with another [icon]: a host's own, as a program shows it. */
+    fun shownAs(label: String? = this.label, icon: ImageVector? = this.icon): MenuItem =
+        MenuItem(label, shortcut, icon, enabled, checked, children, searchAs, tip, detail, header, deletes, action)
+
     companion object {
         val SEPARATOR = MenuItem(null)
 

@@ -40,7 +40,7 @@ object WindowCommands {
         "previous-tab", "Previous tab", "Brings the tab before to the front, the last before the first", listOf(ctrlShift(KeyCodes.TAB), ctrlAlt(KeyCodes.LEFT)),
         listOf(KeyChord(KeyCodes.TAB, shift = true, macControl = true), ctrlAlt(KeyCodes.LEFT)),
     )
-    val PREFERENCES: KeyCommand = Shared("preferences", "Preferences…", "Opens what you prefer, across projects", listOf(ctrl(KeyCodes.COMMA)))
+    val PREFERENCES: KeyCommand = Shared("preferences", "Preferences", "Opens what you prefer, across projects", listOf(ctrl(KeyCodes.COMMA)))
     val LARGER_INTERFACE: KeyCommand = Shared("larger-interface", "Larger interface", "Draws the interface larger", listOf(ctrl(KeyCodes.EQUALS), ctrlShift(KeyCodes.EQUALS), ctrl(KeyCodes.ADD)))
     val SMALLER_INTERFACE: KeyCommand = Shared("smaller-interface", "Smaller interface", "Draws the interface smaller", listOf(ctrl(KeyCodes.MINUS), ctrl(KeyCodes.SUBTRACT)))
     val INTERFACE_AS_SET: KeyCommand = Shared("interface-as-set", "Interface at its usual size", "Draws the interface as the system sets it", listOf(ctrl(KeyCodes.DIGIT_0), ctrl(KeyCodes.NUMPAD_0)))
