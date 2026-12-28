@@ -43,6 +43,8 @@ class UncoveredWindowTest {
                 }.also { it.show(Rectangle(at.x - AROUND, at.y - AROUND, at.width + 2 * AROUND, at.height + 2 * AROUND)) }
             }
             try {
+                // A window manager keeps the card over it. With none, as on a build's machines, X11 opens it over the card.
+                onAwt { scene.window.toBack() }
                 // Its first frames are over: nothing asks for another.
                 Thread.sleep(SETTLED_MS)
                 val beside = robot.getPixelColor(at.x - AROUND / 2, at.y + at.height / 2)
