@@ -62,6 +62,8 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
 - `ConsoleView(log)`, kept by a panel, gives the console's levels, filter and bin to the panel's top row (EDITOR-ALIGN-21):
   `topRow(place) = { ConsoleTopRow(view) }`, and `ConsolePanel(view, …)` in its `Content` is the messages alone. Under 600 wide the
   filter is a button that opens the field. `ConsolePanel(log, …)` draws them over its messages, as before.
+- `Splitter(line = true)` is the one line the design has between docked parts, 1 wide where the other is 2 of ground. The frame's
+  panes and a document's two views have it; a panel that splits itself asks for it.
 - `HistoryPanel`'s rows, and the console's, are the pieces of the design's lists, 2 apart. Nothing to do.
 - `WidgetPlatform.grabPointer`: the pointer over what is carried, an open hand on web pages and the pointing one elsewhere.
 - `PanelSide.LEFT_LOWER`: a module's panel docks under what docks on the left (EDITOR-155). A `when` over every side needs a branch

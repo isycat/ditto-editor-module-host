@@ -73,19 +73,19 @@ internal fun <P : DockPanel> androidx.compose.foundation.layout.ColumnScope.Dock
     Row(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { geometry.workspace = it.boundsInRoot() }) {
         SidePane(Pane.LEFT, layout, geometry, loneTabs, keeps, Modifier.width(layout.leftWidth).fillMaxHeight(), content)
         if (layout.paneShown(Pane.LEFT)) {
-            Splitter(vertical = true) { layout.leftWidth = layout.leftWidth.plus(it).coerceIn(140.dp, 900.dp) }
+            Splitter(vertical = true, line = true) { layout.leftWidth = layout.leftWidth.plus(it).coerceIn(140.dp, 900.dp) }
         }
         Column(Modifier.weight(1f).fillMaxHeight()) {
             Box(Modifier.weight(1f).fillMaxWidth().background(Theme.colors.window).onGloballyPositioned { geometry.docks[Dock.CENTER] = it.boundsInRoot() }) {
                 centre()
             }
             if (layout.paneShown(Pane.BOTTOM)) {
-                Splitter(vertical = false) { layout.bottomHeight = layout.bottomHeight.plus(-it).coerceIn(90.dp, 900.dp) }
+                Splitter(vertical = false, line = true) { layout.bottomHeight = layout.bottomHeight.plus(-it).coerceIn(90.dp, 900.dp) }
             }
             SidePane(Pane.BOTTOM, layout, geometry, loneTabs, keeps, Modifier.height(layout.bottomHeight).fillMaxWidth(), content)
         }
         if (layout.paneShown(Pane.RIGHT)) {
-            Splitter(vertical = true) { layout.rightWidth = layout.rightWidth.plus(-it).coerceIn(180.dp, 900.dp) }
+            Splitter(vertical = true, line = true) { layout.rightWidth = layout.rightWidth.plus(-it).coerceIn(180.dp, 900.dp) }
         }
         SidePane(Pane.RIGHT, layout, geometry, loneTabs, keeps, Modifier.width(layout.rightWidth).fillMaxHeight(), content)
     }
@@ -131,13 +131,13 @@ private fun <P : DockPanel> SidePane(
             @Composable fun heading(dock: Dock) = Modifier.width(if (DockLook.sideTabs) sideTabsWidth else FOLDED_TAB * layout.shownTabs(dock).size).fillMaxHeight()
             val rest = Modifier.weight(1f).fillMaxHeight()
             DockArea(first, showsFirst, firstFolds, layout, geometry, loneTabs, keeps, if (firstFolds) heading(first) else if (split) Modifier.fillMaxWidth(share()).fillMaxHeight() else if (secondFolds) rest else Modifier.fillMaxSize(), content)
-            if (split) Splitter(vertical = true) { drag(it) }
+            if (split) Splitter(vertical = true, line = true) { drag(it) }
             DockArea(second, showsSecond, secondFolds, layout, geometry, loneTabs, keeps, if (secondFolds) heading(second) else rest, content)
         } else Column(Modifier.fillMaxSize()) {
             val heading = Modifier.height(headingHeight).fillMaxWidth()
             val rest = Modifier.weight(1f).fillMaxWidth()
             DockArea(first, showsFirst, firstFolds, layout, geometry, loneTabs, keeps, if (firstFolds) heading else if (split) Modifier.fillMaxHeight(share()).fillMaxWidth() else if (secondFolds) rest else Modifier.fillMaxSize(), content)
-            if (split) Splitter(vertical = false) { drag(it) }
+            if (split) Splitter(vertical = false, line = true) { drag(it) }
             DockArea(second, showsSecond, secondFolds, layout, geometry, loneTabs, keeps, if (secondFolds) heading else rest, content)
         }
     }
