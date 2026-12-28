@@ -83,13 +83,15 @@ object DockLook {
     var bottomUnderLeft: Boolean by mutableStateOf(false)
 }
 
-/** How wide the column of side tabs is: a button, and 6 at each side of it. */
-internal val sideTabsWidth: Dp @Composable @ReadOnlyComposable get() = Ditto.sizes.control + 12.dp
+/** How wide the column of side tabs is: a button, and [tabSide] at each side of it. */
+internal val sideTabsWidth: Dp @Composable @ReadOnlyComposable get() = Ditto.sizes.control + tabSide * 2
+
+private val tabSide: Dp @Composable @ReadOnlyComposable get() = if (Ditto.touch) 6.dp else 4.dp
 
 /** The column of [tabs], [front] being the one that shows, with a line between it and what stands beside it; none of them where the dock is [folded] to it. They scroll where they have no room. */
 @Composable
 internal fun <P : DockPanel> SideTabs(tabs: List<P>, front: P, layout: Docks<P>, geometry: DockGeometry<P>, modifier: Modifier = Modifier, folded: Boolean = false) {
-    Column(modifier.width(sideTabsWidth).verticalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 5.dp).selectableGroup(), Arrangement.spacedBy(4.dp)) {
+    Column(modifier.width(sideTabsWidth).verticalScroll(rememberScrollState()).padding(horizontal = tabSide, vertical = 5.dp).selectableGroup(), Arrangement.spacedBy(4.dp)) {
         for (panel in tabs) key(panel) {
             val lit = panel == front && !folded
             PanelIcon(panel, panel.title.loc, Side.Right, layout, geometry, Ditto.sizes.icon, if (lit) Ditto.colors.onSecondaryContainer else Ditto.colors.onSurfaceVariant, Modifier.ground(lit)) {

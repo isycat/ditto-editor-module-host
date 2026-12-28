@@ -55,12 +55,12 @@ fun IconButton(
     tint: Color? = null,
     small: Boolean = false,
     /** About how large it is: it has the nearest of the design's sizes. */
-    size: Dp = if (small) 24.dp else 28.dp,
+    size: Dp = if (small) 24.dp else Metrics.fieldHeight,
     /** Whether a press opens a menu, which it then has the mark of. */
     opensMenu: Boolean = false,
     onClick: () -> Unit,
 ) = DittoIconButton(
-    icon, tooltip.orEmpty(), onClick, modifier, if (size <= 24.dp) IconSize.Small else if (size >= 32.dp) IconSize.Tool else IconSize.Normal, on = selected, enabled = enabled, opensMenu = opensMenu, tint = tint ?: Color.Unspecified,
+    icon, tooltip.orEmpty(), onClick, modifier, if (size <= 24.dp) IconSize.Small else if (size > 34.dp) IconSize.Tool else IconSize.Normal, on = selected, enabled = enabled, opensMenu = opensMenu, tint = tint ?: Color.Unspecified,
 )
 
 /** A text button; [primary] is the one action a dialog suggests. */
@@ -89,7 +89,7 @@ fun MenuButton(icon: ImageVector, text: String, tooltip: String?, items: () -> L
 /**
  * The + on a list's heading that adds to that list, opening a menu of what can be added ([items], made as it opens).
  * Every editor's lists add this one way (docs/ux-standards.md I5, W7): an icon on the heading, its words in [tooltip].
- * It is as large as the design has buttons where it stands: 28 in a panel's heading ([PanelHeader]), 20 in a [Section]'s.
+ * It is as large as the design has buttons where it stands: 32 in a panel's heading ([PanelHeader]), 20 in a [Section]'s.
  */
 @Composable
 fun AddMenu(tooltip: String, modifier: Modifier = Modifier, items: () -> List<MenuItem>) {

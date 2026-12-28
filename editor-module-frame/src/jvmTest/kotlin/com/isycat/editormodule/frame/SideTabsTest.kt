@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.extension.NamedThing
 import com.isycat.editormodule.extension.PanelAction
+import com.isycat.compose.ditto.DittoSizes
 import com.isycat.editormodule.host.Dock
 import com.isycat.editormodule.host.DockGeometry
 import com.isycat.editormodule.host.DockPanel
@@ -70,6 +71,9 @@ class SideTabsTest {
     }
     private val geometry = DockGeometry<Sample>()
 
+    /** How large a button is, as each tab here. */
+    private val button = DittoSizes.Compact.control
+
     @BeforeTest
     fun turnOn() {
         DockLook.sideTabs = true
@@ -105,13 +109,14 @@ class SideTabsTest {
     fun theTabsAreIconsDownTheLeftEdge() = runComposeUiTest {
         show()
         for ((at, name) in listOf("Assets", "Code", "Console").withIndex()) {
-            assertEquals(DpRect(6.dp, top + 5.dp + 32.dp * at, 34.dp, top + 33.dp + 32.dp * at), icon(name))
+            val y = top + 5.dp + (button + 4.dp) * at
+            assertEquals(DpRect(4.dp, y, 4.dp + button, y + button), icon(name))
         }
         onNodeWithText("Console").assertDoesNotExist()
         onNodeWithContentDescription("Assets").assertIsSelected()
         // The panel's own row is all there is above what it shows, right of the column and its line.
         val row = onNodeWithText("Assets row").getUnclippedBoundsInRoot()
-        assertEquals(47.dp, row.left)
+        assertEquals(4.dp + button + 4.dp + 1.dp + 6.dp, row.left)
         assertEquals((top + 17.dp).value, (row.top + row.bottom).value / 2, 1f)
         // The row's line is between the two.
         assertEquals(top + 35.dp, onNodeWithText("Assets here").getUnclippedBoundsInRoot().top)
@@ -165,7 +170,7 @@ class SideTabsTest {
         grip.assert(!isTab)
         val at = grip.getUnclippedBoundsInRoot()
         val part = with(density) { geometry.docks.getValue(Dock.BOTTOM_RIGHT).left.toDp() }
-        assertEquals(DpRect(part + 6.dp, top + 3.dp, part + 34.dp, top + 31.dp), at, "first in its top row")
+        assertEquals(DpRect(part + 6.dp, top + (34.dp - button) / 2, part + 6.dp + button, top + (34.dp + button) / 2), at, "first in its top row")
         assertEquals(at.right + 6.dp, onNodeWithText("Console row").getUnclippedBoundsInRoot().left)
         onNodeWithContentDescription("Assets").assert(isTab)
         grip.performMouseInput { rightClick() }
@@ -175,7 +180,7 @@ class SideTabsTest {
         assertTrue(docks.folds(Dock.BOTTOM_RIGHT))
         waitForIdle()
         onNodeWithContentDescription("Console").assertIsNotSelected()
-        assertEquals(40f, geometry.docks.getValue(Dock.BOTTOM_RIGHT).width / density.density, 0.6f)
+        assertEquals(button.value + 8, geometry.docks.getValue(Dock.BOTTOM_RIGHT).width / density.density, 0.6f)
         onNodeWithContentDescription("Console").performClick()
         assertTrue(!docks.folds(Dock.BOTTOM_RIGHT))
         // Let go between the other part's icons, it goes there, though the empty left pane has a band along that edge.
