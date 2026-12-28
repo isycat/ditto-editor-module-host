@@ -11,3 +11,9 @@
 - `StatusLine(onView = true, bar = place)` takes the `BarPlace` of the view's `ActionBar`: facts that would lie under the bar are left
   out, the last first. Without `bar` nothing changes.
 - `Rulers` leave out a number that doesn't fit at their end.
+
+## The Keyboard page
+
+- `EditorProgram.without` holds for settings that the program makes first and passes in, too: the page no longer lists those commands,
+  and no key runs them. The host takes them out with `Keymap.leaveOut`.
+- In a window too narrow for three keys and "Everywhere" beside a command's name, the keys and where they act stand on a line under it.

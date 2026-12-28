@@ -37,7 +37,8 @@ class EditorSession(
     makeDocuments: (EditorSession) -> HostDocuments = { session -> session.standardDocuments() },
 ) {
     val extensions: HostExtensions = installed ?: HostExtensions.of(modules, log)
-    val settings: HostSettings<Command> = (shared ?: HostSettings(home.preferences, Command.STANDARD - program.without - listOfNotNull(Command.QUIT.takeUnless { platform.quits }).toSet(), program.keyScopes, program.mainView, toolkit.appshell.keys.KeyPreset.merged(program.keyPresets + extensions.keyPresets), program.standardKeys))
+    private val without: Set<Command> = program.without + listOfNotNull(Command.QUIT.takeUnless { platform.quits })
+    val settings: HostSettings<Command> = (shared?.also { it.keymap.leaveOut(without) } ?: HostSettings(home.preferences, Command.STANDARD - without, program.keyScopes, program.mainView, toolkit.appshell.keys.KeyPreset.merged(program.keyPresets + extensions.keyPresets), program.standardKeys))
         .also { extensions.keepKeys(it.keymap) }
     val documents: HostDocuments = makeDocuments(this).also {
         it.docks.sizes = program.dockSizes

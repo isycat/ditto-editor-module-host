@@ -20,8 +20,7 @@ import toolkit.text.loc
  * IDE holds in the editor too.
  */
 class Keymap<C : KeyCommand>(
-    /** The program's own commands, in the order the keys page lists them. */
-    val commands: List<C>,
+    commands: List<C>,
     private val read: () -> String? = { null },
     private val write: (String) -> Unit = {},
     /** Whether the system is macOS: its own defaults where they differ ([KeyCommand.macDefaults]), and Cmd and Option for Ctrl and Alt. */
@@ -38,7 +37,10 @@ class Keymap<C : KeyCommand>(
      */
     private val standard: Map<String, List<KeyChord>> = emptyMap(),
 ) {
-    private val byId: Map<String, C> = commands.associateBy { it.id }
+    /** The program's own commands, in the order the keys page lists them. */
+    var commands: List<C> = commands
+        private set
+    private val byId: Map<String, C> get() = commands.associateBy { it.id }
     private val presetsByName: Map<String, KeyPreset> = presets.associateBy { it.name }
 
     /**
@@ -93,6 +95,15 @@ class Keymap<C : KeyCommand>(
 
     init {
         take(read())
+    }
+
+    /**
+     * Takes [without] out of [commands], before anything is keyed by them: no key runs them, and the keys page lists none.
+     * Their lines in the file are kept, as those of another program's commands are.
+     */
+    fun leaveOut(without: Set<C>) {
+        val ids = without.mapTo(HashSet()) { it.id }
+        commands = commands.filter { it.id !in ids }
     }
 
     /** Takes the schemes [text], the file as it stands, holds. */

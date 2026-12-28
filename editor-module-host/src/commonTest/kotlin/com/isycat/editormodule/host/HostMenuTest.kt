@@ -88,6 +88,11 @@ class HostMenuTest {
         val without = keymap(EditorProgram("notes", "Notes", without = setOf(frame)) {})
         assertEquals(null, without.command(frame.defaults.single()))
         assertEquals(all.commands - frame, without.commands)
+        // Also where the program made its settings first, with every command.
+        val made = HostSettings(null, com.isycat.editormodule.Command.STANDARD, EditorProgram.SCOPES)
+        val program = EditorProgram("notes", "Notes", without = setOf(frame)) {}
+        assertEquals(without.commands, EditorSession(program, emptyList(), CoroutineScope(Dispatchers.Unconfined), NoDialogs, SessionHome.NOTHING, {}, Platform(true, true), shared = made).settings.keymap.commands)
+        assertEquals(null, made.keymap.command(frame.defaults.single()))
     }
 
     private object NoDialogs : HostDialogs {

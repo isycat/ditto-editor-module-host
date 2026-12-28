@@ -2,6 +2,9 @@ package toolkit.appshell.keys
 
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -108,6 +111,26 @@ class KeyboardPageTest {
         onNodeWithContentDescription("Leave it without keys; its menu still runs it").performClick()
         waitForIdle()
         assertTrue(keymap.chords(keymap.commands.single()).isEmpty())
+    }
+
+    /** In a window 700 wide, with the list of pages beside them. */
+    @Test
+    fun inANarrowWindowTheKeysAndWhereTheyActKeepRoomForAllOfThem() = runComposeUiTest {
+        val command = ProgramCommand("redo", "Redo", "Does it again", "Editing", listOf(KeyChord(KeyCodes.Z, control = true, shift = true)))
+        val keymap = Keymap(listOf(command), mac = false, scopes = listOf(KeyScope.DOCUMENT, KeyScope.EVERYWHERE))
+        val pages = listOf(keyboardPreferences(keymap))
+        var width by mutableStateOf(700.dp)
+        setContent { EditorTheme { PreferencesContent(pages, pages[0], Modifier.width(width).height(600.dp)) {} } }
+        fun keys() = onNodeWithTag("keys redo Ctrl+Shift+Z", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val where = onNodeWithTag("where redo").getUnclippedBoundsInRoot()
+        assertTrue(keys().top >= onNodeWithText("Redo").getUnclippedBoundsInRoot().bottom, "under the name")
+        assertTrue(where.right <= 700.dp && where.right - where.left > 130.dp, "$where")
+        val narrow = keys()
+        assertTrue(narrow.right < where.left)
+        width = 1000.dp
+        waitForIdle()
+        assertTrue(keys().top < onNodeWithText("Does it again").getUnclippedBoundsInRoot().bottom, "beside the name")
+        assertEquals(keys().right - keys().left, narrow.right - narrow.left, "no key is cut")
     }
 
     @Test
