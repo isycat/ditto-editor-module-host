@@ -242,6 +242,9 @@ open class Docks<P : DockPanel>(
     /** Whether [panel] has its tab above it while it is alone in its dock, where lone panels have theirs. */
     open fun loneTab(panel: P): Boolean = true
 
+    /** Whether [panel]'s title stands over it while it is alone in its dock without its tab and shows no [namedThing]. */
+    open fun loneTitle(panel: P): Boolean = false
+
     @Deprecated("Has no effect: say which thing the panel shows with namedThing")
     open fun showsNamed(panel: P): Boolean = false
 

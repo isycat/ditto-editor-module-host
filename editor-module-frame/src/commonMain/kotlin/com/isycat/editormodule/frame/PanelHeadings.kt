@@ -1,8 +1,15 @@
 package com.isycat.editormodule.frame
 
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
@@ -13,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
@@ -23,15 +31,22 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import com.isycat.compose.ditto.Button
 import com.isycat.compose.ditto.ButtonKind
 import com.isycat.compose.ditto.Ditto
+import com.isycat.compose.ditto.Icon
 import com.isycat.compose.ditto.PanelStrip
 import com.isycat.compose.ditto.PanelTabFace
+import com.isycat.compose.ditto.Text
+import com.isycat.compose.ditto.Tooltip
 import com.isycat.editormodule.extension.HeldThing
 import com.isycat.editormodule.extension.HeldThings
 import com.isycat.editormodule.extension.PanelAction
@@ -85,6 +100,51 @@ internal fun <P : DockPanel> PanelHeadings(
         end()
     }) {
         for (panel in tabs) key(panel) { PanelTabsOf(panel, panel == front, layout, geometry) }
+    }
+}
+
+/**
+ * The heading of [panel] alone in its dock without a tab ([Docks.loneTab]): the thing it shows by its icon, its name and,
+ * right after that, its kind, or else its title; and what it offers at the end. It is dragged and has its menu as a tab does.
+ */
+@Composable
+internal fun <P : DockPanel> LoneHeading(panel: P, layout: Docks<P>, geometry: DockGeometry<P>) {
+    val windows = LocalOpensWindows.current
+    val strip = headingHeight
+    var menu by remember(panel) { mutableStateOf<IntOffset?>(null) }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val thing = layout.namedThing(panel)
+    val height = if (Ditto.touch) 48.dp else if (thing != null) 36.dp else 34.dp
+    Row(
+        Modifier.fillMaxWidth().height(height).padding(start = 12.dp, end = if (thing != null) 6.dp else 8.dp),
+        Arrangement.spacedBy(if (thing != null) 8.dp else 6.dp), Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            Tooltip(thing?.about.orEmpty()) {
+                Row(
+                    Modifier
+                        .fillMaxSize()
+                        .onGloballyPositioned {
+                            origin = it.positionInRoot()
+                            geometry.tabs[panel] = Rect(origin, it.size.toSize())
+                        }
+                        .alpha(if (geometry.dragging?.panel == panel) 0.45f else 1f)
+                        .tabGestures(panel, layout, geometry, windows, strip, { origin }, { layout.show(panel) }) { menu = it }
+                        .semantics { heading() },
+                    Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+                ) {
+                    if (thing == null) Text(panel.title.loc, style = Ditto.type.panelTitle, color = Ditto.colors.primary)
+                    else {
+                        thing.icon?.let { Icon(it, null, size = Ditto.sizes.smallIcon, tint = Ditto.colors.primary) }
+                        val body = Ditto.type.body
+                        Text(thing.name, style = body.copy(lineHeight = if (Ditto.touch) body.lineHeight else 20.sp, fontWeight = FontWeight.SemiBold), color = Ditto.colors.onSurface)
+                        if (thing.kind.isNotEmpty()) Text(thing.kind, Modifier.weight(1f), Ditto.type.caption, Ditto.colors.onSurfaceVariant)
+                    }
+                }
+            }
+            menu?.let { at -> PopupMenu(panelMenu(panel, layout, windows), onDismiss = { menu = null }, at = at) }
+        }
+        HeadingActions(panel, layout)
     }
 }
 

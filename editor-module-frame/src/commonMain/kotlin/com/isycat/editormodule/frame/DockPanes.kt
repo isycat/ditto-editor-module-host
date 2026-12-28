@@ -206,7 +206,7 @@ private fun <P : DockPanel> DockArea(
         Row(Modifier.fillMaxSize()) {
             if (side && front != null && (folded || tabs.size > 1)) SideTabs(tabs, front, layout, geometry, Modifier.fillMaxHeight(), folded)
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                if (!side) DockHeadings(tabs, front, folded || tabs.size > 1 || loneTabs && front != null && layout.loneTab(front), folded, layout, geometry)
+                if (!side) DockHeadings(tabs, front, loneTabs, folded, layout, geometry)
                 else if (active != null) SideHeading(active, tabs.size == 1, layout, geometry)
                 OneShown(composed, active, Modifier.weight(1f).fillMaxWidth()) { panel ->
                     CompositionLocalProvider(
@@ -219,12 +219,18 @@ private fun <P : DockPanel> DockArea(
     }
 }
 
-/** The headings of a dock's [tabs], where [front], one of them, shows and they are [asked] for or it says what its heading holds. */
+/**
+ * The headings of a dock's [tabs], where [front], one of them, shows: tabs where there are several or it is [folded], and
+ * over a panel alone its tab where [loneTabs] or it says what its heading holds, or a plain heading where it has no tab alone.
+ */
 @Composable
-private fun <P : DockPanel> DockHeadings(tabs: List<P>, front: P?, asked: Boolean, folded: Boolean, layout: Docks<P>, geometry: DockGeometry<P>) {
+private fun <P : DockPanel> DockHeadings(tabs: List<P>, front: P?, loneTabs: Boolean, folded: Boolean, layout: Docks<P>, geometry: DockGeometry<P>) {
     if (front == null) return
     val says = saysHeading(layout, front)
-    if (asked || says) PanelHeadings(tabs, front, layout, geometry, Modifier.fillMaxWidth(), acts = !folded)
+    val alone = tabs.size == 1 && !folded
+    if (alone && !layout.loneTab(front) && layout.heldThings(front)?.things.isNullOrEmpty()) {
+        if (says || layout.loneTitle(front)) LoneHeading(front, layout, geometry)
+    } else if (!alone || loneTabs || says) PanelHeadings(tabs, front, layout, geometry, Modifier.fillMaxWidth(), acts = !folded)
 }
 
 /** Where a panel can be moved to besides a side of the window, as its menu names it. */

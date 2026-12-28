@@ -194,11 +194,18 @@ interface EditorPanel<in P : PanelPlace> {
 
     /**
      * Whether it has its tab above it while it is alone in its dock, in a program whose lone panels have theirs: false for
-     * one that is a fixed part of its editor, as the parts and the details of what is edited, shown with no strip above it.
-     * It has its tab all the same beside another panel, folded, and where it says what its heading holds ([namedThing],
-     * [headingActions], [heldThings]). True by default.
+     * one that is a fixed part of its editor, as the parts and the details of what is edited. That one is headed by its
+     * [namedThing] with its [headingActions], as no tab, or by its title where [loneTitle], and else by nothing. It has its
+     * tab all the same beside another panel, folded, and while it holds things to turn to ([heldThings]). True by default.
      */
     val loneTab: Boolean get() = true
+
+    /**
+     * Whether its title stands over it while it is alone in its dock without its tab ([loneTab]) and shows no [namedThing]:
+     * for one whose content doesn't say what it is. One with [headingActions] has its title beside them all the same. False
+     * by default: nothing stands over it.
+     */
+    val loneTitle: Boolean get() = false
 
     /**
      * The actions whose keys it hears while it shows, before the editor's commands, wherever the keyboard is: with no

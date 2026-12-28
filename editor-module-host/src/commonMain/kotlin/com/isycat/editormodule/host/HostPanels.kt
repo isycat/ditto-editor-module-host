@@ -184,6 +184,8 @@ class HostDocks(
 
     override fun loneTab(panel: HostPanel): Boolean = panel.panel.loneTab
 
+    override fun loneTitle(panel: HostPanel): Boolean = panel.panel.loneTitle
+
     /** Folds it, the keyboard going back from it to the document in front. */
     override fun fold(panel: HostPanel) {
         val had = keyboardIn == panel
