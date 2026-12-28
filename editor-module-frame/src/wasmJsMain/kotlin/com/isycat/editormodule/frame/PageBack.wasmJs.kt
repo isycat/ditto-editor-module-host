@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalWasmJsInterop::class)
+
 package com.isycat.editormodule.frame
 
 import androidx.compose.runtime.Composable

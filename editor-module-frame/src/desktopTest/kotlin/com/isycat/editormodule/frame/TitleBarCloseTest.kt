@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.Log
 import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.host.EditorProgram
@@ -61,6 +62,7 @@ class TitleBarCloseTest {
     /** Presses the X, last in the bar of the window that [torn] is, the main one where null. */
     private fun pressClose(torn: TabWindow<EditorDocument>?) {
         val program = EditorProgram("notes", "Notes") { toolkit.ui.Label("Start a note") }
+        toolkit.ui.InterfaceLook.opens(900.dp)
         val scene = ImageComposeScene(900, 600, Density(1f)) {
             EditorTheme { Box(Modifier.fillMaxSize()) { HostScreen(state, program, controls, onSearch = {}, torn = torn) } }
         }

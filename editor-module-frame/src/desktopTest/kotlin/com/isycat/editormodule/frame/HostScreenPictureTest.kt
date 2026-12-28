@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.Log
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDialogs
@@ -19,6 +20,7 @@ import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
 import toolkit.files.FilePath
 import toolkit.ui.EditorTheme
+import toolkit.ui.InterfaceLook
 import toolkit.ui.WindowControls
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -56,6 +58,8 @@ class HostScreenPictureTest {
             platform.files.write(note, "note: eggs milk".encodeToByteArray())
         }
         state.open(note)
+        // As the frame says for each window it opens: a test before this one may have opened a narrow one, in this process.
+        InterfaceLook.opens((WIDTH / SCALE).dp)
         val scene = ImageComposeScene(WIDTH, HEIGHT, Density(SCALE)) {
             EditorTheme { Box(Modifier.fillMaxSize()) { HostScreen(state, program, controls, onSearch = {}) } }
         }
