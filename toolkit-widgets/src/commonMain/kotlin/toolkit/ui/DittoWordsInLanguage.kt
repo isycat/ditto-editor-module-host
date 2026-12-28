@@ -71,8 +71,8 @@ internal object DittoWordsInLanguage : DittoWords() {
     override val nothingRunning: String get() = "Nothing is running".loc
     override val searchEverything: String get() = "Search commands and files".loc
     override val chooses: String get() = "choose".loc(context = "what the arrow keys do")
-    override val runs: String get() = "runs".loc(context = "what Enter does to a command")
-    override val closes: String get() = "closes".loc(context = "what Escape does")
+    override val runs: String get() = "run".loc(context = "what Enter does to a command")
+    override val closes: String get() = "close".loc(context = "what Escape does")
     override val ok: String get() = "OK".loc
     override val today: String get() = "Today".loc
     override val notADate: String get() = "This is no date".loc

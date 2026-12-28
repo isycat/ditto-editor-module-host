@@ -32,8 +32,8 @@ class SearchResult(
     val icon: ImageVector?,
     val shortcut: String? = null,
     val enabled: Boolean = true,
-    /** What choosing it does, as the footer says of Enter: "runs" a command, "selects" an entity, "opens" an environment. */
-    val verb: String = "runs".loc(context = "what Enter does to a command"),
+    /** What choosing it does, as the footer says of Enter: "run" a command, "select" an entity, "open" an environment. */
+    val verb: String = "run".loc(context = "what Enter does to a command"),
     /** What it is, as its row's last column says: "Command", "Entity", or an asset's kind, "Environment". */
     val what: String = kind.label.loc,
     /**
@@ -51,7 +51,7 @@ class SearchResult(
     @Deprecated("Kept for modules built against 0.45.0", level = DeprecationLevel.HIDDEN)
     constructor(
         title: String, detail: String, kind: SearchKind, icon: ImageVector?, shortcut: String? = null, enabled: Boolean = true,
-        verb: String = "runs".loc(context = "what Enter does to a command"), what: String = kind.label.loc, local: Boolean = false, run: () -> Unit,
+        verb: String = "run".loc(context = "what Enter does to a command"), what: String = kind.label.loc, local: Boolean = false, run: () -> Unit,
     ) : this(title, detail, kind, icon, shortcut, enabled, verb, what, local, null, true, run)
 }
 

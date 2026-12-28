@@ -29,6 +29,16 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
   drag from beside them. `Table` is for values that are edited: it picks cells, by a drag, Shift and Control, and has the rows'
   numbers with `numbers = true`.
 - `ViewLabel`: a few words on a thing in a view, solid and of one size at every zoom.
+- Quick search has its keys as caps in a column before what each thing is, and lines round its rows (EDITOR-174). What Enter does reads
+  "run", "open": a program's own `SearchResult.verb` says "open", and no longer "opens". Those words are translated anew.
+- `SettingsSection(note)`: a line between a section's heading and its settings (EDITOR-176).
+- `PropertyRow(back)`: the round way back of a value that is set over one from elsewhere, named after where that is (EDITOR-168). A
+  dialog that `deletes` has its answer outlined.
+- `NestedList` and `ItemList` name a row where it stands: `naming` says which, `onName` hears the name, or null where it stays.
+  `ColourField` with a `LightColour` takes colours brighter than white, and `LightColourField(opacity = true)` has an opacity
+  (EDITOR-178).
+- `GraphNode(names)`: the room names have beside their fields (EDITOR-179).
+- Icons: `DittoIcons.Key`, `Android`, `Rotation3d`, `MoreVert`. A document tab's icon is 16.
 
 ## New
 
