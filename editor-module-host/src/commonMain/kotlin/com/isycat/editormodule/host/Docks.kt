@@ -1,5 +1,7 @@
 package com.isycat.editormodule.host
 
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -68,6 +70,9 @@ class DockGeometry<P : DockPanel> {
     val docks = mutableStateMapOf<Dock, Rect>()
     var workspace: Rect by mutableStateOf(Rect.Zero)
     val tabs = HashMap<P, Rect>()
+
+    /** The docks whose tabs stand in a column down their left edge, by how wide that is; the others have a strip over them. */
+    val columns = mutableStateMapOf<Dock, Float>()
 
     /** The tab being dragged, if one is. */
     var dragging: TabDrag<P>? by mutableStateOf(null)
@@ -211,6 +216,9 @@ open class Docks<P : DockPanel>(
     /** The things [panel] holds beside what it shows by itself, read as state; null for none. */
     open fun heldThings(panel: P): HeldThings? = null
 
+    /** [panel]'s own top row, over what it shows, read as state; null for none. What draws the panel's content draws it above that. */
+    open fun topRow(panel: P): (@Composable RowScope.() -> Unit)? = null
+
     @Deprecated("Has no effect: say which thing the panel shows with namedThing")
     open fun showsNamed(panel: P): Boolean = false
 
@@ -259,8 +267,8 @@ open class Docks<P : DockPanel>(
     /**
      * Where a tab let go of at [point] goes, given where the docks lie. A document's tab goes to the middle, where the
      * tab bar is, or floats outside the work area. A panel's: a pane showing nothing has a band [band] pixels wide
-     * along its edge of the work area that takes it; over a dock, that dock takes it, among its tabs where the point is on
-     * their strip, [strip] pixels tall, or after them; over the far part of a pane not yet split (its lower part, or the
+     * along its edge of the work area that takes it, but on a column of tabs there; over a dock, that dock takes it, among its tabs where the point is on
+     * their strip, [strip] pixels tall, or on their column ([DockGeometry.columns]), or after them; over the far part of a pane not yet split (its lower part, or the
      * bottom pane's right), it splits the pane, its second half taking the tab; over the documents, nowhere. Outside the
      * work area it floats.
      */
@@ -276,9 +284,13 @@ open class Docks<P : DockPanel>(
             Dock.RIGHT to Rect(area.right - band, area.top, area.right, area.bottom),
             Dock.BOTTOM to Rect(area.left, area.bottom - band, area.right, area.bottom),
         )
-        for ((dock, zone) in edges) if (!paneShown(dock.pane) && zone.contains(point)) return TabDrop(dock, 0, zone)
-        val (dock, zone) = geometry.docks.entries.firstOrNull { (dock, zone) -> dock != Dock.CENTER && zone.contains(point) && shownTabs(dock).isNotEmpty() }
-            ?.toPair() ?: return TabDrop(null, 0, Rect.Zero)
+        val over = geometry.docks.entries.firstOrNull { (dock, zone) -> dock != Dock.CENTER && zone.contains(point) && shownTabs(dock).isNotEmpty() }?.toPair()
+        // A column of tabs at the window's left edge takes a tab let go of on it, whatever band is there.
+        val onColumn = over != null && geometry.columns[over.first]?.let { point.x < over.second.left + it } == true
+        if (!onColumn) for ((dock, zone) in edges) if (!paneShown(dock.pane) && zone.contains(point)) return TabDrop(dock, 0, zone)
+        val (dock, zone) = over ?: return TabDrop(null, 0, Rect.Zero)
+        val column = geometry.columns[dock]
+        val overTabs = if (column != null) onColumn else point.y < zone.top + strip
         // A pane not yet split splits where the pointer is on its far part.
         val second = Dock.of(dock.pane).firstOrNull { it.second }
         if (!dock.second && second != null && shownTabs(second).isEmpty()) {
@@ -287,10 +299,11 @@ open class Docks<P : DockPanel>(
             } else {
                 Rect(zone.left, zone.top + zone.height * (1 - SPLIT_ZONE), zone.right, zone.bottom)
             }
-            if (far.contains(point) && point.y >= zone.top + strip) return TabDrop(second, 0, far)
+            if (far.contains(point) && !overTabs) return TabDrop(second, 0, far)
         }
         val panels = tabs.getValue(dock)
-        val index = if (point.y < zone.top + strip) panels.count { tab -> geometry.tabs[tab]?.let { it.center.x < point.x } == true } else panels.size
+        fun before(tab: Rect) = if (column != null) tab.center.y < point.y else tab.center.x < point.x
+        val index = if (overTabs) panels.count { tab -> geometry.tabs[tab]?.let(::before) == true } else panels.size
         return TabDrop(dock, index, zone)
     }
 

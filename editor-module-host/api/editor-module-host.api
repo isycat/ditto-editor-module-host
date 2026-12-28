@@ -59,6 +59,7 @@ public final class com/isycat/editormodule/host/Dock$Companion {
 public final class com/isycat/editormodule/host/DockGeometry {
 	public static final field $stable I
 	public fun <init> ()V
+	public final fun getColumns ()Landroidx/compose/runtime/snapshots/SnapshotStateMap;
 	public final fun getDocks ()Landroidx/compose/runtime/snapshots/SnapshotStateMap;
 	public final fun getDragging ()Lcom/isycat/editormodule/host/TabDrag;
 	public final fun getTabs ()Ljava/util/HashMap;
@@ -132,6 +133,7 @@ public class com/isycat/editormodule/host/Docks {
 	public final fun shown (Lcom/isycat/editormodule/host/Dock;)Lcom/isycat/editormodule/host/DockPanel;
 	public final fun shownTabs (Lcom/isycat/editormodule/host/Dock;)Ljava/util/List;
 	public fun showsNamed (Lcom/isycat/editormodule/host/DockPanel;)Z
+	public fun topRow (Lcom/isycat/editormodule/host/DockPanel;)Lkotlin/jvm/functions/Function3;
 	public fun visible (Lcom/isycat/editormodule/host/DockPanel;)Z
 }
 
@@ -358,6 +360,8 @@ public final class com/isycat/editormodule/host/HostDocks : com/isycat/editormod
 	public final fun setKeyboardIn (Lcom/isycat/editormodule/host/HostPanel;)V
 	public final fun showing ()Ljava/util/List;
 	public final fun showsBeside (Lcom/isycat/editormodule/host/HostPanel;Lcom/isycat/editormodule/extension/EditorDocument;)Z
+	public synthetic fun topRow (Lcom/isycat/editormodule/host/DockPanel;)Lkotlin/jvm/functions/Function3;
+	public fun topRow (Lcom/isycat/editormodule/host/HostPanel;)Lkotlin/jvm/functions/Function3;
 	public synthetic fun visible (Lcom/isycat/editormodule/host/DockPanel;)Z
 	public fun visible (Lcom/isycat/editormodule/host/HostPanel;)Z
 }

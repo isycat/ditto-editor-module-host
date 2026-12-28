@@ -157,7 +157,7 @@ fun HostWindows(
                 CompositionLocalProvider(toolkit.ui.LocalCommandFailures provides state.log.failures) {
                     val window = toolkit.ui.host.LocalSceneWindow.current?.window
                     PanelKeyboard(state, panel, raise = { if (!OffScreen.running) window?.toFront() }) {
-                        around { panel.panel.Content(state.panelPlace, androidx.compose.ui.Modifier.fillMaxSize()) }
+                        around { PanelWithRow(state, panel) }
                     }
                 }
             }

@@ -179,6 +179,7 @@ public abstract interface class com/isycat/editormodule/extension/EditorPanel {
 	public fun showsBeside (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public fun showsBeside (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/PanelPlace;)Z
 	public fun showsBesidePanel (Lcom/isycat/editormodule/extension/EditorPanel;)Z
+	public fun topRow (Lcom/isycat/editormodule/extension/PanelPlace;)Lkotlin/jvm/functions/Function3;
 }
 
 public final class com/isycat/editormodule/extension/EditorPanel$DefaultImpls {
@@ -200,6 +201,7 @@ public final class com/isycat/editormodule/extension/EditorPanel$DefaultImpls {
 	public static fun showsBeside (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static fun showsBeside (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/PanelPlace;)Z
 	public static fun showsBesidePanel (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/EditorPanel;)Z
+	public static fun topRow (Lcom/isycat/editormodule/extension/EditorPanel;Lcom/isycat/editormodule/extension/PanelPlace;)Lkotlin/jvm/functions/Function3;
 }
 
 public abstract interface class com/isycat/editormodule/extension/FileDocumentType : com/isycat/editormodule/extension/FileType {

@@ -32,6 +32,9 @@ interface WidgetPlatform {
     /** The pointer shown over what drags up and down, as the edge between a panel and the one under it. */
     val upDownPointer: PointerIcon
 
+    /** The pointer over what is taken hold of and carried: an open hand, or the pointing one where the system has no other. */
+    val grabPointer: PointerIcon get() = PointerIcon.Hand
+
     /** Whether a popup can draw its shadow, what lies under it showing through round it. */
     val popupShadows: Boolean
 

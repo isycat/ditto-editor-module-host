@@ -16,6 +16,17 @@
   and runs as before. `NamedThing.icon` may be null now, which only a program that reads it has to handle.
 - `PanelAction(name) { … }`, without an icon, is a button in words in the panel's heading; it takes `enabled` and `menu` too
   (EDITOR-156). `PanelAction.icon` may be null now, which only a program that reads it has to handle.
+- `DockLook.sideTabs = true`, set as a program starts: the bottom pane's tabs are icons in a column down its left edge, or down
+  each half's where it is split, with the names as tooltips (EDITOR-ALIGN-21). A panel alone in its half has no tab: its icon
+  begins its top row, the panel is dragged by it, and a right click on it opens the tab's menu. The other panes keep their tabs on
+  top. It is off by default.
+- `EditorPanel.topRow(place)`: a panel's own top row, as a path and a search, which the host draws over the panel's content, 34
+  high and with 2 between what stands in it. A panel that draws such a row in its `Content` moves it there, so that with side tabs it
+  is the only row above the content, and has the panel's icon and its `headingActions` in it. `Modifier.weight(1f)` on a spacer
+  takes what follows it to the right end. It shows wherever the panel is docked, and in a window of its own.
+- A program that draws its panels with `DockedPanels` itself calls `PanelTopRow(docks, panel)` over each one's content. One on the
+  core without the frame draws `Docks.topRow(panel)`, and says in `DockGeometry.columns` which docks have their tabs at the side.
+- `WidgetPlatform.grabPointer`: the pointer over what is carried, an open hand on web pages and the pointing one elsewhere.
 - `PanelSide.LEFT_LOWER`: a module's panel docks under what docks on the left (EDITOR-155). A `when` over every side needs a branch
   for it.
 - The frame draws a Design and Code switch over each document a panel designs (`EditorPanel.designs`), in both states, 16 from the

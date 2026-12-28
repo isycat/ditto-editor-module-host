@@ -124,6 +124,8 @@ abstract interface com.isycat.editormodule.host/Runs { // com.isycat.editormodul
 final class <#A: com.isycat.editormodule.host/DockPanel> com.isycat.editormodule.host/DockGeometry { // com.isycat.editormodule.host/DockGeometry|null[0]
     constructor <init>() // com.isycat.editormodule.host/DockGeometry.<init>|<init>(){}[0]
 
+    final val columns // com.isycat.editormodule.host/DockGeometry.columns|{}columns[0]
+        final fun <get-columns>(): androidx.compose.runtime.snapshots/SnapshotStateMap<com.isycat.editormodule.host/Dock, kotlin/Float> // com.isycat.editormodule.host/DockGeometry.columns.<get-columns>|<get-columns>(){}[0]
     final val docks // com.isycat.editormodule.host/DockGeometry.docks|{}docks[0]
         final fun <get-docks>(): androidx.compose.runtime.snapshots/SnapshotStateMap<com.isycat.editormodule.host/Dock, androidx.compose.ui.geometry/Rect> // com.isycat.editormodule.host/DockGeometry.docks.<get-docks>|<get-docks>(){}[0]
     final val tabs // com.isycat.editormodule.host/DockGeometry.tabs|{}tabs[0]
@@ -396,6 +398,7 @@ final class com.isycat.editormodule.host/HostDocks : com.isycat.editormodule.hos
     final fun panelOf(com.isycat.editormodule/Command): com.isycat.editormodule.host/HostPanel? // com.isycat.editormodule.host/HostDocks.panelOf|panelOf(com.isycat.editormodule.Command){}[0]
     final fun showing(): kotlin.collections/List<com.isycat.editormodule.host/HostPanel> // com.isycat.editormodule.host/HostDocks.showing|showing(){}[0]
     final fun showsBeside(com.isycat.editormodule.host/HostPanel, com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.host/HostDocks.showsBeside|showsBeside(com.isycat.editormodule.host.HostPanel;com.isycat.editormodule.extension.EditorDocument){}[0]
+    final fun topRow(com.isycat.editormodule.host/HostPanel): kotlin/Function3<androidx.compose.foundation.layout/RowScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? // com.isycat.editormodule.host/HostDocks.topRow|topRow(com.isycat.editormodule.host.HostPanel){}[0]
     final fun visible(com.isycat.editormodule.host/HostPanel): kotlin/Boolean // com.isycat.editormodule.host/HostDocks.visible|visible(com.isycat.editormodule.host.HostPanel){}[0]
 }
 
@@ -803,6 +806,7 @@ open class <#A: com.isycat.editormodule.host/DockPanel> com.isycat.editormodule.
     open fun reset() // com.isycat.editormodule.host/Docks.reset|reset(){}[0]
     open fun show(#A) // com.isycat.editormodule.host/Docks.show|show(1:0){}[0]
     open fun showsNamed(#A): kotlin/Boolean // com.isycat.editormodule.host/Docks.showsNamed|showsNamed(1:0){}[0]
+    open fun topRow(#A): kotlin/Function3<androidx.compose.foundation.layout/RowScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? // com.isycat.editormodule.host/Docks.topRow|topRow(1:0){}[0]
     open fun visible(#A): kotlin/Boolean // com.isycat.editormodule.host/Docks.visible|visible(1:0){}[0]
 
     final object Companion { // com.isycat.editormodule.host/Docks.Companion|null[0]
