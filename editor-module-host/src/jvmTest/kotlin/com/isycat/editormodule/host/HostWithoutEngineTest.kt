@@ -127,7 +127,9 @@ class HostWithoutEngineTest {
         assertEquals("Notes opens .note files: Picture.png is none of them", documents.problem)
         val wrong = scratch.resolve("Wrong.note").also { Files.writeString(it, "not a note") }
         documents.open(wrong.filePath)
-        assertEquals("Wrong.note does not open: it is not a note", documents.problem)
+        assertEquals("Wrong.note could not be opened: it is not a note", documents.problem)
+        documents.open(other.filePath)
+        assertEquals("Picture.png could not be opened: it is not a type of file this program reads.", documents.problem)
         assertTrue(documents.documents.isEmpty())
     }
 
