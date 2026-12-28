@@ -170,7 +170,7 @@ class InterfaceSettings(private val store: Preferences?) {
 
     companion object {
         const val DEFAULT_INTERFACE_SIZE = 1.0
-        const val DEFAULT_WIDE_WINDOW_BUTTONS = false
+        const val DEFAULT_WIDE_WINDOW_BUTTONS = true
         const val DEFAULT_SEARCH_BAR = true
         val DEFAULT_TAB_LOOK = TabLook.Filled
         val DEFAULT_ACTION_BAR = BarFill.Slick

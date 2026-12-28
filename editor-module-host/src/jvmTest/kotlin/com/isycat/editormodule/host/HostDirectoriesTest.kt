@@ -212,6 +212,20 @@ class HostDirectoriesTest {
     }
 
     @Test
+    fun aProgramSizesThePanesOfEachEditorUntilThePersonHas() {
+        val documents = documents()
+        documents.docks.sizes = { editor -> DockSizes(right = if (editor == null) 300.dp else if (editor == "code") 313.dp else 280.dp) }
+        assertEquals(300.dp, documents.docks.rightWidth)
+        documents.show(Plain("Main.kt", editor = "code"))
+        assertEquals(313.dp, documents.docks.rightWidth, "the first editor has its own, nothing being dragged yet")
+        documents.docks.rightWidth = 500.dp
+        documents.show(Drawing("Sky.drawing"))
+        assertEquals(280.dp, documents.docks.rightWidth)
+        documents.show(Plain("Other.kt", editor = "code"))
+        assertEquals(500.dp, documents.docks.rightWidth)
+    }
+
+    @Test
     fun thePanelsStayAsTheyAreAsTheLastDocumentClosesAndTheNextOpens() {
         val documents = documents()
         // Made wider at the start, before any document: the first keeps it so.

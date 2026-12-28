@@ -39,6 +39,9 @@ final class com.isycat.editormodule.frame/DockPreview { // com.isycat.editormodu
 }
 
 final object com.isycat.editormodule.frame/DockLook { // com.isycat.editormodule.frame/DockLook|null[0]
+    final var bottomUnderLeft // com.isycat.editormodule.frame/DockLook.bottomUnderLeft|{}bottomUnderLeft[0]
+        final fun <get-bottomUnderLeft>(): kotlin/Boolean // com.isycat.editormodule.frame/DockLook.bottomUnderLeft.<get-bottomUnderLeft>|<get-bottomUnderLeft>(){}[0]
+        final fun <set-bottomUnderLeft>(kotlin/Boolean) // com.isycat.editormodule.frame/DockLook.bottomUnderLeft.<set-bottomUnderLeft>|<set-bottomUnderLeft>(kotlin.Boolean){}[0]
     final var sideTabs // com.isycat.editormodule.frame/DockLook.sideTabs|{}sideTabs[0]
         final fun <get-sideTabs>(): kotlin/Boolean // com.isycat.editormodule.frame/DockLook.sideTabs.<get-sideTabs>|<get-sideTabs>(){}[0]
         final fun <set-sideTabs>(kotlin/Boolean) // com.isycat.editormodule.frame/DockLook.sideTabs.<set-sideTabs>|<set-sideTabs>(kotlin.Boolean){}[0]

@@ -171,6 +171,11 @@ class EditorProgram(
      */
     val noticeTop: (HostDocuments) -> androidx.compose.ui.unit.Dp = { toolkit.ui.NOTICE_TOP },
     /**
+     * How wide its panels' panes are at the sides and how high at the bottom, until the person drags them: for each of its editors
+     * ([com.isycat.editormodule.extension.EditorDocument.editor]), and null for no document in front. The host's by default.
+     */
+    val dockSizes: (editor: String?) -> DockSizes = { DockSizes() },
+    /**
      * What shows with no document open: what starts one, and what opens one. Most programs show the frame's `HostStart`,
      * which this is where null, with their own recent documents and what to start from.
      */

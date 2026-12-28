@@ -115,6 +115,20 @@ class HostDocks(
     internal var editor: String = START
         private set
 
+    /**
+     * The panes' sizes by default in each editor ([EditorDocument.editor]), and with no document in front, null
+     * ([EditorProgram.dockSizes]). What the person dragged or a run before left stays ([defaultSizes]).
+     */
+    var sizes: (editor: String?) -> DockSizes = { DockSizes() }
+        set(value) {
+            field = value
+            sizeBy(editor)
+        }
+
+    private fun sizeBy(editor: String) {
+        defaultSizes = sizes(editor.takeIf { it != START })
+    }
+
     init {
         if (panels.isNotEmpty()) preferences?.read(KEY)?.let { kept -> runCatching { read(kept) } }
         layouts.remove(editor)?.let { runCatching { load(it) } }
@@ -149,8 +163,9 @@ class HostDocks(
         if (editor == null || editor == this.editor) return
         val before = this.editor
         this.editor = editor
-        if (before == START && editor !in layouts) return
+        if (before == START && editor !in layouts) return sizeBy(editor)
         if (before != START) layouts[before] = save()
+        sizeBy(editor)
         layBeside(layouts.remove(editor))
     }
 
