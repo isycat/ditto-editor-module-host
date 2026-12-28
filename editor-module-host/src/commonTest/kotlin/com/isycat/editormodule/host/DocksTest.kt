@@ -78,9 +78,24 @@ class DocksTest {
         docks.reset()
         assertEquals(264.dp to 313.dp, docks.leftWidth to docks.rightWidth)
         assertEquals(Docks.DEFAULT_BOTTOM, docks.bottomHeight)
-        val kept = docks().apply { load(docks().save()) }
-        kept.defaultSizes = sizes
-        assertEquals(Docks.DEFAULT_RIGHT, kept.rightWidth, "a saved layout is as it was left")
+    }
+
+    @Test
+    fun aSavedLayoutHasOnlyTheSizesThePersonDragged() {
+        val sizes = DockSizes(left = 264.dp, right = 313.dp, bottom = 200.dp)
+        fun reopened(text: String) = docks().apply { load(text) }.apply { defaultSizes = sizes }.let { listOf(it.leftWidth, it.rightWidth, it.bottomHeight) }
+        val docks = docks()
+        assertEquals(listOf(264.dp, 313.dp, 200.dp), reopened(docks.save()), "none dragged")
+        docks.rightWidth = 500.dp
+        assertEquals(listOf(264.dp, 500.dp, 200.dp), reopened(docks.save()))
+        assertEquals(listOf(264.dp, 500.dp, 200.dp), reopened(docks().apply { load(docks.save()) }.save()), "saved again by the next run")
+        // Dragged to just what panes began with once, it is the person's.
+        docks.leftWidth = 320.dp
+        assertEquals(listOf(320.dp, 500.dp, 200.dp), reopened(docks.save()))
+        // As hosts wrote it that knew no more than the sizes themselves.
+        fun before(line: String) = docks.save().lines().joinToString("\n") { if (it.startsWith("sizes")) line else it }
+        assertEquals(listOf(264.dp, 313.dp, 200.dp), reopened(before("sizes 320.0 370.0 230.0")))
+        assertEquals(listOf(264.dp, 412.5.dp, 200.dp), reopened(before("sizes 320.0 412.5 230.0")))
     }
 
     @Test

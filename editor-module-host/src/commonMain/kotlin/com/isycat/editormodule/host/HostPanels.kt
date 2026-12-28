@@ -117,7 +117,7 @@ class HostDocks(
 
     /**
      * The panes' sizes by default in each editor ([EditorDocument.editor]), and with no document in front, null
-     * ([EditorProgram.dockSizes]). What the person dragged or a run before left stays ([defaultSizes]).
+     * ([EditorProgram.dockSizes]). What the person dragged, now or in a run before, stays ([defaultSizes]).
      */
     var sizes: (editor: String?) -> DockSizes = { DockSizes() }
         set(value) {
