@@ -193,6 +193,14 @@ interface EditorPanel<in P : PanelPlace> {
     fun topRow(place: P): (@Composable RowScope.() -> Unit)? = null
 
     /**
+     * Whether it has its tab above it while it is alone in its dock, in a program whose lone panels have theirs: false for
+     * one that is a fixed part of its editor, as the parts and the details of what is edited, shown with no strip above it.
+     * It has its tab all the same beside another panel, folded, and where it says what its heading holds ([namedThing],
+     * [headingActions], [heldThings]). True by default.
+     */
+    val loneTab: Boolean get() = true
+
+    /**
      * The actions whose keys it hears while it shows, before the editor's commands, wherever the keyboard is: with no
      * document open and under Preferences too. The document in front hears its own first, and a field typed in the keys that
      * type or edit in it. A panel put away or folded to its heading hears none.

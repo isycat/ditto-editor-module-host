@@ -66,6 +66,27 @@ class DockPanesTest {
     }
 
     @Test
+    fun aLonePanelCanGoWithoutItsTabWhileTheOthersKeepTheirs() = runComposeUiTest {
+        val docks = object : Docks<Sample>({ name -> all.firstOrNull { it.name == name } }, listOf(Dock.LEFT to listOf(tree), Dock.RIGHT to listOf(properties))) {
+            override fun loneTab(panel: Sample) = panel != properties
+        }
+        setContent {
+            EditorTheme {
+                Column(Modifier.size(1000.dp, 600.dp)) {
+                    DockedPanels(docks, DockGeometry(), centre = {}, loneTabs = true) { panel -> Label("${panel.title} here") }
+                }
+            }
+        }
+        onNodeWithText("tree").assertExists()
+        onNodeWithText("properties here").assertExists()
+        onNodeWithText("properties").assertDoesNotExist()
+        // Beside another it has its tab, as each does.
+        docks.moveTo(tree, Dock.RIGHT)
+        waitForIdle()
+        for (tab in listOf("tree", "properties")) onNodeWithText(tab).assertExists()
+    }
+
+    @Test
     fun aRightPressOnAPanelsHeadingFoldsDocksAndFloats() = runComposeUiTest {
         val docks = object : Docks<Sample>({ name -> all.firstOrNull { it.name == name } }, listOf(Dock.LEFT to listOf(tree), Dock.RIGHT to listOf(properties))) {
             override fun headingEntries(panel: Sample) = if (panel == tree) listOf(MenuItem("New branch")) else emptyList()

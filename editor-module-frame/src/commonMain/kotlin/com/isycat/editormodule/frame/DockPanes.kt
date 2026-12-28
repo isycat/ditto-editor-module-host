@@ -45,7 +45,7 @@ import toolkit.ui.Theme
  * The four panes with splitters between them: the documents in the middle ([centre] draws the one in front), and the
  * panes round them, each showing only while something in it does, split in two where something docks in its second
  * half. Each dock says where it lies in [geometry], for tabs dragged between them. A dock holding one panel draws
- * its tab above it where [loneTabs], as the game editor's docks do, or where that panel says what its heading holds
+ * its tab above it where [loneTabs] and that panel has one alone ([Docks.loneTab]), as the game editor's docks do, or where that panel says what its heading holds
  * ([Docks.namedThing], [Docks.headingActions], [Docks.heldThings]); else that panel alone, with no strip above it. The
  * bottom pane's tabs stand down its left edge instead where [DockLook.sideTabs]. [content] draws a panel's own top row
  * ([Docks.topRow]) by [PanelTopRow], over the rest of it.
@@ -206,7 +206,7 @@ private fun <P : DockPanel> DockArea(
         Row(Modifier.fillMaxSize()) {
             if (side && front != null && (folded || tabs.size > 1)) SideTabs(tabs, front, layout, geometry, Modifier.fillMaxHeight(), folded)
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                if (!side) DockHeadings(tabs, front, loneTabs || folded || tabs.size > 1, folded, layout, geometry)
+                if (!side) DockHeadings(tabs, front, folded || tabs.size > 1 || loneTabs && front != null && layout.loneTab(front), folded, layout, geometry)
                 else if (active != null) SideHeading(active, tabs.size == 1, layout, geometry)
                 OneShown(composed, active, Modifier.weight(1f).fillMaxWidth()) { panel ->
                     CompositionLocalProvider(
