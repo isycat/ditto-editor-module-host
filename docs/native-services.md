@@ -157,7 +157,8 @@ the taskbar. A native program's runs the same way (`program.h`): its app directo
 Kotlin/Native shared library (`<name>.dll`, with Skia's DLL and its files beside it), which exports
 `int toolkit_program_main(int argc, char **argv)` (UTF-8, without the program's name). The second run loads it, its
 dependencies found beside it, and calls it with its own arguments. `programDirectory()` on Windows is the directory of
-the module its code is linked into, so the library finds its files where it was unpacked. The single file wears the
+the loaded library that exports `toolkit_program_main`, so the program finds its files where it was unpacked, and of the
+executable where none does. A plugin's library that asks is answered the same (EDITOR-177). The single file wears the
 program's `.ico` (`--icon`, `singleFileTask(icon = ...)`), as a library carries no icon of its own. On Linux the launcher
 already starts its directory's launcher as a program of its own, so a native program's executable is its launcher.
 macOS packages a bundle, which the native program does not have yet.

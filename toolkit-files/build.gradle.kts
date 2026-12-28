@@ -53,3 +53,18 @@ kotlin {
         }
     }
 }
+
+// Windows: a library with this module's code in it, which a test loads from a directory of its own, as a program loads a
+// plugin (ProgramDirectoryTest).
+kotlin.mingwX64 {
+    binaries.sharedLib("programProbe", listOf(org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType.DEBUG)) {
+        compilation = compilations.getByName("test")
+        val library = outputFile
+        val link = linkTaskProvider
+        tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().matching { it.name == "mingwX64Test" }.configureEach {
+            dependsOn(link)
+            inputs.file(library)
+            environment("PROGRAM_PROBE", library.absolutePath)
+        }
+    }
+}

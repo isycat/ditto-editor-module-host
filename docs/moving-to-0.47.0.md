@@ -109,6 +109,8 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
 
 ## Fixed
 
+- `programDirectory()` asked from a plugin's library on Windows is the program's directory, as on Linux and macOS (EDITOR-177). It
+  was the plugin's own, so its spell checker found no word lists. The plugin is what has to be built with this version.
 - A name typed in a tree, a table or a panel's heading has the text keys (EDITOR-145): Delete takes a letter, and no longer the
   chosen thing.
 - A document that keeps itself composed (`keptComposed`) shows its designing panel too, where a panel designs it (EDITOR-155). It
