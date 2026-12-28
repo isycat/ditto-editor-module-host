@@ -143,7 +143,7 @@ class DocumentDropsMacTest {
                         assertEquals(listOf(picture.name), album.given.map { it.name })
                         assertTrue(Disk.read(album.given.single()).size == 1, "the file itself: ${album.given}")
                         assertEquals(null, state.problem)
-                        assertEquals(NSDragOperationNone, drag(source, IntOffset(SOURCE.x + 80, SOURCE.y + 300), picture), "beside the window nothing takes it")
+                        assertEquals(NSDragOperationNone, drag(source, IntOffset(SOURCE.x + 140, SOURCE.y + 140), picture), "let go beside the window, where the desktop would take it, on its own source")
                         assertEquals(1, album.given.size)
                         assertEquals(NSDragOperationCopy, drag(source, over, note, picture), "the program opens it")
                         waitFor("the note") { state.front?.title == "Trip.note" }
