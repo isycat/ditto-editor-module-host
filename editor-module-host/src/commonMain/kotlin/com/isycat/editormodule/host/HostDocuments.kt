@@ -254,7 +254,8 @@ open class HostDocuments(
 
     /** Lays the panels out as the editor in front of the main window left them ([HostDocks.follow]). */
     private fun followEditor() {
-        docks.follow(open.windows.mainFront?.let(HostDocks::editorOf) ?: middle?.let { "panel ${it.name}" })
+        val document = open.windows.mainFront
+        docks.follow(document?.let(HostDocks::editorOf) ?: middle?.let { "panel ${it.name}" }, document)
     }
 
     /** What the main window last had in front that covers nothing: what Preferences, or another document over the whole window ([EditorDocument.coversWindow]), covers there. */
@@ -725,7 +726,7 @@ open class HostDocuments(
             typed(document, type)
             return document
         }
-        throw IllegalArgumentException("no kind of file $programName opens takes it")
+        throw IllegalArgumentException("no type of file $programName opens takes it")
     }
 
     /** Work a run that crashed left, as a document of the type it was kept as, else of one naming its file's extension. */
@@ -736,7 +737,7 @@ open class HostDocuments(
             typed(document, type)
             return document
         }
-        throw IllegalArgumentException("no kind of file $programName opens keeps work of it")
+        throw IllegalArgumentException("no type of file $programName opens keeps work of it")
     }
 
     /**

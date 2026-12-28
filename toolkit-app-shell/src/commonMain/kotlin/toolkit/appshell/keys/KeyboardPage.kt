@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.isycat.compose.ditto.Ditto
+import com.isycat.compose.ditto.DittoIcons
 import com.isycat.compose.ditto.Keycaps
 import com.isycat.compose.ditto.Setting
 import com.isycat.compose.ditto.SettingsPage
@@ -129,12 +130,8 @@ private fun keyboardSettings(page: PreferencesPage, keymap: Keymap<*>, local: Li
             capturing = null
             note = "Every command has its own keys again.".loc
         },
-        top = { reset ->
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                SearchField(query, { query = it }, Modifier.weight(1f), placeholder = "Find a command, or keys such as Ctrl+D".loc)
-                // In one column the page's own head has it.
-                if (!LocalOneColumn.current) Tip("Every command back to the keys it starts with, in every program that shares these keys".loc) { reset() }
-            }
+        top = {
+            SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = "Find a command, or keys such as Ctrl+D".loc)
             SchemeRow(keymap, onNote = { note = it })
             Label(
                 note ?: "Click a command's keys, then press the ones you want for it; Escape keeps them as they were.".loc,
@@ -177,7 +174,7 @@ private fun SchemeRow(keymap: Keymap<*>, onNote: (String) -> Unit) {
             val oneColumn = LocalOneColumn.current
             if (!oneColumn) Label("Keys by".loc, Modifier.padding(end = 6.dp), color = Theme.colors.textMuted)
             Dropdown(keymap.scheme, keymap.schemes, ::schemeName, { keymap.choose(it); onNote("Keys now by {scheme}.".loc("scheme" to schemeName(it))) }, (if (oneColumn) Modifier.weight(1f) else Modifier.width(SCHEME)).testTag("scheme"))
-            IconButton(Icons.Duplicate, "Copy this scheme under a name of its own, to change it there".loc, Modifier.testTag("scheme copy")) { typed = ""; naming = "copy" }
+            IconButton(DittoIcons.ContentCopy, "Copy this scheme under a name of its own, to change it there".loc, Modifier.testTag("scheme copy")) { typed = ""; naming = "copy" }
             IconButton(Icons.Rename, if (keymap.shipped) "{scheme} is shipped and keeps its name".loc("scheme" to schemeName(keymap.scheme)) else "Rename this scheme".loc, Modifier.testTag("scheme rename"), enabled = !keymap.shipped) { typed = keymap.scheme; naming = "rename" }
             IconButton(Icons.Trash, if (keymap.shipped) "{scheme} is shipped and stays".loc("scheme" to schemeName(keymap.scheme)) else "Remove this scheme".loc, Modifier.testTag("scheme remove"), enabled = !keymap.shipped) {
                 gone = keymap.remove()
@@ -341,11 +338,11 @@ private fun ColumnScope.KeyRow(
             val clearable = (pointed || oneColumn) && entry.chords.isNotEmpty()
             if (clearable || !oneColumn) IconButton(
                 Icons.Close, if (clearable) "Leave it without keys; its menu still runs it".loc else null,
-                Modifier.alpha(if (clearable) 1f else 0f), size = AT_END, enabled = clearable,
+                Modifier.alpha(if (clearable) 1f else 0f), enabled = clearable,
             ) { onNote(entry.clear()) }
             if (entry.changed || !oneColumn) IconButton(
-                Icons.Reset, if (entry.changed) "Back to its own keys, {keys}".loc("keys" to entry.defaults) else null,
-                Modifier.alpha(if (entry.changed) 1f else 0f), size = AT_END, enabled = entry.changed,
+                Icons.Undo, if (entry.changed) "Back to its own keys, {keys}".loc("keys" to entry.defaults) else null,
+                Modifier.alpha(if (entry.changed) 1f else 0f), enabled = entry.changed,
             ) { onNote(entry.reset()) }
         }
     }
@@ -479,8 +476,7 @@ private const val WHERE = 178f
 /** How wide the choice of a scheme is. */
 private val SCHEME = 240.dp
 
-/** A scope's toggle on a key's row, and the buttons at its end. */
+/** A scope's toggle on a key's row. */
 private val SCOPE_TOGGLE = 22.dp
-private val AT_END = 28.dp
 
 private val FIELD = RoundedCornerShape(8.dp)

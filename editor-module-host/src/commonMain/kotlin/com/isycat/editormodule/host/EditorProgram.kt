@@ -189,6 +189,12 @@ class EditorProgram(
      */
     val dockSizes: (editor: String?) -> DockSizes = { DockSizes() },
     /**
+     * The same while the document in front, one that a panel designs ([com.isycat.editormodule.extension.EditorPanel.designs]),
+     * shows as its code, with that panel docked beside it. What the person drags is then kept for each of the two; null,
+     * they share [dockSizes] and what was dragged.
+     */
+    val codeDockSizes: ((editor: String?) -> DockSizes)? = null,
+    /**
      * What shows with no document open: what starts one, and what opens one. Most programs show the frame's `HostStart`,
      * which this is where null, with their own recent documents and what to start from.
      */

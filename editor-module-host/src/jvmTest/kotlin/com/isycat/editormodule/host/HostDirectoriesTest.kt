@@ -51,14 +51,14 @@ class HostDirectoriesTest {
         override fun Content(place: PanelPlace, modifier: Modifier) {}
     }
 
-    private class FilesModule : EditorExtension {
+    private class FilesModule(private val panel: EditorPanel<PanelPlace> = Files_) : EditorExtension {
         override val id = "files"
         override val name = "Files"
         override val apiVersion = com.isycat.editormodule.extension.EditorModuleApi.VERSION
 
         override fun install(host: EditorExtensionHost) {
             host.files(NoteModule.NoteType)
-            host.panel(Files_)
+            host.panel(panel)
         }
     }
 
@@ -66,8 +66,9 @@ class HostDirectoriesTest {
         worksWhereOpened: Boolean = false,
         directoryOf: (FilePath) -> FilePath? = { it.parent },
         opening: kotlin.coroutines.CoroutineContext = Dispatchers.Unconfined,
+        panel: EditorPanel<PanelPlace> = Files_,
     ) = HostDocuments(
-        "Notes", HostExtensions.of(listOf(FilesModule())), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined),
+        "Notes", HostExtensions.of(listOf(FilesModule(panel))), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined),
         preferences = preferences, platform = DesktopHost(opening), worksWhereOpened = worksWhereOpened, directoryOf = directoryOf,
     )
 
@@ -223,6 +224,55 @@ class HostDirectoriesTest {
         assertEquals(280.dp, documents.docks.rightWidth)
         documents.show(Plain("Other.kt", editor = "code"))
         assertEquals(500.dp, documents.docks.rightWidth)
+    }
+
+    /** A designed document's panes have other sizes while it shows as its code, and what is dragged is kept for each. */
+    @Test
+    fun aProgramSizesThePanesOverCodeApartFromDesign() {
+        val designer = object : EditorPanel<PanelPlace> by Files_ {
+            override fun designs(document: com.isycat.editormodule.extension.EditorDocument) = document is Drawing
+        }
+        fun sized() = documents(panel = designer).apply {
+            docks.sizes = { DockSizes(left = 250.dp) }
+            docks.codeSizes = { DockSizes(left = 420.dp) }
+        }
+        val documents = sized()
+        val docks = documents.docks
+        val designed = Drawing("Sky.drawing")
+        val other = Drawing("Sea.drawing")
+        documents.show(other)
+        documents.show(designed)
+        assertEquals(250.dp, docks.leftWidth)
+        docks.design(designed, false)
+        assertEquals(420.dp, docks.leftWidth)
+        docks.leftWidth = 500.dp
+        docks.bottomHeight = 333.dp
+        docks.design(designed, true)
+        assertEquals(250.dp, docks.leftWidth, "dragged over code, not in design")
+        docks.leftWidth = 260.dp
+        docks.design(designed, false)
+        assertEquals(500.dp to 333.dp, docks.leftWidth to docks.bottomHeight)
+        documents.show(other)
+        assertEquals(260.dp, docks.leftWidth, "the other one is in design still")
+        documents.show(designed)
+        assertEquals(500.dp, docks.leftWidth)
+        documents.show(Plain("Main.kt", editor = "code"))
+        assertEquals(250.dp, docks.leftWidth, "no panel designs it, so it has no code of its own to show")
+        documents.show(designed)
+        assertEquals(500.dp, docks.leftWidth)
+        docks.keep()
+        assertEquals(500.dp, docks.leftWidth, "keeping moves nothing")
+
+        val again = sized()
+        val drawn = Drawing("Sky.drawing")
+        again.show(drawn)
+        assertEquals(260.dp, again.docks.leftWidth)
+        again.docks.design(drawn, false)
+        assertEquals(500.dp, again.docks.leftWidth)
+        again.docks.reset()
+        assertEquals(420.dp, again.docks.leftWidth)
+        again.docks.design(drawn, true)
+        assertEquals(250.dp, again.docks.leftWidth, "put back in both")
     }
 
     @Test

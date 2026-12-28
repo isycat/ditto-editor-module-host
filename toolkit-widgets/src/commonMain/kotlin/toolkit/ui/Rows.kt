@@ -38,15 +38,16 @@ private val LABELS = 214.dp
 private val UNIT = 16.dp
 
 /**
- * The top of a preferences page: what it holds, or its search, then "Reset this page" at the right, in the same place
- * and words on every page, enabled only while something on the page differs from the defaults.
+ * The top of a preferences page: what it holds, or its search, then "Restore defaults" at the right, enabled only while
+ * something on the page differs from the defaults.
  */
+@Deprecated("What puts a page back stands at its end: a page of settings (PreferencesPage.of) places it itself")
 @Composable
 fun PreferencesPageHeader(resetTip: String, enabled: Boolean, onReset: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         content()
         Spacer(Modifier.width(8.dp))
-        Tip(resetTip) { Button("Reset this page".loc, icon = Icons.Reset, enabled = enabled, onClick = onReset) }
+        Tip(resetTip) { Button("Restore defaults".loc, icon = Icons.Reset, enabled = enabled, onClick = onReset) }
     }
 }
 
