@@ -272,10 +272,10 @@ class BesideWindowsTest {
             waitFor("its being in use") { state.active === torn }
         }
         // A dialog over it takes the input of every window, and gives it back.
-        state.shortcutsOpen = true
-        waitFor("the shortcuts") { NativeDialogs.windows.size == 1 }
-        state.shortcutsOpen = false
-        waitFor("their closing") { NativeDialogs.windows.isEmpty() }
+        asks = true
+        waitFor("the dialog") { NativeDialogs.windows.size == 1 }
+        asks = false
+        waitFor("its closing") { NativeDialogs.windows.isEmpty() }
         state.closeWindow(torn)
         waitFor("its closing") { NativeDialogs.besides.isEmpty() }
         assertEquals(2, state.documentsIn(null).size)
@@ -308,7 +308,7 @@ class BesideWindowsTest {
         // Under the other one until then.
         window.others().first().raise()
         waitFor("the panel's own picture") { window.others().first().capture().middle().near(Color.Blue) }
-        state.shortcutsOpen = true
+        asks = true
         waitFor("all three") { window.others().size == 3 }
         val (panels, tabs, dialog) = window.others()
         assertEquals("Tray", panels.title)
@@ -316,7 +316,7 @@ class BesideWindowsTest {
         assertSame(state.windows.windows.single(), tabs.shows)
         assertNull(dialog.shows)
         assertEquals(NativeDialogs.besides.first().place(), panels.place())
-        state.shortcutsOpen = false
+        asks = false
         docks.attach(tray)
         waitFor("their closing") { window.others().map { it.shows } == listOf(tabs.shows) }
         assertNull(panels.place())

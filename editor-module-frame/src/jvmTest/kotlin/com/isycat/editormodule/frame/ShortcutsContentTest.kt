@@ -11,6 +11,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import com.isycat.editormodule.Command
+import com.isycat.editormodule.host.ShortcutRow
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertTrue

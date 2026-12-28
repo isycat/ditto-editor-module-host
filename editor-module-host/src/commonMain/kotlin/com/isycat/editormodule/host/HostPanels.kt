@@ -55,7 +55,7 @@ internal fun showOrHide(state: HostDocuments, panel: HostPanel): Boolean {
     val docks = state.docks
     if (!showable(state, panel)) return false
     val dock = docks.dockOf(panel)
-    if (!panel.document && state.front !is PreferencesDocument && docks.visible(panel) && dock != null && docks.keyboardIn == panel && docks.paneShown(dock.pane) && !docks.folds(dock) && docks.shown(dock) == panel) {
+    if (!panel.document && state.front?.coversWindow != true && docks.visible(panel) && dock != null && docks.keyboardIn == panel && docks.paneShown(dock.pane) && !docks.folds(dock) && docks.shown(dock) == panel) {
         docks.showPane(dock.pane, false)
         docks.keyboardIn = null
         state.front?.takeKeyboard()
@@ -71,7 +71,7 @@ internal fun showOrHide(state: HostDocuments, panel: HostPanel): Boolean {
  * a panel docked in the middle. One designing that document ([EditorPanel.designs]) shows in its place then.
  */
 internal fun bring(state: HostDocuments, panel: HostPanel) {
-    state.leavePreferences()
+    state.leaveCovering()
     if (panel.document) return state.showPanel(panel)
     if (!state.docks.visible(panel)) besideDocument(state, panel)?.let(state::show) ?: besideMiddle(state, panel)?.let(state::showPanel)
     if (state.docks.visible(panel)) state.docks.call(panel)

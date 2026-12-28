@@ -4,9 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -17,25 +20,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.isycat.compose.ditto.DialogFrame
 import com.isycat.compose.ditto.Keycap
 import com.isycat.compose.ditto.Keycaps
 import com.isycat.editormodule.Command
+import com.isycat.editormodule.host.ShortcutRow as Row
 import toolkit.appshell.keys.KeyChord
 import toolkit.appshell.keys.KeyCodes
 import toolkit.appshell.keys.Keymap
 import toolkit.appshell.keys.caps
 import toolkit.text.loc
 import toolkit.ui.Label
+import toolkit.ui.OverWindow
 import toolkit.ui.ScrollColumn
 import toolkit.ui.SearchField
 import toolkit.ui.Theme
 
-/** How large the shortcuts window opens. */
+/** How large the shortcuts stand. */
 internal val SHORTCUTS_SIZE = DpSize(940.dp, 640.dp)
 
 /** One line of the window: its keys, as [keys] says them, and what they do. A gesture has no [chords], but the English it was [written] in. */
@@ -51,10 +61,10 @@ private fun lines(keymap: Keymap<Command>, groups: List<ShortcutGroup>): List<Li
     }
     group.rows.mapNotNull { row ->
         when (row) {
-            is ShortcutRow.Gesture -> Line(group.title.loc, row.keys.loc, emptyList(), row.does.loc, listOf(row.keys.loc), row.keys)
-            is ShortcutRow.Of -> of(keymap.chords(row.command), row.command.title.loc)
-            is ShortcutRow.Declared -> of(keymap.chords(row.key), row.key.title.loc)
-            ShortcutRow.Given -> null
+            is Row.Gesture -> Line(group.title.loc, row.keys.loc, emptyList(), row.does.loc, listOf(row.keys.loc), row.keys)
+            is Row.Of -> of(keymap.chords(row.command), row.command.title.loc)
+            is Row.Declared -> of(keymap.chords(row.key), row.key.title.loc)
+            Row.Given -> null
         }
     }
 }
@@ -63,19 +73,46 @@ private fun lines(keymap: Keymap<Command>, groups: List<ShortcutGroup>): List<Li
 @Composable
 internal fun ShortcutLines(keymap: Keymap<Command>, groups: List<ShortcutGroup>, modifier: Modifier) {
     var query by remember { mutableStateOf("") }
-    val shown = lines(keymap, groups).filter { it.matches(query.trim()) }
     Column(modifier.background(Theme.colors.panel)) {
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 8.dp), Arrangement.End) {
-            SearchField(query, { query = it }, Modifier.widthIn(max = 280.dp), placeholder = "Find a command, or keys such as Ctrl+D".loc)
+            ShortcutSearch(query, Modifier.widthIn(max = 280.dp)) { query = it }
         }
-        ScrollColumn(Modifier.weight(1f, fill = false), Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 22.dp)) {
-            if (shown.isEmpty()) Label("No command does “{query}” or runs from those keys.".loc("query" to query), color = Theme.colors.textMuted, maxLines = 2)
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                if (maxWidth < TWO_COLUMNS) ShortcutColumn(shown, null, keymap.mac) else Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(32.dp)) {
-                    val cut = half(shown)
-                    ShortcutColumn(shown.take(cut), null, keymap.mac, Modifier.weight(1f))
-                    ShortcutColumn(shown.drop(cut), shown.getOrNull(cut - 1)?.group, keymap.mac, Modifier.weight(1f))
-                }
+        ShortcutsFound(keymap, groups, query)
+    }
+}
+
+/** The keyboard shortcuts, [groups], as a dialog over the window it is composed in, the search in its heading; [onPreviewKey] sees its keys first. */
+@Composable
+internal fun ShortcutsDialog(keymap: Keymap<Command>, groups: List<ShortcutGroup>, onPreviewKey: (KeyEvent) -> Boolean = { false }, onClose: () -> Unit) {
+    var query by remember { mutableStateOf("") }
+    OverWindow(onPreviewKey) {
+        // As high as all its lines take, whatever is found, so that the search stays where it is typed in.
+        var whole by remember { mutableStateOf(Dp.Unspecified) }
+        val density = LocalDensity.current
+        val height = if (query.isEmpty() || whole == Dp.Unspecified) Modifier.heightIn(max = SHORTCUTS_SIZE.height) else Modifier.height(whole)
+        DialogFrame(
+            "Keyboard shortcuts".loc, onClose,
+            Modifier.width(SHORTCUTS_SIZE.width).then(height).onSizeChanged { if (query.isEmpty()) whole = with(density) { it.height.toDp() } }, closes = true,
+            heading = { ShortcutSearch(query, Modifier.width(240.dp)) { query = it } },
+        ) { ShortcutsFound(keymap, groups, query) }
+    }
+}
+
+@Composable
+private fun ShortcutSearch(query: String, modifier: Modifier, onQuery: (String) -> Unit) =
+    SearchField(query, onQuery, modifier, placeholder = "Find a command, or keys such as Ctrl+D".loc)
+
+/** The lines of [groups] that [query] finds, in two columns where there is room. */
+@Composable
+private fun ColumnScope.ShortcutsFound(keymap: Keymap<Command>, groups: List<ShortcutGroup>, query: String) {
+    val shown = lines(keymap, groups).filter { it.matches(query.trim()) }
+    ScrollColumn(Modifier.weight(1f, fill = false), Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 22.dp)) {
+        if (shown.isEmpty()) Label("No command does “{query}” or runs from those keys.".loc("query" to query), color = Theme.colors.textMuted, maxLines = 2)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth < TWO_COLUMNS) ShortcutColumn(shown, null, keymap.mac) else Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(32.dp)) {
+                val cut = half(shown)
+                ShortcutColumn(shown.take(cut), null, keymap.mac, Modifier.weight(1f))
+                ShortcutColumn(shown.drop(cut), shown.getOrNull(cut - 1)?.group, keymap.mac, Modifier.weight(1f))
             }
         }
     }

@@ -157,6 +157,8 @@ open class HostDocuments(
         override fun save(document: EditorDocument, then: () -> Unit) = this@HostDocuments.save(document, then)
         override fun discard(document: EditorDocument) = document.discard()
         override fun settle(documents: List<EditorDocument>, then: () -> Unit) = this@HostDocuments.settle(documents, then)
+        override fun closing(document: EditorDocument) = uncover(document)
+
         override fun closed(document: EditorDocument) {
             recovered.removeAll { it === document }
             pinnedDocuments.remove(document)
@@ -255,30 +257,38 @@ open class HostDocuments(
         docks.follow(open.windows.mainFront?.let(HostDocks::editorOf) ?: middle?.let { "panel ${it.name}" })
     }
 
-    /** What the main window last had in front but Preferences: what Preferences covers there. */
+    /** What the main window last had in front that covers nothing: what Preferences, or another document over the whole window ([EditorDocument.coversWindow]), covers there. */
     private var covered: EditorDocument? by mutableStateOf(null)
 
     /**
-     * The document the window in use works on: the one in [front], or, where that is Preferences, the one the main window
-     * had in front before it, which its panels stay beside.
+     * The document the window in use works on: the one in [front], or, where that covers the window, as Preferences does,
+     * the one the main window had in front before it, which its panels stay beside.
      */
-    val worksOn: EditorDocument? get() = front.let { if (it is PreferencesDocument) worksOnIn(null) else it }
+    val worksOn: EditorDocument? get() = front.let { if (it?.coversWindow == true) worksOnIn(null) else it }
 
-    /** As [worksOn], the document of [window], the main one for null; a window that shows Preferences alone works on none. */
+    /** As [worksOn], the document of [window], the main one for null; another that shows Preferences, or what else covers a window, works on none. */
     fun worksOnIn(window: toolkit.ui.TabWindow<EditorDocument>?): EditorDocument? = frontOf(window).let { shown ->
-        if (shown !is PreferencesDocument) shown else covered.takeIf { window == null && it in documentsIn(null) }
+        if (shown?.coversWindow != true) shown else covered.takeIf { window == null && it in documentsIn(null) }
     }
 
-    /** Turns from Preferences in front to what it covers. */
-    internal fun leavePreferences() {
-        if (front !is PreferencesDocument) return
+    /**
+     * Has what [document] covers in front again, as it closes. In the main window alone, as another may be in use; where
+     * what it covered has closed, the tab beside it comes.
+     */
+    private fun uncover(document: EditorDocument) {
+        if (document.coversWindow && windows.mainFront === document && covered.let { it == null || it in documentsIn(null) }) windows.mainFront = covered
+    }
+
+    /** Turns from what covers the window in front, as Preferences, to what it covers. */
+    internal fun leaveCovering() {
+        if (front?.coversWindow != true) return
         active = null
         worksOnIn(null)?.let(::show) ?: run { front = null }
     }
 
     init {
         open.windows.mainFrontChanged = { shown ->
-            if (shown !is PreferencesDocument) {
+            if (shown?.coversWindow != true) {
                 covered = shown
                 followEditor()
             }
@@ -359,8 +369,6 @@ open class HostDocuments(
         get() = preferencesTab in documents
         set(open) {
             if (open) return show(preferencesTab)
-            // In the main window alone, as another may be in use; where what they covered has closed, the tab beside them comes.
-            if (windows.mainFront === preferencesTab && covered.let { it == null || it in documentsIn(null) }) windows.mainFront = covered
             this.open.drop(preferencesTab)
         }
 
