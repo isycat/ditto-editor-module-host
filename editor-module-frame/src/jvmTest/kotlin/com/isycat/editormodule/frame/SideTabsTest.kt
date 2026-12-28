@@ -145,7 +145,7 @@ class SideTabsTest {
         val at = grip.getUnclippedBoundsInRoot()
         val part = with(density) { geometry.docks.getValue(Dock.BOTTOM_RIGHT).left.toDp() }
         assertEquals(DpRect(part + 6.dp, top + 3.dp, part + 34.dp, top + 31.dp), at, "first in its top row")
-        assertTrue(onNodeWithText("Console row").getUnclippedBoundsInRoot().left > at.right)
+        assertEquals(at.right + 6.dp, onNodeWithText("Console row").getUnclippedBoundsInRoot().left)
         onNodeWithContentDescription("Assets").assert(isTab)
         grip.performMouseInput { rightClick() }
         onNodeWithText("Dock left").assertExists()
