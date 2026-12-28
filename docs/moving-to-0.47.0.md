@@ -176,8 +176,7 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
   for a greyed one finds none.
 - Preferences: the Keyboard page is the second, after the first of the program's own (`EditorProgram.pages`), which is General in
   most; the rest of the program's follow it (EDITOR-173). It came after all of them.
-- Quick search names the key of a command in a menu inside the menu too, and shades the window behind it in every program.
-  `EditorProgram.overText` does nothing now.
+- Quick search names the key of a command in a menu inside the menu too.
 - Preferences' key is Ctrl+, as before, and Cmd+, on macOS. A program that bound another one by itself, and moves to this, keeps both
   for the people who use it: `standardKeys = mapOf(Command.PREFERENCES.id to listOf(KeyChord(KeyCodes.COMMA, control = true),
   KeyChord(KeyCodes.S, control = true, alt = true)))`. The menu shows the first. `control` is Cmd on macOS.
