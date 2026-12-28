@@ -39,6 +39,7 @@ abstract interface <#A: in com.isycat.editormodule.extension/PanelPlace> com.isy
     open fun showsBeside(com.isycat.editormodule.extension/EditorDocument): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.showsBeside|showsBeside(com.isycat.editormodule.extension.EditorDocument){}[0]
     open fun showsBeside(com.isycat.editormodule.extension/EditorDocument, #A): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.showsBeside|showsBeside(com.isycat.editormodule.extension.EditorDocument;1:0){}[0]
     open fun showsBesidePanel(com.isycat.editormodule.extension/EditorPanel<*>): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.showsBesidePanel|showsBesidePanel(com.isycat.editormodule.extension.EditorPanel<*>){}[0]
+    open fun topRow(#A): kotlin/Function3<androidx.compose.foundation.layout/RowScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? // com.isycat.editormodule.extension/EditorPanel.topRow|topRow(1:0){}[0]
 }
 
 abstract interface com.isycat.editormodule.extension/DocumentContext : com.isycat.editormodule.extension/ModuleContext { // com.isycat.editormodule.extension/DocumentContext|null[0]

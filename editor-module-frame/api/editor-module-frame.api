@@ -34,6 +34,13 @@ public final class com/isycat/editormodule/frame/DetachedPanelKt {
 	public static final fun DetachedPanel (Lcom/isycat/editormodule/host/DockPanel;Lcom/isycat/editormodule/host/Docks;Ljava/lang/String;Landroidx/compose/ui/graphics/painter/Painter;Lcom/isycat/editormodule/host/InputRouter;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 }
 
+public final class com/isycat/editormodule/frame/DockLook {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/isycat/editormodule/frame/DockLook;
+	public final fun getSideTabs ()Z
+	public final fun setSideTabs (Z)V
+}
+
 public final class com/isycat/editormodule/frame/DockPanesKt {
 	public static final fun DockDropHighlight (Lcom/isycat/editormodule/host/Docks;Lcom/isycat/editormodule/host/DockGeometry;Landroidx/compose/runtime/Composer;I)V
 	public static final fun DockedPanels (Landroidx/compose/foundation/layout/ColumnScope;Lcom/isycat/editormodule/host/Docks;Lcom/isycat/editormodule/host/DockGeometry;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
@@ -387,6 +394,10 @@ public final class com/isycat/editormodule/frame/ShortcutRow$Of : com/isycat/edi
 
 public final class com/isycat/editormodule/frame/ShortcutsWindowKt {
 	public static final fun ShortcutsWindow (Ltoolkit/appshell/keys/Keymap;Ljava/util/List;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/isycat/editormodule/frame/SideTabsKt {
+	public static final fun PanelTopRow (Lcom/isycat/editormodule/host/Docks;Lcom/isycat/editormodule/host/DockPanel;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/isycat/editormodule/frame/SystemDialogs : com/isycat/editormodule/host/HostDialogs {
