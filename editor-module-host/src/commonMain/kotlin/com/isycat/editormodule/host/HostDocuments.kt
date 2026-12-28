@@ -254,7 +254,8 @@ open class HostDocuments(
 
     /** Lays the panels out as the editor in front of the main window left them ([HostDocks.follow]). */
     private fun followEditor() {
-        docks.follow(open.windows.mainFront?.let(HostDocks::editorOf) ?: middle?.let { "panel ${it.name}" })
+        val document = open.windows.mainFront
+        docks.follow(document?.let(HostDocks::editorOf) ?: middle?.let { "panel ${it.name}" }, document)
     }
 
     /** What the main window last had in front that covers nothing: what Preferences, or another document over the whole window ([EditorDocument.coversWindow]), covers there. */

@@ -59,7 +59,8 @@ class SearchResult(
 class FileIcon(val icon: ImageVector, val color: Color = Color.Unspecified)
 
 /**
- * The icon and colour quick search shows a file by, of its kind, as the program's own list of files does: a program, or
+ * The icon and colour quick search shows a file by, of its kind, as the program's own list of files does, and the colour
+ * of its document's icon on its tab: a program, or
  * the module that knows its files, sets [of] once as it starts. Null, for a file or by default, is the plain file's.
  */
 object FileIcons {

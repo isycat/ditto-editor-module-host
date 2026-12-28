@@ -4,6 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.host.EditorProgram
+import androidx.compose.ui.graphics.Color
+import toolkit.files.FilePath
+import toolkit.ui.FileIcon
+import toolkit.ui.FileIcons
 import toolkit.ui.Icons
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,8 +17,8 @@ import kotlin.test.assertSame
 class DocumentTabFaceTest {
     private class Plain(
         override val icon: androidx.compose.ui.graphics.vector.ImageVector? = null, override val tip: String? = null, override val iconAlone: Boolean = false,
+        override val file: FilePath? = null,
     ) : EditorDocument {
-        override val file: toolkit.files.FilePath? = null
         override val title = "Tree.plant"
         override val dirty = false
         override val undo = null
@@ -47,6 +51,21 @@ class DocumentTabFaceTest {
         assertEquals(true, tabIconAlone(plain, Plain(Icons.Close, iconAlone = true)))
         assertEquals(true, tabIconAlone(knowing, Plain(iconAlone = true)))
         assertEquals(false, tabIconAlone(plain, Plain(iconAlone = true)), "the program's own icon names no document")
+    }
+
+    @Test
+    fun itsIconHasTheColourOfItsKindOfFile() {
+        FileIcons.of = { file -> FileIcon(Icons.Code, Color.Magenta).takeIf { file.name.endsWith(".kt") } }
+        try {
+            val plain = EditorProgram("notes", "Notes", start = {})
+            val code = FilePath.of("/work/Tree.kt")
+            assertEquals(Color.Magenta, tabIconColor(plain, Plain(Icons.Close, file = code)))
+            assertEquals(Color.Unspecified, tabIconColor(plain, Plain(Icons.Close, file = FilePath.of("/work/Tree.txt"))))
+            assertEquals(Color.Unspecified, tabIconColor(plain, Plain(Icons.Close)), "no file")
+            assertEquals(Color.Unspecified, tabIconColor(plain, Plain(Icons.Close, iconAlone = true, file = code)), "an icon alone is as the bar's others")
+        } finally {
+            FileIcons.of = { null }
+        }
     }
 
     @Test
