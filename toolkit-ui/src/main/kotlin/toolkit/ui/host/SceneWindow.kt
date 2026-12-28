@@ -24,6 +24,7 @@ import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.PlatformArchitectureComponentsOwner
 import androidx.compose.ui.platform.PlatformContext
 import androidx.compose.ui.platform.PlatformDragAndDropManager
 import androidx.compose.ui.platform.PlatformDragAndDropSource
@@ -38,6 +39,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.NavigationEventInput
 import java.awt.EventQueue
 import java.awt.dnd.DnDConstants
@@ -357,7 +360,7 @@ class SceneWindow(
             invalidateDraw = ::changed,
         )
         scene = laid
-        platform.architectureComponentsOwner.navigationEventDispatcherOwner.navigationEventDispatcher.addInput(back)
+        goesBack.addInput(back)
         sized(made.width, made.height)
         laid.setContent(parent ?: InterfaceFrames.recomposer.compositionContext) {
             CompositionLocalProvider(
@@ -750,6 +753,9 @@ class SceneWindow(
         if (before || within || after) e.consume()
     }
 
+    /** What in this window goes back, each opened after those before it. Its own: an empty platform's is one for every window. */
+    private val goesBack = NavigationEventDispatcher()
+
     /** Takes an Escape that nothing in the window used to what goes back by one, as a popup that closes on it. */
     private val back = object : NavigationEventInput() {
         private var heard = false
@@ -794,6 +800,14 @@ class SceneWindow(
 
     /** What the scene asks of the window it is drawn in. */
     private val platform = object : PlatformContext by PlatformContext.Empty() {
+        private val owners = PlatformContext.Empty().architectureComponentsOwner
+
+        override val architectureComponentsOwner = object : PlatformArchitectureComponentsOwner by owners {
+            override val navigationEventDispatcherOwner = object : NavigationEventDispatcherOwner {
+                override val navigationEventDispatcher get() = goesBack
+            }
+        }
+
         override val windowInfo = object : WindowInfo {
             override val isWindowFocused: Boolean get() = focused
             override val keyboardModifiers: PointerKeyboardModifiers get() = held
@@ -909,6 +923,7 @@ class SceneWindow(
         // What its content lets go of as it goes is let go of on its surface, before the surface goes.
         surface?.makeCurrent()
         scene?.close()
+        goesBack.dispose()
         // After the content, whose title bar puts its window's procedure back as it goes, and before the window.
         pens?.close()
         pens = null
