@@ -389,6 +389,10 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun dropped (Ljava/util/List;Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static synthetic fun dropped$default (Lcom/isycat/editormodule/host/HostDocuments;Ljava/util/List;Lcom/isycat/editormodule/extension/EditorDocument;ILjava/lang/Object;)Z
 	public final fun editsMade ()I
+	public final fun findRecent (Ltoolkit/files/FilePath;)V
+	public final fun findRecentDirectory (Ltoolkit/files/FilePath;)V
+	public final fun forgetRecent (Ltoolkit/files/FilePath;)V
+	public final fun forgetRecentDirectory (Ltoolkit/files/FilePath;)V
 	public final fun frontOf (Ltoolkit/ui/TabWindow;)Lcom/isycat/editormodule/extension/EditorDocument;
 	public final fun getAboutOpen ()Z
 	public final fun getActive ()Ltoolkit/ui/TabWindow;
@@ -429,6 +433,8 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getProgramName ()Ljava/lang/String;
 	public final fun getRecent ()Ljava/util/List;
 	public final fun getRecentDirectories ()Ljava/util/List;
+	public final fun getRecentDirectoriesKept ()Ljava/util/List;
+	public final fun getRecentKept ()Ljava/util/List;
 	public final fun getSearchAsked ()Z
 	public final fun getSearchDismiss ()Lkotlin/jvm/functions/Function0;
 	public final fun getSearchQuery ()Ljava/lang/String;
@@ -448,6 +454,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public fun keyScopesOn ()Ljava/util/List;
 	public final fun letLeftUnsavedGo ()V
 	public final fun lookForFiles ()V
+	public final fun lookForRecent ()V
 	public final fun lostAtSystemEnd (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun moveInto (Lcom/isycat/editormodule/extension/EditorDocument;Ltoolkit/ui/TabWindow;I)V
 	public final fun new (Lcom/isycat/editormodule/extension/FileDocumentType;)Z
@@ -837,6 +844,16 @@ public final class com/isycat/editormodule/host/ProgramAbout {
 	public final fun getMark ()Lkotlin/jvm/functions/Function2;
 	public final fun getVersion ()Ljava/lang/String;
 	public final fun getWordmark ()Lkotlin/jvm/functions/Function2;
+}
+
+public final class com/isycat/editormodule/host/RecentFile {
+	public static final field $stable I
+	public fun <init> (Ltoolkit/files/FilePath;Z)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFile ()Ltoolkit/files/FilePath;
+	public final fun getMissing ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class com/isycat/editormodule/host/Runs {

@@ -418,9 +418,14 @@ open class HostDocuments(
      */
     var submenusOpen by mutableStateOf<List<String>>(emptyList())
 
+    private val filesLately = recentFiles(RECENT_KEY)
+    private val directoriesLately = recentFiles(RECENT_DIRECTORIES_KEY)
+
     /** The files opened or saved lately, the latest first, those still there. */
-    var recent: List<FilePath> by mutableStateOf(readRecent(RECENT_KEY))
-        private set
+    val recent: List<FilePath> get() = filesLately.there
+
+    /** As [recent], with those no longer there among them ([lookForRecent]), as a start page shows them. */
+    val recentKept: List<RecentFile> get() = filesLately.all
 
     /** Work a run that crashed or was killed left unsaved, offered back until it is opened or let go; read as the program starts. */
     var leftUnsaved: List<DocumentRecovery.Kept> by mutableStateOf(emptyList())
@@ -856,9 +861,7 @@ open class HostDocuments(
         directoryFiles = emptyList()
         lookForFiles()
         problem = null
-        recentDirectories = (listOf(normal) + recentDirectories.filter { it != normal }).take(RECENT)
-        val kept = recentDirectories.joinToString("\n")
-        preferences?.let { preferences -> scope.launch(opensOn) { preferences.write(RECENT_DIRECTORIES_KEY, kept) } }
+        directoriesLately.note(normal)
     }
 
     /**
@@ -889,15 +892,59 @@ open class HostDocuments(
     }
 
     /** The directories worked in lately ([openDirectory]), the latest first, those still there. */
-    var recentDirectories: List<FilePath> by mutableStateOf(readRecent(RECENT_DIRECTORIES_KEY))
-        private set
+    val recentDirectories: List<FilePath> get() = directoriesLately.there
+
+    /** As [recentDirectories], with those no longer there among them ([lookForRecent]), as a start page shows them. */
+    val recentDirectoriesKept: List<RecentFile> get() = directoriesLately.all
+
+    private var lookingForRecent: kotlinx.coroutines.Job? = null
 
     init {
-        // The files and directories opened lately that are no longer there are left out, once the files say so.
-        scope.launch {
-            recent = withContext(opensOn) { recent.filter { stillThere(it) } }
-            recentDirectories = withContext(opensOn) { recentDirectories.filter { stillThere(it) } }
+        lookForRecent()
+    }
+
+    /**
+     * Looks, off the interface's thread, which files and directories opened lately are there: as the program starts, and
+     * for a start page as it shows and as its window is used again, as a drive may have come or gone since.
+     */
+    fun lookForRecent() {
+        // One that waits on a network is let finish, not joined by another.
+        if (lookingForRecent?.isActive == true) return
+        lookingForRecent = scope.launch {
+            for (lately in listOf(filesLately, directoriesLately)) lately.look { file ->
+                withContext(opensOn) { runCatching { platform.files.kind(file) != null }.getOrDefault(true) }
+            }
         }
+    }
+
+    /** Takes [file] out of the files opened lately. */
+    fun forgetRecent(file: FilePath) = filesLately.forget(file)
+
+    /** Takes [directory] out of the directories worked in lately. */
+    fun forgetRecentDirectory(directory: FilePath) = directoriesLately.forget(directory)
+
+    /** Asks where [file], opened lately and missing since, is now; then has that in its place and opens it. */
+    fun findRecent(file: FilePath) {
+        scope.launch {
+            val ending = file.name.substringAfterLast('.', "")
+            val now = dialogs.openFile("Find {file}".loc("file" to file.name), stillThereAbove(file), listOf(if (ending.isEmpty()) "*" else "*.$ending"), filesName) ?: return@launch
+            filesLately.found(file, now)
+            open(now)
+        }
+    }
+
+    /** Asks where [directory], worked in lately and missing since, is now; then has that in its place and works in it. */
+    fun findRecentDirectory(directory: FilePath) {
+        scope.launch {
+            val now = dialogs.chooseDirectory("Find {file}".loc("file" to directory.name), stillThereAbove(directory)) ?: return@launch
+            directoriesLately.found(directory, now)
+            openDirectory(now)
+        }
+    }
+
+    /** The nearest directory over [path] that is there; null where none is, as on a drive that is not connected. */
+    private suspend fun stillThereAbove(path: FilePath): FilePath? = withContext(opensOn) {
+        generateSequence(path.parent) { it.parent }.toList().firstOrNull { runCatching { platform.files.kind(it) }.getOrNull() == toolkit.files.FileKind.DIRECTORY }
     }
 
     /**
@@ -947,7 +994,7 @@ open class HostDocuments(
         openOf(normal)?.let { open ->
             show(open)
             then(open)
-            return noteRecent(normal)
+            return filesLately.note(normal)
         }
         if (normal in opening) return
         opening.add(normal)
@@ -962,13 +1009,15 @@ open class HostDocuments(
             } catch (failure: Exception) {
                 problem = "{file} does not open: {why}".loc("file" to normal.name, "why" to (failure.message ?: failure::class.simpleName))
                 log.error(problem!!, failure)
+                // It may be gone, and is then no longer among those that open.
+                lookForRecent()
                 null
             } finally {
                 opening.remove(normal)
             }
             if (opened != null) {
                 show(opened)
-                noteRecent(normal)
+                filesLately.note(normal)
                 then(opened)
             }
         }
@@ -1273,7 +1322,7 @@ open class HostDocuments(
         recovered.removeAll { it === document }
         forgetKept(document)
         problem = save.said
-        noteRecent(file)
+        filesLately.note(file)
         return true
     }
 
@@ -1290,7 +1339,7 @@ open class HostDocuments(
                 recovered.removeAll { it === document }
                 forgetKept(document)
                 problem = null
-                document.file?.let(::noteRecent)
+                document.file?.let(filesLately::note)
                 true
             }
             is com.isycat.editormodule.extension.SaveOutcome.NotSaved -> {
@@ -1303,22 +1352,13 @@ open class HostDocuments(
     /** The file [document] saves to, or for one that is no file's, where Save as starts: its title in the documents directory. */
     private fun fileOf(document: EditorDocument): FilePath = document.file ?: platform.documentsDirectory().resolve(document.title)
 
-    /** Puts [file] first among those opened lately, kept in the preferences off the interface's thread. */
-    private fun noteRecent(file: FilePath) {
-        val normal = file
-        recent = (listOf(normal) + recent.filter { it != normal }).take(RECENT)
-        val kept = recent.joinToString("\n")
-        preferences?.let { preferences -> scope.launch(opensOn) { preferences.write(RECENT_KEY, kept) } }
-    }
-
-    /** The files kept under [key], as kept: [stillThere] leaves out, once read, those that are gone. */
-    private fun readRecent(key: String): List<FilePath> =
-        preferences?.read(key)?.lines()?.filter { it.isNotBlank() }?.map { FilePath.of(it) }?.take(RECENT).orEmpty()
-
-    private suspend fun stillThere(file: FilePath): Boolean = runCatching { platform.files.kind(file) != null }.getOrDefault(true)
+    /** What was opened lately as the preferences keep it under [key], kept there off the interface's thread as it changes. */
+    private fun recentFiles(key: String) = RecentFiles(
+        preferences?.read(key)?.lines()?.filter { it.isNotBlank() }?.map { FilePath.of(it) }.orEmpty(), RECENT,
+    ) { kept -> preferences?.let { preferences -> scope.launch(opensOn) { preferences.write(key, kept.joinToString("\n")) } } }
 
     companion object {
-        /** How many files opened lately it keeps. */
+        /** How many files opened lately it keeps, and how many directories. */
         const val RECENT = 8
 
         /** How long a document closing may take to finish what it has under way ([EditorDocument.settle]). */

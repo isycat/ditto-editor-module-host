@@ -39,6 +39,11 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
   its heading, and no window of their own.
 - `ShortcutGroup` and `ShortcutRow` are in `com.isycat.editormodule.host` now. A program that made rows changes its import; the
   frame's names stay for the types alone.
+- `HostDocuments.recentKept` and `recentDirectoriesKept`: what was opened lately with what is no longer there, marked `missing`
+  (EDITOR-171). The start page shows those with Find it and Remove (`findRecent`, `forgetRecent`, and the same for directories).
+  `recent` and `recentDirectories` have those still there alone, as before. What is on a drive that is away stays in the list, and
+  is in `recent` again once the drive is back (`lookForRecent`). A program that makes its start page's `RecentDocument`s itself reads
+  `recentKept` for them.
 - `EditorDocument.coversWindow`: a program's own page that covers the panels and the status line too, as its project's settings,
   and as Preferences do (EDITOR-167). The panels stay as they were behind it, and what it covered is in front again as it closes.
 - `NamedThing(kind)`: a word for the sort of thing a panel shows, as "Maths" for a node, quiet at the right end of the panel's
