@@ -90,3 +90,36 @@ static void test_keyboard_away(void) {
     ((int (*)(void *, unsigned long, int, unsigned long))dlsym(x, "XSetInputFocus"))(display, window, 1, 0);
     test_mouse_done(x, display);
 }
+
+// Covers this much of the display from its corner with a green window no window manager handles, as an opening card is; its id.
+static unsigned long test_cover(int width, int height) {
+    void *x, *test, *display = test_mouse_display(&x, &test);
+    if (display == 0) return 0;
+    unsigned long root = ((unsigned long (*)(void *))dlsym(x, "XDefaultRootWindow"))(display);
+    unsigned long window = ((unsigned long (*)(void *, unsigned long, int, int, unsigned, unsigned, unsigned, unsigned long, unsigned long))dlsym(x, "XCreateSimpleWindow"))(display, root, 0, 0, width, height, 0, 0, 0x00FF00);
+    // XSetWindowAttributes, of which override_redirect (CWOverrideRedirect) is set.
+    struct { unsigned long background[2], border[2]; int gravity[2], store; unsigned long backing[2]; int under; long masks[2]; int override_redirect; unsigned long rest[2]; } set = { .override_redirect = 1 };
+    ((int (*)(void *, unsigned long, unsigned long, void *))dlsym(x, "XChangeWindowAttributes"))(display, window, 1ul << 9, &set);
+    ((int (*)(void *, unsigned long))dlsym(x, "XMapRaised"))(display, window);
+    test_mouse_done(x, display);
+    return window;
+}
+
+static void test_uncover(unsigned long window) {
+    void *x, *test, *display = test_mouse_display(&x, &test);
+    if (display == 0 || window == 0) return;
+    ((int (*)(void *, unsigned long))dlsym(x, "XDestroyWindow"))(display, window);
+    test_mouse_done(x, display);
+}
+
+// The colour (0xRRGGBB) the display shows at a place, whichever window's it is; -1 where it cannot be read.
+static int test_shown_at(int atX, int atY) {
+    void *x, *test, *display = test_mouse_display(&x, &test);
+    if (display == 0) return -1;
+    unsigned long root = ((unsigned long (*)(void *))dlsym(x, "XDefaultRootWindow"))(display);
+    void *image = ((void *(*)(void *, unsigned long, int, int, unsigned, unsigned, unsigned long, int))dlsym(x, "XGetImage"))(display, root, atX, atY, 1, 1, ~0ul, 2);
+    if (image == 0) return -1;
+    int colour = (int)(((unsigned long (*)(void *, int, int))dlsym(x, "XGetPixel"))(image, 0, 0) & 0xFFFFFF);
+    ((int (*)(void *))dlsym(x, "XDestroyImage"))(image);
+    return colour;
+}
