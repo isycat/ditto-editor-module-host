@@ -84,6 +84,12 @@ class EditorProgram(
      * page does not list them. None by default.
      */
     val without: Set<com.isycat.editormodule.Command> = emptySet(),
+    /**
+     * What its keyboard shortcuts list, by group, as "The model view": commands, keys of its own and what the mouse does,
+     * with its modules' lines among them ([ShortcutRow.Given]). It stands in place of the host's list, so it names the
+     * host's commands it wants there too; the host's own list where null.
+     */
+    val shortcuts: List<ShortcutGroup>? = null,
     /** Its own pages of Preferences, before the keyboard's and its modules': none by default. */
     val pages: (HostDocuments) -> List<toolkit.appshell.PreferencesPage> = { emptyList() },
     /** Whether its menus take letters, each row's underlined, a letter pressed while one is open running its row: none by default. */
@@ -164,6 +170,11 @@ class EditorProgram(
      * stand. They are in the middle of the whole window, whatever panels it shows.
      */
     val noticeTop: (HostDocuments) -> androidx.compose.ui.unit.Dp = { toolkit.ui.NOTICE_TOP },
+    /**
+     * How wide its panels' panes are at the sides and how high at the bottom, until the person drags them: for each of its editors
+     * ([com.isycat.editormodule.extension.EditorDocument.editor]), and null for no document in front. The host's by default.
+     */
+    val dockSizes: (editor: String?) -> DockSizes = { DockSizes() },
     /**
      * What shows with no document open: what starts one, and what opens one. Most programs show the frame's `HostStart`,
      * which this is where null, with their own recent documents and what to start from.

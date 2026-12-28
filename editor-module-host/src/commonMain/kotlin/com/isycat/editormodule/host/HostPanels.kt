@@ -55,7 +55,7 @@ internal fun showOrHide(state: HostDocuments, panel: HostPanel): Boolean {
     val docks = state.docks
     if (!showable(state, panel)) return false
     val dock = docks.dockOf(panel)
-    if (!panel.document && state.front !is PreferencesDocument && docks.visible(panel) && dock != null && docks.keyboardIn == panel && docks.paneShown(dock.pane) && !docks.folds(dock) && docks.shown(dock) == panel) {
+    if (!panel.document && state.front?.coversWindow != true && docks.visible(panel) && dock != null && docks.keyboardIn == panel && docks.paneShown(dock.pane) && !docks.folds(dock) && docks.shown(dock) == panel) {
         docks.showPane(dock.pane, false)
         docks.keyboardIn = null
         state.front?.takeKeyboard()
@@ -71,7 +71,7 @@ internal fun showOrHide(state: HostDocuments, panel: HostPanel): Boolean {
  * a panel docked in the middle. One designing that document ([EditorPanel.designs]) shows in its place then.
  */
 internal fun bring(state: HostDocuments, panel: HostPanel) {
-    state.leavePreferences()
+    state.leaveCovering()
     if (panel.document) return state.showPanel(panel)
     if (!state.docks.visible(panel)) besideDocument(state, panel)?.let(state::show) ?: besideMiddle(state, panel)?.let(state::showPanel)
     if (state.docks.visible(panel)) state.docks.call(panel)
@@ -115,6 +115,20 @@ class HostDocks(
     internal var editor: String = START
         private set
 
+    /**
+     * The panes' sizes by default in each editor ([EditorDocument.editor]), and with no document in front, null
+     * ([EditorProgram.dockSizes]). What the person dragged or a run before left stays ([defaultSizes]).
+     */
+    var sizes: (editor: String?) -> DockSizes = { DockSizes() }
+        set(value) {
+            field = value
+            sizeBy(editor)
+        }
+
+    private fun sizeBy(editor: String) {
+        defaultSizes = sizes(editor.takeIf { it != START })
+    }
+
     init {
         if (panels.isNotEmpty()) preferences?.read(KEY)?.let { kept -> runCatching { read(kept) } }
         layouts.remove(editor)?.let { runCatching { load(it) } }
@@ -149,8 +163,9 @@ class HostDocks(
         if (editor == null || editor == this.editor) return
         val before = this.editor
         this.editor = editor
-        if (before == START && editor !in layouts) return
+        if (before == START && editor !in layouts) return sizeBy(editor)
         if (before != START) layouts[before] = save()
+        sizeBy(editor)
         layBeside(layouts.remove(editor))
     }
 

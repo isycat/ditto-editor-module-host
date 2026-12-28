@@ -74,6 +74,7 @@ class SideTabsTest {
     @AfterTest
     fun turnOff() {
         DockLook.sideTabs = false
+        DockLook.bottomUnderLeft = false
     }
 
     private fun ComposeUiTest.show() = setContent {
@@ -187,6 +188,23 @@ class SideTabsTest {
         assertEquals(listOf(code), docks.tabs.getValue(Dock.BOTTOM_RIGHT).toList())
         onNodeWithContentDescription("Code").assert(!isTab)
         onNodeWithText("Crate.kt").assertExists()
+    }
+
+    @Test
+    fun theBottomPaneRunsUnderTheLeftOneWhereAskedAndNotUnderTheRight() = runComposeUiTest {
+        docks.moveTo(code, Dock.LEFT)
+        show()
+        fun rect(dock: Dock) = geometry.docks.getValue(dock)
+        val left = rect(Dock.LEFT)
+        assertEquals(600f, left.bottom / density.density, 0.6f)
+        assertTrue(rect(Dock.BOTTOM).left > left.right)
+        DockLook.bottomUnderLeft = true
+        waitForIdle()
+        assertEquals(0f, rect(Dock.BOTTOM).left)
+        assertTrue(rect(Dock.BOTTOM).right < rect(Dock.RIGHT).left)
+        assertEquals(600f, rect(Dock.RIGHT).bottom / density.density, 0.6f)
+        assertTrue(rect(Dock.LEFT).bottom < rect(Dock.BOTTOM).top && rect(Dock.LEFT).width == left.width)
+        assertTrue(rect(Dock.CENTER).left > rect(Dock.LEFT).right)
     }
 
     @Test

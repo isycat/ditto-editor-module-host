@@ -204,7 +204,7 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
         Command.SMALLER_INTERFACE -> settings.stepInterfaceSize(-1)
         Command.INTERFACE_AS_SET -> settings.interfaceSize = 1.0
         Command.LEFT_PANELS -> {
-            if (!state.docks.holdsPanels(Pane.LEFT) || front is PreferencesDocument) return false
+            if (!state.docks.holdsPanels(Pane.LEFT) || front?.coversWindow == true) return false
             val hiding = state.docks.paneShown(Pane.LEFT)
             state.docks.showPane(Pane.LEFT, !hiding)
             // What had the keyboard there goes with the panels: the document in front takes it, as IntelliJ's editor

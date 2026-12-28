@@ -96,6 +96,14 @@ interface EditorDocument : DocumentModel {
     fun takeKeyboard() {}
 
     /**
+     * Whether in front of the main window it covers all of it below the title bar, the panels and the status line too, as
+     * a program's page of its project's settings does. They stay as they were behind it, beside the document shown before,
+     * which is in front again once this one closes. In a window it was torn off to it stands alone as any other. Fixed
+     * for as long as it is open; not by default.
+     */
+    val coversWindow: Boolean get() = false
+
+    /**
      * Whether its content stays composed while the start or another tab shows, the last such shown in its window, laid
      * out and drawn only once it shows again: one whose content is costly to compose and lay out anew (a model's
      * screen). It reads whether it shows from [LocalDocumentShown]. None by default.

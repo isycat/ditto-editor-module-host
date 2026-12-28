@@ -78,6 +78,9 @@ object DockLook {
      * panel gives what stands in its own top row in [com.isycat.editormodule.extension.EditorPanel.topRow].
      */
     var sideTabs: Boolean by mutableStateOf(false)
+
+    /** Whether the bottom pane runs under the left one too, from the window's left edge, and the left one ends over it. */
+    var bottomUnderLeft: Boolean by mutableStateOf(false)
 }
 
 /** How wide the column of side tabs is: a button, and 6 at each side of it. */
