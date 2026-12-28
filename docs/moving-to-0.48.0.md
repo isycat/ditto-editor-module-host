@@ -21,7 +21,8 @@ Rows, fields, choices, icon buttons, chips and searches in panels, title bars, s
 - `Metrics.rowHeight` and `Metrics.fieldHeight` are 32.
 - `IconButton(size = …)` takes the nearest of the design's sizes, 20, 32 and 36: 32 is the ordinary button now, where it was the tool
   of 36.
-- The column of side tabs is 44 wide, as its buttons are 32.
+- The column of side tabs stays 40 wide, with 4 at each side of its buttons of 32.
+- Column names of a `Table` are 32 high (they were 24), and settings in a menu stand 4 apart.
 
 ## A changed value has a line, not a dot
 

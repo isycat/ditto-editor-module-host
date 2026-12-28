@@ -110,13 +110,13 @@ class SideTabsTest {
         show()
         for ((at, name) in listOf("Assets", "Code", "Console").withIndex()) {
             val y = top + 5.dp + (button + 4.dp) * at
-            assertEquals(DpRect(6.dp, y, 6.dp + button, y + button), icon(name))
+            assertEquals(DpRect(4.dp, y, 4.dp + button, y + button), icon(name))
         }
         onNodeWithText("Console").assertDoesNotExist()
         onNodeWithContentDescription("Assets").assertIsSelected()
         // The panel's own row is all there is above what it shows, right of the column and its line.
         val row = onNodeWithText("Assets row").getUnclippedBoundsInRoot()
-        assertEquals(6.dp + button + 6.dp + 1.dp + 6.dp, row.left)
+        assertEquals(4.dp + button + 4.dp + 1.dp + 6.dp, row.left)
         assertEquals((top + 17.dp).value, (row.top + row.bottom).value / 2, 1f)
         // The row's line is between the two.
         assertEquals(top + 35.dp, onNodeWithText("Assets here").getUnclippedBoundsInRoot().top)
@@ -180,7 +180,7 @@ class SideTabsTest {
         assertTrue(docks.folds(Dock.BOTTOM_RIGHT))
         waitForIdle()
         onNodeWithContentDescription("Console").assertIsNotSelected()
-        assertEquals(button.value + 12, geometry.docks.getValue(Dock.BOTTOM_RIGHT).width / density.density, 0.6f)
+        assertEquals(button.value + 8, geometry.docks.getValue(Dock.BOTTOM_RIGHT).width / density.density, 0.6f)
         onNodeWithContentDescription("Console").performClick()
         assertTrue(!docks.folds(Dock.BOTTOM_RIGHT))
         // Let go between the other part's icons, it goes there, though the empty left pane has a band along that edge.
