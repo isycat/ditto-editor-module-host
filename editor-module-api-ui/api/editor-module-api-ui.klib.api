@@ -15,6 +15,8 @@ abstract interface <#A: in com.isycat.editormodule.extension/PanelPlace> com.isy
         abstract fun <get-title>(): kotlin/String // com.isycat.editormodule.extension/EditorPanel.title.<get-title>|<get-title>(){}[0]
     open val keptComposed // com.isycat.editormodule.extension/EditorPanel.keptComposed|{}keptComposed[0]
         open fun <get-keptComposed>(): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.keptComposed.<get-keptComposed>|<get-keptComposed>(){}[0]
+    open val loneTab // com.isycat.editormodule.extension/EditorPanel.loneTab|{}loneTab[0]
+        open fun <get-loneTab>(): kotlin/Boolean // com.isycat.editormodule.extension/EditorPanel.loneTab.<get-loneTab>|<get-loneTab>(){}[0]
     open val macShowKeys // com.isycat.editormodule.extension/EditorPanel.macShowKeys|{}macShowKeys[0]
         open fun <get-macShowKeys>(): kotlin.collections/List<toolkit.appshell.keys/KeyChord>? // com.isycat.editormodule.extension/EditorPanel.macShowKeys.<get-macShowKeys>|<get-macShowKeys>(){}[0]
     open val showKeys // com.isycat.editormodule.extension/EditorPanel.showKeys|{}showKeys[0]

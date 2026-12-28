@@ -67,6 +67,9 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
   high and with 6 between what stands in it. A panel that draws such a row in its `Content` moves it there, so that with side tabs it
   is the only row above the content, and has the panel's icon and its `headingActions` in it. `Modifier.weight(1f)` on a spacer
   takes what follows it to the right end. It shows wherever the panel is docked, and in a window of its own.
+- `EditorPanel.loneTab = false`, in a program with `EditorProgram(loneTabs = true)`: a panel that is a fixed part of its editor has no
+  tab while it is alone in its dock, and the other lone panels keep theirs (EDITOR-ALIGN-21). It has its tab beside another panel,
+  folded, and where it has a `namedThing`, `headingActions` or `heldThings`. True by default.
 - A program that draws its panels with `DockedPanels` itself calls `PanelTopRow(docks, panel)` over each one's content. One on the
   core without the frame draws `Docks.topRow(panel)`, and says in `DockGeometry.columns` which docks have their tabs at the side.
 - `DockLook.bottomUnderLeft = true`, set as a program starts: the bottom pane runs under the left one too, from the window's left edge,

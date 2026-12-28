@@ -133,6 +133,7 @@ public class com/isycat/editormodule/host/Docks {
 	public final fun holdsPanels (Lcom/isycat/editormodule/host/Pane;)Z
 	public final fun keepPlace (Lcom/isycat/editormodule/host/DockPanel;)V
 	public final fun load (Ljava/lang/String;)V
+	public fun loneTab (Lcom/isycat/editormodule/host/DockPanel;)Z
 	public final fun moveTo (Lcom/isycat/editormodule/host/DockPanel;Lcom/isycat/editormodule/host/Dock;I)V
 	public static synthetic fun moveTo$default (Lcom/isycat/editormodule/host/Docks;Lcom/isycat/editormodule/host/DockPanel;Lcom/isycat/editormodule/host/Dock;IILjava/lang/Object;)V
 	public fun namedThing (Lcom/isycat/editormodule/host/DockPanel;)Lcom/isycat/editormodule/extension/NamedThing;
@@ -380,6 +381,8 @@ public final class com/isycat/editormodule/host/HostDocks : com/isycat/editormod
 	public synthetic fun heldThings (Lcom/isycat/editormodule/host/DockPanel;)Lcom/isycat/editormodule/extension/HeldThings;
 	public fun heldThings (Lcom/isycat/editormodule/host/HostPanel;)Lcom/isycat/editormodule/extension/HeldThings;
 	public final fun keep ()V
+	public synthetic fun loneTab (Lcom/isycat/editormodule/host/DockPanel;)Z
+	public fun loneTab (Lcom/isycat/editormodule/host/HostPanel;)Z
 	public synthetic fun namedThing (Lcom/isycat/editormodule/host/DockPanel;)Lcom/isycat/editormodule/extension/NamedThing;
 	public fun namedThing (Lcom/isycat/editormodule/host/HostPanel;)Lcom/isycat/editormodule/extension/NamedThing;
 	public final fun panelOf (Lcom/isycat/editormodule/Command;)Lcom/isycat/editormodule/host/HostPanel;

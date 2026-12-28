@@ -239,6 +239,9 @@ open class Docks<P : DockPanel>(
     /** [panel]'s own top row, over what it shows, read as state; null for none. What draws the panel's content draws it above that. */
     open fun topRow(panel: P): (@Composable RowScope.() -> Unit)? = null
 
+    /** Whether [panel] has its tab above it while it is alone in its dock, where lone panels have theirs. */
+    open fun loneTab(panel: P): Boolean = true
+
     @Deprecated("Has no effect: say which thing the panel shows with namedThing")
     open fun showsNamed(panel: P): Boolean = false
 

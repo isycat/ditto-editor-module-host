@@ -152,7 +152,8 @@ class EditorProgram(
     val documentTip: (com.isycat.editormodule.extension.EditorDocument) -> String? = { null },
     /**
      * Whether a dock holding one panel draws that panel's tab above it, as a game editor's docks do, or the panel alone
-     * with no strip above it, as the IDE's files. Alone by default.
+     * with no strip above it, as the IDE's files. Alone by default. A panel can go without its own
+     * ([com.isycat.editormodule.extension.EditorPanel.loneTab]).
      */
     val loneTabs: Boolean = false,
     /**
