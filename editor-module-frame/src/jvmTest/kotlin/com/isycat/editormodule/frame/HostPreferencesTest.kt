@@ -52,7 +52,7 @@ import toolkit.ui.Label
 @OptIn(ExperimentalTestApi::class)
 class HostPreferencesTest {
     private val state = HostDocuments(
-        "Notes", HostExtensions.of(listOf(NoteModule())), Log(), SystemDialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined),
+        "Notes", HostExtensions.of(listOf(NoteModule())), Log(), WindowDialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined),
     )
     private val program = EditorProgram(
         "notes",

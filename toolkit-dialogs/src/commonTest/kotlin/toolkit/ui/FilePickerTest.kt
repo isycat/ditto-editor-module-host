@@ -1,13 +1,22 @@
 package toolkit.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -57,8 +66,8 @@ class FilePickerTest {
     }
 
     /** A window's content, drawn frame after frame with nobody at it, its effects run by [thread] as a window's own are, never where what they waited for ended. */
-    private class Drawn(thread: CoroutineScope, content: @Composable () -> Unit) {
-        private val scene = ImageComposeScene(1000, 700, Density(1f), checkNotNull(thread.coroutineContext[ContinuationInterceptor])) { EditorTheme { Box(Modifier.fillMaxSize()) { content() } } }
+    private class Drawn(thread: CoroutineScope, width: Int = 1000, height: Int = 700, content: @Composable () -> Unit) {
+        private val scene = ImageComposeScene(width, height, Density(1f), checkNotNull(thread.coroutineContext[ContinuationInterceptor])) { EditorTheme { Box(Modifier.fillMaxSize()) { content() } } }
         private var time = 0L
 
         fun frame() = scene.render(time).also { time += 16_000_000 }
@@ -169,12 +178,117 @@ class FilePickerTest {
     }
 
     @Test
-    fun withNoneGivenTheSystemsDialogsAreUsed() = atTheWindow {
+    fun aWindowDrawsItsOwnUnlessItsProgramWantsTheSystems() = atTheWindow {
         var dialogs: FileDialogs? = null
         val drawn = Drawn(this) { WindowFileDialogs { dialogs = LocalFileDialogs.current } }
         drawn.until("composed") { dialogs != null }
-        assertSame(SystemFileDialogs, dialogs)
+        assertIs<FilePicker>(dialogs, "with nothing asked for")
         drawn.close()
+        val systems = Drawn(this) { CompositionLocalProvider(LocalFilesInWindow provides null) { WindowFileDialogs { dialogs = LocalFileDialogs.current } } }
+        systems.until("composed") { dialogs === SystemFileDialogs }
+        systems.close()
+    }
+
+    /** A window of a program's, [width] by [height], with the keyboard while [focused]; it keeps the dialogs it made and how often it was raised. */
+    private inner class Shown(thread: CoroutineScope, width: Int, height: Int, focused: Boolean, modal: Boolean = false, seen: () -> Boolean = { true }) {
+        var focused by mutableStateOf(focused)
+        var raised = 0
+        var dialogs: FileDialogs? = null
+        val drawn = Drawn(thread, width, height) {
+            val system = LocalWindowInfo.current
+            val info = remember { object : WindowInfo by system { override val isWindowFocused get() = this@Shown.focused } }
+            CompositionLocalProvider(LocalWindowInfo provides info) {
+                WindowFileDialogs(null, remember { FileWindow(modal, seen) { raised++ } }) { dialogs = LocalFileDialogs.current }
+            }
+        }
+
+        val picker get() = assertIs<FilePicker>(dialogs)
+
+        suspend fun composed() = also { drawn.until("composed") { dialogs != null } }
+    }
+
+    /** Asks for a file from outside every window, and cancels it in [window], where it is to be asked for. */
+    private suspend fun CoroutineScope.asksIn(window: Shown) {
+        val answered = async(Dispatchers.Default) { FrontFileDialogs.openFile("Open", root, emptyList(), "All files") }
+        window.drawn.until("asking") { window.picker.showing }
+        window.picker.cancel()
+        assertNull(withTimeout(5000) { answered.await() })
+    }
+
+    @Test
+    fun codeOfNoWindowAsksInTheOneUsedLast() = atTheWindow {
+        val main = Shown(this, 1000, 700, focused = true).composed()
+        val other = Shown(this, 1000, 700, focused = false).composed()
+        val ahead = Shown(this, 1000, 700, focused = false, seen = { false }).composed()
+        try {
+            other.focused = true
+            other.drawn.until("turned to") { true }
+            asksIn(other)
+            assertEquals(0, other.raised, "it is in front already")
+            main.focused = false
+            main.drawn.until("turned from") { true }
+            main.focused = true
+            main.drawn.until("turned to") { true }
+            asksIn(main)
+        } finally {
+            listOf(main, other, ahead).forEach { it.drawn.close() }
+        }
+    }
+
+    /** As the card of a bug report asks for the files to go with it. */
+    @Test
+    fun askedByWhatIsOverTheWindowItIsDrawnOverThatAndHasTheKeys() = atTheWindow {
+        var dialogs: FileDialogs? = null
+        var heard = 0
+        val drawn = Drawn(this) {
+            WindowFileDialogs {
+                dialogs = LocalFileDialogs.current
+                OverWindow({ heard++; false }) { Box(Modifier.fillMaxSize().background(Color.Red)) }
+            }
+        }
+        try {
+            drawn.until("composed") { dialogs != null }
+            assertEquals(Color.Red.toArgb(), drawn.colour(Offset(500f, 350f)))
+            val picker = assertIs<FilePicker>(dialogs)
+            val answered = async(Dispatchers.Default) { picker.openFiles("Attach files", root) }
+            drawn.until("showing its rows") { picker.showing && "being read" !in picker.state }
+            assertTrue(drawn.colour(Offset(500f, 350f)) != Color.Red.toArgb(), "drawn over it")
+            drawn.press(Key.Escape)
+            drawn.until("answered") { answered.isCompleted }
+            assertEquals(0, heard, "keys are the picker's while it asks")
+            assertEquals(Color.Red.toArgb(), drawn.colour(Offset(500f, 350f)))
+        } finally {
+            drawn.close()
+        }
+    }
+
+    @Test
+    fun aWindowWithNoRoomLeavesItToTheOneBefore() = atTheWindow {
+        val main = Shown(this, 1000, 700, focused = true).composed()
+        val panel = Shown(this, 300, 600, focused = true).composed()
+        try {
+            asksIn(main)
+            assertEquals(1, main.raised, "it comes to the front")
+        } finally {
+            listOf(main, panel).forEach { it.drawn.close() }
+        }
+    }
+
+    @Test
+    fun aSmallDialogJustAnsweredIsWaitedOut() = atTheWindow {
+        val main = Shown(this, 1000, 700, focused = true).composed()
+        val question = Shown(this, 440, 200, focused = true, modal = true).composed()
+        try {
+            val answered = async(Dispatchers.Default) { FrontFileDialogs.chooseDirectory("Open a directory", root) }
+            delay(50)
+            assertFalse(main.picker.showing, "the question is in the way")
+            question.drawn.close()
+            main.drawn.until("asking") { main.picker.showing }
+            main.picker.cancel()
+            assertNull(withTimeout(5000) { answered.await() })
+        } finally {
+            main.drawn.close()
+        }
     }
 }
 

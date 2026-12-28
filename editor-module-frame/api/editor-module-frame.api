@@ -22,6 +22,8 @@ public final class com/isycat/editormodule/frame/ComposableSingletons$RunEditorK
 	public fun <init> ()V
 	public final fun getLambda$-648977024$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$-697572742$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$627476992$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$884853114$com_isycat_editor_module_frame ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class com/isycat/editormodule/frame/ConsolePanelKt {
@@ -343,8 +345,10 @@ public final class com/isycat/editormodule/frame/ProgramCrashesKt {
 }
 
 public final class com/isycat/editormodule/frame/RunEditorKt {
-	public static final fun runEditor (Lcom/isycat/editormodule/host/EditorProgram;[Ljava/lang/String;Ljava/util/List;Ljava/nio/file/Path;Ltoolkit/appshell/FileTypesOffer;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lcom/isycat/editormodule/host/HostSettings;Lcom/isycat/editormodule/host/HostDialogs;)Ljava/lang/Void;
+	public static final synthetic fun runEditor (Lcom/isycat/editormodule/host/EditorProgram;[Ljava/lang/String;Ljava/util/List;Ljava/nio/file/Path;Ltoolkit/appshell/FileTypesOffer;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lcom/isycat/editormodule/host/HostSettings;Lcom/isycat/editormodule/host/HostDialogs;)Ljava/lang/Void;
+	public static final fun runEditor (Lcom/isycat/editormodule/host/EditorProgram;[Ljava/lang/String;Ljava/util/List;Ljava/nio/file/Path;Ltoolkit/appshell/FileTypesOffer;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lcom/isycat/editormodule/host/HostSettings;Lcom/isycat/editormodule/host/HostDialogs;Ltoolkit/ui/FilesInWindow;)Ljava/lang/Void;
 	public static synthetic fun runEditor$default (Lcom/isycat/editormodule/host/EditorProgram;[Ljava/lang/String;Ljava/util/List;Ljava/nio/file/Path;Ltoolkit/appshell/FileTypesOffer;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lcom/isycat/editormodule/host/HostSettings;Lcom/isycat/editormodule/host/HostDialogs;ILjava/lang/Object;)Ljava/lang/Void;
+	public static synthetic fun runEditor$default (Lcom/isycat/editormodule/host/EditorProgram;[Ljava/lang/String;Ljava/util/List;Ljava/nio/file/Path;Ltoolkit/appshell/FileTypesOffer;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lcom/isycat/editormodule/host/HostSettings;Lcom/isycat/editormodule/host/HostDialogs;Ltoolkit/ui/FilesInWindow;ILjava/lang/Object;)Ljava/lang/Void;
 }
 
 public final class com/isycat/editormodule/frame/ShortcutGroup {
@@ -400,6 +404,14 @@ public final class com/isycat/editormodule/frame/SideTabsKt {
 public final class com/isycat/editormodule/frame/SystemDialogs : com/isycat/editormodule/host/HostDialogs {
 	public static final field $stable I
 	public static final field INSTANCE Lcom/isycat/editormodule/frame/SystemDialogs;
+	public fun chooseDirectory (Ljava/lang/String;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun openFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun saveFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/editormodule/frame/WindowDialogs : com/isycat/editormodule/host/HostDialogs {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/isycat/editormodule/frame/WindowDialogs;
 	public fun chooseDirectory (Ljava/lang/String;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun openFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun saveFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

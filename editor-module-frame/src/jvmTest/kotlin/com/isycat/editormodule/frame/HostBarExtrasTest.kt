@@ -124,7 +124,7 @@ class HostBarExtrasTest {
 
     @Test
     fun aProgramsOwnSearchOpensInPlaceOfTheHostsFromItsKeysAndFromADocument() = runComposeUiTest {
-        val state = HostDocuments("Notes", HostExtensions.of(listOf(NoteModule())), Log(), com.isycat.editormodule.frame.SystemDialogs, CoroutineScope(Dispatchers.Unconfined))
+        val state = HostDocuments("Notes", HostExtensions.of(listOf(NoteModule())), Log(), com.isycat.editormodule.frame.WindowDialogs, CoroutineScope(Dispatchers.Unconfined))
         var found: List<SearchResult>? = null
         val program = EditorProgram("notes", "Notes", search = { finds -> found = finds() }) { toolkit.ui.Label("Start a note") }
         var hostsOpened = false

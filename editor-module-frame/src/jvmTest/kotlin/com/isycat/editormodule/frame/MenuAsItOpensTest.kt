@@ -60,7 +60,7 @@ class MenuAsItOpensTest {
     @Test
     fun theMenusEntriesAreMadeAsItOpens() = runComposeUiTest {
         val state = HostDocuments(
-            "Notes", HostExtensions.of(listOf(NoteModule())), Log(), SystemDialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined),
+            "Notes", HostExtensions.of(listOf(NoteModule())), Log(), WindowDialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined),
         )
         val page = Page()
         val program = EditorProgram("notes", "Notes", menu = { listOf(MenuItem("Count ${page.words}") {}) }) { toolkit.ui.Label("Start a note") }

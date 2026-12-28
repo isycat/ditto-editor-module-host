@@ -257,7 +257,7 @@ class LayerWindowsTest {
     fun aProgramWithAnActionBarAsksOnceHowManyButtons() = runComposeUiTest {
         val directory = java.nio.file.Files.createTempDirectory("asks")
         val kept = toolkit.files.Preferences(directory)
-        fun opened() = HostDocuments("Notes", HostExtensions.of(emptyList()), Log(), SystemDialogs, CoroutineScope(Dispatchers.Unconfined), settings = com.isycat.editormodule.host.HostSettings(kept, com.isycat.editormodule.Command.STANDARD, EditorProgram.SCOPES), platform = testPlatform())
+        fun opened() = HostDocuments("Notes", HostExtensions.of(emptyList()), Log(), WindowDialogs, CoroutineScope(Dispatchers.Unconfined), settings = com.isycat.editormodule.host.HostSettings(kept, com.isycat.editormodule.Command.STANDARD, EditorProgram.SCOPES), platform = testPlatform())
         val hide = com.isycat.compose.ditto.Tool("Hide", toolkit.ui.Icons.Scene) {}
         val program = EditorProgram("notes", "Notes", actionBar = com.isycat.editormodule.host.ActionBarPiece(listOf(listOf(hide)), listOf(listOf(hide, hide)))) { toolkit.ui.Label("Start a note") }
         var state by androidx.compose.runtime.mutableStateOf(opened())
@@ -280,7 +280,7 @@ class LayerWindowsTest {
 
     @Test
     fun aProgramWithNoStartOfItsOwnShowsTheHosts() = runComposeUiTest {
-        val state = HostDocuments("Notes", HostExtensions.of(emptyList()), Log(), SystemDialogs, CoroutineScope(Dispatchers.Unconfined), platform = testPlatform())
+        val state = HostDocuments("Notes", HostExtensions.of(emptyList()), Log(), WindowDialogs, CoroutineScope(Dispatchers.Unconfined), platform = testPlatform())
         val directory = toolkit.files.FilePath.of(java.nio.file.Files.createTempDirectory("worked").toString())
         state.openDirectory(directory)
         val program = EditorProgram("notes", "Notes", about = com.isycat.editormodule.host.ProgramAbout("Keeps notes.", "1.2"), directories = true)

@@ -72,7 +72,7 @@ internal class WindowContent(
 @OptIn(InternalComposeUiApi::class)
 internal class WindowContents(
     first: WindowContent,
-    /** How each content draws its own file picker ([runWindow]); null for the system's dialogs. */
+    /** The program's places and file icons in the file picker each content draws ([runWindow]). */
     val files: toolkit.ui.FilesInWindow? = null,
 ) {
     /** The content the person sees, or that has just given way to [next]. */

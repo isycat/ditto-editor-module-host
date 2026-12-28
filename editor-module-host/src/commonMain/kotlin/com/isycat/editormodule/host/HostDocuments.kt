@@ -30,7 +30,7 @@ import toolkit.files.shown
 import toolkit.files.unflushed
 import toolkit.text.loc
 
-/** Where a program asks which file to open or to save to: the system's own dialogs, or a test's answers. */
+/** Where a program asks which file to open or to save to: the frame's in the window in use, a program's own way, or a test's answers. */
 interface HostDialogs {
     /** The file to open, starting in [directory] where there is one; null if none was chosen. */
     suspend fun openFile(title: String, directory: FilePath?, patterns: List<String>, description: String): FilePath?

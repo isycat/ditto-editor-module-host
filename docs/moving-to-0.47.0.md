@@ -1,5 +1,22 @@
 # Host 0.47.0
 
+## The drawn file dialog is the default
+
+Open file, Open directory, Save as and attaching files to a bug report ask in the ditto file picker, drawn in the window in use,
+on every desktop (EDITOR-ALIGN-18). A program changes nothing for it, whether it runs by `runEditor` or makes its `EditorSession`
+itself, and its modules' `LocalFileDialogs` ask there as well.
+
+- What a program may add: `runEditor(files = FilesInWindow(places, projects, icon))`, now on the JVM and native alike, gives the
+  picker its places, project directories and file icons. A window of its own is given them as before.
+- The system's own dialog comes only where no window can draw one: while the program has no window open or none in sight, where
+  nothing in the window composes `WindowFileDialogs` (every window of the host does), and while a dialog with less than
+  560 × 400 of room keeps every other window from input. Asked for by a program, `SystemFileDialogs` is the system's still, and
+  `LocalFilesInWindow provides null` has a window use it.
+- `SystemDialogs` is called `WindowDialogs` now, as that is what it does. The old name works, and is deprecated. A program that
+  gave the host's session `HostDialogs` of its own to have the picker drawn can drop them.
+- A program that makes windows of its own and composes `WindowFileDialogs` in them may say more of each with `FileWindow`: whether
+  it keeps other windows from input, whether it is in sight, and how it comes to the front.
+
 ## New
 
 - `NamedThing(kind)`: a word for the sort of thing a panel shows, as "Maths" for a node, quiet at the right end of the panel's
@@ -9,6 +26,8 @@
   native and JVM (EDITOR-140). A web page reads its own clipboard, as before. It asks the program that copied the picture,
   which may take a moment with a large one, so call it as the person pastes and not to find out whether there is one. A
   copied file that is a picture is in `SystemClipboard.files()`.
+- Native macOS programs take files dropped on their windows, from Finder or another program (EDITOR-159), as Linux and Windows do:
+  they go to the document in front where it takes them (`EditorDocument.dropPatterns`, `dropped`), or else open. Nothing to do.
 - Native Linux programs: a long text or file list that another program hands over in parts can be pasted. It was read as a few
   stray bytes or as nothing.
 - `Icons.Function`: the design's fx (EDITOR-150).

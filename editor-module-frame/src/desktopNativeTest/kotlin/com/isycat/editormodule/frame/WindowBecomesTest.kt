@@ -33,6 +33,7 @@ import toolkit.ui.FileDialogs
 import toolkit.ui.FilePicker
 import toolkit.ui.FilesInWindow
 import toolkit.ui.LocalFileDialogs
+import toolkit.ui.FrontFileDialogs
 import toolkit.ui.SystemFileDialogs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,7 +42,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -375,7 +375,10 @@ class WindowBecomesTest {
     }
 
     @Test
-    fun withNoneGivenItUsesTheSystemsFileDialogs() = run { assertSame(SystemFileDialogs, dialogs["browser"]) }
+    fun withNoneGivenItDrawsItsFileDialogsItself() = run {
+        assertNotSame<FileDialogs?>(SystemFileDialogs, dialogs["browser"])
+        assertNotSame<FileDialogs?>(FrontFileDialogs, dialogs["browser"])
+    }
 
     @Test
     fun itsCaptionComesOffAndBack() = run { window ->

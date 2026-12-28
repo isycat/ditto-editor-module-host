@@ -168,7 +168,7 @@ public final class toolkit/ui/host/AppWindowsKt {
 public final class toolkit/ui/host/ComposableSingletons$AppWindowsKt {
 	public static final field INSTANCE Ltoolkit/ui/host/ComposableSingletons$AppWindowsKt;
 	public fun <init> ()V
-	public final fun getLambda$1743643277$com_isycat_toolkit_ui ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1860519247$com_isycat_toolkit_ui ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class toolkit/ui/host/InputGrabs {

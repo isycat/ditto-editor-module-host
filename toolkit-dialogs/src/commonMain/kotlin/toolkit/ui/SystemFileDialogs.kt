@@ -4,8 +4,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import toolkit.files.FilePath
 
 /**
- * Where a window asks which file to open or save to, or which directory to use: the system's own dialogs
- * ([SystemFileDialogs]), or a picker the window draws itself (toolkit-ui's FilePicker, as the editor's windows do).
+ * Where a window asks which file to open or save to, or which directory to use: a picker the
+ * window draws itself ([FilePicker]), as every window does by default, or the system's own dialogs ([SystemFileDialogs]).
+ * Code that belongs to no window asks in the one in use ([FrontFileDialogs]).
  */
 interface FileDialogs {
     /**
@@ -44,5 +45,5 @@ expect object SystemFileDialogs : FileDialogs {
     override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath?
 }
 
-/** The file dialogs of the window being composed: the system's, unless the window draws its own. */
-val LocalFileDialogs = staticCompositionLocalOf<FileDialogs> { SystemFileDialogs }
+/** The file dialogs of the window being composed ([WindowFileDialogs]); outside any, those of the window in use. */
+val LocalFileDialogs = staticCompositionLocalOf<FileDialogs> { FrontFileDialogs }

@@ -51,6 +51,17 @@ final class toolkit.ui/FilePlace { // toolkit.ui/FilePlace|null[0]
         final fun <get-name>(): kotlin/String // toolkit.ui/FilePlace.name.<get-name>|<get-name>(){}[0]
 }
 
+final class toolkit.ui/FileWindow { // toolkit.ui/FileWindow|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/Function0<kotlin/Boolean> = ..., kotlin/Function0<kotlin/Unit> = ...) // toolkit.ui/FileWindow.<init>|<init>(kotlin.Boolean;kotlin.Function0<kotlin.Boolean>;kotlin.Function0<kotlin.Unit>){}[0]
+
+    final val modal // toolkit.ui/FileWindow.modal|{}modal[0]
+        final fun <get-modal>(): kotlin/Boolean // toolkit.ui/FileWindow.modal.<get-modal>|<get-modal>(){}[0]
+    final val raise // toolkit.ui/FileWindow.raise|{}raise[0]
+        final fun <get-raise>(): kotlin/Function0<kotlin/Unit> // toolkit.ui/FileWindow.raise.<get-raise>|<get-raise>(){}[0]
+    final val seen // toolkit.ui/FileWindow.seen|{}seen[0]
+        final fun <get-seen>(): kotlin/Function0<kotlin/Boolean> // toolkit.ui/FileWindow.seen.<get-seen>|<get-seen>(){}[0]
+}
+
 final class toolkit.ui/FilesInWindow { // toolkit.ui/FilesInWindow|null[0]
     constructor <init>(kotlin/Function0<kotlin.collections/List<toolkit.ui/FilePlace>> = ..., kotlin/Function1<toolkit.ui/FileScope, toolkit.ui/FilePlace?> = ..., kotlin.collections/Map<kotlin/String, androidx.compose.ui.graphics.vector/ImageVector> = ...) // toolkit.ui/FilesInWindow.<init>|<init>(kotlin.Function0<kotlin.collections.List<toolkit.ui.FilePlace>>;kotlin.Function1<toolkit.ui.FileScope,toolkit.ui.FilePlace?>;kotlin.collections.Map<kotlin.String,androidx.compose.ui.graphics.vector.ImageVector>){}[0]
 
@@ -60,6 +71,13 @@ final class toolkit.ui/FilesInWindow { // toolkit.ui/FilesInWindow|null[0]
         final fun <get-places>(): kotlin/Function0<kotlin.collections/List<toolkit.ui/FilePlace>> // toolkit.ui/FilesInWindow.places.<get-places>|<get-places>(){}[0]
     final val roots // toolkit.ui/FilesInWindow.roots|{}roots[0]
         final fun <get-roots>(): kotlin/Function1<toolkit.ui/FileScope, toolkit.ui/FilePlace?> // toolkit.ui/FilesInWindow.roots.<get-roots>|<get-roots>(){}[0]
+}
+
+final object toolkit.ui/FrontFileDialogs : toolkit.ui/FileDialogs { // toolkit.ui/FrontFileDialogs|null[0]
+    final suspend fun chooseDirectory(kotlin/String, toolkit.files/FilePath?): toolkit.files/FilePath? // toolkit.ui/FrontFileDialogs.chooseDirectory|chooseDirectory(kotlin.String;toolkit.files.FilePath?){}[0]
+    final suspend fun openFile(kotlin/String, toolkit.files/FilePath?, kotlin.collections/List<kotlin/String>, kotlin/String, toolkit.ui/FileScope?): toolkit.files/FilePath? // toolkit.ui/FrontFileDialogs.openFile|openFile(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>;kotlin.String;toolkit.ui.FileScope?){}[0]
+    final suspend fun openFiles(kotlin/String, toolkit.files/FilePath?): kotlin.collections/List<toolkit.files/FilePath> // toolkit.ui/FrontFileDialogs.openFiles|openFiles(kotlin.String;toolkit.files.FilePath?){}[0]
+    final suspend fun saveFile(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<kotlin/String>, kotlin/String, toolkit.ui/FileScope?): toolkit.files/FilePath? // toolkit.ui/FrontFileDialogs.saveFile|saveFile(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<kotlin.String>;kotlin.String;toolkit.ui.FileScope?){}[0]
 }
 
 final object toolkit.ui/SystemFileDialogs : toolkit.ui/FileDialogs { // toolkit.ui/SystemFileDialogs|null[0]
@@ -85,13 +103,18 @@ final val toolkit.ui/LocalFilesInWindow // toolkit.ui/LocalFilesInWindow|{}Local
     final fun <get-LocalFilesInWindow>(): androidx.compose.runtime/ProvidableCompositionLocal<toolkit.ui/FilesInWindow?> // toolkit.ui/LocalFilesInWindow.<get-LocalFilesInWindow>|<get-LocalFilesInWindow>(){}[0]
 final val toolkit.ui/toolkit_ui_FilePicker$stableprop // toolkit.ui/toolkit_ui_FilePicker$stableprop|#static{}toolkit_ui_FilePicker$stableprop[0]
 final val toolkit.ui/toolkit_ui_FilePlace$stableprop // toolkit.ui/toolkit_ui_FilePlace$stableprop|#static{}toolkit_ui_FilePlace$stableprop[0]
+final val toolkit.ui/toolkit_ui_FileWindow$stableprop // toolkit.ui/toolkit_ui_FileWindow$stableprop|#static{}toolkit_ui_FileWindow$stableprop[0]
 final val toolkit.ui/toolkit_ui_FilesInWindow$stableprop // toolkit.ui/toolkit_ui_FilesInWindow$stableprop|#static{}toolkit_ui_FilesInWindow$stableprop[0]
+final val toolkit.ui/toolkit_ui_FrontFileDialogs$stableprop // toolkit.ui/toolkit_ui_FrontFileDialogs$stableprop|#static{}toolkit_ui_FrontFileDialogs$stableprop[0]
 final val toolkit.ui/toolkit_ui_SystemFileDialogs$stableprop // toolkit.ui/toolkit_ui_SystemFileDialogs$stableprop|#static{}toolkit_ui_SystemFileDialogs$stableprop[0]
 
 final fun toolkit.ui/ProvideFileDialogs(toolkit.ui/FileDialogs, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.ui/ProvideFileDialogs|ProvideFileDialogs(toolkit.ui.FileDialogs;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun toolkit.ui/WindowFileDialogs(toolkit.ui/FileDialogs?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.ui/WindowFileDialogs|WindowFileDialogs(toolkit.ui.FileDialogs?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun toolkit.ui/WindowFileDialogs(toolkit.ui/FileDialogs?, toolkit.ui/FileWindow, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.ui/WindowFileDialogs|WindowFileDialogs(toolkit.ui.FileDialogs?;toolkit.ui.FileWindow;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun toolkit.ui/rememberFileDialogs(androidx.compose.runtime/Composer?, kotlin/Int): toolkit.ui/FileDialogs // toolkit.ui/rememberFileDialogs|rememberFileDialogs(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun toolkit.ui/toolkit_ui_FilePicker$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_FilePicker$stableprop_getter|toolkit_ui_FilePicker$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_FilePlace$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_FilePlace$stableprop_getter|toolkit_ui_FilePlace$stableprop_getter(){}[0]
+final fun toolkit.ui/toolkit_ui_FileWindow$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_FileWindow$stableprop_getter|toolkit_ui_FileWindow$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_FilesInWindow$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_FilesInWindow$stableprop_getter|toolkit_ui_FilesInWindow$stableprop_getter(){}[0]
+final fun toolkit.ui/toolkit_ui_FrontFileDialogs$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_FrontFileDialogs$stableprop_getter|toolkit_ui_FrontFileDialogs$stableprop_getter(){}[0]
 final fun toolkit.ui/toolkit_ui_SystemFileDialogs$stableprop_getter(): kotlin/Int // toolkit.ui/toolkit_ui_SystemFileDialogs$stableprop_getter|toolkit_ui_SystemFileDialogs$stableprop_getter(){}[0]
