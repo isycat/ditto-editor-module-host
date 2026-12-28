@@ -2,7 +2,9 @@ package com.isycat.editormodule.frame
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.isycat.compose.ditto.Ditto
 import com.isycat.compose.ditto.PresetGroup
 import com.isycat.compose.ditto.RecentDocument
@@ -42,6 +44,9 @@ fun HostStart(
     beside: (@Composable () -> Unit)? = null,
 ) {
     val about = program.about
+    // As the page shows, and as its window is used again: a drive may have come or gone meanwhile.
+    val used = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(state, used) { if (used) state.lookForRecent() }
     StartPage(
         program.name, about?.line.orEmpty(), programMark(program), actions, recent, presets, Modifier.clearOfNotice(),
         wordmark = about?.wordmark, foot = about?.version.orEmpty(), recentName = recentName, search = search, side = side, below = below, beside = beside,
@@ -67,7 +72,21 @@ fun startActions(state: HostDocuments, program: EditorProgram): List<StartAction
     }
 }
 
-/** What was worked on lately: the directories of a program that works in one ([EditorProgram.directories]), another's files. */
+/**
+ * What was worked on lately: the directories of a program that works in one ([EditorProgram.directories]), another's files.
+ * One no longer there says so, and can be found again or taken out.
+ */
 fun recentOnStart(state: HostDocuments, program: EditorProgram): List<RecentDocument> =
-    if (program.directories) state.recentDirectories.map { RecentDocument(it.name, it.shown, onOpen = { state.openDirectory(it) }, icon = Icons.Directory) }
-    else state.recent.map { RecentDocument(it.name, it.shown, onOpen = { state.open(it) }, icon = program.icon ?: Icons.File) }
+    if (program.directories) state.recentDirectoriesKept.map { kept ->
+        val directory = kept.file
+        RecentDocument(
+            directory.name, directory.shown, kept.missing, { state.findRecentDirectory(directory) }, if (kept.missing) ({ state.forgetRecentDirectory(directory) }) else null,
+            onOpen = { state.openDirectory(directory) }, icon = Icons.Directory,
+        )
+    } else state.recentKept.map { kept ->
+        val file = kept.file
+        RecentDocument(
+            file.name, file.shown, kept.missing, { state.findRecent(file) }, if (kept.missing) ({ state.forgetRecent(file) }) else null,
+            onOpen = { state.open(file) }, icon = program.icon ?: Icons.File,
+        )
+    }
