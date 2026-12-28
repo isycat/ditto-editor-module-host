@@ -226,7 +226,7 @@ fun EditorWindow(
             val query = remember { state.searchQuery.also { state.searchQuery = "" } }
             toolkit.ui.QuickSearchLayer(
                 { frameSearchables(state, program, search) + program.searchables(state) }, state.log.failures, query,
-                finds = program.searchFinds ?: FINDS.loc, shades = program.overText,
+                finds = program.searchFinds ?: FINDS.loc, shades = true,
                 // Where the window's keys come through Compose, quick search's own window sees them first: the program's
                 // keys that act whatever has the keyboard (its own key among them) reach the program from there too.
                 onPreviewKey = { event -> composeKeys && keys.routesFirst(event) },

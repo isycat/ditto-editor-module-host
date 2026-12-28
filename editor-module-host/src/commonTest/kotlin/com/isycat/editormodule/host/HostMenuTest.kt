@@ -128,6 +128,35 @@ class HostMenuTest {
         assertTrue(program.menu().last().label != null, "no line under the last entry")
     }
 
+    /** The host's rows in the program's own order, with menus of its own, and what it leaves out still found by quick search. */
+    @Test
+    fun aProgramOrdersTheMenuAndQuickSearchFindsWhatItLeavesOut() {
+        val made = Program(Platform(hasFileManager = true, quits = true))
+        var opened = ""
+        val program = EditorProgram(
+            "notes", "Notes", about = ProgramAbout("Keeps notes", "1.0"), menu = { listOf(MenuItem("Tidy")) },
+            menuOrder = { _, host ->
+                listOf(
+                    MenuItem.SEPARATOR, host.new, host.open, MenuItem("Open recent".loc, children = listOf(MenuItem("Meadow") { opened = "Meadow" })), MenuItem.SEPARATOR,
+                    MenuItem.SEPARATOR, MenuItem("Help", children = listOfNotNull(host.shortcuts, host.about)),
+                ) + host.program + listOf(MenuItem.SEPARATOR, host.preferences, MenuItem.SEPARATOR)
+            },
+        ) {}
+        val menu = hostMenu(made.state, program) {}
+        assertEquals(listOf("New…", "Open…", "Open recent", null, "Help", "Tidy", null, "Preferences…"), menu.map { it.label })
+        assertEquals(listOf("Keyboard shortcuts", "About Notes"), menu.single { it.label == "Help" }.children!!.map { it.label })
+        menu[2].children!!.single().action()
+        assertEquals("Meadow", opened)
+
+        val found = hostSearchables(made.state, program) {}
+        val names = found.map { it.title }
+        assertEquals(names.filter { !it.endsWith(".note") }.distinct(), names.filter { !it.endsWith(".note") }, "each is found once")
+        assertTrue(names.containsAll(listOf("Save", "Save as", "Undo", "Close", "Quit", "Tidy")), "$names")
+        val shortcuts = found.single { it.title == "Keyboard shortcuts" }
+        assertEquals("Notes › Help", shortcuts.detail)
+        assertEquals(made.state.settings.keymap.label(com.isycat.editormodule.Command.SHORTCUTS), shortcuts.shortcut, "its key, in a menu inside the menu too")
+    }
+
     /** Quit from the menu, with work unsaved, asks first; Save then ends the program with the work in its file. */
     @Test
     fun quitFromTheMenuAsksAboutUnsavedWork() {
