@@ -718,12 +718,14 @@ open class HostDocuments(
      * interface's thread. Throws saying why where none does.
      */
     private suspend fun read(file: FilePath): EditorDocument {
-        for (type in extensions.typesFor(file)) {
+        val candidates = extensions.typesFor(file)
+        require(candidates.isNotEmpty()) { "$programName opens ${(opened + brought).joinToString(", ") { ".$it" }} files" }
+        for (type in candidates) {
             val document = type.open(moduleContext, file) ?: continue
             typed(document, type)
             return document
         }
-        throw IllegalArgumentException("it is not a type of file this program reads.".loc())
+        throw IllegalArgumentException("no type of file $programName opens takes it")
     }
 
     /** Work a run that crashed left, as a document of the type it was kept as, else of one naming its file's extension. */
@@ -734,7 +736,7 @@ open class HostDocuments(
             typed(document, type)
             return document
         }
-        throw IllegalArgumentException("it is not a type of file this program reads".loc())
+        throw IllegalArgumentException("no type of file $programName opens keeps work of it")
     }
 
     /**
@@ -839,7 +841,7 @@ open class HostDocuments(
     } catch (cancelled: kotlinx.coroutines.CancellationException) {
         throw cancelled
     } catch (failure: Exception) {
-        problem = "{file} could not be opened: {why}".loc("file" to path.name, "why" to (failure.message ?: failure::class.simpleName))
+        problem = "{file} does not open: {why}".loc("file" to path.name, "why" to (failure.message ?: failure::class.simpleName))
         log.error(problem!!, failure)
         false
     }
@@ -1005,7 +1007,7 @@ open class HostDocuments(
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                problem = "{file} could not be opened: {why}".loc("file" to normal.name, "why" to (failure.message ?: failure::class.simpleName))
+                problem = "{file} does not open: {why}".loc("file" to normal.name, "why" to (failure.message ?: failure::class.simpleName))
                 log.error(problem!!, failure)
                 // It may be gone, and is then no longer among those that open.
                 lookForRecent()
