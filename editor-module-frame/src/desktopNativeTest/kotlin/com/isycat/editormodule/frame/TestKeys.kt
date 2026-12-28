@@ -8,6 +8,8 @@ internal expect object TestKeys {
 
     fun q(down: Boolean)
 
+    fun escape(down: Boolean)
+
     /** AltGr; false where the keyboard has none. */
     fun altGraph(down: Boolean): Boolean
 

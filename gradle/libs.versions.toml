@@ -40,6 +40,9 @@ compose-kmp-foundation = { module = "com.isycat.compose:foundation", version.ref
 compose-kmp-ui = { module = "com.isycat.compose:ui", version.ref = "composekmp" }
 compose-kmp-ui-util = { module = "com.isycat.compose:ui-util", version.ref = "composekmp" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation-desktop", version.ref = "compose" }
+# What closes a popup by Escape, which the host's windows feed as Compose's own do; the version Compose names.
+navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version = "1.1.0" }
+navigationevent = { module = "androidx.navigationevent:navigationevent", version = "1.1.0" }
 compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test-junit4-desktop", version.ref = "compose" }
 skiko-windows = { module = "org.jetbrains.skiko:skiko-awt-runtime-windows-x64", version.ref = "skiko" }
 skiko-linux = { module = "org.jetbrains.skiko:skiko-awt-runtime-linux-x64", version.ref = "skiko" }

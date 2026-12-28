@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,10 +18,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -30,6 +34,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import toolkit.ui.OffScreen
 import java.awt.EventQueue
 import java.awt.event.InputEvent
@@ -161,6 +166,47 @@ class SceneWindowTest {
     }
 
     private fun SceneWindow.type(text: String) = text.forEach { press(KeyEvent.getExtendedKeyCodeForChar(it.code), it) }
+
+    /** A focusable popup closes on an Escape nothing in it used, as in Compose's own windows, and on none that was used; then Escape is the window's again. */
+    @Test
+    fun anEscapeNothingUsedClosesThePopupOpenedLast() {
+        val open = mutableStateOf(listOf("first", "second"))
+        var used by mutableStateOf(false)
+        val heard = ArrayList<Key>()
+        withWindow(content = {
+            Box(Modifier.fillMaxSize()) {
+                for (name in open.value) androidx.compose.runtime.key(name) {
+                    Popup(onDismissRequest = { open.value -= name }, properties = PopupProperties(focusable = true)) {
+                        val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+                        Box(Modifier.size(50.dp).onKeyEvent { used }.focusRequester(focus).focusTarget())
+                        LaunchedEffect(Unit) { focus.requestFocus() }
+                    }
+                }
+            }
+        }) { window ->
+            nextFrame(window)
+            onAwt { window.onKeyEvent = { if (it.type == KeyEventType.KeyDown) heard += it.key; false } }
+            used = true
+            onAwt { window.press(KeyEvent.VK_ESCAPE) }
+            nextFrame(window)
+            assertEquals(listOf("first", "second"), onAwt { open.value }, "one its content used")
+            used = false
+            for (left in listOf(listOf("first"), emptyList(), emptyList())) {
+                onAwt { window.press(KeyEvent.VK_ESCAPE) }
+                nextFrame(window)
+                nextFrame(window)
+                assertEquals(left, onAwt { open.value })
+            }
+            assertEquals(List(3) { Key.Escape }, onAwt { heard.toList() }, "the window hears it first")
+            // What the window itself uses closes nothing.
+            onAwt { window.onKeyEvent = { true }; open.value = listOf("third") }
+            nextFrame(window)
+            nextFrame(window)
+            onAwt { window.press(KeyEvent.VK_ESCAPE) }
+            nextFrame(window)
+            assertEquals(listOf("third"), onAwt { open.value })
+        }
+    }
 
     /** A key the window takes before its content types nothing in it: Linux sends Ctrl+comma's comma after its press. */
     @Test
