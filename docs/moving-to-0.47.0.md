@@ -59,6 +59,11 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
   takes what follows it to the right end. It shows wherever the panel is docked, and in a window of its own.
 - A program that draws its panels with `DockedPanels` itself calls `PanelTopRow(docks, panel)` over each one's content. One on the
   core without the frame draws `Docks.topRow(panel)`, and says in `DockGeometry.columns` which docks have their tabs at the side.
+- `DockLook.bottomUnderLeft = true`, set as a program starts: the bottom pane runs under the left one too, from the window's left edge,
+  and not under the right one (EDITOR-ALIGN-21). Off by default. A core program that draws its docks itself says so in
+  `DockGeometry.bottomUnderLeft`.
+- `EditorProgram(dockSizes = { editor -> DockSizes(left, right, bottom) })`: how large the panes are until the person drags them, for
+  each kind of document. A layout that was saved keeps its sizes; `Docks.reset()` lays the panes out by the new ones.
 - `PanelTopRow` ends with a line across the panel, 1 high, so a program's row needs none of its own.
 - `ConsoleView(log)`, kept by a panel, gives the console's levels, filter and bin to the panel's top row (EDITOR-ALIGN-21):
   `topRow(place) = { ConsoleTopRow(view) }`, and `ConsolePanel(view, …)` in its `Content` is the messages alone. Under 600 wide the
@@ -112,3 +117,5 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
 
 - `ConsolePanel` looks as the design draws it (EDITOR-154). Nothing to do. A test that reads its texts finds the count as "× 3" and
   the filter's placeholder as "Filter", and rows are 36 high.
+- The window's own buttons are 46 wide, as the design has them, where the person did not choose. Preferences, Wide window buttons, turned
+  off has them 34 as before.

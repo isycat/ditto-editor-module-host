@@ -45,7 +45,9 @@ public final class com/isycat/editormodule/frame/DetachedPanelKt {
 public final class com/isycat/editormodule/frame/DockLook {
 	public static final field $stable I
 	public static final field INSTANCE Lcom/isycat/editormodule/frame/DockLook;
+	public final fun getBottomUnderLeft ()Z
 	public final fun getSideTabs ()Z
+	public final fun setBottomUnderLeft (Z)V
 	public final fun setSideTabs (Z)V
 }
 

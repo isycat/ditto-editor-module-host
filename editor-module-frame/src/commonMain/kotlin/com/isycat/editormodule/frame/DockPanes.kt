@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -70,14 +71,22 @@ internal fun <P : DockPanel> androidx.compose.foundation.layout.ColumnScope.Dock
 ) {
     val density = LocalDensity.current
     fun Dp.plus(pixels: Float) = this + with(density) { pixels.toDp() }
-    Row(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { geometry.workspace = it.boundsInRoot() }) {
+    val underLeft = DockLook.bottomUnderLeft
+    SideEffect { geometry.bottomUnderLeft = underLeft }
+    val left = @Composable {
         SidePane(Pane.LEFT, layout, geometry, loneTabs, keeps, Modifier.width(layout.leftWidth).fillMaxHeight(), content)
         if (layout.paneShown(Pane.LEFT)) {
             Splitter(vertical = true) { layout.leftWidth = layout.leftWidth.plus(it).coerceIn(140.dp, 900.dp) }
         }
+    }
+    Row(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { geometry.workspace = it.boundsInRoot() }) {
+        if (!underLeft) left()
         Column(Modifier.weight(1f).fillMaxHeight()) {
-            Box(Modifier.weight(1f).fillMaxWidth().background(Theme.colors.window).onGloballyPositioned { geometry.docks[Dock.CENTER] = it.boundsInRoot() }) {
-                centre()
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                if (underLeft) left()
+                Box(Modifier.weight(1f).fillMaxHeight().background(Theme.colors.window).onGloballyPositioned { geometry.docks[Dock.CENTER] = it.boundsInRoot() }) {
+                    centre()
+                }
             }
             if (layout.paneShown(Pane.BOTTOM)) {
                 Splitter(vertical = false) { layout.bottomHeight = layout.bottomHeight.plus(-it).coerceIn(90.dp, 900.dp) }

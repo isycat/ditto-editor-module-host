@@ -2,6 +2,7 @@ package com.isycat.editormodule.host
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import toolkit.ui.Icons
 import kotlin.test.Test
@@ -65,6 +66,36 @@ class DocksTest {
         docks.attach(properties)
         docks.fold(properties)
         assertFalse(docks.paneShown(Pane.RIGHT), "the last one folded takes its pane with it")
+    }
+
+    @Test
+    fun aProgramsSizesHoldUntilThePersonHasOnes() {
+        val sizes = DockSizes(left = 264.dp, right = 313.dp)
+        val docks = docks()
+        docks.leftWidth = 500.dp
+        docks.defaultSizes = sizes
+        assertEquals(500.dp to 313.dp, docks.leftWidth to docks.rightWidth, "dragged before, it stays")
+        docks.reset()
+        assertEquals(264.dp to 313.dp, docks.leftWidth to docks.rightWidth)
+        assertEquals(Docks.DEFAULT_BOTTOM, docks.bottomHeight)
+        val kept = docks().apply { load(docks().save()) }
+        kept.defaultSizes = sizes
+        assertEquals(Docks.DEFAULT_RIGHT, kept.rightWidth, "a saved layout is as it was left")
+    }
+
+    @Test
+    fun theBandOfAnEmptyLeftPaneEndsOverABottomPaneThatRunsUnderIt() {
+        val docks = docks()
+        docks.moveTo(tree, Dock.RIGHT)
+        val geometry = DockGeometry<Sample>().apply {
+            workspace = Rect(0f, 0f, 1000f, 600f)
+            this.docks[Dock.BOTTOM] = Rect(0f, 400f, 800f, 600f)
+        }
+        fun drop(y: Float) = docks.dropAt(Offset(30f, y), geometry, 72f, 34f, properties).dock
+        assertEquals(Dock.LEFT, drop(500f))
+        geometry.bottomUnderLeft = true
+        assertEquals(Dock.LEFT, drop(300f))
+        assertEquals(Dock.BOTTOM, drop(500f))
     }
 
     @Test

@@ -74,6 +74,9 @@ class DockGeometry<P : DockPanel> {
     /** The docks whose tabs stand in a column down their left edge, by how wide that is; the others have a strip over them. */
     val columns = mutableStateMapOf<Dock, Float>()
 
+    /** Whether the bottom pane runs under the left one too, which ends over it; else it lies between the panes at the sides. */
+    var bottomUnderLeft: Boolean by mutableStateOf(false)
+
     /** The tab being dragged, if one is. */
     var dragging: TabDrag<P>? by mutableStateOf(null)
 }
@@ -95,6 +98,9 @@ data class FloatingPlace(val x: Int, val y: Int, val width: Int, val height: Int
  * entries whose submenus show as it opens, by their labels, the menu's first and that submenu's next.
  */
 class HeadingMenu<P : DockPanel>(val panel: P, val action: String, val opened: List<String> = emptyList())
+
+/** How wide the panes at the sides are and how high the bottom one is until the person drags them. */
+data class DockSizes(val left: Dp = Docks.DEFAULT_LEFT, val right: Dp = Docks.DEFAULT_RIGHT, val bottom: Dp = Docks.DEFAULT_BOTTOM)
 
 /**
  * Which of a program's panels sits where: tabs in each dock, the sizes between them, and the panels that float in
@@ -147,6 +153,23 @@ open class Docks<P : DockPanel>(
     var leftWidth: Dp by mutableStateOf(DEFAULT_LEFT)
     var rightWidth: Dp by mutableStateOf(DEFAULT_RIGHT)
     var bottomHeight: Dp by mutableStateOf(DEFAULT_BOTTOM)
+
+    /** Whether the sizes are those of a layout that was saved ([load]). */
+    private var sizesRead = false
+
+    /**
+     * The panes' sizes by default. Set later than the panes were laid out, it changes those that still have the default before,
+     * and none of a layout that was saved: the person has seen those.
+     */
+    var defaultSizes: DockSizes = DockSizes()
+        set(value) {
+            val before = field
+            field = value
+            if (sizesRead) return
+            if (leftWidth == before.left) leftWidth = value.left
+            if (rightWidth == before.right) rightWidth = value.right
+            if (bottomHeight == before.bottom) bottomHeight = value.bottom
+        }
 
     /** Where each split pane divides, as a share of it: of the left and right panes' height, the bottom's width. */
     var leftSplit by mutableStateOf(DEFAULT_SPLIT)
@@ -279,8 +302,9 @@ open class Docks<P : DockPanel>(
             val middle = geometry.docks[Dock.CENTER] ?: area
             return TabDrop(Dock.CENTER, tabs.getValue(Dock.CENTER).size, middle)
         }
+        val leftEnds = if (geometry.bottomUnderLeft && paneShown(Pane.BOTTOM)) geometry.docks[Dock.BOTTOM]?.takeIf { shownTabs(Dock.BOTTOM).isNotEmpty() } ?: geometry.docks[Dock.BOTTOM_RIGHT] else null
         val edges = listOf(
-            Dock.LEFT to Rect(area.left, area.top, area.left + band, area.bottom),
+            Dock.LEFT to Rect(area.left, area.top, area.left + band, leftEnds?.top ?: area.bottom),
             Dock.RIGHT to Rect(area.right - band, area.top, area.right, area.bottom),
             Dock.BOTTOM to Rect(area.left, area.bottom - band, area.right, area.bottom),
         )
@@ -347,9 +371,10 @@ open class Docks<P : DockPanel>(
             tabs.getValue(dock) += panels
             panels.firstOrNull()?.let { active[dock] = it }
         }
-        leftWidth = DEFAULT_LEFT
-        rightWidth = DEFAULT_RIGHT
-        bottomHeight = DEFAULT_BOTTOM
+        sizesRead = false
+        leftWidth = defaultSizes.left
+        rightWidth = defaultSizes.right
+        bottomHeight = defaultSizes.bottom
         leftSplit = DEFAULT_SPLIT
         rightSplit = DEFAULT_RIGHT_SPLIT
         bottomSplit = DEFAULT_SPLIT
@@ -465,6 +490,7 @@ open class Docks<P : DockPanel>(
             }
         }
         sizes?.let { (left, right, bottom) ->
+            sizesRead = true
             leftWidth = left.coerceIn(120f, 1200f).dp
             rightWidth = right.coerceIn(160f, 1200f).dp
             bottomHeight = bottom.coerceIn(80f, 1200f).dp
