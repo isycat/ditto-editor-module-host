@@ -167,7 +167,8 @@ fun runEditor(
     if (run.timed) NativeDesktop.frames?.let { (frames, drawn) -> println("${program.name}: $frames frames ran, $drawn drew") }
     // Its window closed as the person (or --quit-after) closed it: the run ended well, and leaves no report.
     RunCrashes.ended()
-    exitProcess(0)
+    // Not by exitProcess: a plugin's Java editor may still draw (toolkit.shell.ProgramEnd).
+    toolkit.shell.ProgramEnd.now()
 }
 
 /** Keeps what the session's documents have unsaved, and where its panels stand, as the system ends the program. On the main thread, which waits. */

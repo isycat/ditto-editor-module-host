@@ -32,6 +32,9 @@ interface Counting {
 
     /** Whether the thread its call runs on has a class loader of its own to load by, as every thread Java starts has. */
     suspend fun loads(): Boolean
+
+    /** Has a thread of its runtime draw with OpenGL from now on, without end: "drawing" once it does, or why it can't. */
+    suspend fun draw(): String
 }
 
 object CountingCodec : ServiceCodec<Counting> {
@@ -46,6 +49,7 @@ object CountingCodec : ServiceCodec<Counting> {
     private const val WINDOW = 5
     private const val CLASS_PATH = 6
     private const val LOADS = 7
+    private const val DRAW = 8
 
     override fun client(calls: ServiceCalls): Counting = object : Counting {
         override suspend fun words(text: String) = calls.call(WORDS, { string(text) }) { list { string() } }
@@ -63,6 +67,8 @@ object CountingCodec : ServiceCodec<Counting> {
         override suspend fun classPath() = calls.call(CLASS_PATH, {}) { list { string() } }
 
         override suspend fun loads() = calls.call(LOADS, {}) { boolean() }
+
+        override suspend fun draw() = calls.call(DRAW, {}) { string() }
     }
 
     override suspend fun dispatch(service: Counting, method: Int, request: MessageReader, reply: MessageWriter) = when (method) {
@@ -74,6 +80,7 @@ object CountingCodec : ServiceCodec<Counting> {
         WINDOW -> reply.string(service.window())
         CLASS_PATH -> reply.list(service.classPath()) { string(it) }
         LOADS -> reply.boolean(service.loads())
+        DRAW -> reply.string(service.draw())
         else -> error("Counting has no call $method")
     }
 }

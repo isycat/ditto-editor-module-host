@@ -36,6 +36,7 @@ import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import toolkit.shell.ProgramEnd
 import kotlin.concurrent.AtomicLong
 
 // In a native host a JVM part runs in the JVM started inside the process (JvmInProcess), its calls carried as bytes.
@@ -189,6 +190,8 @@ internal class JvmInProcess private constructor(private val vm: COpaquePointer, 
             initArgs.reinterpret<IntVar>()[1] = options.size
             initArgs[1] = optionArray.toLong()
             initArgs[2] = 0
+            // Its threads run until the process ends, those of a Java window among them, which draws.
+            ProgramEnd.threadsRunOn()
             val vm = alloc<COpaquePointerVar>()
             val env = alloc<COpaquePointerVar>()
             when (val result = create(vm.ptr, env.ptr, initArgs)) {
