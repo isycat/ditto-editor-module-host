@@ -1,6 +1,6 @@
 # Host 0.48.0
 
-## Chips on a page (compose-lib 1.0.13)
+## Chips on a page (compose-lib 1.0.14)
 
 A page's filter chips are Material 3's (EDITOR-ALIGN-26): 32 high, 12 px corners, round while on, with the check in the icon's
 place. A page puts them in compose-lib's `DittoPage { … }`, 8 px apart; everything else in it is at the standard size, 40 high, and
