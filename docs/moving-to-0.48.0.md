@@ -22,3 +22,16 @@ Rows, fields, choices, icon buttons, chips and searches in panels, title bars, s
 - `IconButton(size = …)` takes the nearest of the design's sizes, 20, 32 and 36: 32 is the ordinary button now, where it was the tool
   of 36.
 - The column of side tabs is 44 wide, as its buttons are 32.
+
+## A changed value has a line, not a dot
+
+In every `PropertyRow`, `FieldRow` and `AxisField` (EDITOR-ALIGN-28) the name of a changed value is brighter and medium, and a line of
+2 by 16 in the new colour `Ditto.colors.changed` stands 12 left of it, which is the panel's own edge. Names no longer move, and a value
+taken from a parent or the project (`back`) has the line too. A program draws none of it. Its panels keep 12 (`Metrics.panelPadding`) at
+their sides, and nothing that clips closer than that round the rows, or the line is cut off.
+
+## "Restore defaults" at a page's end
+
+What puts a page of settings back was "Reset this page" at its top. It is a text button under the page's last row now, there only while
+something on the page is changed (EDITOR-ALIGN-28). Pages made with `PreferencesPage.of` have it with no change; tests that look for the old
+words need the new ones. `PreferencesPageHeader`, for pages drawn by hand, is deprecated.

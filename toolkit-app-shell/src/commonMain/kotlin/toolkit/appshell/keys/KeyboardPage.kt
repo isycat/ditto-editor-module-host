@@ -129,12 +129,8 @@ private fun keyboardSettings(page: PreferencesPage, keymap: Keymap<*>, local: Li
             capturing = null
             note = "Every command has its own keys again.".loc
         },
-        top = { reset ->
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                SearchField(query, { query = it }, Modifier.weight(1f), placeholder = "Find a command, or keys such as Ctrl+D".loc)
-                // In one column the page's own head has it.
-                if (!LocalOneColumn.current) Tip("Every command back to the keys it starts with, in every program that shares these keys".loc) { reset() }
-            }
+        top = {
+            SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = "Find a command, or keys such as Ctrl+D".loc)
             SchemeRow(keymap, onNote = { note = it })
             Label(
                 note ?: "Click a command's keys, then press the ones you want for it; Escape keeps them as they were.".loc,
