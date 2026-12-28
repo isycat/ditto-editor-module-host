@@ -40,7 +40,8 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
 - `ItemList` can be asked for one column, `PickerGrid` is gone through by the arrow keys, and `rememberCarry()` lets a program drive a
   drag of its own, with `CarryFace` for what is seen of it (EDITOR-180).
 - `FileKind` without endings is a project's directory in Save as, and `FileKind(about)` says what a kind is.
-- Escape closes a popup that holds a `PickerGrid` or is `PickField`'s once its search is empty; `PickerGrid(onEscape)` hears it.
+- Escape closes `PickField`'s popup once its search is empty. A popup of the program's own round a `PickerGrid` is not closed by it in
+  a window yet: pass `PickerGrid(onEscape = { close(); true })`, which hears Escape once the search is empty.
 - compose-lib's own `Splitter` and `Split` draw their line unless told `line = false`.
 - `Preferences` searches for words put in just as its search gets the keyboard; they were at times left out.
 - `SettingsSection(note)`: a line between a section's heading and its settings (EDITOR-176).
