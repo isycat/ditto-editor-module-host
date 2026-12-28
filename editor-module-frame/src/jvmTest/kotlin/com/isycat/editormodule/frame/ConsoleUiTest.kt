@@ -5,11 +5,20 @@ import toolkit.ui.EditorTheme
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.isycat.editormodule.CodeLocation
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -143,6 +152,49 @@ class ConsoleUiTest {
         setContent { EditorTheme { ConsolePanel(log, Modifier.size(260.dp, 300.dp)) } }
         assertTrue(onNodeWithText("Filter", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.let { it.width > 0 && it.right <= 260f })
         onNodeWithText("Saved").assertIsDisplayed()
+        onNodeWithContentDescription("Clear the console").performClick()
+        onAllNodesWithText("Saved").assertCountEquals(0)
+    }
+
+    /** A console whose filters are in its panel's top row: with room the field, without it a button that opens the field (EDITOR-ALIGN-21). */
+    @Test
+    fun theFiltersInATopRowFilterTheMessagesUnderIt() = runComposeUiTest {
+        val log = Log()
+        log.info("Saved")
+        log.error("Boom")
+        val view = ConsoleView(log)
+        var width by mutableStateOf(700.dp)
+        setContent {
+            EditorTheme {
+                Column(Modifier.size(width, 300.dp)) {
+                    Row { ConsoleTopRow(view) }
+                    ConsolePanel(view, Modifier.weight(1f))
+                }
+            }
+        }
+        onNodeWithContentDescription("errors: 1").performClick()
+        onAllNodesWithText("Boom").assertCountEquals(0)
+        onNodeWithContentDescription("errors: 1").performClick()
+        onNodeWithText("Boom").assertIsDisplayed()
+        assertEquals(700f, onNodeWithContentDescription("Clear the console").fetchSemanticsNode().boundsInRoot.right)
+        onNodeWithText("Filter", useUnmergedTree = true).assertIsDisplayed()
+
+        width = 420.dp
+        waitForIdle()
+        assertEquals(420f, onNodeWithContentDescription("Clear the console").fetchSemanticsNode().boundsInRoot.right)
+        onNodeWithContentDescription("Filter").performClick()
+        onNode(hasSetTextAction()).assertIsFocused().performTextInput("sav")
+        onAllNodesWithText("Boom").assertCountEquals(0)
+        // Wider and back, the filter is where it was; closing it shows every message again.
+        width = 700.dp
+        waitForIdle()
+        onNode(hasSetTextAction()).assertTextContains("sav")
+        width = 420.dp
+        waitForIdle()
+        onNodeWithContentDescription("Close the filter").performClick()
+        onNodeWithText("Boom").assertIsDisplayed()
+        onNodeWithContentDescription("errors: 1").assertIsDisplayed()
+
         onNodeWithContentDescription("Clear the console").performClick()
         onAllNodesWithText("Saved").assertCountEquals(0)
     }

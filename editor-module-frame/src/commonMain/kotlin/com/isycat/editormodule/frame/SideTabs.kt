@@ -190,7 +190,7 @@ internal class RowBeside<P : DockPanel>(private val panel: P, private val dock: 
 internal val LocalRowBeside = compositionLocalOf<RowBeside<*>?> { null }
 
 /**
- * [panel]'s own top row ([Docks.topRow]), where it has one, as high as a heading: over the panel's content, within what
+ * [panel]'s own top row ([Docks.topRow]), where it has one, as high as a heading and with a line under it: over the panel's content, within what
  * the program draws for it in [DockedPanels]. Where the pane's tabs are at the side ([DockLook.sideTabs]) it begins with the
  * icon the panel is dragged by, if it is alone there, and ends with what its heading would offer ([Docks.headingActions]).
  */
@@ -198,10 +198,13 @@ internal val LocalRowBeside = compositionLocalOf<RowBeside<*>?> { null }
 fun <P : DockPanel> PanelTopRow(layout: Docks<P>, panel: P, modifier: Modifier = Modifier) {
     val row = layout.topRow(panel) ?: return
     val beside = LocalRowBeside.current
-    Row(modifier.fillMaxWidth().height(headingHeight).padding(horizontal = 6.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
-        beside?.run { Before() }
-        Row(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) { row() }
-        beside?.run { After() }
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().height(headingHeight).padding(horizontal = 6.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
+            beside?.run { Before() }
+            Row(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) { row() }
+            beside?.run { After() }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Ditto.colors.outlineVariant.copy(alpha = 0.8f)))
     }
 }
 

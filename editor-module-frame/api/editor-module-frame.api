@@ -28,6 +28,14 @@ public final class com/isycat/editormodule/frame/ComposableSingletons$RunEditorK
 
 public final class com/isycat/editormodule/frame/ConsolePanelKt {
 	public static final fun ConsolePanel (Lcom/isycat/editormodule/Log;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ConsolePanel (Lcom/isycat/editormodule/frame/ConsoleView;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ConsoleTopRow (Landroidx/compose/foundation/layout/RowScope;Lcom/isycat/editormodule/frame/ConsoleView;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class com/isycat/editormodule/frame/ConsoleView {
+	public static final field $stable I
+	public fun <init> (Lcom/isycat/editormodule/Log;)V
+	public final fun getLog ()Lcom/isycat/editormodule/Log;
 }
 
 public final class com/isycat/editormodule/frame/DetachedPanelKt {

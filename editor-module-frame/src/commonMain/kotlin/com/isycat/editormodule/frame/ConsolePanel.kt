@@ -3,12 +3,15 @@ package com.isycat.editormodule.frame
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +29,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,6 +67,22 @@ import toolkit.ui.middleButtonAutoScroll
 import toolkit.ui.rememberHover
 
 /**
+ * What a console shows of [log]: which levels, which words, and whether repeats are collapsed. A panel holds one and gives it to
+ * both its top row ([ConsoleTopRow]) and its content ([ConsolePanel]).
+ */
+@Stable
+class ConsoleView(val log: Log) {
+    internal var showInfo by mutableStateOf(true)
+    internal var showWarnings by mutableStateOf(true)
+    internal var showErrors by mutableStateOf(true)
+    internal var query by mutableStateOf("")
+    internal var collapsed by mutableStateOf(false)
+
+    /** Whether the filter's field is open where the row has no room for it at all times. */
+    internal var filtering by mutableStateOf(false)
+}
+
+/**
  * The console: a program's messages, filtered by level and text, repeats collapsed if asked; the
  * chosen message shows whole beneath, with its details, such as a failure's stack.
  */
@@ -76,20 +96,92 @@ fun ConsolePanel(
     /** The code editor it opens in, for its hint; null opens files as the system does. */
     codeEditor: String? = null,
 ) {
-    var showInfo by remember { mutableStateOf(true) }
-    var showWarnings by remember { mutableStateOf(true) }
-    var showErrors by remember { mutableStateOf(true) }
-    var query by remember { mutableStateOf("") }
-    var collapsed by remember { mutableStateOf(false) }
-    var expanded by remember { mutableStateOf<Log.Entry?>(null) }
-    val entries = log.entries
+    val view = remember(log) { ConsoleView(log) }
+    Column(modifier.background(Theme.colors.panel)) {
+        // In a narrow panel the filter and the bin go on a line of their own.
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), Arrangement.SpaceBetween, Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) { ConsoleLevels(view) }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                SearchField(view.query, { view.query = it }, Modifier.width(FILTER), placeholder = "Filter".loc)
+                ConsoleBin(log)
+            }
+        }
+        ConsolePanel(view, Modifier.weight(1f).fillMaxWidth(), locate, openCode, codeEditor)
+    }
+}
+
+/**
+ * What a console is filtered and cleared with, for its panel's own top row ([com.isycat.editormodule.ui.EditorPanel.topRow]), over
+ * the [ConsolePanel] of the same [view]. Where there is no room for the filter's field it is a button, which opens the field in
+ * place of the levels; the field stays open for as long as it filters.
+ */
+@Composable
+fun RowScope.ConsoleTopRow(view: ConsoleView) {
+    BoxWithConstraints(Modifier.weight(1f)) {
+        val wide = maxWidth >= FILTER_FITS
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            if (wide || !view.filtering && view.query.isEmpty()) {
+                // Narrower than the levels, they scroll and the filter and the bin stay in reach.
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { ConsoleLevels(view) }
+                if (wide) SearchField(view.query, { view.query = it }, Modifier.width(FILTER), placeholder = "Filter".loc)
+                else IconButton(Icons.Search, "Filter".loc, size = Ditto.sizes.control) { view.filtering = true }
+            } else {
+                fun close() {
+                    view.query = ""
+                    view.filtering = false
+                }
+                SearchField(view.query, { view.query = it }, Modifier.weight(1f), placeholder = "Filter".loc, onEscape = ::close, autoFocus = view.filtering)
+                IconButton(Icons.Close, "Close the filter".loc, size = Ditto.sizes.control) { close() }
+            }
+            ConsoleBin(view.log)
+        }
+    }
+}
+
+/** How wide the filter's field is in a row with room for it, and how wide such a row is. */
+private val FILTER = 200.dp
+private val FILTER_FITS = 600.dp
+
+/** Which levels show, and whether repeats are collapsed. */
+@Composable
+private fun ConsoleLevels(view: ConsoleView) {
+    fun count(level: Log.Level) = view.log.entries.count { it.level == level }
+    LevelToggle(Log.Level.ERROR, count(Log.Level.ERROR), view.showErrors) { view.showErrors = it }
+    LevelToggle(Log.Level.WARNING, count(Log.Level.WARNING), view.showWarnings) { view.showWarnings = it }
+    LevelToggle(Log.Level.INFO, count(Log.Level.INFO), view.showInfo) { view.showInfo = it }
+    Tip(if (view.collapsed) "Showing each message once, where it last happened: click to show every one".loc else "Show each message once, counting its repeats".loc) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(view.collapsed, { view.collapsed = it }, "Collapse".loc)
+            Label("Collapse".loc, Modifier.clickable(null, indication = null) { view.collapsed = !view.collapsed }, style = Ditto.type.caption, color = Theme.colors.textMuted)
+        }
+    }
+}
+
+@Composable
+private fun ConsoleBin(log: Log) = IconButton(Icons.Trash, "Clear the console".loc, size = Ditto.sizes.control) { log.clear() }
+
+/** The messages of a console whose filters are elsewhere, as in its panel's top row ([ConsoleTopRow]). */
+@Composable
+fun ConsolePanel(
+    view: ConsoleView,
+    modifier: Modifier = Modifier,
+    /** Where in source code a message points, if anywhere, and what opens it there. */
+    locate: (Log.Entry) -> CodeLocation? = { null },
+    openCode: (CodeLocation) -> Unit = {},
+    /** The code editor it opens in, for its hint; null opens files as the system does. */
+    codeEditor: String? = null,
+) {
+    var expanded by remember(view) { mutableStateOf<Log.Entry?>(null) }
+    val collapsed = view.collapsed
+    val query = view.query
+    val entries = view.log.entries
     // Collapsed, a message is the same one wherever it showed, so choosing it survives its repeating.
     fun isExpanded(entry: Log.Entry) = expanded.let { it != null && (it === entry || collapsed && it.level == entry.level && it.message == entry.message) }
     val shown = (if (collapsed) Log.collapse(entries) else entries).filter { entry ->
         when (entry.level) {
-            Log.Level.INFO -> showInfo
-            Log.Level.WARNING -> showWarnings
-            Log.Level.ERROR -> showErrors
+            Log.Level.INFO -> view.showInfo
+            Log.Level.WARNING -> view.showWarnings
+            Log.Level.ERROR -> view.showErrors
         } && (query.isBlank() || entry.message.contains(query.trim(), ignoreCase = true))
     }
     val list = rememberLazyListState()
@@ -115,29 +207,10 @@ fun ConsolePanel(
             left = position()
         }
     }
-    fun count(level: Log.Level) = entries.count { it.level == level }
     Column(modifier.background(Theme.colors.panel)) {
-        // In a narrow panel the filter and the bin go on a line of their own.
-        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), Arrangement.SpaceBetween, Arrangement.spacedBy(6.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                LevelToggle(Log.Level.ERROR, count(Log.Level.ERROR), showErrors) { showErrors = it }
-                LevelToggle(Log.Level.WARNING, count(Log.Level.WARNING), showWarnings) { showWarnings = it }
-                LevelToggle(Log.Level.INFO, count(Log.Level.INFO), showInfo) { showInfo = it }
-                Tip(if (collapsed) "Showing each message once, where it last happened: click to show every one".loc else "Show each message once, counting its repeats".loc) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(collapsed, { collapsed = it }, "Collapse".loc)
-                        Label("Collapse".loc, Modifier.clickable(null, indication = null) { collapsed = !collapsed }, style = Ditto.type.caption, color = Theme.colors.textMuted)
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                SearchField(query, { query = it }, Modifier.width(200.dp), placeholder = "Filter".loc)
-                IconButton(Icons.Trash, "Clear the console".loc, size = Ditto.sizes.control) { log.clear() }
-            }
-        }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (shown.isEmpty()) EmptyMessage(if (entries.isEmpty()) "Nothing to report.".loc else "No messages match the filters.".loc, Modifier.fillMaxSize())
-            LazyColumn(Modifier.fillMaxSize().whileHeld { held = it }.middleButtonAutoScroll(list), state = list, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            LazyColumn(Modifier.fillMaxSize().whileHeld { held = it }.middleButtonAutoScroll(list), state = list, verticalArrangement = Arrangement.spacedBy(PIECES_APART)) {
                 itemsIndexed(shown) { index, entry ->
                     val location = remember(entry) { locate(entry) }
                     EntryRow(entry, piece(index == 0, index == shown.lastIndex, isExpanded(entry)), isExpanded(entry), location, codeEditor, { location?.let(openCode) }) {
@@ -173,8 +246,11 @@ private fun Modifier.whileHeld(held: (Boolean) -> Unit): Modifier = pointerInput
     }
 }
 
-/** A message's ground, as a piece of the design's lists: 12 round at the list's two ends and all round the chosen one, 4 between. */
-private fun piece(first: Boolean, last: Boolean, chosen: Boolean): Shape {
+/** How far apart the pieces of a list are ([piece]). */
+internal val PIECES_APART = 2.dp
+
+/** The ground of a list's row, as a piece of the design's lists: 12 round at the list's two ends and all round the chosen one, 4 between. */
+internal fun piece(first: Boolean, last: Boolean, chosen: Boolean): Shape {
     val top = if (first || chosen) 12.dp else 4.dp
     val foot = if (last || chosen) 12.dp else 4.dp
     return RoundedCornerShape(top, top, foot, foot)

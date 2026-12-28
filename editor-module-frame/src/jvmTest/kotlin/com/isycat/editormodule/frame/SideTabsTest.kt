@@ -108,7 +108,8 @@ class SideTabsTest {
         val row = onNodeWithText("Assets row").getUnclippedBoundsInRoot()
         assertEquals(47.dp, row.left)
         assertEquals((top + 17.dp).value, (row.top + row.bottom).value / 2, 1f)
-        assertEquals(top + 34.dp, onNodeWithText("Assets here").getUnclippedBoundsInRoot().top)
+        // The row's line is between the two.
+        assertEquals(top + 35.dp, onNodeWithText("Assets here").getUnclippedBoundsInRoot().top)
         // The other panes keep their names on top.
         onNodeWithText("Layers").assertExists()
     }

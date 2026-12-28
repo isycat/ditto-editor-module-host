@@ -45,6 +45,11 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
   takes what follows it to the right end. It shows wherever the panel is docked, and in a window of its own.
 - A program that draws its panels with `DockedPanels` itself calls `PanelTopRow(docks, panel)` over each one's content. One on the
   core without the frame draws `Docks.topRow(panel)`, and says in `DockGeometry.columns` which docks have their tabs at the side.
+- `PanelTopRow` ends with a line across the panel, 1 high, so a program's row needs none of its own.
+- `ConsoleView(log)`, kept by a panel, gives the console's levels, filter and bin to the panel's top row (EDITOR-ALIGN-21):
+  `topRow(place) = { ConsoleTopRow(view) }`, and `ConsolePanel(view, …)` in its `Content` is the messages alone. Under 600 wide the
+  filter is a button that opens the field. `ConsolePanel(log, …)` draws them over its messages, as before.
+- `HistoryPanel`'s rows, and the console's, are the pieces of the design's lists, 2 apart. Nothing to do.
 - `WidgetPlatform.grabPointer`: the pointer over what is carried, an open hand on web pages and the pointing one elsewhere.
 - `PanelSide.LEFT_LOWER`: a module's panel docks under what docks on the left (EDITOR-155). A `when` over every side needs a branch
   for it.
