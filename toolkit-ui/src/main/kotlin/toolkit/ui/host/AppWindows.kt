@@ -248,7 +248,7 @@ fun AppDialog(
     val scope = remember { object : AppDialogScope { override val window: JDialog = dialog } }
     // F12 works inside dialogs (Preferences, Shortcuts, Save prompt) too, capturing the dialog window whole.
     val reporter = rememberWindowBugReporter(dialog)
-    val host = hosted(dialog, scope, null, content, layer = { toolkit.ui.BugReportLayer(reporter) })
+    val host = hosted(dialog, scope, null, content, modal = modal, layer = { toolkit.ui.BugReportLayer(reporter) })
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     SideEffect {
@@ -295,6 +295,8 @@ private fun rememberWindowBugReporter(window: java.awt.Window): toolkit.ui.BugRe
 @Composable
 private fun <S : WindowScope> hosted(
     window: java.awt.Window, scope: S, fileDialogs: toolkit.ui.FileDialogs?, content: @Composable S.() -> Unit,
+    /** It keeps the window it is over from input. */
+    modal: Boolean = false,
     /** What the window draws over its content, as its bug report's card. */
     layer: @Composable () -> Unit = {},
 ): SceneWindow {
@@ -304,7 +306,7 @@ private fun <S : WindowScope> hosted(
         SceneWindow(window, parent = parent) {
             // Its popups' and notices' places, which the content and what is drawn over it both keep.
             CompositionLocalProvider(toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() }) {
-                toolkit.ui.WindowFileDialogs(fileDialogs) {
+                toolkit.ui.WindowFileDialogs(fileDialogs, remember { toolkit.ui.FileWindow(modal, seen = window::isShowing, raise = { if (!toolkit.ui.OffScreen.running) window.toFront() }) }) {
                     // What the window draws over its content blurs it, though it is outside the content's own theme.
                     com.isycat.compose.ditto.BehindPopups {
                         scope.current()

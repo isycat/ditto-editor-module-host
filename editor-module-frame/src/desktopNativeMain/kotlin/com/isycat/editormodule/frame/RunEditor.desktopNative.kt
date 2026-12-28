@@ -39,6 +39,13 @@ import toolkit.ui.LocalInterfaceSize
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.seconds
 
+@Deprecated("Kept for programs built against 0.46.0", level = DeprecationLevel.HIDDEN)
+fun runEditor(
+    program: EditorProgram, args: Array<String>, modules: List<EditorExtension>, home: FilePath = Product.home().resolve(program.id), settings: HostSettings<Command>? = null,
+    makeDocuments: (EditorSession) -> HostDocuments = { session -> session.standardDocuments() }, icon: Painter? = program.icon?.let { com.isycat.editormodule.app.appIconPainter(it, program.accent) },
+    titleBarIcon: Painter? = icon, fileTypes: toolkit.appshell.FileTypesOffer? = null,
+): Nothing = runEditor(program, args, modules, home, settings, makeDocuments, icon, titleBarIcon, fileTypes, toolkit.ui.FilesInWindow())
+
 /**
  * Runs [program] made of [modules] on the host as a native desktop program, in its main window ([NativeDesktop.window]: Compose's
  * own on AppKit on macOS, X11 and OpenGL on Linux) and those beside it, and ends the process once it closes: 0 where it ran well, 2 where [args] were wrong.
@@ -71,6 +78,8 @@ fun runEditor(
     titleBarIcon: Painter? = icon,
     /** The offer to open the program's files when they are double-clicked (or under Open with), shown in a bar across the top of the window; none where it is never made. */
     fileTypes: toolkit.appshell.FileTypesOffer? = null,
+    /** The program's places, project directories and file icons in the file picker its windows draw. */
+    files: toolkit.ui.FilesInWindow = toolkit.ui.FilesInWindow(),
 ): Nothing {
     // This run claimed from its launcher at once, so a program it starts in turn never takes its splash.
     toolkit.shell.LauncherSplash.launched
@@ -115,7 +124,7 @@ fun runEditor(
         }
         fileTypes?.let { offer -> LaunchedEffect(offer) { offer.look() } }
         // Its own icon beside its name in its bar, as the JVM frame's (none where it names none), and its own colours.
-        CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), toolkit.ui.LocalAppIcon provides titleBarIcon, toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() }, LocalHostFocus provides { NativeDesktop.focusWindow() }, *programColors(program)) {
+        CompositionLocalProvider(LocalInterfaceSize provides state.settings.interfaceSize.toFloat(), toolkit.ui.LocalAppIcon provides titleBarIcon, toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() }, LocalHostFocus provides { NativeDesktop.focusWindow() }, toolkit.ui.LocalFilesInWindow provides files, *programColors(program)) {
             WithDialogWindows(windows) { EditorTheme {
                 val text = checkNotNull(toolkit.ui.LocalTextFocus.current)
                 val keys = remember(state, text) { InputRouter(state, text, search) }
@@ -142,7 +151,7 @@ fun runEditor(
                 // A run that ends by itself is a check's, and shows no crash.
                 val reports = rememberWindowReports(crashes = run.quitAfter == null)
                 // Its file dialogs are the window's, F12's card included, which attaches files through them.
-                toolkit.ui.WindowFileDialogs {
+                toolkit.ui.WindowFileDialogs(null, remember { toolkit.ui.FileWindow(raise = NativeDesktop::raiseWindow) }) {
                     EditorWindow(
                         state, program, windows, keys, composeKeys = true, search, searching,
                         onSearched = { searching = false },
@@ -241,7 +250,7 @@ internal expect object NativeDesktop {
     /** The process's working directory, which relative paths it is given are in; null where the system does not say. */
     fun workingDirectory(): FilePath?
 
-    /** The system's own file dialogs. */
+    /** Where the program asks which file to open and where to save ([WindowDialogs]). */
     val dialogs: HostDialogs
 
     /**

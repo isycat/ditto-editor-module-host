@@ -18,6 +18,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import toolkit.files.programDirectory
+import toolkit.ui.FileWindow
 import toolkit.ui.FilesInWindow
 import toolkit.ui.LocalFilesInWindow
 import toolkit.ui.WindowControls
@@ -215,7 +216,7 @@ class OwnWindow internal constructor(
         val scale = contents.scale
         val change = WindowChange((size.width.value * scale).toInt(), (size.height.value * scale).toInt(), place, ownCaption, centred)
         val window = OwnWindow(quit, if (ownCaption) NativeDesktop.captionControls() else null, contents, change)
-        return NextWindow(title, change, window, contents, WindowContent(onCloseRequest) { Seen(window) { Filed(contents.files) { content(window) } } }.also { it.window = window })
+        return NextWindow(title, change, window, contents, WindowContent(onCloseRequest) { Seen(window) { Filed(window, contents.files) { content(window) } } }.also { it.window = window })
     }
 }
 
@@ -300,10 +301,10 @@ class NextWindow internal constructor(
  * window may then become ([OwnWindow.become]). It is hidden
  * until its first frame is on it, as every window of the host's (docs/window-start.md). It runs the system's event loop
  * on the main thread and returns once the window closes, through [OwnWindow.quit] or the person closing it, which calls
- * [onCloseRequest] first where it is given (that decides whether to quit). Where [files] is given, [content] and every
- * content the window becomes ask for files in the window itself (`LocalFileDialogs`, a toolkit.ui.FilePicker), as a JVM
- * window does under `LocalFilesInWindow`; its places are asked for as the picker opens, so one serves the browser and the
- * editor of whichever project is open. Without it they use the system's dialogs. What a content opens through
+ * [onCloseRequest] first where it is given (that decides whether to quit). [content] and every content the window becomes
+ * ask for files in the window itself (`LocalFileDialogs`, a toolkit.ui.FilePicker), as a JVM window does, with the places
+ * and icons [files] gives; its places are asked for as the picker opens, so one serves the browser and the editor of
+ * whichever project is open. What a content opens through
  * [LocalFrameWindows] is a window of its own over this one, wearing [icon]; an [EditorWindow] drawn in it is given
  * those as its `windows`, and opens its panels out of their docks and the tabs dragged off its bar in windows of their
  * own, once the content it is in is seen ([OwnWindow.seen]) and for as long as this one is on the screen. The interface's
@@ -323,7 +324,7 @@ fun runWindow(
      * [size] and [centred] then not used, as in [OwnWindow.become]. A window manager may place it its own way (X11).
      */
     place: WindowPlace? = null,
-    /** How its contents draw their own file picker; null for the system's dialogs. */
+    /** The program's places and file icons in the file picker its contents draw; the system's places alone where null. */
     files: FilesInWindow? = null,
     /**
      * Runs once on the main thread after the system's window is made, before [content] is first composed and before the
@@ -350,7 +351,7 @@ fun runWindow(
     lateinit var contents: WindowContents
     val windows = NativeWindows(icon)
     NativeDialogs.begin()
-    contents = WindowContents(WindowContent(onCloseRequest) { val own = checkNotNull(window); Seen(own) { Filed(files) { content(own) } } }, files)
+    contents = WindowContents(WindowContent(onCloseRequest) { val own = checkNotNull(window); Seen(own) { Filed(own, files) { content(own) } } }, files)
     InterfaceFailure.during({ contents.shown.window?.onFailure }) {
         NativeDesktop.window(title, size, icon, onCloseRequest = { contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred, place = place, made = { beforeContent?.let { Snapshot.global(it) } }, systemEnd = SystemEnd({ contents.shown.window?.onSystemEnd }, { contents.shown.window?.holdsSystemEnd?.invoke() }), openGlAfter = openGlAfter) { quit ->
             quitting = quit
@@ -370,10 +371,12 @@ fun runWindow(
 private fun Seen(window: OwnWindow, content: @Composable () -> Unit) =
     CompositionLocalProvider(LocalContentSeen provides remember(window) { { window.seen && window.visible } }, content = content)
 
-/** [content] with its window's file dialogs: a picker of its own where the program gave [files], as the JVM's AppWindow. */
+/** [content] of [window] with its file dialogs: a picker of its own with what the program gave ([files]), as the JVM's AppWindow. */
 @Composable
-private fun Filed(files: FilesInWindow?, content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalFilesInWindow provides files) { WindowFileDialogs(content = content) }
+internal fun Filed(window: OwnWindow, files: FilesInWindow?, content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalFilesInWindow provides remember(files) { files ?: FilesInWindow() }) {
+        WindowFileDialogs(null, remember(window) { FileWindow(seen = { window.seen && window.visible }, raise = NativeDesktop::raiseWindow) }, content)
+    }
 
 /** 0.26.4's [runWindow], kept in the binary for programs built against it. */
 @Deprecated("Kept for programs built against 0.26.4", level = DeprecationLevel.HIDDEN)

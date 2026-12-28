@@ -415,6 +415,13 @@ final object com.isycat.editormodule.frame/SystemDialogs : com.isycat.editormodu
 }
 
 // Targets: [native]
+final object com.isycat.editormodule.frame/WindowDialogs : com.isycat.editormodule.host/HostDialogs { // com.isycat.editormodule.frame/WindowDialogs|null[0]
+    final suspend fun chooseDirectory(kotlin/String, toolkit.files/FilePath?): toolkit.files/FilePath? // com.isycat.editormodule.frame/WindowDialogs.chooseDirectory|chooseDirectory(kotlin.String;toolkit.files.FilePath?){}[0]
+    final suspend fun openFile(kotlin/String, toolkit.files/FilePath?, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/WindowDialogs.openFile|openFile(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
+    final suspend fun saveFile(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/WindowDialogs.saveFile|saveFile(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
+}
+
+// Targets: [native]
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_DocumentServiceCodec$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_DocumentServiceCodec$stableprop|#static{}com_isycat_editormodule_frame_DocumentServiceCodec$stableprop[0]
 
 // Targets: [native]
@@ -452,6 +459,9 @@ final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDial
 
 // Targets: [native]
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowBeside$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowBeside$stableprop|#static{}com_isycat_editormodule_frame_WindowBeside$stableprop[0]
+
+// Targets: [native]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowDialogs$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowDialogs$stableprop|#static{}com_isycat_editormodule_frame_WindowDialogs$stableprop[0]
 
 // Targets: [native]
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowPlace$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowPlace$stableprop|#static{}com_isycat_editormodule_frame_WindowPlace$stableprop[0]
@@ -511,6 +521,9 @@ final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_SystemDial
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowBeside$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowBeside$stableprop_getter|com_isycat_editormodule_frame_WindowBeside$stableprop_getter(){}[0]
 
 // Targets: [native]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowDialogs$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowDialogs$stableprop_getter|com_isycat_editormodule_frame_WindowDialogs$stableprop_getter(){}[0]
+
+// Targets: [native]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowPlace$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_WindowPlace$stableprop_getter|com_isycat_editormodule_frame_WindowPlace$stableprop_getter(){}[0]
 
 // Targets: [native]
@@ -530,6 +543,9 @@ final fun com.isycat.editormodule.frame/rememberWindowReports(kotlin/Boolean, ko
 
 // Targets: [native]
 final fun com.isycat.editormodule.frame/runEditor(com.isycat.editormodule.host/EditorProgram, kotlin/Array<kotlin/String>, kotlin.collections/List<com.isycat.editormodule.extension/EditorExtension>, toolkit.files/FilePath = ..., com.isycat.editormodule.host/HostSettings<com.isycat.editormodule/Command>? = ..., kotlin/Function1<com.isycat.editormodule.host/EditorSession, com.isycat.editormodule.host/HostDocuments> = ..., androidx.compose.ui.graphics.painter/Painter? = ..., androidx.compose.ui.graphics.painter/Painter? = ..., toolkit.appshell/FileTypesOffer? = ...): kotlin/Nothing // com.isycat.editormodule.frame/runEditor|runEditor(com.isycat.editormodule.host.EditorProgram;kotlin.Array<kotlin.String>;kotlin.collections.List<com.isycat.editormodule.extension.EditorExtension>;toolkit.files.FilePath;com.isycat.editormodule.host.HostSettings<com.isycat.editormodule.Command>?;kotlin.Function1<com.isycat.editormodule.host.EditorSession,com.isycat.editormodule.host.HostDocuments>;androidx.compose.ui.graphics.painter.Painter?;androidx.compose.ui.graphics.painter.Painter?;toolkit.appshell.FileTypesOffer?){}[0]
+
+// Targets: [native]
+final fun com.isycat.editormodule.frame/runEditor(com.isycat.editormodule.host/EditorProgram, kotlin/Array<kotlin/String>, kotlin.collections/List<com.isycat.editormodule.extension/EditorExtension>, toolkit.files/FilePath = ..., com.isycat.editormodule.host/HostSettings<com.isycat.editormodule/Command>? = ..., kotlin/Function1<com.isycat.editormodule.host/EditorSession, com.isycat.editormodule.host/HostDocuments> = ..., androidx.compose.ui.graphics.painter/Painter? = ..., androidx.compose.ui.graphics.painter/Painter? = ..., toolkit.appshell/FileTypesOffer? = ..., toolkit.ui/FilesInWindow = ...): kotlin/Nothing // com.isycat.editormodule.frame/runEditor|runEditor(com.isycat.editormodule.host.EditorProgram;kotlin.Array<kotlin.String>;kotlin.collections.List<com.isycat.editormodule.extension.EditorExtension>;toolkit.files.FilePath;com.isycat.editormodule.host.HostSettings<com.isycat.editormodule.Command>?;kotlin.Function1<com.isycat.editormodule.host.EditorSession,com.isycat.editormodule.host.HostDocuments>;androidx.compose.ui.graphics.painter.Painter?;androidx.compose.ui.graphics.painter.Painter?;toolkit.appshell.FileTypesOffer?;toolkit.ui.FilesInWindow){}[0]
 
 // Targets: [native]
 final fun com.isycat.editormodule.frame/runWindow(kotlin/String, androidx.compose.ui.unit/DpSize, androidx.compose.ui.graphics.painter/Painter?, kotlin/Function1<kotlin/Function0<kotlin/Unit>, kotlin/Unit>? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., com.isycat.editormodule.frame/WindowPlace? = ..., toolkit.ui/FilesInWindow? = ..., kotlin/Function0<kotlin/Unit>? = ..., kotlin/Function3<com.isycat.editormodule.frame/OwnWindow, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // com.isycat.editormodule.frame/runWindow|runWindow(kotlin.String;androidx.compose.ui.unit.DpSize;androidx.compose.ui.graphics.painter.Painter?;kotlin.Function1<kotlin.Function0<kotlin.Unit>,kotlin.Unit>?;kotlin.Boolean;kotlin.Boolean;com.isycat.editormodule.frame.WindowPlace?;toolkit.ui.FilesInWindow?;kotlin.Function0<kotlin.Unit>?;kotlin.Function3<com.isycat.editormodule.frame.OwnWindow,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]

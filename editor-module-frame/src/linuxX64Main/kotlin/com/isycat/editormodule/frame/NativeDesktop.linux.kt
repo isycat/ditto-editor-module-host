@@ -75,7 +75,7 @@ internal actual object NativeDesktop {
         return (uptime * 1000).toLong() - started * 1000 / ticks
     }
 
-    actual val dialogs: HostDialogs get() = SystemDialogs
+    actual val dialogs: HostDialogs get() = WindowDialogs
 
     private val windows = ComposeNativeFrames()
 

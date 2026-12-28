@@ -14,10 +14,9 @@ import toolkit.text.loc
 class FilePlace(val name: String, val directory: FilePath, val icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Directory)
 
 /**
- * That the windows composed within draw their own file picker for opening and saving files and choosing directories ([FilePicker]), listing [places] first
- * down its side, as the editor's do. Each window reads it as it composes ([WindowFileDialogs]): the JVM's
- * (toolkit.ui.host.AppWindow, AppDialog) and a native program's (the frame's runWindow, which is given it); none set, they
- * use the system's dialogs.
+ * How the windows composed within draw their own file picker for opening and saving files and choosing directories
+ * ([FilePicker]): listing [places] down its side, beside the system's own. Each window reads it as it composes
+ * ([WindowFileDialogs]): the JVM's (toolkit.ui.host.AppWindow, AppDialog) and a native program's (the frame's windows).
  */
 class FilesInWindow(
     val places: () -> List<FilePlace> = { emptyList() },
@@ -27,23 +26,40 @@ class FilesInWindow(
     val kinds: Map<String, androidx.compose.ui.graphics.vector.ImageVector> = emptyMap(),
 )
 
-/** Whether, and how, the windows composed within draw their own file picker; null for the system's dialogs. */
-val LocalFilesInWindow = staticCompositionLocalOf<FilesInWindow?> { null }
+/** How the windows composed within draw their own file picker: every window does, a program says no more than its places; null for the system's dialogs. */
+val LocalFilesInWindow = staticCompositionLocalOf<FilesInWindow?> { FilesInWindow() }
+
+/**
+ * What the window that [WindowFileDialogs] is composed in says of itself, for [FrontFileDialogs] to ask in the right one.
+ */
+class FileWindow(
+    /** It keeps the program's other windows from input until it closes. */
+    val modal: Boolean = false,
+    /** Whether the person can see it now: not one made ahead, or hidden. */
+    val seen: () -> Boolean = { true },
+    /** Brings it to the front, with the keyboard: asked for where the picker opens in it from another window. */
+    val raise: () -> Unit = {},
+)
 
 /**
  * [content], one window's, with the file dialogs that window uses: [given] where the window's own code made them
- * ([rememberFileDialogs]); otherwise, where [LocalFilesInWindow] is set, a [FilePicker] drawn over [content] in the
- * window's own surface while one is asked for, or else the system's dialogs.
+ * ([rememberFileDialogs]); otherwise a [FilePicker] drawn over [content] in the window's own surface while one is asked
+ * for, or the system's dialogs where [LocalFilesInWindow] is null.
  */
 @Composable
-fun WindowFileDialogs(given: FileDialogs? = null, content: @Composable () -> Unit) {
+fun WindowFileDialogs(given: FileDialogs? = null, content: @Composable () -> Unit) = WindowFileDialogs(given, remember { FileWindow() }, content)
+
+/** [WindowFileDialogs] of a window that says what it is ([window]). */
+@Composable
+fun WindowFileDialogs(given: FileDialogs?, window: FileWindow, content: @Composable () -> Unit) {
     val dialogs = given ?: rememberFileDialogs()
+    FrontFileDialogs.Has(window, dialogs)
     ProvideFileDialogs(dialogs, content)
 }
 
 /**
- * The file dialogs a window composed here uses: a [FilePicker] of its own where [LocalFilesInWindow] is set, otherwise
- * the system's. For a window whose own code, outside its content, asks for files: given to the window
+ * The file dialogs a window composed here uses: a [FilePicker] of its own, or the system's where [LocalFilesInWindow] is
+ * null. For a window whose own code, outside its content, asks for files: given to the window
  * (toolkit.ui.host.AppWindow's `fileDialogs`), its content uses the same.
  */
 @Composable

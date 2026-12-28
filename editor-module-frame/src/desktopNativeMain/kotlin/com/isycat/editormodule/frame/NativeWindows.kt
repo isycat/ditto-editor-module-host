@@ -51,6 +51,7 @@ import toolkit.bugs.BugFiling
 import toolkit.ui.EditorTheme
 import toolkit.ui.LocalLayerKeys
 import toolkit.ui.Theme
+import toolkit.ui.FileWindow
 import toolkit.ui.WindowFileDialogs
 import toolkit.ui.WindowOfItsOwn
 import toolkit.ui.scaled
@@ -172,7 +173,7 @@ internal abstract class OpenWindow(title: String) {
         WindowOfItsOwn {
             OfWindow({ window?.parent ?: 0L }) {
                 CompositionLocalProvider(LocalEmbeddedObscured provides { false }, LocalHostFocus provides { raise() }, toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() }) {
-                    WindowFileDialogs(content = content)
+                    WindowFileDialogs(null, remember { FileWindow(modal = this@OpenWindow is OpenDialog, raise = ::raise) }, content)
                 }
             }
         }

@@ -68,7 +68,7 @@ class SearchKeyboardTest {
     /** Clicks into what the window shows, types, opens quick search as [opens] does (given the window's own way), puts it away and types on. */
     private fun typingGoesOn(opens: ComposeUiTest.(search: () -> Unit) -> Unit) = runComposeUiTest {
         val typed = mutableListOf<Key>()
-        val state = HostDocuments("Notes", HostExtensions.of(listOf(NoteModule())), Log(), SystemDialogs, CoroutineScope(Dispatchers.Unconfined), platform = testPlatform())
+        val state = HostDocuments("Notes", HostExtensions.of(listOf(NoteModule())), Log(), WindowDialogs, CoroutineScope(Dispatchers.Unconfined), platform = testPlatform())
         val program = EditorProgram("notes", "Notes", statusBar = { Box(Modifier.size(1000.dp, 20.dp).testTag("beside")) }) {
             val keyboard = remember { FocusRequester() }
             Box(

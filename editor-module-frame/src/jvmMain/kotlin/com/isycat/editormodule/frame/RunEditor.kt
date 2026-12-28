@@ -20,6 +20,13 @@ import com.isycat.editormodule.host.EditorSession
 import com.isycat.editormodule.host.SessionHome
 import com.isycat.editormodule.host.sessionHome
 
+@Deprecated("Kept for programs built against 0.46.0", level = DeprecationLevel.HIDDEN)
+fun runEditor(
+    program: EditorProgram, args: Array<String>, modules: List<EditorExtension> = ServiceLoader.load(EditorExtension::class.java).toList(), home: Path = Product.home().resolve(program.id),
+    fileTypes: toolkit.appshell.FileTypesOffer? = null, around: @Composable (content: @Composable () -> Unit) -> Unit = { it() }, main: @Composable AppWindowScope.() -> Unit = {}, failed: (Throwable) -> Unit = {},
+    settings: HostSettings<Command>? = null, dialogs: com.isycat.editormodule.host.HostDialogs = WindowDialogs,
+): Nothing = runEditor(program, args, modules, home, fileTypes, around, main, failed, settings, dialogs, toolkit.ui.FilesInWindow())
+
 /**
  * Runs [program] made of [modules] on the host, as dittoCAD's `main` does, and ends the process once its last window
  * closes: 0 where it ran well, 1 where it failed, 2 where [args] were wrong.
@@ -55,8 +62,10 @@ fun runEditor(
      * and changes the same keys the host does. Made here where null.
      */
     settings: HostSettings<Command>? = null,
-    /** Where it asks which file to open and where to save: the system's own dialogs, or the program's drawn in its window. */
-    dialogs: com.isycat.editormodule.host.HostDialogs = SystemDialogs,
+    /** Where it asks which file to open and where to save: the file picker drawn in the window in use, or the program's own way. */
+    dialogs: com.isycat.editormodule.host.HostDialogs = WindowDialogs,
+    /** The program's places, project directories and file icons in the file picker its windows draw. */
+    files: toolkit.ui.FilesInWindow = toolkit.ui.FilesInWindow(),
 ): Nothing {
     // Every process it starts ends with it, however it ends (toolkit.shell.OwnProcesses).
     toolkit.shell.OwnProcesses.contain()
@@ -117,7 +126,7 @@ fun runEditor(
             }
             // Its own icon, which its windows' title bars show too; none where it names none.
             val icon = program.icon?.let { appIcon(it, program.accent) }
-            androidx.compose.runtime.CompositionLocalProvider(toolkit.ui.LocalAppIcon provides icon) {
+            androidx.compose.runtime.CompositionLocalProvider(toolkit.ui.LocalAppIcon provides icon, toolkit.ui.LocalFilesInWindow provides files) {
                 HostWindows(state, program, rememberHostWindowState(kept.preferences), icon, fileTypes, around, main = main)
             }
         }

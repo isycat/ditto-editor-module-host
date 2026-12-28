@@ -61,7 +61,7 @@ class NoticePlaceTest {
     }
 
     private fun opened(vararg panels: EditorPanel<PanelPlace>) =
-        HostDocuments("Notes", HostExtensions.of(listOf(Sides(*panels))), Log(), SystemDialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined))
+        HostDocuments("Notes", HostExtensions.of(listOf(Sides(*panels))), Log(), WindowDialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined))
 
     private fun ComposeUiTest.shows(state: HostDocuments, top: ((HostDocuments) -> Dp)? = null, width: Dp = 1000.dp, start: @Composable (HostDocuments) -> Unit = { Box(Modifier.fillMaxSize().testTag("free")) }) {
         val program = if (top == null) EditorProgram("notes", "Notes", start = start) else EditorProgram("notes", "Notes", noticeTop = top, start = start)
