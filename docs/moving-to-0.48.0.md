@@ -78,3 +78,15 @@ goes back in it. It is on every focusable `Popup` with `dismissOnBackPress`, the
 - On the JVM the window's keys come first: a document in front whose `keyLeft` takes Escape keeps it from the popup, where a
   native window's popup has it. Such a document leaves Escape while its popup is open.
 - Native programs on Linux and Windows take compose-kmp 1.13.0-23 with the host.
+
+## The view's corner makes room for tall panels
+
+With `OverPanelColumn` (EDITOR-ALIGN-31) the `bottom` slot at the right, where a view's eye and cube stand, moves beside the panels as
+soon as they ask for more height than there is above it, and the panels then go down to the column's end. It moves back when they fit
+again. A program changes nothing; what it keeps clear of the slot by a number of its own can go.
+
+- At the left the slot stays under the panels, as before: status text stands there.
+- Too tall together, the panels share the height evenly. A short or folded one takes what it needs and leaves the rest to the others,
+  and none that asks for more gets less than a heading and three rows. Where that doesn't fit either, they scroll as one.
+- A `panel` that draws its element with `weight(1f, fill = false)` keeps doing so. Each stands in a column of its own now, so `zIndex` on
+  the element no longer lifts it over the other panels; the one being carried (`OverPanels.moving`) is lifted for it.
