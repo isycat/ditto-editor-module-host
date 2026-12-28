@@ -486,7 +486,10 @@ class TextFocus {
     private var dialogs = 0
 
     /** Whether a dialog is over the window ([OverWindow]): every key is its, none the window's or a command's. */
-    val behindDialog: Boolean get() = dialogs > 0
+    val behindDialog: Boolean get() = dialogs > 0 || over?.any == true
+
+    /** The dialogs drawn over the window outside its theme, as its file picker is; set by the theme. */
+    internal var over: DialogsOver? = null
 
     internal fun dialogOpened() {
         dialogs++
@@ -554,6 +557,34 @@ class TextFocus {
             if (keys === window) keys = null
         }
     }
+}
+
+/** The dialogs of [OverWindow] drawn over one window from outside its content's theme, which knows nothing of the window's [TextFocus]. */
+internal class DialogsOver {
+    private var open = 0
+
+    val any: Boolean get() = open > 0
+
+    fun opened() {
+        open++
+    }
+
+    fun closed() {
+        open--
+    }
+}
+
+/** The dialogs over the window composed here ([DialogsKeepKeys]); null where nothing outside its theme draws any. */
+internal val LocalDialogsOver = androidx.compose.runtime.staticCompositionLocalOf<DialogsOver?> { null }
+
+/**
+ * [content], one window's, with what is drawn over it: a dialog ([OverWindow]) composed anywhere in it has the window's keys
+ * to itself, though it is outside the [EditorTheme] of what it lies over ([TextFocus.behindDialog]), as the window's file
+ * picker is.
+ */
+@Composable
+fun DialogsKeepKeys(content: @Composable () -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalDialogsOver provides remember { DialogsOver() }, content = content)
 }
 
 /**

@@ -15,8 +15,12 @@ import com.isycat.editormodule.host.HostExtensions
 import com.isycat.editormodule.host.InputRouter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import toolkit.appshell.keys.KeyChord
 import toolkit.files.FilePath
+import toolkit.ui.FileDialogs
+import toolkit.ui.FilePicker
+import toolkit.ui.LocalFileDialogs
 import toolkit.ui.TextFocus
 import toolkit.ui.host.LocalSceneWindow
 import toolkit.ui.host.SceneWindow
@@ -56,10 +60,14 @@ class DetachedPanelKeysTest {
         val keys = InputRouter(state, TextFocus()) {}
         val scene = AtomicReference<SceneWindow>()
         val exit = AtomicReference<() -> Unit>()
+        val files = AtomicReference<FileDialogs>()
         val application = Thread {
             runApplication {
                 exit.set(::exitApplication)
-                DetachedPanel(panel, docks, "a panel", appIconPainter(panel.icon, Color.White), keys, turnedTo = {}) { scene.set(LocalSceneWindow.current) }
+                DetachedPanel(panel, docks, "a panel", appIconPainter(panel.icon, Color.White), keys, turnedTo = {}) {
+                    scene.set(LocalSceneWindow.current)
+                    files.set(LocalFileDialogs.current)
+                }
             }
         }.apply { isDaemon = true; start() }
         try {
@@ -72,6 +80,21 @@ class DetachedPanelKeysTest {
                 canvas.dispatchEvent(KeyEvent(canvas, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, KeyEvent.VK_F9, KeyEvent.CHAR_UNDEFINED))
             }
             assertTrue(awt { state.shortcutsOpen }, "the shortcuts' key opens them from the panel's window")
+            // Pressed while the window's file picker asks, it is the picker's.
+            val picker = files.get() as FilePicker
+            val asked = CoroutineScope(Dispatchers.Default).async { picker.openFile("Open", null, emptyList(), "All files") }
+            while (!awt { keys.text.behindDialog }) check(System.nanoTime() < until) { "the picker never had the window's keys" }
+            fun shortcuts() = awt {
+                state.shortcutsOpen = false
+                val canvas = scene.get().canvas
+                canvas.dispatchEvent(KeyEvent(canvas, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, KeyEvent.VK_F9, KeyEvent.CHAR_UNDEFINED))
+                state.shortcutsOpen
+            }
+            assertEquals(false, shortcuts(), "nothing opens behind the file picker")
+            awt { picker.cancel() }
+            kotlinx.coroutines.runBlocking { asked.await() }
+            while (awt { keys.text.behindDialog }) check(System.nanoTime() < until) { "the picker kept the window's keys" }
+            assertTrue(shortcuts(), "the picker gone, the key is the program's again")
             // Alt alone, bound: let go it runs its command, but not with a click or a turn of the wheel in between.
             fun alt(down: Boolean) {
                 val canvas = scene.get().canvas

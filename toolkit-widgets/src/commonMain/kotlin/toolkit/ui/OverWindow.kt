@@ -25,9 +25,14 @@ import androidx.compose.ui.window.PopupProperties
 fun OverWindow(onPreviewKey: (KeyEvent) -> Boolean = { false }, dialog: @Composable () -> Unit) {
     val first = LocalLayerKeys.current
     val text = LocalTextFocus.current
-    DisposableEffect(text) {
+    val over = LocalDialogsOver.current
+    DisposableEffect(text, over) {
         text?.dialogOpened()
-        onDispose { text?.dialogClosed() }
+        over?.opened()
+        onDispose {
+            text?.dialogClosed()
+            over?.closed()
+        }
     }
     Popup(
         popupPositionProvider = WholeWindow,

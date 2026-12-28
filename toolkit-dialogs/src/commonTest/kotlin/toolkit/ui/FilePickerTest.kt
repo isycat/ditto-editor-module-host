@@ -243,6 +243,37 @@ class FilePickerTest {
         }
     }
 
+    /** As a frame's window is: its keys routed by a [TextFocus] of its own, within the window's theme, which the picker is outside. */
+    @Test
+    fun theWindowsKeysAreItsWhileItAsks() = atTheWindow {
+        val keys = TextFocus()
+        val elsewhere = TextFocus()
+        var dialogs: FileDialogs? = null
+        val drawn = Drawn(this) {
+            WindowOfItsOwn {
+                WindowFileDialogs {
+                    dialogs = LocalFileDialogs.current
+                    CompositionLocalProvider(LocalTextFocus provides keys) { EditorTheme { Box(Modifier.fillMaxSize()) } }
+                    // Another window's, composed within this one's.
+                    WindowOfItsOwn { CompositionLocalProvider(LocalTextFocus provides elsewhere) { EditorTheme { Box(Modifier.fillMaxSize()) } } }
+                }
+            }
+        }
+        try {
+            drawn.until("composed") { dialogs != null }
+            assertEquals(false, keys.behindDialog)
+            val picker = assertIs<FilePicker>(dialogs)
+            val answered = async(Dispatchers.Default) { picker.openFile("Open", root, emptyList(), "All files") }
+            drawn.until("asking, with the window's keys") { picker.showing && keys.behindDialog }
+            assertEquals(false, elsewhere.behindDialog, "another window keeps its keys")
+            picker.cancel()
+            withTimeout(5000) { answered.await() }
+            drawn.until("gone, the keys the window's again") { !keys.behindDialog }
+        } finally {
+            drawn.close()
+        }
+    }
+
     /** As the card of a bug report asks for the files to go with it. */
     @Test
     fun askedByWhatIsOverTheWindowItIsDrawnOverThatAndHasTheKeys() = atTheWindow {

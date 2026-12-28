@@ -226,6 +226,8 @@ fun EditorTheme(content: @Composable () -> Unit) {
     val given = LocalTextFocus.current
     val text = if (enclosing == null) given ?: androidx.compose.runtime.remember { TextFocus() } else given
     if (enclosing == null) WindowTextFocus(text!!)
+    val over = LocalDialogsOver.current
+    androidx.compose.runtime.SideEffect { text?.over = over }
     CompositionLocalProvider(
         LocalTextFocus provides text,
         LocalColors provides colors,
@@ -318,7 +320,7 @@ private val LocalWindowDensities = compositionLocalOf<WindowDensities?> { null }
  */
 @Composable
 fun WindowOfItsOwn(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalWindowDensities provides null, LocalTextFocus provides null, LocalInDialog provides false, content = content)
+    CompositionLocalProvider(LocalWindowDensities provides null, LocalTextFocus provides null, LocalDialogsOver provides null, LocalInDialog provides false, content = content)
 }
 
 /** The window's own density, whatever the interface size: what converts to and from screen units. */

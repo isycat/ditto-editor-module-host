@@ -1358,6 +1358,7 @@ public final class toolkit/ui/WidgetPlatformKt {
 public final class toolkit/ui/WidgetsKt {
 	public static final fun AutoFocus (Landroidx/compose/ui/focus/FocusRequester;Landroidx/compose/runtime/Composer;I)V
 	public static final fun Crumb (Ljava/lang/String;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public static final fun DialogsKeepKeys (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun EditorPopup-VyhWQVc (Lkotlin/jvm/functions/Function0;ZJLandroidx/compose/ui/Alignment;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/unit/IntOffset;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun EmptyMessage (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun KeepChoiceInView (Landroidx/compose/foundation/lazy/LazyListState;Ltoolkit/ui/ListChoice;Landroidx/compose/runtime/Composer;I)V

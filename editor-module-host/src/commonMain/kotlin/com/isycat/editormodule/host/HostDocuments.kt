@@ -1162,7 +1162,7 @@ open class HostDocuments(
         val own = typeOf(document)?.extensions.orEmpty()
         scope.launch {
             val chosen = dialogs.saveFile("Save {file}".loc("file" to document.title), fileOf(document), own.map { "*.$it" }.ifEmpty { listOf("*") }, typeOf(document)?.name?.loc ?: filesName) ?: return@launch
-            if (saveTo(document, ofItsType(chosen, own))) then()
+            if (saveTo(document, ofItsType(chosen, own), chosen = true)) then()
         }
     }
 
@@ -1289,12 +1289,12 @@ open class HostDocuments(
 
     /**
      * Saves [document] to [file]: what it holds now, written off the interface's thread, then marked saved; says in
-     * [problem] what failed. Whether it saved.
+     * [problem] what failed. Whether it saved. [chosen] is whether the person chose [file] for it now, as Save as asks.
      */
-    private suspend fun saveTo(document: EditorDocument, file: FilePath, byItself: Boolean = false): Boolean {
+    private suspend fun saveTo(document: EditorDocument, file: FilePath, byItself: Boolean = false, chosen: Boolean = false): Boolean {
         saving += document
         try {
-            return write(document, file, byItself)
+            return write(document, file, byItself, chosen)
         } finally {
             saving.removeAt(saving.indexOfFirst { it === document })
         }
@@ -1304,9 +1304,9 @@ open class HostDocuments(
     private val saving = ArrayList<EditorDocument>()
 
     /** What [saveTo] does, [document] counted among those being saved meanwhile. */
-    private suspend fun write(document: EditorDocument, file: FilePath, byItself: Boolean): Boolean {
+    private suspend fun write(document: EditorDocument, file: FilePath, byItself: Boolean, chosen: Boolean): Boolean {
         // One that writes only its own file saves as it saves itself.
-        val save = document.snapshot() ?: return saveItself(document, file, byItself)
+        val save = document.snapshot() ?: return saveItself(document, file, byItself, chosen)
         try {
             withContext(opensOn) {
                 // Saving by itself comes from no click, in which alone a browser asks.
@@ -1332,9 +1332,10 @@ open class HostDocuments(
      * Saves [document], which writes its own file alone ([EditorDocument.snapshot] null), as its [EditorDocument.saveAndWait]
      * says, or as its [EditorDocument.saveByItself] does where saving went [byItself].
      */
-    private suspend fun saveItself(document: EditorDocument, file: FilePath, byItself: Boolean): Boolean {
-        // One with no file that is not untitled saves where it saves itself, as an environment never saved saves its assets alone.
-        val elsewhere = document.untitled || (document.file != null && document.file != file)
+    private suspend fun saveItself(document: EditorDocument, file: FilePath, byItself: Boolean, chosen: Boolean): Boolean {
+        // Save has one with no file that is not untitled save where it saves itself, as an environment never saved saves its
+        // assets alone; Save as has it save to the file the person chose.
+        val elsewhere = document.untitled || document.file != file && (chosen || document.file != null)
         if (elsewhere && byItself) return false
         return when (val outcome = if (elsewhere) document.saveAndWait(file) else if (byItself) document.saveByItself() else document.saveAndWait()) {
             com.isycat.editormodule.extension.SaveOutcome.Saved -> {

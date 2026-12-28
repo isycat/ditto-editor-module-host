@@ -54,7 +54,8 @@ fun WindowFileDialogs(given: FileDialogs? = null, content: @Composable () -> Uni
 fun WindowFileDialogs(given: FileDialogs?, window: FileWindow, content: @Composable () -> Unit) {
     val dialogs = given ?: rememberFileDialogs()
     FrontFileDialogs.Has(window, dialogs)
-    ProvideFileDialogs(dialogs, content)
+    // Its picker lies over the window from outside the content's theme, and has the window's keys all the same.
+    DialogsKeepKeys { ProvideFileDialogs(dialogs, content) }
 }
 
 /**

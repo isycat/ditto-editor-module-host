@@ -12,6 +12,10 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
   nothing in the window composes `WindowFileDialogs` (every window of the host does), and while a dialog with less than
   560 × 400 of room keeps every other window from input. Asked for by a program, `SystemFileDialogs` is the system's still, and
   `LocalFilesInWindow provides null` has a window use it.
+- While the picker asks, the window's keys are its: no command of the program runs behind it.
+- Save as on a document that writes its own files (`snapshot()` null), has no file and isn't `untitled`, as a new one with nothing
+  changed, calls `saveAndWait(file)` with the file chosen. Before, it called `saveAndWait()` and the file chosen was lost. One that
+  doesn't take a file says that it saves to its own file alone.
 - `SystemDialogs` is called `WindowDialogs` now, as that is what it does. The old name works, and is deprecated. A program that
   gave the host's session `HostDialogs` of its own to have the picker drawn can drop them.
 - A program that makes windows of its own and composes `WindowFileDialogs` in them may say more of each with `FileWindow`: whether

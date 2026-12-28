@@ -76,4 +76,43 @@ class SaveItselfElsewhereTest {
         assertEquals(1, environment.saves)
         assertNull(state.problem)
     }
+
+    /** As a new plant with nothing changed: no file, not untitled, and able to save where it is told. */
+    private class New : EditorDocument {
+        override var file: FilePath? = null
+        override val title = "Untitled"
+        override val dirty = false
+        override val undo: toolkit.ui.model.DocumentHistory? = null
+
+        override suspend fun saveAndWait(): SaveOutcome = SaveOutcome.Saved
+
+        override suspend fun saveAndWait(file: FilePath): SaveOutcome {
+            this.file = file
+            return SaveOutcome.Saved
+        }
+
+        @Composable
+        override fun Content(modifier: Modifier) {}
+    }
+
+    @Test
+    fun saveAsOnANewOneWithNothingChangedSavesToTheFileChosen() {
+        val state = HostDocuments("Levels", HostExtensions(), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined))
+        val new = New()
+        state.pin(new)
+        state.saveAs(new)
+        assertEquals(chosen, new.file)
+        assertNull(state.problem)
+    }
+
+    @Test
+    fun saveAsOnOneThatSavesNowhereElseSaysSo() {
+        val state = HostDocuments("Levels", HostExtensions(), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined))
+        val environment = Unchanged()
+        state.pin(environment)
+        var saved = false
+        state.saveAs(environment) { saved = true }
+        assertEquals(false, saved)
+        assertEquals(true, state.problem != null, "nothing written is said")
+    }
 }
