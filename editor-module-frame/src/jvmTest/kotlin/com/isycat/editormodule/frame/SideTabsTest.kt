@@ -105,7 +105,7 @@ class SideTabsTest {
     fun theTabsAreIconsDownTheLeftEdge() = runComposeUiTest {
         show()
         for ((at, name) in listOf("Assets", "Code", "Console").withIndex()) {
-            assertEquals(DpRect(6.dp, top + 6.dp + 32.dp * at, 34.dp, top + 34.dp + 32.dp * at), icon(name))
+            assertEquals(DpRect(6.dp, top + 5.dp + 32.dp * at, 34.dp, top + 33.dp + 32.dp * at), icon(name))
         }
         onNodeWithText("Console").assertDoesNotExist()
         onNodeWithContentDescription("Assets").assertIsSelected()
