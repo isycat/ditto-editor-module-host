@@ -130,6 +130,8 @@ internal class SceneTextInput(private val canvas: java.awt.Canvas) {
                 ignoreNext = false
                 return
             }
+            // Turned on for a field, it says that it composes nothing. Put in the text, that would delete what is selected there.
+            if (all.isEmpty() && composition == null) return
             request.editText {
                 commitText(committed, 1)
                 if (composingNow.isNotEmpty()) setComposingText(composingNow, 1)

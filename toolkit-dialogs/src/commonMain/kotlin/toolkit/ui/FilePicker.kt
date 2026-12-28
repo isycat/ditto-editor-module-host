@@ -63,24 +63,28 @@ class FilePicker(
     }
 
     override suspend fun openFile(title: String, start: FilePath?, patterns: List<String>, description: String, within: FileScope?): FilePath? =
-        ask(title, start, kindsOf(patterns, description), FileWork.Open, scope = within?.let(roots)).firstOrNull()
+        ask(title, start, kindsOf(patterns, description), FileWork.Open, scope = within?.let(roots), every = patterns.any(::every)).firstOrNull()
 
     override suspend fun openFiles(title: String, start: FilePath?): List<FilePath> = ask(title, start, emptyList(), FileWork.Open, many = true)
 
     override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath? =
-        ask(title, suggested.parent, kindsOf(patterns, description), FileWork.Save, name = suggested.name, scope = within?.let(roots)).firstOrNull()
+        ask(title, suggested.parent, kindsOf(patterns, description), FileWork.Save, name = suggested.name, scope = within?.let(roots), every = patterns.any(::every)).firstOrNull()
 
     override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath? = ask(title, start, emptyList(), FileWork.Directory).firstOrNull()
 
-    /** The one kind of file [patterns] name (`*.png`), called [description]; none where they let every file through. */
+    /** The one kind of file [patterns] name (`*.png`), called [description]; none where they name none. */
     private fun kindsOf(patterns: List<String>, description: String): List<FileKind> =
-        if (patterns.isEmpty() || patterns.any { it == "*" || it == "*.*" }) emptyList() else listOf(FileKind(description, patterns.map { it.removePrefix("*") }))
+        patterns.filterNot(::every).ifEmpty { null }?.let { named -> listOf(FileKind(description, named.map { it.removePrefix("*") })) }.orEmpty()
 
-    private suspend fun ask(title: String, start: FilePath?, files: List<FileKind>, work: FileWork, many: Boolean = false, scope: FilePlace? = null, name: String = ""): List<FilePath> = one.withLock {
+    private fun every(pattern: String) = pattern == "*" || pattern == "*.*"
+
+    /** With [every] it begins with all files shown, and the kinds of [files] are there to choose. */
+    private suspend fun ask(title: String, start: FilePath?, files: List<FileKind>, work: FileWork, many: Boolean = false, scope: FilePlace? = null, name: String = "", every: Boolean = false): List<FilePath> = one.withLock {
         val at = withContext(Dispatchers.IO) { PickerDisk.startDirectory(start, scope?.directory) }
         onInterfaceThread {
             val disk = PickerDisk(places, system, pasted, kinds, scope)
             val now = Asking(title, work, disk, FileBrowser(disk, at?.shown, files, many, scope?.directory?.let { Disk.absolute(it).shown }, dittoWords), name)
+            if (every) now.browser.kind = null
             asking = now
             try {
                 now.answer.await().also { chosen -> chosen.firstOrNull()?.let { PickerDisk.last = if (work == FileWork.Directory) it else it.parent } }

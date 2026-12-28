@@ -206,8 +206,8 @@ class BrowserDialogs(
     internal companion object {
         val ROOT = FilePath.of("/")
 
-        /** [patterns] as a person reads them: `.note, .txt`. */
-        fun typesOf(patterns: List<String>): String = patterns.joinToString(", ") { it.removePrefix("*") }
+        /** [patterns] as a person reads them: `.note, .txt`; nothing where any file will do. */
+        fun typesOf(patterns: List<String>): String = if ("*" in patterns) "" else patterns.joinToString(", ") { it.removePrefix("*") }
     }
 }
 

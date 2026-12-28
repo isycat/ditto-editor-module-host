@@ -139,6 +139,14 @@ class FilePickerTest {
     }
 
     @Test
+    fun everyFileShowsWhereOneOfTheKindsIsAny() {
+        asked({ openFile("Open", root, listOf("*", "*.plant"), "Plants") }) { drawn, picker ->
+            assertTrue("notes.txt" in picker.state && "oak.plant" in picker.state, picker.state)
+            drawn.press(Key.Escape)
+        }
+    }
+
+    @Test
     fun escapeAnswersNothing() {
         assertNull(asked({ openFile("Open a plant", root, listOf("*.plant"), "Plants") }) { drawn, _ -> drawn.press(Key.Escape) })
     }

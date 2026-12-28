@@ -120,9 +120,9 @@ actual object SystemFileDialogs : FileDialogs {
         check(result == NFD_CANCEL) { "the system's file dialog failed: ${NFD_GetError()}" }
     }
 
-    /** [patterns] such as `*.project` as the dialog's one filter, named [description]; null where there are none. */
+    /** [patterns] such as `*.project` as the dialog's one filter, named [description]; null where there are none, or one is `*`. */
     private fun filters(stack: MemoryStack, patterns: List<String>, description: String): NFDFilterItem.Buffer? {
-        if (patterns.isEmpty()) return null
+        if (patterns.isEmpty() || patterns.any { it == "*" || it == "*.*" }) return null
         val filters = NFDFilterItem.malloc(1, stack)
         filters.get(0).name(stack.UTF8(description)).spec(stack.UTF8(patterns.joinToString(",") { it.removePrefix("*.") }))
         return filters

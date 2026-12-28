@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -286,6 +287,34 @@ class SceneWindowTest {
                 ime("日", 1)
             }
             waitFor(window, "composed text") { text.get() == "h日" }
+        }
+    }
+
+    /** As a field of a file's name has all but its ending selected; an input method says it composes nothing as it is turned on. */
+    @Test
+    fun whatIsSelectedStaysWhereAnInputMethodSaysItComposesNothing() {
+        val now = AtomicReference(TextFieldValue(""))
+        withWindow(content = {
+            var value by remember { mutableStateOf(TextFieldValue("README.md", androidx.compose.ui.text.TextRange(0, 6))) }
+            val keyboard = remember { androidx.compose.ui.focus.FocusRequester() }
+            androidx.compose.runtime.LaunchedEffect(Unit) { keyboard.requestFocus() }
+            now.set(value)
+            BasicTextField(value, { value = it }, Modifier.size(200.dp, 40.dp).focusRequester(keyboard))
+        }) { window ->
+            repeat(3) { nextFrame(window) }
+            fun ime(all: String?, committed: Int) = onAwt {
+                val canvas = window.canvas
+                canvas.dispatchEvent(java.awt.event.InputMethodEvent(canvas, java.awt.event.InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, all?.let { java.text.AttributedString(it).iterator }, committed, null, null))
+            }
+            ime(null, 0)
+            repeat(3) { nextFrame(window) }
+            assertEquals("README.md", now.get().text)
+            assertEquals(androidx.compose.ui.text.TextRange(0, 6), now.get().selection)
+            // Composed over what is selected, and taken back.
+            ime("に", 0)
+            waitFor(window, "composed text") { now.get().text == "に.md" }
+            ime(null, 0)
+            waitFor(window, "nothing composed") { now.get().text == ".md" }
         }
     }
 
