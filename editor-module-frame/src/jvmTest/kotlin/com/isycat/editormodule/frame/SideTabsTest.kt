@@ -17,9 +17,11 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.rightClick
@@ -31,6 +33,7 @@ import com.isycat.editormodule.extension.PanelAction
 import com.isycat.editormodule.host.Dock
 import com.isycat.editormodule.host.DockGeometry
 import com.isycat.editormodule.host.DockPanel
+import com.isycat.editormodule.host.DockSizes
 import com.isycat.editormodule.host.Docks
 import com.isycat.editormodule.host.Pane
 import kotlin.test.AfterTest
@@ -61,6 +64,7 @@ class SideTabsTest {
             { Label("${panel.title} row") }
         }
 
+        override fun topRowLine(panel: Sample) = panel != console
         override fun headingActions(panel: Sample) = if (panel == console) listOf(PanelAction("Clear", Icons.Close) { cleared++ }) else emptyList()
         override fun namedThing(panel: Sample) = if (panel == code) NamedThing("Crate.kt") else null
     }
@@ -121,11 +125,28 @@ class SideTabsTest {
         onNodeWithContentDescription("Clear").assertDoesNotExist()
         onNodeWithContentDescription("Console").assertIsNotSelected().performClick()
         assertEquals(console, docks.shown(Dock.BOTTOM))
-        onNodeWithText("Console here").assertExists()
+        // It has no line between its row and what it shows.
+        assertEquals(top + 34.dp, onNodeWithText("Console here").getUnclippedBoundsInRoot().top)
         onNodeWithContentDescription("Clear").performClick()
         assertEquals(1, cleared)
         onNodeWithContentDescription("Code").performMouseInput { rightClick() }
         for (entry in listOf("Fold", "Dock left", "Float")) onNodeWithText(entry).assertExists()
+    }
+
+    @Test
+    fun aDoubleClickOnAnEdgePutsItBack() = runComposeUiTest {
+        docks.defaultSizes = DockSizes(bottomSplit = 0.6f)
+        docks.moveTo(console, Dock.BOTTOM_RIGHT)
+        docks.bottomSplit = 0.3f
+        docks.bottomHeight = 300.dp
+        show()
+        val part = geometry.docks.getValue(Dock.BOTTOM_RIGHT)
+        onRoot().performMouseInput { doubleClick(Offset(part.left - 1, part.center.y)) }
+        waitForIdle()
+        assertEquals(0.6f to 300.dp, docks.bottomSplit to docks.bottomHeight)
+        onRoot().performMouseInput { doubleClick(Offset(part.left / 2, part.top - 1)) }
+        waitForIdle()
+        assertEquals(Docks.DEFAULT_BOTTOM, docks.bottomHeight)
     }
 
     @Test

@@ -101,13 +101,20 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
   `DockGeometry.bottomUnderLeft`.
 - `EditorProgram(dockSizes = { editor -> DockSizes(left, right, bottom) })`: how large the panes are until the person drags them, for
   each kind of document. A saved layout holds the sizes that were dragged and no others. One that an older host saved held them all: those
-  that are 320, 370 and 230, what the left, right and bottom panes began with, count as not dragged.
-- `PanelTopRow` ends with a line across the panel, 1 high, so a program's row needs none of its own.
+  that are 320, 370 and 230, what the left, right and bottom panes began with, count as not dragged. `DockSizes(leftSplit, rightSplit,
+  bottomSplit)` say in the same way what share the first half has of a pane that two panels share, as 0.52 of its height.
+- A double click on the edge between docked areas puts them back to these sizes. A program that draws its docks itself has
+  `Docks.resetSize(pane)` and `Docks.resetSplit(pane)` for it.
+- `PanelTopRow` ends with a line across the panel, 1 high, so a program's row needs none of its own. `EditorPanel.topRowLine = false`
+  leaves the line out, for content that parts itself from the row, as a map on a ground of its own.
+- The toolkit's `ScrollColumn` shows that there is more by the design's fade and arrow, and by its scrollbar where the content is longer
+  than three heights; nothing to change. `ListScrollbar` is the design's scrollbar. A list that may end sooner fades too once it stands in
+  compose-lib's `ScrollHints(list) { LazyColumn(…) }` in place of the box, without `ListScrollbar`.
 - `ConsoleView(log)`, kept by a panel, gives the console's levels, filter and bin to the panel's top row (EDITOR-ALIGN-21):
   `topRow(place) = { ConsoleTopRow(view) }`, and `ConsolePanel(view, …)` in its `Content` is the messages alone. Under 600 wide the
   filter is a button that opens the field. `ConsolePanel(log, …)` draws them over its messages, as before.
-- `Splitter(line = true)` is the one line the design has between docked parts, 1 wide where the other is 2 of ground. The frame's
-  panes and a document's two views have it; a panel that splits itself asks for it.
+- The toolkit's `Splitter` is one line, 1 wide where it was 2 of ground, and so are the edges between the docks; 8 take the pointer as
+  before. Nothing to change.
 - `HistoryPanel`'s rows, and the console's, are the pieces of the design's lists, 2 apart. Nothing to do.
 - `WidgetPlatform.grabPointer`: the pointer over what is carried, an open hand on web pages and the pointing one elsewhere.
 - `PanelSide.LEFT_LOWER`: a module's panel docks under what docks on the left (EDITOR-155). A `when` over every side needs a branch

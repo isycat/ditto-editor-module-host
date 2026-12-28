@@ -169,7 +169,7 @@ fun DocumentModeContent(
                 val width = constraints.maxWidth.toFloat().coerceAtLeast(1f)
                 Row(whole) {
                     Box(Modifier.weight(modes.splitFraction.coerceIn(MIN_PART, 1f - MIN_PART)).fillMaxHeight()) { source(whole) }
-                    Splitter(vertical = true, line = true, onReset = { modes.splitFraction = 0.5f }) { moved ->
+                    Splitter(vertical = true, onReset = { modes.splitFraction = 0.5f }) { moved ->
                         modes.splitFraction = (modes.splitFraction + moved / width).coerceIn(MIN_PART, 1f - MIN_PART)
                     }
                     Box(Modifier.weight(1f - modes.splitFraction.coerceIn(MIN_PART, 1f - MIN_PART)).fillMaxHeight()) { modes.preview?.Content(whole) }

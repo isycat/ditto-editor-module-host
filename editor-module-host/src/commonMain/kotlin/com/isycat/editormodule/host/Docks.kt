@@ -99,8 +99,14 @@ data class FloatingPlace(val x: Int, val y: Int, val width: Int, val height: Int
  */
 class HeadingMenu<P : DockPanel>(val panel: P, val action: String, val opened: List<String> = emptyList())
 
-/** How wide the panes at the sides are and how high the bottom one is until the person drags them. */
-data class DockSizes(val left: Dp = Docks.DEFAULT_LEFT, val right: Dp = Docks.DEFAULT_RIGHT, val bottom: Dp = Docks.DEFAULT_BOTTOM)
+/**
+ * How wide the panes at the sides are and how high the bottom one is until the person drags them, and the share its first
+ * half has of a pane that is split: the upper of the left and right panes' height, the left of the bottom one's width.
+ */
+data class DockSizes(
+    val left: Dp = Docks.DEFAULT_LEFT, val right: Dp = Docks.DEFAULT_RIGHT, val bottom: Dp = Docks.DEFAULT_BOTTOM,
+    val leftSplit: Float = Docks.DEFAULT_SPLIT, val rightSplit: Float = Docks.DEFAULT_RIGHT_SPLIT, val bottomSplit: Float = Docks.DEFAULT_SPLIT,
+)
 
 /**
  * Which of a program's panels sits where: tabs in each dock, the sizes between them, and the panels that float in
@@ -150,13 +156,16 @@ open class Docks<P : DockPanel>(
         standing[panel]?.invoke()?.let { places[panel] = it }
     }
 
-    /** The panes' sizes until the person drags them ([leftWidth], [rightWidth], [bottomHeight]). */
+    /** The panes' sizes and splits until the person drags them ([leftWidth], [rightWidth], [bottomHeight], [leftSplit] and the others). */
     var defaultSizes: DockSizes by mutableStateOf(DockSizes())
 
     // As the person dragged them; null for one never dragged, which goes by [defaultSizes] and is saved as such.
     private var draggedLeft: Dp? by mutableStateOf(null)
     private var draggedRight: Dp? by mutableStateOf(null)
     private var draggedBottom: Dp? by mutableStateOf(null)
+    private var draggedLeftSplit: Float? by mutableStateOf(null)
+    private var draggedRightSplit: Float? by mutableStateOf(null)
+    private var draggedBottomSplit: Float? by mutableStateOf(null)
 
     var leftWidth: Dp
         get() = draggedLeft ?: defaultSizes.left
@@ -169,9 +178,35 @@ open class Docks<P : DockPanel>(
         set(value) { draggedBottom = value }
 
     /** Where each split pane divides, as a share of it: of the left and right panes' height, the bottom's width. */
-    var leftSplit by mutableStateOf(DEFAULT_SPLIT)
-    var rightSplit by mutableStateOf(DEFAULT_RIGHT_SPLIT)
-    var bottomSplit by mutableStateOf(DEFAULT_SPLIT)
+    var leftSplit: Float
+        get() = draggedLeftSplit ?: defaultSizes.leftSplit.coerceIn(SPLITS)
+        set(value) { draggedLeftSplit = value }
+    var rightSplit: Float
+        get() = draggedRightSplit ?: defaultSizes.rightSplit.coerceIn(SPLITS)
+        set(value) { draggedRightSplit = value }
+    var bottomSplit: Float
+        get() = draggedBottomSplit ?: defaultSizes.bottomSplit.coerceIn(SPLITS)
+        set(value) { draggedBottomSplit = value }
+
+    /** [pane] goes back to the size it has until it is dragged ([defaultSizes]). */
+    fun resetSize(pane: Pane) {
+        when (pane) {
+            Pane.LEFT -> draggedLeft = null
+            Pane.RIGHT -> draggedRight = null
+            Pane.BOTTOM -> draggedBottom = null
+            Pane.CENTER -> Unit
+        }
+    }
+
+    /** [pane] divides again where it does until that is dragged ([defaultSizes]). */
+    fun resetSplit(pane: Pane) {
+        when (pane) {
+            Pane.LEFT -> draggedLeftSplit = null
+            Pane.RIGHT -> draggedRightSplit = null
+            Pane.BOTTOM -> draggedBottomSplit = null
+            Pane.CENTER -> Unit
+        }
+    }
 
     fun dockOf(panel: P): Dock? = Dock.entries.firstOrNull { panel in tabs.getValue(it) }
 
@@ -238,6 +273,9 @@ open class Docks<P : DockPanel>(
 
     /** [panel]'s own top row, over what it shows, read as state; null for none. What draws the panel's content draws it above that. */
     open fun topRow(panel: P): (@Composable RowScope.() -> Unit)? = null
+
+    /** Whether a line parts [panel]'s own top row ([topRow]) from what it shows under it. */
+    open fun topRowLine(panel: P): Boolean = true
 
     /** Whether [panel] has its tab above it while it is alone in its dock, where lone panels have theirs. */
     open fun loneTab(panel: P): Boolean = true
@@ -377,9 +415,9 @@ open class Docks<P : DockPanel>(
         draggedLeft = null
         draggedRight = null
         draggedBottom = null
-        leftSplit = DEFAULT_SPLIT
-        rightSplit = DEFAULT_RIGHT_SPLIT
-        bottomSplit = DEFAULT_SPLIT
+        draggedLeftSplit = null
+        draggedRightSplit = null
+        draggedBottomSplit = null
     }
 
     /**
@@ -420,7 +458,9 @@ open class Docks<P : DockPanel>(
         append("sizes")
         for (size in listOf(draggedLeft, draggedRight, draggedBottom)) append(' ').append(size?.value ?: "-")
         append(' ').append(DRAGGED).append('\n')
-        append("splits ").append(leftSplit).append(' ').append(rightSplit).append(' ').append(bottomSplit).append('\n')
+        append("splits")
+        for (split in listOf(draggedLeftSplit, draggedRightSplit, draggedBottomSplit)) append(' ').append(split ?: "-")
+        append(' ').append(DRAGGED).append('\n')
         if (hidden.isNotEmpty()) append("hidden ").append(hidden.joinToString(" ") { it.name }).append('\n')
         if (folded.isNotEmpty()) append("folded ").append(folded.joinToString(" ") { it.name }).append('\n')
         for ((panel, at) in places) {
@@ -443,7 +483,7 @@ open class Docks<P : DockPanel>(
         val docks = HashMap<Dock, Pair<P?, List<P>>>()
         val floating = ArrayList<Pair<P, Dock>>()
         var sizes: List<Float?>? = null
-        var splits: List<Float>? = null
+        var splits: List<Float?>? = null
         var hiddenPanes: List<Pane> = emptyList()
         var foldedDocks: List<Dock> = emptyList()
         val stood = HashMap<P, FloatingPlace>()
@@ -464,7 +504,10 @@ open class Docks<P : DockPanel>(
                     // Before 0.47.0 every size was written, dragged or not: one that is what they all began with was not.
                     if (words.getOrNull(4) == DRAGGED) read else read.zip(FIRST_SIZES) { size, first -> size.takeIf { it != first } }
                 }
-                "splits" -> splits = words.drop(1).mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 3 }
+                "splits" -> splits = words.drop(1).take(3).map { it.toFloatOrNull() }.takeIf { it.size == 3 }?.let { read ->
+                    // As the sizes: before 0.47.0 each was written, dragged or not.
+                    if (words.getOrNull(4) == DRAGGED) read else read.zip(FIRST_SPLITS) { split, first -> split.takeIf { it != first } }
+                }
                 "place" -> {
                     val panel = words.getOrNull(1)?.let(named) ?: continue
                     val at = words.drop(2).take(4).mapNotNull { it.toIntOrNull() }
@@ -504,9 +547,9 @@ open class Docks<P : DockPanel>(
         hidden += hiddenPanes.distinct()
         folded += foldedDocks.distinct()
         splits?.let { (left, right, bottom) ->
-            leftSplit = left.coerceIn(SPLITS)
-            rightSplit = right.coerceIn(SPLITS)
-            bottomSplit = bottom.coerceIn(SPLITS)
+            draggedLeftSplit = left?.coerceIn(SPLITS)
+            draggedRightSplit = right?.coerceIn(SPLITS)
+            draggedBottomSplit = bottom?.coerceIn(SPLITS)
         }
     }
 
@@ -533,6 +576,9 @@ open class Docks<P : DockPanel>(
 
         /** The sizes every layout began with before a program could choose them: these stay as they were, whatever the defaults become. */
         private val FIRST_SIZES = listOf(320f, 370f, 230f)
+
+        /** The same for the splits. */
+        private val FIRST_SPLITS = listOf(0.5f, 0.36f, 0.5f)
 
         /** What a saved place says of a window that was maximised. */
         private const val MAXIMISED = "maximised"

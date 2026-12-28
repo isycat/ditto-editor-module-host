@@ -438,8 +438,8 @@ suspend fun AwaitPointerEventScope.awaitPress(
 }
 
 /**
- * A column that scrolls, with a thin scrollbar along its right edge whenever its content runs past its height, so what
- * lies below is never hidden without a sign of it. [contentModifier] shapes the content, such as its padding.
+ * A column that scrolls. Where its content runs past its height, it says so at that edge: by a fade with an arrow, or by a
+ * scrollbar once it is longer than three heights, as the ditto design has it. [contentModifier] shapes the content, such as its padding.
  */
 @Composable
 fun ScrollColumn(
@@ -447,25 +447,18 @@ fun ScrollColumn(
     contentModifier: Modifier = Modifier,
     state: androidx.compose.foundation.ScrollState = androidx.compose.foundation.rememberScrollState(),
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
-) {
-    Box(modifier) {
-        androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().middleButtonAutoScroll(state).verticalScroll(state).then(contentModifier), content = content)
-        androidx.compose.foundation.VerticalScrollbar(
-            androidx.compose.foundation.rememberScrollbarAdapter(state),
-            Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 2.dp, horizontal = 1.dp),
-        )
-    }
+) = com.isycat.compose.ditto.ScrollColumn(modifier, state) {
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().then(contentModifier), content = content)
 }
 
-/** A thin scrollbar for the lazy list [state], along the right edge of the box it is in. */
+/**
+ * The ditto design's scrollbar for the lazy list [state], along the right edge of the box it is in. A list that may end within
+ * three heights fades there instead, which only what holds the list can draw: [com.isycat.compose.ditto.ScrollHints] round it, with
+ * no bar of its own, does both.
+ */
 @Composable
-fun androidx.compose.foundation.layout.BoxScope.ListScrollbar(state: androidx.compose.foundation.lazy.LazyListState) {
-    androidx.compose.foundation.VerticalScrollbar(
-        androidx.compose.foundation.rememberScrollbarAdapter(state),
-        Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 2.dp, horizontal = 1.dp),
-    )
-}
-
+fun androidx.compose.foundation.layout.BoxScope.ListScrollbar(state: androidx.compose.foundation.lazy.LazyListState) =
+    com.isycat.compose.ditto.Scrollbar(com.isycat.compose.ditto.scrolled(state), Modifier.align(Alignment.CenterEnd))
 
 /**
  * Whether a text field in one window has the keys. A view that takes a plain key as a shortcut (Space to play) asks
