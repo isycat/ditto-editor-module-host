@@ -45,7 +45,7 @@ private class GoesBack : NavigationEventInput() {
     fun goes(): Boolean = heard.also { if (it) dispatchOnBackCompleted() }
 }
 
-private class HearsEscape(private val back: GoesBack) : NSResponder(coder = null) {
+private class HearsEscape(private val back: GoesBack) : NSResponder() {
     override fun keyDown(event: NSEvent) {
         if (event.keyCode.toInt() != ESCAPE || !back.goes()) super.keyDown(event)
     }

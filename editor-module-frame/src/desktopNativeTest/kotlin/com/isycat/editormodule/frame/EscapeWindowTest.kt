@@ -48,7 +48,7 @@ class EscapeWindowTest {
                 BasicText("Behind")
                 for (name in open) androidx.compose.runtime.key(name) { Elements { open -= name } }
             }
-            if (dialog) LocalFrameWindows.current.Dialog("Settings", DpSize(500.dp, 400.dp), Color.Black, resizable = true, onClose = { dialog = false }) {
+            if (dialog) LocalFrameWindows.current.Dialog("Settings", DpSize(500.dp, 400.dp), Color.Black, resizable = true, onClose = { dialog = false }, onPreviewKey = { false }) {
                 Box(it) { if (inDialog) Elements { inDialog = false } }
             }
             LaunchedEffect(Unit) {
