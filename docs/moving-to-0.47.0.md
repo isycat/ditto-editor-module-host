@@ -87,7 +87,7 @@ itself, and its modules' `LocalFileDialogs` ask there as well.
   begins its top row, the panel is dragged by it, and a right click on it opens the tab's menu. The other panes keep their tabs on
   top. It is off by default.
 - `EditorPanel.topRow(place)`: a panel's own top row, as a path and a search, which the host draws over the panel's content, 34
-  high and with 2 between what stands in it. A panel that draws such a row in its `Content` moves it there, so that with side tabs it
+  high and with 6 between what stands in it. A panel that draws such a row in its `Content` moves it there, so that with side tabs it
   is the only row above the content, and has the panel's icon and its `headingActions` in it. `Modifier.weight(1f)` on a spacer
   takes what follows it to the right end. It shows wherever the panel is docked, and in a window of its own.
 - A program that draws its panels with `DockedPanels` itself calls `PanelTopRow(docks, panel)` over each one's content. One on the

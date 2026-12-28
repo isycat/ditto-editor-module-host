@@ -179,7 +179,7 @@ internal class RowBeside<P : DockPanel>(private val panel: P, private val dock: 
     @Composable
     fun RowScope.Before() {
         if (!inFront) return
-        if (layout.shownTabs(dock).size == 1) Box(Modifier.padding(end = 4.dp)) { PanelGrip(panel, layout, geometry) }
+        if (layout.shownTabs(dock).size == 1) PanelGrip(panel, layout, geometry)
         if (layout.heldThings(panel)?.things?.isNotEmpty() == true) PanelTabsOf(panel, true, layout, geometry = null)
     }
 
@@ -202,9 +202,9 @@ fun <P : DockPanel> PanelTopRow(layout: Docks<P>, panel: P, modifier: Modifier =
     val row = layout.topRow(panel) ?: return
     val beside = LocalRowBeside.current
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().height(headingHeight).padding(horizontal = 6.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(headingHeight).padding(horizontal = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             beside?.run { Before() }
-            Row(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) { row() }
+            Row(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { row() }
             beside?.run { After() }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Ditto.colors.outlineVariant.copy(alpha = 0.8f)))

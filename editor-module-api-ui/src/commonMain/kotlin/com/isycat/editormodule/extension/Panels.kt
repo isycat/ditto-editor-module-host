@@ -186,7 +186,7 @@ interface EditorPanel<in P : PanelPlace> {
 
     /**
      * Its own top row, read as state: what it is worked with above its [Content], as a path and a search, or the kinds of
-     * line a console shows. The host draws it in a row of its own over the content, as high as a panel's heading, 2 between
+     * line a console shows. The host draws it in a row of its own over the content, as high as a panel's heading, 6 between
      * what stands in it, so that what the host has to put there, as the icon a panel is dragged by, stands in the same row.
      * The panel does not draw it again. Null for none. For a panel docked beside the documents.
      */
