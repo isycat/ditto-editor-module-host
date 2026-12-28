@@ -196,6 +196,13 @@ internal expect fun FollowsUse(use: WindowUse, parent: () -> Long)
 @Composable
 internal expect fun TellsModifierKeys(parent: () -> Long)
 
+/**
+ * Has an Escape that nothing in the window this is composed in used, which [parent] gives, close the popup opened last,
+ * where Compose's own window leaves that out (macOS); nothing elsewhere.
+ */
+@Composable
+internal expect fun ClosesPopupsOnEscape(parent: () -> Long)
+
 internal actual fun pointerOnScreen(): DpOffset? = windowPointer.pointer()?.let { DpOffset(it.x.dp, it.y.dp) }
 
 /** [content] of the window that [parent] gives: what an embedded view's window goes in, its pointer, and whether it is in use. */
@@ -206,6 +213,7 @@ internal fun OfWindow(parent: () -> Long, content: @Composable () -> Unit) {
     DisposableEffect(pointer) { onDispose { pointer.end() } }
     FollowsUse(use, parent)
     TellsModifierKeys(parent)
+    ClosesPopupsOnEscape(parent)
     EndsWithItsFailure()
     CompositionLocalProvider(
         LocalEditorParent provides parent, LocalWindowPointer provides pointer, LocalWindowUse provides use, LocalTabWindowPlace provides use,

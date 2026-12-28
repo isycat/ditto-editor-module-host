@@ -12,6 +12,10 @@ import androidx.compose.ui.draganddrop.DragAndDropEvent
 import androidx.compose.ui.draganddrop.DragAndDropTransferAction
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asComposeCanvas
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.HistoricalChange
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
@@ -20,6 +24,7 @@ import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.PlatformArchitectureComponentsOwner
 import androidx.compose.ui.platform.PlatformContext
 import androidx.compose.ui.platform.PlatformDragAndDropManager
 import androidx.compose.ui.platform.PlatformDragAndDropSource
@@ -34,6 +39,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.NavigationEventInput
 import java.awt.EventQueue
 import java.awt.dnd.DnDConstants
 import java.awt.dnd.DropTarget
@@ -357,6 +365,7 @@ class SceneWindow(
             invalidateDraw = ::changed,
         )
         scene = laid
+        goesBack.addInput(back)
         sized(made.width, made.height)
         laid.setContent(parent ?: InterfaceFrames.recomposer.compositionContext) {
             CompositionLocalProvider(
@@ -743,9 +752,25 @@ class SceneWindow(
         val event = SceneInput.key(e)
         val before = onPreviewKeyEvent(event)
         val within = !before && (heard { laid.sendKeyEvent(event) } ?: return)
-        val after = !before && !within && onKeyEvent(event)
+        // As in Compose's own windows, an Escape that nothing used goes back: it closes the popup opened last.
+        val after = !before && !within && (onKeyEvent(event) || event.type == KeyEventType.KeyDown && event.key == Key.Escape && back.goes())
         if (e.id == KeyEvent.KEY_PRESSED) pressTaken = before || after
         if (before || within || after) e.consume()
+    }
+
+    /** What in this window goes back, each opened after those before it. Its own: an empty platform's is one for every window. */
+    private val goesBack = NavigationEventDispatcher()
+
+    /** Takes an Escape that nothing in the window used to what goes back by one, as a popup that closes on it. */
+    private val back = object : NavigationEventInput() {
+        private var heard = false
+
+        override fun onHasEnabledHandlersChanged(hasEnabledHandlers: Boolean) {
+            heard = hasEnabledHandlers
+        }
+
+        /** Whether something went back. */
+        fun goes(): Boolean = heard.also { if (it) dispatchOnBackCompleted() }
     }
 
     /** The last failure of an event's hearing that did not end the application ([heard]): a layout's may be among them unrecognised. */
@@ -780,6 +805,14 @@ class SceneWindow(
 
     /** What the scene asks of the window it is drawn in. */
     private val platform = object : PlatformContext by PlatformContext.Empty() {
+        private val owners = PlatformContext.Empty().architectureComponentsOwner
+
+        override val architectureComponentsOwner = object : PlatformArchitectureComponentsOwner by owners {
+            override val navigationEventDispatcherOwner = object : NavigationEventDispatcherOwner {
+                override val navigationEventDispatcher get() = goesBack
+            }
+        }
+
         override val windowInfo = object : WindowInfo {
             override val isWindowFocused: Boolean get() = focused
             override val keyboardModifiers: PointerKeyboardModifiers get() = held
@@ -895,6 +928,7 @@ class SceneWindow(
         // What its content lets go of as it goes is let go of on its surface, before the surface goes.
         surface?.makeCurrent()
         scene?.close()
+        goesBack.dispose()
         // After the content, whose title bar puts its window's procedure back as it goes, and before the window.
         pens?.close()
         pens = null

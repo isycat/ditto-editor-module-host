@@ -8,6 +8,7 @@ import platform.windows.GetForegroundWindow
 import platform.windows.KEYEVENTF_KEYUP
 import platform.windows.MOUSEEVENTF_WHEEL
 import platform.windows.SetForegroundWindow
+import platform.windows.VK_ESCAPE
 import platform.windows.VK_MENU
 import platform.windows.VK_SHIFT
 import platform.windows.WS_POPUP
@@ -23,6 +24,8 @@ internal actual object TestKeys {
     actual fun shift(down: Boolean) = press(VK_SHIFT, down)
 
     actual fun q(down: Boolean) = press('Q'.code, down)
+
+    actual fun escape(down: Boolean) = press(VK_ESCAPE, down)
 
     /** The build machine's layout is the American one, whose right Alt is another Alt. */
     actual fun altGraph(down: Boolean): Boolean = false

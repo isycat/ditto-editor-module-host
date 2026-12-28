@@ -73,6 +73,10 @@ kotlin {
         getByName("composeNativeMain").dependencies {
             implementation(project(":toolkit-crash"))
         }
+        // Escape that closes a popup, which Compose's own window on macOS leaves out (ClosesPopupsOnEscape).
+        getByName("macosArm64Main").dependencies {
+            implementation(libs.navigationevent.compose)
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
             // A module to run on it.

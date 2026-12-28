@@ -13,6 +13,7 @@ dependencies {
     api(libs.compose.foundation)
     // The theme and widgets, which build for the browser too; this module gives them the desktop's windows (DesktopWidgets).
     api(project(":toolkit-widgets"))
+    implementation(libs.navigationevent)
     // LWJGL's set-up, first, and its bindings for the native file dialogs and Windows' window frames.
     implementation(project(":toolkit-lwjgl"))
     // Atomic saving, for the opening card's timings.

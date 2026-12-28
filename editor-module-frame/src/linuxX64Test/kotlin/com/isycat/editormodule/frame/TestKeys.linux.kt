@@ -15,6 +15,8 @@ internal actual object TestKeys {
 
     actual fun q(down: Boolean) = check(press("q", down)) { "the display has no XTest" }
 
+    actual fun escape(down: Boolean) = check(press("Escape", down)) { "the display has no XTest" }
+
     actual fun altGraph(down: Boolean): Boolean = press("ISO_Level3_Shift", down)
 
     actual fun wheel() {

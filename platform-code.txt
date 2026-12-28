@@ -236,6 +236,8 @@ untested alt-graph macos
 # them; the native macOS window, JetBrains' own, does not, so the frame hears them from AppKit there.
 seam modifier-keys = editor-module-frame/src/composeNativeMain/kotlin/com/isycat/editormodule/frame/ModifierKeys.composeNative.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/ModifierKeys.macos.kt
 covers modifier-keys linux windows
+# An Escape that nothing in a window used closes a popup: compose-kmp's window feeds it by itself (checked by EscapeWindowTest).
+covers editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/UnusedEscape.kt linux windows
 
 # The system clipboard outside Compose's text fields, as plain text, copied files and a copied picture: compose-native's
 # window host's on Linux (an X11 selection) and Windows, AppKit's general pasteboard on macOS; on the JVM, AWT's
