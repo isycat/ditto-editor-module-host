@@ -1,29 +1,35 @@
 package com.isycat.editormodule.frame
 
-import kotlin.test.assertEquals
-import toolkit.ui.PanelHeader
-import toolkit.ui.MenuItem
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.rightClick
-import androidx.compose.ui.test.performMouseInput
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import com.isycat.editormodule.host.Dock
 import com.isycat.editormodule.host.DockGeometry
 import com.isycat.editormodule.host.DockPanel
 import com.isycat.editormodule.host.Docks
 import com.isycat.editormodule.host.Pane
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import toolkit.ui.EditorTheme
 import toolkit.ui.Icons
 import toolkit.ui.Label
+import toolkit.ui.MenuItem
+import toolkit.ui.PanelHeader
 
 /** A program's own panels docked on the host, as the standard look draws them. */
 @OptIn(ExperimentalTestApi::class)
@@ -63,6 +69,40 @@ class DockPanesTest {
         onNodeWithText("tree here").assertDoesNotExist()
         onNodeWithText("console here").assertExists()
         assertTrue(!docks.paneShown(Pane.BOTTOM) && !docks.paneShown(Pane.LEFT), "the emptied panes draw nothing")
+    }
+
+    @Test
+    fun theLitPlaceLiesOverTheDockAlsoUnderATitleBar() = runComposeUiTest {
+        val docks = docks()
+        val geometry = DockGeometry<Sample>()
+        setContent {
+            EditorTheme {
+                Column(Modifier.size(1000.dp, 600.dp)) {
+                    Box(Modifier.size(1000.dp, 40.dp))
+                    // As a program's window has it: beside the docks, in the room under its title bar.
+                    Box(Modifier.size(1000.dp, 530.dp)) {
+                        Column(Modifier.fillMaxSize()) { DockedPanels(docks, geometry, centre = {}) { panel -> Label("${panel.title} here") } }
+                        DockDropHighlight(docks, geometry)
+                    }
+                }
+            }
+        }
+        val from = onNodeWithText("tree")
+        val to = geometry.docks.getValue(Dock.BOTTOM)
+        val start = from.fetchSemanticsNode().boundsInRoot
+        from.performMouseInput {
+            moveTo(center)
+            press()
+            moveTo(to.center - start.topLeft)
+            moveBy(Offset(2f, 2f))
+        }
+        waitForIdle()
+        val lit = onNodeWithTag(DROP_TAG).fetchSemanticsNode().let { Rect(it.positionInWindow, it.size.toSize()) }
+        assertEquals(to, lit)
+        assertEquals(570f, lit.bottom, "not over what stands under the docks")
+        from.performMouseInput { release() }
+        waitForIdle()
+        assertEquals(Dock.BOTTOM, docks.dockOf(tree))
     }
 
     @Test

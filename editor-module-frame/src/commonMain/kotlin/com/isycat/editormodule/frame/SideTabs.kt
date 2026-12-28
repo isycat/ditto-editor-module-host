@@ -89,10 +89,10 @@ internal val sideTabsWidth: Dp @Composable @ReadOnlyComposable get() = Ditto.siz
 /** The column of [tabs], [front] being the one that shows, with a line between it and what stands beside it; none of them where the dock is [folded] to it. They scroll where they have no room. */
 @Composable
 internal fun <P : DockPanel> SideTabs(tabs: List<P>, front: P, layout: Docks<P>, geometry: DockGeometry<P>, modifier: Modifier = Modifier, folded: Boolean = false) {
-    Column(modifier.width(sideTabsWidth).verticalScroll(rememberScrollState()).padding(6.dp).selectableGroup(), Arrangement.spacedBy(4.dp)) {
+    Column(modifier.width(sideTabsWidth).verticalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 5.dp).selectableGroup(), Arrangement.spacedBy(4.dp)) {
         for (panel in tabs) key(panel) {
             val lit = panel == front && !folded
-            PanelIcon(panel, panel.title.loc, Side.Right, layout, geometry, if (lit) Ditto.colors.onSecondaryContainer else Ditto.colors.onSurfaceVariant, Modifier.ground(lit)) {
+            PanelIcon(panel, panel.title.loc, Side.Right, layout, geometry, Ditto.sizes.icon, if (lit) Ditto.colors.onSecondaryContainer else Ditto.colors.onSurfaceVariant, Modifier.ground(lit)) {
                 role = Role.Tab
                 selected = lit
             }
@@ -112,13 +112,13 @@ private fun Modifier.ground(lit: Boolean): Modifier {
 /** The icon of [panel], alone in its place, by which it is dragged, and which offers its menu as its tab would. */
 @Composable
 private fun <P : DockPanel> PanelGrip(panel: P, layout: Docks<P>, geometry: DockGeometry<P>) = PanelIcon(
-    panel, "{panel}: drag to move this panel".loc("panel" to panel.title.loc), Side.Above, layout, geometry, Ditto.colors.onSurface, Modifier.pointerHoverIcon(widgetPlatform.grabPointer),
+    panel, "{panel}: drag to move this panel".loc("panel" to panel.title.loc), Side.Above, layout, geometry, Ditto.sizes.smallIcon, Ditto.colors.onSurface, Modifier.pointerHoverIcon(widgetPlatform.grabPointer),
 ) { role = Role.Button }
 
 /** [panel]'s icon in the room of a button, pressed, dragged and right-clicked as its tab is. */
 @Composable
 private fun <P : DockPanel> PanelIcon(
-    panel: P, tip: String, side: Side, layout: Docks<P>, geometry: DockGeometry<P>, ink: Color, drawn: Modifier, says: SemanticsPropertyReceiver.() -> Unit,
+    panel: P, tip: String, side: Side, layout: Docks<P>, geometry: DockGeometry<P>, size: Dp, ink: Color, drawn: Modifier, says: SemanticsPropertyReceiver.() -> Unit,
 ) {
     val windows = LocalOpensWindows.current
     val heading = headingHeight
@@ -147,7 +147,7 @@ private fun <P : DockPanel> PanelIcon(
                     .then(drawn)
                     .graphicsLayer { alpha = if (geometry.dragging?.panel == panel) 0.45f else 1f },
                 Alignment.Center,
-            ) { Icon(panel.icon, null, size = Ditto.sizes.smallIcon, tint = ink) }
+            ) { Icon(panel.icon, null, size = size, tint = ink) }
         }
         menu?.let { at -> PopupMenu(panelMenu(panel, layout, windows), onDismiss = { menu = null }, at = at) }
     }

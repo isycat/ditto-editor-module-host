@@ -21,16 +21,16 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToIntRect
 import com.isycat.editormodule.host.Dock
 import com.isycat.editormodule.host.DockGeometry
 import com.isycat.editormodule.host.DockPanel
 import com.isycat.editormodule.host.Docks
 import com.isycat.editormodule.host.Pane
-import kotlin.math.roundToInt
 import toolkit.text.loc
 import toolkit.ui.EditorPopup
 import toolkit.ui.LocalPanelMenu
@@ -155,12 +155,15 @@ private fun <P : DockPanel> SidePane(
 /** The room each tab of a folded half of the bottom pane has. */
 private val FOLDED_TAB = 160.dp
 
+/** What marks the place lit while a tab is dragged. */
+internal const val DROP_TAG = "dock-drop"
+
 /** How wide the band along an empty side pane's edge is, which takes a tab dropped there. */
 internal val DROP_BAND = 72.dp
 
 /**
  * Where the tab being dragged would go, lit over the docks: a separate window, as popups are, so a program's
- * native child windows (its views) do not hide it. It lies at the window's corner, where the docks' places are measured from.
+ * native child windows (its views) do not hide it. It stands where the docks lie in the window, wherever this is called.
  */
 @Composable
 fun <P : DockPanel> DockDropHighlight(layout: Docks<P>, geometry: DockGeometry<P>) {
@@ -168,15 +171,16 @@ fun <P : DockPanel> DockDropHighlight(layout: Docks<P>, geometry: DockGeometry<P
     val density = LocalDensity.current
     val heading = headingHeight
     val drop = with(density) { layout.dropAt(drag.pointer, geometry, DROP_BAND.toPx(), heading.toPx(), drag.panel) }
-    val zone = drop.zone
+    // To whole pixels at each edge: one more than the window has, and the popup would go to the other side of its point.
+    val zone = drop.zone.roundToIntRect()
     if (drop.dock == null || zone.isEmpty) return
     Box {
-        EditorPopup(offset = IntOffset(zone.left.roundToInt(), zone.top.roundToInt())) {
+        EditorPopup(at = zone.topLeft) {
             val colors = Theme.colors
             with(density) {
                 Box(
                     Modifier.size(zone.width.toDp(), zone.height.toDp())
-                        .background(colors.accentStrong.copy(alpha = 0.16f))
+                        .testTag(DROP_TAG).background(colors.accentStrong.copy(alpha = 0.16f))
                         .border(2.dp, colors.accent.copy(alpha = 0.8f)),
                 )
             }
