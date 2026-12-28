@@ -9,9 +9,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -19,7 +24,9 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
@@ -104,6 +111,58 @@ class PanelHeadingsTest {
         // The thing's own entries and, after them, what every panel's heading can do.
         onNodeWithText("Lamp").performMouseInput { rightClick() }
         for (entry in listOf("Copy stable id", "Fold", "Dock left", "Float")) onNodeWithText(entry).assertExists()
+    }
+
+    @Test
+    fun aLonePanelWithoutATabIsHeadedByItsThingItsTitleOrNothing() = runComposeUiTest {
+        var titled by mutableStateOf(false)
+        var named by mutableStateOf(true)
+        val lone = object : Docks<Sample>({ name -> all.firstOrNull { it.name == name } }, listOf(Dock.RIGHT to listOf(inspector), Dock.LEFT to listOf(tree))) {
+            override fun loneTab(panel: Sample) = panel != inspector
+            override fun loneTitle(panel: Sample) = titled
+            override fun namedThing(panel: Sample) = if (panel == inspector && named) NamedThing("Lerp", Icons.Settings, kind = "Maths") else null
+            override fun headingActions(panel: Sample) = if (panel == inspector && named) listOf(PanelAction("Lock", Icons.Lock) { locked = true }) else emptyList()
+        }
+        setContent {
+            EditorTheme {
+                Column(Modifier.size(1000.dp, 600.dp)) {
+                    DockedPanels(lone, DockGeometry(), centre = {}, loneTabs = true) { panel -> Label("${panel.name} here", Modifier.fillMaxSize().testTag(panel.name)) }
+                }
+            }
+        }
+        fun top() = onNodeWithTag("INSPECTOR").getUnclippedBoundsInRoot()
+        val tab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+        onNodeWithText("Hierarchy").assert(tab)
+        onNode(hasText("Lerp") and tab).assertDoesNotExist()
+        assertEquals(36.dp, top().top)
+        val name = onNodeWithText("Lerp").getUnclippedBoundsInRoot()
+        assertEquals(top().left + 36.dp, name.left)
+        assertEquals(name.right + 8.dp, onNodeWithText("Maths").getUnclippedBoundsInRoot().left)
+        onNodeWithContentDescription("Lock").performClick()
+        assertTrue(locked)
+        // Its menu is a tab's.
+        onNodeWithText("Lerp").performMouseInput { rightClick() }
+        onNodeWithText("Dock left").assertExists()
+        onNodeWithText("Fold").performClick()
+        waitForIdle()
+        lone.show(inspector)
+        waitForIdle()
+
+        named = false
+        waitForIdle()
+        onNodeWithText("Inspector").assertDoesNotExist()
+        assertEquals(0.dp, top().top)
+
+        titled = true
+        waitForIdle()
+        assertEquals(34.dp, top().top)
+        assertEquals(top().left + 12.dp, onNodeWithText("Inspector").getUnclippedBoundsInRoot().left)
+        onNode(hasText("Inspector") and tab).assertDoesNotExist()
+
+        // Beside another it has its tab.
+        lone.moveTo(tree, Dock.RIGHT)
+        waitForIdle()
+        onNodeWithText("Inspector").assert(tab)
     }
 
     @Test
