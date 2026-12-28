@@ -154,7 +154,7 @@ internal object DittoWordsInLanguage : DittoWords() {
     override val maximise: String get() = "Maximise".loc
     override val putBack: String get() = "Put back".loc
     override val searchSettings: String get() = "Search settings".loc
-    override val resetPage: String get() = "Reset this page".loc
+    override val resetPage: String get() = "Restore defaults".loc
     override val preferences: String get() = "Preferences".loc
     override val recent: String get() = "Recent".loc
     override val nothingRecent: String get() = "Nothing opened yet".loc
