@@ -40,13 +40,24 @@ fun HostStart(
     side: (@Composable ColumnScope.() -> Unit)? = null,
     below: (@Composable ColumnScope.() -> Unit)? = null,
     beside: (@Composable () -> Unit)? = null,
+    /** One heading over all [presets], as "New from a preset", each group then under a small name; each has a large one without it. */
+    presetsName: String = "",
 ) {
     val about = program.about
     StartPage(
         program.name, about?.line.orEmpty(), programMark(program), actions, recent, presets, Modifier.clearOfNotice(),
         wordmark = about?.wordmark, foot = about?.version.orEmpty(), recentName = recentName, search = search, side = side, below = below, beside = beside,
+        presetsName = presetsName,
     )
 }
+
+@Deprecated("Kept for programs built against 0.46.0", level = DeprecationLevel.HIDDEN)
+@Composable
+fun HostStart(
+    state: HostDocuments, program: EditorProgram, actions: List<StartAction> = startActions(state, program), recent: List<RecentDocument> = recentOnStart(state, program),
+    presets: List<PresetGroup> = emptyList(), recentName: String = Ditto.words.recent, search: String? = null, side: (@Composable ColumnScope.() -> Unit)? = null,
+    below: (@Composable ColumnScope.() -> Unit)? = null, beside: (@Composable () -> Unit)? = null,
+) = HostStart(state, program, actions, recent, presets, recentName, search, side, below, beside, "")
 
 /**
  * How a program begins, as its menu has it: opening a directory where it works in one ([EditorProgram.directories]), a new

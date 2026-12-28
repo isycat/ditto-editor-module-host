@@ -3,6 +3,7 @@ package toolkit.appshell
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.isycat.compose.ditto.SettingsAside
 import com.isycat.compose.ditto.SettingsPage
 import com.isycat.compose.ditto.SettingsSection
 import toolkit.text.SourceText
@@ -36,21 +37,30 @@ class PreferencesPage internal constructor(
         changed: Boolean = sections.any { of -> of.settings.any { it.default != null } },
         top: (@Composable androidx.compose.foundation.layout.ColumnScope.(@Composable () -> Unit) -> Unit)? = null,
         content: (@Composable (Modifier) -> Unit)? = null,
-    ) = SettingsPage(id, title.loc, icon, sections, onReset, changed, description.loc, top = top, content = content)
+        aside: SettingsAside? = null,
+    ) = SettingsPage(id, title.loc, icon, sections, onReset, changed, description.loc, top = top, content = content, aside = aside)
 
     companion object {
         /**
          * A page of settings in [sections], in the words shown, asked for again as anything they read changes.
          * [onReset] puts the whole page back; by default it puts back each setting that says it is changed, and a page
          * of lists the person made, which has none to put back, gives [resets] false.
+         * [aside] is what a thing picked on the page is set by, in a panel at the right, while one is; a press anywhere
+         * else or Escape puts it away.
          */
         fun of(
             title: SourceText, icon: ImageVector, description: SourceText, id: String = title.lowercase(), pages: List<PreferencesPage> = emptyList(),
-            resets: Boolean = true, onReset: (() -> Unit)? = null, sections: @Composable () -> List<SettingsSection>,
+            resets: Boolean = true, onReset: (() -> Unit)? = null, aside: @Composable () -> SettingsAside? = { null }, sections: @Composable () -> List<SettingsSection>,
         ): PreferencesPage = PreferencesPage(title, icon, description, id, pages = pages, settings = { page ->
             val shown = sections()
             val eachBack = { for (section in shown) for (setting in section.settings) if (setting.default != null) setting.onDefault() }
-            page.settingsPage(shown, if (resets) onReset ?: eachBack else null)
+            page.settingsPage(shown, if (resets) onReset ?: eachBack else null, aside = aside())
         })
+
+        @Deprecated("Kept for programs built against 0.46.0", level = DeprecationLevel.HIDDEN)
+        fun of(
+            title: SourceText, icon: ImageVector, description: SourceText, id: String = title.lowercase(), pages: List<PreferencesPage> = emptyList(),
+            resets: Boolean = true, onReset: (() -> Unit)? = null, sections: @Composable () -> List<SettingsSection>,
+        ): PreferencesPage = of(title, icon, description, id, pages, resets, onReset, { null }, sections)
     }
 }

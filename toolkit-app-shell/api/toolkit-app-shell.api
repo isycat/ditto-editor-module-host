@@ -167,8 +167,10 @@ public final class toolkit/appshell/PreferencesPage {
 }
 
 public final class toolkit/appshell/PreferencesPage$Companion {
-	public final fun of (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;)Ltoolkit/appshell/PreferencesPage;
+	public final synthetic fun of (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;)Ltoolkit/appshell/PreferencesPage;
+	public final fun of (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;)Ltoolkit/appshell/PreferencesPage;
 	public static synthetic fun of$default (Ltoolkit/appshell/PreferencesPage$Companion;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ltoolkit/appshell/PreferencesPage;
+	public static synthetic fun of$default (Ltoolkit/appshell/PreferencesPage$Companion;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ltoolkit/appshell/PreferencesPage;
 }
 
 public final class toolkit/appshell/PreferencesWindowKt {

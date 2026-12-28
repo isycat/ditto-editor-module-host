@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -11,9 +12,10 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -35,7 +37,7 @@ class NumberFieldInLanguageTest {
         onNodeWithTag("number").performMouseInput { click() }
         waitForIdle()
         onNode(isFocused()).performTextInput(text)
-        onNode(isFocused()).performImeAction()
+        onNode(isFocused()).performKeyInput { pressKey(Key.Enter) }
         waitForIdle()
     }
 

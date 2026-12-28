@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import com.isycat.compose.ditto.Checkbox
 import com.isycat.compose.ditto.Chip
 import com.isycat.compose.ditto.Ditto
+import com.isycat.compose.ditto.Looking
+import com.isycat.compose.ditto.lookedAt
 import com.isycat.compose.ditto.DittoIcons
 import com.isycat.editormodule.CodeLocation
 import com.isycat.editormodule.Log
@@ -64,7 +66,7 @@ import toolkit.ui.rememberHover
 
 /**
  * The console: a program's messages, filtered by level and text, repeats collapsed if asked; the
- * chosen message shows whole beneath, with its details, such as a failure's stack.
+ * chosen message shows whole beneath, with its details, such as a failure's stack, until a press anywhere else or Escape.
  */
 @Composable
 fun ConsolePanel(
@@ -116,51 +118,53 @@ fun ConsolePanel(
         }
     }
     fun count(level: Log.Level) = entries.count { it.level == level }
-    Column(modifier.background(Theme.colors.panel)) {
-        // In a narrow panel the filter and the bin go on a line of their own.
-        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), Arrangement.SpaceBetween, Arrangement.spacedBy(6.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                LevelToggle(Log.Level.ERROR, count(Log.Level.ERROR), showErrors) { showErrors = it }
-                LevelToggle(Log.Level.WARNING, count(Log.Level.WARNING), showWarnings) { showWarnings = it }
-                LevelToggle(Log.Level.INFO, count(Log.Level.INFO), showInfo) { showInfo = it }
-                Tip(if (collapsed) "Showing each message once, where it last happened: click to show every one".loc else "Show each message once, counting its repeats".loc) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(collapsed, { collapsed = it }, "Collapse".loc)
-                        Label("Collapse".loc, Modifier.clickable(null, indication = null) { collapsed = !collapsed }, style = Ditto.type.caption, color = Theme.colors.textMuted)
+    Looking(expanded != null, { expanded = null }, modifier) {
+        Column(Modifier.background(Theme.colors.panel)) {
+            // In a narrow panel the filter and the bin go on a line of their own.
+            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), Arrangement.SpaceBetween, Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                    LevelToggle(Log.Level.ERROR, count(Log.Level.ERROR), showErrors) { showErrors = it }
+                    LevelToggle(Log.Level.WARNING, count(Log.Level.WARNING), showWarnings) { showWarnings = it }
+                    LevelToggle(Log.Level.INFO, count(Log.Level.INFO), showInfo) { showInfo = it }
+                    Tip(if (collapsed) "Showing each message once, where it last happened: click to show every one".loc else "Show each message once, counting its repeats".loc) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(collapsed, { collapsed = it }, "Collapse".loc)
+                            Label("Collapse".loc, Modifier.clickable(null, indication = null) { collapsed = !collapsed }, style = Ditto.type.caption, color = Theme.colors.textMuted)
+                        }
                     }
                 }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                SearchField(query, { query = it }, Modifier.width(200.dp), placeholder = "Filter".loc)
-                IconButton(Icons.Trash, "Clear the console".loc, size = Ditto.sizes.control) { log.clear() }
-            }
-        }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (shown.isEmpty()) EmptyMessage(if (entries.isEmpty()) "Nothing to report.".loc else "No messages match the filters.".loc, Modifier.fillMaxSize())
-            LazyColumn(Modifier.fillMaxSize().whileHeld { held = it }.middleButtonAutoScroll(list), state = list, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                itemsIndexed(shown) { index, entry ->
-                    val location = remember(entry) { locate(entry) }
-                    EntryRow(entry, piece(index == 0, index == shown.lastIndex, isExpanded(entry)), isExpanded(entry), location, codeEditor, { location?.let(openCode) }) {
-                        expanded = if (isExpanded(entry)) null else entry
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SearchField(query, { query = it }, Modifier.width(200.dp), placeholder = "Filter".loc)
+                    IconButton(Icons.Trash, "Clear the console".loc, size = Ditto.sizes.control) { log.clear() }
                 }
             }
-            ListScrollbar(list)
-        }
-        // The chosen message whole, however long, and what came with it, to read and copy.
-        val chosen = expanded?.let { choice -> shown.lastOrNull { isExpanded(it) } ?: choice }
-        if (chosen != null) {
-            Separator()
-            SelectionContainer {
-                Column(Modifier.fillMaxWidth().heightIn(max = 200.dp).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(2.dp)) {
-                    Label(chosen.message, style = Theme.type.mono, color = Theme.colors.text, maxLines = Int.MAX_VALUE)
-                    chosen.detail?.let { Label(it, style = Theme.type.mono, color = Theme.colors.textMuted, maxLines = Int.MAX_VALUE) }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (shown.isEmpty()) EmptyMessage(if (entries.isEmpty()) "Nothing to report.".loc else "No messages match the filters.".loc, Modifier.fillMaxSize())
+                LazyColumn(Modifier.fillMaxSize().whileHeld { held = it }.middleButtonAutoScroll(list), state = list, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    itemsIndexed(shown) { index, entry ->
+                        val location = remember(entry) { locate(entry) }
+                        EntryRow(entry, piece(index == 0, index == shown.lastIndex, isExpanded(entry)), isExpanded(entry), location, codeEditor, { location?.let(openCode) }) {
+                            expanded = if (isExpanded(entry)) null else entry
+                        }
+                    }
+                }
+                ListScrollbar(list)
+            }
+            // The chosen message whole, however long, and what came with it, to read and copy.
+            val chosen = expanded?.let { choice -> shown.lastOrNull { isExpanded(it) } ?: choice }
+            if (chosen != null) {
+                val scroll = rememberScrollState()
+                Separator()
+                SelectionContainer {
+                    Column(Modifier.fillMaxWidth().heightIn(max = 200.dp).lookedAt().middleButtonAutoScroll(scroll).verticalScroll(scroll).padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(2.dp)) {
+                        Label(chosen.message, style = Theme.type.mono, color = Theme.colors.text, maxLines = Int.MAX_VALUE)
+                        chosen.detail?.let { Label(it, style = Theme.type.mono, color = Theme.colors.textMuted, maxLines = Int.MAX_VALUE) }
+                    }
                 }
             }
         }
     }
 }
-
 
 /** Tells [held] as a pointer is pressed on this and as none is any more, whatever else takes its presses. */
 private fun Modifier.whileHeld(held: (Boolean) -> Unit): Modifier = pointerInput(Unit) {
@@ -204,7 +208,7 @@ private fun EntryRow(
     }
     val ground = if (chosen) colors.secondaryContainer else Ditto.raised
     Box(
-        Modifier.fillMaxWidth().height(Ditto.sizes.item).background(ground, shape).clip(shape).background(if (hover.hovered) colors.stateHover else Color.Transparent)
+        Modifier.fillMaxWidth().height(Ditto.sizes.item).lookedAt().background(ground, shape).clip(shape).background(if (hover.hovered) colors.stateHover else Color.Transparent)
             .hoverable(hover.source).combinedClickable(hover.source, indication = null, onDoubleClick = if (location != null) onOpen else null, onClick = onClick),
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
