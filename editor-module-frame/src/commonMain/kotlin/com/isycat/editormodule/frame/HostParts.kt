@@ -193,7 +193,7 @@ private fun ColumnScope.WorkArea(state: HostDocuments, program: EditorProgram, f
         KeptPanels(state) { panel ->
             // One docked in the middle has the keyboard as a document does.
             if (panel.document) panel.panel.Content(state.panelPlace, Modifier.fillMaxSize())
-            else PanelKeyboard(state, panel) { panel.panel.Content(state.panelPlace, Modifier.fillMaxSize()) }
+            else PanelKeyboard(state, panel) { PanelWithRow(state, panel) }
         }
     }
     val middle: @Composable () -> Unit = {

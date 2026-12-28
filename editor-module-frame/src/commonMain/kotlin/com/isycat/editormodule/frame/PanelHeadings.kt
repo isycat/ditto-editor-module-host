@@ -84,13 +84,17 @@ internal fun <P : DockPanel> PanelHeadings(
         if (acts) HeadingActions(front, layout)
         end()
     }) {
-        for (panel in tabs) key(panel) {
-            val held = layout.heldThings(panel)
-            val shows = held?.shown()?.key
-            PanelTab(panel, panel == front && shows == null, held, layout, geometry)
-            for (thing in held?.things.orEmpty()) key(thing.key) { HeldTab(thing, panel == front && shows == thing.key, held!!) { layout.show(panel) } }
-        }
+        for (panel in tabs) key(panel) { PanelTabsOf(panel, panel == front, layout, geometry) }
     }
+}
+
+/** [panel]'s tab and those of the things it holds; one of them is lit where it is [inFront]. */
+@Composable
+internal fun <P : DockPanel> PanelTabsOf(panel: P, inFront: Boolean, layout: Docks<P>, geometry: DockGeometry<P>?) {
+    val held = layout.heldThings(panel)
+    val shows = held?.shown()?.key
+    PanelTab(panel, inFront && shows == null, held, layout, geometry)
+    for (thing in held?.things.orEmpty()) key(thing.key) { HeldTab(thing, inFront && shows == thing.key, held!!) { layout.show(panel) } }
 }
 
 /** The thing held that shows in place of the panel's own, null while that shows. */
@@ -98,7 +102,7 @@ private fun HeldThings.shown(): HeldThing? = chosen?.let { chosen -> things.firs
 
 /** What [panel] offers at once at the end of its heading. */
 @Composable
-private fun <P : DockPanel> HeadingActions(panel: P, layout: Docks<P>) {
+internal fun <P : DockPanel> HeadingActions(panel: P, layout: Docks<P>) {
     val failures = LocalCommandFailures.current
     for (action in layout.headingActions(panel)) key(panel, action.name) {
         val menu = action.menu
@@ -201,7 +205,7 @@ private fun HeldTab(thing: HeldThing, lit: Boolean, held: HeldThings, onFront: (
  * go and moves there when let go, or floats in a window of its own when let go outside the work area; a right-click
  * opens its menu at the point in the window ([onMenu]). [origin] is where the tab lies in the window.
  */
-private fun <P : DockPanel> Modifier.tabGestures(
+internal fun <P : DockPanel> Modifier.tabGestures(
     panel: P,
     layout: Docks<P>,
     /** Where the docks lie, for the tab to be dragged among them; null in a window of the panel's own, where it stays. */

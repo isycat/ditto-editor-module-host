@@ -238,7 +238,7 @@ internal fun OpensBeside(
                 rememberPanelKeys(state, panel, search), rememberPanelTurns(state, panel),
             ) {
                 val raise = LocalHostFocus.current
-                PanelKeyboard(state, panel, raise) { panel.panel.Content(state.panelPlace, Modifier.fillMaxSize()) }
+                PanelKeyboard(state, panel, raise) { PanelWithRow(state, panel) }
             }
         }
         for (torn in state.windows.windows.toList()) key(torn) { Torn(windows, icon, state, program, torn, search, searching, onSearched) }

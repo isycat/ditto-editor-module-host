@@ -1,5 +1,7 @@
 package com.isycat.editormodule.host
 
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -162,6 +164,8 @@ class HostDocks(
     override fun headingActions(panel: HostPanel): List<PanelAction> = place?.let(panel.panel::headingActions).orEmpty()
 
     override fun heldThings(panel: HostPanel): HeldThings? = place?.let(panel.panel::heldThings)
+
+    override fun topRow(panel: HostPanel): (@Composable RowScope.() -> Unit)? = place?.let(panel.panel::topRow)
 
     /** Folds it, the keyboard going back from it to the document in front. */
     override fun fold(panel: HostPanel) {

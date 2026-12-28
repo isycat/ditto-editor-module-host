@@ -1,5 +1,6 @@
 package com.isycat.editormodule.extension
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
@@ -182,6 +183,14 @@ interface EditorPanel<in P : PanelPlace> {
 
     /** The things it holds beside what it shows by itself, each to be turned to and closed, read as state; null where it holds none. */
     fun heldThings(place: P): HeldThings? = null
+
+    /**
+     * Its own top row, read as state: what it is worked with above its [Content], as a path and a search, or the kinds of
+     * line a console shows. The host draws it in a row of its own over the content, as high as a panel's heading, 2 between
+     * what stands in it, so that what the host has to put there, as the icon a panel is dragged by, stands in the same row.
+     * The panel does not draw it again. Null for none. For a panel docked beside the documents.
+     */
+    fun topRow(place: P): (@Composable RowScope.() -> Unit)? = null
 
     /**
      * The actions whose keys it hears while it shows, before the editor's commands, wherever the keyboard is: with no

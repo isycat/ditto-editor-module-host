@@ -1,5 +1,7 @@
 package com.isycat.editormodule.host
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
 import toolkit.ui.Icons
 import kotlin.test.Test
@@ -63,6 +65,27 @@ class DocksTest {
         docks.attach(properties)
         docks.fold(properties)
         assertFalse(docks.paneShown(Pane.RIGHT), "the last one folded takes its pane with it")
+    }
+
+    @Test
+    fun aTabLetGoOnAColumnOfTabsGoesAmongThemByHeight() {
+        val docks = docks()
+        docks.moveTo(tree, Dock.BOTTOM)
+        val geometry = DockGeometry<Sample>().apply {
+            workspace = Rect(0f, 0f, 1000f, 600f)
+            this.docks[Dock.BOTTOM] = Rect(0f, 400f, 1000f, 600f)
+            tabs[console] = Rect(6f, 406f, 34f, 434f)
+            tabs[tree] = Rect(6f, 438f, 34f, 466f)
+        }
+        fun drop(x: Float, y: Float) = docks.dropAt(Offset(x, y), geometry, 72f, 34f, properties).let { it.dock to it.index }
+        // A strip over the dock: the band of the empty left pane takes what is let go at its start.
+        assertEquals(Dock.LEFT to 0, drop(20f, 436f))
+        assertEquals(Dock.BOTTOM to 2, drop(900f, 410f))
+        geometry.columns[Dock.BOTTOM] = 40f
+        assertEquals(listOf(Dock.BOTTOM to 0, Dock.BOTTOM to 1, Dock.BOTTOM to 2), listOf(drop(20f, 410f), drop(20f, 436f), drop(20f, 590f)))
+        assertEquals(Dock.LEFT to 0, drop(50f, 436f), "beside the column the band is as before")
+        assertEquals(Dock.BOTTOM_RIGHT to 0, drop(900f, 410f), "with no strip over it, all its far part splits it")
+        assertEquals(Dock.BOTTOM to 2, drop(400f, 410f))
     }
 
     @Test
