@@ -142,6 +142,14 @@ jobs:
               env:
                   TOOLKIT_PRIVATE_DISPLAY: '1'
 
+            # In a process of its own: once a test has asked for OpenGL, no window of its process is drawn by the processor.
+            - name: A window the processor draws, on Windows
+              if: runner.os == 'Windows' && inputs.part == 'native' && inputs.repeat == '' && inputs.tests == ''
+              shell: bash
+              run: ./gradlew :editor-module-frame:mingwX64Test --rerun --tests '*KeptPictureTest' -Pditto.system=windows -Pditto.part=native
+              env:
+                  TOOLKIT_PRIVATE_DISPLAY: '1'
+
             # Edges a few pixels wide, taken with the system's mouse on a display scaled as a laptop's is.
             - name: Panels sized by their edges at 150%, on Windows
               if: runner.os == 'Windows' && inputs.part == 'native' && inputs.repeat == '' && (inputs.tests == '' || contains(inputs.tests, 'PanelSizeWindowTest'))
