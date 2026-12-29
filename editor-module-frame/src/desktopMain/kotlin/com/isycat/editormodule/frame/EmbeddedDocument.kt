@@ -225,7 +225,7 @@ class EmbeddedDocument private constructor(
                         else toolkit.appshell.keys.KeyChord(
                             key.key, control = key.control, shift = key.shift, alt = key.alt, macControl = key.macControl,
                         )
-                        onKey.value(chord, key.preview)
+                        onKey.value.pressed(chord, key.preview)
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled

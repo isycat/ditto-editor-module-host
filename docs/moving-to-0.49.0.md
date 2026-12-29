@@ -131,3 +131,9 @@ there. Its file type can now give all that `FileDocumentType` asks for:
 - The service's version is 2: both runtimes take the same host. One of its own implements `new`, `recover`, `saveTo` and `copy` where it
   has them; `DocumentState` has `file`, `untitled`, `copied` and `number` at its end, all with defaults.
 - `DocumentSnapshot.filesOf(files, file)` gives what a snapshot would write as `file`, with nothing written.
+
+## Keys of a view that hears its own (EDITOR-162)
+
+- `LocalEmbeddedKeyHandler` is public, on every platform. A document whose view is drawn elsewhere (a module of its own, another runtime)
+  reads it in its content and gives it the keys the view leaves: `keys.pressed(chord, preview = false)`. The program takes the key as if
+  it were pressed in the window, and the answer is whether it did anything with it. An `EmbeddedDocument` made only to pass keys on can go.
