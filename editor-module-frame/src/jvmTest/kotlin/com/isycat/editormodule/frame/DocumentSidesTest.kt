@@ -5,8 +5,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -14,9 +18,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -36,6 +42,7 @@ import toolkit.ui.Label
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -197,5 +204,133 @@ class DocumentSidesTest {
         onNodeWithTag("page Alpha").assertIsDisplayed()
         onNodeWithTag("page Beta").assertIsDisplayed()
         assertSame(b, state.front)
+    }
+
+    /** What the views of one document share. */
+    private class Work {
+        var dirty by mutableStateOf(false)
+        var views = 0
+        val closed = mutableListOf<Int>()
+    }
+
+    /** A document that shows in several places at once, each view numbered as it was made. */
+    private class Long(val work: Work) : EditorDocument {
+        val number = ++work.views
+        override val title = "Long"
+        override val file: FilePath? = FilePath.of("/notes/Long.note")
+        override val dirty get() = work.dirty
+        override val undo = null
+        override val anotherView: () -> EditorDocument get() = { Long(work) }
+
+        @Composable
+        override fun Content(modifier: Modifier) = Box(modifier.fillMaxSize().testTag("view $number")) {}
+
+        override fun close() {
+            work.closed += number
+        }
+    }
+
+    private fun ComposeUiTest.dragsCopying(from: Offset, to: Offset) {
+        onNodeWithTag("window").performMultiModalInput {
+            mouse {
+                moveTo(from)
+                press()
+                moveTo(from + (to - from) * 0.5f)
+            }
+            key { keyDown(Key.CtrlLeft) }
+            mouse {
+                moveTo(to)
+                release()
+            }
+            key { keyUp(Key.CtrlLeft) }
+        }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.tabOfLong(at: Int): Offset =
+        onAllNodesWithText("Long")[at].getUnclippedBoundsInRoot().let { Offset(it.left.value + 10, (it.top + it.bottom).value / 2) }
+
+    @Test
+    fun theOnlyDocumentLetGoOnTheRightPartShowsOnBothSides() = shown {
+        val long = Long(Work())
+        state.show(long)
+        state.close(a)
+        state.close(b)
+        waitForIdle()
+        drags(tabOfLong(0), Offset(1100f, 400f)) { assertEquals(600.dp, onNodeWithTag(DROP_TAG).getUnclippedBoundsInRoot().left) }
+        assertTrue(state.splitOf(null).split)
+        onNodeWithTag("view 1").assertIsDisplayed()
+        onNodeWithTag("view 2").assertIsDisplayed()
+        assertEquals(2, (state.front as Long).number)
+        // Its tab moved back onto the other's side leaves one.
+        drags(tabOfLong(1), Offset(200f, 400f))
+        assertFalse(state.splitOf(null).split)
+        assertEquals(1, state.documents.size)
+        assertEquals(listOf(1), long.work.closed, "the one moved is where it was let go")
+    }
+
+    @Test
+    fun heldToCopyATabStaysOnItsSideToo() = shown {
+        val long = Long(Work())
+        state.show(long)
+        waitForIdle()
+        dragsCopying(tabOfLong(0), Offset(1100f, 400f))
+        assertEquals(listOf<EditorDocument>(a, b, long), state.documentsIn(null, false))
+        assertEquals(2, (state.documentsIn(null, true).single() as Long).number)
+        // Again: the view there already comes forward, none is made.
+        state.show(long)
+        waitForIdle()
+        dragsCopying(tabOfLong(0), Offset(900f, 400f))
+        assertEquals(2, long.work.views)
+        assertEquals(2, (state.front as Long).number)
+        // One that shows in one place at a time moves, the key held or not.
+        dragsCopying(tab(b), Offset(900f, 400f))
+        assertTrue(b in state.documentsIn(null, true))
+        assertEquals(4, state.documents.size)
+    }
+
+    @Test
+    fun workIsAskedAboutOnceAsTheLastOfItsViewsCloses() = shown {
+        val long = Long(Work())
+        long.work.dirty = true
+        state.show(long)
+        assertTrue(state.showTwice(long))
+        val other = state.front!!
+        state.quit()
+        assertEquals(1, state.open.asking?.documents?.size)
+        state.cancelAsked()
+        state.close(other)
+        assertNull(state.open.asking, "nothing is lost: it is open on the other side")
+        assertEquals(listOf(2), long.work.closed)
+        assertFalse(state.splitOf(null).split)
+        state.close(long)
+        assertEquals(listOf<EditorDocument>(long), state.open.asking?.documents)
+        state.discardAsked()
+        assertEquals(listOf(2, 1), long.work.closed)
+    }
+
+    @Test
+    fun aFileOpenedAgainShowsInTheViewInUse() = shown {
+        val long = Long(Work())
+        state.show(long)
+        state.showTwice(long)
+        val other = state.front
+        state.open(long.file!!)
+        assertSame(other, state.front)
+        state.show(a)
+        state.open(long.file!!)
+        assertSame(long, state.front)
+    }
+
+    @Test
+    fun viewsInTwoWindowsAreOneAgainAsTheWindowCloses() = shown {
+        val long = Long(Work())
+        state.show(long)
+        state.showTwice(long)
+        state.tearOff(state.front!!, null)
+        assertFalse(state.splitOf(null).split)
+        assertEquals(4, state.documents.size)
+        state.closeWindow(state.windows.windows.single())
+        assertEquals(3, state.documents.size)
     }
 }

@@ -17,6 +17,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
+import androidx.compose.ui.input.pointer.isAltPressed
+import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -68,6 +71,12 @@ internal class WindowSides(private val state: HostDocuments, private val program
     /** Whether the window is a phone's, which shows one document whatever its split. */
     var touch by mutableStateOf(false)
 
+    /** The keys held as the pointer last did anything on the bar, a tab pulled off it included. */
+    var held: PointerKeyboardModifiers? = null
+
+    /** Whether the key that copies what is dragged is held, as for files (Option on a Mac, Ctrl elsewhere): a tab let go then stays, its document showing on the other side too. */
+    private val copies: Boolean get() = held?.let { if (state.settings.keymap.mac) it.isAltPressed else it.isCtrlPressed } == true
+
     private var carried: Pair<EditorDocument, Offset>? by mutableStateOf(null)
 
     /** Whether a tab let go on the documents' area can show beside the rest there. */
@@ -87,12 +96,16 @@ internal class WindowSides(private val state: HostDocuments, private val program
     /** What lights up as where the tab pulled off the bar would go; null where it would go nowhere among the documents. */
     val lit: Rect? get() = carried?.let { (document, at) -> dropOf(document, at) }
 
+    /** Whether [document] let go on the other side stays on its own too: with the key held that copies, or as the only one there is to show beside itself. */
+    private fun twice(document: EditorDocument): Boolean =
+        state.showsTwice(document) && (copies || !state.splitOf(torn).split && !state.windows.splits(document))
+
     /** The part of the documents' area that takes [document] let go [at] in the window. */
     private fun dropOf(document: EditorDocument, at: Offset): Rect? {
         if (!splits || !area.contains(at) || document.coversWindow || state.frontOf(torn)?.coversWindow == true) return null
         val split = state.splitOf(torn)
         if (!split.split) {
-            if (!state.windows.splits(document) || at.x < area.right - area.width * SPLIT_PART) return null
+            if (!state.windows.splits(document) && !twice(document) || at.x < area.right - area.width * SPLIT_PART) return null
             return Rect(area.left + area.width * split.share, area.top, area.right, area.bottom)
         }
         val other = !state.windows.inSecond(document)
@@ -101,16 +114,19 @@ internal class WindowSides(private val state: HostDocuments, private val program
 
     /**
      * [document]'s tab, of the [second] side's row or the first's, was let go [at] in the window: among the other side's
-     * tabs or on its document it moves there, and on the right part of the only one it splits. Whether it did either.
+     * tabs or on its document it moves there, and on the right part of the only one it splits. It shows on both sides where
+     * it is let go to stay on its own too ([twice]). Whether it did any.
      */
     fun letGo(document: EditorDocument, at: Offset, second: Boolean?): Boolean {
         if (second != null) strips[!second]?.places?.takeIf { it.area?.contains(at) == true }?.let { bar ->
             // The first side's row has the middle's panels before its documents.
             val before = if (second && torn == null) state.docks.tabs.getValue(com.isycat.editormodule.host.Dock.CENTER).size else 0
-            state.moveInto(document, torn, (bar.indexAt(at.x) - before).coerceAtLeast(0), !second)
+            val index = (bar.indexAt(at.x) - before).coerceAtLeast(0)
+            if (twice(document)) state.showTwice(document, index) else state.moveInto(document, torn, index, !second)
             return true
         }
         if (dropOf(document, at) == null) return false
+        if (twice(document)) return state.showTwice(document)
         if (second == null) return state.split(document)
         state.moveInto(document, torn, Int.MAX_VALUE, !second)
         return true
@@ -206,6 +222,11 @@ private fun TabSplit<*>.edge(): Float = when (folded) {
 
 private fun SidePlaces.put(second: Boolean, place: Rect) {
     if (second) this.second = place else first = place
+}
+
+/** Has [sides] know the keys held as the pointer moves and lets go here, before what it does is heard. */
+internal fun Modifier.hearsKeysHeld(sides: WindowSides): Modifier = pointerInput(sides) {
+    awaitPointerEventScope { while (true) sides.held = awaitPointerEvent(PointerEventPass.Initial).keyboardModifiers }
 }
 
 /** Its place in the window, in pixels, however little of it shows. */

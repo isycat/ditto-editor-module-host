@@ -319,6 +319,32 @@ class HostRecoveryTest {
         assertEquals(listOf("typed again"), copies())
     }
 
+    /** A document shown on both sides of a window is kept once, by whichever view of it is open, and let go in both as it is saved. */
+    @Test
+    fun aDocumentShownTwiceIsKeptOnce() {
+        val host = MemoryHost()
+        val recovery = HostRecovery(directory, host.files, Runs.ended("run"))
+        val documents = HostDocuments(
+            "Notes", HostExtensions.of(listOf(com.isycat.editormodule.sample.NoteModule())), Log(), NoDialogs, CoroutineScope(Dispatchers.Unconfined), platform = host, recovery = recovery,
+        )
+        fun copies() = host.files.files.keys.filter { it.startsWith(recovery.own) && it.name.endsWith(".note") }.map { host.files.files.getValue(it).decodeToString() }
+        val note = com.isycat.editormodule.sample.NoteModule.Note(documents.documentContext, FilePath.of("/notes/long.note"), "note:", untitled = false)
+        documents.show(note)
+        assertTrue(documents.showTwice(note))
+        val other = documents.front as com.isycat.editormodule.sample.NoteModule.Note
+        other.add("typed")
+        assertEquals("note: typed", note.text)
+        documents.keepUnsaved()
+        assertEquals(listOf("note: typed"), copies())
+        documents.close(note)
+        assertNull(documents.asking)
+        assertEquals(listOf("note: typed"), copies(), "the one left open keeps it")
+        assertTrue(documents.showTwice(other))
+        documents.save(documents.front!!)
+        assertEquals(false, other.dirty)
+        assertEquals(emptyList(), copies(), "saved in one, it is saved in both")
+    }
+
     /** One that calls itself clean as its save begins has its copy until the save has gone well. */
     @Test
     fun aCopyStaysThroughASaveThatFails() {

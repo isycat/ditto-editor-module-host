@@ -40,7 +40,8 @@ class HostContext internal constructor(
      */
     override fun open(file: FilePath): EditorDocument? {
         documents.open(file)
-        return documents.documents.firstOrNull { !it.untitled && it.file == file }
+        // Of two views of it, the one that came forward.
+        return documents.front?.takeIf { !it.untitled && it.file == file } ?: documents.documents.firstOrNull { !it.untitled && it.file == file }
     }
 
     override fun show(document: EditorDocument) = documents.show(document)

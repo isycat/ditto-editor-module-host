@@ -15,6 +15,7 @@ abstract interface <#A: kotlin/Any?> toolkit.appshell/DocumentKind { // toolkit.
     open fun closing(#A) // toolkit.appshell/DocumentKind.closing|closing(1:0){}[0]
     open fun covers(#A): kotlin/Boolean // toolkit.appshell/DocumentKind.covers|covers(1:0){}[0]
     open fun discard(#A) // toolkit.appshell/DocumentKind.discard|discard(1:0){}[0]
+    open fun sameWork(#A, #A): kotlin/Boolean // toolkit.appshell/DocumentKind.sameWork|sameWork(1:0;1:0){}[0]
     open fun settle(kotlin.collections/List<#A>, kotlin/Function0<kotlin/Unit>) // toolkit.appshell/DocumentKind.settle|settle(kotlin.collections.List<1:0>;kotlin.Function0<kotlin.Unit>){}[0]
 }
 
@@ -65,8 +66,10 @@ final class <#A: kotlin/Any> toolkit.appshell/OpenDocuments { // toolkit.appshel
     final fun goForward(): kotlin/Boolean // toolkit.appshell/OpenDocuments.goForward|goForward(){}[0]
     final fun moveInto(#A, toolkit.ui/TabWindow<#A>?, kotlin/Int) // toolkit.appshell/OpenDocuments.moveInto|moveInto(1:0;toolkit.ui.TabWindow<1:0>?;kotlin.Int){}[0]
     final fun moveInto(#A, toolkit.ui/TabWindow<#A>?, kotlin/Int, kotlin/Boolean) // toolkit.appshell/OpenDocuments.moveInto|moveInto(1:0;toolkit.ui.TabWindow<1:0>?;kotlin.Int;kotlin.Boolean){}[0]
+    final fun otherViews(#A): kotlin.collections/List<#A> // toolkit.appshell/OpenDocuments.otherViews|otherViews(1:0){}[0]
     final fun saveAsked() // toolkit.appshell/OpenDocuments.saveAsked|saveAsked(){}[0]
     final fun show(#A) // toolkit.appshell/OpenDocuments.show|show(1:0){}[0]
+    final fun showBeside(#A, #A, kotlin/Int = ...) // toolkit.appshell/OpenDocuments.showBeside|showBeside(1:0;1:0;kotlin.Int){}[0]
     final fun split(#A): kotlin/Boolean // toolkit.appshell/OpenDocuments.split|split(1:0){}[0]
     final fun stepping(kotlin/Boolean, kotlin/Function0<kotlin/Boolean>): kotlin/Boolean // toolkit.appshell/OpenDocuments.stepping|stepping(kotlin.Boolean;kotlin.Function0<kotlin.Boolean>){}[0]
     final fun tearOff(#A, androidx.compose.ui.unit/IntOffset?) // toolkit.appshell/OpenDocuments.tearOff|tearOff(1:0;androidx.compose.ui.unit.IntOffset?){}[0]

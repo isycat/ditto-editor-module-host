@@ -178,9 +178,15 @@ open class HostDocuments(
             uncover(document)
         }
         override fun covers(document: EditorDocument) = document.coversWindow
+        override fun sameWork(one: EditorDocument, other: EditorDocument) = this@HostDocuments.sameWork(one, other)
 
         override fun closed(document: EditorDocument) {
             recovered.removeAll { it === document }
+            views.remove(document)?.let { shared ->
+                shared.remove(document)
+                // Its work goes on in the other view, whose own copy is kept from now on.
+                if (shared.isNotEmpty()) keepUnsaved()
+            }
             pinnedDocuments.remove(document)
             settling.remove(document)
             unsettled.remove(document)
@@ -556,7 +562,7 @@ open class HostDocuments(
      * The documents whose unsaved work [keepForSystemEnd] would not keep, as [keepUnsaved] says of each: what a program its
      * system asks before ending it has to ask the person about. On the interface's thread.
      */
-    suspend fun lostAtSystemEnd(): List<EditorDocument> = documents.toList().filter { document ->
+    suspend fun lostAtSystemEnd(): List<EditorDocument> = works().filter { document ->
         val recovery = recovery
         hasUnsavedWork(document) && (
             recovery == null || !settings.keepUnsavedWork || !document.canAutoSave ||
@@ -578,7 +584,7 @@ open class HostDocuments(
             return emptyList()
         }
         val writing = ArrayList<Deferred<Boolean>>()
-        for (document in documents.toList()) {
+        for (document in works()) {
             // After a failure, a document may be what failed.
             runCatching { keeping(document, recovery, writer) }
                 .onSuccess { it?.let(writing::add) }
@@ -598,7 +604,7 @@ open class HostDocuments(
         if (!hasUnsavedWork(document)) {
             // Clean again, by undoing or a save of its own: an older copy would be offered back over its file. One
             // being saved may call itself clean before it is, and has its copy until that has gone well.
-            if (!unsaved(document) && saving.none { it === document }) forgetKept(document, writer)
+            if (!unsaved(document) && saving.none { sameWork(it, document) }) forgetKept(document, writer)
             return null
         }
         val file = fileOf(document)
@@ -803,6 +809,46 @@ open class HostDocuments(
      */
     fun split(document: EditorDocument): Boolean = open.split(document).also { if (it) problem = null }
 
+    /** The views open of each document shown more than once ([EditorDocument.anotherView]), by each of them, the first opened first. */
+    private val views = HashMap<EditorDocument, MutableList<EditorDocument>>()
+
+    /** Whether [one] and [other] are views of one and the same document, or one of them. */
+    fun sameWork(one: EditorDocument, other: EditorDocument): Boolean = one === other || views[one]?.any { it === other } == true
+
+    /** Every view open of the document [document] is one of, itself alone where it is the only one. */
+    private fun viewsOf(document: EditorDocument): List<EditorDocument> = views[document]?.toList() ?: listOf(document)
+
+    /** The documents open, each once however many views of it are: the first of them. */
+    private fun works(): List<EditorDocument> = documents.filter { viewsOf(it).first() === it }
+
+    /** Whether [document] can show on both sides of its window at once ([showTwice]). */
+    fun showsTwice(document: EditorDocument): Boolean = document.anotherView != null && !document.coversWindow
+
+    /**
+     * Shows [document] on the other side of its window too, in another view of it ([EditorDocument.anotherView]) with a
+     * place of its own, in use there: a second side where its window shows one, else with [index] of that side's tabs before
+     * it, or the view that side has already. Whether it did.
+     */
+    fun showTwice(document: EditorDocument, index: Int = Int.MAX_VALUE): Boolean {
+        if (document !in documents || !showsTwice(document)) return false
+        val window = windows.windowOf(document)
+        val second = windows.inSecond(document)
+        if (splitOf(window).split) documentsIn(window, !second).firstOrNull { sameWork(it, document) }?.let { there ->
+            show(there)
+            return true
+        }
+        val view = document.anotherView?.invoke() ?: return false
+        val shared = views.getOrPut(document) { mutableListOf(document) }
+        shared += view
+        views[view] = shared
+        locked(typed) { typed.firstOrNull { it.first === document }?.second }?.let { typed(view, it) }
+        if (recovered.any { it === document }) recovered += view
+        if (previewing === document) previewing = null
+        open.showBeside(document, view, index)
+        problem = null
+        return true
+    }
+
     /** Keeps the first side's part of the main window for the program's next run, once the edge between its sides was dragged. */
     fun keepSplit() {
         runCatching { preferences?.write(SPLIT, windows.splitOf(null).share.toString()) }.onFailure { log.warning("Could not keep where the split stands: ${it.message}") }
@@ -835,7 +881,7 @@ open class HostDocuments(
     /** Notes [document], about to go, among the [closedTabs]: one of a file. One never saved has nothing to come back from, as its kept copy goes with it. */
     private fun noteClosing(document: EditorDocument) {
         val file = document.file
-        if (document.untitled || file == null || document is PreferencesDocument) return
+        if (document.untitled || file == null || document is PreferencesDocument || viewsOf(document).size > 1) return
         closedTabs.removeAll { it.file == file }
         val window = windows.windowOf(document)
         closedTabs += ClosedTab(file, window, documentsIn(window).indexOf(document))
@@ -1126,7 +1172,11 @@ open class HostDocuments(
     }
 
     /** The document open of [file], where one is. */
-    private fun openOf(file: FilePath): EditorDocument? = documents.firstOrNull { !it.untitled && fileOf(it) == file }
+    private fun openOf(file: FilePath): EditorDocument? {
+        // Of two views of it, the one in use, else the one on the side in use.
+        val open = documents.filter { !it.untitled && fileOf(it) == file }
+        return open.firstOrNull { it === front } ?: open.firstOrNull { windows.windowOf(it) === active && windows.inSecond(it) == splitOf(active).inSecond } ?: open.firstOrNull()
+    }
 
     /** The document in the preview tab ([preview]), which the next file previewed takes over unless it was edited or kept. */
     var previewing: EditorDocument? by mutableStateOf(null)
@@ -1246,7 +1296,7 @@ open class HostDocuments(
      */
     fun autoSave() {
         if (!toolkit.ui.AutoSave.enabled) return
-        for (document in documents.toList()) {
+        for (document in works()) {
             if (!document.savesByItself || !document.canAutoSave || !document.dirty || document.untitled || !autoSaving.add(document)) continue
             scope.launch {
                 try {
@@ -1479,8 +1529,7 @@ open class HostDocuments(
             return false
         }
         save.savedAs(file)
-        recovered.removeAll { it === document }
-        forgetKept(document)
+        savedWork(document)
         problem = save.said
         filesLately.note(file)
         return true
@@ -1497,8 +1546,7 @@ open class HostDocuments(
         if (elsewhere && byItself) return false
         return when (val outcome = if (elsewhere) document.saveAndWait(file) else if (byItself) document.saveByItself() else document.saveAndWait()) {
             com.isycat.editormodule.extension.SaveOutcome.Saved -> {
-                recovered.removeAll { it === document }
-                forgetKept(document)
+                savedWork(document)
                 problem = null
                 document.file?.let(filesLately::note)
                 true
@@ -1508,6 +1556,12 @@ open class HostDocuments(
                 false
             }
         }
+    }
+
+    /** [document] is saved, in every view of it: nothing is kept of it against a crash any more. */
+    private fun savedWork(document: EditorDocument) = viewsOf(document).forEach { view ->
+        recovered.removeAll { it === view }
+        forgetKept(view)
     }
 
     /** The file [document] saves to, or for one that is no file's, where Save as starts: its title in the documents directory. */
