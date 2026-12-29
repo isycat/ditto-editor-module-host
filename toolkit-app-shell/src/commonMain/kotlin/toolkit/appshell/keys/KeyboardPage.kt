@@ -383,7 +383,7 @@ private fun Shared(name: @Composable () -> Unit, keys: @Composable () -> Unit, w
     if (width >= ONE_LINE.roundToPx()) {
         val room = width - buttons.width - 3 * apart
         val shares = listOf(NAME, KEYS, WHERE).map { (room * it / (NAME + KEYS + WHERE)).toInt() }
-        val placed = shares.mapIndexed(::wide) + buttons
+        val placed = shares.mapIndexed { part, room -> wide(part, room) } + buttons
         val height = placed.maxOf { it.height }
         layout(width, height) {
             var x = 0
