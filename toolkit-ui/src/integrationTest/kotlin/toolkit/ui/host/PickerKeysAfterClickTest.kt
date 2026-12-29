@@ -81,7 +81,7 @@ class PickerKeysAfterClickTest {
         settle()
     }
 
-    private fun open(directory: FilePath) = await("${directory.name} never opened") { picker.get()?.state?.startsWith("$directory: ") == true }
+    private fun open(directory: FilePath) = await("${directory.name} never opened") { picker.get()?.state?.replace('\\', '/')?.startsWith("$directory: ") == true }
 
     @OptIn(DelicateCoroutinesApi::class)
     @Test
