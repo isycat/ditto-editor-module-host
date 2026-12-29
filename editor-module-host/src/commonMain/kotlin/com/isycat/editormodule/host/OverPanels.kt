@@ -128,7 +128,8 @@ class OverPanels(
     /**
      * Where they all stand, as compose-lib's `PanelPlaces` takes it for `saved`: for a program that goes over to the shared
      * panels, so that nobody's own layout is lost. An edge has one width there, that of its first panel. Those of a stack at an
-     * edge's bottom stand at its foot there too; in a compose-lib that has no such stack yet, last at that edge. Null where nothing was ever kept, and the program's own first places hold.
+     * edge's bottom stand at its foot there too; in a compose-lib that has no such stack yet, last at that edge.
+     * Null where nothing was ever kept, and the program's own first places hold.
      */
     fun forPanelPlaces(): String? {
         if (read(ORDER).isNullOrEmpty() && panels.all { read(key(it)).isNullOrEmpty() }) return null
