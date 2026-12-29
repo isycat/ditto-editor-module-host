@@ -67,6 +67,8 @@ fun runEditor(
     /** The program's places, project directories and file icons in the file picker its windows draw. */
     files: toolkit.ui.FilesInWindow = toolkit.ui.FilesInWindow(),
 ): Nothing {
+    // Started only to see whether it starts, as the version before it asks before it lets it in (docs/updates.md).
+    if (program.updates != null) toolkit.appshell.update.UpdateStart.answerTrial(program.id, program.version)
     // Every process it starts ends with it, however it ends (toolkit.shell.OwnProcesses).
     toolkit.shell.OwnProcesses.contain()
     if ("--off-screen" in args) toolkit.ui.host.PrivateDesktop.startThere(args)?.let { exitProcess(it) }
@@ -82,6 +84,8 @@ fun runEditor(
     // The log's oldest runs go on the IO threads, for as long as the program runs.
     val kept = if (run.offScreen) SessionHome.NOTHING else sessionHome(home.filePath, program.id, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO))
     val log = com.isycat.editormodule.Log(file = kept.log)
+    val updates = if (run.offScreen || run.quitAfter != null) null else updatesOf(program, kept) { log.info(it) }
+    if (updates != null && toolkit.appshell.update.UpdateStart.goesBack(updates, run.files.map { it.filePath })) exitProcess(0)
     // A run off the screen is a check's: its end is never shown to the person as a crash of theirs.
     if (!run.offScreen) catchCrashes(program, log)
     javax.swing.SwingUtilities.invokeAndWait(toolkit.ui.SwingPainting::dark)
@@ -107,6 +111,7 @@ fun runEditor(
             val session = remember {
                 EditorSession(program, modules, scope, dialogs, kept, onQuit = ::exitApplication, log = log, shared = settings).also { session ->
                     running = session
+                    session.documents.updates = updates
                     session.open(run.files.map { it.filePath })
                     FinderFiles.openWith { session.documents.open(it.filePath) }.forEach { session.documents.open(it.filePath) }
                     if (!run.offScreen) SystemQuit.asks(session::quit)
@@ -140,6 +145,8 @@ fun runEditor(
     if (status == 0) {
         log.info("the program ended well")
         toolkit.crash.Crashes.ended()
+        updates?.started()
+        running?.documents?.startsAnewWith?.let { files -> updates?.startsAnew(files) }
     }
     exitProcess(status)
 }

@@ -50,6 +50,11 @@ kotlin {
             // The kinds of file a program opens, which the offer to open them names (FileTypesOffer).
             api(project(":toolkit-shell"))
             api(libs.compose.kmp.ui)
+            // GitHub's list of a program's releases, and a release's signed manifest (update.Updates).
+            implementation(libs.kotlinx.serialization.json)
+        }
+        getByName("desktopTest").dependencies {
+            implementation(kotlin("test"))
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
@@ -61,6 +66,8 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)
+            // Releases signed as a program's are (UpdatesTest).
+            implementation(project(":toolkit-package"))
             // The jobs list driven headless, as a person clicks it (JobsListTest).
             implementation(libs.compose.ui.test)
             for (skiko in listOf(libs.skiko.windows, libs.skiko.linux, libs.skiko.macos.x64, libs.skiko.macos.arm64)) runtimeOnly(skiko)

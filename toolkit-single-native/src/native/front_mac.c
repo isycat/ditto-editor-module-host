@@ -47,7 +47,8 @@ int main(int argc, char **argv) {
     *name++ = 0;
     char quiet[PATH_MAX];
     if (snprintf(quiet, sizeof(quiet), "%s/../app/splash-quiet.txt", self) >= (int)sizeof(quiet)) return 127;
-    int plain = 0;
+    // A new version tried out by the one that runs (toolkit.appshell.update) shows no card.
+    int plain = getenv("TOOLKIT_UPDATE_TRIAL") != NULL;
     for (int i = 1; i < argc && !plain; i++) plain = listed(quiet, argv[i]);
     char target[PATH_MAX];
     if (snprintf(target, sizeof(target), "%s/%s-%s", self, name, plain ? "plain" : "splash") >= (int)sizeof(target)) return 127;

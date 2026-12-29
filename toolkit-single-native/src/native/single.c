@@ -1094,6 +1094,8 @@ static int offScreenGiven(HANDLE self, uint64_t at, uint32_t size) {
  */
 static int startSplash(Splash *s, HANDLE self, uint64_t at, uint32_t size, const wchar_t *times) {
     if (size < SPLASH_HEADER) return 0;
+    // A new version tried out by the one that runs (toolkit.appshell.update) shows nothing.
+    if (GetEnvironmentVariableW(L"TOOLKIT_UPDATE_TRIAL", NULL, 0) > 0) return 0;
     unsigned char head[SPLASH_HEADER];
     if (!readAt(self, at, head, SPLASH_HEADER) || memcmp(head, "MSSPLASH", 8) != 0) return 0;
     uint32_t headerSize = u32(head + 8);

@@ -13,6 +13,12 @@ import java.util.concurrent.TimeUnit
  *
  * `linux-front <app directory> <launcher>...` makes the toolkit's front (toolkit-single-native, front_posix.c) each
  * named launcher of the Linux app directory jpackage made ([LinuxFront]).
+ *
+ * `release-key new` prints a new key to sign releases with, and its public half on the error stream; `release-key public`
+ * prints the public half of the key on the input.
+ *
+ * `sign-release <manifest> --program <id> --version <version> --public <key's public half> <system>=<file>...` writes the
+ * manifest of a release, each file signed with the key on the input ([ReleaseSigning]).
  */
 object Cli {
     @JvmStatic
@@ -20,7 +26,9 @@ object Cli {
         val code = when (args.firstOrNull()) {
             "single-file" -> singleFile(args.drop(1))
             "linux-front" -> linuxFront(args.drop(1))
-            else -> usage("commands: single-file, linux-front")
+            "release-key" -> releaseKey(args.drop(1))
+            "sign-release" -> signRelease(args.drop(1))
+            else -> usage("commands: single-file, linux-front, release-key, sign-release")
         }
         kotlin.system.exitProcess(code)
     }
@@ -64,6 +72,41 @@ object Cli {
         println("made the toolkit's front ${names.joinToString()} in $dir")
         return 0
     }
+
+    private fun releaseKey(args: List<String>): Int {
+        val key = when (args.singleOrNull()) {
+            "new" -> ReleaseSigning.newKey().also(::println)
+            "public" -> null
+            else -> return usage("release-key: new or public")
+        }
+        val signing = ReleaseSigning.read(key?.byteInputStream() ?: System.`in`) ?: return usage(NO_KEY)
+        if (key == null) println(signing.publicKey) else System.err.println("public half: ${signing.publicKey}")
+        return 0
+    }
+
+    private fun signRelease(args: List<String>): Int {
+        val manifest = args.getOrNull(0)?.takeIf { !it.startsWith("--") }?.let(Path::of) ?: return usage("sign-release needs the manifest to write")
+        val program = option(args, "--program") ?: return usage("sign-release needs --program: the program's id")
+        val version = option(args, "--version") ?: return usage("sign-release needs --version")
+        val public = option(args, "--public") ?: return usage("sign-release needs --public: the public key the program carries")
+        val files = LinkedHashMap<String, Path>()
+        for (argument in args.drop(1).filter { '=' in it }) {
+            val file = Path.of(argument.substringAfter('='))
+            if (!Files.isRegularFile(file)) return usage("there is no file $file")
+            if (files.put(argument.substringBefore('='), file) != null) return usage("two files for ${argument.substringBefore('=')}")
+        }
+        val signing = ReleaseSigning.read(System.`in`) ?: return usage(NO_KEY)
+        if (!signing.publicKey.equals(public, ignoreCase = true)) return usage("the key on the input is not the one the program carries")
+        try {
+            Files.writeString(manifest, signing.manifest(program, version, files))
+        } catch (unfit: IllegalArgumentException) {
+            return usage(unfit.message.orEmpty())
+        }
+        println("signed $program $version for ${files.keys.joinToString()} in $manifest")
+        return 0
+    }
+
+    private const val NO_KEY = "the key on the input is missing or damaged"
 
     /** Signs the Mac bundle [bundle] ad hoc, as a bundle changed after jpackage signed it must be; null where it was. */
     private fun sign(bundle: Path): String? {

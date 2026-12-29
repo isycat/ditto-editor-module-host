@@ -16,14 +16,19 @@ import toolkit.shell.curl.toolkit_web_post
 
 /** Linux: libcurl, loaded as it is first asked for (src/nativeInterop/cinterop/curl.def); nothing where the system has none. */
 actual object Web {
-    actual fun get(url: String, timeoutMillis: Int): ByteArray? = memScoped {
+    actual fun get(url: String, timeoutMillis: Int): ByteArray? = read(url, null, 200L, timeoutMillis)
+
+    actual fun part(url: String, from: Long, length: Int, timeoutMillis: Int): ByteArray? = read(url, "$from-${from + length - 1}", 206L, timeoutMillis)
+
+    /** What [url] holds, or its bytes [range], where it is answered with [wanted]. */
+    private fun read(url: String, range: String?, wanted: Long, timeoutMillis: Int): ByteArray? = memScoped {
         val body = alloc<toolkit_web_body>()
         body.data = null
         body.length = 0u
         body.failed = 0
         try {
-            val status = toolkit_web_get(url, timeoutMillis.toLong(), body.ptr)
-            if (status != 200L) null else body.data?.readBytes(body.length.toInt()) ?: ByteArray(0)
+            val status = toolkit_web_get(url, range, timeoutMillis.toLong(), body.ptr)
+            if (status != wanted) null else body.data?.readBytes(body.length.toInt()) ?: ByteArray(0)
         } finally {
             toolkit_web_free(body.ptr)
         }

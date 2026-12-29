@@ -85,6 +85,13 @@ object Outside {
         return true
     }
 
+    /** Starts [command] as [start] does, but waits until it runs, as a program about to end must: why it did not start, null where it did or is refused. */
+    fun startNow(command: List<String>, directory: FilePath? = null): String? {
+        if (allowed) return startOrWhy(command, directory?.text)
+        refuse(command.joinToString(" "))
+        return null
+    }
+
     private fun refuse(what: String): Boolean {
         while (true) {
             val now = kept.value
