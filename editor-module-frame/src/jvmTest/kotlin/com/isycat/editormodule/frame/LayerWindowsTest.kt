@@ -254,6 +254,23 @@ class LayerWindowsTest {
     }
 
     @Test
+    fun aLinkInAboutClosesItAndGoesOn() = runComposeUiTest {
+        val keys = com.isycat.editormodule.host.InputRouter(state, toolkit.ui.TextFocus()) {}
+        var openAtPress: Boolean? = null
+        val about = com.isycat.editormodule.host.ProgramAbout("Keeps notes.", "1.2", links = listOf("Third-party licences" to { openAtPress = state.aboutOpen }))
+        val program = EditorProgram("notes", "Notes", about = about) { toolkit.ui.Label("Start a note") }
+        setContent {
+            EditorTheme { Box(Modifier.size(1100.dp, 700.dp)) { EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}) } }
+        }
+        state.aboutOpen = true
+        waitForIdle()
+        onNodeWithText("Third-party licences").performClick()
+        waitForIdle()
+        assertEquals(false, openAtPress)
+        onNodeWithText("Keeps notes.").assertDoesNotExist()
+    }
+
+    @Test
     fun aProgramWithAnActionBarAsksOnceHowManyButtons() = runComposeUiTest {
         val directory = java.nio.file.Files.createTempDirectory("asks")
         val kept = toolkit.files.Preferences(directory)

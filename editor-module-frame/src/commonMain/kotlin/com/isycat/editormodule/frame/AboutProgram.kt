@@ -12,7 +12,7 @@ import com.isycat.editormodule.host.HostDocuments
 import toolkit.ui.Icons
 import toolkit.ui.OverWindow
 
-/** What [program] is ([EditorProgram.about]) over its window, its name, version and facts copied by a press. */
+/** What [program] is ([EditorProgram.about]) over its window, its name, version and facts copied by a press; a link closes it and goes on. */
 @Suppress("DEPRECATION")
 @Composable
 internal fun AboutProgram(state: HostDocuments, program: EditorProgram) {
@@ -24,6 +24,12 @@ internal fun AboutProgram(state: HostDocuments, program: EditorProgram) {
             program.name, about.line, about.version, programMark(program), onClose = { state.aboutOpen = false },
             onCopy = { clipboard.setText(AnnotatedString((listOf("${program.name} ${about.version}") + facts.map { (what, says) -> "$what: $says" }).joinToString("\n"))) },
             wordmark = about.wordmark, facts = facts,
+            links = about.links.map { (words, go) ->
+                words to {
+                    state.aboutOpen = false
+                    go()
+                }
+            },
         )
     }
 }

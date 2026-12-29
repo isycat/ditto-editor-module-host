@@ -475,7 +475,7 @@ class TextFocus {
     private val fields = ArrayList<Field>()
 
     /** A field by its [token], with where it is and how it ends where it ends on a press outside it ([TextInput]'s `onLeave`). */
-    private class Field(val token: Any, val leaving: Leaving?)
+    private class Field(val token: Any, val leaving: Leaving?, val keep: (() -> Unit)? = null)
 
     /**
      * Whether a [TextInput] in this window is being typed in, or is about to be: one that takes the keyboard as it
@@ -508,10 +508,10 @@ class TextFocus {
         fields += Field(token, leaves)
     }
 
-    /** [token]'s field has them too, [under] the others: a text that stands in a toolkit's field leaves to that how it ends. */
-    internal fun entered(token: Any, under: Boolean) {
+    /** [token]'s text of the design's own parts has them too, under the others: the field it stands in says how it ends. [keep] has it kept and left. */
+    internal fun enteredUnder(token: Any, keep: () -> Unit) {
         left(token)
-        if (under) fields.add(0, Field(token, null)) else fields += Field(token, null)
+        fields.add(0, Field(token, null, keep))
     }
 
     /** [token]'s field gave the text keys up, where it had them. */
@@ -546,6 +546,14 @@ class TextFocus {
         /** The keys are in [window]'s: each key pressed in a window says so before anything in it sees the key. */
         fun keysIn(window: TextFocus) {
             keys = window
+        }
+
+        /**
+         * What is typed in any window's fields is kept, and they are left, as by a click elsewhere: before what depends on
+         * it, as whether a document closing has work unsaved. A view that edits text of its own keeps the keyboard.
+         */
+        fun keepTyped() {
+            for (window in shown.toList()) window.fields.mapNotNull { it.keep }.forEach { it() }
         }
 
         internal fun shows(window: TextFocus) {
