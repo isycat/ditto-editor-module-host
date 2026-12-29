@@ -21,10 +21,18 @@ class ProgramAbout(
      * its version. Read as its About shows, so it may name what is known only once a window has opened.
      */
     val facts: () -> List<Pair<String, String>> = { emptyList() },
+    /** What its About leads to, under all that, each by its words and what a press on them does once About has closed: "Third-party licences". */
+    val links: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
+    @Deprecated("Kept for programs built against 0.48.0", level = DeprecationLevel.HIDDEN)
+    constructor(
+        line: String, version: String, mark: (@Composable () -> androidx.compose.ui.graphics.painter.Painter)? = null, wordmark: (@Composable () -> Unit)? = null,
+        facts: () -> List<Pair<String, String>> = { emptyList() },
+    ) : this(line, version, mark, wordmark, facts, emptyList())
+
     @Deprecated("Kept for programs built against 0.45.0", level = DeprecationLevel.HIDDEN)
     constructor(line: String, version: String, mark: (@Composable () -> androidx.compose.ui.graphics.painter.Painter)? = null, wordmark: (@Composable () -> Unit)? = null) :
-        this(line, version, mark, wordmark, { emptyList() })
+        this(line, version, mark, wordmark, { emptyList() }, emptyList())
 }
 
 /**
@@ -205,6 +213,12 @@ class EditorProgram(
      * the person opens stays open in that editor, in later runs too. None by default.
      */
     val closedPanes: (editor: String?) -> Set<Pane> = { emptySet() },
+    /**
+     * What takes all that is carried over a window from other programs while its start shows, as
+     * [com.isycat.editormodule.extension.EditorDocument.carryTarget] does over a document. None by default: files let go
+     * there open, as Open opens them.
+     */
+    val startCarryTarget: ((HostDocuments) -> com.isycat.editormodule.CarryTarget?)? = null,
     /**
      * What shows with no document open: what starts one, and what opens one. Most programs show the frame's `HostStart`,
      * which this is where null, with their own recent documents and what to start from.

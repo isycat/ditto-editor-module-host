@@ -548,6 +548,9 @@ class TextFocus {
             keys = window
         }
 
+        @Deprecated("Kept for programs built against 0.49.0", ReplaceWith("com.isycat.compose.ditto.keepTyped()"), DeprecationLevel.HIDDEN)
+        fun keepTyped() = com.isycat.compose.ditto.keepTyped()
+
         internal fun shows(window: TextFocus) {
             shown += window
         }

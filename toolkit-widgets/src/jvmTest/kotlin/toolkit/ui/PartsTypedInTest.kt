@@ -14,12 +14,14 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.isycat.compose.ditto.Tree
 import com.isycat.compose.ditto.TreeItem
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -64,6 +66,27 @@ class PartsTypedInTest {
         shown = false
         waitForIdle()
         assertFalse(text.typing)
+    }
+
+    @Test
+    fun whatIsTypedIsKeptAsItsDocumentCloses() = runComposeUiTest {
+        var far by mutableStateOf(5.0)
+        setContent {
+            EditorTheme {
+                text = checkNotNull(LocalTextFocus.current)
+                Column(Modifier.width(300.dp)) { NumberField(far, { far = it }, name = "Far") }
+            }
+        }
+        onNodeWithText("5", substring = true, useUnmergedTree = true).performClick()
+        waitForIdle()
+        onNode(hasSetTextAction()).performTextReplacement("7")
+        runOnIdle {
+            assertTrue(text.typing)
+            com.isycat.compose.ditto.keepTyped()
+            assertEquals(7.0, far, "at once, as the close that follows asks whether anything is unsaved")
+        }
+        waitForIdle()
+        assertTrue(text.typing, "the question may be answered with Cancel, and typing goes on")
     }
 
     @Test

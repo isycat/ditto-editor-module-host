@@ -1109,6 +1109,7 @@ final class toolkit.ui/TextFocus { // toolkit.ui/TextFocus|null[0]
         final val typing // toolkit.ui/TextFocus.Companion.typing|{}typing[0]
             final fun <get-typing>(): kotlin/Boolean // toolkit.ui/TextFocus.Companion.typing.<get-typing>|<get-typing>(){}[0]
 
+        final fun keepTyped() // toolkit.ui/TextFocus.Companion.keepTyped|keepTyped(){}[0]
         final fun keysIn(toolkit.ui/TextFocus) // toolkit.ui/TextFocus.Companion.keysIn|keysIn(toolkit.ui.TextFocus){}[0]
     }
 }

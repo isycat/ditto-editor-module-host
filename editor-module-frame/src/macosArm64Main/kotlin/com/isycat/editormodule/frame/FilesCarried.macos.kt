@@ -13,15 +13,19 @@ import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.InspectorInfo
+import com.isycat.editormodule.CarryTarget
+import com.isycat.editormodule.DropEffect
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.useContents
 import kotlinx.coroutines.launch
 import platform.AppKit.NSDragOperation
 import platform.AppKit.NSDragOperationCopy
+import platform.AppKit.NSDragOperationLink
 import platform.AppKit.NSDragOperationNone
 import platform.AppKit.NSDraggingInfoProtocol
 import platform.AppKit.NSPasteboard
 import platform.AppKit.NSPasteboardTypeFileURL
+import platform.AppKit.NSPasteboardTypeString
 import platform.AppKit.NSPasteboardURLReadingFileURLsOnlyKey
 import platform.AppKit.NSView
 import platform.AppKit.NSViewHeightSizable
@@ -33,22 +37,23 @@ import toolkit.files.FilePath
 import toolkit.ui.FilePicker
 import toolkit.ui.LocalFileDialogs
 
-// AppKit's drop: Compose's own macOS window takes none, so a view over what it draws does, wherever this lies in it.
-internal actual fun Modifier.filesDropped(onDrop: (List<FilePath>) -> Boolean): Modifier = this then FilesDroppedElement(onDrop)
+// AppKit's drag: Compose's own macOS window takes none, so a view over what it draws does, wherever this lies in it. The
+// picture of what is dragged is the program's it comes from.
+internal actual fun Modifier.filesCarried(target: CarryTarget, pictured: () -> Boolean): Modifier = this then FilesCarriedElement(target)
 
-private data class FilesDroppedElement(val onDrop: (List<FilePath>) -> Boolean) : ModifierNodeElement<FilesDroppedNode>() {
-    override fun create() = FilesDroppedNode(onDrop)
+private data class FilesCarriedElement(val target: CarryTarget) : ModifierNodeElement<FilesCarriedNode>() {
+    override fun create() = FilesCarriedNode(target)
 
-    override fun update(node: FilesDroppedNode) {
-        node.onDrop = onDrop
+    override fun update(node: FilesCarriedNode) {
+        node.target = target
     }
 
     override fun InspectorInfo.inspectableProperties() {
-        name = "filesDropped"
+        name = "filesCarried"
     }
 }
 
-private class FilesDroppedNode(var onDrop: (List<FilePath>) -> Boolean) : Modifier.Node(), CompositionLocalConsumerModifierNode, GlobalPositionAwareModifierNode {
+private class FilesCarriedNode(var target: CarryTarget) : Modifier.Node(), CompositionLocalConsumerModifierNode, GlobalPositionAwareModifierNode {
     private var lies = Rect.Zero
     private var view: DropView? = null
 
@@ -61,7 +66,7 @@ private class FilesDroppedNode(var onDrop: (List<FilePath>) -> Boolean) : Modifi
             // The window has its content's view once it has drawn, not while it is first composed.
             withFrameNanos {}
             val content = currentValueOf(LocalEditorParent)().takeIf { it != 0L }?.let(MacPointer::window)?.contentView ?: return@launch
-            view = DropView(content, ::takes, { files -> onDrop(files) }).also(content::addSubview)
+            view = DropView(content, ::takes) { target }.also(content::addSubview)
         }
     }
 
@@ -76,27 +81,48 @@ private class FilesDroppedNode(var onDrop: (List<FilePath>) -> Boolean) : Modifi
 
 /**
  * All of [content], a window's, for what is dragged over it alone: it draws nothing, and a press goes to what is under it.
- * Files let go where [takes] says, in the content's own pixels, go to [onDrop], which answers whether it took them.
+ * What is carried where [takes] says, in the content's own pixels, is told to [target].
  */
-private class DropView(content: NSView, private val takes: (Offset) -> Boolean, private val onDrop: (List<FilePath>) -> Boolean) : NSView(content.bounds) {
+private class DropView(content: NSView, private val takes: (Offset) -> Boolean, private val target: () -> CarryTarget) : NSView(content.bounds) {
+    /** What is carried, read once for all its moves; null while nothing is, or nothing that could be taken. */
+    private var carry: PathsCarried? = null
+
     init {
         autoresizingMask = NSViewWidthSizable or NSViewHeightSizable
-        registerForDraggedTypes(listOf(NSPasteboardTypeFileURL))
+        registerForDraggedTypes(listOf(NSPasteboardTypeFileURL, NSPasteboardTypeString))
     }
 
     override fun hitTest(point: CValue<NSPoint>): NSView? = null
 
-    override fun draggingEntered(sender: NSDraggingInfoProtocol): NSDragOperation = operation(sender)
+    override fun draggingEntered(sender: NSDraggingInfoProtocol): NSDragOperation {
+        carry = carried(sender.draggingPasteboard)
+        return operation(sender)
+    }
 
     override fun draggingUpdated(sender: NSDraggingInfoProtocol): NSDragOperation = operation(sender)
 
-    // Copied, never moved: the files stay where they are. A source that lets nobody copy, as the Dock's, keeps them.
-    private fun operation(drag: NSDraggingInfoProtocol): NSDragOperation =
-        if (takes(place(drag)) && drag.draggingSourceOperationMask and NSDragOperationCopy != 0uL) NSDragOperationCopy else NSDragOperationNone
+    override fun draggingExited(sender: NSDraggingInfoProtocol?) {
+        if (carry != null) target().left()
+        carry = null
+    }
+
+    // Copied or linked, never moved: the files stay where they are. A source that allows neither, as the Dock, keeps them.
+    private fun operation(drag: NSDraggingInfoProtocol): NSDragOperation {
+        val what = carry ?: return NSDragOperationNone
+        val at = place(drag)
+        if (!takes(at)) return NSDragOperationNone.also { target().left() }
+        val allowed = drag.draggingSourceOperationMask
+        return when (target().over(what.carried, at)) {
+            DropEffect.NONE -> NSDragOperationNone
+            DropEffect.LINK -> if (allowed and NSDragOperationLink != 0uL) NSDragOperationLink else allowed and NSDragOperationCopy
+            DropEffect.COPY -> allowed and NSDragOperationCopy
+        }
+    }
 
     override fun performDragOperation(sender: NSDraggingInfoProtocol): Boolean {
-        val files = files(sender.draggingPasteboard)
-        return files.isNotEmpty() && onDrop(files)
+        val what = carry ?: return false
+        carry = null
+        return target().dropped(what.letGo, place(sender))
     }
 
     /** Where [drag] is, from the content's left and top, in device pixels. */
@@ -107,8 +133,11 @@ private class DropView(content: NSView, private val takes: (Offset) -> Boolean, 
         return convertPoint(drag.draggingLocation, fromView = null).useContents { Offset((x * scale).toFloat(), ((high - y) * scale).toFloat()) }
     }
 
-    /** The files on [pasteboard]; Finder may name one by its number on the disk, which its path is asked for. */
-    private fun files(pasteboard: NSPasteboard): List<FilePath> =
-        pasteboard.readObjectsForClasses(listOf(NSURL), mapOf<Any?, Any?>(NSPasteboardURLReadingFileURLsOnlyKey to true)).orEmpty()
+    /** The files on [pasteboard], or its text where it has none; Finder may name one by its number on the disk, which its path is asked for. */
+    private fun carried(pasteboard: NSPasteboard): PathsCarried? {
+        val files = pasteboard.readObjectsForClasses(listOf(NSURL), mapOf<Any?, Any?>(NSPasteboardURLReadingFileURLsOnlyKey to true)).orEmpty()
             .mapNotNull { (it as? NSURL)?.filePathURL?.path?.let(FilePath::of) }
+        val text = if (files.isEmpty()) pasteboard.stringForType(NSPasteboardTypeString)?.takeIf { it.isNotEmpty() } else null
+        return if (files.isEmpty() && text == null) null else PathsCarried(files, text)
+    }
 }
