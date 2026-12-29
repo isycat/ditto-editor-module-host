@@ -1,0 +1,9 @@
+# A shared library of a few lines, which the build makes to check ditto.gradle.CargoLibrary (cargoProbe, build.gradle.kts).
+[package]
+name = "cargo-probe"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "cargo_probe"
+crate-type = ["cdylib"]
