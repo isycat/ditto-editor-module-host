@@ -83,8 +83,10 @@ internal actual object NativeDesktop {
 
     actual val frames: Pair<Long, Long>? get() = windows.frames
 
-    /** The system keeps the window's own title bar here. */
-    actual val controls: toolkit.ui.WindowControls? get() = null
+    /** The window's own title bar, where its window manager's frame is off. */
+    actual val controls: toolkit.ui.WindowControls? get() = titleBar?.takeIf { it.own }
+
+    private val titleBar: X11TitleBar? get() = mainWindow?.let(X11TitleBar::of)
 
     actual fun entitle(title: String) {
         mainWindow?.entitled(title)
@@ -106,7 +108,7 @@ internal actual object NativeDesktop {
 
     actual val mainThread: kotlinx.coroutines.CoroutineDispatcher get() = androidx.compose.ui.util.DesktopNativeMainThread.dispatcher
 
-    actual fun captionControls(): toolkit.ui.WindowControls? = null
+    actual fun captionControls(): toolkit.ui.WindowControls? = titleBar
 
     private var mainWindow: androidx.compose.ui.window.NativeWindow? = null
 
@@ -184,26 +186,39 @@ internal actual object NativeDesktop {
     /** This window as it stands when not maximised: a maximised one has less of a frame. */
     private fun Standing.usual(): Standing = if (maximised) unmaximised ?: this else this
 
-    private fun Standing.after(change: WindowChange): Bounds =
-        usual().let { change.bounds(listOf(screen), area, it.bounds, it.frameWidth, it.frameHeight) }
+    /** The window manager's frame around the window once it has [ownCaption] or not: none, the one it has, or the desktop's usual one. */
+    private fun Standing.frameWith(ownCaption: Boolean): List<Int> {
+        val own = controls != null
+        return when {
+            ownCaption && (own || titleBar != null) -> NO_FRAME
+            own -> standing(::toolkit_x11_desktop)?.frame ?: NO_FRAME
+            else -> usual().frame
+        }
+    }
 
-    actual fun placeAfter(change: WindowChange): WindowPlace? = standing()?.let { it.after(change).place(change.maximised && it.managed) }
+    private fun Standing.after(change: WindowChange, frame: List<Int>): Bounds =
+        change.bounds(listOf(screen), area, usual().bounds, frame[0] + frame[1], frame[2] + frame[3])
+
+    actual fun placeAfter(change: WindowChange): WindowPlace? =
+        standing()?.let { it.after(change, it.frameWith(change.ownCaption)).place(change.maximised && it.managed) }
 
     actual fun contentSize(change: WindowChange): IntSize {
         val now = standing() ?: return IntSize(change.width, change.height)
-        val outer = if (change.maximised && now.managed) now.area else now.after(change)
-        return now.usual().let { IntSize(outer.width - it.frameWidth, outer.height - it.frameHeight) }
+        val frame = now.frameWith(change.ownCaption)
+        val outer = if (change.maximised && now.managed) now.area else now.after(change, frame)
+        return IntSize(outer.width - frame[0] - frame[1], outer.height - frame[2] - frame[3])
     }
 
     actual suspend fun change(change: WindowChange, step: (String) -> Unit) {
         val before = standing() ?: return
-        val to = before.after(change)
-        val usual = before.usual()
-        val width = to.width - usual.frameWidth
-        val height = to.height - usual.frameHeight
+        val frame = before.frameWith(change.ownCaption)
+        val to = before.after(change, frame)
+        val width = to.width - frame[0] - frame[1]
+        val height = to.height - frame[2] - frame[3]
         val maximised = change.maximised && before.managed
+        titleBar?.let { if (change.ownCaption) it.takeOff() else it.giveBack() }
         if (toolkit_x11_put(mainWindowId, to.x, to.y, width, height, if (maximised) 1 else 0) == 0) return
-        unmaximised = Standing(Bounds(to.x + usual.frame[0], to.y + usual.frame[2], width, height), usual.frame, before.area, before.screen, false, before.managed)
+        unmaximised = Standing(Bounds(to.x + frame[0], to.y + frame[2], width, height), frame, before.area, before.screen, false, before.managed)
         // The window manager gives the size asked for, its own (a tiling one), or none: known by the size it has and keeps.
         val asked = TimeSource.Monotonic.markNow()
         var last = before.content
@@ -256,7 +271,7 @@ internal actual object NativeDesktop {
 
     actual fun beside(look: BesideLook, onCloseRequest: () -> Unit, content: @Composable (toolkit.ui.WindowControls?) -> Unit): OtherWindow {
         val scale = toolkit_x11_scale()
-        val desktop = standing(::toolkit_x11_desktop)
+        val desktop = desktop(look.ownCaption)
         val to = look.bounds(scale, listOfNotNull(desktop?.screen)) { at ->
             if (desktop == null) return@bounds null
             val monitor = monitor { toolkit_x11_monitor_at(at.x, at.y, it) }
@@ -276,17 +291,38 @@ internal actual object NativeDesktop {
             Standing(Bounds(to.x + desktop.frame[0], to.y + desktop.frame[2], width, height), desktop.frame, desktop.area, desktop.screen, false, desktop.managed)
         }
         var id = 0uL
+        var bar: X11TitleBar? = null
         val window = windows.beside(look.title, inside, look.icon, onCloseRequest, opened = {
             id = it.id
             toolkit_x11_entitle_new(id, look.title)
+            if (look.ownCaption) bar = X11TitleBar.of(it)?.takeIf { bar -> bar.takeOff(new = true) }
             // Else its window manager places it.
             if (to != null) toolkit_x11_open(id, to.x, to.y, width, height, if (maximised) 1 else 0)
         }) {
             WhenSettled { standing { read -> toolkit_x11_stands(id, read) }?.let { if (!it.maximised) usual = it } }
-            content(null)
+            ClosesWith(bar)
+            // Its content composed anew, as it is once it has another window's locals, ended it with the first.
+            androidx.compose.runtime.DisposableEffect(bar) {
+                bar?.takeOff()
+                onDispose {}
+            }
+            content(bar)
         }
         return X11Window(window) { usual }
     }
+
+    /** Ends [bar] as the window's content goes, before the window does. */
+    @Composable
+    private fun ClosesWith(bar: X11TitleBar?) {
+        androidx.compose.runtime.DisposableEffect(bar) { onDispose { bar?.closing() } }
+    }
+
+    /** How the desktop stands before a window opens on it, the frame its window manager is to put around one that draws its own title bar being none. */
+    private fun desktop(ownCaption: Boolean): Standing? = standing(::toolkit_x11_desktop)?.let {
+        if (ownCaption && X11TitleBar.supported) Standing(it.content, NO_FRAME, it.area, it.screen, it.maximised, it.managed) else it
+    }
+
+    private val NO_FRAME = List(4) { 0 }
 
     /** Runs [act] once each new size of the window settled, as the window manager says it is maximised only after giving it the size. */
     @Composable
@@ -381,7 +417,7 @@ internal actual object NativeDesktop {
         // Read by every window as it is made, the dialogs' too; a program that set its own keeps it.
         if (windowsAppId == null) windowsAppId = programWindowClass()
         val change = place?.let { WindowChange(0, 0, it, ownCaption, centred) }
-        val remembered = change?.let { standing(::toolkit_x11_desktop)?.placed(it) }
+        val remembered = change?.let { desktop(ownCaption)?.placed(it) }
         val opens = remembered?.opensAt(change.maximised)
         // Half a pixel over, as Compose rounds the size down to device pixels.
         val scale = toolkit_x11_scale()
@@ -392,6 +428,7 @@ internal actual object NativeDesktop {
             toolkit_x11_entitle_new(it.id, title)
             // One that ran before in this process may have closed hidden.
             hidden = null
+            if (ownCaption) titleBar?.takeOff(new = true)
             if (remembered != null && opens != null) {
                 val at = remembered.bounds
                 val content = remembered.content
@@ -406,6 +443,7 @@ internal actual object NativeDesktop {
                     known = it.place()
                 }
             }
+            ClosesWith(androidx.compose.runtime.remember { titleBar })
             content(quit)
         }
         LinuxSystemEnd.leave()
@@ -413,7 +451,7 @@ internal actual object NativeDesktop {
 
     /** Where a window goes with [change] on a desktop that stands so, when not maximised. */
     private fun Standing.placed(change: WindowChange): Standing {
-        val to = after(change)
+        val to = after(change, frame)
         return Standing(Bounds(to.x + frame[0], to.y + frame[2], to.width - frameWidth, to.height - frameHeight), frame, area, screen, false, managed)
     }
 

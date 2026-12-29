@@ -1,0 +1,403 @@
+# Linux: a window without its window manager's frame, which still moves, resizes, minimises and maximises it (X11TitleBar.kt), via libX11.so.6, loaded at runtime as x11Capture's.
+package = com.isycat.editormodule.frame.x11
+linkerOpts = -ldl -lpthread
+---
+#include <dlfcn.h>
+#include <poll.h>
+#include <pthread.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <time.h>
+#include <unistd.h>
+
+typedef struct {
+    int type;
+    unsigned long serial;
+    int send_event;
+    void *display;
+    unsigned long window, message_type;
+    int format;
+    long l[5];
+    // As large as Xlib's XEvent.
+    long pad[24];
+} toolkit_x11_frame_message;
+typedef struct { int type; unsigned long serial; int send_event; void *display; unsigned long event, window; int x, y, width, height; } toolkit_x11_frame_configured;
+typedef struct { int type; unsigned long serial; int send_event; void *display; unsigned long window, atom; } toolkit_x11_frame_property;
+typedef struct {
+    int type; unsigned long serial; int send_event; void *display; unsigned long window, root, subwindow, time;
+    int x, y, x_root, y_root; unsigned int state, button;
+} toolkit_x11_frame_button;
+typedef struct {
+    unsigned long background_pixmap, background_pixel, border_pixmap, border_pixel;
+    int bit_gravity, win_gravity, backing_store;
+    unsigned long backing_planes, backing_pixel;
+    int save_under;
+    long event_mask, do_not_propagate_mask;
+    int override_redirect;
+    unsigned long colormap, cursor;
+} toolkit_x11_frame_set;
+
+typedef struct {
+    // A connection of its own, which its thread alone uses while that runs.
+    void *display;
+    pthread_t thread;
+    int wake[2];
+    unsigned long root, window;
+    // Input-only windows along the window's sides, to resize it from, in toolkit_x11_frame_directions' order.
+    unsigned long edges[8];
+    int edge, corner, width, height;
+    int shown;
+    volatile int maximised;
+    void (*changed)(unsigned long window, int maximised);
+} toolkit_x11_frame;
+
+static struct toolkit_x_frame_functions {
+    void *(*OpenDisplay)(const char *);
+    int (*CloseDisplay)(void *);
+    unsigned long (*DefaultRootWindow)(void *);
+    int (*DefaultScreen)(void *);
+    unsigned long (*InternAtom)(void *, const char *, int);
+    int (*GetWindowProperty)(void *, unsigned long, unsigned long, long, long, int, unsigned long, unsigned long *, int *, unsigned long *, unsigned long *, unsigned char **);
+    int (*ChangeProperty)(void *, unsigned long, unsigned long, unsigned long, int, int, const unsigned char *, int);
+    int (*DeleteProperty)(void *, unsigned long, unsigned long);
+    int (*GetGeometry)(void *, unsigned long, unsigned long *, int *, int *, unsigned int *, unsigned int *, unsigned int *, unsigned int *);
+    int (*TranslateCoordinates)(void *, unsigned long, unsigned long, int, int, int *, int *, unsigned long *);
+    int (*QueryPointer)(void *, unsigned long, unsigned long *, unsigned long *, int *, int *, int *, int *, unsigned int *);
+    unsigned long (*CreateWindow)(void *, unsigned long, int, int, unsigned int, unsigned int, unsigned int, int, unsigned int, void *, unsigned long, toolkit_x11_frame_set *);
+    int (*DestroyWindow)(void *, unsigned long);
+    unsigned long (*CreateFontCursor)(void *, unsigned int);
+    int (*FreeCursor)(void *, unsigned long);
+    int (*MoveWindow)(void *, unsigned long, int, int);
+    int (*MoveResizeWindow)(void *, unsigned long, int, int, unsigned int, unsigned int);
+    int (*MapRaised)(void *, unsigned long);
+    int (*UnmapWindow)(void *, unsigned long);
+    int (*IconifyWindow)(void *, unsigned long, int);
+    int (*SelectInput)(void *, unsigned long, long);
+    int (*UngrabPointer)(void *, unsigned long);
+    int (*SendEvent)(void *, unsigned long, int, long, void *);
+    int (*Sync)(void *, int);
+    int (*Free)(void *);
+    int (*ConnectionNumber)(void *);
+    int (*Pending)(void *);
+    int (*NextEvent)(void *, void *);
+} toolkit_xf;
+
+// _NET_WM_MOVERESIZE's directions: top, right, bottom, left, then top left, top right, bottom right, bottom left; and X's pointers for them.
+static const int toolkit_x11_frame_directions[8] = {1, 3, 5, 7, 0, 2, 4, 6};
+static const unsigned int toolkit_x11_frame_cursors[8] = {138, 96, 16, 70, 134, 136, 14, 12};
+
+static int toolkit_x11_frame_ready(void) {
+    static int asked = 0, ready = 0;
+    if (asked) return ready;
+    asked = 1;
+    void *lib = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
+    if (lib == NULL) return 0;
+#define TOOLKIT_TAKE(name) if ((*(void **)&toolkit_xf.name = dlsym(lib, "X" #name)) == NULL) return 0
+    TOOLKIT_TAKE(OpenDisplay);
+    TOOLKIT_TAKE(CloseDisplay);
+    TOOLKIT_TAKE(DefaultRootWindow);
+    TOOLKIT_TAKE(DefaultScreen);
+    TOOLKIT_TAKE(InternAtom);
+    TOOLKIT_TAKE(GetWindowProperty);
+    TOOLKIT_TAKE(ChangeProperty);
+    TOOLKIT_TAKE(DeleteProperty);
+    TOOLKIT_TAKE(GetGeometry);
+    TOOLKIT_TAKE(TranslateCoordinates);
+    TOOLKIT_TAKE(QueryPointer);
+    TOOLKIT_TAKE(CreateWindow);
+    TOOLKIT_TAKE(DestroyWindow);
+    TOOLKIT_TAKE(CreateFontCursor);
+    TOOLKIT_TAKE(FreeCursor);
+    TOOLKIT_TAKE(MoveWindow);
+    TOOLKIT_TAKE(MoveResizeWindow);
+    TOOLKIT_TAKE(MapRaised);
+    TOOLKIT_TAKE(UnmapWindow);
+    TOOLKIT_TAKE(IconifyWindow);
+    TOOLKIT_TAKE(SelectInput);
+    TOOLKIT_TAKE(UngrabPointer);
+    TOOLKIT_TAKE(SendEvent);
+    TOOLKIT_TAKE(Sync);
+    TOOLKIT_TAKE(Free);
+    TOOLKIT_TAKE(ConnectionNumber);
+    TOOLKIT_TAKE(Pending);
+    TOOLKIT_TAKE(NextEvent);
+#undef TOOLKIT_TAKE
+    return ready = 1;
+}
+
+// Up to max 32-bit values of window's property name, a C long each; how many there are.
+static int toolkit_x11_frame_values(void *display, unsigned long window, const char *name, long *out, int max) {
+    unsigned long type = 0, count = 0, left = 0;
+    int format = 0, n = 0;
+    unsigned char *data = NULL;
+    if (toolkit_xf.GetWindowProperty(display, window, toolkit_xf.InternAtom(display, name, 0), 0, max, 0, 0, &type, &format, &count, &left, &data) != 0 || data == NULL) return 0;
+    if (format == 32) for (; n < (int)count && n < max; n++) out[n] = ((long *)data)[n];
+    toolkit_xf.Free(data);
+    return n;
+}
+
+static int toolkit_x11_frame_has(void *display, unsigned long window, const char *property, const char *atom) {
+    long values[512];
+    long wanted = (long)toolkit_xf.InternAtom(display, atom, 0);
+    for (int i = toolkit_x11_frame_values(display, window, property, values, 512) - 1; i >= 0; i--) if (values[i] == wanted) return 1;
+    return 0;
+}
+
+// Whether name holds part, in small letters or capitals.
+static int toolkit_x11_frame_named(const char *name, const char *part) {
+    size_t length = strlen(part);
+    for (; *name != 0; name++) if (strncasecmp(name, part, length) == 0) return 1;
+    return 0;
+}
+
+// What the display's window manager does, asked once: whether it moves and resizes windows for programs, which every
+// desktop's does, and whether it takes a maximised one down to its usual size as its title bar is dragged. Those named do;
+// Openbox among others drags it along as large as it is, so there it is done for it (toolkit_x11_frame_take_down).
+static int toolkit_x11_frame_moves = 0, toolkit_x11_frame_takes_down = 0;
+
+static int toolkit_x11_frame_supported(void) {
+    static int asked = 0;
+    if (asked) return toolkit_x11_frame_moves;
+    asked = 1;
+    if (!toolkit_x11_frame_ready()) return 0;
+    void *display = toolkit_xf.OpenDisplay(NULL);
+    if (display == NULL) return 0;
+    unsigned long root = toolkit_xf.DefaultRootWindow(display);
+    long manager[1] = {0};
+    if (toolkit_x11_frame_values(display, root, "_NET_SUPPORTING_WM_CHECK", manager, 1) == 1 && manager[0] != 0
+        && toolkit_x11_frame_has(display, root, "_NET_SUPPORTED", "_NET_WM_MOVERESIZE")) {
+        toolkit_x11_frame_moves = 1;
+        static const char *const down[] = {"Mutter", "GNOME Shell", "Muffin", "Gala", "Budgie", "Metacity", "Marco", "Xfwm4", "KWin", "Compiz"};
+        unsigned long type = 0, count = 0, left = 0;
+        int format = 0;
+        // Xlib ends it with a 0 of its own.
+        unsigned char *name = NULL;
+        if (toolkit_xf.GetWindowProperty(display, (unsigned long)manager[0], toolkit_xf.InternAtom(display, "_NET_WM_NAME", 0), 0, 256, 0, 0, &type, &format, &count, &left, &name) == 0 && name != NULL) {
+            if (format == 8) for (int i = 0; i < (int)(sizeof(down) / sizeof(down[0])); i++) if (toolkit_x11_frame_named((char *)name, down[i])) toolkit_x11_frame_takes_down = 1;
+            toolkit_xf.Free(name);
+        }
+    }
+    toolkit_xf.CloseDisplay(display);
+    return toolkit_x11_frame_moves;
+}
+
+static void toolkit_x11_frame_ask(toolkit_x11_frame *frame, const char *name, long a, long b, long c, long d, long e) {
+    toolkit_x11_frame_message message;
+    memset(&message, 0, sizeof(message));
+    message.type = 33; // ClientMessage
+    message.display = frame->display;
+    message.window = frame->window;
+    message.message_type = toolkit_xf.InternAtom(frame->display, name, 0);
+    message.format = 32;
+    message.l[0] = a;
+    message.l[1] = b;
+    message.l[2] = c;
+    message.l[3] = d;
+    message.l[4] = e;
+    toolkit_xf.SendEvent(frame->display, frame->root, 0, (1L << 20) | (1L << 19), &message); // SubstructureRedirect, SubstructureNotify
+    toolkit_xf.Sync(frame->display, 0);
+}
+
+// Has the window manager move the window (8) or resize it (toolkit_x11_frame_directions) with the pointer at x, y, until the first button goes up.
+static void toolkit_x11_frame_move_resize(toolkit_x11_frame *frame, int x, int y, int direction) {
+    toolkit_x11_frame_ask(frame, "_NET_WM_MOVERESIZE", x, y, direction, 1, 1);
+}
+
+static void toolkit_x11_frame_maximise(toolkit_x11_frame *frame, int on) {
+    toolkit_x11_frame_ask(
+        frame, "_NET_WM_STATE", on ? 1 : 0, (long)toolkit_xf.InternAtom(frame->display, "_NET_WM_STATE_MAXIMIZED_VERT", 0),
+        (long)toolkit_xf.InternAtom(frame->display, "_NET_WM_STATE_MAXIMIZED_HORZ", 0), 1, 0);
+}
+
+static int toolkit_x11_frame_is_maximised(toolkit_x11_frame *frame) {
+    return toolkit_x11_frame_has(frame->display, frame->window, "_NET_WM_STATE", "_NET_WM_STATE_MAXIMIZED_VERT")
+        && toolkit_x11_frame_has(frame->display, frame->window, "_NET_WM_STATE", "_NET_WM_STATE_MAXIMIZED_HORZ");
+}
+
+// Where the pointer is on the root window; whether its first button is down.
+static int toolkit_x11_frame_pointer(toolkit_x11_frame *frame, int *x, int *y) {
+    unsigned long top, child;
+    int inX, inY;
+    unsigned int held = 0;
+    *x = *y = 0;
+    return toolkit_xf.QueryPointer(frame->display, frame->root, &top, &child, x, y, &inX, &inY, &held) && (held & (1 << 8)) != 0;
+}
+
+static int toolkit_x11_frame_place(toolkit_x11_frame *frame, int *out) {
+    unsigned long top, child;
+    int x, y;
+    unsigned int width, height, border, depth;
+    if (!toolkit_xf.GetGeometry(frame->display, frame->window, &top, &x, &y, &width, &height, &border, &depth)) return 0;
+    out[2] = (int)width;
+    out[3] = (int)height;
+    return toolkit_xf.TranslateCoordinates(frame->display, frame->window, frame->root, 0, 0, &out[0], &out[1], &child);
+}
+
+// Takes the maximised window down to its usual size and puts it under the pointer, which stays as far along its title bar as it was.
+static void toolkit_x11_frame_take_down(toolkit_x11_frame *frame) {
+    int from[4], to[4], pressedX, pressedY, x, y;
+    if (!toolkit_x11_frame_place(frame, from)) return;
+    toolkit_x11_frame_pointer(frame, &pressedX, &pressedY);
+    toolkit_x11_frame_maximise(frame, 0);
+    memcpy(to, from, sizeof(to));
+    for (int i = 0; i < 75 && (toolkit_x11_frame_is_maximised(frame) || (to[2] == from[2] && to[3] == from[3])); i++) {
+        usleep(4000);
+        if (!toolkit_x11_frame_place(frame, to)) return;
+    }
+    if (!toolkit_x11_frame_pointer(frame, &x, &y)) return;
+    int along = (int)((long)(pressedX - from[0]) * to[2] / (from[2] > 0 ? from[2] : 1));
+    toolkit_xf.MoveWindow(frame->display, frame->window, x - along, y - (pressedY - from[1]));
+}
+
+static void toolkit_x11_frame_drag(toolkit_x11_frame *frame) {
+    int x, y;
+    if (!toolkit_x11_frame_takes_down && toolkit_x11_frame_is_maximised(frame)) toolkit_x11_frame_take_down(frame);
+    if (toolkit_x11_frame_pointer(frame, &x, &y)) toolkit_x11_frame_move_resize(frame, x, y, 8);
+}
+
+static void toolkit_x11_frame_raise(toolkit_x11_frame *frame) {
+    if (frame->shown) for (int i = 0; i < 8; i++) toolkit_xf.MapRaised(frame->display, frame->edges[i]);
+}
+
+// Lays the edges along the window's sides and corners.
+static void toolkit_x11_frame_lay(toolkit_x11_frame *frame, int width, int height) {
+    if (width == frame->width && height == frame->height) return;
+    frame->width = width;
+    frame->height = height;
+    int w = width, h = height, e = frame->edge, c = frame->corner;
+    if (w <= 2 * c || h <= 2 * c) return;
+    int boxes[8][4] = {
+        {c, 0, w - 2 * c, e}, {w - e, c, e, h - 2 * c}, {c, h - e, w - 2 * c, e}, {0, c, e, h - 2 * c},
+        {0, 0, c, c}, {w - c, 0, c, c}, {w - c, h - c, c, c}, {0, h - c, c, c},
+    };
+    for (int i = 0; i < 8; i++) toolkit_xf.MoveResizeWindow(frame->display, frame->edges[i], boxes[i][0], boxes[i][1], (unsigned int)boxes[i][2], (unsigned int)boxes[i][3]);
+}
+
+// Shows the edges, or takes them away while the window fills the screen and has nothing to resize from; says whether it is maximised.
+static void toolkit_x11_frame_follow(toolkit_x11_frame *frame) {
+    int maximised = toolkit_x11_frame_is_maximised(frame);
+    int shown = !maximised && !toolkit_x11_frame_has(frame->display, frame->window, "_NET_WM_STATE", "_NET_WM_STATE_FULLSCREEN");
+    if (shown != frame->shown) {
+        frame->shown = shown;
+        if (shown) toolkit_x11_frame_raise(frame);
+        else for (int i = 0; i < 8; i++) toolkit_xf.UnmapWindow(frame->display, frame->edges[i]);
+    }
+    if (maximised != frame->maximised) {
+        frame->maximised = maximised;
+        frame->changed(frame->window, maximised);
+    }
+}
+
+static void toolkit_x11_frame_heard(toolkit_x11_frame *frame, void *event) {
+    switch (*(int *)event) {
+        case 4: { // ButtonPress, on an edge
+            toolkit_x11_frame_button *press = event;
+            if (press->button != 1) break;
+            for (int i = 0; i < 8; i++) if (frame->edges[i] == press->window) {
+                // The press's own hold on the pointer let go, for the window manager to take it.
+                toolkit_xf.UngrabPointer(frame->display, press->time);
+                toolkit_x11_frame_move_resize(frame, press->x_root, press->y_root, toolkit_x11_frame_directions[i]);
+            }
+            break;
+        }
+        case 22: { // ConfigureNotify
+            toolkit_x11_frame_configured *now = event;
+            if (now->window == frame->window) toolkit_x11_frame_lay(frame, now->width, now->height);
+            break;
+        }
+        case 28: // PropertyNotify
+            if (((toolkit_x11_frame_property *)event)->atom == toolkit_xf.InternAtom(frame->display, "_NET_WM_STATE", 0)) toolkit_x11_frame_follow(frame);
+            break;
+    }
+}
+
+static void *toolkit_x11_frame_run(void *of) {
+    toolkit_x11_frame *frame = of;
+    struct pollfd ready[2] = {{toolkit_xf.ConnectionNumber(frame->display), POLLIN, 0}, {frame->wake[0], POLLIN, 0}};
+    for (;;) {
+        while (toolkit_xf.Pending(frame->display)) {
+            long event[24];
+            toolkit_xf.NextEvent(frame->display, event);
+            toolkit_x11_frame_heard(frame, event);
+        }
+        toolkit_xf.Sync(frame->display, 0);
+        if (toolkit_xf.Pending(frame->display)) continue;
+        if (poll(ready, 2, -1) < 0) continue;
+        char asked = 0;
+        if ((ready[1].revents & POLLIN) && read(frame->wake[0], &asked, 1) == 1) switch (asked) {
+            case 'd': toolkit_x11_frame_drag(frame); break;
+            case 't': toolkit_x11_frame_maximise(frame, !toolkit_x11_frame_is_maximised(frame)); break;
+            case 'm': toolkit_xf.IconifyWindow(frame->display, frame->window, toolkit_xf.DefaultScreen(frame->display)); break;
+            case 'q': return NULL;
+        }
+        // The server is gone, and the window with it: the program ends by its own connection to it.
+        if (ready[0].revents & (POLLERR | POLLHUP)) return NULL;
+    }
+}
+
+// Has the window manager put its frame around the window again, or none.
+static void toolkit_x11_frame_decorate(toolkit_x11_frame *frame, int on) {
+    unsigned long hinted = toolkit_xf.InternAtom(frame->display, "_MOTIF_WM_HINTS", 0);
+    long motif[5] = {2, 0, 0, 0, 0}; // Decorations, and none of them.
+    if (on) toolkit_xf.DeleteProperty(frame->display, frame->window, hinted);
+    else toolkit_xf.ChangeProperty(frame->display, frame->window, hinted, hinted, 32, 0, (unsigned char *)motif, 5);
+}
+
+// Takes the window's frame off and gives it edges to resize it from, edge deep, their corners corner long. changed is told
+// as it is maximised or not, now where it is and then on the frame's own thread. The server must know the window (toolkit_x11_made). NULL where it cannot.
+static toolkit_x11_frame *toolkit_x11_frame_open(unsigned long window, int edge, int corner, void (*changed)(unsigned long, int)) {
+    if (window == 0 || !toolkit_x11_frame_supported()) return NULL;
+    void *display = toolkit_xf.OpenDisplay(NULL);
+    if (display == NULL) return NULL;
+    toolkit_x11_frame *frame = calloc(1, sizeof(*frame));
+    frame->display = display;
+    frame->window = window;
+    frame->root = toolkit_xf.DefaultRootWindow(display);
+    frame->edge = edge;
+    frame->corner = corner;
+    frame->changed = changed;
+    toolkit_x11_frame_decorate(frame, 0);
+    toolkit_xf.SelectInput(display, window, (1L << 17) | (1L << 22)); // StructureNotify, PropertyChange
+    for (int i = 0; i < 8; i++) {
+        toolkit_x11_frame_set set;
+        memset(&set, 0, sizeof(set));
+        set.event_mask = 1L << 2; // ButtonPress
+        set.cursor = toolkit_xf.CreateFontCursor(display, toolkit_x11_frame_cursors[i]);
+        frame->edges[i] = toolkit_xf.CreateWindow(display, window, 0, 0, 1, 1, 0, 0, 2, NULL, (1UL << 11) | (1UL << 14), &set); // InputOnly; CWEventMask, CWCursor
+        toolkit_xf.FreeCursor(display, set.cursor);
+    }
+    int at[4];
+    if (toolkit_x11_frame_place(frame, at)) toolkit_x11_frame_lay(frame, at[2], at[3]);
+    toolkit_x11_frame_follow(frame);
+    toolkit_xf.Sync(display, 0);
+    if (pipe(frame->wake) == 0) {
+        if (pthread_create(&frame->thread, NULL, toolkit_x11_frame_run, frame) == 0) return frame;
+        close(frame->wake[0]);
+        close(frame->wake[1]);
+    }
+    toolkit_x11_frame_decorate(frame, 1);
+    toolkit_xf.CloseDisplay(display);
+    free(frame);
+    return NULL;
+}
+
+// 'd' moves the window from the pointer, which the window has let go of; 't' maximises it or puts it back; 'm' minimises it.
+static void toolkit_x11_frame_do(toolkit_x11_frame *frame, char what) {
+    ssize_t written = write(frame->wake[1], &what, 1);
+    (void)written;
+}
+
+// Ends it, before the window closes; its window manager's frame comes back where given back. Its connection's end takes the edges away.
+static void toolkit_x11_frame_close(toolkit_x11_frame *frame, int giveBack, int displayLost) {
+    toolkit_x11_frame_do(frame, 'q');
+    pthread_join(frame->thread, NULL);
+    if (!displayLost) {
+        if (giveBack) toolkit_x11_frame_decorate(frame, 1);
+        toolkit_xf.Sync(frame->display, 0);
+        toolkit_xf.CloseDisplay(frame->display);
+    }
+    close(frame->wake[0]);
+    close(frame->wake[1]);
+    free(frame);
+}
