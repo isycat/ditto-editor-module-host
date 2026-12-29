@@ -754,6 +754,7 @@ final class com.isycat.editormodule.host/OverPanels { // com.isycat.editormodule
         final fun <set-slot>(kotlin/Float?) // com.isycat.editormodule.host/OverPanels.slot.<set-slot>|<set-slot>(kotlin.Float?){}[0]
 
     final fun fold(com.isycat.editormodule.host/OverPanel) // com.isycat.editormodule.host/OverPanels.fold|fold(com.isycat.editormodule.host.OverPanel){}[0]
+    final fun forPanelPlaces(): kotlin/String? // com.isycat.editormodule.host/OverPanels.forPanelPlaces|forPanelPlaces(){}[0]
     final fun get(com.isycat.editormodule.host/OverPanel): com.isycat.editormodule.host/OverPlace // com.isycat.editormodule.host/OverPanels.get|get(com.isycat.editormodule.host.OverPanel){}[0]
     final fun move(com.isycat.editormodule.host/OverPanel, com.isycat.editormodule.host/OverPanel?) // com.isycat.editormodule.host/OverPanels.move|move(com.isycat.editormodule.host.OverPanel;com.isycat.editormodule.host.OverPanel?){}[0]
     final fun panel(kotlin/String): com.isycat.editormodule.host/OverPanel? // com.isycat.editormodule.host/OverPanels.panel|panel(kotlin.String){}[0]

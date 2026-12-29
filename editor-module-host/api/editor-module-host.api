@@ -832,6 +832,7 @@ public final class com/isycat/editormodule/host/OverPanels {
 	public fun <init> (Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)V
 	public fun <init> (Ljava/util/List;Ltoolkit/files/Preferences;)V
 	public final fun fold (Lcom/isycat/editormodule/host/OverPanel;)V
+	public final fun forPanelPlaces ()Ljava/lang/String;
 	public final fun get (Lcom/isycat/editormodule/host/OverPanel;)Lcom/isycat/editormodule/host/OverPlace;
 	public final fun getBounds ()Landroidx/compose/runtime/snapshots/SnapshotStateMap;
 	public final fun getDocking ()Lcom/isycat/editormodule/host/OverDocking;
