@@ -229,6 +229,9 @@ final class toolkit.bugs/Vibe { // toolkit.bugs/Vibe|null[0]
 }
 
 final object toolkit.bugs/BugFiling { // toolkit.bugs/BugFiling|null[0]
+    final var filer // toolkit.bugs/BugFiling.filer|{}filer[0]
+        final fun <get-filer>(): toolkit.bugs/BugFiler? // toolkit.bugs/BugFiling.filer.<get-filer>|<get-filer>(){}[0]
+        final fun <set-filer>(toolkit.bugs/BugFiler?) // toolkit.bugs/BugFiling.filer.<set-filer>|<set-filer>(toolkit.bugs.BugFiler?){}[0]
     final var source // toolkit.bugs/BugFiling.source|{}source[0]
         final fun <get-source>(): toolkit.bugs/BugSource? // toolkit.bugs/BugFiling.source.<get-source>|<get-source>(){}[0]
         final fun <set-source>(toolkit.bugs/BugSource?) // toolkit.bugs/BugFiling.source.<set-source>|<set-source>(toolkit.bugs.BugSource?){}[0]

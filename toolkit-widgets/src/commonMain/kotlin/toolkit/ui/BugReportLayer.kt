@@ -103,6 +103,13 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
+ * The feedback of the window this is composed in, for a program that opens its card from a menu, a key or a notice of its
+ * own as F12 does ([BugReporter.start]). A program that lets the person choose another key than F12 says that it owns F12
+ * then, so that it no longer opens the card. Null in a window that has none.
+ */
+val LocalBugReporter = staticCompositionLocalOf<BugReporter?> { null }
+
+/**
  * F12 in a window: a person's feedback, a bug or anything else. The window's picture is taken from its own surface as F12 goes down ([capture]),
  * before anything changes on it; a card over the window then asks what they have to say and what it is ([Feedback]), and lets the picture be cropped, and
  * Enter files it ([filer]) while Escape puts it away. Encoding the pictures and writing the report happen off the
@@ -216,9 +223,10 @@ class BugReporter(
                 held.end()
                 throw failure
             } catch (failure: Exception) {
+                // What goes wrong may be the drawing itself: the person still says what they have to, without a picture.
+                val why = (failure.cause ?: failure).message ?: "nothing was drawn".loc
                 capturing = false
-                held.end()
-                if (!closed) note = BugNote(false, "The window's picture could not be taken: {why}".loc("why" to ((failure.cause ?: failure).message ?: "nothing was drawn".loc)))
+                if (closed) held.end() else draft = BugDraft(noPicture(), source, scope, spelling, why)
                 return@launch
             }
             capturing = false
@@ -367,6 +375,8 @@ class BugDraft internal constructor(
     private val scope: CoroutineScope,
     /** The system's spell checker, looked for as the card first shows ([BugReporter]). */
     internal val spelling: () -> SpellChecker?,
+    /** Why the window's picture could not be taken, [picture] then a single empty pixel; null where it was. */
+    internal val pictureless: String? = null,
 ) {
     /** The picture as the card draws it, sharing its pixels. */
     val image: ImageBitmap = picture.asComposeImageBitmap()
@@ -396,6 +406,13 @@ class BugDraft internal constructor(
 
     /** What goes with it: what the program attached, then what the person did ([attach]), each until it is taken off. */
     var files: List<BugFile> by mutableStateOf(runCatching(source.attachments).getOrDefault(emptyMap()).map { (name, bytes) -> BugFile(name, bytes.size.toLong(), picked = false) { bytes } })
+
+    init {
+        // Who reads the report is told why it has none.
+        if (pictureless != null) "The window's picture could not be taken: $pictureless\n".encodeToByteArray().let { why ->
+            files += BugFile(freeName(NO_PICTURE, files.map { it.name }), why.size.toLong(), picked = false) { why }
+        }
+    }
 
     /** Attaches [more], each under a name of its own that a report can keep it by. */
     fun attach(more: List<BugFile>) {
@@ -632,6 +649,10 @@ private fun BugReportCard(
             vibes = { VibeChoices(draft) },
             field = { DescriptionField(draft, words) { reporter.writeHeld(draft, keys) } },
         ) {
+            if (draft.pictureless != null) {
+                Label("The window's picture could not be taken: {why}".loc("why" to draft.pictureless), Modifier.fillMaxWidth(), color = Theme.colors.textMuted)
+                return@BugReport
+            }
             val resolver = LocalFontFamilyResolver.current
             val density = LocalDensity.current
             val drawing = remember(draft) {
@@ -771,6 +792,16 @@ internal fun spanned(a: Offset, b: Offset): IntRect =
 
 /** The picture to crop, as a test finds it. */
 internal const val PICTURE_TAG = "bug-report-picture"
+
+/** The picture of a report whose window could not be drawn into one: a report always has one, this is its least. */
+private fun noPicture() = org.jetbrains.skia.Bitmap().apply {
+    allocN32Pixels(1, 1)
+    erase(0)
+    setImmutable()
+}
+
+/** The file that says why a report has no picture. */
+private const val NO_PICTURE = "no-picture.txt"
 
 /** The files every report has. */
 private val REPORTS_OWN = setOf("report.json", "full.png", "screenshot.png", "original.png")
