@@ -33,3 +33,9 @@ The host has the feedback card's words in German, Swedish, Simplified and Tradit
 stand behind what a program adds with `Languages.add` in one of these languages, and also in one of their countries' (`de-AT`, `zh-TW`), so a
 program changes nothing and needs no translation of the card. Its own translation of the same text still comes first. A program that offers
 none of these languages offers no more than before. The host's other words are not translated yet, except the names of keys in German on the JVM.
+
+## A press held still lists what overlaps
+
+`HeldPress` keeps the list, `Modifier.heldPress` hears the press and stands after the view's own gestures, and `HeldList` draws the list in the
+same box as the view. A program gives what lies under the pointer, each an `UnderPress`. A view that hears its presses itself calls `open`,
+`letGo` and `close` on it. `NodeGraph` does it by itself.
