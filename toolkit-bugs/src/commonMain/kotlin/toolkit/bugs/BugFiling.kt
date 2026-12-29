@@ -67,6 +67,8 @@ data class Feedback(val type: FeedbackType, val vibe: Vibe? = null)
  * program is called where the person reads it. The program sets it as it starts. [attachments] are files a report
  * keeps beside its pictures, by name, read as F12 goes down (the editor's last frames' timings, `frames.csv`).
  * [reportsTo] is the dittoSPACE project its reports go to, by its id, key or name, where that is not the [app]'s own.
+ * [document] is what the person works on, asked as F12 goes down: where there is one, the card offers to send it too, and
+ * it goes only where the person says so.
  */
 class BugSource(
     val app: String,
@@ -74,8 +76,28 @@ class BugSource(
     val name: String = app,
     val attachments: () -> Map<String, ByteArray> = { emptyMap() },
     val reportsTo: String = app,
+    val document: () -> FeedbackDocument? = { null },
     val project: () -> String? = { null },
-)
+) {
+    @Deprecated("Kept for programs built against 0.48.0", level = DeprecationLevel.HIDDEN)
+    constructor(
+        app: String,
+        version: String,
+        name: String = app,
+        attachments: () -> Map<String, ByteArray> = { emptyMap() },
+        reportsTo: String = app,
+        project: () -> String? = { null },
+    ) : this(app, version, name, attachments, reportsTo, { null }, project)
+}
+
+/** The document a person may send with their feedback, as it stands when they send it, unsaved work included. */
+fun interface FeedbackDocument {
+    /**
+     * Takes its content, on the interface's thread. What comes back gives its files, by name, off that thread, and throws
+     * saying why where it can't.
+     */
+    fun take(): suspend () -> Map<String, ByteArray>
+}
 
 /**
  * Where the F12 card files a report locally: the desktop's [BugReports] on this machine, or a test's. It writes the

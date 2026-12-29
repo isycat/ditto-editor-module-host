@@ -144,6 +144,7 @@ fun runEditor(
                             version = "native",
                             name = program.name,
                             reportsTo = program.reportsTo,
+                            document = state::feedbackDocument,
                             project = { state.front?.file?.shown },
                         )
                     }

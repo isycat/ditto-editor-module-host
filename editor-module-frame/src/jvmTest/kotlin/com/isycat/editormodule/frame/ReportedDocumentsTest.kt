@@ -10,12 +10,16 @@ import com.isycat.editormodule.host.DesktopHost
 import com.isycat.editormodule.host.HostDialogs
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.HostExtensions
+import com.isycat.editormodule.sample.NoteModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import toolkit.files.FilePath
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /** A bug report names the file of the project that shows, and holds none that closed (EDITOR-47). */
 @OptIn(ExperimentalTestApi::class)
@@ -48,5 +52,18 @@ class ReportedDocumentsTest {
         open = null
         waitForIdle()
         assertNull(ReportedDocuments.shown, "nothing holds a closed project's documents")
+    }
+
+    @Test
+    fun theDocumentInFrontIsOfferedWithItsUnsavedWork() = kotlinx.coroutines.test.runTest {
+        val state = HostDocuments(
+            "Notes", HostExtensions.of(listOf(NoteModule())), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined), platform = DesktopHost(Dispatchers.Unconfined),
+        )
+        assertNull(state.feedbackDocument(), "nothing is open")
+        state.new(NoteModule.NoteType)
+        (state.front as NoteModule.Note).add("b")
+        val sent = assertNotNull(state.feedbackDocument()).take()()
+        assertEquals("Untitled.note", sent.keys.single())
+        assertTrue("b" in sent.values.single().decodeToString())
     }
 }
