@@ -261,16 +261,18 @@ internal object X11Frame {
     }
 
     /**
-     * The client window holding [drawable], the one the window manager manages: the nearest ancestor with WM_STATE, which
-     * the window manager gives the windows it manages; failing that, the last before the root.
+     * The client window holding [drawable], the one the window manager manages: the nearest from it upwards with WM_PROTOCOLS,
+     * which AWT gives its window as it makes it, or WM_STATE, which the window manager gives those it manages. That comes late:
+     * for a moment the window lies in the window manager's frame without it, and the frame is never the one: whatever is made in
+     * it is taken for a window of the program's. Null where there is none.
      */
     private fun client(calls: Calls, display: Long, drawable: Long): Long? {
-        val wmState = atom(calls, display, "WM_STATE")
+        val marks = listOf(atom(calls, display, "WM_PROTOCOLS"), atom(calls, display, "WM_STATE"))
         var at = drawable
         repeat(MAX_DEPTH) {
-            if (hasProperty(calls, display, at, wmState)) return at
+            if (marks.any { hasProperty(calls, display, at, it) }) return at
             val (root, parent) = parent(calls, display, at) ?: return null
-            if (parent == root || parent == NULL) return at
+            if (parent == root || parent == NULL) return null
             at = parent
         }
         return null
