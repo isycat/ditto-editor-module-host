@@ -10,6 +10,9 @@ import com.isycat.compose.ditto.NoticeAction
 import com.isycat.compose.ditto.Tone
 import com.isycat.compose.ditto.DittoIcons
 import com.isycat.compose.ditto.titleBarHeight
+import com.isycat.compose.ditto.TextMenuPopup
+import com.isycat.compose.ditto.rememberTextMenu
+import com.isycat.compose.ditto.textMenu
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -711,13 +714,14 @@ private fun DescriptionField(draft: BugDraft, focus: FocusRequester, onShown: ()
                 )
             }
         }
+        val textMenu = rememberTextMenu(focus)
+        fun type(text: TextFieldValue) {
+            field = text
+            draft.description = text.text
+        }
         BasicTextField(
             shown,
-            onValueChange = {
-                if (handedBack.older(it, shown, draft.description)) return@BasicTextField
-                field = it
-                draft.description = it.text
-            },
+            onValueChange = { if (!handedBack.older(it, shown, draft.description)) type(it) },
             modifier = Modifier.fillMaxSize().focusRequester(focus).onFocusChanged { focused = it.isFocused }
                 .onPreviewKeyEvent { event ->
                     if (event.key != Key.Tab || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) return@onPreviewKeyEvent false
@@ -735,6 +739,7 @@ private fun DescriptionField(draft: BugDraft, focus: FocusRequester, onShown: ()
                         menu = SpellMenuOpen(word, place.at(down.position), null)
                     }
                 }
+                .textMenu(textMenu, shown, ::type) { layout }
                 .semantics { if (words.isNotEmpty()) stateDescription = "{count} misspelled".loc(words.size, "{count} misspelled") }
                 .drawWithContent {
                     drawContent()
@@ -755,6 +760,7 @@ private fun DescriptionField(draft: BugDraft, focus: FocusRequester, onShown: ()
             cursorBrush = SolidColor(colors.text),
             onTextLayout = { layout = it },
         )
+        TextMenuPopup(textMenu, shown, ::type)
     }
 }
 

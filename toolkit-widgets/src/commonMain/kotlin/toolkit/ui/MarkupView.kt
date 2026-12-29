@@ -1,5 +1,8 @@
 package toolkit.ui
 
+import com.isycat.compose.ditto.TextMenuPopup
+import com.isycat.compose.ditto.rememberTextMenu
+import com.isycat.compose.ditto.textMenu
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -354,24 +357,30 @@ private fun TextMarkField(markup: Markup, drawing: MarkupDrawing, mark: TextMark
     var field by androidx.compose.runtime.remember(mark.id) { mutableStateOf(TextFieldValue(mark.text)) }
     val shown = if (field.text == mark.text) field else field.copy(text = mark.text)
     val handedBack = androidx.compose.runtime.remember(mark.id) { HandedBackText() }
+    var layout by androidx.compose.runtime.remember(mark.id) { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+    val menu = rememberTextMenu(focus)
+    // As it stands by now, which may be newer than what was composed; gone once left empty.
+    fun now() = markup.marks.firstOrNull { other -> other.id == mark.id } as? TextMark
+    fun type(text: TextFieldValue) {
+        val now = now() ?: return
+        field = text
+        if (text.text != now.text) markup.live(withMark(markup, drawing.fitted(now.copy(text = text.text))))
+    }
     BasicTextField(
         shown,
-        onValueChange = {
-            // As it stands by now, which may be newer than what was composed; gone once left empty.
-            val now = markup.marks.firstOrNull { other -> other.id == mark.id } as? TextMark ?: return@BasicTextField
-            if (handedBack.older(it, shown, now.text)) return@BasicTextField
-            field = it
-            if (it.text != now.text) markup.live(withMark(markup, drawing.fitted(now.copy(text = it.text))))
-        },
+        onValueChange = { if (!handedBack.older(it, shown, now()?.text ?: return@BasicTextField)) type(it) },
+        onTextLayout = { layout = it },
         modifier = Modifier
             .offset { IntOffset((mark.at.x * scale).roundToInt(), (mark.at.y * scale).roundToInt()) }
             .widthIn(min = with(density) { (mark.width * scale).toDp() })
             .border(1.dp, Color.White.copy(alpha = 0.7f))
             .focusRequester(focus)
+            .textMenu(menu, shown, ::type) { layout }
             .testTag(TEXT_MARK_TAG),
         textStyle = TextStyle(color = mark.colour, fontSize = fontSize, fontWeight = FontWeight.SemiBold, lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified),
         cursorBrush = SolidColor(mark.colour),
     )
+    TextMenuPopup(menu, shown, ::type)
 }
 
 /** The markup's state with [mark] in place of the one of its id, or added on top where there is none. */
