@@ -176,7 +176,7 @@ fun EditorWindow(
     val obscured = remember(windows, dialogsOpen, popupsOpen) {
         { windows.popupsAreLayers && popupsOpen.value || dialogsOpen.value }
     }
-    val embeddedKey = remember(state, keys, overlaid, focusHost) { { chord: toolkit.appshell.keys.KeyChord, preview: Boolean ->
+    val embeddedKey = remember(state, keys, overlaid, focusHost) { EmbeddedKeyHandler { chord, preview ->
         val beforeFront = state.front
         val beforeOverlay = overlaid.value
         val handled = if (preview) keys.first(chord) else keys.only(chord)
@@ -189,6 +189,7 @@ fun EditorWindow(
             if (!beforeOverlay && afterOverlay) lender.value = beforeFront
             focusHost()
         }
+        handled
     } }
     // A menu or quick search has the keyboard to itself: what sees each of the window's keys first sees theirs too.
     val seesFirst = androidx.compose.runtime.rememberUpdatedState(onPreviewKey)

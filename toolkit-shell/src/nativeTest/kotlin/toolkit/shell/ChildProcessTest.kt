@@ -36,6 +36,28 @@ class ChildProcessTest {
         child.close()
     }
 
+    // Far more than a pipe holds, both ways: were one thread to do both, each side would wait for the other.
+    @OptIn(kotlin.native.concurrent.ObsoleteWorkersApi::class)
+    @Test
+    fun muchIsReadWhileMuchIsStillWritten() {
+        val child = assertNotNull(ChildProcess.start(if (windows) listOf("findstr", "^") else listOf("cat")))
+        val line = "0123456789".repeat(10) + "\n"
+        val lines = 20_000
+        val writer = kotlin.native.concurrent.Worker.start()
+        val writing = writer.execute(kotlin.native.concurrent.TransferMode.SAFE, { child to line }) { (to, text) ->
+            val some = text.repeat(100).encodeToByteArray()
+            val all = (1..200).all { to.write(some) }
+            to.closeInput()
+            all
+        }
+        val read = child.allOutput().replace("\r", "")
+        assertTrue(writing.result)
+        assertEquals(line.length * lines, read.length)
+        assertEquals(0, child.waitFor())
+        child.close()
+        writer.requestTermination().result
+    }
+
     @Test
     fun itsExitCodeAndErrorsAreRead() {
         val child = assertNotNull(ChildProcess.start(shell("echo wrong 1>&2 & exit 7".let { if (windows) it else "echo wrong 1>&2; exit 7" })))

@@ -1,9 +1,20 @@
 package toolkit.crash
 
+import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.CFunction
+import kotlinx.cinterop.CPointer
+import kotlinx.cinterop.cstr
+import kotlinx.cinterop.invoke
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.toCPointer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import toolkit.files.FileKind
 import toolkit.files.FilePath
 import toolkit.files.systemFiles
+import kotlin.native.concurrent.TransferMode
 import kotlin.native.concurrent.Worker
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -29,6 +40,8 @@ class NativeCrashesTest {
         assertTrue("Crash report: the process crashed" in report, report)
         assertTrue("What happened: " in report, report)
         assertTrue("open requested: README.md" in report, report)
+        // The program's own functions by their names, static ones too.
+        assertTrue("(crashingThread+0x" in report, report)
         if (Platform.osFamily == OsFamily.WINDOWS) {
             assertTrue("minidump.dmp beside this report" in report, report)
             val dump = runBlocking { systemFiles.read(root.resolve("running/$pid/minidump.dmp")) }
@@ -66,6 +79,45 @@ class NativeCrashesTest {
         assertTrue("open requested: README.md" in report, report)
         // The runtime ends the process after, which the handler adds to the same report.
         assertTrue("Then the native crash handler saw: " in report, report)
+    }
+
+    @Test
+    fun aCoroutineThatFailsEndsNothingAndIsKeptAsARecord() {
+        run("coroutine", crashes = false)
+        assertEquals(emptyList(), Crashes.gather(root), "the run itself ended well")
+        val kept = runBlocking { systemFiles.entries(root) }.single { it.kind == FileKind.DIRECTORY && it.path.name != "running" }
+        val report = text(kept.path.resolve("report.txt"))
+        assertTrue("Crash report: an exception no one caught" in report, report)
+        assertTrue("IllegalStateException: in a coroutine" in report, report)
+        assertEquals(FileKind.FILE, kind(kept.path.resolve(".seen")), "a record, not shown")
+    }
+
+    @Test
+    fun aLibraryThatEndsTheProcessSaysWhy() {
+        val pid = run("abort-saying")
+        val report = text(root.resolve("running/$pid/report.txt"))
+        assertTrue("What ended it said: panic in a function that cannot unwind" in report, report)
+        assertTrue("having said: panic in a function that cannot unwind; its report is in" in text(root.resolve(CrashChild.LOG)))
+    }
+
+    /** On Windows on a worker, whose stack keeps room for the handler as the main thread's does; elsewhere on the main thread. */
+    @Test
+    fun aStackOverflowIsReported() {
+        val pid = run("overflow")
+        val report = text(root.resolve("running/$pid/report.txt"))
+        assertTrue("Crash report: the process crashed" in report, report)
+        assertTrue("overflows" in report, report)
+    }
+
+    @Test
+    fun aKilledRunsLastSignOfLifeIsItsLastBreadcrumb() {
+        val pid = run("late")
+        val run = root.resolve("running/$pid")
+        val last = checkNotNull(CrashContext.lastWritten(runBlocking { systemFiles.read(run.resolve("context.bin")) }))
+        val started = runBlocking { systemFiles.modified(run.resolve("session.txt")) }!!
+        assertTrue(last - started >= 1500, "${last - started} ms after its start")
+        val report = text(Crashes.gather(root).single().resolve("report.txt"))
+        assertTrue("time: ${localTime(last).second} (its last sign of life)" in report, report)
     }
 
     @Test
@@ -157,18 +209,19 @@ class NativeCrashesTest {
     private fun text(file: FilePath): String = runBlocking { systemFiles.read(file).decodeToString() }
 
     private fun kind(path: FilePath): FileKind? = runBlocking { systemFiles.kind(path) }
+}
 
-    private suspend fun deleteAll(path: FilePath) {
-        if (systemFiles.kind(path) == FileKind.DIRECTORY) for (entry in systemFiles.entries(path)) deleteAll(entry.path)
-        systemFiles.delete(path)
-    }
+/** Deletes [path] with all in it. */
+internal suspend fun deleteAll(path: FilePath) {
+    if (systemFiles.kind(path) == FileKind.DIRECTORY) for (entry in systemFiles.entries(path)) deleteAll(entry.path)
+    systemFiles.delete(path)
 }
 
 /**
  * The program [NativeCrashesTest] runs: this test program again, with this test alone, told by `TOOLKIT_CRASH_CHILD` how
  * to end. In any other run it does nothing.
  */
-@OptIn(kotlin.native.concurrent.ObsoleteWorkersApi::class)
+@OptIn(kotlin.native.concurrent.ObsoleteWorkersApi::class, kotlin.experimental.ExperimentalNativeApi::class, kotlinx.cinterop.ExperimentalForeignApi::class)
 class CrashChild {
     @Test
     fun endAsTold() {
@@ -185,6 +238,23 @@ class CrashChild {
             "null-call" -> Crashes.crashOnPurpose(CrashKind.NullCall)
             "exception" -> processUnhandled(IllegalStateException("on purpose"))
             "exit" -> exitNow(3)
+            "late" -> {
+                platform.posix.usleep(2_000_000u)
+                Crashes.context.value("late").set("two seconds on")
+                exitNow(3)
+            }
+            "coroutine" -> {
+                runBlocking { CoroutineScope(Dispatchers.Default).launch { error("in a coroutine") }.join() }
+                Crashes.ended()
+                exitNow(0)
+            }
+            "abort-saying" -> memScoped {
+                Crashes.aborts.toCPointer<CFunction<(CPointer<ByteVar>) -> Unit>>()!!("panic in a function that cannot unwind".cstr.ptr)
+            }
+            "overflow" -> {
+                if (Platform.osFamily == OsFamily.WINDOWS) Worker.start().execute(TransferMode.SAFE, {}) { println(overflows(1)) }.result
+                else println(overflows(1))
+            }
             "report" -> {
                 checkNotNull(Crashes.report("the graphics device was lost")) { "no report was kept" }
                 Crashes.ended()
@@ -226,6 +296,9 @@ private fun callAndReturn(seed: Long, depth: Int): Long {
         else -> largeFrame(next, depth - 1)
     }
 }
+
+/** Calls itself until its thread has no stack left. */
+private fun overflows(depth: Int): Long = if (depth == Int.MAX_VALUE) 0 else overflows(depth + 1) * 31 + depth
 
 private fun smallFrame(seed: Long, depth: Int): Long = callAndReturn(seed, depth) + 1
 

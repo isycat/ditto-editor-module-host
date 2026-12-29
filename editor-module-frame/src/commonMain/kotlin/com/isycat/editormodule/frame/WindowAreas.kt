@@ -13,7 +13,10 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import com.isycat.compose.ditto.Edge
 import com.isycat.compose.ditto.ViewPanels
@@ -32,7 +35,7 @@ internal val LocalAreas = staticCompositionLocalOf<FrameAreas?> { null }
  * The parts of one window as they stand in it now, and the one the keyboard is in. The view has it where no other does, as
  * a view of a document's own that the interface knows nothing of may.
  */
-internal class FrameAreas(private val state: HostDocuments, private val torn: TabWindow<EditorDocument>?, private val focus: FocusManager, private val windowHasKeyboard: () -> Boolean) : WindowAreas {
+internal class FrameAreas(private val state: HostDocuments, private val torn: TabWindow<EditorDocument>?, private val focus: FocusManager, private val mode: InputModeManager, private val windowHasKeyboard: () -> Boolean) : WindowAreas {
     val requesters = HashMap<WindowArea, FocusRequester>()
 
     /** The marked part the keyboard is in. */
@@ -60,6 +63,8 @@ internal class FrameAreas(private val state: HostDocuments, private val torn: Ta
     override fun turn(step: Int): Boolean {
         // Pressed in another window of the program, as a panel's own.
         if (!windowHasKeyboard()) return false
+        // As by Tab: after a press of the pointer nothing would show where the keyboard went.
+        mode.requestInputMode(InputMode.Keyboard)
         val from = (within ?: WindowArea.VIEW).ordinal
         val all = WindowArea.entries
         for (k in 1 until all.size) if (enter(all[(from + k * step).mod(all.size)])) return true
@@ -69,6 +74,11 @@ internal class FrameAreas(private val state: HostDocuments, private val torn: Ta
     /** The view has the keyboard again, as what had it went out of the window with nothing in its place. */
     fun backToView() {
         if (!somewhere) enter(WindowArea.VIEW)
+    }
+
+    /** A press on a document's tab took it: its keys are the view's, whatever had them. A view that has the keyboard keeps it where it is. */
+    fun tabTaken() {
+        if (within == WindowArea.VIEW) state.keysToFront = true else enter(WindowArea.VIEW)
     }
 
     private fun enter(area: WindowArea): Boolean {
@@ -111,8 +121,9 @@ internal class FrameAreas(private val state: HostDocuments, private val torn: Ta
 @Composable
 internal fun rememberAreas(state: HostDocuments, torn: TabWindow<EditorDocument>?): FrameAreas {
     val focus = LocalFocusManager.current
+    val mode = LocalInputModeManager.current
     val window = rememberUpdatedState(LocalWindowInfo.current)
-    val areas = remember(state, torn, focus) { FrameAreas(state, torn, focus) { window.value.isWindowFocused } }
+    val areas = remember(state, torn, focus, mode) { FrameAreas(state, torn, focus, mode) { window.value.isWindowFocused } }
     DisposableEffect(areas) {
         state.windowAreas[torn] = areas
         onDispose { if (state.windowAreas[torn] === areas) state.windowAreas.remove(torn) }

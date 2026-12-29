@@ -941,9 +941,12 @@ public final class com/isycat/editormodule/host/ProgramAbout {
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Ljava/util/List;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Ljava/util/List;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getFacts ()Lkotlin/jvm/functions/Function0;
+	public final fun getLicences ()Lkotlin/jvm/functions/Function1;
 	public final fun getLine ()Ljava/lang/String;
 	public final fun getLinks ()Ljava/util/List;
 	public final fun getMark ()Lkotlin/jvm/functions/Function2;
@@ -1120,6 +1123,9 @@ public final class com/isycat/editormodule/host/WindowCarry : com/isycat/editorm
 	public fun <init> (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lkotlinx/coroutines/CoroutineScope;Ltoolkit/ui/TabWindow;)V
 	public synthetic fun <init> (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lkotlinx/coroutines/CoroutineScope;Ltoolkit/ui/TabWindow;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun dropped-Uv8p0NA (Lcom/isycat/editormodule/LetGo;J)Z
+	public final fun getCarrier ()Lcom/isycat/editormodule/extension/EditorDocument;
+	public final fun getLit ()Lcom/isycat/editormodule/extension/EditorDocument;
+	public final fun getPlace-_m7T9-E ()Landroidx/compose/ui/geometry/Offset;
 	public final fun getSideAt ()Lkotlin/jvm/functions/Function1;
 	public final fun getTabAt ()Lkotlin/jvm/functions/Function1;
 	public final fun getTargeted ()Z
@@ -1128,10 +1134,15 @@ public final class com/isycat/editormodule/host/WindowCarry : com/isycat/editorm
 	public fun over-Uv8p0NA (Lcom/isycat/editormodule/Carried;J)Lcom/isycat/editormodule/DropEffect;
 	public final fun setSideAt (Lkotlin/jvm/functions/Function1;)V
 	public final fun setTabAt (Lkotlin/jvm/functions/Function1;)V
+	public final fun tabsFor (Lcom/isycat/editormodule/extension/EditorDocument;)Lcom/isycat/editormodule/ui/DocumentTabs;
 }
 
 public final class com/isycat/editormodule/host/WindowCarry$Start {
 	public static final field $stable I
 	public static final field INSTANCE Lcom/isycat/editormodule/host/WindowCarry$Start;
+}
+
+public final class com/isycat/editormodule/host/WrittenAsideKt {
+	public static final fun filesOf (Lcom/isycat/editormodule/extension/DocumentSnapshot;Ltoolkit/files/FileStore;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 

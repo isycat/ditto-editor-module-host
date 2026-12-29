@@ -1,11 +1,19 @@
 package com.isycat.editormodule.host
 
+import com.isycat.editormodule.extension.DocumentSnapshot
 import toolkit.files.Appending
 import toolkit.files.FileEntry
 import toolkit.files.FileKind
 import toolkit.files.FilePath
 import toolkit.files.FileProblem
 import toolkit.files.FileStore
+
+/**
+ * What this writes as [file], by file, with nothing written: [files] are as they are, and their files can be read. For a
+ * document whose content is taken elsewhere than to its file, as to another runtime.
+ */
+suspend fun DocumentSnapshot.filesOf(files: FileStore, file: FilePath): Map<FilePath, ByteArray> =
+    WrittenAside(files).also { write(it, file) }.taken()
 
 /**
  * [base]'s files as they are, over which everything written stays in memory: what a document's snapshot writes is taken

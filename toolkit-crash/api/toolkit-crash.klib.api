@@ -20,6 +20,7 @@ final enum class toolkit.crash/CrashKind : kotlin/Enum<toolkit.crash/CrashKind> 
 }
 
 final class toolkit.crash/CrashContext { // toolkit.crash/CrashContext|null[0]
+    final fun alive() // toolkit.crash/CrashContext.alive|alive(){}[0]
     final fun snapshot(): kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin.collections/List<kotlin/String>>> // toolkit.crash/CrashContext.snapshot|snapshot(){}[0]
     final fun trail(kotlin/String, kotlin/Int): toolkit.crash/CrashContext.Trail // toolkit.crash/CrashContext.trail|trail(kotlin.String;kotlin.Int){}[0]
     final fun value(kotlin/String): toolkit.crash/CrashContext.Value // toolkit.crash/CrashContext.value|value(kotlin.String){}[0]
@@ -42,6 +43,8 @@ final class toolkit.crash/CrashContext { // toolkit.crash/CrashContext|null[0]
 }
 
 final object toolkit.crash/Crashes { // toolkit.crash/Crashes|null[0]
+    final val aborts // toolkit.crash/Crashes.aborts|{}aborts[0]
+        final fun <get-aborts>(): kotlin/Long // toolkit.crash/Crashes.aborts.<get-aborts>|<get-aborts>(){}[0]
     final val context // toolkit.crash/Crashes.context|{}context[0]
         final fun <get-context>(): toolkit.crash/CrashContext // toolkit.crash/Crashes.context.<get-context>|<get-context>(){}[0]
     final val directory // toolkit.crash/Crashes.directory|{}directory[0]
@@ -52,6 +55,7 @@ final object toolkit.crash/Crashes { // toolkit.crash/Crashes|null[0]
     final fun crashOnPurpose(toolkit.crash/CrashKind) // toolkit.crash/Crashes.crashOnPurpose|crashOnPurpose(toolkit.crash.CrashKind){}[0]
     final fun defaultDirectory(kotlin/String): toolkit.files/FilePath // toolkit.crash/Crashes.defaultDirectory|defaultDirectory(kotlin.String){}[0]
     final fun ended() // toolkit.crash/Crashes.ended|ended(){}[0]
+    final fun ends(kotlin/Throwable) // toolkit.crash/Crashes.ends|ends(kotlin.Throwable){}[0]
     final fun exception(kotlin/Throwable, kotlin/Boolean = ...) // toolkit.crash/Crashes.exception|exception(kotlin.Throwable;kotlin.Boolean){}[0]
     final fun gathered(): kotlin.collections/List<toolkit.files/FilePath> // toolkit.crash/Crashes.gathered|gathered(){}[0]
     final fun install(kotlin/String): kotlin/Boolean // toolkit.crash/Crashes.install|install(kotlin.String){}[0]

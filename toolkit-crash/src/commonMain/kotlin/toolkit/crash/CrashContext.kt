@@ -17,7 +17,7 @@ import kotlinx.atomicfu.locks.synchronized
  * They live in fixed records in one block of memory ([CrashMemory]): once a crash handler is installed, a file mapped into
  * memory in the run's directory ([Crashes.install]), which the system keeps even when the process is killed outright, so
  * the next launch still reads them. The native handler reads the same records (toolkit-crash-native/src/native/crash.c
- * keeps the layout): a 64-byte header (magic, record size, record count, whether the run ended cleanly), then records of
+ * keeps the layout): a 64-byte header (magic, record size, record count, whether the run ended cleanly, when it last wrote), then records of
  * an int sequence (0 while unwritten), a short length, two spare bytes, a 56-byte name and the text, little-endian.
  */
 class CrashContext internal constructor(memory: CrashMemory) {
@@ -56,6 +56,12 @@ class CrashContext internal constructor(memory: CrashMemory) {
         }
     }
 
+    /**
+     * The program is alive now, whatever it does: a run that is killed is said to have ended at this moment at the earliest,
+     * as at its last breadcrumb. The system does not update the file's own time as memory mapped from it changes (Windows).
+     */
+    fun alive() = memory.setLong(TIME, epochMillis())
+
     /** What is kept now, each name's lines oldest first, as a report shows them. */
     fun snapshot(): List<Pair<String, List<String>>> = synchronized(lock) { read(memory) }
 
@@ -79,6 +85,7 @@ class CrashContext internal constructor(memory: CrashMemory) {
             if (target.long(0) != MAGIC) format(target)
             target.setByte(CLEAN, 0)
             memory = target
+            alive()
         } finally {
             for (record in 0 until RECORDS) writing.storeAt(record, 0)
         }
@@ -157,6 +164,7 @@ class CrashContext internal constructor(memory: CrashMemory) {
         }
         memory.setShort(at + 4, length.toShort())
         memory.setInt(at, sequence.incrementAndFetch().let { if (it == 0) sequence.incrementAndFetch() else it })
+        memory.setLong(TIME, epochMillis())
     }
 
     companion object {
@@ -169,6 +177,7 @@ class CrashContext internal constructor(memory: CrashMemory) {
         private const val TEXT = RECORD - HEADER_BYTES - NAME
         internal const val RECORDS = 256
         private const val CLEAN = 16
+        private const val TIME = 24
 
         /** The bytes a context takes. */
         const val SIZE = HEADER + RECORD * RECORDS
@@ -218,6 +227,10 @@ class CrashContext internal constructor(memory: CrashMemory) {
 
         /** Whether the run that left [bytes] ended cleanly. */
         internal fun endedCleanly(bytes: ByteArray): Boolean = bytes.size > CLEAN && bytes[CLEAN] != 0.toByte()
+
+        /** When the run that left [bytes] last wrote, in milliseconds since 1970; null where it says none (a run of an older toolkit). */
+        internal fun lastWritten(bytes: ByteArray): Long? =
+            if (bytes.size < HEADER) null else ArrayMemory(bytes).let { if (it.long(0) == MAGIC) it.long(TIME) else 0 }.takeIf { it > 0 }
 
         /** [read] as a report shows it. */
         fun describe(breadcrumbs: List<Pair<String, List<String>>>): String = buildString {

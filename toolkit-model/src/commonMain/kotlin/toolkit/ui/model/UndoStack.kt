@@ -160,7 +160,13 @@ class UndoStack(private val limit: Int = 1000) : DocumentHistory {
         push(edit)
     }
 
-    /** Starts a gesture: edits until [endGesture] fold into one undo step where they can. */
+    /**
+     * The gesture going on, null for none. One of several that make gestures here (a program and the text editor in it)
+     * keeps its own as it begins it, and ends that one alone ([endGesture], [cancelGesture]): another may have begun since.
+     */
+    val openGesture: Int? get() = if (gestureOpen) gesture else null
+
+    /** Starts a gesture: edits until [endGesture] fold into one undo step where they can. One still open is over by it. */
     fun beginGesture() {
         gesture++
         gestureOpen = true
@@ -182,6 +188,13 @@ class UndoStack(private val limit: Int = 1000) : DocumentHistory {
         changed()
     }
 
+    /** Ends the gesture [own] ([openGesture] as it began), as [endGesture] does; false, nothing changed, where that one is over. */
+    fun endGesture(own: Int?): Boolean {
+        if (own == null || own != openGesture) return false
+        endGesture()
+        return true
+    }
+
     /** Abandons the gesture, as Escape does mid-drag: its edits are reverted and leave nothing to redo. */
     fun cancelGesture() {
         if (!gestureOpen) return
@@ -189,6 +202,13 @@ class UndoStack(private val limit: Int = 1000) : DocumentHistory {
         while (done.size > gestureStart) done.removeLast().revert()
         topGesture = -1
         changed()
+    }
+
+    /** Abandons the gesture [own] ([openGesture] as it began), as [cancelGesture] does; false, nothing changed, where that one is over. */
+    fun cancelGesture(own: Int?): Boolean {
+        if (own == null || own != openGesture) return false
+        cancelGesture()
+        return true
     }
 
     /**

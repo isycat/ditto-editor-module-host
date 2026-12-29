@@ -271,6 +271,39 @@ class LayerWindowsTest {
     }
 
     @Test
+    fun aboutLeadsToTheLicencesAProgramHandsOver() = runComposeUiTest {
+        val keys = com.isycat.editormodule.host.InputRouter(state, toolkit.ui.TextFocus()) {}
+        var broken = false
+        val read: suspend () -> List<com.isycat.compose.ditto.Licence> = {
+            if (broken) error("no such file")
+            listOf(com.isycat.compose.ditto.Licence("A library", "Its text"), com.isycat.compose.ditto.Licence("Another", "The other's text"))
+        }
+        val about = com.isycat.editormodule.host.ProgramAbout("Keeps notes.", "1.2", licences = read)
+        val program = EditorProgram("notes", "Notes", about = about) { toolkit.ui.Label("Start a note") }
+        setContent {
+            EditorTheme { Box(Modifier.size(1100.dp, 700.dp)) { EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {}) } }
+        }
+        state.aboutOpen = true
+        waitForIdle()
+        onNodeWithText("Third-party licences").performClick()
+        waitForIdle()
+        onNodeWithText("Keeps notes.").assertDoesNotExist()
+        onNodeWithText("Its text").assertIsDisplayed()
+        onNodeWithText("Another").performClick()
+        onNodeWithText("The other's text").performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+        assertFalse(state.aboutOpen)
+        onNodeWithText("Another").assertDoesNotExist()
+        broken = true
+        state.aboutOpen = true
+        waitForIdle()
+        onNodeWithText("Third-party licences").performClick()
+        waitForIdle()
+        assertFalse(state.aboutOpen)
+        assertEquals("Could not read the licences: no such file", state.problem)
+    }
+
+    @Test
     fun aProgramWithAnActionBarAsksOnceHowManyButtons() = runComposeUiTest {
         val directory = java.nio.file.Files.createTempDirectory("asks")
         val kept = toolkit.files.Preferences(directory)

@@ -92,6 +92,40 @@ class WindowCarryTest {
     }
 
     @Test
+    fun aDocumentsOwnCarryLightsTheTabThatTakesItAndShowsItAfterARest() = runTest {
+        val one = document("one")
+        val two = document("two")
+        val three = document("three")
+        val carry = carry()
+        carry.tabAt = { if (it.y >= 40f) null else if (it.x < 100f) one else if (it.x < 200f) two else three }
+        val tabs = carry.tabsFor(three)
+        assertNull(tabs.over(at))
+        assertEquals(three, carry.carrier)
+        assertNull(tabs.over(Offset(50f, 10f)) { it !== one }, "not where it is refused")
+        assertNull(carry.lit)
+        advanceTimeBy(1000)
+        assertEquals(three, documents.front, "nor does that come forward")
+        assertEquals(two, tabs.over(Offset(150f, 10f)) { it !== one })
+        assertEquals(two, carry.lit)
+        advanceTimeBy(500)
+        assertEquals(three, documents.front)
+        advanceTimeBy(150)
+        assertEquals(two, documents.front)
+        assertNull(tabs.over(Offset(250f, 10f)), "its own tab takes nothing")
+        advanceTimeBy(650)
+        assertEquals(three, documents.front, "and brings it back")
+        tabs.over(Offset(150f, 10f))
+        carry.tabsFor(one).left()
+        assertEquals(two, carry.lit, "another document's end is not its own")
+        tabs.left()
+        advanceTimeBy(1000)
+        assertEquals(three, documents.front, "let go before it rested")
+        assertNull(carry.lit)
+        assertNull(carry.carrier)
+        assertTrue(said.isEmpty(), "what takes files hears nothing of it: $said")
+    }
+
+    @Test
     fun aTargetWhoseDocumentClosedMeanwhileTakesNothing() = runTest {
         val one = document("one")
         val carry = carry()

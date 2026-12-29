@@ -3,6 +3,7 @@ package com.isycat.editormodule.host
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.isycat.compose.ditto.Licence
 import com.isycat.compose.ditto.Tool
 import toolkit.appshell.keys.KeyScope
 import toolkit.ui.MenuItem
@@ -23,16 +24,27 @@ class ProgramAbout(
     val facts: () -> List<Pair<String, String>> = { emptyList() },
     /** What its About leads to, under all that, each by its words and what a press on them does once About has closed: "Third-party licences". */
     val links: List<Pair<String, () -> Unit>> = emptyList(),
+    /**
+     * What it holds that others made, each by its name with the text of its licence. Its About then has a link of its own,
+     * "Third-party licences", after [links], to a dialog that shows them. Asked for each time that is pressed. None where null.
+     */
+    val licences: (suspend () -> List<Licence>)? = null,
 ) {
+    @Deprecated("Kept for programs built against 0.51.0", level = DeprecationLevel.HIDDEN)
+    constructor(
+        line: String, version: String, mark: (@Composable () -> androidx.compose.ui.graphics.painter.Painter)? = null, wordmark: (@Composable () -> Unit)? = null,
+        facts: () -> List<Pair<String, String>> = { emptyList() }, links: List<Pair<String, () -> Unit>> = emptyList(),
+    ) : this(line, version, mark, wordmark, facts, links, null)
+
     @Deprecated("Kept for programs built against 0.48.0", level = DeprecationLevel.HIDDEN)
     constructor(
         line: String, version: String, mark: (@Composable () -> androidx.compose.ui.graphics.painter.Painter)? = null, wordmark: (@Composable () -> Unit)? = null,
         facts: () -> List<Pair<String, String>> = { emptyList() },
-    ) : this(line, version, mark, wordmark, facts, emptyList())
+    ) : this(line, version, mark, wordmark, facts, emptyList(), null)
 
     @Deprecated("Kept for programs built against 0.45.0", level = DeprecationLevel.HIDDEN)
     constructor(line: String, version: String, mark: (@Composable () -> androidx.compose.ui.graphics.painter.Painter)? = null, wordmark: (@Composable () -> Unit)? = null) :
-        this(line, version, mark, wordmark, { emptyList() }, emptyList())
+        this(line, version, mark, wordmark, { emptyList() }, emptyList(), null)
 }
 
 /**

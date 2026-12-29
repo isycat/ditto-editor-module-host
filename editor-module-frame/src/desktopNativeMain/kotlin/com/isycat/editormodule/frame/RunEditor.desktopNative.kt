@@ -99,11 +99,12 @@ fun runEditor(
     val systemEnd = SystemEnd(work = { running?.let { session -> { session.endedBySystem() } } }, holding = { running?.holdsSystemEnd() })
     val windows = NativeWindows(icon)
     NativeDialogs.begin()
-    InterfaceFailure.during({ running?.let { session -> { session.endedByFailure() } } }) { NativeDesktop.window(hostTitle(program), SIZE, icon, onCloseRequest = { closeAsked() }, systemEnd = systemEnd) { quit ->
+    InterfaceFailure.during({ running?.let { session -> { session.endedByFailure() } } }) { NativeDesktop.window(hostTitle(program), SIZE, icon, onCloseRequest = { RunEnd.asked(RunEnd.WINDOW); closeAsked() }, systemEnd = systemEnd) { quit ->
         remember { toolkit.ui.InterfaceLook.opens(SIZE.width) }
+        WatchAnswers()
         val scope = rememberCoroutineScope()
         val session = remember {
-            EditorSession(program, modules, scope, NativeDesktop.dialogs, kept, onQuit = quit, shared = settings, makeDocuments = makeDocuments).also { it.open(run.files) }
+            EditorSession(program, modules, scope, NativeDesktop.dialogs, kept, onQuit = { RunEnd.asked(RunEnd.PROGRAM); quit() }, shared = settings, makeDocuments = makeDocuments).also { it.open(run.files) }
         }
         androidx.compose.runtime.SideEffect {
             closeAsked = session::quit
@@ -119,6 +120,7 @@ fun runEditor(
         run.quitAfter?.let { seconds ->
             LaunchedEffect(Unit) {
                 kotlinx.coroutines.delay((seconds * 1000).toLong())
+                RunEnd.asked("the program ends by --quit-after")
                 quit()
             }
         }
@@ -172,9 +174,17 @@ fun runEditor(
     toolkit.shell.ProgramEnd.now()
 }
 
+/** Watches that the window this is in answers, from its first frame until it closes ([AnswerWatch]), and keeps a report where it does not. */
+@Composable
+internal fun WatchAnswers() = LaunchedEffect(Unit) {
+    withFrameNanos {}
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        AnswerWatch(NativeDesktop::answers, RunCrashes::alive, RunCrashes::stalled).run()
+    }
+}
+
 /** Keeps what the session's documents have unsaved, and where its panels stand, as the system ends the program. On the main thread, which waits. */
 internal fun EditorSession.endedBySystem() {
-    log.info("the system ends ${program.name}")
     val kept = runBlocking { withTimeoutOrNull(KEPT_WITHIN) { documents.keepForSystemEnd() } }
     if (kept == null) log.warning("the unsaved work was not kept within $KEPT_WITHIN")
 }
@@ -208,11 +218,20 @@ internal expect object RunCrashes {
     /** The newest crash this start found, not shown before; null where there is none. */
     fun unseen(): NativeCrash?
 
+    /** [failure] ends the program, though a coroutine failed with it: its report is the run's. Said before the runtime is told of it. */
+    fun ends(failure: Throwable)
+
     /** What the program did as the system ended it failed with [failure]: reported as what ended it. */
     fun failed(failure: Throwable)
 
     /** The run ended well, as its window closed or the system ended it: it leaves no report. */
     fun ended()
+
+    /** The program is alive now: a run killed later is said to have lived this long at least. */
+    fun alive()
+
+    /** The program stopped answering, for [reason]: every thread's stack is kept in a report, which the next start shows, and the log says so. */
+    fun stalled(reason: String)
 }
 
 /** What [runEditor] was asked to do: the files to open, when to end by itself, and whether to time its start. */
@@ -282,6 +301,12 @@ internal expect object NativeDesktop {
 
     /** Titles the open window [title], as the system shows it: in its own title bar, on the taskbar, among the windows. */
     fun entitle(title: String)
+
+    /**
+     * Whether the open window answers the system within a second, called from any thread but the main one; true where none is
+     * open. A dialog of the system's, or the person moving the window, holds the main thread's queue up and is no freeze.
+     */
+    suspend fun answers(): Boolean
 
     /** The main thread's queue: what runs between the window's frames, never within one. */
     val mainThread: kotlinx.coroutines.CoroutineDispatcher

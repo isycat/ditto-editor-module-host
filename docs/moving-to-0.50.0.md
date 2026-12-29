@@ -1,5 +1,7 @@
 # Host 0.50.0
 
+This version was not released: all of it is in 0.51.0.
+
 It brings compose-lib 1.0.18. Never take compose-lib 1.0.17 by itself: docked panels don't appear there while another panel floats.
 
 ## Pictures in a `SharedView` (EDITOR-192)

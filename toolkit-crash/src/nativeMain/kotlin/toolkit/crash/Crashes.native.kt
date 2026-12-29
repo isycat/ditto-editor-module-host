@@ -5,6 +5,7 @@ package toolkit.crash
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.runBlocking
+import toolkit.crash.handler.toolkit_crash_aborts
 import toolkit.crash.handler.toolkit_crash_install
 import toolkit.crash.handler.toolkit_crash_on_purpose
 import toolkit.crash.handler.toolkit_crash_report
@@ -17,6 +18,7 @@ import toolkit.files.Product
 import toolkit.files.programDirectory
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.cinterop.convert
+import kotlinx.cinterop.toLong
 
 /**
  * Crash reports in a native program: the handler (crash.c, linked in) catches a crash in the process and writes what
@@ -72,13 +74,31 @@ actual object Crashes {
         }
         session = started
         // An exception no code caught: reported, then the runtime ends the process, which the handler adds to the report.
+        // One a coroutine failed with ends nothing: kept as a record, the first few of a run.
         val before = setUnhandledExceptionHook(null)
         setUnhandledExceptionHook { failure ->
-            exception(failure, ends = true)
+            val ends = failure === ending.value || !ofCoroutine(failure)
+            if (ends || kept.incrementAndGet() <= KEPT) exception(failure, ends)
             before?.invoke(failure)
         }
         started.native
     }
+
+    private val ending = kotlin.concurrent.AtomicReference<Throwable?>(null)
+
+    /** Says that the program ends with [failure], though a coroutine failed with it, before the runtime is told of it: its report is the run's then. */
+    fun ends(failure: Throwable) {
+        ending.value = failure
+    }
+
+    /** The exceptions this run lived on after, so far. */
+    private val kept = kotlin.concurrent.AtomicInt(0)
+
+    /**
+     * Whether a coroutine nobody waits for failed with it, which the runtime is told of and goes on after: kotlinx.coroutines
+     * then says which, in an error added to it.
+     */
+    private fun ofCoroutine(failure: Throwable) = failure.suppressedExceptions.any { it::class.simpleName == "DiagnosticCoroutineContextException" }
 
     /**
      * Says each crash of this run in one line at the end of [log] too, the program's log, as the handler writes its report:
@@ -136,6 +156,8 @@ actual object Crashes {
         }
         target
     }.getOrNull()
+
+    actual val aborts: Long get() = toolkit_crash_aborts().toLong()
 
     actual fun crashOnPurpose(kind: CrashKind) {
         check(native) { "the native crash handler is not installed" }
@@ -243,7 +265,9 @@ actual object Crashes {
         val record = recordFile?.let { file -> runCatching { LaunchRecord.of(now { read(file) }.decodeToString(), pid) }.getOrNull() }
         // The launcher outlived the run, and wrote its record as it ended.
         val seenToEnd = if (record?.how != null) runCatching { now { modified(recordFile) } }.getOrNull() else null
-        val lastAlive = seenToEnd ?: listOf(REPORT, CONTEXT, SESSION).firstNotNullOfOrNull { now { modified(run.resolve(it)) } }
+        // The breadcrumbs say themselves when they were last written: on Windows their file keeps the time of the start.
+        val lastAlive = seenToEnd ?: now { modified(run.resolve(REPORT)) } ?: breadcrumbs?.let(CrashContext::lastWritten)
+            ?: listOf(CONTEXT, SESSION).firstNotNullOfOrNull { now { modified(run.resolve(it)) } }
         val stamp = localTime(lastAlive)
         var target = root.resolve("${stamp.first}-$pid-crash")
         var n = 2
@@ -292,6 +316,9 @@ actual object Crashes {
     private fun eprintln(text: String) {
         platform.posix.fprintf(platform.posix.stderr, "%s\n", text)
     }
+
+    /** How many exceptions a run lives on after it keeps: one thrown at every frame would fill the disk. */
+    private const val KEPT = 5
 
     internal const val RUNNING = "running"
     internal const val LOCK = "session.lock"

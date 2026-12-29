@@ -8,11 +8,22 @@ import com.isycat.editormodule.LogWriter
  * Windows runs report theirs (RunCrashes.composeNative.kt).
  */
 internal actual object RunCrashes {
-    actual fun report(app: String, log: LogWriter?) {}
+    actual fun report(app: String, log: LogWriter?) {
+        RunEnd.log = log
+    }
 
     actual fun unseen(): NativeCrash? = null
 
-    actual fun failed(failure: Throwable) = println("the program failed as the system ended it: ${failure.stackTraceToString()}")
+    actual fun ends(failure: Throwable) {}
 
-    actual fun ended() {}
+    actual fun failed(failure: Throwable) {
+        println("the program failed as the system ended it: ${failure.stackTraceToString()}")
+        RunEnd.failed(failure)
+    }
+
+    actual fun ended() = RunEnd.endedWell()
+
+    actual fun alive() {}
+
+    actual fun stalled(reason: String) = println("the program stopped answering: $reason")
 }

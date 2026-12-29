@@ -9,6 +9,7 @@ import com.isycat.editormodule.CarryTarget
 import com.isycat.editormodule.DropEffect
 import com.isycat.editormodule.LetGo
 import com.isycat.editormodule.extension.EditorDocument
+import com.isycat.editormodule.ui.DocumentTabs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -19,7 +20,8 @@ import toolkit.ui.TabWindow
  * What is carried over one of the program's windows from other programs, given to what shows in it: the document in
  * front, or the start, where it has a target of its own ([EditorDocument.carryTarget], [EditorProgram.startCarryTarget]);
  * otherwise files are let go as [HostDocuments.dropped] has it, and text not at all. A tab it rests on ([tabAt]) comes to
- * the front. The window tells it of each move, on the interface's thread.
+ * the front, also for what a document of the window carries itself ([tabsFor]). The window tells it of each move, on the
+ * interface's thread.
  */
 class WindowCarry(
     private val state: HostDocuments,
@@ -38,6 +40,18 @@ class WindowCarry(
     var targeted: Boolean by mutableStateOf(false)
         private set
 
+    /** Where what is carried in is over the window, in its pixels; null while nothing is. */
+    var place: Offset? by mutableStateOf(null)
+        private set
+
+    /** The document that carries something of its own over the window ([tabsFor]); null while none does. */
+    var carrier: EditorDocument? by mutableStateOf(null)
+        private set
+
+    /** The document whose tab lies under that and that takes it. */
+    var lit: EditorDocument? by mutableStateOf(null)
+        private set
+
     private var carried: Carried? = null
     private var at = Offset.Zero
 
@@ -51,6 +65,7 @@ class WindowCarry(
         if (!state.takesInput) return DropEffect.NONE.also { left() }
         carried = what
         this.at = at
+        place = at
         restOn(tabAt(at))
         sideAt(at)?.let { if (state.splitOf(window).inSecond != it) state.turnTo(window, it) }
         return ask()
@@ -85,8 +100,28 @@ class WindowCarry(
         }
     }
 
+    /** The window's tabs, as [document] tells them of what it carries itself. */
+    fun tabsFor(document: EditorDocument): DocumentTabs = object : DocumentTabs {
+        override fun over(at: Offset, takes: (EditorDocument) -> Boolean): EditorDocument? {
+            if (!state.takesInput) return null.also { left() }
+            carrier = document
+            val tab = tabAt(at) as? EditorDocument
+            lit = tab?.takeIf { it !== document && takes(it) }
+            restOn(tab?.takeIf { it === lit || it === document })
+            return lit
+        }
+
+        override fun left() {
+            if (carrier !== document) return
+            restOn(null)
+            lit = null
+            carrier = null
+        }
+    }
+
     private fun end() {
         restOn(null)
+        place = null
         carried = null
         under = null
         target = null

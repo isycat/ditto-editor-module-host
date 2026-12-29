@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import com.isycat.compose.ditto.Choice
 import com.isycat.compose.ditto.ViewSwitch
 import com.isycat.editormodule.extension.EditorDocument
+import com.isycat.editormodule.extension.LocalDocumentShown
+import com.isycat.editormodule.ui.LocalDocumentTabs
 import com.isycat.editormodule.host.DockGeometry
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDocuments
@@ -346,6 +348,8 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
     // In design, its designing panel shows in its place (EditorPanel.designs).
     val designer = front?.let(state.docks::designerOf)
     if (torn == null) kept.document = (front?.takeIf { it.keptComposed && designer == null } ?: kept.document)?.takeIf { it in if (second == null) state.documentsIn(null) else state.documentsIn(null, second) }
+    // One that carries something of its own over another's tab goes on with that behind it ([com.isycat.editormodule.ui.DocumentTabs]).
+    val carrier = LocalCarryHere.current?.carrier?.takeIf { it !== front && it in if (second == null) state.documentsIn(torn) else state.documentsIn(torn, second) }
     val keptShown = !covered && front != null && designer == null && front === kept.document
     val middle = state.middle.takeIf { torn == null && second != true && front == null }
     // Come forward, it has the editing keys, until a press elsewhere takes them.
@@ -353,22 +357,21 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
     androidx.compose.ui.layout.Layout(
         content = {
             // Kept behind, nothing of it is told to the semantics: not to a screen reader, not to a test.
-            Box(Modifier.fillMaxSize().then(if (keptShown) Modifier else Modifier.clearAndSetSemantics {})) {
-                kept.document?.let { document ->
-                    key(document) {
-                        DocumentShown(keptShown) {
-                            PanelPlacesKept(state, document.editor) { document.Content(Modifier.fillMaxSize()) }
-                        }
-                    }
+            OneShown(listOfNotNull(carrier?.takeIf { torn == null && it.keptComposed }, kept.document).distinct(), kept.document.takeIf { keptShown }, Modifier.fillMaxSize(), behind = carrier) { document ->
+                DocumentShown(keptShown && document === kept.document) {
+                    PanelPlacesKept(state, document.editor) { CarriesToTabs(document) { document.Content(Modifier.fillMaxSize()) } }
                 }
             }
             Box(Modifier.fillMaxSize()) {
-                when {
-                    front == null -> if (middle == null) start()
-                    // Covered, one that does not keep itself composed goes, as with any other tab in front.
-                    !keptShown && !covered -> key(front) {
-                        PanelPlacesKept(state, front.editor) {
-                            if (designer != null) designer.panel.Content(state.designPlaceOf(front), Modifier.fillMaxSize()) else front.Content(Modifier.fillMaxSize())
+                if (front == null && middle == null) start()
+                // Covered, one that does not keep itself composed goes, as with any other tab in front.
+                val here = front.takeIf { !keptShown && !covered }
+                OneShown(listOfNotNull(carrier?.takeIf { torn != null || !it.keptComposed }, here), here, Modifier.fillMaxSize(), behind = carrier) { document ->
+                    DocumentShown(document === here && LocalDocumentShown.current) {
+                        PanelPlacesKept(state, document.editor) {
+                            CarriesToTabs(document) {
+                                if (designer != null && document === front) designer.panel.Content(state.designPlaceOf(document), Modifier.fillMaxSize()) else document.Content(Modifier.fillMaxSize())
+                            }
                         }
                     }
                 }
@@ -379,14 +382,27 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
         },
         modifier = Modifier.fillMaxSize().pressesGiveKeys(state, toFront = true),
     ) { screens, constraints ->
-        val shown = screens[if (keptShown) 0 else if (middle != null) 2 else 1].measure(constraints)
+        val showing = if (keptShown) 0 else if (middle != null) 2 else 1
+        val carrying = if (carrier == null) null else if (torn == null && carrier.keptComposed) 0 else 1
+        val under = carrying?.takeIf { it != showing }?.let { screens[it].measure(constraints) }
+        val shown = screens[showing].measure(constraints)
         val choice = screens[3].measure(constraints.copy(minWidth = 0, minHeight = 0))
         val top = front?.let { designer?.panel?.designTop(state.designPlaceOf(it)) } ?: 0.dp
         layout(constraints.maxWidth, constraints.maxHeight) {
+            under?.place(0, 0)
             shown.place(0, 0)
             choice.place(constraints.maxWidth - choice.width - CHOICE_INSET.roundToPx(), (top + CHOICE_INSET).roundToPx())
         }
     }
+}
+
+/** [content] of [document], which can carry something of its own to the window's other tabs; gone, it carries nothing any more. */
+@Composable
+private fun CarriesToTabs(document: EditorDocument, content: @Composable () -> Unit) {
+    val carry = LocalCarryHere.current
+    val tabs = remember(carry, document) { carry?.tabsFor(document) }
+    androidx.compose.runtime.DisposableEffect(tabs) { onDispose { tabs?.left() } }
+    CompositionLocalProvider(LocalDocumentTabs provides tabs, content = content)
 }
 
 /** How far the choice between design and code stands from the right and top of what it is over. */

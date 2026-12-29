@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -16,6 +17,12 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerButtons
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import com.isycat.compose.ditto.Edge
 import com.isycat.compose.ditto.NumberField
@@ -103,7 +110,7 @@ internal val noDialogs = object : HostDialogs {
 }
 
 /** The keys of every program's window: Ctrl+Tab by last use, F6 round its parts, Tab for the floating panels; and what is typed as a key takes its tab away. */
-@OptIn(InternalComposeUiApi::class)
+@OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
 class WindowKeysTest {
     private val quits = ArrayList<Unit>()
     private val state = HostDocuments("Drawings", HostExtensions.of(emptyList()), Log(), noDialogs, CoroutineScope(Dispatchers.Unconfined), onQuit = { quits += Unit }, platform = testPlatform())
@@ -229,6 +236,76 @@ class WindowKeysTest {
         press(Key.F6, shift = true)
         press(Key.Tab)
         assertEquals("left", c.at, "Shift+F6 goes back")
+    }
+
+    /** After a press of the pointer, which hides the ring, F6 shows where it brought the keyboard, at every part it goes to but the view. What it says of itself may show beside it. */
+    @Test
+    fun f6ShowsWhereTheKeyboardWent() = window {
+        fun picture(): List<Int> {
+            repeat(40) { drawn() }
+            val map = scene.render(time++ * 16_000_000).toComposeImageBitmap().toPixelMap()
+            return map.buffer.toList()
+        }
+        fun changed(one: List<Int>, other: List<Int>) = one.indices.filter { one[it] != other[it] }.map { Offset((it % 1200).toFloat(), (it / 1200).toFloat()) }
+        c.view.requestFocus()
+        val at = Offset(600f, 500f)
+        scene.sendPointerEvent(PointerEventType.Press, at, button = PointerButton.Primary, buttons = PointerButtons(isPrimaryPressed = true))
+        scene.sendPointerEvent(PointerEventType.Release, at, button = PointerButton.Primary, buttons = PointerButtons())
+        val before = picture()
+        press(Key.F6)
+        val right = changed(before, picture())
+        assertTrue(right.count { it.x > 700f && it.y > 60f } > 40, "the ring in the panel at the right: ${right.size}")
+        press(Key.F6)
+        val title = changed(before, picture())
+        assertTrue(title.count { it.y < 60f } > 40, "in the title bar: ${title.size}")
+        press(Key.F6)
+        val left = changed(before, picture())
+        assertTrue(left.count { it.x < 500f && it.y > 60f } > 40, "in the panel at the left: ${left.size}")
+    }
+
+    /** Presses the tab at [x] of the title bar. */
+    private fun click(x: Float) {
+        val at = Offset(x, 20f)
+        scene.sendPointerEvent(PointerEventType.Move, at)
+        scene.sendPointerEvent(PointerEventType.Press, at, button = PointerButton.Primary, buttons = PointerButtons(isPrimaryPressed = true))
+        drawn()
+        scene.sendPointerEvent(PointerEventType.Release, at, button = PointerButton.Primary, buttons = PointerButtons())
+        drawn()
+    }
+
+    @Test
+    fun aTabPressedLeavesTheKeysToItsDocument() = window {
+        // The first tab, found by pressing along the title bar after its other buttons; its cross is at its other end.
+        state.show(b)
+        drawn()
+        var x = 130f
+        while (state.front !== a) {
+            state.show(b)
+            drawn()
+            x += 10f
+            assertTrue(x < 400f, "a tab for each drawing")
+            click(x)
+        }
+        x += 10f
+        for (had in listOf("view", "left")) {
+            state.show(b)
+            drawn()
+            (if (had == "view") b.view else b.left).requestFocus()
+            drawn()
+            click(x)
+            assertSame(a, state.front)
+            assertEquals("view", a.at, "come forward, from the other's $had")
+            assertTrue(state.keysToFront)
+            click(x)
+            assertEquals("view", a.at, "its own tab, once more")
+            assertTrue(state.keysToFront)
+            a.right.requestFocus()
+            drawn()
+            assertEquals("right", a.at)
+            click(x)
+            assertEquals("view", a.at, "its own tab, from a panel")
+        }
+        assertEquals(3, state.documents.size)
     }
 
     @Test

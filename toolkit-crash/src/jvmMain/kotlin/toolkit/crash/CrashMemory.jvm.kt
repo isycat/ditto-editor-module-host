@@ -38,3 +38,5 @@ internal actual fun crashMemory(size: Int): CrashMemory = BufferMemory(ByteBuffe
 
 /** The direct buffer the context's records are in now, which the native handler is given. */
 internal val CrashContext.buffer: ByteBuffer get() = (current as BufferMemory).buffer
+
+internal actual fun epochMillis(): Long = System.currentTimeMillis()

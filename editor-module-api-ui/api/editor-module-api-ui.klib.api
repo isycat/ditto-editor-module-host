@@ -158,6 +158,11 @@ abstract interface com.isycat.editormodule.extension/TextDocument : com.isycat.e
         open fun <get-taskbarGroup>(): kotlin/String? // com.isycat.editormodule.extension/TextDocument.taskbarGroup.<get-taskbarGroup>|<get-taskbarGroup>(){}[0]
 }
 
+abstract interface com.isycat.editormodule.ui/DocumentTabs { // com.isycat.editormodule.ui/DocumentTabs|null[0]
+    abstract fun left() // com.isycat.editormodule.ui/DocumentTabs.left|left(){}[0]
+    abstract fun over(androidx.compose.ui.geometry/Offset, kotlin/Function1<com.isycat.editormodule.extension/EditorDocument, kotlin/Boolean> = ...): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.ui/DocumentTabs.over|over(androidx.compose.ui.geometry.Offset;kotlin.Function1<com.isycat.editormodule.extension.EditorDocument,kotlin.Boolean>){}[0]
+}
+
 abstract interface com.isycat.editormodule.ui/DocumentView { // com.isycat.editormodule.ui/DocumentView|null[0]
     abstract val icon // com.isycat.editormodule.ui/DocumentView.icon|{}icon[0]
         abstract fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector // com.isycat.editormodule.ui/DocumentView.icon.<get-icon>|<get-icon>(){}[0]
@@ -366,6 +371,8 @@ final val com.isycat.editormodule.extension/com_isycat_editormodule_extension_Pa
 final val com.isycat.editormodule.extension/com_isycat_editormodule_extension_SaveType$stableprop // com.isycat.editormodule.extension/com_isycat_editormodule_extension_SaveType$stableprop|#static{}com_isycat_editormodule_extension_SaveType$stableprop[0]
 final val com.isycat.editormodule.ui/CHANNEL_ACCENTS // com.isycat.editormodule.ui/CHANNEL_ACCENTS|{}CHANNEL_ACCENTS[0]
     final fun <get-CHANNEL_ACCENTS>(): kotlin.collections/List<androidx.compose.ui.graphics/Color> // com.isycat.editormodule.ui/CHANNEL_ACCENTS.<get-CHANNEL_ACCENTS>|<get-CHANNEL_ACCENTS>(){}[0]
+final val com.isycat.editormodule.ui/LocalDocumentTabs // com.isycat.editormodule.ui/LocalDocumentTabs|{}LocalDocumentTabs[0]
+    final fun <get-LocalDocumentTabs>(): androidx.compose.runtime/ProvidableCompositionLocal<com.isycat.editormodule.ui/DocumentTabs?> // com.isycat.editormodule.ui/LocalDocumentTabs.<get-LocalDocumentTabs>|<get-LocalDocumentTabs>(){}[0]
 final val com.isycat.editormodule.ui/LocalDragAndDrop // com.isycat.editormodule.ui/LocalDragAndDrop|{}LocalDragAndDrop[0]
     final fun <get-LocalDragAndDrop>(): androidx.compose.runtime/ProvidableCompositionLocal<com.isycat.editormodule/DragAndDrop?> // com.isycat.editormodule.ui/LocalDragAndDrop.<get-LocalDragAndDrop>|<get-LocalDragAndDrop>(){}[0]
 final val com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Source$stableprop // com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Source$stableprop|#static{}com_isycat_editormodule_ui_DocumentMode_Source$stableprop[0]

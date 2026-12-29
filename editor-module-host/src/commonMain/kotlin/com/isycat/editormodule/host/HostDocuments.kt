@@ -188,6 +188,7 @@ open class HostDocuments(
                 if (shared.isNotEmpty()) keepUnsaved()
             }
             pinnedDocuments.remove(document)
+            openedBy.removeAll { it.document === document }
             settling.remove(document)
             unsettled.remove(document)
             docks.closed(document)
@@ -744,9 +745,7 @@ open class HostDocuments(
      * interface's thread. Throws saying why where none does.
      */
     private suspend fun read(file: FilePath): EditorDocument {
-        // A project's directory has no ending to be told by.
-        val candidates = if (runCatching { platform.files.kind(file) }.getOrNull() == toolkit.files.FileKind.DIRECTORY) (extensions.typesNaming(file) + types.filter { type -> type.saveTypes.any { it.directory } }).distinct()
-        else extensions.typesFor(file)
+        val candidates = typesOpening(file)
         require(candidates.isNotEmpty()) { "$programName opens ${(opened + brought).joinToString(", ") { ".$it" }} files" }
         for (type in candidates) {
             val document = type.open(moduleContext, file) ?: continue
@@ -1126,9 +1125,8 @@ open class HostDocuments(
 
     /** Opens [file] as [open] does, in whatever directory is worked in now. */
     private fun openHere(file: FilePath) {
-        val opens = openOf(file) == null
         open(file) { opened ->
-            val replaced = previewing?.takeIf { opens && it in documents && !edited(it) }
+            val replaced = previewing?.takeIf { it in documents && !edited(it) }
             if (replaced != null && replaced !== opened && replaced in documents) {
                 replace(replaced, opened)
                 previewing = null
@@ -1136,21 +1134,24 @@ open class HostDocuments(
         }
     }
 
-    /** Opens [file] as [open] does, then gives [then] its document, once it shows. */
+    /** Opens [file] as [open] does, then gives [then] its document, once it shows, unless it was open already. */
     private fun open(file: FilePath, then: (EditorDocument) -> Unit) {
         val normal = file
         openOf(normal)?.let { open ->
             show(open)
-            then(open)
-            return filesLately.note(normal)
+            return filesLately.note(if (fileOf(open) == normal) normal else fileOf(open))
         }
         if (normal in opening) return
         opening.add(normal)
         scope.launch {
+            // The document's own file, where it says another that is there: a project's directory, opened by a file in it.
+            var own: FilePath? = null
             val opened = try {
                 withContext(opensOn) {
                     allow(normal)
-                    read(normal)
+                    read(normal).also { document ->
+                        own = document.file?.takeIf { !document.untitled && it != normal && runCatching { platform.files.kind(it) }.getOrNull() != null && typesOpening(it).isNotEmpty() }
+                    }
                 }
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
@@ -1163,18 +1164,38 @@ open class HostDocuments(
             } finally {
                 opening.remove(normal)
             }
-            if (opened != null) {
-                show(opened)
-                filesLately.note(normal)
-                then(opened)
+            if (opened == null) return@launch
+            val before = own?.let(::openOf)
+            if (before != null) {
+                locked(typed) { typed.removeAll { it.first === opened } }
+                runCatching { opened.close() }.onFailure { log.warning("${opened.title} did not close cleanly: ${it.message}") }
             }
+            own?.let {
+                openedBy.removeAll { by -> by.asked == normal }
+                openedBy += OpenedBy(normal, before ?: opened, it)
+            }
+            show(before ?: opened)
+            filesLately.note(own ?: normal)
+            if (before == null) then(opened)
         }
     }
 
-    /** The document open of [file], where one is. */
+    /** A [document] opened by the file [asked], which isn't its own: that is [file]. */
+    private class OpenedBy(val asked: FilePath, val document: EditorDocument, val file: FilePath)
+
+    private val openedBy = ArrayList<OpenedBy>()
+
+    /** The types that may open [file], there or not. A project's directory has no ending to be told by. */
+    private suspend fun typesOpening(file: FilePath): List<FileDocumentType> =
+        if (runCatching { platform.files.kind(file) }.getOrNull() == toolkit.files.FileKind.DIRECTORY) (extensions.typesNaming(file) + types.filter { type -> type.saveTypes.any { it.directory } }).distinct()
+        else extensions.typesFor(file)
+
+    /** The document open of [file], where one is, or opened by it. */
     private fun openOf(file: FilePath): EditorDocument? {
         // Of two views of it, the one in use, else the one on the side in use.
-        val open = documents.filter { !it.untitled && fileOf(it) == file }
+        val open = documents.filter { document ->
+            !document.untitled && fileOf(document).let { own -> own == file || openedBy.any { it.asked == file && it.document === document && it.file == own } }
+        }
         return open.firstOrNull { it === front } ?: open.firstOrNull { windows.windowOf(it) === active && windows.inSecond(it) == splitOf(active).inSecond } ?: open.firstOrNull()
     }
 

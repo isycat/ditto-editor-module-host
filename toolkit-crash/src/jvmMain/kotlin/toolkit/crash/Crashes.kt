@@ -201,6 +201,8 @@ actual object Crashes {
         target
     }.getOrNull()
 
+    actual val aborts: Long get() = if (native) NativeCrashHandler.aborts() else 0
+
     /** Ends the process with a crash of [kind], to see that it is reported. Needs [install]. */
     actual fun crashOnPurpose(kind: CrashKind) {
         check(native) { "the native crash handler is not installed" }
