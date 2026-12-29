@@ -1,6 +1,6 @@
 # Host 0.51.0
 
-It brings compose-lib 1.0.19 and compose-kmp 1.13.0-25.
+It brings compose-lib 1.0.20 and compose-kmp 1.13.0-25.
 
 ## Several save types, a project's directory among them (EDITOR-208)
 
@@ -25,7 +25,7 @@ It brings compose-lib 1.0.19 and compose-kmp 1.13.0-25.
 - The host's own menu entries say why they are grey.
 - `NumberField(value = null)` and `AxisNumber(mixed = true)` read "Mixed" until a number is typed, which goes to `onChange`.
 
-## More in compose-lib 1.0.19
+## More in compose-lib 1.0.20
 
 - `SecondView(SecondViewPlace("key"), …)` keeps its own place, size and whether it is open, over a restart too; it never leaves the
   window and is sized at every edge (EDITOR-209). A program takes out what it wired for that.
@@ -34,7 +34,7 @@ It brings compose-lib 1.0.19 and compose-kmp 1.13.0-25.
 - Menus write a shortcut one way, "Ctrl+V", also where a program gives "Ctrl V".
 - `ColourField(warning = …)` shows a warning sign that says what is wrong with the colour, as one that can't be printed.
 
-## The keyboard in panels and dialogs (compose-lib 1.0.19)
+## The keyboard in panels and dialogs (compose-lib 1.0.20)
 
 - A panel's heading is one button over its whole width and the first stop in it for the keyboard: F6 goes to it, Tab to its first field. A
   program's own tests that press F6 into a field press Tab after it.
@@ -43,7 +43,7 @@ It brings compose-lib 1.0.19 and compose-kmp 1.13.0-25.
 - After Tab to a notice's button and Enter, typing goes on in the document (EDITOR-125).
 - F6 comes back to a view from the panels that float over it.
 
-## The originals' look and behaviour (compose-lib 1.0.19)
+## The originals' look and behaviour (compose-lib 1.0.20)
 
 - Floating panels stand 10 from the edges and from each other. A folded one hides its buttons.
 - In trees a step is 22, an icon 18, every row has its eye, and a second slow press renames.
@@ -93,3 +93,16 @@ For a program's own use:
 
 - `Edit.changesNothing` says that doing the edit leaves everything as it was. A gesture whose last steps say so ends without them in the
   history, with nothing to redo, and the document is as saved as before. A program gives it one line for each of its own kinds of edit.
+
+## Crashes, old Linux and Java windows on Windows (EDITOR-108, EDITOR-35, EDITOR-66)
+
+- Windows: a crash leaves `minidump.dmp` beside `report.txt`, written by a process of its own (`CrashReport.MINIDUMP`). The
+  `Crashes.report` of a run that goes on has none.
+- `CargoLibrary` on a Linux host links against glibc 2.28 with the pinned Zig, C code included; a program can drop its own linking for that.
+- An OpenGL context Windows refuses for a moment is asked for again for up to 100 ms, and opengl32.dll is loaded before the first pixel
+  format.
+
+## Recent files' menu on the start page (TRACE-ALIGN-22)
+
+- A right press on one of the host's own recent files or directories has Show in the file manager and Remove from the list. A program
+  that gives its own `RecentDocument`s sets `menu = { recentMenu(state, file, missing) }` and `onRemove = { state.forgetRecent(file) }`.
