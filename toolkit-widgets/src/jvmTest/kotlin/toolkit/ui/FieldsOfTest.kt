@@ -197,7 +197,8 @@ class FieldsOfTest {
         waitForIdle()
         onNodeWithTag("field").performMouseInput { click(center) }
         waitForIdle()
-        onNode(isFocused()).performKeyInput { keyDown(Key.CtrlLeft); pressKey(Key.Z); keyUp(Key.CtrlLeft) }
+        val held = if (System.getProperty("os.name").startsWith("Mac")) Key.MetaLeft else Key.CtrlLeft
+        onNode(isFocused()).performKeyInput { keyDown(held); pressKey(Key.Z); keyUp(held) }
         onNode(isFocused()).performKeyInput { pressKey(Key.Enter) }
         waitForIdle()
         assertEquals(emptyList(), set)

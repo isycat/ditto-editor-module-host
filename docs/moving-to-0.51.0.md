@@ -1,6 +1,6 @@
 # Host 0.51.0
 
-It brings compose-lib 1.0.22 and compose-kmp 1.13.0-25.
+It brings compose-lib 1.0.22 and compose-kmp 1.13.0-25, and all of [0.50.0](moving-to-0.50.0.md), which was not released itself.
 
 ## Several save types, a project's directory among them (EDITOR-208)
 
