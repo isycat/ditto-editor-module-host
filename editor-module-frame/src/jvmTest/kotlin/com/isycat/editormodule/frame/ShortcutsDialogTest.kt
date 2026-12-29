@@ -88,6 +88,8 @@ class ShortcutsDialogTest {
         val before = title.getUnclippedBoundsInRoot()
         val search = field.getUnclippedBoundsInRoot()
         assertTrue(search.top < before.bottom && search.bottom > before.top && search.left > before.right, "$search beside $before")
+        // Its cross and lens take the rest of 300.
+        assertTrue(search.right - search.left > 220.dp, "$search")
         field.performTextReplacement("select all")
         waitForIdle()
         onNodeWithText("Turn the ruler").assertDoesNotExist()

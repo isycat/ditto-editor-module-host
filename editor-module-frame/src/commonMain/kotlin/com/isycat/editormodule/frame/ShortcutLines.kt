@@ -94,7 +94,7 @@ internal fun ShortcutsDialog(keymap: Keymap<Command>, groups: List<ShortcutGroup
             "Keyboard shortcuts".loc, onClose,
             Modifier.width(SHORTCUTS_SIZE.width).then(height).onSizeChanged { if (query.isEmpty()) whole = with(density) { it.height.toDp() } }, closes = true,
             // The keyboard begins in it: Escape empties it, and closes the dialog where it is empty.
-            heading = { ShortcutSearch(query, Modifier.width(240.dp), onClose) { query = it } },
+            heading = { ShortcutSearch(query, Modifier.width(300.dp), onClose) { query = it } },
         ) { ShortcutsFound(keymap, groups, query) }
     }
 }
