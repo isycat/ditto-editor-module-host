@@ -588,6 +588,7 @@ abstract interface com.isycat.editormodule.frame/ComputerFiles { // com.isycat.e
     abstract suspend fun pick(kotlin.collections/List<kotlin/String>): kotlin.collections/List<com.isycat.editormodule.frame/ComputerFile> // com.isycat.editormodule.frame/ComputerFiles.pick|pick(kotlin.collections.List<kotlin.String>){}[0]
     open suspend fun directoryFor(kotlin.collections/List<com.isycat.editormodule.frame/ComputerFile>, kotlin/String): toolkit.files/FilePath // com.isycat.editormodule.frame/ComputerFiles.directoryFor|directoryFor(kotlin.collections.List<com.isycat.editormodule.frame.ComputerFile>;kotlin.String){}[0]
     open suspend fun discard(toolkit.files/FilePath) // com.isycat.editormodule.frame/ComputerFiles.discard|discard(toolkit.files.FilePath){}[0]
+    open suspend fun keep(com.isycat.editormodule.frame/ComputerDirectory): toolkit.files/FilePath // com.isycat.editormodule.frame/ComputerFiles.keep|keep(com.isycat.editormodule.frame.ComputerDirectory){}[0]
     open suspend fun keep(com.isycat.editormodule.frame/ComputerFile, toolkit.files/FilePath): toolkit.files/FilePath // com.isycat.editormodule.frame/ComputerFiles.keep|keep(com.isycat.editormodule.frame.ComputerFile;toolkit.files.FilePath){}[0]
     open suspend fun pickDirectory(kotlin/Function2<kotlin/Int, kotlin/Int, kotlin/Unit> = ...): toolkit.files/FilePath? // com.isycat.editormodule.frame/ComputerFiles.pickDirectory|pickDirectory(kotlin.Function2<kotlin.Int,kotlin.Int,kotlin.Unit>){}[0]
 }
@@ -601,6 +602,7 @@ final class com.isycat.editormodule.frame/BrowserComputerFiles : com.isycat.edit
 
     final suspend fun directoryFor(kotlin.collections/List<com.isycat.editormodule.frame/ComputerFile>, kotlin/String): toolkit.files/FilePath // com.isycat.editormodule.frame/BrowserComputerFiles.directoryFor|directoryFor(kotlin.collections.List<com.isycat.editormodule.frame.ComputerFile>;kotlin.String){}[0]
     final suspend fun discard(toolkit.files/FilePath) // com.isycat.editormodule.frame/BrowserComputerFiles.discard|discard(toolkit.files.FilePath){}[0]
+    final suspend fun keep(com.isycat.editormodule.frame/ComputerDirectory): toolkit.files/FilePath // com.isycat.editormodule.frame/BrowserComputerFiles.keep|keep(com.isycat.editormodule.frame.ComputerDirectory){}[0]
     final suspend fun keep(com.isycat.editormodule.frame/ComputerFile): toolkit.files/FilePath // com.isycat.editormodule.frame/BrowserComputerFiles.keep|keep(com.isycat.editormodule.frame.ComputerFile){}[0]
     final suspend fun keep(com.isycat.editormodule.frame/ComputerFile, toolkit.files/FilePath): toolkit.files/FilePath // com.isycat.editormodule.frame/BrowserComputerFiles.keep|keep(com.isycat.editormodule.frame.ComputerFile;toolkit.files.FilePath){}[0]
     final suspend fun pick(kotlin.collections/List<kotlin/String>): kotlin.collections/List<com.isycat.editormodule.frame/ComputerFile> // com.isycat.editormodule.frame/BrowserComputerFiles.pick|pick(kotlin.collections.List<kotlin.String>){}[0]
@@ -621,6 +623,16 @@ final class com.isycat.editormodule.frame/BrowserDialogs : com.isycat.editormodu
     final suspend fun pickDirectoryFromComputer() // com.isycat.editormodule.frame/BrowserDialogs.pickDirectoryFromComputer|pickDirectoryFromComputer(){}[0]
     final suspend fun pickFromComputer() // com.isycat.editormodule.frame/BrowserDialogs.pickFromComputer|pickFromComputer(){}[0]
     final suspend fun saveFile(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/BrowserDialogs.saveFile|saveFile(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
+}
+
+// Targets: [wasmJs]
+final class com.isycat.editormodule.frame/ComputerDirectory { // com.isycat.editormodule.frame/ComputerDirectory|null[0]
+    constructor <init>(kotlin/String, kotlin.js/JsAny) // com.isycat.editormodule.frame/ComputerDirectory.<init>|<init>(kotlin.String;kotlin.js.JsAny){}[0]
+
+    final val entry // com.isycat.editormodule.frame/ComputerDirectory.entry|{}entry[0]
+        final fun <get-entry>(): kotlin.js/JsAny // com.isycat.editormodule.frame/ComputerDirectory.entry.<get-entry>|<get-entry>(){}[0]
+    final val name // com.isycat.editormodule.frame/ComputerDirectory.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.isycat.editormodule.frame/ComputerDirectory.name.<get-name>|<get-name>(){}[0]
 }
 
 // Targets: [wasmJs]
@@ -662,6 +674,9 @@ final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_BrowserCom
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_BrowserDialogs$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_BrowserDialogs$stableprop|#static{}com_isycat_editormodule_frame_BrowserDialogs$stableprop[0]
 
 // Targets: [wasmJs]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_ComputerDirectory$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_ComputerDirectory$stableprop|#static{}com_isycat_editormodule_frame_ComputerDirectory$stableprop[0]
+
+// Targets: [wasmJs]
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_ComputerFile$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_ComputerFile$stableprop|#static{}com_isycat_editormodule_frame_ComputerFile$stableprop[0]
 
 // Targets: [wasmJs]
@@ -687,6 +702,9 @@ final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_BrowserCom
 
 // Targets: [wasmJs]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_BrowserDialogs$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_BrowserDialogs$stableprop_getter|com_isycat_editormodule_frame_BrowserDialogs$stableprop_getter(){}[0]
+
+// Targets: [wasmJs]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_ComputerDirectory$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_ComputerDirectory$stableprop_getter|com_isycat_editormodule_frame_ComputerDirectory$stableprop_getter(){}[0]
 
 // Targets: [wasmJs]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_ComputerFile$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_ComputerFile$stableprop_getter|com_isycat_editormodule_frame_ComputerFile$stableprop_getter(){}[0]

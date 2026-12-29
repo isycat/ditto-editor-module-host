@@ -390,10 +390,15 @@ public final class toolkit/appshell/keys/WindowCommands {
 	public final fun getCLOSE_TAB ()Ltoolkit/appshell/keys/KeyCommand;
 	public final fun getINTERFACE_AS_SET ()Ltoolkit/appshell/keys/KeyCommand;
 	public final fun getLARGER_INTERFACE ()Ltoolkit/appshell/keys/KeyCommand;
+	public final fun getLAST_USED_TAB ()Ltoolkit/appshell/keys/KeyCommand;
+	public final fun getLONGEST_UNUSED_TAB ()Ltoolkit/appshell/keys/KeyCommand;
+	public final fun getNEXT_AREA ()Ltoolkit/appshell/keys/KeyCommand;
 	public final fun getNEXT_TAB ()Ltoolkit/appshell/keys/KeyCommand;
 	public final fun getPREFERENCES ()Ltoolkit/appshell/keys/KeyCommand;
+	public final fun getPREVIOUS_AREA ()Ltoolkit/appshell/keys/KeyCommand;
 	public final fun getPREVIOUS_TAB ()Ltoolkit/appshell/keys/KeyCommand;
 	public final fun getQUICK_SEARCH ()Ltoolkit/appshell/keys/KeyCommand;
+	public final fun getREOPEN_TAB ()Ltoolkit/appshell/keys/KeyCommand;
 	public final fun getSMALLER_INTERFACE ()Ltoolkit/appshell/keys/KeyCommand;
 }
 

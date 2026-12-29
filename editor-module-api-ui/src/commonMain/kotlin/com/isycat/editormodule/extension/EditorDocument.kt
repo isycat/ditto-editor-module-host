@@ -92,6 +92,13 @@ interface EditorDocument : DocumentModel {
      */
     fun dropped(files: List<FilePath>): Boolean = false
 
+    /**
+     * What takes all that is carried over its window from other programs while it is in front, in place of
+     * [dropPatterns] and [dropped]: files, directories and selected text, known with their place before they are let go.
+     * The host then opens none of them and shows no hint of its own: the document does both. None by default.
+     */
+    val carryTarget: com.isycat.editormodule.CarryTarget? get() = null
+
     /** Gives the keyboard to what it shows, as the panel that had it hides; nothing where it takes none. */
     fun takeKeyboard() {}
 

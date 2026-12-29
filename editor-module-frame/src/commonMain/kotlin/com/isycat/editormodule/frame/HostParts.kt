@@ -1,5 +1,7 @@
 package com.isycat.editormodule.frame
 
+import com.isycat.compose.ditto.AroundView
+import com.isycat.compose.ditto.ViewPanels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.focusGroup
@@ -109,8 +111,8 @@ fun ColumnScope.HostBody(
                 Column(Modifier.fillMaxSize()) { WorkArea(state, program, if (covers) state.worksOnIn(null) else front, torn, covers) }
             }
         }
-        if (covers) Box(Modifier.fillMaxSize().pressesGiveKeys(state, toFront = true)) {
-            key(front) { front?.Content(Modifier.fillMaxSize()) }
+        if (covers) Box(Modifier.fillMaxSize().windowArea(WindowArea.VIEW).pressesGiveKeys(state, toFront = true)) {
+            AroundView(Modifier.fillMaxSize(), LocalAreas.current?.floatingOverCover ?: remember { ViewPanels() }) { key(front) { PanelPlacesKept(state, front?.editor) { front?.Content(Modifier.fillMaxSize()) } } }
         }
         // What the modules draw over the main window, whichever of their panels show, and over Preferences (EditorExtensionHost.layer).
         if (torn == null) for (layer in state.extensions.layers) layer(state.panelPlace)
@@ -196,10 +198,12 @@ private fun ColumnScope.WorkArea(state: HostDocuments, program: EditorProgram, f
         }
     }
     val middle: @Composable () -> Unit = {
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().then(if (covered) Modifier else Modifier.windowArea(WindowArea.VIEW))) {
             // Each document in a composition of its own: what it remembers, a view's own window among it, is its own,
             // never the document shown before it in the same place.
-            ShownOrKept(state, front, torn, panels, covered) { if (program.start != null) program.start!!.invoke(state) else HostStart(state, program) }
+            AroundView(Modifier.fillMaxSize(), LocalAreas.current?.floating ?: remember { ViewPanels() }) {
+                ShownOrKept(state, front, torn, panels, covered) { if (program.start != null) program.start!!.invoke(state) else HostStart(state, program) }
+            }
         }
     }
     // The main window's documents with the modules' panels docked round them, in what the program wraps its work area
@@ -222,7 +226,7 @@ private fun ColumnScope.WorkArea(state: HostDocuments, program: EditorProgram, f
             middle()
         }
     }
-    if (torn == null) program.statusBar?.invoke(state)
+    if (torn == null) program.statusBar?.let { bar -> Box(Modifier.windowArea(WindowArea.STATUS)) { bar(state) } }
 }
 
 /**
@@ -341,7 +345,7 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
                 kept.document?.let { document ->
                     key(document) {
                         DocumentShown(keptShown) {
-                            document.Content(Modifier.fillMaxSize())
+                            PanelPlacesKept(state, document.editor) { document.Content(Modifier.fillMaxSize()) }
                         }
                     }
                 }
@@ -351,7 +355,9 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
                     front == null -> if (middle == null) start()
                     // Covered, one that does not keep itself composed goes, as with any other tab in front.
                     !keptShown && !covered -> key(front) {
-                        if (designer != null) designer.panel.Content(state.designPlace, Modifier.fillMaxSize()) else front.Content(Modifier.fillMaxSize())
+                        PanelPlacesKept(state, front.editor) {
+                            if (designer != null) designer.panel.Content(state.designPlace, Modifier.fillMaxSize()) else front.Content(Modifier.fillMaxSize())
+                        }
                     }
                 }
             }

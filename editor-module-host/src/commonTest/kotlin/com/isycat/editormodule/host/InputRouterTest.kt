@@ -40,6 +40,37 @@ class InputRouterTest {
     }
 
     @Test
+    fun ctrlShiftTBringsTheClosedTabsBackWhereTheyStood() = runTest {
+        val documents = documents()
+        val files = (documents.platform as MemoryHost).files.files
+        val (first, second, third) = listOf("today", "second", "third").map { FilePath.of("/notes/$it.line") }
+        for (file in listOf(second, third)) {
+            files[file] = "first".encodeToByteArray()
+            documents.open(file)
+        }
+        val back = KeyChord(KeyCodes.T, control = true, shift = true)
+        val keys = InputRouter(documents, TextFocus()) {}
+        fun open() = documents.documents.map { it.file }
+        documents.close(documents.documents[1])
+        documents.close(documents.documents[0])
+        assertEquals(listOf<FilePath?>(third), open())
+        assertTrue(keys.only(back))
+        assertEquals(listOf<FilePath?>(first, third), open(), "the one closed last, where it stood")
+        assertEquals(first, documents.front?.file)
+        assertTrue(keys.only(back))
+        assertEquals(listOf<FilePath?>(first, second, third), open(), "then the one before it")
+        assertFalse(keys.only(back), "none left")
+        // One whose file has gone, or that is open again, is passed over.
+        documents.close(documents.documents[0])
+        documents.close(documents.documents[0])
+        documents.close(documents.documents[0])
+        files.remove(third)
+        documents.open(second)
+        assertTrue(keys.only(back))
+        assertEquals(setOf<FilePath?>(first, second), open().toSet())
+    }
+
+    @Test
     fun noKeyNorCommandReachesTheProgramWhileItStillOpensWhatItShows() = runTest {
         val documents = documents()
         val keys = InputRouter(documents, TextFocus()) {}

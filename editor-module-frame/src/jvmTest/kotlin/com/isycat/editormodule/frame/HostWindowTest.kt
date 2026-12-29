@@ -115,6 +115,22 @@ class HostWindowTest {
         }
     }
 
+    /** Files carried in from another program find the tab they are held over by its place in the bar, the start's too. */
+    @Test
+    fun theBarSaysWhichTabSomethingCarriedIsOver() = runComposeUiTest {
+        val carry = com.isycat.editormodule.host.WindowCarry(state, program, CoroutineScope(Dispatchers.Unconfined))
+        setContent {
+            androidx.compose.runtime.CompositionLocalProvider(LocalWindowCarry provides carry) {
+                EditorTheme { Box(Modifier.size(1100.dp, 640.dp)) { HostScreen(state, program, null, WindowState(), {}) } }
+            }
+        }
+        state.open(scratch.resolve("Shopping.note").also { Files.writeString(it, "note: eggs") }.filePath)
+        waitForIdle()
+        assertEquals<Any?>(state.documents.single(), carry.tabAt(onNodeWithText("Shopping.note").fetchSemanticsNode().boundsInRoot.center))
+        assertEquals<Any?>(com.isycat.editormodule.host.WindowCarry.Start, carry.tabAt(onNodeWithContentDescription("Start").fetchSemanticsNode().boundsInRoot.center))
+        assertEquals(null, carry.tabAt(androidx.compose.ui.geometry.Offset(550f, 500f)))
+    }
+
     /** What the plus opens is the program's to say, and New does what it did. */
     @Test
     fun aPlusOpensWhatTheProgramSays() = runComposeUiTest {

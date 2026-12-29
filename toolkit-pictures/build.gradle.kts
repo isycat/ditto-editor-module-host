@@ -12,4 +12,5 @@ kotlin {
     macosArm64()
     linuxX64()
     mingwX64()
+    sourceSets.commonTest.dependencies { implementation(kotlin("test")) }
 }

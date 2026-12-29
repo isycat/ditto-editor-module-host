@@ -10,6 +10,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
@@ -316,6 +320,7 @@ private class AwtWindows(private val icon: Painter?) : FrameWindows {
             onCloseRequest = onClose, title = title,
             state = androidx.compose.ui.window.rememberDialogState(position = OffScreen.dialogPosition, size = toolkit.ui.scaled(size)),
             icon = icon, resizable = resizable, focusable = !OffScreen.running, onPreviewKeyEvent = onPreviewKey,
+            onKeyEvent = { escapes(it, onClose) },
         ) {
             EditorTheme {
                 TitleBar(titleColor)
@@ -325,6 +330,10 @@ private class AwtWindows(private val icon: Painter?) : FrameWindows {
         }
     }
 }
+
+/** Escape, where nothing in a dialog took it, closes the dialog, as it does a native program's. */
+internal fun escapes(event: androidx.compose.ui.input.key.KeyEvent, onClose: () -> Unit): Boolean =
+    (event.type == KeyEventType.KeyDown && event.key == Key.Escape).also { if (it) onClose() }
 
 /** The size a program's window opens at the first time, and off the screen. */
 private val SIZE = DpSize(1500.dp, 920.dp)

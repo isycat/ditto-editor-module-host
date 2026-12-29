@@ -245,6 +245,10 @@ internal fun OpensBeside(
     }
 }
 
+/** What the system calls the program's windows: what the program says in its title bar, or what it works on and its name. */
+@Composable
+internal fun systemTitle(program: EditorProgram, state: HostDocuments): String = program.titleBar?.invoke(state)?.text ?: hostTitle(program, state)
+
 /** A window that tabs were dragged out to: a tab bar of its own, on Windows its title bar, and its document in front. */
 @Composable
 private fun Torn(
@@ -252,7 +256,8 @@ private fun Torn(
     search: () -> Unit, searching: Boolean, onSearched: () -> Unit,
 ) {
     val keys = remember(state, torn) { InputRouter(state, TextFocus(), search) }
-    val title = hostTitle(program, state)
+    // As the main window's, so that the system lists both in one form.
+    val title = systemTitle(program, state)
     val colors = Theme.colors
     Beside(
         title,

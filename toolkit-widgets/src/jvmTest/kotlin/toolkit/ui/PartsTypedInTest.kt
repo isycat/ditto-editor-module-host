@@ -82,11 +82,11 @@ class PartsTypedInTest {
         onNode(hasSetTextAction()).performTextReplacement("7")
         runOnIdle {
             assertTrue(text.typing)
-            TextFocus.keepTyped()
+            com.isycat.compose.ditto.keepTyped()
             assertEquals(7.0, far, "at once, as the close that follows asks whether anything is unsaved")
         }
         waitForIdle()
-        assertFalse(text.typing)
+        assertTrue(text.typing, "the question may be answered with Cancel, and typing goes on")
     }
 
     @Test

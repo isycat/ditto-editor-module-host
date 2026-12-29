@@ -1221,7 +1221,7 @@ public final class toolkit/ui/TextFocus {
 
 public final class toolkit/ui/TextFocus$Companion {
 	public final fun getTyping ()Z
-	public final fun keepTyped ()V
+	public final synthetic fun keepTyped ()V
 	public final fun keysIn (Ltoolkit/ui/TextFocus;)V
 }
 

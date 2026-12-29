@@ -1,5 +1,6 @@
 package toolkit.appshell
 
+import com.isycat.compose.ditto.keepTyped
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -82,14 +83,28 @@ class OpenDocuments<D : Any>(
         }
     }
 
+    /** The documents by last use, the one used last first. */
+    private val used = ArrayList<D>()
+
+    /** The round by last use under way ([alongUsed]): the documents of the window in use as they stood when it began; null outside one. */
+    private var round: List<D>? = null
+
     private fun turnedTo(document: D) {
+        round = null
+        uses(document)
         steppingBack?.let { history.stepped(document, it) } ?: history.visited(document)
+    }
+
+    private fun uses(document: D) {
+        used.remove(document)
+        used.add(0, document)
     }
 
     /** The document showing in the window in use ([active]), or null for none (a program's start). */
     var front: D?
         get() = windows.front
         set(value) {
+            keepTyped()
             windows.front = value
             if (value != null) turnedTo(value)
         }
@@ -102,6 +117,7 @@ class OpenDocuments<D : Any>(
 
     /** Shows [document], in a tab of its own once it is new, in the window in use; one open in another window comes forward there. */
     fun show(document: D) {
+        keepTyped()
         if (document !in documents) {
             documents += document
             windows.opened(document)
@@ -126,7 +142,7 @@ class OpenDocuments<D : Any>(
 
     /**
      * The tab [step] along from the one in front of the window in use, round from the last to the first and back, as
-     * Ctrl+Tab and Ctrl+Shift+Tab bring it: from none in front, the first tab or the last. Null with no other tab to bring.
+     * Ctrl+Alt+Right and Ctrl+Alt+Left bring it: from none in front, the first tab or the last. Null with no other tab to bring.
      */
     fun along(step: Int): D? {
         val shown = documentsIn(active)
@@ -136,13 +152,50 @@ class OpenDocuments<D : Any>(
     }
 
     /** Brings forward the tab turned to before the one in front ([history]), open still; false with none. */
-    fun goBack(): Boolean = history.back()?.also { windows.show(it) } != null
+    fun goBack(): Boolean = history.back()?.also(::stepsTo) != null
 
     /** Brings forward the tab [goBack] left; false with none. */
-    fun goForward(): Boolean = history.forward()?.also { windows.show(it) } != null
+    fun goForward(): Boolean = history.forward()?.also(::stepsTo) != null
+
+    /** Shows [document], where the [history] now stands: no new visit, but a use of it. */
+    private fun stepsTo(document: D) {
+        keepTyped()
+        round = null
+        uses(document)
+        windows.show(document)
+    }
 
     /** Brings forward the tab [step] along ([along]); false with no other tab to bring. */
     fun cycle(step: Int): Boolean = along(step)?.also(::show) != null
+
+    /**
+     * Brings forward the tab of the window in use that was used [step] before the one in front, as Ctrl+Tab does, or after
+     * it, as Ctrl+Shift+Tab does, round from the one used longest ago to the last used and back. The order stays as it was
+     * at the first step until [endRound], so that each step while Ctrl is held goes one further; what was only passed on the
+     * way counts as no use. From none in front, the one used last. False with no other tab to bring.
+     */
+    fun alongUsed(step: Int): Boolean {
+        val shown = documentsIn(active)
+        val now = front
+        // Another tab came forward or went by other means than a step: a new round.
+        val order = round?.takeIf { it.size == shown.size && it.containsAll(shown) && (now == null || now in it) } ?: run {
+            val rest = used.filter { it in shown && it !== now }
+            listOfNotNull(now) + rest + shown.filter { it !== now && it !in rest }
+        }
+        val at = order.indexOfFirst { it === now }
+        if (order.isEmpty() || (order.size == 1 && at == 0)) return false
+        round = order
+        keepTyped()
+        windows.show(order[((if (at < 0 && step < 0) 0 else at) + step).mod(order.size)])
+        return true
+    }
+
+    /** Ends the round by last use ([alongUsed]), as Ctrl is let go: the tab it came to is the one used last. */
+    fun endRound() {
+        if (round == null) return
+        round = null
+        front?.let(::turnedTo)
+    }
 
     /** The documents with work closing them would lose, in their tabs' order. */
     val unsaved: List<D> get() = documents.filter(kind::unsaved)
@@ -174,6 +227,8 @@ class OpenDocuments<D : Any>(
     /** Closes [document] once it has settled ([DocumentKind.settle]), asking first where it has work unsaved. */
     fun close(document: D) {
         if (document !in documents) return
+        // A key or a middle press closes it with the keyboard still in a field, whose value would go with the tab.
+        keepTyped()
         kind.settle(listOf(document)) { closeSettled(document) }
     }
 
@@ -200,6 +255,7 @@ class OpenDocuments<D : Any>(
      */
     fun whenSaved(of: List<D>, then: () -> Unit) {
         val asked = ++leaving
+        keepTyped()
         kind.settle(of.filter { it in documents }) { if (asked == leaving) whenSavedSettled(of, then) }
     }
 
@@ -245,8 +301,13 @@ class OpenDocuments<D : Any>(
         windows.closing(document)
         documents.removeAt(index)
         history.closed(document)
+        used.remove(document)
+        round = null
         // The tab that came forward in its place is where the person now is.
-        front?.let(history::visited)
+        front?.let {
+            uses(it)
+            history.visited(it)
+        }
         kind.closed(document)
     }
 }

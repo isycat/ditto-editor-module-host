@@ -752,8 +752,9 @@ class SceneWindow(
         val event = SceneInput.key(e)
         val before = onPreviewKeyEvent(event)
         val within = !before && (heard { laid.sendKeyEvent(event) } ?: return)
-        // As in Compose's own windows, an Escape that nothing used goes back: it closes the popup opened last.
-        val after = !before && !within && (onKeyEvent(event) || event.type == KeyEventType.KeyDown && event.key == Key.Escape && back.goes())
+        // An Escape that nothing in it used goes back by one step: it closes the popup opened last, and only with none open
+        // is it the program's, which would drop what is chosen behind an open menu.
+        val after = !before && !within && (event.type == KeyEventType.KeyDown && event.key == Key.Escape && back.goes() || onKeyEvent(event))
         if (e.id == KeyEvent.KEY_PRESSED) pressTaken = before || after
         if (before || within || after) e.consume()
     }
@@ -866,6 +867,22 @@ class SceneWindow(
         }
     }
 
+    /** [of], as a drop target is given it: whether the target itself accepted or refused it, which its window then leaves as it is. */
+    private class AnsweredDrag(of: DropTargetDragEvent) : DropTargetDragEvent(of.dropTargetContext, of.location, of.dropAction, of.sourceActions) {
+        var answered = false
+            private set
+
+        override fun acceptDrag(dragOperation: Int) {
+            answered = true
+            super.acceptDrag(dragOperation)
+        }
+
+        override fun rejectDrag() {
+            answered = true
+            super.rejectDrag()
+        }
+    }
+
     /** Drops from the system (files dragged in from Explorer and the like), handed to the scene's drop targets. */
     private val drops = object : DropTargetListener {
         private fun at(point: java.awt.Point) = Offset(point.x * scale, point.y * scale)
@@ -878,10 +895,12 @@ class SceneWindow(
 
         override fun dragEnter(e: DropTargetDragEvent) {
             val root = scene?.rootDragAndDropNode ?: return e.rejectDrag()
-            val event = DragAndDropEvent(action(e.dropAction), e, at(e.location))
+            val event = DragAndDropEvent(action(e.dropAction), AnsweredDrag(e), at(e.location))
             if (root.acceptDragAndDropTransfer(event)) {
                 root.onStarted(event)
                 root.onEntered(event)
+                // Enters the target under it too, which then answers the first move: one that is let go at once has no other.
+                dragOver(e)
             } else {
                 e.rejectDrag()
             }
@@ -889,12 +908,13 @@ class SceneWindow(
 
         override fun dragOver(e: DropTargetDragEvent) {
             val root = scene?.rootDragAndDropNode ?: return e.rejectDrag()
-            root.onMoved(DragAndDropEvent(action(e.dropAction), e, at(e.location)))
-            if (root.hasEligibleDropTarget) e.acceptDrag(e.dropAction) else e.rejectDrag()
+            val asked = AnsweredDrag(e)
+            root.onMoved(DragAndDropEvent(action(e.dropAction), asked, at(e.location)))
+            if (!root.hasEligibleDropTarget) e.rejectDrag() else if (!asked.answered) e.acceptDrag(e.dropAction)
         }
 
         override fun dropActionChanged(e: DropTargetDragEvent) {
-            scene?.rootDragAndDropNode?.onChanged(DragAndDropEvent(action(e.dropAction), e, at(e.location)))
+            scene?.rootDragAndDropNode?.onChanged(DragAndDropEvent(action(e.dropAction), AnsweredDrag(e), at(e.location)))
         }
 
         override fun dragExit(e: DropTargetEvent) {

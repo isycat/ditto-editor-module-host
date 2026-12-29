@@ -33,12 +33,13 @@ fun shortcutGroups(own: List<ShortcutGroup>, given: Map<SourceText, List<Shortcu
 
 /** The shortcuts every program on the host answers, by group, before its modules' own: what a program with none of its own shows ([EditorProgram.shortcuts]). */
 val HOST_SHORTCUTS: List<ShortcutGroup> = listOf(
-    ShortcutGroup("Files", listOf(Command.NEW, Command.OPEN, Command.SAVE, Command.SAVE_AS, Command.CLOSE_TAB).map(Row::Of)),
+    ShortcutGroup("Files", listOf(Command.NEW, Command.OPEN, Command.SAVE, Command.SAVE_AS, Command.CLOSE_TAB, Command.REOPEN_TAB).map(Row::Of)),
     ShortcutGroup("Editing", listOf(Command.UNDO, Command.REDO, Command.CUT, Command.COPY, Command.PASTE, Command.DUPLICATE, Command.DELETE, Command.SELECT_ALL).map(Row::Of)),
     ShortcutGroup(
         "Window",
         listOf(
-            Command.QUICK_SEARCH, Command.NEXT_TAB, Command.PREVIOUS_TAB, Command.PREFERENCES, Command.SHORTCUTS,
+            Command.QUICK_SEARCH, Command.LAST_USED_TAB, Command.LONGEST_UNUSED_TAB, Command.NEXT_TAB, Command.PREVIOUS_TAB,
+            Command.NEXT_AREA, Command.PREVIOUS_AREA, Command.PREFERENCES, Command.SHORTCUTS,
             Command.LARGER_INTERFACE, Command.SMALLER_INTERFACE, Command.INTERFACE_AS_SET,
         ).map(Row::Of),
     ),

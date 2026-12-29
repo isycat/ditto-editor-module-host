@@ -216,6 +216,7 @@ public final class com/isycat/editormodule/frame/EmbeddedDocument : com/isycat/e
 	public fun dropped (Ljava/util/List;)Z
 	public fun getBackForward ()Ltoolkit/ui/BackForward;
 	public fun getCanAutoSave ()Z
+	public fun getCarryTarget ()Lcom/isycat/editormodule/CarryTarget;
 	public fun getCoversWindow ()Z
 	public fun getDirty ()Z
 	public fun getDropPatterns ()Ljava/util/List;

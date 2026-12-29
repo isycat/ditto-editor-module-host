@@ -270,6 +270,11 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
         Command.SHORTCUTS -> state.shortcutsOpen = true
         Command.BACK -> return state.step(back = true)
         Command.FORWARD -> return state.step(back = false)
+        Command.LAST_USED_TAB -> return state.cycleUsed(1)
+        Command.LONGEST_UNUSED_TAB -> return state.cycleUsed(-1)
+        Command.REOPEN_TAB -> return state.reopen()
+        Command.NEXT_AREA -> return state.windowAreas[state.active]?.turn(1) == true
+        Command.PREVIOUS_AREA -> return state.windowAreas[state.active]?.turn(-1) == true
         Command.NEXT_TAB -> return state.cycle(1)
         Command.PREVIOUS_TAB -> return state.cycle(-1)
         Command.LARGER_INTERFACE -> settings.stepInterfaceSize(1)
@@ -296,11 +301,13 @@ private fun showOrHide(state: HostDocuments, pane: Pane): Boolean {
 
 /**
  * The program's commands that act on it whatever has the keyboard, a text field included, as Save does; the panels' show
- * commands do too ([showCommand]).
+ * commands do too ([showCommand]). Those that go round the window's parts ([Command.NEXT_AREA]) are not among them: a
+ * text whose own key is F6 or Shift+F6, as Rename in a code editor, keeps it, and any other lets it through.
  */
 val HOST_COMMANDS = setOf(
     Command.NEW, Command.OPEN, Command.SAVE, Command.SAVE_AS, Command.CLOSE_TAB, Command.QUICK_SEARCH, Command.PREFERENCES, Command.SHORTCUTS, Command.QUIT,
-    Command.LARGER_INTERFACE, Command.SMALLER_INTERFACE, Command.INTERFACE_AS_SET, Command.NEXT_TAB, Command.PREVIOUS_TAB, Command.LEFT_PANELS,
+    Command.LARGER_INTERFACE, Command.SMALLER_INTERFACE, Command.INTERFACE_AS_SET, Command.NEXT_TAB, Command.PREVIOUS_TAB, Command.LAST_USED_TAB,
+    Command.LONGEST_UNUSED_TAB, Command.REOPEN_TAB, Command.LEFT_PANELS,
     Command.BOTTOM_PANELS,
 )
 
