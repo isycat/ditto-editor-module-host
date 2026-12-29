@@ -2,9 +2,16 @@ package com.isycat.editormodule.frame
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -26,6 +33,7 @@ import kotlin.test.assertTrue
 @OptIn(InternalComposeUiApi::class)
 class StartTitleBarTest {
     private val done = ArrayList<String>()
+    private val asked = FocusRequester()
     private val keymap = Keymap(Command.STANDARD)
     private val controls = object : WindowControls {
         override val maximised = false
@@ -34,12 +42,13 @@ class StartTitleBarTest {
         override fun move() {}
     }
 
-    private fun shown(waiting: Boolean = false, act: ImageComposeScene.(StartBar) -> Unit) {
+    private fun shown(waiting: Boolean = false, width: Int = 980, dialog: () -> Boolean = { false }, act: ImageComposeScene.(StartBar) -> Unit) {
         val bar = StartBar()
-        toolkit.ui.InterfaceLook.opens(980.dp)
-        val scene = ImageComposeScene(980, 620, Density(1f)) {
+        toolkit.ui.InterfaceLook.opens(width.dp)
+        val scene = ImageComposeScene(width, 620, Density(1f)) {
             EditorTheme {
-                Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().routesKeys(bar)) {
+                    if (dialog()) Box(Modifier.focusRequester(asked).focusTarget()).also { LaunchedEffect(Unit) { asked.requestFocus() } }
                     StartTitleBar(
                         "Example", bar, keymap,
                         menu = { listOf(MenuItem("Preferences", keymap.label(Command.PREFERENCES)) { done += "preferences" }, MenuItem("Quit", enabled = false)) },
@@ -53,6 +62,7 @@ class StartTitleBarTest {
             scene.act(bar)
         } finally {
             scene.close()
+            toolkit.ui.InterfaceLook.opens(980.dp)
         }
     }
 
@@ -88,6 +98,31 @@ class StartTitleBarTest {
         assertFalse(bar.key(ctrl(Key.N)), "quick search has the keyboard")
         assertTrue(bar.key(ctrl(Key.K)))
         assertFalse(bar.searching)
+    }
+
+    /** The keys come through the content, which hears none while nothing in it has the keyboard. */
+    @Test
+    fun itsKeysActAfterWhatHadTheKeyboardHasGone() {
+        var asks by mutableStateOf(false)
+        shown(dialog = { asks }) {
+            sendKeyEvent(ctrl(Key.N))
+            assertEquals(listOf("new"), done, "nothing has had it yet")
+            asks = true
+            settle()
+            asks = false
+            settle()
+            sendKeyEvent(ctrl(Key.N))
+            assertEquals(listOf("new", "new"), done)
+        }
+    }
+
+    /** Under 600 wide: the mark, the menu, the name and the search, beside the window's buttons; undo, redo and + are not there. */
+    @Test
+    fun aNarrowOneHasFourThings() = shown(width = 520) { bar ->
+        fun every(from: Int, to: Int) { for (x in from..to step 12) { press(x.toFloat()); if (bar.menuOpen || bar.searching) return } }
+        every(8, 90)
+        assertTrue(bar.menuOpen)
+        assertEquals(emptyList(), done)
     }
 
     @Test

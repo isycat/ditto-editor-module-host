@@ -39,6 +39,38 @@ class InputRouterTest {
         return documents
     }
 
+    /** Tab held down repeats its press. */
+    @Test
+    fun tabHeldDownTurnsThePanelsOverOnce() = runTest {
+        val documents = documents()
+        var turned = 0
+        documents.windowAreas[null] = object : WindowAreas {
+            override fun turn(step: Int) = false
+            override fun hidePanels() = true.also { turned++ }
+        }
+        val text = TextFocus()
+        val keys = InputRouter(documents, text) {}
+        val tab = KeyChord(KeyCodes.TAB)
+        fun down(): Boolean {
+            keys.tapped(KeyCodes.TAB, down = true, held = emptySet(), at = 0, altGraph = false)
+            return keys.only(tab)
+        }
+        fun up() = keys.tapped(KeyCodes.TAB, down = false, held = emptySet(), at = 0, altGraph = false)
+        repeat(4) { assertTrue(down()) }
+        assertEquals(1, turned)
+        up()
+        assertTrue(down())
+        assertEquals(2, turned)
+        up()
+        // Pressed in a field, which the keyboard leaves while it is held.
+        keys.tapped(KeyCodes.TAB, down = true, held = emptySet(), at = 0, altGraph = false)
+        repeat(3) { assertFalse(down()) }
+        assertEquals(2, turned)
+        up()
+        assertTrue(down())
+        assertEquals(3, turned)
+    }
+
     @Test
     fun ctrlShiftTBringsTheClosedTabsBackWhereTheyStood() = runTest {
         val documents = documents()

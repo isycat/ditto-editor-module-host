@@ -39,3 +39,21 @@ none of these languages offers no more than before. The host's other words are n
 `HeldPress` keeps the list, `Modifier.heldPress` hears the press and stands after the view's own gestures, and `HeldList` draws the list in the
 same box as the view. A program gives what lies under the pointer, each an `UnderPress`. A view that hears its presses itself calls `open`,
 `letGo` and `close` on it. `NodeGraph` does it by itself.
+
+## A document's notices are its own
+
+A notice told with `from` (`DocumentContext.tell`) shows while that document is in front, is back as its tab is chosen again, and goes as the
+document closes; each document keeps its last one. One of work under way (`Notice.progress`) stays over the window's other tabs, with what
+came of it, until it is put away. Without `from` nothing has changed. A program that put its notices away by hand as another tab came to the
+front can leave that out.
+
+## A window with nothing open yet
+
+- Native: `Modifier.routesKeys(bar)` around all the window holds, in place of `onPreviewKeyEvent { bar.key(it) }`, which heard no key while
+  nothing had the keyboard, as after a dialog was cancelled.
+- The JVM: a program whose first window opens under 600 wide (`AppWindow(ownTitleBar = true)`) has the narrow title bar and sizes there too.
+
+## Tab
+
+Held down, Tab hides or shows the floating panels once, not at each repeat, and a press that began in a field leaves them alone. In a one-line
+field with symbols it goes on to the next control. A program's own way round either can go.

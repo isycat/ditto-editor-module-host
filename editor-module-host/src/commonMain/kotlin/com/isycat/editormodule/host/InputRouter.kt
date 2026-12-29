@@ -90,6 +90,11 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
         return perform(state, command, onSearch)
     }
 
+    /** Whether [PANELS_KEY] is held down, whether its last press is a repeat of that, and whether the first turned the panels over. */
+    private var panelsKeyDown = false
+    private var panelsKeyRepeats = false
+    private var panelsTurned = false
+
     private val taps = DoubleTaps()
     private val holds = ModifierHolds()
 
@@ -114,6 +119,11 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
     /** The key after its double tap, [ran] or not, which takes it from what it does alone. */
     private fun heard(ran: Boolean, key: Int, down: Boolean, held: Set<Int>, altGraph: Boolean): Boolean {
         if (ran) holds.interrupted()
+        if (key == PANELS_KEY.key) {
+            panelsKeyRepeats = down && panelsKeyDown
+            panelsKeyDown = down
+            if (!panelsKeyRepeats) panelsTurned = false
+        }
         // The keys that go round the tabs by last use are let go: the tab they came to is the one used last.
         if (held.none { it != key && it in ROUND_KEYS } && (down || key in ROUND_KEYS) && !(down && key in ROUND_KEYS)) state.open.endRound()
         return holds.key(key, down, held, altGraph, ::holdOf) || ran
@@ -144,6 +154,7 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
     fun keyboardLeft() {
         state.open.endRound()
         holds.left()
+        panelsKeyDown = false
     }
 
     /**
@@ -234,7 +245,13 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
         }
         val command = keymap.command(pressed)
         // Tab is the floating panels' only where the program and the document have no use for it.
-        if (command == null) return pressed == PANELS_KEY && !text.typing && !state.menuOpen && !covered && state.windowAreas[state.active]?.hidePanels() == true
+        if (command == null) {
+            if (pressed != PANELS_KEY || text.typing || state.menuOpen || covered) return false
+            // Held down, it turns them over once, and one held since a field not at all.
+            if (panelsKeyRepeats) return panelsTurned
+            panelsTurned = state.windowAreas[state.active]?.hidePanels() == true
+            return panelsTurned
+        }
         return perform(state, command, onSearch)
     }
 
@@ -274,14 +291,9 @@ internal val KeyChord.isAFields: Boolean get() = this in TEXT_EDITING_CHORDS || 
  * A window's keys through Compose, as the browser and native frames take them: each pressed goes to [router]'s
  * [InputRouter.first] before what has the keyboard, and, where nothing took it, to [InputRouter.last]. Compose hands a
  * key only to what has the keyboard and what that is in, so while nothing in the window has it the window's own content
- * does: a key pressed then reaches the program too, as the desktop window's hook has it.
+ * does ([keepsKeyboard]): a key pressed then reaches the program too, as the desktop window's hook has it.
  */
-fun Modifier.routesKeys(router: InputRouter): Modifier = composed {
-    val keyboard = remember { FocusRequester() }
-    var within by remember { mutableStateOf(false) }
-    var own by remember { mutableStateOf(false) }
-    val soon = rememberCoroutineScope()
-    LaunchedEffect(within) { if (!within) keyboard.requestFocus() }
+fun Modifier.routesKeys(router: InputRouter): Modifier =
     pointerInput(router) {
         awaitPointerEventScope {
             while (true) {
@@ -291,7 +303,19 @@ fun Modifier.routesKeys(router: InputRouter): Modifier = composed {
         }
     }.onPreviewKeyEvent(router::routesFirst)
         .onKeyEvent { event -> router.left(event) || event.type == KeyEventType.KeyDown && chordOf(event)?.let(router::last) == true }
-        .focusRequester(keyboard)
+        .keepsKeyboard()
+
+/**
+ * Has the keyboard while nothing in it does, so that the key hooks before it in the chain hear every key pressed in the
+ * window, also after a dialog or a view that had the keyboard went. Around all a window holds.
+ */
+fun Modifier.keepsKeyboard(): Modifier = composed {
+    val keyboard = remember { FocusRequester() }
+    var within by remember { mutableStateOf(false) }
+    var own by remember { mutableStateOf(false) }
+    val soon = rememberCoroutineScope()
+    LaunchedEffect(within) { if (!within) keyboard.requestFocus() }
+    focusRequester(keyboard)
         .onFocusChanged {
             within = it.hasFocus
             own = it.isFocused

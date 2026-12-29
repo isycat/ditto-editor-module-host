@@ -33,7 +33,7 @@ AppWindow(ownTitleBar = true, state = state, onPreviewKeyEvent = bar::key, …) 
     val controls = rememberWindowControls(state)
     Column { StartTitleBar("Example", bar, keymap, menu = { … }, onClose = ::quit, controls = controls, onNew = ::newProject, startTab = false); Browser() }
 }
-// A native window: runWindow(ownCaption = true) { window -> … controls = window.controls … }, in a Box with onPreviewKeyEvent { bar.key(it) }.
+// A native window: runWindow(ownCaption = true) { window -> … controls = window.controls … }, in a Box with Modifier.routesKeys(bar) (from 0.57.0).
 ```
 
 - The keys the menu's rows name act by themselves, as do quick search's and New's, by the person's own keymap. Quick search finds the menu's rows, and
