@@ -14,7 +14,9 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
@@ -66,8 +68,8 @@ class FilePickerTest {
     }
 
     /** A window's content, drawn frame after frame with nobody at it, its effects run by [thread] as a window's own are, never where what they waited for ended. */
-    private class Drawn(thread: CoroutineScope, width: Int = 1000, height: Int = 700, content: @Composable () -> Unit) {
-        private val scene = ImageComposeScene(width, height, Density(1f), checkNotNull(thread.coroutineContext[ContinuationInterceptor])) { EditorTheme { Box(Modifier.fillMaxSize()) { content() } } }
+    private class Drawn(thread: CoroutineScope, width: Int = 1000, height: Int = 700, themed: Boolean = true, content: @Composable () -> Unit) {
+        private val scene = ImageComposeScene(width, height, Density(1f), checkNotNull(thread.coroutineContext[ContinuationInterceptor])) { if (themed) EditorTheme { Box(Modifier.fillMaxSize()) { content() } } else content() }
         private var time = 0L
 
         fun frame() = scene.render(time).also { time += 16_000_000 }
@@ -90,11 +92,50 @@ class FilePickerTest {
         /** The colour drawn at [at]. */
         fun colour(at: Offset): Int = org.jetbrains.skia.Bitmap.makeFromImage(frame()).getColor(at.x.toInt(), at.y.toInt())
 
+        /** How far apart the lightest and darkest pixels are in the row across the window's middle where they are the least. */
+        fun plainest(): Int {
+            val picture = org.jetbrains.skia.Bitmap.makeFromImage(frame())
+            return (100 until 600).minOf { y ->
+                val greens = (400 until 600).map { x -> picture.getColor(x, y) shr 8 and 255 }
+                greens.max() - greens.min()
+            }
+        }
+
         fun close() = scene.close()
     }
 
     /** [test] on the thread the window draws and is changed on. */
     private fun <T> atTheWindow(test: suspend CoroutineScope.() -> T): T = runBlocking { onInterfaceThread { coroutineScope(test) } }
+
+    /** What stands behind the picker shines through its grounds, and must not be read there. */
+    @Test
+    fun whatIsBehindThePickerIsBlurred(): Unit = atTheWindow {
+        var dialogs: FileDialogs? = null
+        // As a window has it: the picker outside its content's theme.
+        val drawn = Drawn(this, themed = false) {
+            WindowFileDialogs {
+                dialogs = LocalFileDialogs.current
+                Box(Modifier.fillMaxSize().drawBehind {
+                    for (stripe in 0..(size.width / STRIPE).toInt()) drawRect(if (stripe % 2 == 0) Color.White else Color.Black, Offset(stripe * STRIPE, 0f), Size(STRIPE, size.height))
+                })
+            }
+        }
+        try {
+            drawn.until("composed") { dialogs != null }
+            assertTrue(drawn.plainest() > 200, "the window's stripes are not to be seen before the picker is there")
+            val picked = async { dialogs!!.openFile("Open", root, emptyList(), "", null) }
+            val picker = assertIs<FilePicker>(dialogs)
+            drawn.until("asking") { "notes.txt" in picker.state }
+            // It fades in.
+            repeat(40) { drawn.frame().close() }
+            val seen = drawn.plainest()
+            assertTrue(seen < 8, "stripes behind the picker show through it, $seen apart")
+            picker.cancel()
+            picked.await()
+        } finally {
+            drawn.close()
+        }
+    }
 
     /** Asks a window's picker with [ask] and gives the picker, showing its directory's rows, to [answer]; what was asked for. */
     private fun <T> asked(ask: suspend FileDialogs.() -> T, answer: suspend (Drawn, FilePicker) -> Unit): T = atTheWindow {
@@ -332,3 +373,6 @@ class FilePickerTest {
 }
 
 private val ON_MAC = Disk.kind(FilePath.of("/System/Library")) != null
+
+/** How wide a stripe behind the picker is. */
+private const val STRIPE = 10f
