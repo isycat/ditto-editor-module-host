@@ -111,8 +111,8 @@ class PanelSizeWindowTest {
     private fun drawnFoot(): Int? {
         val picture = NativeDesktop.captureWindow()
         val x = inside!!.center.x.toInt()
-        // The line over an edge that is dragged is light, not the ground: it has green in it.
-        fun ground(y: Int) = picture.getColor(x, y).let { (it shr 16 and 0xFF) > 0x90 && (it shr 8 and 0xFF) < 0x60 && (it and 0xFF) > 0x90 }
+        // Without green, which the light of an edge under the pointer has.
+        fun ground(y: Int) = picture.getColor(x, y).let { (it shr 16 and 0xFF) > 0x90 && (it shr 8 and 0xFF) < 0x40 && (it and 0xFF) > 0x90 }
         if (!ground(picture.height - 40)) return null
         return (inside!!.top.toInt() until picture.height).first(::ground)
     }
