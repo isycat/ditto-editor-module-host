@@ -160,6 +160,41 @@ class OwnTitleBarX11Test {
         }
     }
 
+    /** As a desktop's own title bars: it goes back to the size it had, under the pointer that drags it. */
+    @Test
+    fun aMaximisedWindowComesOffAsItsTitleBarIsDragged() {
+        ready()
+        val frame = window()
+        try {
+            val before = bounds(frame)
+            EventQueue.invokeAndWait { frame.extendedState = Frame.MAXIMIZED_BOTH }
+            settle()
+            val maximised = bounds(frame)
+            assertTrue(maximised.width > 1000, "maximised to $maximised")
+            Robot().mouseMove(maximised.x + 1500, maximised.y + 10)
+            settle()
+            Mouse.press(true)
+            settle()
+            Mouse.move(0, 10)
+            EventQueue.invokeAndWait { CustomTitleBar.drag(frame) }
+            settle()
+            Mouse.move(100, 200)
+            settle()
+            Mouse.press(false)
+            settle()
+            val dragged = bounds(frame)
+            val pointer = java.awt.MouseInfo.getPointerInfo().location
+            assertEquals(before.size, dragged.size)
+            assertEquals(Frame.NORMAL, frame.extendedState)
+            assertTrue(pointer.x in dragged.x until dragged.x + dragged.width && pointer.y in dragged.y until dragged.y + 60, "$dragged under $pointer")
+        } finally {
+            EventQueue.invokeAndWait {
+                CustomTitleBar.remove(frame)
+                frame.dispose()
+            }
+        }
+    }
+
     @Test
     fun aDarkCaptionAsksForTheDesktopsDarkFrame() {
         Assume.assumeTrue("X11", System.getProperty("os.name").orEmpty().startsWith("Linux") && System.getenv("DISPLAY") != null)

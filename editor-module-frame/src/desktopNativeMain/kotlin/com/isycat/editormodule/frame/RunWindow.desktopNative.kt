@@ -28,7 +28,7 @@ import toolkit.ui.WindowFileDialogs
 class OwnWindow internal constructor(
     /** Closes the window, on the main thread whatever thread calls it; [runWindow] then returns. */
     val quit: () -> Unit,
-    /** Its controls where its caption came off (Windows, [runWindow]'s ownCaption), for a title bar of its own; null where the system keeps its own. */
+    /** Its controls where its caption came off (Windows, Linux, and macOS by its buttons; [runWindow]'s ownCaption), for a title bar of its own; null where the system keeps its own. */
     val controls: WindowControls?,
     private val contents: WindowContents,
     /** What the window is to become, while this one's content is still on its way ([become]): what it asks of the frame and the title waits for the window to be its own. */
