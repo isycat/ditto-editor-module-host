@@ -23,6 +23,8 @@ import toolkit.ui.FilesInWindow
 import toolkit.ui.LocalFileDialogs
 import toolkit.ui.LocalFilesInWindow
 import toolkit.ui.WindowFileDialogs
+import kotlin.native.Platform
+import kotlin.native.OsFamily
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -34,6 +36,10 @@ class PickerKeysAfterClickTest {
     private lateinit var picker: FilePicker
     private lateinit var window: OwnWindow
     private val hand by lazy { window.stagedInput() }
+
+    /** Held with an arrow it steps back and forward: Option types letters on a Mac. */
+    @OptIn(kotlin.experimental.ExperimentalNativeApi::class)
+    private val steps = if (Platform.osFamily == OsFamily.MACOSX) Key.MetaLeft else Key.AltLeft
 
     private suspend fun waitFor(what: String, ready: () -> Boolean) {
         withTimeoutOrNull(10_000) { while (!ready()) delay(5) } ?: error("no $what in 10 s: ${picker.state}")
@@ -93,9 +99,9 @@ class PickerKeysAfterClickTest {
                                     open(inner)
                                     click(back)
                                     open(root)
-                                    press(Key.DirectionRight, Key.AltLeft)
+                                    press(Key.DirectionRight, steps)
                                     open(inner)
-                                    press(Key.DirectionLeft, Key.AltLeft)
+                                    press(Key.DirectionLeft, steps)
                                     open(root)
                                     click(at("trees"))
                                     press(Key.Enter)

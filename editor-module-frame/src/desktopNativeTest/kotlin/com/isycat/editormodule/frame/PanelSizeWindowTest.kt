@@ -44,6 +44,8 @@ import toolkit.ui.LocalWindowPointer
 import toolkit.ui.TextFocus
 import toolkit.ui.WindowPointer
 import kotlin.math.abs
+import kotlin.native.Platform
+import kotlin.native.OsFamily
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -114,7 +116,9 @@ class PanelSizeWindowTest {
         // Without green, which the light of an edge under the pointer has.
         fun ground(y: Int) = picture.getColor(x, y).let { (it shr 16 and 0xFF) > 0x90 && (it shr 8 and 0xFF) < 0x40 && (it and 0xFF) > 0x90 }
         if (!ground(picture.height - 40)) return null
-        return (inside!!.top.toInt() until picture.height).first(::ground)
+        // A Mac's picture has the title bar over the content.
+        val over = if (mac) picture.height - checkNotNull(pointer.contentOnScreen()).height else 0
+        return (inside!!.top.toInt() + over until picture.height).first(::ground) - over
     }
 
     /** Runs a window with one document, whose panels are kept in [directory], through [steps]. */
@@ -223,6 +227,8 @@ class PanelSizeWindowTest {
             to(x, y)
             drag(x, y, (40 * density).toInt(), 0)
             waitFor("wider column") { places.width(Edge.Left) > 320.dp }
+            // Kept once the drag rests; other systems' windows put what they show away as they end, which keeps it at once.
+            if (mac) delay(1_000)
         }
         places = PanelPlaces(listOf("a"), emptyList())
         inside = null
@@ -233,6 +239,9 @@ class PanelSizeWindowTest {
     private fun height(): Float? = places.saved.lines().map { it.split('|') }.first { it.size == 7 }[4].toFloatOrNull()
 
     private companion object {
+        @OptIn(kotlin.experimental.ExperimentalNativeApi::class)
+        val mac = Platform.osFamily == OsFamily.MACOSX
+
         val GROUND = Color(0xFFFF00FF)
     }
 }

@@ -17,6 +17,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import toolkit.ui.TextFocus
+import kotlin.native.Platform
+import kotlin.native.OsFamily
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -40,10 +42,13 @@ class WindowKeysWindowTest {
         stagedInput().key(key, false)
     }
 
+    /** A Mac's Command, but with Tab, which goes by Control there too. */
+    @OptIn(kotlin.experimental.ExperimentalNativeApi::class)
     private fun OwnWindow.ctrl(keys: List<Key>) {
-        stagedInput().key(Key.CtrlLeft, true)
+        val held = if (Platform.osFamily == OsFamily.MACOSX && Key.Tab !in keys) Key.MetaLeft else Key.CtrlLeft
+        stagedInput().key(held, true)
         keys.forEach { key(it) }
-        stagedInput().key(Key.CtrlLeft, false)
+        stagedInput().key(held, false)
     }
 
     @Test
