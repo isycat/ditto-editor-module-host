@@ -357,17 +357,3 @@ val lwjglVersions by tasks.registering(ditto.gradle.LwjglVersionsCheck::class) {
 }
 
 tasks.named("check") { dependsOn(platformCode, outsidePrograms, productFree, nativeMainDispatcher, lwjglVersions) }
-
-// For this branch alone, which tries compose-kmp's trial version: that sorts below the numbered ones, which compose-lib asks
-// for, so it is taken only where it is forced. Goes with the trial.
-subprojects {
-    configurations.configureEach {
-        resolutionStrategy.eachDependency {
-            // compose-lib is of the same group, under numbers of its own.
-            if (requested.group == "com.isycat.compose") when (requested.version.orEmpty().substringBefore('-')) {
-                "1.13.0" -> useVersion("1.13.0-cpu-2")
-                "0.156.1" -> useVersion("0.156.1-cpu-2")
-            }
-        }
-    }
-}
