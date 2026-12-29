@@ -70,6 +70,8 @@
 /* How long the crashing thread waits for the native report, and then for the Java threads' stacks. */
 #define NATIVE_WAIT_MS 60000
 #define JAVA_WAIT_MS 5000
+/* How long a report asked for waits for the one before it. */
+#define SLOT_WAIT_MS 5000
 /* How long the process that writes the minidump may take, and how much longer the crashing thread waits for it to be started and ended. */
 #define DUMP_WAIT_MS 20000
 #define DUMP_START_MS 5000
@@ -1051,7 +1053,13 @@ static int installPlatform(void) {
 
 /* Asks the reporter for a report of the process as it is; the reporter frees the slot once done, even after this gives up waiting. */
 static int requestReport(const char *into, const char *reason) {
-    if (InterlockedCompareExchange(&state, 1, 0) != 0) return 0;
+    /* The one asked for just before frees the slot a moment after its asker went on: this one would lack all but its first file. */
+    ULONGLONG deadline = GetTickCount64() + SLOT_WAIT_MS;
+    LONG was;
+    while ((was = InterlockedCompareExchange(&state, 1, 0)) != 0) {
+        if (was != 1 || GetTickCount64() >= deadline) return 0;
+        Sleep(1);
+    }
     ResetEvent(idle);
     crashThread = 0; /* no thread crashed: the asker's own stack belongs in threads.txt with the rest */
     snprintf(requestDirectory, sizeof requestDirectory, "%s", into);
@@ -1594,7 +1602,14 @@ static int installPlatform(void) {
 
 /* Asks the reporter for a report of the process as it is; the reporter frees the slot once done, even after this gives up waiting. */
 static int requestReport(const char *into, const char *reason) {
-    if (!__sync_bool_compare_and_swap(&state, 0, 1)) return 0;
+    /* The one asked for just before frees the slot a moment after its asker went on: this one would lack all but its first file. */
+    long long deadline = nowMs() + SLOT_WAIT_MS;
+    int was;
+    while ((was = __sync_val_compare_and_swap(&state, 0, 1)) != 0) {
+        if (was != 1 || nowMs() >= deadline) return 0;
+        struct timespec pause = {0, 1000000};
+        nanosleep(&pause, NULL);
+    }
     snprintf(requestDirectory, sizeof requestDirectory, "%s", into);
     snprintf(requestReason, sizeof requestReason, "%s", reason);
     drainReporter();
