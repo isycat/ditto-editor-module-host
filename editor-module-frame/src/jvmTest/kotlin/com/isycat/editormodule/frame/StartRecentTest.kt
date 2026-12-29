@@ -6,6 +6,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.Log
@@ -56,5 +58,21 @@ class StartRecentTest {
         waitForIdle()
         onNodeWithText("Gone.note").assertDoesNotExist()
         assertEquals(listOf(here.filePath), state.recentKept.map { it.file })
+    }
+
+    @Test
+    fun aRightClickTakesOneOut() = runComposeUiTest {
+        val (here, other) = listOf("Here.note", "Other.note").map { name -> scratch.resolve(name).also { Files.writeString(it, "note: eggs") } }
+        documents().run { open(here.filePath); open(other.filePath) }
+        val state = documents()
+        setContent { EditorTheme { Box(Modifier.size(1000.dp, 700.dp)) { HostStart(state, EditorProgram("notes", "Notes")) } } }
+        onNodeWithText("Other.note").performMouseInput { rightClick() }
+        waitForIdle()
+        onNodeWithText("Show in the file manager").assertExists()
+        onNodeWithText("Remove").performClick()
+        waitForIdle()
+        onNodeWithText("Other.note").assertDoesNotExist()
+        assertEquals(listOf(here.filePath), state.recentKept.map { it.file })
+        assertEquals(true, Files.exists(other))
     }
 }
