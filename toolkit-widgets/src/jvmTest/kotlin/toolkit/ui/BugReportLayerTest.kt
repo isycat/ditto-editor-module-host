@@ -185,9 +185,11 @@ class BugReportLayerTest {
         waitForIdle()
         assertNotNull(submitReporter.draft, "nothing is sent before a type is chosen")
         onNodeWithText("Choose a type first").assertExists()
-        // The keyboard is on the first type now; the next is a Tab away, and Space chooses it.
+        // The keyboard is on the types now, one stop for Tab: Right chooses the first, then the next.
         onNodeWithText("Bug").assertIsFocused()
-        onNodeWithText("Bug").performKeyInput { pressKey(Key.Tab); pressKey(Key.Spacebar) }
+        onNodeWithText("Bug").performKeyInput { pressKey(Key.DirectionRight) }
+        waitForIdle()
+        onNodeWithText("Bug").performKeyInput { pressKey(Key.DirectionRight) }
         waitForIdle()
         assertEquals(FeedbackType.FEATURE, submitReporter.draft?.type)
         onNodeWithText("What would you like to tell us?").assertDoesNotExist()

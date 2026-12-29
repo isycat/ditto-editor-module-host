@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.AfterTest
+import com.isycat.compose.ditto.Sums
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import toolkit.text.Catalog
@@ -70,5 +71,13 @@ class NumberFieldInLanguageTest {
         assertEquals(4.5, typedValue("4,5 dB", "dB", percent = false))
         assertEquals(4.5, typedValue("4.5", "dB", percent = false))
         assertEquals(0.125, typedValue("12,5%", null, percent = true))
+    }
+
+    @Test
+    fun aDialTakesASum() {
+        assertEquals(6.0, typedNumber("5+1", "dB", percent = false, Sums()))
+        assertEquals(0.06, typedNumber("5+1", null, percent = true, Sums()))
+        assertEquals(0.5, typedNumber("0.25*2", null, percent = true, Sums()))
+        assertEquals(null, typedNumber("loud", "dB", percent = false, Sums()))
     }
 }
