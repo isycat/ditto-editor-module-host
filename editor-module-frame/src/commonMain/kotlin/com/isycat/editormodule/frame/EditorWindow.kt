@@ -200,6 +200,7 @@ fun EditorWindow(
         toolkit.ui.LocalLayerPresses provides keys::interrupted,
         toolkit.ui.LocalCommandFailures provides state.log.failures,
         toolkit.ui.LocalTextFocus provides keys.text,
+        com.isycat.compose.ditto.LocalRenameKey provides toolkit.appshell.keys.rememberRenameKey(state.settings.keymap),
         LocalFrameWindows provides windows,
         LocalPreferencesContent provides { modifier -> PreferencesPages(state, program, modifier) },
         LocalOpensWindows provides (beside != null || LocalOpensWindows.current),

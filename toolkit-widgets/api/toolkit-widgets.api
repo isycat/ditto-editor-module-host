@@ -1,6 +1,7 @@
 public final class toolkit/appshell/keys/ComposeKeysKt {
 	public static final fun chordOf-ZmokQxo (Ljava/lang/Object;)Ltoolkit/appshell/keys/KeyChord;
 	public static final fun modifiersOf-ZmokQxo (Ljava/lang/Object;)Ljava/util/Set;
+	public static final fun rememberRenameKey (Ltoolkit/appshell/keys/Keymap;Landroidx/compose/runtime/Composer;I)Lcom/isycat/compose/ditto/RenameKey;
 	public static final fun tapOf-5frJDVM (Ltoolkit/appshell/keys/DoubleTaps;Ljava/lang/Object;J)Ltoolkit/appshell/keys/KeyChord;
 }
 
