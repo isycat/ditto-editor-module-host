@@ -1,5 +1,19 @@
 # Host 0.49.0
 
+**A program with a 3D view (`SharedView`) on Windows waits with this version**: a view there can still stay black, flicker or lose the
+graphics device, as with 0.46.0 to 0.48.0 (EDITOR-192). It is not mended here. A program without one takes it.
+
+It brings compose-lib 1.0.16 and compose-kmp 1.13.0-24.
+
+## Shared parts seen at once, nothing to change (compose-lib 1.0.16)
+
+- Setting rows (`SwitchRow`, `CheckRow`), sections and panel headings have no filled ground under the pointer (EDITOR-ALIGN-41).
+- The start page shows that it scrolls, by the fade with an arrow.
+- A panel's free side edge is taken hold of from 6 px beside it too, over its whole height, folded or not.
+- Tab hides the floating panels and shows them again while the view has the keyboard. Named panels and settings' names have their menus on a
+  right press (EDITOR-ALIGN-36).
+- The line round a choice in one track is whole as a panel's first row.
+
 ## Home in the title bar
 
 - Its tooltip shows New's keys only where New opens the start page: none with `newMakesDocument`, or where the program runs New itself
@@ -7,7 +21,7 @@
 - It is called "Start", as the design says, where it was "Start: a new document, or one to open". A test that finds it by its name, and a
   program with languages of its own, needs the new word, with the context "where a program starts".
 
-## Start page, rulers, pairs of numbers and the status line (EDITOR-185, the compose-lib after 1.0.15)
+## Start page, rulers, pairs of numbers and the status line (EDITOR-185, compose-lib 1.0.16)
 
 - `HostStart(beside = …)`: the tiles and the version number give way to the panel beside them. A program that left room for its panel
   itself takes that out again. With less than 280 px left for the page, the panel lies over it as before.
@@ -35,7 +49,7 @@
   unsaved, as its file.
 - `HostDocuments.contentOf(document)` gives the same content to any other use; `hasContent` says whether there is any.
 
-## Shared parts (EDITOR-189, 190 and 195, the compose-lib after 1.0.15)
+## Shared parts (EDITOR-189, 190 and 195, compose-lib 1.0.16)
 
 Faults mended, nothing to change:
 
@@ -56,7 +70,7 @@ New, each off unless a program asks:
 - `FilePicker` has a right-click menu, and a mouse's back and forward buttons work in it.
 - Words to translate: `DittoWords.edit(what)`.
 
-## Enter leaves a value's field (EDITOR-ALIGN-35, the compose-lib after 1.0.15)
+## Enter leaves a value's field (EDITOR-ALIGN-35, compose-lib 1.0.16)
 
 - Enter in `Field`, `NumberField`, `AxisField`, `PairField`, `PathField`, the hex of a `ColourField` and the toolkit's `TextInput` keeps the
   value and gives up the keyboard, as `toolkit.ui.NumberField` did already, so a drag right after changes the number. A refused value stays
@@ -89,9 +103,14 @@ unless it reads the process id out of those names.
 ## Enter reaches the view after a tool was clicked
 
 A tool clicked in an `ActionBar`, `ToolStrip` or `ToolButton` kept the keyboard, and its button took Enter as a press of its own, so a
-document's `keyActions` bound to Enter weren't heard (EDITOR-193, with the compose-lib after 1.0.15). The keyboard now stays with the
+document's `keyActions` bound to Enter weren't heard (EDITOR-193, with compose-lib 1.0.16). The keyboard now stays with the
 view; Tab still stops at the tools. A program changes nothing. Compare `Key.code` with `KeyCodes`, never Compose's `keyCode`: in a page
 that is the browser's own number.
+
+## What is typed is kept as its tab closes (EDITOR-199)
+
+- Ctrl+W, a middle click on a tab, the cross and Quit first keep the value still being typed in a field, as a click elsewhere does. It was
+  lost, and a tab with no other change closed without asking. A program changes nothing.
 
 ## Panes that start closed, and a command for the bottom one
 
@@ -105,3 +124,8 @@ that is the browser's own number.
 - A panel dropped on, moved to or docked back into a closed pane opens that pane. It went out of sight before. A program that moves
   panels by `Docks.moveTo` or `Docks.attach` and wants the pane closed calls `showPane(pane, false)` after it.
 - A program that draws `Docks` itself sets `Docks.closedPanes`.
+
+## Links in About (EDITOR-197, compose-lib 1.0.16)
+
+- `ProgramAbout(links = listOf("Third-party licences" to { … }))`: lines under the version and the facts, each a link. A press closes About
+  and then runs the link's action. The words are the program's to translate. "Copy" leaves them out.

@@ -21,10 +21,18 @@ class ProgramAbout(
      * its version. Read as its About shows, so it may name what is known only once a window has opened.
      */
     val facts: () -> List<Pair<String, String>> = { emptyList() },
+    /** What its About leads to, under all that, each by its words and what a press on them does once About has closed: "Third-party licences". */
+    val links: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
+    @Deprecated("Kept for programs built against 0.48.0", level = DeprecationLevel.HIDDEN)
+    constructor(
+        line: String, version: String, mark: (@Composable () -> androidx.compose.ui.graphics.painter.Painter)? = null, wordmark: (@Composable () -> Unit)? = null,
+        facts: () -> List<Pair<String, String>> = { emptyList() },
+    ) : this(line, version, mark, wordmark, facts, emptyList())
+
     @Deprecated("Kept for programs built against 0.45.0", level = DeprecationLevel.HIDDEN)
     constructor(line: String, version: String, mark: (@Composable () -> androidx.compose.ui.graphics.painter.Painter)? = null, wordmark: (@Composable () -> Unit)? = null) :
-        this(line, version, mark, wordmark, { emptyList() })
+        this(line, version, mark, wordmark, { emptyList() }, emptyList())
 }
 
 /**

@@ -96,8 +96,9 @@ internal fun Modifier.typedIn(leaves: Boolean, atOnce: Boolean = false, onTyping
 internal val PartTypedIn: Modifier = Modifier.composed {
     val token = remember { Any() }
     val text = checkNotNull(LocalTextFocus.current) { "a text field is drawn within an EditorTheme" }
+    val keyboard = LocalFocusManager.current
     DisposableEffect(token, text) { onDispose { text.left(token) } }
-    onFocusChanged { if (it.hasFocus) text.entered(token, under = true) else text.left(token) }
+    onFocusChanged { if (it.hasFocus) text.enteredUnder(token) { keyboard.clearFocus() } else text.left(token) }
 }
 
 /**

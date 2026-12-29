@@ -1257,6 +1257,8 @@ open class HostDocuments(
      * finish, [problem] says so in place of [then], once: the person who closes again means it.
      */
     private fun settle(of: List<EditorDocument>, then: () -> Unit) {
+        // A value still in its field is the document's work too, though no key or press took the keyboard from it.
+        toolkit.ui.TextFocus.keepTyped()
         val runs = of.map { document ->
             document to (settling[document] ?: scope.async(start = CoroutineStart.UNDISPATCHED) { settled(document) }.also { if (!it.isCompleted) settling[document] = it })
         }
