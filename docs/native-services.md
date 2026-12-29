@@ -70,6 +70,12 @@ convert), `NativeDialogs` is `SystemFileDialogs` (in toolkit-dialogs, which tool
   code catches goes to Kotlin/Native's unhandled exception hook, which writes its report (`Crashes.exception`); the
   runtime's abort that follows is added to that same report ("Then the native crash handler saw: ..."), never written
   over it.
+- Windows' minidump of a crash (`minidump.dmp` beside `report.txt`, tens of kilobytes) is written by another process
+  (`dump.c`), as `MiniDumpWriteDump` can stop the process it runs in for good. That process dumps a snapshot
+  (`PssCaptureSnapshot`), so the crashed one is not held meanwhile, and is ended after 20 seconds. A JVM starts `toolkit-dump.exe`, which rides
+  beside the handler's library; a native program starts itself again with `--toolkit-crash-dump`, which never gets to its
+  `main`; one that runs as a library in the single-file launcher starts that launcher so. A report of a run that goes on
+  (`Crashes.report`) has no minidump.
 - Where reports go: `crashes/<app>` in the product's directory (`Product.home()`), or `TOOLKIT_CRASH_DIRECTORY` where set
   (tests); the JVM's as before. Nothing in AppData, nothing in the system's temporary directory.
 

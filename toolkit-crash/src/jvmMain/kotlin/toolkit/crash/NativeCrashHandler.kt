@@ -23,6 +23,10 @@ internal object NativeCrashHandler {
     @JvmStatic
     external fun retarget(breadcrumbs: ByteBuffer)
 
+    /** Has [program] (toolkit-dump, dump.c) write the minidump of a crash, on Windows. */
+    @JvmStatic
+    external fun dumpWith(program: String)
+
     /** Writes every thread's native stack and the breadcrumbs into [directory], for [reason], and goes on. */
     @JvmStatic
     external fun report(directory: String, reason: String): Boolean
@@ -62,10 +66,19 @@ internal object NativeCrashHandler {
         for (lock in info.lockedSynchronizers) append("    holding ").append(lock).append('\n')
     }
 
+    private const val DUMP = "toolkit-dump.exe"
+
     private fun load(): Boolean {
         // Its debug symbols beside it, where the build kept them, so its own frames are named in its reports.
-        val library = NativeLibraries.file(NativeCrashHandler::class.java, "toolkit/crash/native", "toolkit-crash", listOf("toolkit-crash.pdb")) ?: return false
+        val library = NativeLibraries.file(NativeCrashHandler::class.java, "toolkit/crash/native", "toolkit-crash", listOf("toolkit-crash.pdb", DUMP)) ?: return false
         System.load(library.toAbsolutePath().toString())
+        // Beside the library in an app; where the build's own directories are the class path, in one of its own.
+        if (NativeLibraries.platform().startsWith("windows")) {
+            val dump = library.resolveSibling(DUMP).takeIf(Files::isRegularFile)
+                ?: NativeCrashHandler::class.java.classLoader.getResource("toolkit/crash/native/${NativeLibraries.platform()}/$DUMP")
+                    ?.takeIf { it.protocol == "file" }?.let { Path.of(it.toURI()) }
+            if (dump != null) dumpWith(dump.toAbsolutePath().toString())
+        }
         return true
     }
 }

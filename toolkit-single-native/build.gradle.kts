@@ -23,10 +23,18 @@ val product = "toolkit"
 val zstdSources = fileTree("src/native/zstd") { include("**/*.c") }
 val zstdFlags = listOf("-DZSTD_DISABLE_ASM", "-DZSTD_LEGACY_SUPPORT=0")
 
+/*
+ * What writes a crash's minidump (toolkit-crash-native, dump.c), in the launcher too: a native program's library runs in the launcher's own
+ * process, whose crash handler starts that program again to write it.
+ */
+val crashDump = rootProject.file("toolkit-crash-native/src/native/dump.c")
+val crashDumpHeader = rootProject.file("toolkit-crash-native/src/native/dump.h")
+
 val launcher by tasks.registering(ditto.gradle.ZigWindowsProgram::class) {
     description = "Compiles the single-file launcher for Windows with the pinned Zig."
     // Its manifest goes in as a resource, compiled by Zig from single.rc.
-    sources.from("src/native/single.c", "src/native/single.rc", zstdSources)
+    sources.from("src/native/single.c", "src/native/single.rc", zstdSources, crashDump)
+    inputs.file(crashDumpHeader).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("dump")
     inputs.file("src/native/single.manifest").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("manifest")
     inputs.file("src/native/java.h").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("java")
     inputs.file("src/native/desktop.h").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("desktop")
@@ -47,7 +55,8 @@ val launcher by tasks.registering(ditto.gradle.ZigWindowsProgram::class) {
  */
 val consoleLauncher by tasks.registering(ditto.gradle.ZigWindowsProgram::class) {
     description = "Compiles the single-file launcher for Windows as a console program with the pinned Zig."
-    sources.from("src/native/single.c", "src/native/single.rc", zstdSources)
+    sources.from("src/native/single.c", "src/native/single.rc", zstdSources, crashDump)
+    inputs.file(crashDumpHeader).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("dump")
     inputs.file("src/native/single.manifest").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("manifest")
     inputs.file("src/native/java.h").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("java")
     inputs.file("src/native/desktop.h").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("desktop")

@@ -1,5 +1,7 @@
 package toolkit.crash
 
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -67,6 +69,7 @@ class CrashHandlerTest {
         val report = crash("null-write-native-thread")
         if (windows) {
             assertTrue("writing address 0x0000000000000000" in report.text(), report.text())
+            assertDumped(report)
         } else {
             // On Linux the JVM sees the fault first and reports it, then aborts, which the handler reports.
             assertTrue(Files.exists(report.dir.resolve(CrashReport.HS_ERR)), "with the JVM's own report")
@@ -82,21 +85,51 @@ class CrashHandlerTest {
         assertAboutTheCrash(report, "Abort")
     }
 
+    /** On Windows, that another process wrote [report]'s minidump: of its threads and modules, and of the access violation it ended by. */
+    private fun assertDumped(report: CrashReport) {
+        val file = report.dir.resolve(CrashReport.MINIDUMP)
+        assertTrue(Files.exists(file), report.text())
+        val dump = ByteBuffer.wrap(Files.readAllBytes(file)).order(ByteOrder.LITTLE_ENDIAN)
+        println("minidump: ${dump.capacity() / 1024} KB")
+        assertEquals(0x504d444d, dump.getInt(0), "MDMP")
+        val streams = (0 until dump.getInt(8)).associate { i -> (dump.getInt(12) + i * 12).let { at -> dump.getInt(at) to dump.getInt(at + 8) } }
+        // MINIDUMP_STREAM_TYPE: the threads, the modules and the exception.
+        assertTrue(streams.keys.containsAll(listOf(3, 4, 6)), "streams ${streams.keys}")
+        assertTrue(dump.getInt(streams.getValue(3)) > 5, "the JVM's threads")
+        assertEquals(0xC0000005.toInt(), dump.getInt(streams.getValue(6) + 8), "the exception")
+        assertTrue("minidump.dmp beside this report" in report.text(), report.text())
+    }
+
+    /** A crash while other threads are inside the process's heap: its report and minidump are whole, and the process ends. */
+    @Test
+    fun aBusyProcessThatCrashesEnds() {
+        val process = busy("crash")
+        assertNotEquals(0, process.exitValue(), "it crashed")
+        val report = CrashGathering.gather(root.resolve("reports")).single()
+        if (windows) assertDumped(report)
+    }
+
     /** A report taken while other threads are inside the process's heap, whose lock no thread of the report may wait for in vain. */
     @Test
     fun reportsOfABusyProcessAllEnd() {
+        val process = busy("report")
+        assertEquals(0, process.exitValue(), Files.readString(root.resolve("busy.log")))
+    }
+
+    /** [BusyRun] as [mode] says, ended; a failure where it stood still. */
+    private fun busy(mode: String): Process {
         val java = Path.of(System.getProperty("java.home"), "bin", if (windows) "java.exe" else "java").toString()
         val log = root.resolve("busy.log")
-        val process = ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), BusyRun::class.java.name, root.resolve("reports").toString())
+        val process = ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), BusyRun::class.java.name, root.resolve("reports").toString(), mode)
             .redirectErrorStream(true).redirectOutput(log.toFile()).start()
         val ended = process.waitFor(3, TimeUnit.MINUTES)
         if (!ended) process.destroyForcibly().waitFor()
         assertTrue(ended, "it stood still, having said:\n${Files.readString(log)}")
-        assertEquals(0, process.exitValue(), Files.readString(log))
+        return process
     }
 }
 
-/** Reports itself again and again into the directory it is given while its other threads take and free memory without a pause. */
+/** Reports itself again and again into the directory it is given, or crashes, while its other threads take and free memory without a pause. */
 internal object BusyRun {
     private const val REPORTS = 20
 
@@ -115,6 +148,10 @@ internal object BusyRun {
                     next = (next + 1) % held.size
                 }
             }
+        }
+        if (args[1] == "crash") {
+            Thread.sleep(500)
+            Crashes.crashOnPurpose(CrashKind.NullWriteOnNativeThread)
         }
         repeat(REPORTS) { number ->
             val report = checkNotNull(Crashes.report("busy $number")) { "report $number was not kept" }

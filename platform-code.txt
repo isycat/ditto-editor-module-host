@@ -125,7 +125,9 @@ covers toolkit-lwjgl/src/main/kotlin/toolkit/lwjgl/ThreadCpu.kt linux
 untested toolkit-lwjgl/src/main/kotlin/toolkit/lwjgl/ThreadCpu.kt macos
 
 # Crash reports. macOS reads the loaded image's own symbol table and Darwin's thread state; cross-compiled only.
-untested toolkit-crash-native/src/native/crash.c macos
+untested crash-reports macos
+# A minidump is Windows' own (dump.c, dump.h): on Linux and macOS the handler's report is all of it, and the system keeps a core file.
+seam crash-reports = toolkit-crash-native/src/native/crash.c toolkit-crash-native/src/native/dump.c toolkit-crash-native/src/native/dump.h toolkit-crash-native/build.gradle.kts
 # JNI's own declarations for every system, so the handler cross-compiles: Windows' and the 64-bit Unix systems'.
 covers toolkit-crash-native/src/native/jni/jni_md.h linux
 untested toolkit-crash-native/src/native/jni/jni_md.h macos

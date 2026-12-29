@@ -20,6 +20,12 @@ import toolkit.pictures.SharedPictures
  * [Egl].
  */
 internal class Wgl : GlContext.System {
+    init {
+        // opengl32.dll before any pixel format is set: one set while Windows has it loaded for that call alone is none to
+        // wglCreateContext (error 2000), and the first context, made before any window, failed.
+        GL.getFunctionProvider()
+    }
+
     /** The pixel format every window's device context takes, chosen as the context is made: declared before [context], whose initializer sets it. */
     private var pixelFormat = 0
 
@@ -27,14 +33,17 @@ internal class Wgl : GlContext.System {
         pixelFormat = MemoryStack.stackPush().use { stack -> GDI32.ChoosePixelFormat(null, dc, descriptor(stack)) }
         check(pixelFormat != 0) { "no pixel format for the interface's surfaces" }
         setFormat(dc)
-        WGL.wglCreateContext(null, dc).also { check(it != 0L) { "no OpenGL context for the interface" } }
+        MemoryStack.stackPush().use { stack ->
+            val error = stack.mallocInt(1)
+            WGL.wglCreateContext(error, dc).also { check(it != 0L) { "no OpenGL context for the interface (Windows' error ${error[0]})" } }
+        }
     }
 
     override val handle: Long get() = context
 
     override fun <T> currentAlone(work: () -> T): T? = onHidden { dc ->
         setFormat(dc)
-        check(WGL.wglMakeCurrent(null, dc, context)) { "the interface's OpenGL context could not be made current" }
+        check(untilTaken { WGL.wglMakeCurrent(null, dc, context) }) { "the interface's OpenGL context could not be made current" }
         try {
             work()
         } finally {
@@ -82,7 +91,7 @@ internal class Wgl : GlContext.System {
 
     override fun makeCurrent(drawable: GlContext.Drawable?) {
         val dc = (drawable as Window?)?.dc ?: 0L
-        check(WGL.wglMakeCurrent(null, dc, if (dc == 0L) 0L else context)) { "the interface's OpenGL context could not be made current" }
+        check(untilTaken { WGL.wglMakeCurrent(null, dc, if (dc == 0L) 0L else context) }) { "the interface's OpenGL context could not be made current" }
     }
 
     override fun presentAtOnce(drawable: GlContext.Drawable) {
@@ -103,3 +112,21 @@ internal class Wgl : GlContext.System {
         .dwFlags(GDI32.PFD_DRAW_TO_WINDOW or GDI32.PFD_SUPPORT_OPENGL or GDI32.PFD_DOUBLEBUFFER).iPixelType(GDI32.PFD_TYPE_RGBA)
         .cColorBits(32).cAlphaBits(8).cStencilBits(8)
 }
+
+/**
+ * Asks again for a short while where [ask] is refused; whether it was taken in the end. Windows refuses `wglMakeCurrent` now and
+ * then (error 2004) in the moment another thread shows or moves the window, as AWT's toolkit thread does while the event
+ * thread draws, and takes the next call. Refused for good, a frame is held up for [REFUSED_FOR_GOOD_NANOS] and no longer.
+ */
+internal inline fun untilTaken(ask: () -> Boolean): Boolean {
+    if (ask()) return true
+    val end = System.nanoTime() + REFUSED_FOR_GOOD_NANOS
+    while (System.nanoTime() - end < 0) {
+        Thread.yield()
+        if (ask()) return true
+    }
+    return false
+}
+
+/** As long as a person hardly sees a frame late, and thousands of asks: a refusal that passes has passed by then. */
+internal const val REFUSED_FOR_GOOD_NANOS = 100_000_000L

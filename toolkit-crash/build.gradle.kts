@@ -57,8 +57,8 @@ kotlin {
 }
 
 ditto.gradle.KonanClangLibrary.register(project, cinterop = "crash", library = "toolkit-crash") {
-    sources.from(rootProject.file("toolkit-crash-native/src/native/crash.c"))
-    includes.from(rootProject.file("toolkit-crash-native/src/native/crash.h"))
+    sources.from(rootProject.file("toolkit-crash-native/src/native/crash.c"), rootProject.file("toolkit-crash-native/src/native/dump.c"))
+    includes.from(rootProject.file("toolkit-crash-native/src/native/crash.h"), rootProject.file("toolkit-crash-native/src/native/dump.h"))
     // Its own frames named and walked in its reports.
     flags.set(listOf("-std=c11", "-fno-omit-frame-pointer", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter"))
 }

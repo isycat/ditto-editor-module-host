@@ -22,7 +22,7 @@ import toolkit.files.Product
  *
  * - a crash in native code (a driver, a library, the program's own) is caught in the process by the native handler, which
  *   writes what happened and where, every thread's native stack, every Java thread's stack, what the program was doing
- *   ([context]);
+ *   ([context]) and, on Windows, a minidump a debugger opens, which a process of its own writes;
  * - a crash the JVM handles itself leaves its hs_err file, and a process killed outright leaves its breadcrumbs: the
  *   next launch gathers each into a report of its own, with what Windows Error Reporting kept of it;
  * - an exception that ends the program is reported through [exception], and [report] keeps the process as it is now
@@ -363,6 +363,9 @@ class CrashReport(val dir: Path) {
         const val REPORT = "report.txt"
         const val JAVA_THREADS = "java-threads.txt"
         const val HS_ERR = "hs_err.log"
+
+        /** The process as it crashed, for a debugger: on Windows, where a crash in native code ended the run. */
+        const val MINIDUMP = "minidump.dmp"
         internal const val SEEN = ".seen"
 
         /** Every report under [root], newest first. */

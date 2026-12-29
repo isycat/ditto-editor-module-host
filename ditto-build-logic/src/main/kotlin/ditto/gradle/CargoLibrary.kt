@@ -18,7 +18,9 @@ import java.io.File
  * Builds a Rust crate's shared library for [platform], the host's unless set, into
  * [output]/`<resourcePath>/<platform>/<library file>`, so it rides in the module's jar and loads from the class path, as
  * [ZigLibrary] does for C. Windows' is built from any other system with Rust's MinGW target, linked by MinGW-w64's
- * linker (`x86_64-w64-mingw32-gcc`, Cargo's own choice for it), which the machine must have. The crate's
+ * linker (`x86_64-w64-mingw32-gcc`, Cargo's own choice for it), which the machine must have. Linux' is linked, and the C its
+ * crates bring compiled, by the pinned Zig against glibc 2.28, as [ZigLibrary]'s is: linked by the machine's own compiler
+ * it asked for the machine's glibc, and one made on a new system loaded on no older one (EDITOR-35). The crate's
  * `rust-toolchain.toml` pins the Rust it builds with, which rustup installs on first use, and its `Cargo.lock` the
  * crates (`--locked`); Cargo's own builds stay in [targetDirectory].
  */
@@ -48,8 +50,13 @@ abstract class CargoLibrary : DefaultTask() {
     @get:Input
     abstract val platform: Property<String>
 
+    /** The Zig that links Linux' library ([linuxLinker]). */
+    @get:Input
+    val zigVersion: String = ZigToolchain.VERSION
+
     init {
         platform.convention(ZigToolchain.platform())
+        gradleUserHome.convention(project.objects.directoryProperty().fileValue(project.gradle.gradleUserHomeDir))
     }
 
     @get:OutputDirectory
@@ -58,17 +65,24 @@ abstract class CargoLibrary : DefaultTask() {
     @get:Internal
     abstract val targetDirectory: DirectoryProperty
 
+    /** Where the pinned Zig is kept: this build's Gradle user home unless set. */
+    @get:Internal
+    abstract val gradleUserHome: DirectoryProperty
+
     @TaskAction
     fun build() {
         val platform = this.platform.get()
         val host = platform == ZigToolchain.platform()
-        // Another system's by its Rust target; the host's as Cargo builds by default.
-        val target = if (host) null else RUST_TARGETS[platform] ?: error("${library.get()} is built for ${RUST_TARGETS.keys.joinToString()} from another system, not $platform")
+        // Another system's by its Rust target, and Linux' too, so that what runs in the build itself (build scripts, macros) is
+        // linked as ever; any other host's as Cargo builds by default.
+        val linux = host && platform.startsWith("linux")
+        val target = if (linux) "${platform.substringAfter('-')}-unknown-linux-gnu" else if (host) null else RUST_TARGETS[platform] ?: error("${library.get()} is built for ${RUST_TARGETS.keys.joinToString()} from another system, not $platform")
         val command = listOf(cargo(), "build", "--release", "--locked", "--lib", "--target-dir", targetDirectory.get().asFile.absolutePath) +
             (target?.let { listOf("--target", it) } ?: emptyList())
         val process = ProcessBuilder(command).directory(crate.get().asFile).redirectErrorStream(true).also {
             // The crate's rust-toolchain.toml says which Rust, not a toolchain the environment names.
             it.environment().remove("RUSTUP_TOOLCHAIN")
+            if (linux) it.environment().putAll(linuxLinker(target!!, "${platform.substringAfter('-')}-linux-gnu.$OLDEST_GLIBC"))
         }.start()
         val log = process.inputStream.bufferedReader().readText()
         check(process.waitFor() == 0) { "cargo build failed:\n$log" }
@@ -79,6 +93,36 @@ abstract class CargoLibrary : DefaultTask() {
         }
         val dir = output.get().asFile.resolve("${resourcePath.get()}/$platform").apply { deleteRecursively(); mkdirs() }
         targetDirectory.get().asFile.resolve("${target?.let { "$it/" } ?: ""}release/$built").copyTo(File(dir, file))
+    }
+
+    /**
+     * What has Cargo link [target]'s library, and its crates compile their C, with the pinned Zig against [system]'s glibc:
+     * Cargo takes one program with no arguments of its own, so each of Zig's tools is a script here.
+     */
+    private fun linuxLinker(target: String, system: String): Map<String, String> {
+        val userHome = gradleUserHome.get().asFile
+        val zig = ZigToolchain.zig(userHome).absolutePath
+        fun tool(name: String, arguments: String): String {
+            val script = targetDirectory.get().asFile.resolve("zig/$name")
+            script.parentFile.mkdirs()
+            script.writeText("#!/bin/sh\nexec '$zig' $arguments \"$@\"\n")
+            check(script.setExecutable(true)) { "$script cannot be made a program" }
+            return script.absolutePath
+        }
+        val compiler = tool("cc", "cc -target $system")
+        val variables = target.replace('-', '_')
+        return mapOf(
+            "CARGO_TARGET_${variables.uppercase()}_LINKER" to compiler,
+            "CC_$variables" to compiler,
+            "CXX_$variables" to tool("c++", "c++ -target $system"),
+            "AR_$variables" to tool("ar", "ar"),
+            // Zig names the target itself, in words of its own: the cc crate's, which wants Rust's, is left out.
+            "CRATE_CC_NO_DEFAULTS" to "1",
+            "CFLAGS_$variables" to "-O2 -fPIC -fno-sanitize=all",
+            "CXXFLAGS_$variables" to "-O2 -fPIC -fno-sanitize=all",
+            "ZIG_LOCAL_CACHE_DIR" to targetDirectory.get().asFile.resolve("zig/cache").absolutePath,
+            "ZIG_GLOBAL_CACHE_DIR" to userHome.resolve("caches/ditto/zig-cache/${ZigToolchain.VERSION}").absolutePath,
+        )
     }
 
     /**
@@ -97,3 +141,6 @@ abstract class CargoLibrary : DefaultTask() {
 
 /** The Rust targets [CargoLibrary] builds other systems' libraries with, by the native directories' names for the platforms. */
 private val RUST_TARGETS = mapOf("windows-x86_64" to "x86_64-pc-windows-gnu")
+
+/** Every Linux distribution of the last six years runs it: what [ZigLibrary] builds for too. */
+internal const val OLDEST_GLIBC = "2.28"
