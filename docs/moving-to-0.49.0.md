@@ -35,7 +35,7 @@
   unsaved, as its file.
 - `HostDocuments.contentOf(document)` gives the same content to any other use; `hasContent` says whether there is any.
 
-## Shared parts (EDITOR-189, EDITOR-190, the compose-lib after 1.0.15)
+## Shared parts (EDITOR-189, 190 and 195, the compose-lib after 1.0.15)
 
 Faults mended, nothing to change:
 
@@ -47,6 +47,7 @@ New, each off unless a program asks:
 
 - `NumberField`: a yellow line for a value past its soft range. `FieldButton(enabled)`.
 - `ColourPicker(onStart, onEnd)`: a drag's start and end, so it can be one undo step.
+- `ColourSwatch`: a `LightColour` as its swatch alone, for a row of a node's card, with the same picker (EDITOR-195).
 - `OneOffPanel(takesKeys = false)` leaves the keyboard where it is.
 - `HeadsUp(icon, note)`, `Hung(icon, size)`.
 - `Prompt` with an `AnnotatedString` under the question, its links underlined; `Answer(escapes = true)` is what Escape gives, else the first.
