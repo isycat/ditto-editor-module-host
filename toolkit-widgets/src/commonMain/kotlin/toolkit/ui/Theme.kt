@@ -193,8 +193,16 @@ object InterfaceLook {
      * windows and pages says this itself; a program never does.
      */
     fun opens(width: androidx.compose.ui.unit.Dp) {
+        settled = true
         touch = width < 600.dp
     }
+
+    /** As [opens], for a window that may be the program's first, as its project browser: nothing where one has settled it. */
+    fun opensFirst(width: androidx.compose.ui.unit.Dp) {
+        if (!settled) opens(width)
+    }
+
+    private var settled = false
 }
 
 object Theme {

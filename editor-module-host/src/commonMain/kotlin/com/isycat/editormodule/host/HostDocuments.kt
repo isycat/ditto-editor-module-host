@@ -182,7 +182,9 @@ open class HostDocuments(
 
         override fun closed(document: EditorDocument) {
             recovered.removeAll { it === document }
-            views.remove(document)?.let { shared ->
+            val others = views.remove(document)
+            leavesNotices(document, others?.firstOrNull { it !== document })
+            others?.let { shared ->
                 shared.remove(document)
                 // Its work goes on in the other view, whose own copy is kept from now on.
                 if (shared.isNotEmpty()) keepUnsaved()
@@ -351,22 +353,53 @@ open class HostDocuments(
      */
     var notice: toolkit.ui.Notice? by mutableStateOf(null)
 
-    private class Told(val notice: toolkit.ui.Notice, val from: EditorDocument?)
+    /** A [notice] told [from] a document, or from none; [work], as an export, was under way as it was told. */
+    private class Told(val notice: toolkit.ui.Notice, val from: EditorDocument?, val work: Boolean)
 
     // A document tells from whatever thread it saves on.
-    private var said: Told? by toolkit.text.processStateOf(null)
+    private var said: List<Told> by toolkit.text.processStateOf(emptyList())
 
-    /** The notice a document or module told last ([tell]) that shows over [window], the main one for null: where its document is. */
-    fun told(window: toolkit.ui.TabWindow<EditorDocument>?): toolkit.ui.Notice? =
-        said?.takeIf { told -> told.from?.let { windows.windowOf(it) } === window }?.notice
+    /**
+     * The notice that shows over [window], the main one for null, of those told ([tell]): the last one from no document, from
+     * one that shows there, or of work begun in any there, which stays over the other tabs until what came of it is put away.
+     */
+    fun told(window: toolkit.ui.TabWindow<EditorDocument>?): toolkit.ui.Notice? = said.lastOrNull { told ->
+        val from = told.from
+        // One that is not open, as it closed before it told, is nobody's to come back to.
+        if (from == null || from !in documents) window == null
+        else windows.windowOf(from) === window && (told.work || told.notice.progress != null || showsIn(from, window))
+    }?.notice
+
+    /** Whether [window] shows [document] now, on the one side it has or on either of two. */
+    private fun showsIn(document: EditorDocument, window: toolkit.ui.TabWindow<EditorDocument>?): Boolean {
+        val split = splitOf(window)
+        return frontOf(window) === document || split.split && (split.frontOf(false) === document || split.frontOf(true) === document)
+    }
 
     private val telling = Any()
 
-    /** Has [notice] show over the window that shows [from], the main one for null, in place of the one told last ([com.isycat.editormodule.extension.DocumentContext.tell]). From any thread. */
-    fun tell(notice: toolkit.ui.Notice, from: EditorDocument? = null) = locked(telling) { said = Told(notice, from) }
+    /**
+     * Has [notice] show while the window shows [from], over the main one for null, in place of the one told last from there
+     * ([com.isycat.editormodule.extension.DocumentContext.tell]). From any thread.
+     */
+    fun tell(notice: toolkit.ui.Notice, from: EditorDocument? = null) = locked(telling) {
+        said = said.filter { it.from !== from } + Told(notice, from, work = notice.progress != null)
+    }
 
-    /** Puts [notice] away where it is the one that shows ([tell]). From any thread. */
-    fun putAway(notice: toolkit.ui.Notice) = locked(telling) { if (said?.notice === notice) said = null }
+    /** Puts [notice] away, showing or not ([tell]). From any thread. */
+    fun putAway(notice: toolkit.ui.Notice) = locked(telling) { said = said.filter { it.notice !== notice } }
+
+    /** [document] has closed: what it told goes with it, but to [other], another view of the same, where there is one; work under way stays. */
+    private fun leavesNotices(document: EditorDocument, other: EditorDocument?) = locked(telling) {
+        said = said.mapNotNull { told ->
+            when {
+                told.from !== document -> told
+                other != null && said.none { it.from === other } -> Told(told.notice, other, told.work)
+                told.notice.progress != null -> told
+                else -> null
+            }
+        }
+    }
 
     /**
      * What the program is still opening, as its window says it ("the project"), while what the window shows is not

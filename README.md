@@ -58,23 +58,57 @@ application {
 
 The versions are the tags of this repository (`release-x.y.z`); see [Publishing](#publishing).
 
-### compose-lib comes with the host
+### One number for all of it
 
-The ditto design's parts (`com.isycat.compose.ditto`, from compose-lib) come with
-the host, at the version it was built and tested on. A program names no version of its own, on any target:
+`com.isycat:ditto-versions` is the host's list of versions, a Gradle version catalog: every module of the host, compose-lib,
+Compose and Skia, each at the version this host was built and tested on. A program names the host's version once, in
+`settings.gradle.kts`, and raising it raises the rest:
 
 ```kotlin
-dependencies {
-    implementation("com.isycat:editor-module-frame:<version>")
-    // Only where the program calls it itself; the host brings it anyway.
-    implementation("com.isycat.compose:compose-lib-ditto")
-    // compose-lib's general module (Java and the browser), which the host only gives the version of (from 0.43.1).
-    implementation("com.isycat.compose:compose-lib")
+dependencyResolutionManagement {
+    // repositories { … } as above
+    versionCatalogs {
+        create("host") { from("com.isycat:ditto-versions:<version>") }
+    }
 }
 ```
 
-A version written there wins where it is the higher one, and then the host runs on parts it was not tested on. So raise
-the host's version instead, and leave out a submodule or a build of compose-lib beside it.
+```kotlin
+plugins {
+    // For native programs; pluginManagement needs repo.isycat.com too.
+    alias(host.plugins.isycat.native)
+}
+
+dependencies {
+    implementation(host.editor.module.frame)
+    // Only where the program calls it itself; the host brings it anyway.
+    implementation(host.compose.lib.ditto)
+    // compose-lib's general module (Java and the browser), which the host only gives the version of.
+    implementation(host.compose.lib)
+    runtimeOnly(host.skiko.linux.x64)
+}
+```
+
+A version alone is `host.versions.host`, `host.versions.compose.lib`, `host.versions.skiko` and so on. The list's name, `host`
+here, is the program's choice, beside its own `libs`.
+
+A program can still take another version of one thing, by its name in the list, and takes the line out again once the host
+brings it:
+
+```kotlin
+create("host") {
+    from("com.isycat:ditto-versions:<version>")
+    version("compose-lib", "<newer version>")
+}
+```
+
+The higher version wins, so an older one than the host's own changes nothing. With a newer one the host runs on parts it was
+not tested on: raise the host's version instead wherever it has what is needed.
+
+### compose-lib comes with the host
+
+Without the list, name compose-lib with no version (`com.isycat.compose:compose-lib-ditto`): the host gives it. Leave out a
+submodule or a build of compose-lib beside it.
 
 ## 2. A module
 

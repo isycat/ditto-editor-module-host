@@ -1,6 +1,7 @@
 public final class toolkit/appshell/keys/ComposeKeysKt {
 	public static final fun chordOf-ZmokQxo (Ljava/lang/Object;)Ltoolkit/appshell/keys/KeyChord;
 	public static final fun modifiersOf-ZmokQxo (Ljava/lang/Object;)Ljava/util/Set;
+	public static final fun rememberRenameKey (Ltoolkit/appshell/keys/Keymap;Landroidx/compose/runtime/Composer;I)Lcom/isycat/compose/ditto/RenameKey;
 	public static final fun tapOf-5frJDVM (Ltoolkit/appshell/keys/DoubleTaps;Ljava/lang/Object;J)Ltoolkit/appshell/keys/KeyChord;
 }
 
@@ -644,6 +645,7 @@ public final class toolkit/ui/InterfaceLook {
 	public final fun getTabs ()Lcom/isycat/compose/ditto/TabLook;
 	public final fun getTouch ()Z
 	public final fun opens-0680j_4 (F)V
+	public final fun opensFirst-0680j_4 (F)V
 	public final fun setBlurDialogs (Z)V
 	public final fun setTabs (Lcom/isycat/compose/ditto/TabLook;)V
 }

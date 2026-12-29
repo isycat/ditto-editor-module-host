@@ -86,3 +86,5 @@ include(":toolkit-single-native")
 include(":toolkit-package")
 // The agent every test runs with: no test window takes the focus, a hung test is stopped with its stacks.
 include(":toolkit-test-agent")
+// The versions of all of it, and of what it is built on, as one list for programs (a Gradle version catalog).
+include(":ditto-versions")

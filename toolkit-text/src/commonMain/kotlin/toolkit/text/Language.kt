@@ -262,7 +262,8 @@ object Languages {
 
     /**
      * Adds the Fluent files [ftl] to the language [code]: shipped with a program, whose messages already added are kept
-     * where both have one, or a person's [own], which stand before every shipped one. Returns what of them does not read
+     * where both have one, or a person's [own], which stand before every shipped one. What the host's own parts say in
+     * the language ([HostWords]) stands behind them all. Returns what of them does not read
      * as Fluent, which is left out, with each file's index in [ftl]: looking at it parses them, which otherwise waits until a
      * text in the language is asked for.
      */
@@ -270,7 +271,7 @@ object Languages {
         val kept = if (own) this.own else shipped
         val before = kept.getOrElse(code) { emptyList() }
         kept[code] = before + ftl
-        val all = this.own.getOrElse(code) { emptyList() } + shipped.getOrElse(code) { emptyList() }
+        val all = this.own.getOrElse(code) { emptyList() } + shipped.getOrElse(code) { emptyList() } + listOfNotNull(HostWords.of(code))
         // Where the new files stand among all, so their problems alone are said.
         val first = (if (own) 0 else this.own.getOrElse(code) { emptyList() }.size) + before.size
         val catalog = Catalog.later(code, all)

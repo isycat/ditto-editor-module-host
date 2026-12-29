@@ -12,12 +12,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.AnnotatedString
 import com.isycat.compose.ditto.TabSet
 import com.isycat.compose.ditto.TitleBar
 import com.isycat.compose.ditto.TitleMenu
 import com.isycat.editormodule.Command
+import com.isycat.editormodule.host.keepsKeyboard
 import toolkit.appshell.keys.Keymap
 import toolkit.appshell.keys.chordOf
 import toolkit.text.loc
@@ -40,7 +42,7 @@ import toolkit.ui.titleHistory
 
 /**
  * What is open of a [StartTitleBar], and its keys: the program hands each key pressed in its window to [key], from the
- * window's own hook (`AppWindow(onPreviewKeyEvent = bar::key)`) or a [Modifier] around all the window holds.
+ * window's own hook (`AppWindow(onPreviewKeyEvent = bar::key)`) or, on native, [routesKeys] around all the window holds.
  */
 @Stable
 class StartBar {
@@ -60,6 +62,9 @@ class StartBar {
      */
     fun key(event: KeyEvent): Boolean = keys(event)
 }
+
+/** Hands [bar] every key pressed in the window this is around all of, also while nothing in it has the keyboard, as after a dialog has closed. */
+fun Modifier.routesKeys(bar: StartBar): Modifier = onPreviewKeyEvent(bar::key).keepsKeyboard()
 
 /** The [StartBar] of the window this is composed in. */
 @Composable

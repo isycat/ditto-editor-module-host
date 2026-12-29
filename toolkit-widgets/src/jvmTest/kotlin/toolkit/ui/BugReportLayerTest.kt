@@ -1,5 +1,7 @@
 package toolkit.ui
 
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.requestFocus
@@ -106,6 +108,30 @@ class BugReportLayerTest {
         waitUntil { reporter.draft != null }
         onNodeWithText("in dem Beispieleditor, bleibt hier").assertExists()
         assertEquals("the sample editor", reporter.draft?.source?.name, "the report keeps the name in English")
+    }
+
+    /** From the card's title to its last button. */
+    private fun ComposeUiTest.cardHeight(): Float {
+        java.awt.EventQueue.invokeAndWait(reporter::start)
+        settle()
+        waitUntil { reporter.draft != null }
+        waitForIdle()
+        return onNodeWithText("Save feedback").fetchSemanticsNode().boundsInRoot.bottom - onNodeWithText("Give feedback").fetchSemanticsNode().boundsInRoot.top
+    }
+
+    @Test
+    fun inATallWindowTheCardEndsUnderWhatItHolds() = runDesktopComposeUiTest(1400, 1600) {
+        setContent { BugReportLayer(reporter) }
+        val height = cardHeight()
+        assertTrue(height in PICTURE_HEIGHT.toFloat()..PICTURE_HEIGHT + 400f, "$height high for a picture of $PICTURE_HEIGHT")
+    }
+
+    @Test
+    fun inALowWindowTheCardStaysWithinIt() = runDesktopComposeUiTest(1400, 500) {
+        setContent { BugReportLayer(reporter) }
+        assertTrue(cardHeight() <= 470f)
+        val save = onNodeWithText("Save feedback").fetchSemanticsNode().boundsInRoot
+        assertTrue(save.bottom < 500f && save.height > 0f, "$save")
     }
 
     @Test
