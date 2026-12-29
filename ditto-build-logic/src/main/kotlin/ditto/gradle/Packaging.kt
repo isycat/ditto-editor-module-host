@@ -552,9 +552,10 @@ fun Exec.packagingToolJars(): org.gradle.api.file.FileCollection =
  * it), is written beside [program] as a program of its own that starts it from the directory [program] unpacks. A native
  * program's directory has its library as [launcher] on Windows (`ditto-ide.dll`, run in [program]'s own process:
  * toolkit-single-native, program.h), and its executable on Linux; on Windows [program] wears [icon] (a .ico file) where
- * given, else its launcher's icon.
+ * given, else its launcher's icon. Given [home], a directory's name (`.acme`), [program] unpacks into `~/.acme/apps`
+ * instead of beside itself, wherever it is, and cleans up there after its runs.
  */
-fun Project.singleFileTask(name: String, directory: Provider<Directory>, launcher: String, program: Provider<RegularFile>, product: String, splash: Provider<Directory>? = null, companions: List<String> = emptyList(), icon: Provider<RegularFile>? = null): TaskProvider<JavaExec> {
+fun Project.singleFileTask(name: String, directory: Provider<Directory>, launcher: String, program: Provider<RegularFile>, product: String, splash: Provider<Directory>? = null, companions: List<String> = emptyList(), icon: Provider<RegularFile>? = null, home: String? = null): TaskProvider<JavaExec> {
     val tool = packagingTool(this)
     val mac = Packaging.TARGET_OS.startsWith("Mac")
     return tasks.register(name, JavaExec::class.java) {
@@ -568,6 +569,7 @@ fun Project.singleFileTask(name: String, directory: Provider<Directory>, launche
         inputs.property("launcher", launcher)
         inputs.property("product", product)
         inputs.property("targetOs", Packaging.TARGET_OS)
+        home?.let { inputs.property("home", it) }
         splash?.let { inputs.dir(it).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("splash") }
         icon?.let { inputs.file(it).withPathSensitivity(PathSensitivity.NONE).withPropertyName("icon") }
         if (mac) outputs.dir(program.map { it.asFile }) else outputs.file(program)
@@ -579,7 +581,8 @@ fun Project.singleFileTask(name: String, directory: Provider<Directory>, launche
             listOf("single-file", directory.get().asFile.absolutePath, program.get().asFile.absolutePath, "--launcher", launcher, "--product", product) +
                 (if (Packaging.TARGET_OS != System.getProperty("os.name")) listOf("--system", Packaging.targetPlatform()) else emptyList()) +
                 (splash?.let { listOf("--splash", it.get().asFile.absolutePath) } ?: emptyList()) +
-                (icon?.let { listOf("--icon", it.get().asFile.absolutePath) } ?: emptyList()) + beside.flatMap { listOf("--companion", it) }
+                (icon?.let { listOf("--icon", it.get().asFile.absolutePath) } ?: emptyList()) +
+                (home?.let { listOf("--home", it) } ?: emptyList()) + beside.flatMap { listOf("--companion", it) }
         }
     }
 }

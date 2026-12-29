@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
-/** Large files go with the install, small ones to the product's directory in the person's home: never the system's application data directories. */
+/** Large files go in the install's apps directory, small ones to the product's directory in the person's home: never the system's application data directories. */
 class InstallTest {
     private val saved = listOf(Product.PROPERTY, Product.COMPANY_PROPERTY, "acme.apps", "acme.preferences.home").associateWith { System.getProperty(it) }
 
