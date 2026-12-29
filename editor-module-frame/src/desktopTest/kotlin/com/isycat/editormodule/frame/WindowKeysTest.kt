@@ -212,15 +212,19 @@ class WindowKeysTest {
         c.view.requestFocus()
         drawn()
         assertEquals("view", c.at)
+        // A panel's heading is the first in it, its field the next.
         press(Key.F6)
+        press(Key.Tab)
         assertEquals("right", c.at)
         press(Key.F6)
         assertEquals("", c.at, "the title bar, nothing being below or in a status bar")
         press(Key.F6)
+        press(Key.Tab)
         assertEquals("left", c.at)
         press(Key.F6)
         assertEquals("view", c.at)
         press(Key.F6, shift = true)
+        press(Key.Tab)
         assertEquals("left", c.at, "Shift+F6 goes back")
     }
 

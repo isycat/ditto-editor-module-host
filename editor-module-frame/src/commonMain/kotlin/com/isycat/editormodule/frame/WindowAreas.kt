@@ -77,7 +77,13 @@ internal class FrameAreas(private val state: HostDocuments, private val torn: Ta
         }
         if (requester == null) return false
         // The view, not a panel over it, which a view that takes no keyboard of its own would leave it to.
-        val entered = requester.requestFocus(FocusDirection.Enter) && !(area == WindowArea.VIEW && panels.within != null)
+        var entered = requester.requestFocus(FocusDirection.Enter)
+        if (area == WindowArea.VIEW && entered) {
+            // The panels come after the view they lie over.
+            var tries = MOST_IN_PANELS
+            while (panels.within != null && tries-- > 0 && focus.moveFocus(FocusDirection.Previous)) Unit
+            entered = panels.within == null && marked == WindowArea.VIEW
+        }
         if (area == WindowArea.VIEW) {
             // With nothing in it that takes the keyboard, it goes from where it was, and the keys are the document's.
             if (!entered) focus.clearFocus(force = true)
@@ -90,6 +96,8 @@ internal class FrameAreas(private val state: HostDocuments, private val torn: Ta
     }
 
     private companion object {
+        /** How many places for the keyboard are passed in the panels over a view, to come to the view. */
+        const val MOST_IN_PANELS = 200
         val BESIDE = setOf(WindowArea.LEFT, WindowArea.RIGHT, WindowArea.BOTTOM)
     }
 }

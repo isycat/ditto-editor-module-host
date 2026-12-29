@@ -1,6 +1,6 @@
 # Host 0.51.0
 
-It brings compose-lib 1.0.18.
+It brings compose-lib 1.0.19.
 
 ## Several save types, a project's directory among them (EDITOR-208)
 
@@ -25,7 +25,7 @@ It brings compose-lib 1.0.18.
 - The host's own menu entries say why they are grey.
 - `NumberField(value = null)` and `AxisNumber(mixed = true)` read "Mixed" until a number is typed, which goes to `onChange`.
 
-## More in compose-lib 1.0.18
+## More in compose-lib 1.0.19
 
 - `SecondView(SecondViewPlace("key"), …)` keeps its own place, size and whether it is open, over a restart too; it never leaves the
   window and is sized at every edge (EDITOR-209). A program takes out what it wired for that.
@@ -33,3 +33,20 @@ It brings compose-lib 1.0.18.
 - `SelectMenu` is a searched list with no field: it opens on the entry chosen, and can have a foot that stays put (EDITOR-213).
 - Menus write a shortcut one way, "Ctrl+V", also where a program gives "Ctrl V".
 - `ColourField(warning = …)` shows a warning sign that says what is wrong with the colour, as one that can't be printed.
+
+## The keyboard in panels and dialogs (compose-lib 1.0.19)
+
+- A panel's heading is one button over its whole width and the first stop in it for the keyboard: F6 goes to it, Tab to its first field. A
+  program's own tests that press F6 into a field press Tab after it.
+- A dialog opens with the keyboard in its first field, or on its main button. One that opens in an empty search gives that `onEscape`, so
+  that a single Escape closes it.
+- F6 comes back to a view from the panels that float over it.
+
+## The originals' look and behaviour (compose-lib 1.0.19)
+
+- Floating panels stand 10 from the edges and from each other. A folded one hides its buttons.
+- In trees a step is 22, an icon 18, every row has its eye, and a second slow press renames.
+- Submenus open at once. A `Dialog` without content closes by a press beside it.
+- `BarPlace.At` has four new values, and `Limits(marked = true)` marks a slider's steps.
+- `PanelsBeside` is a page, such as the start page, that gives way to a `PanelArea` beside it.
+- The grid's look, `GridLook`, and resize pointers, `Modifier.resizes`, are shared. An edge that resizes never shows the hand.

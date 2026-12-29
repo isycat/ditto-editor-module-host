@@ -93,14 +93,15 @@ internal fun ShortcutsDialog(keymap: Keymap<Command>, groups: List<ShortcutGroup
         DialogFrame(
             "Keyboard shortcuts".loc, onClose,
             Modifier.width(SHORTCUTS_SIZE.width).then(height).onSizeChanged { if (query.isEmpty()) whole = with(density) { it.height.toDp() } }, closes = true,
-            heading = { ShortcutSearch(query, Modifier.width(240.dp)) { query = it } },
+            // The keyboard begins in it: Escape empties it, and closes the dialog where it is empty.
+            heading = { ShortcutSearch(query, Modifier.width(240.dp), onClose) { query = it } },
         ) { ShortcutsFound(keymap, groups, query) }
     }
 }
 
 @Composable
-private fun ShortcutSearch(query: String, modifier: Modifier, onQuery: (String) -> Unit) =
-    SearchField(query, onQuery, modifier, placeholder = "Find a command, or keys such as Ctrl+D".loc)
+private fun ShortcutSearch(query: String, modifier: Modifier, onEscape: (() -> Unit)? = null, onQuery: (String) -> Unit) =
+    SearchField(query, onQuery, modifier, placeholder = "Find a command, or keys such as Ctrl+D".loc, onEscape = onEscape)
 
 /** The lines of [groups] that [query] finds, in two columns where there is room. */
 @Composable
