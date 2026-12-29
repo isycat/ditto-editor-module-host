@@ -1,6 +1,11 @@
 # Host 0.57.0
 
-It takes compose-lib 1.0.50.
+It takes compose-lib 1.0.50 and compose-kmp 1.13.0-29.
+
+## Keys on selectable text
+
+In a native Windows or Linux program a key pressed while selectable text had the keyboard, and a click on a link in a text, ended the program.
+Now Ctrl+C and the Copy key copy what is selected, and other keys go on to the program. Native Mac programs still end at such a key.
 
 ## The key that renames
 
