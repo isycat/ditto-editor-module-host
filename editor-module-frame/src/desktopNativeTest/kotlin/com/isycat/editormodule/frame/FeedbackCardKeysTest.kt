@@ -127,7 +127,7 @@ class FeedbackCardKeysTest {
         }
     }
 
-    /** Escape typed before the card shows puts it away as it does; a picture that fails leaves the keys to the program. */
+    /** Escape typed before the card shows puts it away as it does; one whose picture fails shows without it. */
     @Test
     fun theKeysAreTheProgramsAgainWhereNoCardStays() {
         val taken = CompletableDeferred<Unit>()
@@ -148,6 +148,8 @@ class FeedbackCardKeysTest {
             assertFalse(state.shortcutsOpen)
             failing.completeExceptionally(IllegalStateException("no picture"))
             frames()
+            assertEquals("e", assertNotNull(reporter.draft, "the card opens without its picture").description)
+            press(Key.Escape, 0)
             assertNull(reporter.draft)
             press(Key.E, 'e'.code)
             assertTrue(state.shortcutsOpen)
