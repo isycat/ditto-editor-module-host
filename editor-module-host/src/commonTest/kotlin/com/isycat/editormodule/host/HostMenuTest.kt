@@ -62,6 +62,19 @@ class HostMenuTest {
         )
     }
 
+    /** An entry that is grey says why, wherever it stands. */
+    @Test
+    fun everyGreyEntrySaysWhy() {
+        fun silent(items: List<MenuItem>): List<String?> = items.filter { !it.enabled && it.label != null && !it.header && it.tip.isNullOrBlank() }.map { it.label } + items.flatMap { it.children?.let(::silent).orEmpty() }
+        val some = Program(Platform(true, true))
+        assertEquals(emptyList(), silent(some.menu()))
+        some.state.preferencesOpen = true
+        assertEquals(emptyList(), silent(some.menu()), "with Preferences in front")
+        val none = Program(Platform(true, true))
+        none.state.documents.toList().forEach { (it as NoteModule.Note).undo.undo(); none.state.close(it) }
+        assertEquals(emptyList(), silent(none.menu()), "with ${none.state.documents.size} documents")
+    }
+
     /** The files opened lately are among the directory's: quick search lists each once. */
     @Test
     fun quickSearchFindsAFileOfTheDirectoryOpenedLatelyOnce() {

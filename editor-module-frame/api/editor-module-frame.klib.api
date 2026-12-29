@@ -382,6 +382,7 @@ final object com.isycat.editormodule.frame/DocumentServiceCodec : com.isycat.edi
 final object com.isycat.editormodule.frame/SystemDialogs : com.isycat.editormodule.host/HostDialogs { // com.isycat.editormodule.frame/SystemDialogs|null[0]
     final suspend fun chooseDirectory(kotlin/String, toolkit.files/FilePath?): toolkit.files/FilePath? // com.isycat.editormodule.frame/SystemDialogs.chooseDirectory|chooseDirectory(kotlin.String;toolkit.files.FilePath?){}[0]
     final suspend fun openFile(kotlin/String, toolkit.files/FilePath?, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/SystemDialogs.openFile|openFile(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
+    final suspend fun saveAs(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<com.isycat.editormodule.extension/SaveType>, com.isycat.editormodule.extension/SaveType): com.isycat.editormodule.host/SaveChoice? // com.isycat.editormodule.frame/SystemDialogs.saveAs|saveAs(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<com.isycat.editormodule.extension.SaveType>;com.isycat.editormodule.extension.SaveType){}[0]
     final suspend fun saveFile(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/SystemDialogs.saveFile|saveFile(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
 }
 
@@ -389,6 +390,7 @@ final object com.isycat.editormodule.frame/SystemDialogs : com.isycat.editormodu
 final object com.isycat.editormodule.frame/WindowDialogs : com.isycat.editormodule.host/HostDialogs { // com.isycat.editormodule.frame/WindowDialogs|null[0]
     final suspend fun chooseDirectory(kotlin/String, toolkit.files/FilePath?): toolkit.files/FilePath? // com.isycat.editormodule.frame/WindowDialogs.chooseDirectory|chooseDirectory(kotlin.String;toolkit.files.FilePath?){}[0]
     final suspend fun openFile(kotlin/String, toolkit.files/FilePath?, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/WindowDialogs.openFile|openFile(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
+    final suspend fun saveAs(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<com.isycat.editormodule.extension/SaveType>, com.isycat.editormodule.extension/SaveType): com.isycat.editormodule.host/SaveChoice? // com.isycat.editormodule.frame/WindowDialogs.saveAs|saveAs(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<com.isycat.editormodule.extension.SaveType>;com.isycat.editormodule.extension.SaveType){}[0]
     final suspend fun saveFile(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/WindowDialogs.saveFile|saveFile(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
 }
 
@@ -586,6 +588,7 @@ final class com.isycat.editormodule.frame/BrowserDialogs : com.isycat.editormodu
     final suspend fun openFile(kotlin/String, toolkit.files/FilePath?, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/BrowserDialogs.openFile|openFile(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
     final suspend fun pickDirectoryFromComputer() // com.isycat.editormodule.frame/BrowserDialogs.pickDirectoryFromComputer|pickDirectoryFromComputer(){}[0]
     final suspend fun pickFromComputer() // com.isycat.editormodule.frame/BrowserDialogs.pickFromComputer|pickFromComputer(){}[0]
+    final suspend fun saveAs(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<com.isycat.editormodule.extension/SaveType>, com.isycat.editormodule.extension/SaveType): com.isycat.editormodule.host/SaveChoice? // com.isycat.editormodule.frame/BrowserDialogs.saveAs|saveAs(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<com.isycat.editormodule.extension.SaveType>;com.isycat.editormodule.extension.SaveType){}[0]
     final suspend fun saveFile(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.frame/BrowserDialogs.saveFile|saveFile(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
 }
 

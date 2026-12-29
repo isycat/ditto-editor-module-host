@@ -3,12 +3,14 @@ public abstract interface class toolkit/ui/FileDialogs {
 	public abstract fun openFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun openFile$default (Ltoolkit/ui/FileDialogs;Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun openFiles (Ljava/lang/String;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun saveAs (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Lcom/isycat/compose/ditto/FileKind;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun saveFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun saveFile$default (Ltoolkit/ui/FileDialogs;Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class toolkit/ui/FileDialogs$DefaultImpls {
 	public static synthetic fun openFile$default (Ltoolkit/ui/FileDialogs;Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun saveAs (Ltoolkit/ui/FileDialogs;Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Lcom/isycat/compose/ditto/FileKind;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun saveFile$default (Ltoolkit/ui/FileDialogs;Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
@@ -32,6 +34,7 @@ public final class toolkit/ui/FilePicker : toolkit/ui/FileDialogs {
 	public final fun getState ()Ljava/lang/String;
 	public fun openFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun openFiles (Ljava/lang/String;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun saveAs (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Lcom/isycat/compose/ditto/FileKind;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun saveFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -50,6 +53,13 @@ public final class toolkit/ui/FileScope : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ltoolkit/ui/FileScope;
 	public static fun values ()[Ltoolkit/ui/FileScope;
+}
+
+public final class toolkit/ui/FileToSave {
+	public static final field $stable I
+	public fun <init> (Ltoolkit/files/FilePath;Lcom/isycat/compose/ditto/FileKind;)V
+	public final fun getFile ()Ltoolkit/files/FilePath;
+	public final fun getKind ()Lcom/isycat/compose/ditto/FileKind;
 }
 
 public final class toolkit/ui/FileWindow {
@@ -78,6 +88,7 @@ public final class toolkit/ui/FrontFileDialogs : toolkit/ui/FileDialogs {
 	public fun chooseDirectory (Ljava/lang/String;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun openFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun openFiles (Ljava/lang/String;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun saveAs (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Lcom/isycat/compose/ditto/FileKind;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun saveFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -92,6 +103,7 @@ public final class toolkit/ui/SystemFileDialogs : toolkit/ui/FileDialogs {
 	public fun chooseDirectory (Ljava/lang/String;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun openFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun openFiles (Ljava/lang/String;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun saveAs (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Lcom/isycat/compose/ditto/FileKind;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun saveFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Ltoolkit/ui/FileScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 

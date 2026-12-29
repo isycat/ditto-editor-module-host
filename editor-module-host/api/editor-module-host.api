@@ -369,11 +369,13 @@ public final class com/isycat/editormodule/host/HostContext : com/isycat/editorm
 public abstract interface class com/isycat/editormodule/host/HostDialogs {
 	public fun chooseDirectory (Ljava/lang/String;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun openFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun saveAs (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Lcom/isycat/editormodule/extension/SaveType;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun saveFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class com/isycat/editormodule/host/HostDialogs$DefaultImpls {
 	public static fun chooseDirectory (Lcom/isycat/editormodule/host/HostDialogs;Ljava/lang/String;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun saveAs (Lcom/isycat/editormodule/host/HostDialogs;Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Lcom/isycat/editormodule/extension/SaveType;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class com/isycat/editormodule/host/HostDocks : com/isycat/editormodule/host/Docks {
@@ -955,6 +957,13 @@ public final class com/isycat/editormodule/host/Runs$Companion {
 
 public final class com/isycat/editormodule/host/Runs_jvmKt {
 	public static final fun getSystemRuns ()Lcom/isycat/editormodule/host/Runs;
+}
+
+public final class com/isycat/editormodule/host/SaveChoice {
+	public static final field $stable I
+	public fun <init> (Ltoolkit/files/FilePath;Lcom/isycat/editormodule/extension/SaveType;)V
+	public final fun getFile ()Ltoolkit/files/FilePath;
+	public final fun getType ()Lcom/isycat/editormodule/extension/SaveType;
 }
 
 public final class com/isycat/editormodule/host/SessionHome {

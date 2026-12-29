@@ -251,6 +251,8 @@ public final class com/isycat/editormodule/extension/EditorPanel$DefaultImpls {
 
 public abstract interface class com/isycat/editormodule/extension/FileDocumentType : com/isycat/editormodule/extension/FileType {
 	public abstract fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public fun getSaveTitle ()Ljava/lang/String;
+	public fun getSaveTypes ()Ljava/util/List;
 	public fun new (Lcom/isycat/editormodule/extension/DocumentContext;)Lcom/isycat/editormodule/extension/EditorDocument;
 	public abstract fun open (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun recover (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -258,6 +260,8 @@ public abstract interface class com/isycat/editormodule/extension/FileDocumentTy
 
 public final class com/isycat/editormodule/extension/FileDocumentType$DefaultImpls {
 	public static fun getImports (Lcom/isycat/editormodule/extension/FileDocumentType;)Ljava/util/List;
+	public static fun getSaveTitle (Lcom/isycat/editormodule/extension/FileDocumentType;)Ljava/lang/String;
+	public static fun getSaveTypes (Lcom/isycat/editormodule/extension/FileDocumentType;)Ljava/util/List;
 	public static fun new (Lcom/isycat/editormodule/extension/FileDocumentType;Lcom/isycat/editormodule/extension/DocumentContext;)Lcom/isycat/editormodule/extension/EditorDocument;
 	public static fun recover (Lcom/isycat/editormodule/extension/FileDocumentType;Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -301,16 +305,22 @@ public final class com/isycat/editormodule/extension/NamedThing {
 
 public final class com/isycat/editormodule/extension/PanelAction {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZZLkotlin/jvm/functions/Function0;JLjava/lang/String;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZZLkotlin/jvm/functions/Function0;JLjava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun <init> (Ljava/lang/String;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
+	public fun <init> (Ljava/lang/String;ZLkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Ljava/lang/String;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAction ()Lkotlin/jvm/functions/Function0;
+	public final fun getColor-0d7_KjU ()J
 	public final fun getEnabled ()Z
 	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getMenu ()Lkotlin/jvm/functions/Function0;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getOn ()Z
+	public final fun getWhy ()Ljava/lang/String;
 }
 
 public abstract interface class com/isycat/editormodule/extension/PanelPlace {
@@ -326,6 +336,17 @@ public final class com/isycat/editormodule/extension/PanelPlace$DefaultImpls {
 	public static fun getFront (Lcom/isycat/editormodule/extension/PanelPlace;)Lcom/isycat/editormodule/extension/EditorDocument;
 	public static fun getInMiddle (Lcom/isycat/editormodule/extension/PanelPlace;)Z
 	public static fun inDesign (Lcom/isycat/editormodule/extension/PanelPlace;Lcom/isycat/editormodule/extension/EditorDocument;)Z
+}
+
+public final class com/isycat/editormodule/extension/SaveType {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAbout ()Ljava/lang/String;
+	public final fun getDirectory ()Z
+	public final fun getExtensions ()Ljava/util/List;
+	public final fun getName ()Ljava/lang/String;
+	public final fun names (Ltoolkit/files/FilePath;)Z
 }
 
 public abstract interface class com/isycat/editormodule/extension/TextDocument : com/isycat/editormodule/extension/EditorDocument, com/isycat/editormodule/extension/TextModel {

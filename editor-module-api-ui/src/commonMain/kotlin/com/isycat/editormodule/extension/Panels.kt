@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -50,7 +51,8 @@ class NamedThing(val name: String, val icon: ImageVector? = null, val about: Str
 /**
  * What a panel's heading offers at once, beside its menu ([EditorPanel.headingActions]): called [name], in the person's
  * language, by its [icon], or in words where that is null. [on] is whether what it turns on is on, as a lock is. One with
- * a [menu] opens that instead of running its [action], made as it opens.
+ * a [menu] opens that instead of running its [action], made as it opens. [color] is the icon's own where that says something,
+ * as a green play does; else it has the heading's. While it is not [enabled], [why] says in its tooltip what is missing.
  */
 @Stable
 class PanelAction private constructor(
@@ -60,14 +62,25 @@ class PanelAction private constructor(
     val menu: (() -> List<MenuItem>)?,
     val action: () -> Unit,
     val icon: ImageVector?,
+    val color: Color,
+    val why: String,
 ) {
     /** One shown by its [icon], its [name] told as the pointer rests on it. */
-    constructor(name: String, icon: ImageVector, on: Boolean = false, enabled: Boolean = true, menu: (() -> List<MenuItem>)? = null, action: () -> Unit = {}) :
-        this(name, on, enabled, menu, action, icon)
+    constructor(
+        name: String, icon: ImageVector, on: Boolean = false, enabled: Boolean = true, menu: (() -> List<MenuItem>)? = null, color: Color = Color.Unspecified, why: String = "", action: () -> Unit = {},
+    ) : this(name, on, enabled, menu, action, icon, color, why)
 
     /** One shown by its [name] in words, where no icon says it: "Open the entity". */
+    constructor(name: String, enabled: Boolean = true, menu: (() -> List<MenuItem>)? = null, why: String = "", action: () -> Unit = {}) :
+        this(name, false, enabled, menu, action, null, Color.Unspecified, why)
+
+    @Deprecated("Kept for modules built against 0.49.0", level = DeprecationLevel.HIDDEN)
+    constructor(name: String, icon: ImageVector, on: Boolean = false, enabled: Boolean = true, menu: (() -> List<MenuItem>)? = null, action: () -> Unit = {}) :
+        this(name, on, enabled, menu, action, icon, Color.Unspecified, "")
+
+    @Deprecated("Kept for modules built against 0.49.0", level = DeprecationLevel.HIDDEN)
     constructor(name: String, enabled: Boolean = true, menu: (() -> List<MenuItem>)? = null, action: () -> Unit = {}) :
-        this(name, false, enabled, menu, action, null)
+        this(name, false, enabled, menu, action, null, Color.Unspecified, "")
 }
 
 /** A thing a panel holds beside what it shows by itself ([HeldThings]), known by its [key]; [menu] is the thing's own, made as it opens. */

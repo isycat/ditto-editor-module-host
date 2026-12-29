@@ -41,6 +41,21 @@ interface EditorExtensionHost : ModuleDeclarations {
     fun barItem(item: @androidx.compose.runtime.Composable () -> Unit)
 }
 
+/**
+ * One thing a document can be saved as ([FileDocumentType.saveTypes]): its [name] in the save dialog's list of types, "One
+ * file", the [extensions] its files have, without dots, the first the one a name without any gets, and what it is for
+ * ([about]), said as the pointer rests on it. With no [extensions] it is a project's directory, "Project directory (for
+ * git)": [com.isycat.editormodule.extension.DocumentSnapshot.write] then gets the path of the directory, which it makes,
+ * with nothing added to its name.
+ */
+class SaveType(val name: toolkit.text.SourceText, val extensions: List<String>, val about: toolkit.text.SourceText = "") {
+    /** Whether it is a directory, not one file. */
+    val directory: Boolean get() = extensions.isEmpty()
+
+    /** Whether [file] has one of its [extensions], in any case. */
+    fun names(file: toolkit.files.FilePath): Boolean = extensions.any { file.name.endsWith(".$it", ignoreCase = true) }
+}
+
 /** A kind of file a module opens as documents ([EditorExtensionHost.files]): its [FileType], its icon, and how it opens. */
 interface FileDocumentType : FileType {
     val icon: androidx.compose.ui.graphics.vector.ImageVector
@@ -50,6 +65,16 @@ interface FileDocumentType : FileType {
      * ([DocumentContext.files] reads it on any platform). Throws IllegalArgumentException, saying why, where the file does not read.
      */
     suspend fun open(context: DocumentContext, file: toolkit.files.FilePath): EditorDocument?
+
+    /**
+     * What its documents can be saved as, where that is more than one thing: as one file or as a project's directory. Save as
+     * lists them, the first chosen for a document never saved, and asks anew each time it opens. Empty: one file, with the
+     * first of [extensions].
+     */
+    val saveTypes: List<SaveType> get() = emptyList()
+
+    /** The title of the dialog that asks where to save: "Save design". Null: "Save" and the document's own title. */
+    val saveTitle: toolkit.text.SourceText? get() = null
 
     /** A new document, never saved; null where the type makes none. */
     fun new(context: DocumentContext): EditorDocument? = null

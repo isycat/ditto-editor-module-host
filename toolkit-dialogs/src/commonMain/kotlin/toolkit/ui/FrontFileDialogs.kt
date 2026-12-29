@@ -7,6 +7,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import com.isycat.compose.ditto.FileKind
 import kotlinx.coroutines.delay
 import toolkit.files.FilePath
 import kotlin.concurrent.Volatile
@@ -29,6 +30,8 @@ object FrontFileDialogs : FileDialogs {
 
     override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath? =
         front().saveFile(title, suggested, patterns, description, within)
+
+    override suspend fun saveAs(title: String, suggested: FilePath, kinds: List<FileKind>, kind: FileKind): FileToSave? = front().saveAs(title, suggested, kinds, kind)
 
     override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath? = front().chooseDirectory(title, start)
 

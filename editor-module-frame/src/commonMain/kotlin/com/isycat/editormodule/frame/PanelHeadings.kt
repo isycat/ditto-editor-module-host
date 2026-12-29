@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -179,8 +180,8 @@ internal fun <P : DockPanel> HeadingActions(panel: P, layout: Docks<P>) {
 @Composable
 private fun ActionButton(action: PanelAction, menuShows: Boolean = false, onClick: () -> Unit) {
     val icon = action.icon
-    if (icon != null) IconButton(icon, action.name, selected = action.on || menuShows, enabled = action.enabled, opensMenu = action.menu != null, onClick = onClick)
-    else Button(action.name, onClick, kind = ButtonKind.Text, enabled = action.enabled)
+    if (icon != null) IconButton(icon, action.name, selected = action.on || menuShows, enabled = action.enabled, opensMenu = action.menu != null, tint = action.color.takeIf { it != Color.Unspecified }, why = action.why, onClick = onClick)
+    else Button(action.name, onClick, kind = ButtonKind.Text, enabled = action.enabled, tip = if (action.enabled) "" else action.why)
 }
 
 /**

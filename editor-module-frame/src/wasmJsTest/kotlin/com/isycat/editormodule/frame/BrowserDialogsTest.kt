@@ -2,6 +2,7 @@
 
 package com.isycat.editormodule.frame
 
+import com.isycat.editormodule.extension.SaveType
 import com.isycat.editormodule.host.HostPlatform
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
@@ -82,6 +83,24 @@ class BrowserDialogsTest {
         assertTrue(computer.kept.isEmpty(), "nothing refused is kept")
         dialogs.asked!!.answer.complete(null)
         assertNull(answer.await())
+    }
+
+    /** One file or a project's directory: a file gets its type's ending, a directory none, and an ending typed chooses its type. */
+    @Test
+    fun savingAsOneOfSeveralTypes() = runTest {
+        val file = SaveType("One file", listOf("note"))
+        val project = SaveType("Project directory (for git)", emptyList())
+        val empty = object : HostPlatform by platform {
+            override val files: FileStore = toolkit.files.BrowserFileStore
+        }
+        for ((type, saved) in listOf(file to "/diary.note", project to "/diary")) {
+            val dialogs = BrowserDialogs(empty)
+            val answer = async(start = CoroutineStart.UNDISPATCHED) { dialogs.saveAs("Save note", FilePath.of("/diary"), listOf(file, project), type) }
+            dialogs.answer(FilePath.of("/diary"))
+            val choice = answer.await()!!
+            assertEquals(saved, choice.file.text)
+            assertEquals(type, choice.type)
+        }
     }
 
     @Test
