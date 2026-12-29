@@ -32,3 +32,8 @@ From then on one number changes with a new host. A program can still give one th
 `HeldPress` keeps the list, `Modifier.heldPress` hears the press and stands after the view's own gestures, and `HeldList` draws the list in the
 same box as the view. A program gives what lies under the pointer, each an `UnderPress`. A view that hears its presses itself calls `open`,
 `letGo` and `close` on it. `NodeGraph` does it by itself.
+
+## Symbols are picked at the field
+
+A `Field` or `TextArea` given `FieldCaret(SymbolPicks(…))` has a smiley at its end that opens its symbols in a small popup at the field, as an
+emoji picker does. The keyboard stays in the text.
