@@ -1,5 +1,10 @@
 # Host 0.50.0
 
+**A program with a 3D view (`SharedView`) on Windows waits with this version**, as with 0.49.0: a view there can still stay black, flicker
+or lose the graphics device (EDITOR-192). A program without one takes it.
+
+It brings compose-lib 1.0.17.
+
 ## Files carried over a window, before they are let go (EDITOR-196)
 
 - `EditorDocument.carryTarget: CarryTarget?` takes all that other programs carry over the window while the document is in front:
@@ -85,3 +90,16 @@ A program changes nothing.
 
 - A `NumberField` with no value ("Mixed") is entered by a click also where it has a word, steppers, an error, or a sum with no number to drag.
 - `NestedList`, `TabularList` and `Table` have the keys again once a row's menu is shut, as `Tree` has since 1.0.16.
+
+## Panels over a view are sized by their edges, and stay so (EDITOR-ALIGN-39, compose-lib 1.0.17)
+
+- The free side edge and the bottom edge of every panel in a `PanelArea` are taken on their line, 6 outside it or 4 within, with the
+  system's resize arrows on Windows and Linux. A panel dragged taller than what it holds is drawn that tall. A double press on an edge
+  undoes it. Those 6 beside and under a panel are the edge's: a press or the wheel there doesn't reach the view.
+- The host keeps where the panels stand, their sizes and folds in the program's preferences, one entry for each `EditorDocument.editor`
+  (`panel-places.<editor>`). A program changes nothing.
+- `PanelPlaces(saved = …)` with the same text at every start is a program's own first layout, and what the host kept goes over it. A
+  program that hands back what it kept itself still has its own, and can take that out. New `PanelPlaces` given to a `PanelArea` that
+  is shown already, as "Reset layout" does, set the panels back for good.
+- A window without the host's frame gives `LocalPanelsKept` a `PanelsKept` of its own to have them kept.
+- `OverPanelColumn` and `OverPanelsFloating` only lay panels out, as before: a program on them wires its own edges.

@@ -8,6 +8,7 @@ import com.isycat.editormodule.frame.x11mouse.test_mouse_button
 import com.isycat.editormodule.frame.x11mouse.test_mouse_move
 import com.isycat.editormodule.frame.x11mouse.test_pointer_at
 import com.isycat.editormodule.frame.x11mouse.test_pointer_put
+import com.isycat.editormodule.frame.x11mouse.test_pointer_sizes
 import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
@@ -30,6 +31,15 @@ internal actual object TestMouse {
         val y = alloc<IntVar>()
         test_pointer_at(x.ptr, y.ptr)
         IntOffset(x.value, y.value)
+    }
+
+    actual fun overOthers(at: IntOffset): String? = null
+
+    actual fun sizes(): PointerSizes? = when (test_pointer_sizes()) {
+        -1 -> null
+        1 -> PointerSizes.ACROSS
+        2 -> PointerSizes.UP_DOWN
+        else -> PointerSizes.OTHER
     }
 
     actual fun seen(): Boolean? = null
