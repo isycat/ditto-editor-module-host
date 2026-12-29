@@ -257,6 +257,20 @@ class SingleFileHomeTest {
     }
 
     @Test
+    fun aHomeNamedInAnyLettersRunsTheApp() {
+        if (!runsHere) return
+        val program = program("out", "one")
+        for (name in listOf("Zo\u00EB", "\u0141ukasz \u65E5\u672C")) {
+            val home = scratch.resolve(name).createDirectories()
+            run(program, home = home)
+            // Java on Windows is given its paths in the system's code page: one that has not these letters leaves the app beside its program.
+            val there = home.resolve(".acme/apps")
+            val at = if (windows && !there.exists()) program.resolveSibling("apps") else there
+            assertEquals(listOf(version(program)), names(at), name)
+        }
+    }
+
+    @Test
     fun runsStartedAndEndedAtOnceAllRunAndLeaveOneVersion() {
         if (!runsHere) return
         val programs = listOf(program("first", "one"), program("second", "one"))

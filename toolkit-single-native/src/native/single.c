@@ -1916,7 +1916,7 @@ static int start(void) {
     // the app has started and its directory is marked as running.
     wchar_t *lockPath = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
     _snwprintf(lockPath, PATH_MAX_W, L"%ls\\%ls.lock", base, name);
-    HANDLE lock = opened(lockPath, GENERIC_READ | GENERIC_WRITE, 5000);
+    HANDLE lock = opened(lockPath, GENERIC_READ | GENERIC_WRITE, 2000);
     if (lock == INVALID_HANDLE_VALUE) fail(L"The launcher could not open this app's lock where it unpacks it.");
     OVERLAPPED whole = {0};
     if (!LockFileEx(lock, LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, &whole)) fail(L"The launcher could not take this app's lock where it unpacks it.");
