@@ -82,3 +82,8 @@ that is the browser's own number.
 - A panel dropped on, moved to or docked back into a closed pane opens that pane. It went out of sight before. A program that moves
   panels by `Docks.moveTo` or `Docks.attach` and wants the pane closed calls `showPane(pane, false)` after it.
 - A program that draws `Docks` itself sets `Docks.closedPanes`.
+
+## Links in About (EDITOR-197, the compose-lib after 1.0.15)
+
+- `ProgramAbout(links = listOf("Third-party licences" to { … }))`: lines under the version and the facts, each a link. A press closes About
+  and then runs the link's action. The words are the program's to translate. "Copy" leaves them out.
