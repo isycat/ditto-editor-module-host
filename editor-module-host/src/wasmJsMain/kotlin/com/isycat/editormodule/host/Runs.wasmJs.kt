@@ -24,7 +24,8 @@ actual val systemRuns: Runs = object : Runs {
 /** What a run's lock is named by, before its name. */
 private const val LOCK_PREFIX = "editor-module-host run "
 
-private fun randomName(): String = js("crypto.randomUUID()")
+// Begins with a word: an id alone may begin with figures only, and would read as a process's.
+private fun randomName(): String = js("'tab-' + crypto.randomUUID()")
 
 /** Takes the lock [name] and holds it for as long as the page lives. */
 private fun holdLock(name: String): Unit = js("{ navigator.locks.request(name, () => new Promise(() => {})); }")
