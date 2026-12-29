@@ -15,7 +15,6 @@ import com.isycat.compose.ditto.rememberTextMenu
 import com.isycat.compose.ditto.textMenu
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.foundation.layout.fillMaxHeight
 import toolkit.bugs.FeedbackType
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.drag
@@ -75,6 +74,7 @@ import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -624,7 +624,7 @@ private fun BugReportCard(
     val words = remember { FocusRequester() }
     OverWindow({ reporter.holds(it) || keys(it) }) {
         BugReport(
-            draft.card, draft.source.name.loc, onSubmit, onFile, onCancel, Modifier.fillMaxHeight(0.94f),
+            draft.card, draft.source.name.loc, onSubmit, onFile, onCancel, Modifier.upToHeight(0.94f),
             files = draft.files.map { file -> 
                 val most = reporter.limits?.fileBytes
                 Attached(file.name, fileSize(file.size), tooBig = onSubmit != null && most != null && file.size > most) { draft.files -= file }
@@ -674,6 +674,13 @@ private fun BugReportCard(
             }
         }
     }
+}
+
+/** As high as what it holds, up to [part] of the room there is. */
+private fun Modifier.upToHeight(part: Float) = layout { measurable, room ->
+    val most = if (room.hasBoundedHeight) (room.maxHeight * part).roundToInt() else room.maxHeight
+    val placed = measurable.measure(room.copy(minHeight = 0, maxHeight = most))
+    layout(placed.width, placed.height) { placed.place(0, 0) }
 }
 
 /** A key in the card's foot, and what it does. */
