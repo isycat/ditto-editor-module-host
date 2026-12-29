@@ -54,16 +54,24 @@ internal class PickerDisk(
     override suspend fun list(directory: String?): List<FileEntry> = reading {
         if (directory == null) Disk.roots().map { FileEntry(it.shown, driveName(it), directory = true, icon = Icons.Drive) }
         else Disk.browse(FilePath.of(directory)).map {
+            val leads = Shortcuts.of(it)
+            val directory = leads?.directory ?: it.isDirectory
             FileEntry(
-                it.path.shown, it.path.name, it.isDirectory, it.size.takeIf { size -> size >= 0 }, it.modified.takeIf { at -> at > 0 }, it.hidden,
-                if (it.isDirectory) null else iconOf(it.path.name),
+                it.path.shown, if (leads == null) it.path.name else Shortcuts.shownName(it.path.name), directory,
+                // A shortcut's own size says nothing of the file it leads to.
+                it.size.takeIf { size -> size >= 0 && leads == null }, it.modified.takeIf { at -> at > 0 }, it.hidden,
+                if (directory) null else iconOf(leads?.target?.name ?: it.path.name), leads?.target?.shown,
             )
         }
     }
 
     override suspend fun entry(path: String): FileEntry? = reading {
         val at = FilePath.of(path)
-        Disk.kind(at)?.let { FileEntry(path, at.name, it == FileKind.DIRECTORY) }
+        Disk.kind(at)?.let { kind ->
+            val leads = if (kind == FileKind.DIRECTORY) null else Shortcuts.of(at)
+            if (leads == null) FileEntry(path, at.name, kind == FileKind.DIRECTORY)
+            else FileEntry(path, Shortcuts.shownName(at.name), leads.directory, null, null, false, null, leads.target.shown)
+        }
     }
 
     override suspend fun places(): List<com.isycat.compose.ditto.FilePlace> {
@@ -85,12 +93,15 @@ internal class PickerDisk(
     override suspend fun rename(path: String, name: String): String {
         val from = FilePath.of(path)
         return reading({ "{name} can't be renamed: {why}".loc("name" to from.name, "why" to it) }) {
-            val to = from.sibling(name)
+            // A shortcut's ending is not shown, so what is typed has none, and it keeps its own.
+            val ending = if (Shortcuts.isNamed(from.name) && !Shortcuts.isNamed(name) && Shortcuts.of(from) != null) from.name.removePrefix(Shortcuts.shownName(from.name)) else ""
+            val to = from.sibling(name + ending)
             when {
+                to.text == from.text -> Unit
                 Disk.stat(to) == null -> Disk.move(from, to)
                 // A name changed only in its case names the same file where names ignore case (Windows, macOS), and
                 // there a move to it does nothing: the file goes by a name of its own first.
-                name.equals(from.name, ignoreCase = true) && Disk.sameFile(from, to) -> {
+                to.name.equals(from.name, ignoreCase = true) && Disk.sameFile(from, to) -> {
                     val aside = from.sibling(".${from.name}.${Random.nextLong().toULong().toString(36)}.renaming")
                     Disk.move(from, aside)
                     runCatching { Disk.move(aside, to) }.onFailure {

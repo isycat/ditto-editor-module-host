@@ -205,6 +205,10 @@ seam native-desktop = editor-module-frame/src/mingwX64Main/kotlin/com/isycat/edi
 # The system's own file dialogs natively: xdg-desktop-portal over GIO on Linux, the Common Item Dialogs on Windows, AppKit's panels on macOS.
 seam native-file-dialogs = toolkit-dialogs/src/linuxX64Main/kotlin/toolkit/ui/SystemFileDialogs.linux.kt toolkit-dialogs/src/mingwX64Main/kotlin/toolkit/ui/SystemFileDialogs.mingw.kt toolkit-dialogs/src/mingwX64Main/klib.manifest toolkit-dialogs/src/macosArm64Main/kotlin/toolkit/ui/SystemFileDialogs.macos.kt
 
+# What the picker asks to follow a shortcut (Shortcuts): the letters and variables of a Windows .lnk, a Mac's mark of an alias. Linux
+# has links alone, which its file calls follow.
+seam shortcuts = toolkit-dialogs/src/jvmMain/kotlin/toolkit/ui/Shortcuts.jvm.kt toolkit-dialogs/src/linuxX64Main/kotlin/toolkit/ui/Shortcuts.linux.kt toolkit-dialogs/src/mingwX64Main/kotlin/toolkit/ui/Shortcuts.mingw.kt toolkit-dialogs/src/macosArm64Main/kotlin/toolkit/ui/Shortcuts.macos.kt
+
 # A native program's own libraries, loaded with no JNI: POSIX's dlopen on Linux and macOS, LoadLibraryExW on Windows.
 seam native-libraries = toolkit-libraries/src/posixMain/kotlin/toolkit/libraries/NativeLibrary.posix.kt toolkit-libraries/src/mingwMain/kotlin/toolkit/libraries/NativeLibrary.mingw.kt
 
