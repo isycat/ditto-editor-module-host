@@ -116,3 +116,18 @@ that is the browser's own number.
 
 - `ProgramAbout(links = listOf("Third-party licences" to { … }))`: lines under the version and the facts, each a link. A press closes About
   and then runs the link's action. The words are the program's to translate. "Copy" leaves them out.
+
+## New documents, Save as and unsaved work of an editor in another runtime (EDITOR-163)
+
+A program whose documents are another runtime's (`DocumentService`, `JvmDocumentService`, `EmbeddedDocument`) only opened files that were
+there. Its file type can now give all that `FileDocumentType` asks for:
+
+- `EmbeddedDocument.new({ service }, type, FilePath.of("Untitled.txt"), directory, scope, failed)` for `new`: the tab shows at once, and
+  Save asks where. The other runtime makes the document in `JvmDocumentService.make(type, directory)`.
+- `EmbeddedDocument.recover(service, type, copy, file, directory, scope, failed)` for `recover`: `JvmDocumentService.readKept` reads the copy.
+- Save as, and the copies kept against a crash, need nothing from the program: the document's own `snapshot`, `saveAndWait(file)` and
+  `crashCopy` are used where it is. Its work is kept as the system ends the program and after a failure too.
+- `EmbeddedDocument.file` and `untitled` follow the document.
+- The service's version is 2: both runtimes take the same host. One of its own implements `new`, `recover`, `saveTo` and `copy` where it
+  has them; `DocumentState` has `file`, `untitled`, `copied` and `number` at its end, all with defaults.
+- `DocumentSnapshot.filesOf(files, file)` gives what a snapshot would write as `file`, with nothing written.

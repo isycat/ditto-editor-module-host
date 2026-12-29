@@ -1082,3 +1082,7 @@ public final class com/isycat/editormodule/host/WindowBounds$Companion {
 	public final fun read (Ljava/lang/String;)Lcom/isycat/editormodule/host/WindowBounds;
 }
 
+public final class com/isycat/editormodule/host/WrittenAsideKt {
+	public static final fun filesOf (Lcom/isycat/editormodule/extension/DocumentSnapshot;Ltoolkit/files/FileStore;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
