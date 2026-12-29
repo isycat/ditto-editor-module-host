@@ -375,12 +375,12 @@ private fun TextMarkField(markup: Markup, drawing: MarkupDrawing, mark: TextMark
             .widthIn(min = with(density) { (mark.width * scale).toDp() })
             .border(1.dp, Color.White.copy(alpha = 0.7f))
             .focusRequester(focus)
-            .textMenu(menu, shown, ::type) { layout }
+            .textMenu(menu, shown, { type(it) }) { layout }
             .testTag(TEXT_MARK_TAG),
         textStyle = TextStyle(color = mark.colour, fontSize = fontSize, fontWeight = FontWeight.SemiBold, lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified),
         cursorBrush = SolidColor(mark.colour),
     )
-    TextMenuPopup(menu, shown, ::type)
+    TextMenuPopup(menu, shown, { type(it) })
 }
 
 /** The markup's state with [mark] in place of the one of its id, or added on top where there is none. */

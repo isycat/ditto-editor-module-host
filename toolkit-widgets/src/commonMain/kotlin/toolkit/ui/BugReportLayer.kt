@@ -739,7 +739,7 @@ private fun DescriptionField(draft: BugDraft, focus: FocusRequester, onShown: ()
                         menu = SpellMenuOpen(word, place.at(down.position), null)
                     }
                 }
-                .textMenu(textMenu, shown, ::type) { layout }
+                .textMenu(textMenu, shown, { type(it) }) { layout }
                 .semantics { if (words.isNotEmpty()) stateDescription = "{count} misspelled".loc(words.size, "{count} misspelled") }
                 .drawWithContent {
                     drawContent()
@@ -760,7 +760,7 @@ private fun DescriptionField(draft: BugDraft, focus: FocusRequester, onShown: ()
             cursorBrush = SolidColor(colors.text),
             onTextLayout = { layout = it },
         )
-        TextMenuPopup(textMenu, shown, ::type)
+        TextMenuPopup(textMenu, shown, { type(it) })
     }
 }
 
