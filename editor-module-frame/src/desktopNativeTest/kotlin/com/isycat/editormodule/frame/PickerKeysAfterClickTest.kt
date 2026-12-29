@@ -114,6 +114,21 @@ class PickerKeysAfterClickTest {
                                     press(Key.Escape)
                                     assertNull(withTimeout(10_000) { opened.await() }, "cancelled")
 
+                                    // A search whose keyboard went to the files is left alone: one Escape cancels.
+                                    val again = async { picker.openFile("Open a plant", root, listOf("*.plant"), "Plants") }
+                                    open(root)
+                                    waitFor("its rows") { window.texts().any { it.text == "trees" } }
+                                    click(assertNotNull(window.texts().find { it.text.startsWith("Plants") }, "the type").bounds.center)
+                                    assertTrue(window.texts().count { it.text.startsWith("Plants") } > 1, "the types' menu is open")
+                                    press(Key.Escape)
+                                    assertTrue(window.texts().count { it.text.startsWith("Plants") } == 1 && picker.showing, "Escape closes the menu alone")
+                                    hand.key(Key.T, true, "t")
+                                    hand.key(Key.T, false)
+                                    delay(200)
+                                    click(at("trees"))
+                                    press(Key.Escape)
+                                    assertNull(withTimeout(10_000) { again.await() }, "cancelled at once")
+
                                     val saved = async { picker.saveFile("Save a plant", root.resolve("elm.plant"), listOf("*.plant"), "Plants") }
                                     open(root)
                                     waitFor("its rows") { window.texts().any { it.text == "trees" } }

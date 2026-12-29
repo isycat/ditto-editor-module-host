@@ -98,7 +98,7 @@ class PickerKeysAfterClickTest {
                     onCloseRequest = {}, title = "picker",
                     state = WindowState(position = OffScreen.position(WindowPosition.PlatformDefault), size = DpSize(1000.dp, 740.dp)),
                 ) {
-                    window.set(this.window)
+                    this@PickerKeysAfterClickTest.window.set(this.window)
                     EditorTheme {
                         CompositionLocalProvider(LocalFilesInWindow provides FilesInWindow()) {
                             WindowFileDialogs {
