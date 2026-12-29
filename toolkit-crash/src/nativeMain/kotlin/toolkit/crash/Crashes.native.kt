@@ -77,11 +77,18 @@ actual object Crashes {
         // One a coroutine failed with ends nothing: kept as a record, the first few of a run.
         val before = setUnhandledExceptionHook(null)
         setUnhandledExceptionHook { failure ->
-            val ends = !ofCoroutine(failure)
+            val ends = failure === ending.value || !ofCoroutine(failure)
             if (ends || kept.incrementAndGet() <= KEPT) exception(failure, ends)
             before?.invoke(failure)
         }
         started.native
+    }
+
+    private val ending = kotlin.concurrent.AtomicReference<Throwable?>(null)
+
+    /** Says that the program ends with [failure], though a coroutine failed with it, before the runtime is told of it: its report is the run's then. */
+    fun ends(failure: Throwable) {
+        ending.value = failure
     }
 
     /** The exceptions this run lived on after, so far. */

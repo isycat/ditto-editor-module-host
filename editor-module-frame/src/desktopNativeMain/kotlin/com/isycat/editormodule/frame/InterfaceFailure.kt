@@ -48,6 +48,7 @@ internal object InterfaceFailure {
     fun ended(failure: Throwable) {
         if (!ending.compareAndSet(0, 1)) return
         // Its report first, which nothing that follows may lose. Without a hook the runtime would end the process there.
+        RunCrashes.ends(failure)
         val hook = setUnhandledExceptionHook(null)
         setUnhandledExceptionHook(hook)
         runCatching { hook?.invoke(failure) }

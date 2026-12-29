@@ -218,6 +218,9 @@ internal expect object RunCrashes {
     /** The newest crash this start found, not shown before; null where there is none. */
     fun unseen(): NativeCrash?
 
+    /** [failure] ends the program, though a coroutine failed with it: its report is the run's. Said before the runtime is told of it. */
+    fun ends(failure: Throwable)
+
     /** What the program did as the system ended it failed with [failure]: reported as what ended it. */
     fun failed(failure: Throwable)
 

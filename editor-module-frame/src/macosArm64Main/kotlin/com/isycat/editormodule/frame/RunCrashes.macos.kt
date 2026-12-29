@@ -14,6 +14,8 @@ internal actual object RunCrashes {
 
     actual fun unseen(): NativeCrash? = null
 
+    actual fun ends(failure: Throwable) {}
+
     actual fun failed(failure: Throwable) {
         println("the program failed as the system ended it: ${failure.stackTraceToString()}")
         RunEnd.failed(failure)
