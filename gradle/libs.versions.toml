@@ -20,7 +20,7 @@ kotlinx-coroutines = "1.10.2"
 jna = "5.14.0"
 
 [libraries]
-ditto-parts = "1.0.47"
+ditto-parts = { module = "com.isycat.compose:compose-lib-ditto", version.ref = "ditto-parts" }
 ditto-lib = { module = "com.isycat.compose:compose-lib", version.ref = "ditto-parts" }
 zstd-jni = { module = "com.github.luben:zstd-jni", version = "1.5.7-29" }
 # Locks for native code, the version Compose takes.
