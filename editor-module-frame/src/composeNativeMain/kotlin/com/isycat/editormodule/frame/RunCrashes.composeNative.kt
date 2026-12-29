@@ -8,6 +8,7 @@ import toolkit.ui.CrashShown
 
 internal actual object RunCrashes {
     actual fun report(app: String, log: LogWriter?) {
+        RunEnd.log = log
         if (!Crashes.install(app)) return
         (log as? LogFile)?.let { Crashes.tell(it.file) }
         for (report in Crashes.gathered()) log?.write(Log.Level.WARNING, "an earlier run ended badly: its report is ${report.resolve("report.txt").text}")
@@ -30,7 +31,22 @@ internal actual object RunCrashes {
         )
     }
 
-    actual fun failed(failure: Throwable) = Crashes.exception(failure, ends = true)
+    actual fun failed(failure: Throwable) {
+        Crashes.exception(failure, ends = true)
+        RunEnd.failed(failure)
+    }
 
-    actual fun ended() = Crashes.ended()
+    actual fun ended() {
+        RunEnd.endedWell()
+        Crashes.ended()
+    }
+
+    actual fun alive() = Crashes.context.alive()
+
+    actual fun stalled(reason: String) {
+        val log = RunEnd.log
+        log?.write(Log.Level.WARNING, "the program stopped answering: $reason")
+        val kept = Crashes.report("the program stopped answering: $reason", "stall") ?: return
+        log?.write(Log.Level.WARNING, "every thread's stack is in ${kept.text}")
+    }
 }

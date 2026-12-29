@@ -196,6 +196,15 @@ static void writeContext(Out *out) {
     }
 }
 
+/* What a library said before it ended the process (toolkit_crash_abort); empty where none did. */
+static char abortReason[1024];
+
+/* Ends the process for a library that means to end it itself: said here first, as an end of its own passes every handler on Windows (__fastfail). */
+static void abortSaying(const char *reason) {
+    snprintf(abortReason, sizeof abortReason, "%s", reason != NULL && reason[0] != 0 ? reason : "no reason given");
+    abort();
+}
+
 /* Where the reports go and the program's name, as install was given them. */
 static char directory[4096];
 static char appName[256];
@@ -417,12 +426,83 @@ static int unloadedModuleOf(DWORD64 address, char *name, size_t size, DWORD64 *o
     return 0;
 }
 
+/*
+ * The function holding [address] by the COFF symbol table in its module's own file, which names the functions of what a
+ * mingw toolchain linked, a Kotlin/Native program's among them: dbghelp reads no such table. The nearest function at or
+ * before it in its section, as the symbols carry no sizes, written into [name] with the distance [into] it.
+ */
+static int coffSymbol(DWORD64 address, char *name, size_t size, DWORD64 *into) {
+    HMODULE module;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)(ULONG_PTR)address, &module)) return 0;
+    /* The loaded headers say at once that most modules have no table: no file is opened for those. */
+    const char *base = (const char *)module;
+    const IMAGE_NT_HEADERS64 *nt = (const IMAGE_NT_HEADERS64 *)(base + ((const IMAGE_DOS_HEADER *)base)->e_lfanew);
+    DWORD64 table = nt->FileHeader.PointerToSymbolTable, count = nt->FileHeader.NumberOfSymbols;
+    if (nt->Signature != IMAGE_NT_SIGNATURE || table == 0 || count == 0) return 0;
+    DWORD64 at = address - (DWORD64)(ULONG_PTR)base;
+    const IMAGE_SECTION_HEADER *sections = IMAGE_FIRST_SECTION(nt);
+    int section = 0;
+    for (int i = 0; i < nt->FileHeader.NumberOfSections; i++) {
+        if (at >= sections[i].VirtualAddress && at < (DWORD64)sections[i].VirtualAddress + sections[i].Misc.VirtualSize) section = i + 1;
+    }
+    if (section == 0) return 0;
+    DWORD64 offset = at - sections[section - 1].VirtualAddress;
+    static WCHAR path[4200];
+    DWORD length = GetModuleFileNameW(module, path, 4200);
+    if (length == 0 || length >= 4200) return 0;
+    HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file == INVALID_HANDLE_VALUE) return 0;
+    int found = 0;
+    LARGE_INTEGER whole;
+    HANDLE mapping = GetFileSizeEx(file, &whole) ? CreateFileMappingW(file, NULL, PAGE_READONLY, 0, 0, NULL) : NULL;
+    const char *view = mapping != NULL ? (const char *)MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 0) : NULL;
+    DWORD64 strings = table + count * IMAGE_SIZEOF_SYMBOL;
+    if (view != NULL && strings <= (DWORD64)whole.QuadPart) {
+        const char *best = NULL;
+        size_t most = 0;
+        DWORD64 bestAt = 0;
+        for (DWORD64 i = 0; i < count; i++) {
+            const char *raw = view + table + i * IMAGE_SIZEOF_SYMBOL;
+            IMAGE_SYMBOL symbol;
+            memcpy(&symbol, raw, IMAGE_SIZEOF_SYMBOL);
+            i += symbol.NumberOfAuxSymbols;
+            if (symbol.SectionNumber != section || symbol.Value > offset || (best != NULL && symbol.Value < bestAt)) continue;
+            if (symbol.StorageClass != IMAGE_SYM_CLASS_EXTERNAL && symbol.StorageClass != IMAGE_SYM_CLASS_STATIC) continue;
+            const char *text = raw;
+            size_t room = IMAGE_SIZEOF_SHORT_NAME;
+            if (symbol.N.Name.Short == 0) {
+                DWORD64 stands = strings + symbol.N.Name.Long;
+                if (stands >= (DWORD64)whole.QuadPart) continue;
+                text = view + stands;
+                room = (size_t)((DWORD64)whole.QuadPart - stands);
+            }
+            /* A section's own symbol (.text) is no function. */
+            if (text[0] == '.' || text[0] == 0) continue;
+            best = text;
+            bestAt = symbol.Value;
+            most = strnlen(text, room < size ? room : size - 1);
+        }
+        if (best != NULL) {
+            memcpy(name, best, most);
+            name[most] = 0;
+            *into = offset - bestAt;
+            found = 1;
+        }
+    }
+    if (view != NULL) UnmapViewOfFile(view);
+    if (mapping != NULL) CloseHandle(mapping);
+    CloseHandle(file);
+    return found;
+}
+
 static void describeAddress(Out *out, DWORD64 address) {
-    char module[512];
-    DWORD64 offset;
+    char module[512], function[256];
+    DWORD64 offset, into;
     if (moduleOf(address, module, sizeof module, &offset)) {
         say(out, "%s+0x%llx", module, (unsigned long long)offset);
-        if (symFromAddr != NULL && symbolsReady) {
+        if (coffSymbol(address, function, sizeof function, &into)) {
+            say(out, " (%s+0x%llx)", function, (unsigned long long)into);
+        } else if (symFromAddr != NULL && symbolsReady) {
             union { SYMBOL_INFO info; char space[sizeof(SYMBOL_INFO) + 256]; } symbol;
             memset(&symbol, 0, sizeof symbol);
             symbol.info.SizeOfStruct = sizeof(SYMBOL_INFO);
@@ -624,6 +704,7 @@ static void writeCrash(Out *out, EXCEPTION_POINTERS *pointers) {
     say(out, "\nWhat happened: %s (0x%08lX) at 0x%016llx, ", exceptionName(record->ExceptionCode), (unsigned long)record->ExceptionCode, (unsigned long long)at);
     describeAddress(out, at);
     put(out, "\n", 1);
+    if (abortReason[0] != 0) say(out, "  What ended it said: %s\n", abortReason);
     if (record->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && record->NumberParameters >= 2) {
         const char *kind = record->ExceptionInformation[0] == 0 ? "reading" : record->ExceptionInformation[0] == 1 ? "writing" : "executing";
         say(out, "  %s address 0x%016llx\n", kind, (unsigned long long)record->ExceptionInformation[1]);
@@ -745,6 +826,7 @@ static void tellCrash(EXCEPTION_POINTERS *pointers) {
         const char *kind = record->ExceptionInformation[0] == 0 ? "reading" : record->ExceptionInformation[0] == 1 ? "writing" : "executing";
         say(&out, ", %s address 0x%016llx", kind, (unsigned long long)record->ExceptionInformation[1]);
     }
+    if (abortReason[0] != 0) say(&out, ", having said: %s", abortReason);
     say(&out, "; its report is in %s\n", tellReports);
     closeOut(&out);
 }
@@ -899,6 +981,24 @@ static void __cdecl aborted(int signal) {
     report(&pointers, "abort() was called");
 }
 
+static void keepStackRoom(void) {
+    ULONG guarantee = 64 * 1024;
+    SetThreadStackGuarantee(&guarantee);
+}
+
+#if !defined(TOOLKIT_CRASH_JNI)
+/*
+ * Every thread of a native program as it starts, whoever starts it (a Kotlin worker, a library): Windows calls what the
+ * program's thread-local storage directory lists, which the C runtime gathers from the .CRT$XL sections.
+ */
+static void NTAPI threadStarts(PVOID module, DWORD reason, PVOID reserved) {
+    (void)module;
+    (void)reserved;
+    if (reason == DLL_THREAD_ATTACH) keepStackRoom();
+}
+__attribute__((section(".CRT$XLD"), used)) static const PIMAGE_TLS_CALLBACK threadStartsListed = threadStarts;
+#endif
+
 static int installPlatform(void) {
     HMODULE dbghelp = LoadLibraryExW(L"dbghelp.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (dbghelp != NULL) {
@@ -934,10 +1034,10 @@ static int installPlatform(void) {
     CloseHandle(thread);
     /*
      * A stack overflow's handler runs on what is left of the stack: keep room for it to hand the crash over. This sets
-     * the installing thread's (the program's main thread); the JVM gives the threads it starts guard pages of its own.
+     * the installing thread's (the program's main thread); a native program's others have theirs as they start
+     * (threadStarts), and the JVM gives the threads it starts guard pages of its own.
      */
-    ULONG guarantee = 64 * 1024;
-    SetThreadStackGuarantee(&guarantee);
+    keepStackRoom();
     AddVectoredExceptionHandler(1, vectored);
     previousFilter = SetUnhandledExceptionFilter(unhandled);
     /* abort() reports, then ends the process quietly: no message box, no fail-fast past every handler. */
@@ -1209,6 +1309,7 @@ static void writeReport(const char *into, const char *what, int crashed) {
         say(&out, "\nWhat happened: %s at ", signalName(crashSignal));
         describeAddress(&out, crashPc);
         say(&out, "\n  fault address %p\n", crashAddress);
+        if (abortReason[0] != 0) say(&out, "  What ended it said: %s\n", abortReason);
         if (crashJumped && crashLink != 0) {
             say(&out, "  A call into memory that holds no code (a null, freed or unloaded function pointer), made from ");
             describeAddress(&out, (void *)crashLink);
@@ -1252,7 +1353,9 @@ static void tellCrash(void) {
     logStamp(time, sizeof time);
     say(&out, "%s ERROR the program crashed: %s at ", time, signalName(crashSignal));
     describeAddress(&out, crashPc);
-    say(&out, ", fault address %p; its report is in %s\n", crashAddress, tellReports);
+    say(&out, ", fault address %p", crashAddress);
+    if (abortReason[0] != 0) say(&out, ", having said: %s", abortReason);
+    say(&out, "; its report is in %s\n", tellReports);
     flush(&out);
     close(out.file);
 }
@@ -1465,6 +1568,19 @@ static int installPlatform(void) {
     pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED);
     if (pthread_create(&thread, &attributes, reporter, NULL) != 0) return 0;
     pthread_attr_destroy(&attributes);
+    /*
+     * A stack overflow leaves the handler no stack of its thread's: the installing thread, a native program's main thread,
+     * has another to run it on. The JVM gives its threads theirs.
+     */
+    stack_t now;
+    if (!runtimeHandlesFaults && sigaltstack(NULL, &now) == 0 && (now.ss_flags & SS_DISABLE)) {
+        static char alternate[128 * 1024];
+        stack_t stack;
+        memset(&stack, 0, sizeof stack);
+        stack.ss_sp = alternate;
+        stack.ss_size = sizeof alternate;
+        sigaltstack(&stack, NULL);
+    }
     for (unsigned i = 0; i < SIGNAL_COUNT; i++) {
         struct sigaction action;
         memset(&action, 0, sizeof action);
@@ -1607,6 +1723,13 @@ JNIEXPORT jboolean JNICALL Java_toolkit_crash_NativeCrashHandler_report(JNIEnv *
     return requestReport(target, why) ? JNI_TRUE : JNI_FALSE;
 }
 
+/* The address of toolkit_crash_abort, for a library to call. */
+JNIEXPORT jlong JNICALL Java_toolkit_crash_NativeCrashHandler_aborts(JNIEnv *env, jclass type) {
+    (void)env;
+    (void)type;
+    return (jlong)(intptr_t)abortSaying;
+}
+
 /* Ends the process as a crash of [kind] does, to check reporting: 1 a call through a null function pointer on this thread, 2 a write to address 0 on a native thread, 3 a call through a null function pointer on a native thread, 4 abort(). */
 JNIEXPORT void JNICALL Java_toolkit_crash_NativeCrashHandler_crashOnPurpose(JNIEnv *env, jclass type, jint kind) {
     (void)env;
@@ -1630,5 +1753,20 @@ void toolkit_crash_tell(const char *file, const char *reports) {
 int toolkit_crash_report(const char *into, const char *reason) { return requestReport(into, reason); }
 
 void toolkit_crash_on_purpose(int kind) { crashOnPurpose(kind); }
+
+void *toolkit_crash_aborts(void) { return (void *)abortSaying; }
+
+int64_t toolkit_crash_now(void) {
+#if defined(_WIN32)
+    FILETIME now;
+    GetSystemTimeAsFileTime(&now);
+    /* 100 ns since 1601. */
+    return (int64_t)((((uint64_t)now.dwHighDateTime << 32) | now.dwLowDateTime) / 10000) - 11644473600000LL;
+#else
+    struct timespec now;
+    clock_gettime(CLOCK_REALTIME, &now);
+    return (int64_t)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+#endif
+}
 
 #endif

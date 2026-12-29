@@ -28,6 +28,7 @@ internal class SystemEnd(
     fun now() {
         if (over) return
         over = true
+        RunEnd.asked(RunEnd.SYSTEM)
         try {
             work()?.invoke()
         } catch (failure: Throwable) {

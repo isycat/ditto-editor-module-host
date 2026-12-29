@@ -58,3 +58,5 @@ internal actual fun crashMemory(size: Int): CrashMemory {
     memset(memory, 0, size.convert())
     return PointerMemory(memory, size)
 }
+
+internal actual fun epochMillis(): Long = toolkit.crash.handler.toolkit_crash_now()

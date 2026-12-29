@@ -353,12 +353,13 @@ fun runWindow(
     NativeDialogs.begin()
     contents = WindowContents(WindowContent(onCloseRequest) { val own = checkNotNull(window); Seen(own) { Filed(own, files) { content(own) } } }, files)
     InterfaceFailure.during({ contents.shown.window?.onFailure }) {
-        NativeDesktop.window(title, size, icon, onCloseRequest = { contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred, place = place, made = { beforeContent?.let { Snapshot.global(it) } }, systemEnd = SystemEnd({ contents.shown.window?.onSystemEnd }, { contents.shown.window?.holdsSystemEnd?.invoke() }), openGlAfter = openGlAfter) { quit ->
+        NativeDesktop.window(title, size, icon, onCloseRequest = { RunEnd.asked(RunEnd.WINDOW); contents.shown.onCloseRequest?.invoke(quitting) ?: quitting() }, ownCaption = ownCaption, centred = centred, place = place, made = { beforeContent?.let { Snapshot.global(it) } }, systemEnd = SystemEnd({ contents.shown.window?.onSystemEnd }, { contents.shown.window?.holdsSystemEnd?.invoke() }), openGlAfter = openGlAfter) { quit ->
             quitting = quit
+            WatchAnswers()
             val density = androidx.compose.ui.platform.LocalDensity.current.density
             remember { toolkit.ui.InterfaceLook.opens(openingWidth(size, place, density)) }
             // One for as long as it shows its content, which may become the next from an effect of its own.
-            window = remember { OwnWindow(quit, NativeDesktop.controls, contents).also { contents.shown.window = it } }
+            window = remember { OwnWindow({ RunEnd.asked(RunEnd.PROGRAM); quit() }, NativeDesktop.controls, contents).also { contents.shown.window = it } }
             CompositionLocalProvider(toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() }) {
                 WithDialogWindows(windows) { contents.Show() }
             }

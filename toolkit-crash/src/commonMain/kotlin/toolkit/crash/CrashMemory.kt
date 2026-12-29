@@ -51,3 +51,6 @@ internal class ArrayMemory(private val bytes: ByteArray) : CrashMemory {
 
 /** [size] bytes of memory a native handler can read, zeroed, kept for the process's life. */
 internal expect fun crashMemory(size: Int): CrashMemory
+
+/** The time, in milliseconds since 1970, allocating nothing. */
+internal expect fun epochMillis(): Long

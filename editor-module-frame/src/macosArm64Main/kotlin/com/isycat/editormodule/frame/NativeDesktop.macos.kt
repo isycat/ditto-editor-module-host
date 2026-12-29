@@ -29,6 +29,7 @@ import kotlinx.cinterop.value
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import platform.AppKit.NSApplication
 import platform.AppKit.NSApplicationActivationPolicy
 import platform.AppKit.NSApplicationDelegateProtocol
@@ -130,6 +131,11 @@ internal actual object NativeDesktop {
     actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) {
         // The system draws its bar, its buttons and the window's edge light or dark, and in no colour given.
         this.caption?.window?.dress(caption)
+    }
+
+    actual suspend fun answers(): Boolean {
+        val asked = CoroutineScope(mainThread).launch {}
+        return (kotlinx.coroutines.withTimeoutOrNull(1000) { asked.join() } != null).also { if (!it) asked.cancel() }
     }
 
     actual val mainThread: kotlinx.coroutines.CoroutineDispatcher get() = Dispatchers.Main

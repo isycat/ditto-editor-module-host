@@ -6,6 +6,7 @@ public final class toolkit/crash/CrashCliKt {
 public final class toolkit/crash/CrashContext {
 	public static final field Companion Ltoolkit/crash/CrashContext$Companion;
 	public static final field SIZE I
+	public final fun alive ()V
 	public final fun snapshot ()Ljava/util/List;
 	public final fun trail (Ljava/lang/String;I)Ltoolkit/crash/CrashContext$Trail;
 	public final fun value (Ljava/lang/String;)Ltoolkit/crash/CrashContext$Value;
@@ -68,6 +69,7 @@ public final class toolkit/crash/Crashes {
 	public static synthetic fun exception$default (Ltoolkit/crash/Crashes;Ljava/lang/Thread;Ljava/lang/Throwable;ZLjava/lang/String;Ljava/nio/file/Path;ILjava/lang/Object;)Ljava/nio/file/Path;
 	public static synthetic fun exception$default (Ltoolkit/crash/Crashes;Ljava/lang/Throwable;ZILjava/lang/Object;)V
 	public final fun gathered ()Ljava/util/List;
+	public final fun getAborts ()J
 	public final fun getContext ()Ltoolkit/crash/CrashContext;
 	public final fun getDir ()Ljava/nio/file/Path;
 	public final fun getEndsItself ()Z

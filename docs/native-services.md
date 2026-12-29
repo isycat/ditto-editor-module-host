@@ -76,6 +76,20 @@ convert), `NativeDialogs` is `SystemFileDialogs` (in toolkit-dialogs, which tool
   beside the handler's library; a native program starts itself again with `--toolkit-crash-dump`, which never gets to its
   `main`; one that runs as a library in the single-file launcher starts that launcher so. A report of a run that goes on
   (`Crashes.report`) has no minidump.
+- On Windows a native program's own functions are named from the COFF symbol table in its file, which dbghelp does not read.
+- An exception a coroutine failed with, which the program lives on after, is kept as a record already seen (the first 5 of a
+  run), not as what ended the run.
+- The breadcrumbs' header says when they were last written, as Windows leaves the mapped file's own time at the start's. A
+  native window's watch renews it every 5 seconds (`CrashContext.alive`), so a killed run's last sign of life is near its end.
+- Every thread of a native program on Windows keeps 64 KB of its stack for the handler of a stack overflow, from a thread
+  local storage callback. On Linux and macOS the main thread alone has another stack for it: a worker's overflow leaves no
+  report of its own there, only what the next launch gathers.
+- `Crashes.aborts` is the address of a C function, `void (const char *reason)`, that reports the reason and ends the process.
+  Rust's abort passes every handler on Windows (`__fastfail`), so a library takes it at its start and its panic hook calls it
+  where the panic cannot unwind. A hook hears of panics that are caught later too: those must not call it.
+- The run's log says who asked the program to end and that it ended well (`RunEnd`), and that a native program's window has
+  not answered for 10 seconds (`AnswerWatch`), whose report with every thread's stack is kept as it happens and shown on the
+  next start. A system dialog or a window being moved is no freeze.
 - Where reports go: `crashes/<app>` in the product's directory (`Product.home()`), or `TOOLKIT_CRASH_DIRECTORY` where set
   (tests); the JVM's as before. Nothing in AppData, nothing in the system's temporary directory.
 

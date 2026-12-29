@@ -31,4 +31,13 @@ int toolkit_crash_report(const char *into, const char *reason);
  * thread of its own, 3 a call through a null function pointer on a thread of its own, 4 abort(). */
 void toolkit_crash_on_purpose(int kind);
 
+/*
+ * The address of a void (const char *reason), which reports [reason] with every thread's stack, then ends the process: for
+ * a library that would end it itself, which on Windows can pass every handler (Rust's abort).
+ */
+void *toolkit_crash_aborts(void);
+
+/* The time, in milliseconds since 1970, allocating nothing. */
+int64_t toolkit_crash_now(void);
+
 #endif

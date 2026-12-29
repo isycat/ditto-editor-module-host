@@ -241,6 +241,13 @@ internal actual object NativeDesktop {
         )
     }
 
+    // A message to the window, which every loop of messages on its thread answers, a modal dialog's and a move's too.
+    actual suspend fun answers(): Boolean {
+        val hwnd = mainHwnd ?: return true
+        return platform.windows.SendMessageTimeoutW(hwnd, platform.windows.WM_NULL.toUInt(), 0u, 0, platform.windows.SMTO_NORMAL.toUInt(), 1000u, null) != 0L ||
+            platform.windows.IsWindow(hwnd) == 0
+    }
+
     actual val mainThread: kotlinx.coroutines.CoroutineDispatcher get() = androidx.compose.ui.util.DesktopNativeMainThread.dispatcher
 
     actual fun captionControls(): toolkit.ui.WindowControls? = mainHwnd?.let { Win32TitleBar.wrap(it) }

@@ -47,9 +47,11 @@ internal object CrashGathering {
         }
         val launcher = LauncherRecord.of(session)
         // The breadcrumbs' file is written through memory, which leaves its time that of the start: the launcher, which
-        // outlived the run, wrote when it ended.
-        val lastAlive = launcher?.ended ?: sequenceOf(CrashReport.REPORT, CONTEXT, SESSION).map(run::resolve).firstOrNull(Files::exists)
-            ?.let { Files.getLastModifiedTime(it).toInstant() } ?: now
+        // outlived the run, wrote when it ended, and the breadcrumbs say themselves when they were last written.
+        val lastAlive = launcher?.ended
+            ?: run.resolve(CrashReport.REPORT).takeIf(Files::exists)?.let { Files.getLastModifiedTime(it).toInstant() }
+            ?: breadcrumbs?.let(CrashContext::lastWritten)?.let(Instant::ofEpochMilli)
+            ?: sequenceOf(CONTEXT, SESSION).map(run::resolve).firstOrNull(Files::exists)?.let { Files.getLastModifiedTime(it).toInstant() } ?: now
         var target = root.resolve("${LocalDateTime.ofInstant(lastAlive, ZoneId.systemDefault()).format(Crashes.STAMP)}-$pid-crash")
         var n = 2
         while (Files.exists(target)) target = root.resolve("${target.fileName}-${n++}")

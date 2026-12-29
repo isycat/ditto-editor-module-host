@@ -31,6 +31,10 @@ internal object NativeCrashHandler {
     @JvmStatic
     external fun report(directory: String, reason: String): Boolean
 
+    /** The address of the function a library ends the process by ([Crashes.aborts]). */
+    @JvmStatic
+    external fun aborts(): Long
+
     /** Crashes the process as [kind] says (see [CrashKind]). */
     @JvmStatic
     external fun crashOnPurpose(kind: Int)
