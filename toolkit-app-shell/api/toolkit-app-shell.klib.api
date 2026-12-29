@@ -159,6 +159,90 @@ final class toolkit.appshell.keys/ShownKeyScope : toolkit.appshell.keys/KeyScope
         final fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector // toolkit.appshell.keys/ShownKeyScope.icon.<get-icon>|<get-icon>(){}[0]
 }
 
+final class toolkit.appshell.update/NewVersion { // toolkit.appshell.update/NewVersion|null[0]
+    final val version // toolkit.appshell.update/NewVersion.version|{}version[0]
+        final fun <get-version>(): kotlin/String // toolkit.appshell.update/NewVersion.version.<get-version>|<get-version>(){}[0]
+}
+
+final class toolkit.appshell.update/ReleaseFormat { // toolkit.appshell.update/ReleaseFormat|null[0]
+    constructor <init>(kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ...) // toolkit.appshell.update/ReleaseFormat.<init>|<init>(kotlin.String;kotlin.String;kotlin.Boolean){}[0]
+
+    final val manifest // toolkit.appshell.update/ReleaseFormat.manifest|{}manifest[0]
+        final fun <get-manifest>(): kotlin/String // toolkit.appshell.update/ReleaseFormat.manifest.<get-manifest>|<get-manifest>(){}[0]
+    final val prereleases // toolkit.appshell.update/ReleaseFormat.prereleases|{}prereleases[0]
+        final fun <get-prereleases>(): kotlin/Boolean // toolkit.appshell.update/ReleaseFormat.prereleases.<get-prereleases>|<get-prereleases>(){}[0]
+    final val tag // toolkit.appshell.update/ReleaseFormat.tag|{}tag[0]
+        final fun <get-tag>(): kotlin/String // toolkit.appshell.update/ReleaseFormat.tag.<get-tag>|<get-tag>(){}[0]
+
+    final fun versionOf(kotlin/String): toolkit.appshell.update/Version? // toolkit.appshell.update/ReleaseFormat.versionOf|versionOf(kotlin.String){}[0]
+}
+
+final class toolkit.appshell.update/ReleaseServer { // toolkit.appshell.update/ReleaseServer|null[0]
+    constructor <init>(kotlin/String, kotlin/String) // toolkit.appshell.update/ReleaseServer.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final val api // toolkit.appshell.update/ReleaseServer.api|{}api[0]
+        final fun <get-api>(): kotlin/String // toolkit.appshell.update/ReleaseServer.api.<get-api>|<get-api>(){}[0]
+    final val site // toolkit.appshell.update/ReleaseServer.site|{}site[0]
+        final fun <get-site>(): kotlin/String // toolkit.appshell.update/ReleaseServer.site.<get-site>|<get-site>(){}[0]
+
+    final object Companion { // toolkit.appshell.update/ReleaseServer.Companion|null[0]
+        final val GITHUB // toolkit.appshell.update/ReleaseServer.Companion.GITHUB|{}GITHUB[0]
+            final fun <get-GITHUB>(): toolkit.appshell.update/ReleaseServer // toolkit.appshell.update/ReleaseServer.Companion.GITHUB.<get-GITHUB>|<get-GITHUB>(){}[0]
+    }
+}
+
+final class toolkit.appshell.update/UpdaterConfig { // toolkit.appshell.update/UpdaterConfig|null[0]
+    constructor <init>(kotlin/String, kotlin/String, toolkit.appshell.update/ReleaseFormat = ..., kotlin/String? = ..., toolkit.appshell.update/ReleaseServer = ...) // toolkit.appshell.update/UpdaterConfig.<init>|<init>(kotlin.String;kotlin.String;toolkit.appshell.update.ReleaseFormat;kotlin.String?;toolkit.appshell.update.ReleaseServer){}[0]
+
+    final val publicKey // toolkit.appshell.update/UpdaterConfig.publicKey|{}publicKey[0]
+        final fun <get-publicKey>(): kotlin/String // toolkit.appshell.update/UpdaterConfig.publicKey.<get-publicKey>|<get-publicKey>(){}[0]
+    final val releases // toolkit.appshell.update/UpdaterConfig.releases|{}releases[0]
+        final fun <get-releases>(): toolkit.appshell.update/ReleaseFormat // toolkit.appshell.update/UpdaterConfig.releases.<get-releases>|<get-releases>(){}[0]
+    final val repository // toolkit.appshell.update/UpdaterConfig.repository|{}repository[0]
+        final fun <get-repository>(): kotlin/String // toolkit.appshell.update/UpdaterConfig.repository.<get-repository>|<get-repository>(){}[0]
+    final val server // toolkit.appshell.update/UpdaterConfig.server|{}server[0]
+        final fun <get-server>(): toolkit.appshell.update/ReleaseServer // toolkit.appshell.update/UpdaterConfig.server.<get-server>|<get-server>(){}[0]
+    final val version // toolkit.appshell.update/UpdaterConfig.version|{}version[0]
+        final fun <get-version>(): kotlin/String? // toolkit.appshell.update/UpdaterConfig.version.<get-version>|<get-version>(){}[0]
+}
+
+final class toolkit.appshell.update/Updates { // toolkit.appshell.update/Updates|null[0]
+    final val version // toolkit.appshell.update/Updates.version|{}version[0]
+        final fun <get-version>(): kotlin/String // toolkit.appshell.update/Updates.version.<get-version>|<get-version>(){}[0]
+
+    final var asking // toolkit.appshell.update/Updates.asking|{}asking[0]
+        final fun <get-asking>(): toolkit.appshell.update/NewVersion? // toolkit.appshell.update/Updates.asking.<get-asking>|<get-asking>(){}[0]
+    final var failure // toolkit.appshell.update/Updates.failure|{}failure[0]
+        final fun <get-failure>(): kotlin/String? // toolkit.appshell.update/Updates.failure.<get-failure>|<get-failure>(){}[0]
+    final var share // toolkit.appshell.update/Updates.share|{}share[0]
+        final fun <get-share>(): kotlin/Float? // toolkit.appshell.update/Updates.share.<get-share>|<get-share>(){}[0]
+    final var working // toolkit.appshell.update/Updates.working|{}working[0]
+        final fun <get-working>(): kotlin/Boolean // toolkit.appshell.update/Updates.working.<get-working>|<get-working>(){}[0]
+
+    final fun close() // toolkit.appshell.update/Updates.close|close(){}[0]
+    final fun notToday() // toolkit.appshell.update/Updates.notToday|notToday(){}[0]
+    final fun started() // toolkit.appshell.update/Updates.started|started(){}[0]
+    final fun startsAnew(kotlin.collections/List<toolkit.files/FilePath>) // toolkit.appshell.update/Updates.startsAnew|startsAnew(kotlin.collections.List<toolkit.files.FilePath>){}[0]
+    final suspend fun look() // toolkit.appshell.update/Updates.look|look(){}[0]
+    final suspend fun nextLaunch() // toolkit.appshell.update/Updates.nextLaunch|nextLaunch(){}[0]
+    final suspend fun now(kotlin/Function0<kotlin/Unit>) // toolkit.appshell.update/Updates.now|now(kotlin.Function0<kotlin.Unit>){}[0]
+
+    final object Companion { // toolkit.appshell.update/Updates.Companion|null[0]
+        final fun of(toolkit.appshell.update/UpdaterConfig, kotlin/String, kotlin/String?, toolkit.files/Preferences?, kotlin/Function1<kotlin/String, kotlin/Unit>): toolkit.appshell.update/Updates? // toolkit.appshell.update/Updates.Companion.of|of(toolkit.appshell.update.UpdaterConfig;kotlin.String;kotlin.String?;toolkit.files.Preferences?;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+    }
+}
+
+final class toolkit.appshell.update/Version : kotlin/Comparable<toolkit.appshell.update/Version> { // toolkit.appshell.update/Version|null[0]
+    final fun compareTo(toolkit.appshell.update/Version): kotlin/Int // toolkit.appshell.update/Version.compareTo|compareTo(toolkit.appshell.update.Version){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // toolkit.appshell.update/Version.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // toolkit.appshell.update/Version.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // toolkit.appshell.update/Version.toString|toString(){}[0]
+
+    final object Companion { // toolkit.appshell.update/Version.Companion|null[0]
+        final fun of(kotlin/String): toolkit.appshell.update/Version? // toolkit.appshell.update/Version.Companion.of|of(kotlin.String){}[0]
+    }
+}
+
 final class toolkit.appshell/FileTypesOffer { // toolkit.appshell/FileTypesOffer|null[0]
     constructor <init>(toolkit.appshell/FileTypesChoice, toolkit.appshell/FileTypesSystem?, toolkit.files/FilePath?, toolkit.shell/FileOpener) // toolkit.appshell/FileTypesOffer.<init>|<init>(toolkit.appshell.FileTypesChoice;toolkit.appshell.FileTypesSystem?;toolkit.files.FilePath?;toolkit.shell.FileOpener){}[0]
 
@@ -291,6 +375,11 @@ final object toolkit.appshell.keys/PersonKeymap { // toolkit.appshell.keys/Perso
     final fun <#A1: toolkit.appshell.keys/KeyCommand> of(kotlin.collections/List<#A1>, kotlin.collections/List<toolkit.appshell.keys/KeyScope>, toolkit.files/Preferences?, kotlin.collections/List<toolkit.appshell.keys/KeyPreset> = ..., kotlin.collections/Map<kotlin/String, kotlin.collections/List<toolkit.appshell.keys/KeyChord>> = ...): toolkit.appshell.keys/Keymap<#A1> // toolkit.appshell.keys/PersonKeymap.of|of(kotlin.collections.List<0:0>;kotlin.collections.List<toolkit.appshell.keys.KeyScope>;toolkit.files.Preferences?;kotlin.collections.List<toolkit.appshell.keys.KeyPreset>;kotlin.collections.Map<kotlin.String,kotlin.collections.List<toolkit.appshell.keys.KeyChord>>){0§<toolkit.appshell.keys.KeyCommand>}[0]
 }
 
+final object toolkit.appshell.update/UpdateStart { // toolkit.appshell.update/UpdateStart|null[0]
+    final fun answerTrial(kotlin/String, kotlin/String?) // toolkit.appshell.update/UpdateStart.answerTrial|answerTrial(kotlin.String;kotlin.String?){}[0]
+    final fun goesBack(toolkit.appshell.update/Updates, kotlin.collections/List<toolkit.files/FilePath>): kotlin/Boolean // toolkit.appshell.update/UpdateStart.goesBack|goesBack(toolkit.appshell.update.Updates;kotlin.collections.List<toolkit.files.FilePath>){}[0]
+}
+
 final object toolkit.ui/AutoSave { // toolkit.ui/AutoSave|null[0]
     final const val DEFAULT_IDLE_SECONDS // toolkit.ui/AutoSave.DEFAULT_IDLE_SECONDS|{}DEFAULT_IDLE_SECONDS[0]
         final fun <get-DEFAULT_IDLE_SECONDS>(): kotlin/Int // toolkit.ui/AutoSave.DEFAULT_IDLE_SECONDS.<get-DEFAULT_IDLE_SECONDS>|<get-DEFAULT_IDLE_SECONDS>(){}[0]
@@ -316,6 +405,13 @@ final val toolkit.appshell.keys/toolkit_appshell_keys_KeyEntry$stableprop // too
 final val toolkit.appshell.keys/toolkit_appshell_keys_MarkupKeyBindings$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_MarkupKeyBindings$stableprop|#static{}toolkit_appshell_keys_MarkupKeyBindings$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop|#static{}toolkit_appshell_keys_PersonKeymap$stableprop[0]
 final val toolkit.appshell.keys/toolkit_appshell_keys_ShownKeyScope$stableprop // toolkit.appshell.keys/toolkit_appshell_keys_ShownKeyScope$stableprop|#static{}toolkit_appshell_keys_ShownKeyScope$stableprop[0]
+final val toolkit.appshell.update/toolkit_appshell_update_NewVersion$stableprop // toolkit.appshell.update/toolkit_appshell_update_NewVersion$stableprop|#static{}toolkit_appshell_update_NewVersion$stableprop[0]
+final val toolkit.appshell.update/toolkit_appshell_update_ReleaseFormat$stableprop // toolkit.appshell.update/toolkit_appshell_update_ReleaseFormat$stableprop|#static{}toolkit_appshell_update_ReleaseFormat$stableprop[0]
+final val toolkit.appshell.update/toolkit_appshell_update_ReleaseServer$stableprop // toolkit.appshell.update/toolkit_appshell_update_ReleaseServer$stableprop|#static{}toolkit_appshell_update_ReleaseServer$stableprop[0]
+final val toolkit.appshell.update/toolkit_appshell_update_UpdateStart$stableprop // toolkit.appshell.update/toolkit_appshell_update_UpdateStart$stableprop|#static{}toolkit_appshell_update_UpdateStart$stableprop[0]
+final val toolkit.appshell.update/toolkit_appshell_update_UpdaterConfig$stableprop // toolkit.appshell.update/toolkit_appshell_update_UpdaterConfig$stableprop|#static{}toolkit_appshell_update_UpdaterConfig$stableprop[0]
+final val toolkit.appshell.update/toolkit_appshell_update_Updates$stableprop // toolkit.appshell.update/toolkit_appshell_update_Updates$stableprop|#static{}toolkit_appshell_update_Updates$stableprop[0]
+final val toolkit.appshell.update/toolkit_appshell_update_Version$stableprop // toolkit.appshell.update/toolkit_appshell_update_Version$stableprop|#static{}toolkit_appshell_update_Version$stableprop[0]
 final val toolkit.appshell/toolkit_appshell_FileTypesOffer$stableprop // toolkit.appshell/toolkit_appshell_FileTypesOffer$stableprop|#static{}toolkit_appshell_FileTypesOffer$stableprop[0]
 final val toolkit.appshell/toolkit_appshell_InterfaceSettings$stableprop // toolkit.appshell/toolkit_appshell_InterfaceSettings$stableprop|#static{}toolkit_appshell_InterfaceSettings$stableprop[0]
 final val toolkit.appshell/toolkit_appshell_OpenDocuments$stableprop // toolkit.appshell/toolkit_appshell_OpenDocuments$stableprop|#static{}toolkit_appshell_OpenDocuments$stableprop[0]
@@ -338,12 +434,20 @@ final fun toolkit.appshell.keys/toolkit_appshell_keys_KeyEntry$stableprop_getter
 final fun toolkit.appshell.keys/toolkit_appshell_keys_MarkupKeyBindings$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_MarkupKeyBindings$stableprop_getter|toolkit_appshell_keys_MarkupKeyBindings$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_PersonKeymap$stableprop_getter|toolkit_appshell_keys_PersonKeymap$stableprop_getter(){}[0]
 final fun toolkit.appshell.keys/toolkit_appshell_keys_ShownKeyScope$stableprop_getter(): kotlin/Int // toolkit.appshell.keys/toolkit_appshell_keys_ShownKeyScope$stableprop_getter|toolkit_appshell_keys_ShownKeyScope$stableprop_getter(){}[0]
+final fun toolkit.appshell.update/toolkit_appshell_update_NewVersion$stableprop_getter(): kotlin/Int // toolkit.appshell.update/toolkit_appshell_update_NewVersion$stableprop_getter|toolkit_appshell_update_NewVersion$stableprop_getter(){}[0]
+final fun toolkit.appshell.update/toolkit_appshell_update_ReleaseFormat$stableprop_getter(): kotlin/Int // toolkit.appshell.update/toolkit_appshell_update_ReleaseFormat$stableprop_getter|toolkit_appshell_update_ReleaseFormat$stableprop_getter(){}[0]
+final fun toolkit.appshell.update/toolkit_appshell_update_ReleaseServer$stableprop_getter(): kotlin/Int // toolkit.appshell.update/toolkit_appshell_update_ReleaseServer$stableprop_getter|toolkit_appshell_update_ReleaseServer$stableprop_getter(){}[0]
+final fun toolkit.appshell.update/toolkit_appshell_update_UpdateStart$stableprop_getter(): kotlin/Int // toolkit.appshell.update/toolkit_appshell_update_UpdateStart$stableprop_getter|toolkit_appshell_update_UpdateStart$stableprop_getter(){}[0]
+final fun toolkit.appshell.update/toolkit_appshell_update_UpdaterConfig$stableprop_getter(): kotlin/Int // toolkit.appshell.update/toolkit_appshell_update_UpdaterConfig$stableprop_getter|toolkit_appshell_update_UpdaterConfig$stableprop_getter(){}[0]
+final fun toolkit.appshell.update/toolkit_appshell_update_Updates$stableprop_getter(): kotlin/Int // toolkit.appshell.update/toolkit_appshell_update_Updates$stableprop_getter|toolkit_appshell_update_Updates$stableprop_getter(){}[0]
+final fun toolkit.appshell.update/toolkit_appshell_update_Version$stableprop_getter(): kotlin/Int // toolkit.appshell.update/toolkit_appshell_update_Version$stableprop_getter|toolkit_appshell_update_Version$stableprop_getter(){}[0]
 final fun toolkit.appshell/FileTypesBar(toolkit.appshell/FileTypesOffer, androidx.compose.ui/Modifier?, kotlin/Function1<kotlin.collections/List<kotlin/String>, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.appshell/FileTypesBar|FileTypesBar(toolkit.appshell.FileTypesOffer;androidx.compose.ui.Modifier?;kotlin.Function1<kotlin.collections.List<kotlin.String>,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun toolkit.appshell/InterfaceRows(toolkit.appshell/InterfaceSettings, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.appshell/InterfaceRows|InterfaceRows(toolkit.appshell.InterfaceSettings;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun toolkit.appshell/LanguageDropdown(toolkit.appshell/InterfaceSettings, androidx.compose.ui/Modifier?, androidx.compose.ui.graphics.vector/ImageVector?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.appshell/LanguageDropdown|LanguageDropdown(toolkit.appshell.InterfaceSettings;androidx.compose.ui.Modifier?;androidx.compose.ui.graphics.vector.ImageVector?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun toolkit.appshell/PreferencesContent(kotlin.collections/List<toolkit.appshell/PreferencesPage>, toolkit.appshell/PreferencesPage, androidx.compose.ui/Modifier, kotlin/Boolean?, kotlin/Function1<kotlin/Boolean, kotlin/Unit>?, kotlin/Function1<toolkit.appshell/PreferencesPage, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // toolkit.appshell/PreferencesContent|PreferencesContent(kotlin.collections.List<toolkit.appshell.PreferencesPage>;toolkit.appshell.PreferencesPage;androidx.compose.ui.Modifier;kotlin.Boolean?;kotlin.Function1<kotlin.Boolean,kotlin.Unit>?;kotlin.Function1<toolkit.appshell.PreferencesPage,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun toolkit.appshell/PreferencesContent(kotlin.collections/List<toolkit.appshell/PreferencesPage>, toolkit.appshell/PreferencesPage, androidx.compose.ui/Modifier, kotlin/Function1<toolkit.appshell/PreferencesPage, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.appshell/PreferencesContent|PreferencesContent(kotlin.collections.List<toolkit.appshell.PreferencesPage>;toolkit.appshell.PreferencesPage;androidx.compose.ui.Modifier;kotlin.Function1<toolkit.appshell.PreferencesPage,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun toolkit.appshell/SavePrompt(kotlin.collections/List<toolkit.appshell/UnsavedDocument>, kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.appshell/SavePrompt|SavePrompt(kotlin.collections.List<toolkit.appshell.UnsavedDocument>;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun toolkit.appshell/UpdatePrompt(toolkit.appshell.update/Updates, kotlin/String, kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.appshell/UpdatePrompt|UpdatePrompt(toolkit.appshell.update.Updates;kotlin.String;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun toolkit.appshell/extensions(toolkit.shell/FileOpener, kotlin/Int = ...): kotlin/String // toolkit.appshell/extensions|extensions(toolkit.shell.FileOpener;kotlin.Int){}[0]
 final fun toolkit.appshell/filesSection(toolkit.appshell/InterfaceSettings): com.isycat.compose.ditto/SettingsSection // toolkit.appshell/filesSection|filesSection(toolkit.appshell.InterfaceSettings){}[0]
 final fun toolkit.appshell/interfaceSection(toolkit.appshell/InterfaceSettings): com.isycat.compose.ditto/SettingsSection // toolkit.appshell/interfaceSection|interfaceSection(toolkit.appshell.InterfaceSettings){}[0]

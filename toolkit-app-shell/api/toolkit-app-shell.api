@@ -221,6 +221,10 @@ public final class toolkit/appshell/UnsavedDocument {
 	public final fun getName ()Ljava/lang/String;
 }
 
+public final class toolkit/appshell/UpdatePromptKt {
+	public static final fun UpdatePrompt (Ltoolkit/appshell/update/Updates;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+}
+
 public final class toolkit/appshell/jobs/Job {
 	public static final field $stable I
 	public final fun awaitEnd (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -415,6 +419,87 @@ public final class toolkit/appshell/keys/ShownKeyScope : toolkit/appshell/keys/K
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;)V
 	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+}
+
+public final class toolkit/appshell/update/NewVersion {
+	public static final field $stable I
+	public final fun getVersion ()Ljava/lang/String;
+}
+
+public final class toolkit/appshell/update/ReleaseFormat {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getManifest ()Ljava/lang/String;
+	public final fun getPrereleases ()Z
+	public final fun getTag ()Ljava/lang/String;
+	public final fun versionOf (Ljava/lang/String;)Ltoolkit/appshell/update/Version;
+}
+
+public final class toolkit/appshell/update/ReleaseServer {
+	public static final field $stable I
+	public static final field Companion Ltoolkit/appshell/update/ReleaseServer$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getApi ()Ljava/lang/String;
+	public final fun getSite ()Ljava/lang/String;
+}
+
+public final class toolkit/appshell/update/ReleaseServer$Companion {
+	public final fun getGITHUB ()Ltoolkit/appshell/update/ReleaseServer;
+}
+
+public final class toolkit/appshell/update/UpdateStart {
+	public static final field $stable I
+	public static final field INSTANCE Ltoolkit/appshell/update/UpdateStart;
+	public final fun answerTrial (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun goesBack (Ltoolkit/appshell/update/Updates;Ljava/util/List;)Z
+}
+
+public final class toolkit/appshell/update/UpdaterConfig {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ltoolkit/appshell/update/ReleaseFormat;Ljava/lang/String;Ltoolkit/appshell/update/ReleaseServer;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ltoolkit/appshell/update/ReleaseFormat;Ljava/lang/String;Ltoolkit/appshell/update/ReleaseServer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getPublicKey ()Ljava/lang/String;
+	public final fun getReleases ()Ltoolkit/appshell/update/ReleaseFormat;
+	public final fun getRepository ()Ljava/lang/String;
+	public final fun getServer ()Ltoolkit/appshell/update/ReleaseServer;
+	public final fun getVersion ()Ljava/lang/String;
+}
+
+public final class toolkit/appshell/update/Updates {
+	public static final field $stable I
+	public static final field Companion Ltoolkit/appshell/update/Updates$Companion;
+	public final fun close ()V
+	public final fun getAsking ()Ltoolkit/appshell/update/NewVersion;
+	public final fun getFailure ()Ljava/lang/String;
+	public final fun getShare ()Ljava/lang/Float;
+	public final fun getVersion ()Ljava/lang/String;
+	public final fun getWorking ()Z
+	public final fun look (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun nextLaunch (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun notToday ()V
+	public final fun now (Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun started ()V
+	public final fun startsAnew (Ljava/util/List;)V
+}
+
+public final class toolkit/appshell/update/Updates$Companion {
+	public final fun of (Ltoolkit/appshell/update/UpdaterConfig;Ljava/lang/String;Ljava/lang/String;Ltoolkit/files/Preferences;Lkotlin/jvm/functions/Function1;)Ltoolkit/appshell/update/Updates;
+}
+
+public final class toolkit/appshell/update/Version : java/lang/Comparable {
+	public static final field $stable I
+	public static final field Companion Ltoolkit/appshell/update/Version$Companion;
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public fun compareTo (Ltoolkit/appshell/update/Version;)I
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class toolkit/appshell/update/Version$Companion {
+	public final fun of (Ljava/lang/String;)Ltoolkit/appshell/update/Version;
 }
 
 public final class toolkit/ui/AutoSave {

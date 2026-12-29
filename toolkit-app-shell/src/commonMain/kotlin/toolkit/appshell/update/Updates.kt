@@ -97,6 +97,7 @@ class Updates internal constructor(
 
     /** Looks for a newer version, once, as the program starts, and asks about it or, where the person said so before, brings it in unasked. */
     suspend fun look() {
+        if (kept(LATER) == system.today && kept(NEXT) == null) return
         val found = try {
             withContext(system.waits) { if (system.writable()) newest() else null.also { log("no updates: the program's directory cannot be written to") } }
         } catch (problem: UpdateProblem) {

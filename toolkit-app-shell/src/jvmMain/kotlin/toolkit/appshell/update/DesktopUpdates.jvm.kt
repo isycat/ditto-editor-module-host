@@ -4,6 +4,7 @@ import toolkit.files.FilePath
 import toolkit.files.path
 import toolkit.shell.Launcher
 import toolkit.shell.Outside
+import toolkit.shell.PersonsEnvironment
 import java.nio.file.Files
 import java.nio.file.StandardOpenOption
 import java.time.LocalDate
@@ -24,6 +25,8 @@ internal actual val updateSystemName: String = run {
 }
 
 internal actual fun environmentOf(name: String): String? = System.getenv(name)
+
+internal actual fun launcherVariables(): Map<String, String> = PersonsEnvironment.LAUNCHERS.filter { System.getenv(it) != null }.associateWith { "" }
 
 internal actual fun dateToday(): String = LocalDate.now().toString()
 

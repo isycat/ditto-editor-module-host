@@ -33,6 +33,9 @@ internal expect val updateSystemName: String
 /** The variable [name] of this run's environment. */
 internal expect fun environmentOf(name: String): String?
 
+/** What this program's launcher told it alone, emptied for a program it starts: jpackage's, told what another's was, runs none. */
+internal expect fun launcherVariables(): Map<String, String>
+
 /** Today's date where the person is, as 2026-12-31. */
 internal expect fun dateToday(): String
 
@@ -207,7 +210,7 @@ internal class DesktopUpdates(
         val answers = Disk.temporaryDirectory("update")
         val answer = answers.resolve("answer")
         try {
-            val process = ChildProcess.start(listOf(runs(new).text), directory, mapOf(TRIAL to answer.text)) ?: throw UpdateProblem("The new version does not start.".loc, forGood = true)
+            val process = ChildProcess.start(listOf(runs(new).text), directory, launcherVariables() + (TRIAL to answer.text)) ?: throw UpdateProblem("The new version does not start.".loc, forGood = true)
             process.closeInput()
             // What it prints is read, so that it never waits for that.
             launch(Dispatchers.Default) { val buffer = ByteArray(4096); while (process.read(buffer) > 0) Unit }

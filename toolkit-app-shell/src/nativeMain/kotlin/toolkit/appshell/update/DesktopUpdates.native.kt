@@ -10,3 +10,6 @@ internal actual fun startForPerson(command: List<String>) {
 }
 
 internal actual fun endRun(): Nothing = ProgramEnd.now()
+
+/** A native program's launcher sets each of its own anew. */
+internal actual fun launcherVariables(): Map<String, String> = emptyMap()
