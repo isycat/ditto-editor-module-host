@@ -123,7 +123,8 @@ class PickerKeysAfterClickTest {
             open(inner)
             clickBack()
             open(root)
-            press(KeyEvent.VK_RIGHT, InputEvent.ALT_DOWN_MASK)
+            // A Mac steps with Command, where Option types letters.
+            press(KeyEvent.VK_RIGHT, if (System.getProperty("os.name").startsWith("Mac")) InputEvent.META_DOWN_MASK else InputEvent.ALT_DOWN_MASK)
             open(inner)
             press(KeyEvent.VK_BACK_SPACE)
             open(root)
