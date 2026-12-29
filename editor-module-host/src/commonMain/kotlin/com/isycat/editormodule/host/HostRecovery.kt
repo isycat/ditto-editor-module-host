@@ -249,7 +249,7 @@ class HostRecovery(
         /** The most bytes of failed copies (with their notes) kept in [SET_ASIDE] before the oldest are removed. */
         const val MAX_SET_ASIDE_BYTES: Long = 256L shl 20
 
-        /** In a run's directory, when its run started: what tells it from a later run given its name. */
+        /** In a run's directory, when its run started: what tells it from a later run given its process id. */
         private const val STARTED = "started"
 
         /** What a copy's note adds to the copy's name. */
@@ -268,10 +268,10 @@ class HostRecovery(
  * still run. A process on the desktop; a page in a browser, each tab its own run.
  */
 interface Runs {
-    /** This run's name, which names its directory of kept work. */
+    /** This run's name, which names its directory of kept work: one no other run has, or its work passes for this one's. */
     val own: String
 
-    /** When this run started, as [running] reads it again, which tells it from a later run given its name; null where names are never given twice. */
+    /** When this run started, as [running] reads it again, which tells it from a later run given its process id; null where nothing is given twice. */
     val started: String?
 
     /** Whether the run named [name], which said it started at [started] (null where it said nothing), still runs. A name no run of this platform has is no run's: not running. */
@@ -286,6 +286,15 @@ interface Runs {
         }
     }
 }
+
+/**
+ * A name for a run of the process [id] that no other run has: the id, and a random part. The system gives an id again,
+ * at times at once, and a run named by it alone would take the work of a killed run for its own (EDITOR-188).
+ */
+internal fun processRunName(id: Long): String = "$id-${kotlin.random.Random.nextLong().toULong().toString(16)}"
+
+/** The process of the run named [name]: by [processRunName], or by its id alone, as hosts up to 0.48.0 name theirs; null for no process's. */
+internal fun processOfRun(name: String): Long? = name.substringBefore('-').toLongOrNull()
 
 /** The platform's own [Runs]: processes on the desktop, tabs in a browser. */
 expect val systemRuns: Runs
