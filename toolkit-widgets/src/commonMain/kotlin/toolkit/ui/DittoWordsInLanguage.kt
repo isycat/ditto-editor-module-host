@@ -21,6 +21,15 @@ internal object DittoWordsInLanguage : DittoWords() {
     override val dockRight: String get() = "Dock right".loc
     override val float: String get() = "Float".loc
     override val forward: String get() = "Forward".loc
+    override val cut: String get() = "Cut".loc
+    override val copy: String get() = "Copy".loc
+    override val paste: String get() = "Paste".loc
+    override val selectAll: String get() = "Select all".loc
+    override val nothingSelected: String get() = "Nothing is selected".loc
+    override val allSelected: String get() = "All of it is selected".loc
+    override val nothingToSelect: String get() = "There is no text yet".loc
+    override val nothingToPaste: String get() = "No text was copied".loc
+    override val hiddenText: String get() = "Hidden text is not copied".loc
     override val menu: String get() = "The menu: new, open, save and close".loc
     override val mixed: String get() = "Mixed".loc
     override val more: String get() = "More".loc
