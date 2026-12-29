@@ -57,3 +57,8 @@ front can leave that out.
 
 Held down, Tab hides or shows the floating panels once, not at each repeat, and a press that began in a field leaves them alone. In a one-line
 field with symbols it goes on to the next control. A program's own way round either can go.
+
+## Symbols are picked at the field
+
+A `Field` or `TextArea` given `FieldCaret(SymbolPicks(…))` has a smiley at its end that opens its symbols in a small popup at the field, as an
+emoji picker does. The keyboard stays in the text.
