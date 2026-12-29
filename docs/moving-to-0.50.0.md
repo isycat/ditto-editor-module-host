@@ -7,7 +7,8 @@
   undoes it. Those 6 beside and under a panel are the edge's: a press or the wheel there doesn't reach the view.
 - The host keeps where the panels stand, their sizes and folds in the program's preferences, one entry for each `EditorDocument.editor`
   (`panel-places.<editor>`). A program changes nothing.
-- A program that hands its own text to `PanelPlaces(saved = …)` keeps doing so, and the host leaves those places alone. It can take that
-  out to have the host's.
+- `PanelPlaces(saved = …)` with the same text at every start is a program's own first layout, and what the host kept goes over it. A
+  program that hands back what it kept itself still has its own, and can take that out. New `PanelPlaces` given to a `PanelArea` that
+  is shown already, as "Reset layout" does, set the panels back for good.
 - A window without the host's frame gives `LocalPanelsKept` a `PanelsKept` of its own to have them kept.
 - `OverPanelColumn` and `OverPanelsFloating` only lay panels out, as before: a program on them wires its own edges.
