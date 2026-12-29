@@ -1,5 +1,6 @@
 package toolkit.ui
 
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
@@ -77,6 +78,25 @@ class AxisFieldTest {
         waitForIdle()
         assertNotEquals(1.0, place.first)
         assertEquals(listOf("start", "end"), steps)
+    }
+
+    /** Several things chosen whose numbers differ: the field says so, and what is typed is all of theirs. */
+    @Test
+    fun numbersThatDifferReadMixedUntilOneIsTyped() = runComposeUiTest {
+        var set = 0.0
+        setContent {
+            EditorTheme {
+                Box(Modifier.width(420.dp)) { AxisField("Position", AxisNumber(5.0, { set = it }, mixed = true), AxisNumber(2.0, {}), AxisNumber(3.0, {}), unit = "m") }
+            }
+        }
+        onNodeWithText("Mixed").assertExists()
+        onNodeWithText("5", substring = true).assertDoesNotExist()
+        onNodeWithContentDescription("Position X").performClick()
+        waitForIdle()
+        onNode(hasSetTextAction()).performTextReplacement("7")
+        onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals(7.0, set)
     }
 
     @Test

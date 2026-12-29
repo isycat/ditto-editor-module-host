@@ -1,6 +1,7 @@
 package toolkit.ui
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.isycat.compose.ditto.FileKind
 import toolkit.files.FilePath
 
 /**
@@ -27,9 +28,25 @@ interface FileDialogs {
      */
     suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope? = null): FilePath?
 
+    /**
+     * Where to save, and as which of [kinds], [kind] at first; null if cancelled. One with no endings is a project's directory,
+     * whose path comes back as it is named; a file's has an ending of its kind. The system's dialogs list no such directory:
+     * they ask for a file, and tell its kind by its ending.
+     */
+    suspend fun saveAs(title: String, suggested: FilePath, kinds: List<FileKind>, kind: FileKind): FileToSave? {
+        val patterns = if (kind.endings.isEmpty()) listOf("*") else kinds.flatMap { it.endings }.distinct().map { "*$it" }
+        val file = saveFile(title, suggested, patterns, kind.name) ?: return null
+        return FileToSave(file, kinds.firstOrNull { it.names(file) } ?: kind)
+    }
+
     /** A directory, starting at [start]; null if cancelled. */
     suspend fun chooseDirectory(title: String, start: FilePath?): FilePath?
 }
+
+/** Where to save, and as which [kind]. */
+class FileToSave(val file: FilePath, val kind: FileKind)
+
+internal fun FileKind.names(file: FilePath) = endings.any { file.name.endsWith(it, ignoreCase = true) }
 
 /** Which part of the open project a file is chosen within: its content (the assets directory) or its source (game code). */
 enum class FileScope { CONTENT, SOURCE }

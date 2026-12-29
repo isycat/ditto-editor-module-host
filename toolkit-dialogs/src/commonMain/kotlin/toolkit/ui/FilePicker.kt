@@ -70,6 +70,12 @@ class FilePicker(
     override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String, within: FileScope?): FilePath? =
         ask(title, suggested.parent, kindsOf(patterns, description), FileWork.Save, name = suggested.name, scope = within?.let(roots), every = patterns.any(::every)).firstOrNull()
 
+    override suspend fun saveAs(title: String, suggested: FilePath, kinds: List<FileKind>, kind: FileKind): FileToSave? {
+        var saved = kind
+        val file = ask(title, suggested.parent, kinds, FileWork.Save, name = suggested.name, first = kind) { saved = it ?: kind }.firstOrNull() ?: return null
+        return FileToSave(file, saved)
+    }
+
     override suspend fun chooseDirectory(title: String, start: FilePath?): FilePath? = ask(title, start, emptyList(), FileWork.Directory).firstOrNull()
 
     /** The one kind of file [patterns] name (`*.png`), called [description]; none where they name none. */
@@ -78,16 +84,19 @@ class FilePicker(
 
     private fun every(pattern: String) = pattern == "*" || pattern == "*.*"
 
-    /** With [every] it begins with all files shown, and the kinds of [files] are there to choose. */
-    private suspend fun ask(title: String, start: FilePath?, files: List<FileKind>, work: FileWork, many: Boolean = false, scope: FilePlace? = null, name: String = "", every: Boolean = false): List<FilePath> = one.withLock {
+    /** With [every] it begins with all files shown, and the kinds of [files] are there to choose; else with [first] chosen. [answered] hears which was. */
+    private suspend fun ask(title: String, start: FilePath?, files: List<FileKind>, work: FileWork, many: Boolean = false, scope: FilePlace? = null, name: String = "", every: Boolean = false, first: FileKind? = null, answered: (FileKind?) -> Unit = {}): List<FilePath> = one.withLock {
         val at = withContext(Dispatchers.IO) { PickerDisk.startDirectory(start, scope?.directory) }
         onInterfaceThread {
             val disk = PickerDisk(places, system, pasted, kinds, scope)
             val now = Asking(title, work, disk, FileBrowser(disk, at?.shown, files, many, scope?.directory?.let { Disk.absolute(it).shown }, dittoWords), name)
-            if (every) now.browser.kind = null
+            if (every) now.browser.kind = null else if (first != null) now.browser.kind = first
             asking = now
             try {
-                now.answer.await().also { chosen -> chosen.firstOrNull()?.let { PickerDisk.last = if (work == FileWork.Directory) it else it.parent } }
+                now.answer.await().also { chosen ->
+                    answered(now.browser.kind)
+                    chosen.firstOrNull()?.let { PickerDisk.last = if (work == FileWork.Directory) it else it.parent }
+                }
             } finally {
                 asking = null
             }

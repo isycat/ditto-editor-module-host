@@ -45,7 +45,8 @@ fun TipText(text: String, wrap: Boolean = false) {
     if (wrap) TooltipSurface { DittoText(text, style = Ditto.type.small, lines = Int.MAX_VALUE) } else TooltipSurface(text)
 }
 
-/** A square icon button, known by its [tooltip]; [selected] shows it as an active toggle, and [small] is one inside a field, a row or a [Section]'s heading. */
+/** A square icon button, known by its [tooltip]; [selected] shows it as an active toggle, and [small] is one inside a field, a row or a [Section]'s heading.
+ * While it is not [enabled], [why] says so after its name. */
 @Composable
 fun IconButton(
     icon: ImageVector,
@@ -59,23 +60,39 @@ fun IconButton(
     size: Dp = if (small) 24.dp else Metrics.fieldHeight,
     /** Whether a press opens a menu, which it then has the mark of. */
     opensMenu: Boolean = false,
+    why: String = "",
     onClick: () -> Unit,
 ) = DittoIconButton(
-    icon, tooltip.orEmpty(), onClick, modifier, if (size <= 24.dp) IconSize.Small else if (size > 34.dp) IconSize.Tool else IconSize.Normal, on = selected, enabled = enabled, opensMenu = opensMenu, tint = tint ?: Color.Unspecified,
+    icon, tooltip.orEmpty(), onClick, modifier, if (size <= 24.dp) IconSize.Small else if (size > 34.dp) IconSize.Tool else IconSize.Normal, on = selected, enabled = enabled, opensMenu = opensMenu, tint = tint ?: Color.Unspecified, why = why,
 )
 
-/** A text button; [primary] is the one action a dialog suggests. */
+@Deprecated("Kept for modules built against 0.49.0", level = DeprecationLevel.HIDDEN)
 @Composable
-fun Button(text: String, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true, icon: ImageVector? = null, onClick: () -> Unit) =
-    DittoButton(text, onClick, modifier, if (primary) ButtonKind.Main else ButtonKind.Plain, icon, enabled)
+fun IconButton(
+    icon: ImageVector, tooltip: String?, modifier: Modifier = Modifier, selected: Boolean = false, enabled: Boolean = true, tint: Color? = null, small: Boolean = false,
+    size: Dp = if (small) 24.dp else Metrics.fieldHeight, opensMenu: Boolean = false, onClick: () -> Unit,
+) = IconButton(icon, tooltip, modifier, selected, enabled, tint, small, size, opensMenu, "", onClick)
+
+/** A text button; [primary] is the one action a dialog suggests. While it is not [enabled], [why] says so in a tooltip. */
+@Composable
+fun Button(text: String, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true, icon: ImageVector? = null, why: String = "", onClick: () -> Unit) =
+    DittoButton(text, onClick, modifier, if (primary) ButtonKind.Main else ButtonKind.Plain, icon, enabled, tip = if (enabled) "" else why)
+
+@Deprecated("Kept for modules built against 0.49.0", level = DeprecationLevel.HIDDEN)
+@Composable
+fun Button(text: String, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true, icon: ImageVector? = null, onClick: () -> Unit) = Button(text, modifier, primary, enabled, icon, "", onClick)
 
 /** Marks some of many, called [name]. One thing that is on or off by itself is a [Switch]. */
 @Composable
 fun Checkbox(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, name: String = "") = DittoCheckbox(checked, onChange, name, modifier)
 
-/** Turns one thing, called [name], on or off, at once. */
+/** Turns one thing, called [name], on or off, at once. While it is not [enabled], [why] says so in a tooltip. */
 @Composable
-fun Switch(on: Boolean, onChange: (Boolean) -> Unit, name: String, modifier: Modifier = Modifier, enabled: Boolean = true) = DittoSwitch(on, onChange, name, modifier, enabled)
+fun Switch(on: Boolean, onChange: (Boolean) -> Unit, name: String, modifier: Modifier = Modifier, enabled: Boolean = true, why: String = "") = DittoSwitch(on, onChange, name, modifier, enabled, why = why)
+
+@Deprecated("Kept for modules built against 0.49.0", level = DeprecationLevel.HIDDEN)
+@Composable
+fun Switch(on: Boolean, onChange: (Boolean) -> Unit, name: String, modifier: Modifier = Modifier, enabled: Boolean = true) = Switch(on, onChange, name, modifier, enabled, "")
 
 /** A toolbar button named by its icon and [text], opening a menu of [items], made when it opens so checks show the current state. */
 @Composable

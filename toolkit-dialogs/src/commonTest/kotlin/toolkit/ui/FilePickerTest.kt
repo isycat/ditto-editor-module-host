@@ -138,7 +138,7 @@ class FilePickerTest {
     }
 
     /** Asks a window's picker with [ask] and gives the picker, showing its directory's rows, to [answer]; what was asked for. */
-    private fun <T> asked(ask: suspend FileDialogs.() -> T, answer: suspend (Drawn, FilePicker) -> Unit): T = atTheWindow {
+    private fun <T> asked(ask: suspend FileDialogs.() -> T, row: String = "Birch", answer: suspend (Drawn, FilePicker) -> Unit): T = atTheWindow {
         var dialogs: FileDialogs? = null
         val drawn = Drawn(this) {
             CompositionLocalProvider(LocalFilesInWindow provides FilesInWindow({ listOf(FilePlace("Sample", root)) })) {
@@ -150,7 +150,7 @@ class FilePickerTest {
             val picker = assertIs<FilePicker>(dialogs)
             val behind = drawn.colour(Offset(500f, 350f))
             val answered: Deferred<T> = async(Dispatchers.Default) { picker.ask() }
-            drawn.until("showing its rows") { picker.showing && "being read" !in picker.state && "Birch" in picker.state }
+            drawn.until("showing its rows") { picker.showing && "being read" !in picker.state && row in picker.state }
             assertTrue(drawn.colour(Offset(500f, 350f)) != behind, "drawn over the window")
             answer(drawn, picker)
             drawn.until("answered") { answered.isCompleted }
@@ -206,6 +206,18 @@ class FilePickerTest {
             drawn.press(Key.Y, alt = true)
         }
         assertEquals(root.resolve("oak.plant"), replaced)
+    }
+
+    /** A document that is saved as one file or as a project's directory: a file gets its ending, a directory none. */
+    @Test
+    fun aProjectsDirectoryIsSavedUnderItsNameAlone() {
+        val kinds = listOf(com.isycat.compose.ditto.FileKind("One file", listOf(".plant")), com.isycat.compose.ditto.FileKind("Project directory (for git)", emptyList(), "A file for each part"))
+        for ((kind, name) in kinds.zip(listOf("elm.plant", "elm"))) {
+            val saved = asked({ saveAs("Save plant", root.resolve("elm"), kinds, kind) }, row = "plants") { drawn, _ -> drawn.press(Key.Enter) }
+            assertEquals(root.resolve(name), saved?.file)
+            assertSame(kind, saved?.kind)
+        }
+        assertNull(asked({ saveAs("Save plant", root.resolve("elm"), kinds, kinds[1]) }, row = "plants") { drawn, _ -> repeat(2) { drawn.press(Key.Escape) } })
     }
 
     @Test

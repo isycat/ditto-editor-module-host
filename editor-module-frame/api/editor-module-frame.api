@@ -380,6 +380,7 @@ public final class com/isycat/editormodule/frame/SystemDialogs : com/isycat/edit
 	public static final field INSTANCE Lcom/isycat/editormodule/frame/SystemDialogs;
 	public fun chooseDirectory (Ljava/lang/String;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun openFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun saveAs (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Lcom/isycat/editormodule/extension/SaveType;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun saveFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -388,6 +389,7 @@ public final class com/isycat/editormodule/frame/WindowDialogs : com/isycat/edit
 	public static final field INSTANCE Lcom/isycat/editormodule/frame/WindowDialogs;
 	public fun chooseDirectory (Ljava/lang/String;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun openFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun saveAs (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Lcom/isycat/editormodule/extension/SaveType;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun saveFile (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 

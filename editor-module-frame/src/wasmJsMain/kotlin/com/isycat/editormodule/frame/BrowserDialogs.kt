@@ -41,6 +41,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.isycat.compose.ditto.Option
+import com.isycat.compose.ditto.SelectField
+import com.isycat.editormodule.extension.SaveType
+import com.isycat.editormodule.host.SaveChoice
 import com.isycat.editormodule.host.BrowserHost
 import com.isycat.editormodule.host.HostDialogs
 import com.isycat.editormodule.host.HostPlatform
@@ -75,7 +79,7 @@ class BrowserDialogs(
     /**
      * A question: its [title], the path it starts at, the files or directories to pick from, and where its answer goes.
      * A question of a file to open ([opens]) takes one from the computer too, of its [patterns] (`*.note`); one of a
-     * directory, one picked there, opened as [directories] says.
+     * directory, one picked there, opened as [directories] says. One of where to save ([saves]) can have [types] to choose from.
      */
     internal class Asked(
         val title: String,
@@ -86,7 +90,12 @@ class BrowserDialogs(
         val opens: Boolean = false,
         val directories: DirectoriesOpen = DirectoriesOpen.NOT,
         val saves: Boolean = false,
+        val types: List<SaveType> = emptyList(),
+        type: SaveType? = null,
     ) {
+        /** Which of [types] it is saved as; null where there is no choice. */
+        var type: SaveType? by mutableStateOf(type)
+
         val answer = CompletableDeferred<FilePath?>()
 
         /** The file to save to that is there already, once answered with: answered again, it is written over. */
@@ -111,6 +120,12 @@ class BrowserDialogs(
 
     override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String): FilePath? =
         ask(Asked(title, suggested.text, emptyList(), "Save".loc, saves = true))
+
+    override suspend fun saveAs(title: String, suggested: FilePath, types: List<SaveType>, type: SaveType): SaveChoice? {
+        val question = Asked(title, suggested.text, emptyList(), "Save".loc, saves = true, types = types, type = type)
+        val file = ask(question) ?: return null
+        return SaveChoice(file, question.type ?: type)
+    }
 
     override suspend fun chooseDirectory(title: String, directory: FilePath?): FilePath? {
         val directories = allFiles().mapNotNull { it.parent }.distinct().sorted()
@@ -139,17 +154,21 @@ class BrowserDialogs(
 
     /**
      * Answers the question with the path typed. One of a file to save to asks once more where there is a file already,
-     * as a system's own dialog does, and takes no directory.
+     * as a system's own dialog does, and takes no directory. A name with the ending of another of the question's types is
+     * saved as that one; one with no type's ending gets the chosen one's.
      */
-    suspend fun answer(path: FilePath) {
+    suspend fun answer(typed: FilePath) {
         val question = asked ?: return
+        val path = question.type?.takeUnless { it.directory || it.names(typed) }?.let { chosen ->
+            question.types.firstOrNull { it.names(typed) }?.let { other -> typed.also { question.type = other } } ?: typed.sibling("${typed.name}.${chosen.extensions.first()}")
+        } ?: typed
         question.refused = null
         if (question.saves && question.replacing != path) {
             question.replacing = null
             try {
                 if (!platform.allow(path)) throw FileProblem("The browser was not allowed to use {file}".loc("file" to path.name))
                 when (platform.files.kind(path)) {
-                    FileKind.DIRECTORY -> throw FileProblem("{file} is a directory".loc("file" to path.name))
+                    FileKind.DIRECTORY -> if (question.type?.takes(path) != true) throw FileProblem("{file} is a directory".loc("file" to path.name))
                     FileKind.FILE -> return run { question.replacing = path }
                     null -> {}
                 }
@@ -161,6 +180,13 @@ class BrowserDialogs(
             }
         }
         question.answer.complete(path)
+    }
+
+    /** Whether a project saved as this goes into [directory], which is there already. */
+    private suspend fun SaveType.takes(directory: FilePath): Boolean {
+        if (!this.directory || !intoEmpty) return false
+        val (directories, files) = platform.files.entries(directory).partition { it.kind == FileKind.DIRECTORY }
+        return com.isycat.compose.ditto.FileKind(name, emptyList(), "", true).takes(files.map { it.path.name }, directories.map { it.path.name })
     }
 
     /** Whether a question of a file to open is being asked, which a file from the computer answers. */
@@ -260,7 +286,17 @@ fun BrowserDialogLayer(dialogs: BrowserDialogs) {
                 if (asked.directories != DirectoriesOpen.NOT) DirectoryPick(asked) { scope.launch { dialogs.pickDirectoryFromComputer() } }
                 asked.refused?.let { why -> NoticeBar(why, Modifier.fillMaxWidth(), tone = Tone.Failed, inPanel = true) }
                 if (asked.directories != DirectoriesOpen.NOT) Text("Or one the page has already".loc, Modifier.padding(top = 6.dp), Ditto.type.caption, quiet)
-                if (typing) TextInput(typed, onCommit = { typed = it; asked.replacing = null }, Modifier.fillMaxWidth(), placeholder = "/name".loc, live = true)
+                if (typing) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    TextInput(typed, onCommit = { typed = it; asked.replacing = null }, Modifier.weight(1f), placeholder = "/name".loc, live = true)
+                    asked.type?.let { type ->
+                        SelectField(asked.types.map { Option(it, it.label()).apply { tip = it.about.loc } }, type, { chosen ->
+                            // The ending is the type's: it goes with it.
+                            type.extensions.firstOrNull { typed.endsWith(".$it", ignoreCase = true) }?.let { typed = typed.dropLast(it.length + 1) + (chosen.extensions.firstOrNull()?.let { new -> ".$new" } ?: "") }
+                            asked.type = chosen
+                            asked.replacing = null
+                        }, "", Modifier.width(TYPE_WIDTH))
+                    }
+                }
                 asked.replacing?.let { file ->
                     NoticeBar("{file} is there already. Replacing it loses what it holds now.".loc("file" to file.name), Modifier.fillMaxWidth(), tone = Tone.Warning, inPanel = true)
                 }
@@ -308,6 +344,11 @@ private fun KeptFile(name: String, icon: ImageVector, chosen: Boolean, choose: (
         Text(name.removePrefix("/").ifEmpty { "/" }, Modifier.weight(1f))
     }
 }
+
+/** Its name in the list of types: "One file (.note)", a project's directory by its name alone. */
+private fun SaveType.label(): String = if (directory) name.loc else "${name.loc} (${extensions.joinToString(", ") { ".$it" }})"
+
+private val TYPE_WIDTH = 200.dp
 
 // About eight kept files show before the list scrolls.
 private val KEPT_HEIGHT = 230.dp

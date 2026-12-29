@@ -86,6 +86,7 @@ abstract interface com.isycat.editormodule.host/HostDialogs { // com.isycat.edit
     abstract suspend fun openFile(kotlin/String, toolkit.files/FilePath?, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.host/HostDialogs.openFile|openFile(kotlin.String;toolkit.files.FilePath?;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
     abstract suspend fun saveFile(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<kotlin/String>, kotlin/String): toolkit.files/FilePath? // com.isycat.editormodule.host/HostDialogs.saveFile|saveFile(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
     open suspend fun chooseDirectory(kotlin/String, toolkit.files/FilePath?): toolkit.files/FilePath? // com.isycat.editormodule.host/HostDialogs.chooseDirectory|chooseDirectory(kotlin.String;toolkit.files.FilePath?){}[0]
+    open suspend fun saveAs(kotlin/String, toolkit.files/FilePath, kotlin.collections/List<com.isycat.editormodule.extension/SaveType>, com.isycat.editormodule.extension/SaveType): com.isycat.editormodule.host/SaveChoice? // com.isycat.editormodule.host/HostDialogs.saveAs|saveAs(kotlin.String;toolkit.files.FilePath;kotlin.collections.List<com.isycat.editormodule.extension.SaveType>;com.isycat.editormodule.extension.SaveType){}[0]
 }
 
 abstract interface com.isycat.editormodule.host/HostPlatform { // com.isycat.editormodule.host/HostPlatform|null[0]
@@ -851,6 +852,15 @@ final class com.isycat.editormodule.host/RecentFile { // com.isycat.editormodule
     final fun toString(): kotlin/String // com.isycat.editormodule.host/RecentFile.toString|toString(){}[0]
 }
 
+final class com.isycat.editormodule.host/SaveChoice { // com.isycat.editormodule.host/SaveChoice|null[0]
+    constructor <init>(toolkit.files/FilePath, com.isycat.editormodule.extension/SaveType) // com.isycat.editormodule.host/SaveChoice.<init>|<init>(toolkit.files.FilePath;com.isycat.editormodule.extension.SaveType){}[0]
+
+    final val file // com.isycat.editormodule.host/SaveChoice.file|{}file[0]
+        final fun <get-file>(): toolkit.files/FilePath // com.isycat.editormodule.host/SaveChoice.file.<get-file>|<get-file>(){}[0]
+    final val type // com.isycat.editormodule.host/SaveChoice.type|{}type[0]
+        final fun <get-type>(): com.isycat.editormodule.extension/SaveType // com.isycat.editormodule.host/SaveChoice.type.<get-type>|<get-type>(){}[0]
+}
+
 final class com.isycat.editormodule.host/SessionHome { // com.isycat.editormodule.host/SessionHome|null[0]
     constructor <init>(toolkit.files/Preferences?, com.isycat.editormodule.host/DocumentRecovery?, com.isycat.editormodule/LogWriter?) // com.isycat.editormodule.host/SessionHome.<init>|<init>(toolkit.files.Preferences?;com.isycat.editormodule.host.DocumentRecovery?;com.isycat.editormodule.LogWriter?){}[0]
 
@@ -1282,6 +1292,7 @@ final val com.isycat.editormodule.host/com_isycat_editormodule_host_OverPlace$st
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_PreferencesDocument$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_PreferencesDocument$stableprop|#static{}com_isycat_editormodule_host_PreferencesDocument$stableprop[0]
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_ProgramAbout$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_ProgramAbout$stableprop|#static{}com_isycat_editormodule_host_ProgramAbout$stableprop[0]
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_RecentFile$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_RecentFile$stableprop|#static{}com_isycat_editormodule_host_RecentFile$stableprop[0]
+final val com.isycat.editormodule.host/com_isycat_editormodule_host_SaveChoice$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_SaveChoice$stableprop|#static{}com_isycat_editormodule_host_SaveChoice$stableprop[0]
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_SessionHome$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_SessionHome$stableprop|#static{}com_isycat_editormodule_host_SessionHome$stableprop[0]
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_ShortcutGroup$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_ShortcutGroup$stableprop|#static{}com_isycat_editormodule_host_ShortcutGroup$stableprop[0]
 final val com.isycat.editormodule.host/com_isycat_editormodule_host_ShortcutRow_Declared$stableprop // com.isycat.editormodule.host/com_isycat_editormodule_host_ShortcutRow_Declared$stableprop|#static{}com_isycat_editormodule_host_ShortcutRow_Declared$stableprop[0]
@@ -1329,6 +1340,7 @@ final fun com.isycat.editormodule.host/com_isycat_editormodule_host_OverPlace$st
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_PreferencesDocument$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_PreferencesDocument$stableprop_getter|com_isycat_editormodule_host_PreferencesDocument$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_ProgramAbout$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_ProgramAbout$stableprop_getter|com_isycat_editormodule_host_ProgramAbout$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_RecentFile$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_RecentFile$stableprop_getter|com_isycat_editormodule_host_RecentFile$stableprop_getter(){}[0]
+final fun com.isycat.editormodule.host/com_isycat_editormodule_host_SaveChoice$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_SaveChoice$stableprop_getter|com_isycat_editormodule_host_SaveChoice$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_SessionHome$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_SessionHome$stableprop_getter|com_isycat_editormodule_host_SessionHome$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_ShortcutGroup$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_ShortcutGroup$stableprop_getter|com_isycat_editormodule_host_ShortcutGroup$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_ShortcutRow_Declared$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_ShortcutRow_Declared$stableprop_getter|com_isycat_editormodule_host_ShortcutRow_Declared$stableprop_getter(){}[0]

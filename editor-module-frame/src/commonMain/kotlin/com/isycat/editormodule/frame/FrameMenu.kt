@@ -21,7 +21,9 @@ internal fun frameMenu(state: HostDocuments, program: EditorProgram, onSearch: (
     if (!state.platform.downloads) return menu
     val after = menu.indexOfFirst { it.label == "Save as…".loc } + 1
     if (after == 0) return menu
-    return menu.toMutableList().apply { add(after, MenuItem(DOWNLOAD_COPY.loc, icon = Icons.Import, enabled = downloadable(state)) { download(state) }) }
+    val can = downloadable(state)
+    val why = if (can) null else if (state.front == null) "No document is open".loc else "Preferences are in no file of their own".loc
+    return menu.toMutableList().apply { add(after, MenuItem(DOWNLOAD_COPY.loc, icon = Icons.Import, enabled = can, tip = why) { download(state) }) }
 }
 
 /** What quick search finds in the program ([hostSearchables]), the frame's own entries with it. */

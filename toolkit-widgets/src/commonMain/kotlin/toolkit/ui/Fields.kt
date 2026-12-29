@@ -303,10 +303,12 @@ fun SeedField(
  * left, as a slider shows where it stands. Only a click gives it the keyboard: dragged, it neither takes the keyboard nor
  * selects its number, so the keys go on to whatever had them. Enter, or a press anywhere else, sets what was typed and
  * gives the keyboard up again.
+ *
+ * A null [value] is that of several things that differ: it reads "Mixed" until a number is typed, which all of them get.
  */
 @Composable
 fun NumberField(
-    value: Double,
+    value: Double?,
     onChange: (Double) -> Unit,
     modifier: Modifier = Modifier,
     step: Double = 0.1,
@@ -345,7 +347,7 @@ fun NumberField(
     val current by rememberUpdatedState(value)
     val measure = unit?.takeIf { it.isNotBlank() }?.let { remember(it) { measured(it) } }
     // A bar filled evenly is dragged along its width, as a slider, unless it is [stepped]; another by its step.
-    val even = range != null && fill != null && range.endInclusive > range.start && abs((value - range.start) / (range.endInclusive - range.start) - fill) < EVEN
+    val even = range != null && fill != null && value != null && range.endInclusive > range.start && abs((value - range.start) / (range.endInclusive - range.start) - fill) < EVEN
     val keyboard = LocalFocusManager.current
     DittoNumberField(
         value, {
@@ -366,7 +368,7 @@ fun NumberField(
             }
         },
         onBack = scrub::end,
-        maths = if (onText == null) sums else remember(sums) { Maths { text, of -> sums.work(text, of).let { if (it is Worked.Value && it.plain || text.isBlank()) it else Worked.Value(current, false) } } },
+        maths = if (onText == null) sums else remember(sums) { Maths { text, of -> sums.work(text, of).let { if (it is Worked.Value && it.plain || text.isBlank()) it else Worked.Value(current ?: 0.0, false) } } },
         onSum = onText?.let { read ->
             { text ->
                 if (text != null) {
@@ -379,7 +381,7 @@ fun NumberField(
         onSpace = onSpace.takeIf { onText == null }, word = word,
         // Thousands stand apart until it is typed in: what is typed over, or copied, reads as a number anywhere.
         say = { if (thousands) readableNumber(it, integer, decimals) else formatNumber(it, integer, decimals) },
-        typed = formatNumber(value, integer, decimals).takeIf { thousands && it != readableNumber(value, integer, decimals) },
+        typed = value?.let { formatNumber(it, integer, decimals).takeIf { typed -> thousands && typed != readableNumber(value, integer, decimals) } },
         onEnter = {
             keyboard.clearFocus()
             true
@@ -387,6 +389,14 @@ fun NumberField(
         trail = trailing?.let { end -> { end() } },
     )
 }
+
+@Deprecated("Kept for modules built against 0.49.0", level = DeprecationLevel.HIDDEN)
+@Composable
+fun NumberField(
+    value: Double, onChange: (Double) -> Unit, modifier: Modifier = Modifier, step: Double = 0.1, range: ClosedFloatingPointRange<Double>? = null, integer: Boolean = false, accent: Color? = null, unit: String? = null,
+    fill: Float? = null, decimals: Int = 4, onScrubStart: (() -> Unit)? = null, onScrubEnd: (() -> Unit)? = null, onText: ((String) -> Boolean)? = null, onSpace: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null, name: String = LocalFieldName.current, word: String = "", thousands: Boolean = unit?.trim() != "px", stepped: Boolean = false,
+) = NumberField(value as Double?, onChange, modifier, step, range, integer, accent, unit, fill, decimals, onScrubStart, onScrubEnd, onText, onSpace, trailing, name, word, thousands, stepped)
 
 @Deprecated("Kept for modules built against 0.45.0", level = DeprecationLevel.HIDDEN)
 @Composable
@@ -404,13 +414,20 @@ fun NumberField(
     trailing: (@Composable () -> Unit)? = null, name: String = LocalFieldName.current, word: String = "",
 ) = NumberField(value, onChange, modifier, step, range, integer, accent, unit, fill, decimals, onScrubStart, onScrubEnd, onText, onSpace, trailing, name, word, unit?.trim() != "px")
 
-/** One of the three numbers of an [AxisField]: its value, what sets it, and its own [range] and [onText], as a [NumberField]'s. */
+/**
+ * One of the three numbers of an [AxisField]: its value, what sets it, and its own [range] and [onText], as a [NumberField]'s.
+ * [mixed] says that it stands for several things whose numbers differ: it reads "Mixed", whatever [value] is, until one is typed.
+ */
 class AxisNumber(
     val value: Double,
     val onChange: (Double) -> Unit,
     val range: ClosedFloatingPointRange<Double>? = null,
     val onText: ((String) -> Boolean)? = null,
-)
+    val mixed: Boolean = false,
+) {
+    @Deprecated("Kept for modules built against 0.49.0", level = DeprecationLevel.HIDDEN)
+    constructor(value: Double, onChange: (Double) -> Unit, range: ClosedFloatingPointRange<Double>? = null, onText: ((String) -> Boolean)? = null) : this(value, onChange, range, onText, false)
+}
 
 /**
  * A point, a turn, a size or a direction: three [NumberField]s in one row behind the [name], each with its axis's colour at
@@ -445,7 +462,7 @@ fun AxisField(
             Axis.Z -> z
         }
         NumberField(
-            number.value, number.onChange, place, step, number.range, accent = axis.color(), unit = unit, decimals = decimals,
+            number.value.takeUnless { number.mixed }, number.onChange, place, step, number.range, accent = axis.color(), unit = unit, decimals = decimals,
             onScrubStart = onScrubStart, onScrubEnd = onScrubEnd, onText = number.onText, name = "$name ${axis.name}",
         )
     }

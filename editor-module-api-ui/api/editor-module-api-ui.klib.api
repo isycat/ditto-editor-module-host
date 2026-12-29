@@ -129,6 +129,10 @@ abstract interface com.isycat.editormodule.extension/EditorExtensionHost : com.i
 abstract interface com.isycat.editormodule.extension/FileDocumentType : com.isycat.editormodule.extension/FileType { // com.isycat.editormodule.extension/FileDocumentType|null[0]
     abstract val icon // com.isycat.editormodule.extension/FileDocumentType.icon|{}icon[0]
         abstract fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector // com.isycat.editormodule.extension/FileDocumentType.icon.<get-icon>|<get-icon>(){}[0]
+    open val saveTitle // com.isycat.editormodule.extension/FileDocumentType.saveTitle|{}saveTitle[0]
+        open fun <get-saveTitle>(): kotlin/String? // com.isycat.editormodule.extension/FileDocumentType.saveTitle.<get-saveTitle>|<get-saveTitle>(){}[0]
+    open val saveTypes // com.isycat.editormodule.extension/FileDocumentType.saveTypes|{}saveTypes[0]
+        open fun <get-saveTypes>(): kotlin.collections/List<com.isycat.editormodule.extension/SaveType> // com.isycat.editormodule.extension/FileDocumentType.saveTypes.<get-saveTypes>|<get-saveTypes>(){}[0]
 
     abstract suspend fun open(com.isycat.editormodule.extension/DocumentContext, toolkit.files/FilePath): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.extension/FileDocumentType.open|open(com.isycat.editormodule.extension.DocumentContext;toolkit.files.FilePath){}[0]
     open fun new(com.isycat.editormodule.extension/DocumentContext): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.extension/FileDocumentType.new|new(com.isycat.editormodule.extension.DocumentContext){}[0]
@@ -260,11 +264,15 @@ final class com.isycat.editormodule.extension/NamedThing { // com.isycat.editorm
 }
 
 final class com.isycat.editormodule.extension/PanelAction { // com.isycat.editormodule.extension/PanelAction|null[0]
+    constructor <init>(kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Function0<kotlin.collections/List<toolkit.ui/MenuItem>>? = ..., androidx.compose.ui.graphics/Color = ..., kotlin/String = ..., kotlin/Function0<kotlin/Unit> = ...) // com.isycat.editormodule.extension/PanelAction.<init>|<init>(kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.Boolean;kotlin.Boolean;kotlin.Function0<kotlin.collections.List<toolkit.ui.MenuItem>>?;androidx.compose.ui.graphics.Color;kotlin.String;kotlin.Function0<kotlin.Unit>){}[0]
     constructor <init>(kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Function0<kotlin.collections/List<toolkit.ui/MenuItem>>? = ..., kotlin/Function0<kotlin/Unit> = ...) // com.isycat.editormodule.extension/PanelAction.<init>|<init>(kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.Boolean;kotlin.Boolean;kotlin.Function0<kotlin.collections.List<toolkit.ui.MenuItem>>?;kotlin.Function0<kotlin.Unit>){}[0]
     constructor <init>(kotlin/String, kotlin/Boolean = ..., kotlin/Function0<kotlin.collections/List<toolkit.ui/MenuItem>>? = ..., kotlin/Function0<kotlin/Unit> = ...) // com.isycat.editormodule.extension/PanelAction.<init>|<init>(kotlin.String;kotlin.Boolean;kotlin.Function0<kotlin.collections.List<toolkit.ui.MenuItem>>?;kotlin.Function0<kotlin.Unit>){}[0]
+    constructor <init>(kotlin/String, kotlin/Boolean = ..., kotlin/Function0<kotlin.collections/List<toolkit.ui/MenuItem>>? = ..., kotlin/String = ..., kotlin/Function0<kotlin/Unit> = ...) // com.isycat.editormodule.extension/PanelAction.<init>|<init>(kotlin.String;kotlin.Boolean;kotlin.Function0<kotlin.collections.List<toolkit.ui.MenuItem>>?;kotlin.String;kotlin.Function0<kotlin.Unit>){}[0]
 
     final val action // com.isycat.editormodule.extension/PanelAction.action|{}action[0]
         final fun <get-action>(): kotlin/Function0<kotlin/Unit> // com.isycat.editormodule.extension/PanelAction.action.<get-action>|<get-action>(){}[0]
+    final val color // com.isycat.editormodule.extension/PanelAction.color|{}color[0]
+        final fun <get-color>(): androidx.compose.ui.graphics/Color // com.isycat.editormodule.extension/PanelAction.color.<get-color>|<get-color>(){}[0]
     final val enabled // com.isycat.editormodule.extension/PanelAction.enabled|{}enabled[0]
         final fun <get-enabled>(): kotlin/Boolean // com.isycat.editormodule.extension/PanelAction.enabled.<get-enabled>|<get-enabled>(){}[0]
     final val icon // com.isycat.editormodule.extension/PanelAction.icon|{}icon[0]
@@ -275,6 +283,25 @@ final class com.isycat.editormodule.extension/PanelAction { // com.isycat.editor
         final fun <get-name>(): kotlin/String // com.isycat.editormodule.extension/PanelAction.name.<get-name>|<get-name>(){}[0]
     final val on // com.isycat.editormodule.extension/PanelAction.on|{}on[0]
         final fun <get-on>(): kotlin/Boolean // com.isycat.editormodule.extension/PanelAction.on.<get-on>|<get-on>(){}[0]
+    final val why // com.isycat.editormodule.extension/PanelAction.why|{}why[0]
+        final fun <get-why>(): kotlin/String // com.isycat.editormodule.extension/PanelAction.why.<get-why>|<get-why>(){}[0]
+}
+
+final class com.isycat.editormodule.extension/SaveType { // com.isycat.editormodule.extension/SaveType|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<kotlin/String>, kotlin/String = ..., kotlin/Boolean = ...) // com.isycat.editormodule.extension/SaveType.<init>|<init>(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.String;kotlin.Boolean){}[0]
+
+    final val about // com.isycat.editormodule.extension/SaveType.about|{}about[0]
+        final fun <get-about>(): kotlin/String // com.isycat.editormodule.extension/SaveType.about.<get-about>|<get-about>(){}[0]
+    final val directory // com.isycat.editormodule.extension/SaveType.directory|{}directory[0]
+        final fun <get-directory>(): kotlin/Boolean // com.isycat.editormodule.extension/SaveType.directory.<get-directory>|<get-directory>(){}[0]
+    final val extensions // com.isycat.editormodule.extension/SaveType.extensions|{}extensions[0]
+        final fun <get-extensions>(): kotlin.collections/List<kotlin/String> // com.isycat.editormodule.extension/SaveType.extensions.<get-extensions>|<get-extensions>(){}[0]
+    final val intoEmpty // com.isycat.editormodule.extension/SaveType.intoEmpty|{}intoEmpty[0]
+        final fun <get-intoEmpty>(): kotlin/Boolean // com.isycat.editormodule.extension/SaveType.intoEmpty.<get-intoEmpty>|<get-intoEmpty>(){}[0]
+    final val name // com.isycat.editormodule.extension/SaveType.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.isycat.editormodule.extension/SaveType.name.<get-name>|<get-name>(){}[0]
+
+    final fun names(toolkit.files/FilePath): kotlin/Boolean // com.isycat.editormodule.extension/SaveType.names|names(toolkit.files.FilePath){}[0]
 }
 
 final class com.isycat.editormodule.ui/DocumentModes { // com.isycat.editormodule.ui/DocumentModes|null[0]
@@ -334,6 +361,7 @@ final val com.isycat.editormodule.extension/com_isycat_editormodule_extension_He
 final val com.isycat.editormodule.extension/com_isycat_editormodule_extension_HeldThings$stableprop // com.isycat.editormodule.extension/com_isycat_editormodule_extension_HeldThings$stableprop|#static{}com_isycat_editormodule_extension_HeldThings$stableprop[0]
 final val com.isycat.editormodule.extension/com_isycat_editormodule_extension_NamedThing$stableprop // com.isycat.editormodule.extension/com_isycat_editormodule_extension_NamedThing$stableprop|#static{}com_isycat_editormodule_extension_NamedThing$stableprop[0]
 final val com.isycat.editormodule.extension/com_isycat_editormodule_extension_PanelAction$stableprop // com.isycat.editormodule.extension/com_isycat_editormodule_extension_PanelAction$stableprop|#static{}com_isycat_editormodule_extension_PanelAction$stableprop[0]
+final val com.isycat.editormodule.extension/com_isycat_editormodule_extension_SaveType$stableprop // com.isycat.editormodule.extension/com_isycat_editormodule_extension_SaveType$stableprop|#static{}com_isycat_editormodule_extension_SaveType$stableprop[0]
 final val com.isycat.editormodule.ui/CHANNEL_ACCENTS // com.isycat.editormodule.ui/CHANNEL_ACCENTS|{}CHANNEL_ACCENTS[0]
     final fun <get-CHANNEL_ACCENTS>(): kotlin.collections/List<androidx.compose.ui.graphics/Color> // com.isycat.editormodule.ui/CHANNEL_ACCENTS.<get-CHANNEL_ACCENTS>|<get-CHANNEL_ACCENTS>(){}[0]
 final val com.isycat.editormodule.ui/LocalDragAndDrop // com.isycat.editormodule.ui/LocalDragAndDrop|{}LocalDragAndDrop[0]
@@ -356,6 +384,7 @@ final fun com.isycat.editormodule.extension/com_isycat_editormodule_extension_He
 final fun com.isycat.editormodule.extension/com_isycat_editormodule_extension_HeldThings$stableprop_getter(): kotlin/Int // com.isycat.editormodule.extension/com_isycat_editormodule_extension_HeldThings$stableprop_getter|com_isycat_editormodule_extension_HeldThings$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.extension/com_isycat_editormodule_extension_NamedThing$stableprop_getter(): kotlin/Int // com.isycat.editormodule.extension/com_isycat_editormodule_extension_NamedThing$stableprop_getter|com_isycat_editormodule_extension_NamedThing$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.extension/com_isycat_editormodule_extension_PanelAction$stableprop_getter(): kotlin/Int // com.isycat.editormodule.extension/com_isycat_editormodule_extension_PanelAction$stableprop_getter|com_isycat_editormodule_extension_PanelAction$stableprop_getter(){}[0]
+final fun com.isycat.editormodule.extension/com_isycat_editormodule_extension_SaveType$stableprop_getter(): kotlin/Int // com.isycat.editormodule.extension/com_isycat_editormodule_extension_SaveType$stableprop_getter|com_isycat_editormodule_extension_SaveType$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.ui/DocumentModeBar(com.isycat.editormodule.ui/DocumentModes, androidx.compose.ui/Modifier?, kotlin/Function3<androidx.compose.foundation.layout/RowScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.isycat.editormodule.ui/DocumentModeBar|DocumentModeBar(com.isycat.editormodule.ui.DocumentModes;androidx.compose.ui.Modifier?;kotlin.Function3<androidx.compose.foundation.layout.RowScope,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun com.isycat.editormodule.ui/DocumentModeContent(com.isycat.editormodule.ui/DocumentModes, androidx.compose.ui/Modifier?, kotlin/Function3<androidx.compose.foundation.layout/BoxScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.isycat.editormodule.ui/DocumentModeContent|DocumentModeContent(com.isycat.editormodule.ui.DocumentModes;androidx.compose.ui.Modifier?;kotlin.Function3<androidx.compose.foundation.layout.BoxScope,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun com.isycat.editormodule.ui/Hint(kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.ui/Hint|Hint(kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]

@@ -1,7 +1,11 @@
 package com.isycat.editormodule.frame
 
+import com.isycat.compose.ditto.FileKind
+import com.isycat.editormodule.extension.SaveType
 import com.isycat.editormodule.host.HostDialogs
+import com.isycat.editormodule.host.SaveChoice
 import toolkit.files.FilePath
+import toolkit.text.loc
 import toolkit.ui.FrontFileDialogs
 
 /**
@@ -15,6 +19,12 @@ object WindowDialogs : HostDialogs {
 
     override suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String): FilePath? =
         FrontFileDialogs.saveFile(title, suggested, patterns, description)
+
+    override suspend fun saveAs(title: String, suggested: FilePath, types: List<SaveType>, type: SaveType): SaveChoice? {
+        val kinds = types.map { FileKind(it.name.loc, it.extensions.map { ending -> ".$ending" }, it.about.loc, it.intoEmpty) }
+        val chosen = FrontFileDialogs.saveAs(title, suggested, kinds, kinds[types.indexOf(type)]) ?: return null
+        return SaveChoice(chosen.file, types[kinds.indexOf(chosen.kind)])
+    }
 
     override suspend fun chooseDirectory(title: String, directory: FilePath?): FilePath? = FrontFileDialogs.chooseDirectory(title, directory)
 }

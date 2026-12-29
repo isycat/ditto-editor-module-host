@@ -1,5 +1,8 @@
 package com.isycat.editormodule.frame
 
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -111,6 +114,17 @@ class PanelHeadingsTest {
         // The thing's own entries and, after them, what every panel's heading can do.
         onNodeWithText("Lamp").performMouseInput { rightClick() }
         for (entry in listOf("Copy stable id", "Fold", "Dock left", "Float")) onNodeWithText(entry).assertExists()
+    }
+
+    @Test
+    fun aButtonTurnedOffSaysWhyAndOneHasAColourOfItsOwn() = runComposeUiTest {
+        worded = listOf(PanelAction("Play", Icons.Play, enabled = false, why = "Nothing to play"), PanelAction("Record", Icons.Play, color = Color.Red))
+        show()
+        onNodeWithContentDescription("Play").performMouseInput { moveTo(center) }
+        mainClock.advanceTimeBy(2000)
+        onNodeWithText("Nothing to play", substring = true).assertExists()
+        val red = onNodeWithContentDescription("Record").captureToImage().toPixelMap()
+        assertTrue((0 until red.width).any { x -> (0 until red.height).any { y -> red[x, y].let { it.red > 0.8f && it.green < 0.3f } } }, "its icon is not drawn in its colour")
     }
 
     @Test

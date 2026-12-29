@@ -9,6 +9,7 @@ import com.isycat.editormodule.Log
 import com.isycat.editormodule.extension.DocumentSnapshot
 import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.extension.FileDocumentType
+import com.isycat.editormodule.extension.SaveType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -40,9 +41,22 @@ interface HostDialogs {
     /** The file to save to, [suggested] at first; null if none was chosen. */
     suspend fun saveFile(title: String, suggested: FilePath, patterns: List<String>, description: String): FilePath?
 
+    /**
+     * Where to save, and as which of [types], [type] at first; null if none was chosen. Dialogs that show no types ask for a
+     * file with an ending of any of them, and tell which it is by its ending.
+     */
+    suspend fun saveAs(title: String, suggested: FilePath, types: List<SaveType>, type: SaveType): SaveChoice? {
+        val patterns = if (type.directory) listOf("*") else types.flatMap { it.extensions }.distinct().map { "*.$it" }
+        val file = saveFile(title, suggested, patterns, type.name.loc) ?: return null
+        return SaveChoice(file, types.firstOrNull { it.names(file) } ?: type)
+    }
+
     /** The directory to work in, starting in [directory] where there is one; null if none was chosen, as dialogs that ask none choose. */
     suspend fun chooseDirectory(title: String, directory: FilePath?): FilePath? = null
 }
+
+/** Where a document is to be saved, and as which of its type's [FileDocumentType.saveTypes]. */
+class SaveChoice(val file: FilePath, val type: SaveType)
 
 /**
  * The documents a program's window holds: those open, in their tabs' order, the one in [front] (none shows the
@@ -724,7 +738,9 @@ open class HostDocuments(
      * interface's thread. Throws saying why where none does.
      */
     private suspend fun read(file: FilePath): EditorDocument {
-        val candidates = extensions.typesFor(file)
+        // A project's directory has no ending to be told by.
+        val candidates = if (runCatching { platform.files.kind(file) }.getOrNull() == toolkit.files.FileKind.DIRECTORY) (extensions.typesNaming(file) + types.filter { type -> type.saveTypes.any { it.directory } }).distinct()
+        else extensions.typesFor(file)
         require(candidates.isNotEmpty()) { "$programName opens ${(opened + brought).joinToString(", ") { ".$it" }} files" }
         for (type in candidates) {
             val document = type.open(moduleContext, file) ?: continue
@@ -1220,10 +1236,33 @@ open class HostDocuments(
         if (document is PreferencesDocument) return then()
         com.isycat.compose.ditto.keepTyped()
         val own = typeOf(document)?.extensions.orEmpty()
+        val types = typeOf(document)?.saveTypes.orEmpty()
+        val title = typeOf(document)?.saveTitle?.loc ?: "Save {file}".loc("file" to document.title)
         scope.launch {
-            val chosen = dialogs.saveFile("Save {file}".loc("file" to document.title), fileOf(document), own.map { "*.$it" }.ifEmpty { listOf("*") }, typeOf(document)?.name?.loc ?: filesName) ?: return@launch
+            if (types.isNotEmpty()) {
+                val (file, type) = dialogs.saveAs(title, fileOf(document), types, savedAs(document, types))?.let { it.file to it.type } ?: return@launch
+                if (saveTo(document, if (type.directory || type.names(file)) file else file.sibling("${file.name}.${type.extensions.first()}"), chosen = true)) then()
+                return@launch
+            }
+            val chosen = dialogs.saveFile(title, fileOf(document), own.map { "*.$it" }.ifEmpty { listOf("*") }, typeOf(document)?.name?.loc ?: filesName) ?: return@launch
             if (saveTo(document, ofItsType(chosen, own), chosen = true)) then()
         }
+    }
+
+    /** Which of [types] [document] is saved as now: its file's, the first where it was never saved. */
+    private fun savedAs(document: EditorDocument, types: List<SaveType>): SaveType {
+        val file = document.file?.takeUnless { document.untitled } ?: return types.first()
+        return types.firstOrNull { it.names(file) } ?: types.firstOrNull { it.directory } ?: types.first()
+    }
+
+    /** The name of [document] as one file, for a copy of it: a project's directory, and what was never saved, get their type's ending. */
+    private fun nameAsFile(document: EditorDocument): String {
+        val type = typeOf(document)
+        val types = type?.saveTypes.orEmpty()
+        val file = fileOf(document)
+        val saved = document.file != null && !document.untitled
+        if (saved && (types.isEmpty() || !savedAs(document, types).directory)) return file.name
+        return ofItsType(file, types.firstOrNull { !it.directory }?.extensions ?: type?.extensions.orEmpty()).name
     }
 
     /** [file] with an extension of its type's [own]: a name without one takes the first; one of them keeps it. */
@@ -1242,7 +1281,7 @@ open class HostDocuments(
         scope.launch {
             try {
                 val file = fileOf(document)
-                val name = if (document.untitled || document.file == null) ofItsType(file, typeOf(document)?.extensions.orEmpty()).name else file.name
+                val name = nameAsFile(document)
                 val save = document.snapshot()
                 if (save == null && (document.file == null || document.untitled || document.dirty)) {
                     return@launch warn("Save {file} first: only its saved file can be downloaded".loc("file" to document.title))
@@ -1292,8 +1331,7 @@ open class HostDocuments(
         val name = when {
             // In its type's own form, which holds all of it, as the copies kept against a crash.
             kept != null && own.isNotEmpty() && file.extension.lowercase() != own.first() -> "${file.name.removeSuffix(".${file.extension}")}.${own.first()}"
-            document.untitled || document.file == null -> ofItsType(file, own).name
-            else -> file.name
+            else -> nameAsFile(document)
         }
         return { withContext(opensOn) { (save ?: kept)?.let { written(it, name).toMap() } ?: mapOf(name to documentContext.files.read(file)) } }
     }

@@ -49,6 +49,9 @@ class HostMenu internal constructor(state: HostDocuments, program: EditorProgram
     private val front = state.front
     private val saves = front != null && front !is PreferencesDocument
 
+    /** Why nothing can be saved now, null where it can. */
+    private val unsaved: String? = if (front == null) noDocument else if (saves) null else "Preferences are kept as they are changed".loc
+
     val new: MenuItem =
         if (Command.NEW in state.ownCommands) MenuItem(ownTitle(state, Command.NEW), keys.label(Command.NEW), Icons.Plus) { state.runs(Command.NEW) }
         else MenuItem(if (state.newMakesDocument) "New file".loc else "New…".loc, keys.label(Command.NEW), Icons.Plus, searchAs = "New".loc) { state.newDocument() }
@@ -70,9 +73,9 @@ class HostMenu internal constructor(state: HostDocuments, program: EditorProgram
             MenuItem(RECENT_DIRECTORIES.loc, enabled = worked.isNotEmpty(), children = worked, tip = if (worked.isEmpty()) "No directory opened yet".loc else null),
         )
     }
-    val save: MenuItem = MenuItem("Save".loc, keys.label(Command.SAVE), Icons.Save, enabled = saves) { front?.let(state::save) }
-    val saveAs: MenuItem = MenuItem("Save as…".loc, keys.label(Command.SAVE_AS), enabled = saves) { front?.let { state.saveAs(it) } }
-    val close: MenuItem = MenuItem("Close".loc, keys.label(Command.CLOSE_TAB), enabled = front != null && state.closes(front)) { front?.let(state::close) }
+    val save: MenuItem = MenuItem("Save".loc, keys.label(Command.SAVE), Icons.Save, enabled = saves, tip = unsaved) { front?.let(state::save) }
+    val saveAs: MenuItem = MenuItem("Save as…".loc, keys.label(Command.SAVE_AS), enabled = saves, tip = unsaved) { front?.let { state.saveAs(it) } }
+    val close: MenuItem = MenuItem("Close".loc, keys.label(Command.CLOSE_TAB), enabled = front != null && state.closes(front), tip = if (front == null) noDocument else if (!state.closes(front)) "This tab always stays open".loc else null) { front?.let(state::close) }
     val showInFileManager: MenuItem? = if (state.platform.hasFileManager) showInFileManager(state, front) else null
 
     /** The document in front's own commands, as its exports (docs/ux-standards.md W7). */
@@ -80,10 +83,10 @@ class HostMenu internal constructor(state: HostDocuments, program: EditorProgram
 
     /** The front document's last step to undo and redo, by name, with their keys. */
     val undo: MenuItem = front?.undo.let { undo ->
-        MenuItem(undo?.undoLabel ?: "Undo".loc, keys.label(Command.UNDO), Icons.Undo, enabled = undo?.canUndo == true, searchAs = "Undo".loc) { undo?.undo() }
+        MenuItem(undo?.undoLabel ?: "Undo".loc, keys.label(Command.UNDO), Icons.Undo, enabled = undo?.canUndo == true, searchAs = "Undo".loc, tip = "Nothing to undo".loc.takeIf { undo?.canUndo != true }) { undo?.undo() }
     }
     val redo: MenuItem = front?.undo.let { undo ->
-        MenuItem(undo?.redoLabel ?: "Redo".loc, keys.label(Command.REDO), Icons.Redo, enabled = undo?.canRedo == true, searchAs = "Redo".loc) { undo?.redo() }
+        MenuItem(undo?.redoLabel ?: "Redo".loc, keys.label(Command.REDO), Icons.Redo, enabled = undo?.canRedo == true, searchAs = "Redo".loc, tip = "Nothing to redo".loc.takeIf { undo?.canRedo != true }) { undo?.redo() }
     }
 
     /** What shows or hides the left pane, where the program's modules dock any panels there (the IDE's files). */
@@ -189,9 +192,12 @@ private fun showInFileManager(state: HostDocuments, document: EditorDocument?): 
     val file = document?.takeUnless { it.untitled }?.file
     return MenuItem(
         SHOW_IN_FILE_MANAGER.loc, icon = Icons.Directory, enabled = file != null,
-        tip = if (document != null && document !is PreferencesDocument && file == null) saveFirst else null,
+        tip = if (file != null) null else if (document == null) noDocument else if (document is PreferencesDocument) "Preferences are in no file of their own".loc else saveFirst,
     ) { file?.let { state.reveal(it) } }
 }
+
+/** Why nothing can be done to a document while none is open. */
+internal val noDocument: String get() = "No document is open".loc
 
 /** Why a document not yet saved is shown in no file manager. */
 val saveFirst: String get() = "Save it first: it is in no file yet".loc
