@@ -54,10 +54,12 @@ fun HostStart(
     // As the page shows, and as its window is used again: a drive may have come or gone meanwhile.
     val used = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(state, used) { if (used) state.lookForRecent() }
+    // Files held near its edges scroll it.
+    val carry = LocalCarryHere.current
     StartPage(
         program.name, about?.line.orEmpty(), programMark(program), actions, recent, presets, Modifier.clearOfNotice(),
         wordmark = about?.wordmark, foot = about?.version.orEmpty(), recentName = recentName, search = search, side = side, below = below, beside = beside,
-        presetsName = presetsName,
+        presetsName = presetsName, carried = { carry?.place },
     )
 }
 

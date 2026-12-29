@@ -1142,7 +1142,7 @@ open class HostDocuments(
         openOf(normal)?.let { open ->
             show(open)
             then(open)
-            return filesLately.note(normal)
+            return filesLately.note(if (open.untitled) normal else open.file ?: normal)
         }
         if (normal in opening) return
         opening.add(normal)
@@ -1164,17 +1164,30 @@ open class HostDocuments(
                 opening.remove(normal)
             }
             if (opened != null) {
-                show(opened)
-                filesLately.note(normal)
-                then(opened)
+                // A project opened by a file in it is its directory's document: open already, that one comes forward.
+                val file = opened.file?.takeUnless { opened.untitled || it == normal }
+                val shown = file?.let(::openOf) ?: opened
+                if (shown !== opened) {
+                    locked(typed) { typed.removeAll { it.first === opened } }
+                    runCatching { opened.close() }.onFailure { log.warning("${opened.title} did not close cleanly: ${it.message}") }
+                }
+                if (file != null) askedAs[normal] = shown
+                show(shown)
+                filesLately.note(file ?: normal)
+                then(shown)
             }
         }
     }
 
+    /** The documents open whose file is another than the one asked for, as a project's directory for a file in it, by what was asked. */
+    private val askedAs = HashMap<FilePath, EditorDocument>()
+
     /** The document open of [file], where one is. */
     private fun openOf(file: FilePath): EditorDocument? {
         // Of two views of it, the one in use, else the one on the side in use.
-        val open = documents.filter { !it.untitled && fileOf(it) == file }
+        askedAs.values.retainAll { it in documents }
+        val by = askedAs[file]
+        val open = documents.filter { !it.untitled && (fileOf(it) == file || it === by) }
         return open.firstOrNull { it === front } ?: open.firstOrNull { windows.windowOf(it) === active && windows.inSecond(it) == splitOf(active).inSecond } ?: open.firstOrNull()
     }
 

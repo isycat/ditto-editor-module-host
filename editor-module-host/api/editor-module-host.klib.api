@@ -931,6 +931,12 @@ final class com.isycat.editormodule.host/TabDrop { // com.isycat.editormodule.ho
 final class com.isycat.editormodule.host/WindowCarry : com.isycat.editormodule/CarryTarget { // com.isycat.editormodule.host/WindowCarry|null[0]
     constructor <init>(com.isycat.editormodule.host/HostDocuments, com.isycat.editormodule.host/EditorProgram, kotlinx.coroutines/CoroutineScope, toolkit.ui/TabWindow<com.isycat.editormodule.extension/EditorDocument>? = ...) // com.isycat.editormodule.host/WindowCarry.<init>|<init>(com.isycat.editormodule.host.HostDocuments;com.isycat.editormodule.host.EditorProgram;kotlinx.coroutines.CoroutineScope;toolkit.ui.TabWindow<com.isycat.editormodule.extension.EditorDocument>?){}[0]
 
+    final var carrier // com.isycat.editormodule.host/WindowCarry.carrier|{}carrier[0]
+        final fun <get-carrier>(): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.host/WindowCarry.carrier.<get-carrier>|<get-carrier>(){}[0]
+    final var lit // com.isycat.editormodule.host/WindowCarry.lit|{}lit[0]
+        final fun <get-lit>(): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.host/WindowCarry.lit.<get-lit>|<get-lit>(){}[0]
+    final var place // com.isycat.editormodule.host/WindowCarry.place|{}place[0]
+        final fun <get-place>(): androidx.compose.ui.geometry/Offset? // com.isycat.editormodule.host/WindowCarry.place.<get-place>|<get-place>(){}[0]
     final var sideAt // com.isycat.editormodule.host/WindowCarry.sideAt|{}sideAt[0]
         final fun <get-sideAt>(): kotlin/Function1<androidx.compose.ui.geometry/Offset, kotlin/Boolean?> // com.isycat.editormodule.host/WindowCarry.sideAt.<get-sideAt>|<get-sideAt>(){}[0]
         final fun <set-sideAt>(kotlin/Function1<androidx.compose.ui.geometry/Offset, kotlin/Boolean?>) // com.isycat.editormodule.host/WindowCarry.sideAt.<set-sideAt>|<set-sideAt>(kotlin.Function1<androidx.compose.ui.geometry.Offset,kotlin.Boolean?>){}[0]
@@ -944,6 +950,7 @@ final class com.isycat.editormodule.host/WindowCarry : com.isycat.editormodule/C
     final fun left() // com.isycat.editormodule.host/WindowCarry.left|left(){}[0]
     final fun letGo(): com.isycat.editormodule/CarryTarget? // com.isycat.editormodule.host/WindowCarry.letGo|letGo(){}[0]
     final fun over(com.isycat.editormodule/Carried, androidx.compose.ui.geometry/Offset): com.isycat.editormodule/DropEffect // com.isycat.editormodule.host/WindowCarry.over|over(com.isycat.editormodule.Carried;androidx.compose.ui.geometry.Offset){}[0]
+    final fun tabsFor(com.isycat.editormodule.extension/EditorDocument): com.isycat.editormodule.ui/DocumentTabs // com.isycat.editormodule.host/WindowCarry.tabsFor|tabsFor(com.isycat.editormodule.extension.EditorDocument){}[0]
 
     final object Start // com.isycat.editormodule.host/WindowCarry.Start|null[0]
 }

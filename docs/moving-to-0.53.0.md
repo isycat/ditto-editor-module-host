@@ -1,0 +1,31 @@
+# Host 0.53.0
+
+It takes the compose-lib with `onOver`, `CarriedStack(pictureSize)` and `TabPlaces.lit`, 1.0.25.
+
+## Carrying something from one document to another (EDITOR-231)
+
+- `LocalDocumentTabs.current` in a document's content gives the tabs of its window. While the document carries something of its own, as a
+  card, it calls `tabs.over(at) { it takes the card }` at each move, `at` in the window's pixels (`localToWindow`). The answer is the other
+  document whose tab lies there and takes it, or null. That tab has a ring, and its document comes to the front after 600 ms. Held over its
+  own tab, the document comes back.
+- `tabs.left()` once it is let go or taken back.
+- Until then the document it began in stays composed behind the one shown, with no `keptComposed` needed: its gesture goes on, and what it
+  draws in a popup, as `CarriedAtPointer`, still shows. `LocalDocumentShown` is false in it meanwhile.
+- Letting go over the other document's own page is the program's: `at` is still the window's, and `DocumentContext.documentInFront` says
+  what shows.
+
+## Dragging in lists, and files over the start page (EDITOR-232, compose-lib 1.0.25)
+
+- `ItemList`, `Tree` and `ReorderList`: `onOver(keys, drop)` says where what is dragged in them would go, null where it would stay as it
+  is, or its place is refused. Each place is told once, and null as the drag ends, after `onMove`.
+- `CarriedStack(pictureSize = DpSize(66.dp, 93.dp))` for upright pictures; 96 by 64 without it.
+- The host's start page scrolls while files are held near its upper or lower edge. A program with a `StartPage` of its own gives
+  `carried = { place }`, as its `startCarryTarget` hears it. Lists on the page that are dragged in scroll it too.
+- A row that takes something in has a ring of 2 and a 12% tint, in every list.
+
+## A project opened by a file in it (EDITOR-208)
+
+- A document whose `file` is another than the one that was opened, as a project's directory for its head file, stands under Recent by its own
+  `file`, once. Opened again by either, the open one comes forward. A program takes out its own way round that.
+- Opened by its head file for the first time while it is open as its directory, it is read once more before that is known, and that second
+  document is closed unseen.
