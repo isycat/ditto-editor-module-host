@@ -35,6 +35,9 @@ interface DocumentKind<D> {
     /** [document] is about to go, still in its window: where another than the tab beside it is to come forward in its place, this shows that one. */
     fun closing(document: D) {}
 
+    /** Whether [document] covers the whole main window while it is in front there, both its sides where it shows two, as Preferences do. */
+    fun covers(document: D): Boolean = false
+
     /** Releases what [document] holds, its tab gone. */
     fun closed(document: D)
 }
@@ -54,7 +57,7 @@ class OpenDocuments<D : Any>(
     val documents = mutableStateListOf<D>()
 
     /** The documents over the program's windows, each with the one in front. */
-    val windows = TabWindows<D>({ documents }, nextComesForward) { order, document -> documents.follow(order, document) }
+    val windows = TabWindows<D>({ documents }, nextComesForward, kind::covers) { order, document -> documents.follow(order, document) }
 
     /** The window in use, the one the person last turned to, whose document in front the program's commands act on; null for the main one. */
     var active: TabWindow<D>?
@@ -97,7 +100,7 @@ class OpenDocuments<D : Any>(
     /** The document showing in [window], the main one for null. */
     fun frontOf(window: TabWindow<D>?): D? = windows.frontOf(window)
 
-    /** The documents [window] shows as tabs, the main one's for null, in their tabs' order. */
+    /** The documents [window] shows as tabs, the main one's for null, in their tabs' order; where it shows two side by side, the first side's before the second's. */
     fun documentsIn(window: TabWindow<D>?): List<D> = windows.itemsIn(window)
 
     /** Shows [document], in a tab of its own once it is new, in the window in use; one open in another window comes forward there. */
@@ -120,6 +123,14 @@ class OpenDocuments<D : Any>(
     fun moveInto(document: D, window: TabWindow<D>?, index: Int) {
         if (document in documents) windows.moveInto(document, window, index)
     }
+
+    /** As [moveInto], to [window]'s [second] side or its first ([TabWindows.moveInto]). */
+    fun moveInto(document: D, window: TabWindow<D>?, index: Int, second: Boolean) {
+        if (document in documents) windows.moveInto(document, window, index, second)
+    }
+
+    /** Shows [document] beside the rest of its window, on a second side of its own ([TabWindows.split]); whether it did. */
+    fun split(document: D): Boolean = document in documents && windows.split(document).also { if (it) turnedTo(document) }
 
     /** Closes [window]: its documents go back to the main window, the one it showed showing there. */
     fun closeWindow(window: TabWindow<D>) = windows.close(window)

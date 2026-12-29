@@ -55,6 +55,8 @@ fun HostScreen(
     // open as Open opens them: the program's own files and those it brings in, the rest passed over.
     HostEffects(state, program, front, torn)
     val keysBefore = remember { KeysBeforePress() }
+    val sides = remember(state, torn) { WindowSides(state, program, torn) }
+    sides.touch = com.isycat.compose.ditto.Ditto.touch
     Column(
         Modifier.fillMaxSize().background(Theme.colors.window).filesDropped { files -> state.takesInput && state.dropped(files, state.frontOf(torn)) }
             .onPreviewKeyEvent(onPreviewKey)
@@ -67,7 +69,7 @@ fun HostScreen(
             .let { if (keys != null) it.routesKeys(keys) else it },
     ) {
         // The bar and the notices leave the editing keys where a press on them found them.
-        androidx.compose.runtime.CompositionLocalProvider(LocalKeysBeforePress provides keysBefore) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalKeysBeforePress provides keysBefore, LocalWindowSides provides sides) {
             HostTitleBar(state, program, controls, torn, tearsOff, onSearch)
             HostBody(state, program, front, torn, fileTypes)
             if (com.isycat.compose.ditto.Ditto.touch) HostBottomBar(state, program, torn)

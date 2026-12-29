@@ -196,10 +196,10 @@ private fun ColumnScope.WorkArea(state: HostDocuments, program: EditorProgram, f
         }
     }
     val middle: @Composable () -> Unit = {
-        Box(Modifier.fillMaxSize()) {
+        DocumentSides(state, torn, LocalWindowSides.current, front, covered) { second, shown, hidden ->
             // Each document in a composition of its own: what it remembers, a view's own window among it, is its own,
             // never the document shown before it in the same place.
-            ShownOrKept(state, front, torn, panels, covered) { if (program.start != null) program.start!!.invoke(state) else HostStart(state, program) }
+            ShownOrKept(state, shown, torn, second, panels, hidden) { if (program.start != null) program.start!!.invoke(state) else HostStart(state, program) }
         }
     }
     // The main window's documents with the modules' panels docked round them, in what the program wraps its work area
@@ -322,16 +322,17 @@ private class KeptDocument {
  * it takes no pointer and draws nothing, and is laid out and drawn again as it shows, nothing composed anew; kept behind,
  * it tells the semantics nothing. Each document in a composition of its own: what it remembers, a view's own window among
  * it, is its own, never the document shown before it in the same place. Over a document a panel designs stands the
- * choice between design and code ([DesignChoice]).
+ * choice between design and code ([DesignChoice]). Of a window that shows two documents side by side, one side: its
+ * [second], or its first, which alone has the middle's panels and the start.
  */
 @Composable
-private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: toolkit.ui.TabWindow<EditorDocument>?, panels: KeptPanels, covered: Boolean, start: @Composable () -> Unit) {
+private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: toolkit.ui.TabWindow<EditorDocument>?, second: Boolean?, panels: KeptPanels, covered: Boolean, start: @Composable () -> Unit) {
     val kept = remember { KeptDocument() }
     // In design, its designing panel shows in its place (EditorPanel.designs).
     val designer = front?.let(state.docks::designerOf)
-    if (torn == null) kept.document = (front?.takeIf { it.keptComposed && designer == null } ?: kept.document)?.takeIf { it in state.documentsIn(null) }
+    if (torn == null) kept.document = (front?.takeIf { it.keptComposed && designer == null } ?: kept.document)?.takeIf { it in if (second == null) state.documentsIn(null) else state.documentsIn(null, second) }
     val keptShown = !covered && front != null && designer == null && front === kept.document
-    val middle = state.middle.takeIf { torn == null && front == null }
+    val middle = state.middle.takeIf { torn == null && second != true && front == null }
     // Come forward, it has the editing keys, until a press elsewhere takes them.
     androidx.compose.runtime.LaunchedEffect(front) { state.keysToFront = true }
     androidx.compose.ui.layout.Layout(
@@ -351,11 +352,11 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
                     front == null -> if (middle == null) start()
                     // Covered, one that does not keep itself composed goes, as with any other tab in front.
                     !keptShown && !covered -> key(front) {
-                        if (designer != null) designer.panel.Content(state.designPlace, Modifier.fillMaxSize()) else front.Content(Modifier.fillMaxSize())
+                        if (designer != null) designer.panel.Content(state.designPlaceOf(front), Modifier.fillMaxSize()) else front.Content(Modifier.fillMaxSize())
                     }
                 }
             }
-            val docked = if (torn == null) state.docks.tabs.getValue(com.isycat.editormodule.host.Dock.CENTER).filter { it === middle || panels.keeps(it) } else emptyList()
+            val docked = if (torn == null && second != true) state.docks.tabs.getValue(com.isycat.editormodule.host.Dock.CENTER).filter { it === middle || panels.keeps(it) } else emptyList()
             OneShown(docked, middle, Modifier.fillMaxSize()) { panel -> panels.Content(panel) }
             Box { if (front != null && !covered && state.docks.designs(front)) DesignChoice(state, front) }
         },
@@ -363,7 +364,7 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
     ) { screens, constraints ->
         val shown = screens[if (keptShown) 0 else if (middle != null) 2 else 1].measure(constraints)
         val choice = screens[3].measure(constraints.copy(minWidth = 0, minHeight = 0))
-        val top = designer?.panel?.designTop(state.designPlace) ?: 0.dp
+        val top = front?.let { designer?.panel?.designTop(state.designPlaceOf(it)) } ?: 0.dp
         layout(constraints.maxWidth, constraints.maxHeight) {
             shown.place(0, 0)
             choice.place(constraints.maxWidth - choice.width - CHOICE_INSET.roundToPx(), (top + CHOICE_INSET).roundToPx())

@@ -16,6 +16,7 @@ import com.isycat.compose.ditto.Ditto
 import com.isycat.compose.ditto.DocumentTab
 import com.isycat.compose.ditto.History
 import com.isycat.compose.ditto.TabSet
+import com.isycat.compose.ditto.TabSides
 import com.isycat.compose.ditto.TitleBar
 import com.isycat.compose.ditto.TitleMenu
 import com.isycat.editormodule.Command
@@ -37,6 +38,7 @@ import toolkit.ui.InterfaceLook
 import toolkit.ui.LocalAppIcon
 import toolkit.ui.LocalCommandFailures
 import toolkit.ui.SearchBar
+import toolkit.ui.TabStrip
 import toolkit.ui.TabWindow
 import toolkit.ui.Theme
 import toolkit.ui.WindowControls
@@ -57,6 +59,8 @@ const val HOST_MENU_TAG = "host-menu"
  * document and each panel docked in the middle, the program's and its modules' own signs, quick search, undo and redo,
  * and the window's buttons where its caption came off ([controls]). Tabs drag along it to a new order; pulled off it,
  * where the program [tearsOff], they go to another of its windows let go on that one's bar, or a window of their own.
+ * Where it [EditorProgram.splits], one let go on the right part of the document's area shows beside the rest, and each of
+ * the window's two sides then has its tabs over it, with no line between ([WindowSides]).
  * In a program that opened under 600 wide it holds the mark, the menu, the front document's name, which lists them all, and
  * quick search; the rest is in [HostBottomBar].
  *
@@ -69,6 +73,9 @@ internal fun HostTitleBar(state: HostDocuments, program: EditorProgram, controls
     val front = state.frontOf(torn)
     val failures = LocalCommandFailures.current
     val icon = program.icon
+    val sides = LocalWindowSides.current
+    val split = sides?.shown == true
+    val tabs = hostTabs(state, program, torn, tearsOff, sides, if (split) false else null)
     TitleBar(
         program.titleBar?.invoke(state) ?: AnnotatedString(program.workingOn(state) ?: hostTitle(program)),
         mark = if (icon != null) rememberVectorPainter(icon) else LocalAppIcon.current,
@@ -91,15 +98,16 @@ internal fun HostTitleBar(state: HostDocuments, program: EditorProgram, controls
             state.active = torn
             state.showStart()
         }),
-        atHome = front == null && (torn != null || state.middle == null),
+        atHome = (if (split) state.splitOf(torn).frontOf(false) else front) == null && (torn != null || state.middle == null),
         // New's keys only where New shows the start: no key does where it makes a document, or does what the program says.
         homeKeys = if (state.newMakesDocument || Command.NEW in state.ownCommands) emptyList() else keyCaps(keymap.label(Command.NEW)),
-        tabs = hostTabs(state, program, front, torn, tearsOff),
+        tabs = tabs,
         onSearch = if (SearchBar.shown) onSearch else null, searchKeys = keyCaps(keymap.label(Command.QUICK_SEARCH)),
         history = hostHistory(state, front),
         // While the program still opens what the window shows, the bar is the window's alone: to move, put away or close.
         waiting = !state.takesInput,
         doors = Modifier.leavesKeyboard().pressesLeaveKeys(state),
+        sides = if (split && sides != null) TabSides(hostTabs(state, program, torn, tearsOff, sides, true), sides.places) else null,
     ) {
         HostSigns(state, program, torn)
     }
@@ -139,27 +147,37 @@ private fun RowScope.HostSigns(state: HostDocuments, program: EditorProgram, tor
 internal fun HostBottomBar(state: HostDocuments, program: EditorProgram, torn: TabWindow<EditorDocument>?) =
     BottomBar(hostHistory(state, state.frontOf(torn)), Modifier.leavesKeyboard().pressesLeaveKeys(state)) { HostSigns(state, program, torn) }
 
-/** The tabs of the window [torn] is, the main one where null: the panels docked in the middle first, then its documents, then the files still opening. */
+/**
+ * The tabs of the window [torn] is, the main one where null, or of its [second] side or its first where it shows two: the
+ * panels docked in the middle first, then its documents, then the files still opening.
+ */
 @Composable
-private fun hostTabs(state: HostDocuments, program: EditorProgram, front: EditorDocument?, torn: TabWindow<EditorDocument>?, tearsOff: Boolean): TabSet {
+private fun hostTabs(state: HostDocuments, program: EditorProgram, torn: TabWindow<EditorDocument>?, tearsOff: Boolean, sides: WindowSides?, second: Boolean?): TabSet {
+    val split = state.splitOf(torn)
+    val front = if (second == null) state.frontOf(torn) else split.frontOf(second)
     // The program's own views beside its documents keep their place.
-    val panels = if (torn == null) state.docks.tabs.getValue(Dock.CENTER).toList() else emptyList()
-    val documents = state.documentsIn(torn)
-    val opening = if (torn == null) state.opening.toList() else emptyList()
+    val panels = if (torn == null && second != true) state.docks.tabs.getValue(Dock.CENTER).toList() else emptyList()
+    val documents = if (second == null) state.documentsIn(torn) else state.documentsIn(torn, second)
+    val opening = if (torn == null && (second == null || second == split.inSecond)) state.opening.toList() else emptyList()
     val strip = rememberTabStrip(
         family = state.takeIf { tearsOff },
         onReceive = { key, index ->
-            state.moveInto(key as EditorDocument, torn, (index - panels.size).coerceIn(0, documents.size))
+            val at = (index - panels.size).coerceIn(0, documents.size)
+            if (second == null) state.moveInto(key as EditorDocument, torn, at) else state.moveInto(key as EditorDocument, torn, at, second)
             true
         },
-        onLetGo = { letGo -> state.tearOff(letGo.key as EditorDocument, letGo.screen) },
+        onLetGo = { letGo ->
+            val document = letGo.key as EditorDocument
+            if (sides?.letGo(document, letGo.inWindow, second) != true && tearsOff) state.tearOff(document, letGo.screen)
+        },
     )
+    sides?.strips?.set(second == true, strip)
     return TabSet(
         panels.map { panel -> DocumentTab(panel, panel.title.loc, panel.icon, fixed = true) } +
             documents.map { document -> documentTab(state, program, document) } +
             // A file still opening, as a tab saying so, where its document will show.
             opening.map { file -> DocumentTab(file, "Opening {file}…".loc("file" to file.name), program.icon ?: Icons.File, about = file.shown, fixed = true) },
-        front ?: if (torn == null) state.middle else null,
+        front ?: if (torn == null && second != true) state.middle else null,
         onFront = { key ->
             when (key) {
                 is EditorDocument -> state.show(key)
@@ -171,16 +189,19 @@ private fun hostTabs(state: HostDocuments, program: EditorProgram, front: Editor
             order.add((to - panels.size).coerceIn(0, order.size), key)
             state.documents.follow(order, key)
         },
-        onTear = if (tearsOff) strip::letGo else null,
+        onTear = if (tearsOff || sides?.splits == true) strip::letGo else null,
         onKeep = { key -> (key as? EditorDocument)?.file?.let(state::keep) },
         // A phone's list of the documents ends in it.
         onAdd = if (!Ditto.touch && !program.newTab) null else ({
             state.active = torn
+            if (second != null) state.turnTo(torn, second)
             program.onNewTab?.invoke(state) ?: perform(state, Command.NEW)
         }),
         look = InterfaceLook.tabs, ground = Theme.colors.window,
         closeKeys = state.settings.keymap.label(Command.CLOSE_TAB).orEmpty(),
         places = strip.places,
+        beside = if (second == null) null else sides?.strips?.get(!second)?.places,
+        onCarry = if (sides?.splits == true) ({ key, at -> sides.carries(key as EditorDocument, at) }) else null,
     )
 }
 

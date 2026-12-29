@@ -352,9 +352,11 @@ class HostDocks(
 }
 
 /** Where a module's panel works on the host: the program's documents, and the one in front. */
-class HostPanelPlace(private val state: HostDocuments, override val inMiddle: Boolean = false) : PanelPlace {
+class HostPanelPlace internal constructor(private val state: HostDocuments, override val inMiddle: Boolean, private val shows: () -> EditorDocument?) : PanelPlace {
+    constructor(state: HostDocuments, inMiddle: Boolean = false) : this(state, inMiddle, { state.worksOn })
+
     override val documents get() = state.moduleContext
-    override val front: EditorDocument? get() = state.worksOn
+    override val front: EditorDocument? get() = shows()
     override fun inDesign(document: EditorDocument): Boolean = state.docks.designerOf(document) != null
     override fun design(document: EditorDocument, design: Boolean) = state.docks.design(document, design)
 }

@@ -5,7 +5,7 @@ import com.isycat.editormodule.sample.NoteModule
 import toolkit.ui.Label
 
 /** The program: notes, made of the notes module alone. */
-internal val notes = EditorProgram("notes", "Notes") { Label("Start a note") }
+internal val notes = EditorProgram("notes", "Notes", splits = true) { Label("Start a note") }
 
 /** Its modules. */
 internal fun notesModules() = listOf(NoteModule())
