@@ -85,6 +85,8 @@ internal actual object TestMouse {
         }
     }
 
+    actual fun overOthers(at: IntOffset): String? = null
+
     actual fun sizes(): PointerSizes? = null
 
     @Suppress("DEPRECATION")

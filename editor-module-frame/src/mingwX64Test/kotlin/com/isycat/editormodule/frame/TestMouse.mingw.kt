@@ -3,15 +3,26 @@
 package com.isycat.editormodule.frame
 
 import androidx.compose.ui.unit.IntOffset
+import kotlinx.cinterop.UShortVar
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.allocArray
+import kotlinx.cinterop.cValue
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.sizeOf
+import kotlinx.cinterop.toCPointer
+import kotlinx.cinterop.toKStringFromUtf16
 import platform.windows.CURSORINFO
+import platform.windows.GA_ROOT
+import platform.windows.GetAncestor
+import platform.windows.GetClassNameW
 import platform.windows.GetCursor
 import platform.windows.GetCursorInfo
 import platform.windows.GetCursorPos
+import platform.windows.GetWindowTextW
+import platform.windows.HWND
+import platform.windows.HWND_TOPMOST
 import platform.windows.IDC_SIZENS
 import platform.windows.IDC_SIZEWE
 import platform.windows.LoadCursorW
@@ -21,7 +32,12 @@ import platform.windows.MOUSEEVENTF_MOVE
 import platform.windows.MOUSEEVENTF_RIGHTDOWN
 import platform.windows.MOUSEEVENTF_RIGHTUP
 import platform.windows.POINT
+import platform.windows.SWP_NOACTIVATE
+import platform.windows.SWP_NOMOVE
+import platform.windows.SWP_NOSIZE
 import platform.windows.SetCursorPos
+import platform.windows.SetWindowPos
+import platform.windows.WindowFromPoint
 import platform.windows.mouse_event
 
 internal actual object TestMouse {
@@ -41,6 +57,19 @@ internal actual object TestMouse {
         val point = alloc<POINT>()
         GetCursorPos(point.ptr)
         IntOffset(point.x, point.y)
+    }
+
+    actual fun overOthers(at: IntOffset): String? = memScoped {
+        val own: HWND = NativeDesktop.mainParent().toCPointer() ?: return null
+        val point = cValue<POINT> { x = at.x; y = at.y }
+        val there = GetAncestor(WindowFromPoint(point), GA_ROOT.convert())
+        SetWindowPos(own, HWND_TOPMOST, 0, 0, 0, 0, (SWP_NOSIZE or SWP_NOMOVE or SWP_NOACTIVATE).toUInt())
+        if (there == own) return null
+        val text = allocArray<UShortVar>(256)
+        GetClassNameW(there, text, 256)
+        val name = text.toKStringFromUtf16()
+        GetWindowTextW(there, text, 256)
+        "$name \"${text.toKStringFromUtf16()}\""
     }
 
     private var said = ""

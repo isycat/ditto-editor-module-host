@@ -126,6 +126,7 @@ class PanelSizeWindowTest {
                 CoroutineScope(NativeDesktop.mainThread).launch {
                     try {
                         waitFor("panel") { inside != null && runCatching { NativeDesktop.captureWindow() }.isSuccess && pointer.contentOnScreen() != null }
+                        TestMouse.overOthers(checkNotNull(pointer.contentOnScreen()).center)?.let { println("over the test's window: $it") }
                         delay(500)
                         steps(window)
                         done = true

@@ -24,6 +24,9 @@ internal expect object TestMouse {
     /** Whether the pointer shows the arrows of an edge dragged sideways, or up and down; null where the system does not say. */
     fun sizes(): PointerSizes?
 
+    /** Puts the program's window over all others, which would take the mouse; says what lay over it [at] a place on the screen, or null. */
+    fun overOthers(at: IntOffset): String?
+
     /** Whether the pointer is seen; null where the system does not say. */
     fun seen(): Boolean?
 

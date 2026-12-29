@@ -33,6 +33,8 @@ internal actual object TestMouse {
         IntOffset(x.value, y.value)
     }
 
+    actual fun overOthers(at: IntOffset): String? = null
+
     actual fun sizes(): PointerSizes? = when (test_pointer_sizes()) {
         -1 -> null
         1 -> PointerSizes.ACROSS
