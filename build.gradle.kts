@@ -365,8 +365,8 @@ subprojects {
         resolutionStrategy.eachDependency {
             // compose-lib is of the same group, under numbers of its own.
             if (requested.group == "com.isycat.compose") when (requested.version.orEmpty().substringBefore('-')) {
-                "1.13.0" -> useVersion("1.13.0-cpu-1")
-                "0.156.1" -> useVersion("0.156.1-cpu-1")
+                "1.13.0" -> useVersion("1.13.0-cpu-2")
+                "0.156.1" -> useVersion("0.156.1-cpu-2")
             }
         }
     }
