@@ -115,8 +115,11 @@ class WindowKeysTest {
 
     private fun drawn() = repeat(3) { scene.render(time++ * 16_000_000) }
 
-    private fun event(key: Key, down: Boolean, ctrl: Boolean = false, shift: Boolean = false) =
-        scene.sendKeyEvent(KeyEvent(key, if (down) KeyEventType.KeyDown else KeyEventType.KeyUp, isCtrlPressed = ctrl, isShiftPressed = shift))
+    /** [ctrl] is a Mac's Command, but with Tab, which goes by Control there too. */
+    private fun event(key: Key, down: Boolean, ctrl: Boolean = false, shift: Boolean = false) {
+        val command = ctrl && state.settings.keymap.mac && key != Key.Tab && key != Key.CtrlLeft
+        scene.sendKeyEvent(KeyEvent(key, if (down) KeyEventType.KeyDown else KeyEventType.KeyUp, isCtrlPressed = ctrl && !command, isMetaPressed = command, isShiftPressed = shift))
+    }
 
     private fun press(key: Key, ctrl: Boolean = false, shift: Boolean = false) {
         event(key, true, ctrl, shift)
