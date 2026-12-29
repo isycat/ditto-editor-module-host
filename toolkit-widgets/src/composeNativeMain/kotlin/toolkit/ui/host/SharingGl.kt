@@ -82,7 +82,7 @@ internal class SharingGl internal constructor(private val found: Map<String, COp
     private fun importSemaphore(semaphore: UInt, handle: Long) = importSemaphoreHandle(this, semaphore, handle)
 
     /** What OpenGL made of a picture's handles: its memory, a texture on it, and its semaphores. */
-    class Imports(val memory: UInt, val texture: UInt, val ready: UInt, val done: UInt)
+    internal class Imports(val memory: UInt, val texture: UInt, val ready: UInt, val done: UInt)
 
     /**
      * Imports a picture of [width] by [height] pixels and [size] bytes, whose [handles] are the caller's no more. They are
