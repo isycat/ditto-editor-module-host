@@ -230,6 +230,9 @@ class DocumentSidesTest {
         }
     }
 
+    /** Held to copy what is dragged, as files are. */
+    private val copies get() = if (state.settings.keymap.mac) Key.AltLeft else Key.CtrlLeft
+
     private fun ComposeUiTest.dragsCopying(from: Offset, to: Offset) {
         onNodeWithTag("window").performMultiModalInput {
             mouse {
@@ -237,12 +240,12 @@ class DocumentSidesTest {
                 press()
                 moveTo(from + (to - from) * 0.5f)
             }
-            key { keyDown(Key.CtrlLeft) }
+            key { keyDown(copies) }
             mouse {
                 moveTo(to)
                 release()
             }
-            key { keyUp(Key.CtrlLeft) }
+            key { keyUp(copies) }
         }
         waitForIdle()
     }
