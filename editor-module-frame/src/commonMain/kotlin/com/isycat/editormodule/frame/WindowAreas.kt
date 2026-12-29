@@ -15,6 +15,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
+import com.isycat.compose.ditto.Edge
+import com.isycat.compose.ditto.ViewPanels
 import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.WindowAreas
@@ -32,7 +34,28 @@ internal val LocalAreas = staticCompositionLocalOf<FrameAreas?> { null }
  */
 internal class FrameAreas(private val state: HostDocuments, private val torn: TabWindow<EditorDocument>?, private val focus: FocusManager, private val windowHasKeyboard: () -> Boolean) : WindowAreas {
     val requesters = HashMap<WindowArea, FocusRequester>()
-    var within: WindowArea? = null
+
+    /** The marked part the keyboard is in. */
+    var marked: WindowArea? = null
+
+    /** Whether anything in the window has the keyboard, in a marked part or not, as a notice's button. */
+    var somewhere = false
+
+    /** The panels that float over the documents, and those over one that covers the window ([EditorDocument.coversWindow]). */
+    val floating = ViewPanels()
+    val floatingOverCover = ViewPanels()
+    private val panels: ViewPanels get() = if (covered) floatingOverCover else floating
+    private val covered: Boolean get() = torn == null && state.front?.coversWindow == true
+
+    /** The part the keyboard is in: the panels floating at a side of the view are that side's. */
+    private val within: WindowArea?
+        get() = if (marked != WindowArea.VIEW) marked else when (panels.within) {
+            Edge.Left -> WindowArea.LEFT
+            Edge.Right -> WindowArea.RIGHT
+            else -> marked
+        }
+
+    override fun hidePanels(): Boolean = windowHasKeyboard() && !somewhere && panels.hideOrShow()
 
     override fun turn(step: Int): Boolean {
         // Pressed in another window of the program, as a panel's own.
@@ -44,10 +67,17 @@ internal class FrameAreas(private val state: HostDocuments, private val torn: Ta
     }
 
     private fun enter(area: WindowArea): Boolean {
-        val requester = requesters[area] ?: return false
-        // Out of sight behind what covers the window.
-        if (area in BESIDE && torn == null && state.front?.coversWindow == true) return false
-        val entered = requester.requestFocus(FocusDirection.Enter)
+        val requester = requesters[area]
+        // Docked ones are out of sight behind what covers the window.
+        if (area in BESIDE) {
+            val entered = !covered && requester?.requestFocus(FocusDirection.Enter) == true ||
+                (if (area == WindowArea.LEFT) panels.enter(Edge.Left) else area == WindowArea.RIGHT && panels.enter(Edge.Right))
+            if (entered) state.keysToFront = false
+            return entered
+        }
+        if (requester == null) return false
+        // The view, not a panel over it, which a view that takes no keyboard of its own would leave it to.
+        val entered = requester.requestFocus(FocusDirection.Enter) && !(area == WindowArea.VIEW && panels.within != null)
         if (area == WindowArea.VIEW) {
             // With nothing in it that takes the keyboard, it goes from where it was, and the keys are the document's.
             if (!entered) focus.clearFocus(force = true)
@@ -86,11 +116,11 @@ internal fun Modifier.windowArea(area: WindowArea): Modifier = composed {
         onDispose {
             if (areas.requesters[area] === requester) {
                 areas.requesters.remove(area)
-                if (areas.within == area) areas.within = null
+                if (areas.marked == area) areas.marked = null
             }
         }
     }
     Modifier.focusRequester(requester)
-        .onFocusChanged { if (it.hasFocus) areas.within = area else if (areas.within == area) areas.within = null }
+        .onFocusChanged { if (it.hasFocus) areas.marked = area else if (areas.marked == area) areas.marked = null }
         .focusGroup()
 }

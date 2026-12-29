@@ -29,6 +29,11 @@ internal object DittoWordsInLanguage : DittoWords() {
     override val allSelected: String get() = "All of it is selected".loc
     override val nothingToSelect: String get() = "There is no text yet".loc
     override val nothingToPaste: String get() = "No text was copied".loc
+    override val nothingToCopy: String get() = "This has no value to copy".loc
+    override val valuesDiffer: String get() = "The things chosen have different values".loc
+    override val nothingCopied: String get() = "Nothing is copied".loc
+    override val onlyRead: String get() = "This is only read".loc
+    override val doesntFit: String get() = "What was copied doesn’t fit here".loc
     override val hiddenText: String get() = "Hidden text is not copied".loc
     override val menu: String get() = "The menu: new, open, save and close".loc
     override val mixed: String get() = "Mixed".loc
@@ -226,6 +231,7 @@ internal object DittoWordsInLanguage : DittoWords() {
     override fun openThemWith(program: String): String = "Open them with {program}".loc("program" to program)
     override fun besides(what: String): String = "Beside {what}".loc("what" to what)
     override fun close(what: String): String = "Close {what}".loc("what" to what)
+    override fun edit(what: String): String = "Edit {what}".loc("what" to what)
     override fun jobs(count: Int): String = "{count} job".loc(count, "{count} jobs")
     override fun inApp(app: String): String = "in {app}".loc("app" to app)
     override fun unlink(what: String): String = "Unlink from {what}".loc("what" to what)

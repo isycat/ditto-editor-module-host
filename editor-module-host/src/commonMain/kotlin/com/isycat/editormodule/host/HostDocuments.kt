@@ -1185,6 +1185,7 @@ open class HostDocuments(
     /** Saves [document] where it was saved last, or asks where for one never saved; then does [then]. */
     fun save(document: EditorDocument, then: () -> Unit = {}) {
         if (document is PreferencesDocument) return then()
+        com.isycat.compose.ditto.keepTyped()
         if (document.untitled) return saveAs(document, then)
         scope.launch { if (saveTo(document, fileOf(document))) then() }
     }
@@ -1217,6 +1218,7 @@ open class HostDocuments(
     /** Asks where to save [document], saves it there, then does [then]. */
     fun saveAs(document: EditorDocument, then: () -> Unit = {}) {
         if (document is PreferencesDocument) return then()
+        com.isycat.compose.ditto.keepTyped()
         val own = typeOf(document)?.extensions.orEmpty()
         scope.launch {
             val chosen = dialogs.saveFile("Save {file}".loc("file" to document.title), fileOf(document), own.map { "*.$it" }.ifEmpty { listOf("*") }, typeOf(document)?.name?.loc ?: filesName) ?: return@launch
@@ -1487,9 +1489,15 @@ internal class IdentitySet<T : Any> {
 }
 
 /** The parts of one window the keyboard goes round, as F6 has it, for what draws the window to say ([HostDocuments.windowAreas]). */
-fun interface WindowAreas {
+interface WindowAreas {
     /** Moves the keyboard to the part [step] along from the one that has it, round from the last to the first, past those with nothing that takes it. Whether it moved. */
     fun turn(step: Int): Boolean
+
+    /**
+     * Hides the panels that float over the document, or shows them again, as Tab does while nothing in the window has the
+     * keyboard; where the document's view has it, the view hears Tab itself. False with nothing done: Tab goes on.
+     */
+    fun hidePanels(): Boolean
 }
 
 /** How many closed tabs are kept to bring back. */

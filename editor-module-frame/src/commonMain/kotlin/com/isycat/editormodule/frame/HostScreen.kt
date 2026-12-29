@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import com.isycat.editormodule.extension.EditorDocument
 import toolkit.ui.Theme
 import androidx.compose.ui.input.key.Key
@@ -56,6 +57,7 @@ fun HostScreen(
     // open as Open opens them: the program's own files and those it brings in, the rest passed over.
     HostEffects(state, program, front, torn)
     val keysBefore = remember { KeysBeforePress() }
+    val areas = rememberAreas(state, torn)
     Column(
         Modifier.fillMaxSize().background(Theme.colors.window).filesDropped { files -> state.takesInput && state.dropped(files, state.frontOf(torn)) }
             .onPreviewKeyEvent(onPreviewKey)
@@ -65,10 +67,12 @@ fun HostScreen(
             .sideButtons { back -> state.takesInput && (program.sideButton(state, back) || state.step(back)) }
             // A press anywhere but in the document in front takes the editing keys from it.
             .pressesGiveKeys(state, toFront = false, keysBefore)
+            // Routed through Compose, the keys are the screen's own while nothing in it has the keyboard.
+            .onFocusChanged { areas.somewhere = it.hasFocus && !(keys != null && it.isFocused) }
             .let { if (keys != null) it.routesKeys(keys) else it },
     ) {
         // The bar and the notices leave the editing keys where a press on them found them.
-        androidx.compose.runtime.CompositionLocalProvider(LocalKeysBeforePress provides keysBefore, LocalAreas provides rememberAreas(state, torn)) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalKeysBeforePress provides keysBefore, LocalAreas provides areas) {
             Box(Modifier.windowArea(WindowArea.TITLE), propagateMinConstraints = true) { HostTitleBar(state, program, controls, torn, tearsOff, onSearch) }
             HostBody(state, program, front, torn, fileTypes)
             if (com.isycat.compose.ditto.Ditto.touch) HostBottomBar(state, program, torn)

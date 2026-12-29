@@ -18,8 +18,11 @@ import androidx.compose.ui.unit.dp
 import com.isycat.compose.ditto.Ditto
 import com.isycat.compose.ditto.DittoTheme
 import com.isycat.compose.ditto.Field
+import com.isycat.compose.ditto.MenuItem
 import com.isycat.compose.ditto.NumberField
 import com.isycat.compose.ditto.Scheme
+import com.isycat.compose.ditto.Tree
+import com.isycat.compose.ditto.TreeItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -32,6 +35,7 @@ import kotlin.test.assertTrue
 class TextMenuWindowTest {
     private var name by mutableStateOf("Alpha")
     private var width by mutableStateOf(125.0)
+    private var chosen by mutableStateOf(emptySet<String>())
 
     private fun OwnWindow.at(text: String): Offset = assertNotNull(texts().find { it.text == text }, "\"$text\" among ${texts().map { it.text }}").bounds.center
 
@@ -66,6 +70,7 @@ class TextMenuWindowTest {
                 Column(Modifier.fillMaxSize().background(Ditto.colors.surface).padding(20.dp), Arrangement.spacedBy(12.dp)) {
                     Field(name, { name = it }, "Name")
                     NumberField(width, { width = it }, "Width")
+                    Tree(listOf(TreeItem("a", "Shaft"), TreeItem("b", "Bore")), chosen, { chosen = it }, menu = { listOf(MenuItem("Hide") {}) })
                 }
             }
             LaunchedEffect(Unit) {
@@ -88,7 +93,7 @@ class TextMenuWindowTest {
 
     private suspend fun OwnWindow.edits() {
         open("Alpha")
-        assertTrue(listOf("Cut", "Copy", "Paste").all(::shows), "all four")
+        assertTrue(listOf("Cut", "Copy", "Paste").all { shows(it) }, "all four")
         choose("Select all")
         open("Alpha")
         choose("Cut")
@@ -104,5 +109,12 @@ class TextMenuWindowTest {
         open("125")
         key(Key.Escape)
         waitFor("the menu closed by Escape") { !shows("Select all") }
+        // A tree that had not the keyboard has it once its menu is shut.
+        stagedInput().click(at("Shaft"), PointerButton.Secondary)
+        waitFor("the tree's menu") { shows("Hide") }
+        key(Key.Escape)
+        waitFor("the tree's menu closed") { !shows("Hide") }
+        key(Key.DirectionDown)
+        waitFor("the row below") { chosen == setOf("b") }
     }
 }

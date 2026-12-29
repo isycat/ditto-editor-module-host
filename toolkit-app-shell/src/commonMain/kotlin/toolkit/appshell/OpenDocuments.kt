@@ -1,5 +1,6 @@
 package toolkit.appshell
 
+import com.isycat.compose.ditto.keepTyped
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -103,6 +104,7 @@ class OpenDocuments<D : Any>(
     var front: D?
         get() = windows.front
         set(value) {
+            keepTyped()
             windows.front = value
             if (value != null) turnedTo(value)
         }
@@ -115,6 +117,7 @@ class OpenDocuments<D : Any>(
 
     /** Shows [document], in a tab of its own once it is new, in the window in use; one open in another window comes forward there. */
     fun show(document: D) {
+        keepTyped()
         if (document !in documents) {
             documents += document
             windows.opened(document)
@@ -156,6 +159,7 @@ class OpenDocuments<D : Any>(
 
     /** Shows [document], where the [history] now stands: no new visit, but a use of it. */
     private fun stepsTo(document: D) {
+        keepTyped()
         round = null
         uses(document)
         windows.show(document)
@@ -181,6 +185,7 @@ class OpenDocuments<D : Any>(
         val at = order.indexOfFirst { it === now }
         if (order.isEmpty() || (order.size == 1 && at == 0)) return false
         round = order
+        keepTyped()
         windows.show(order[((if (at < 0 && step < 0) 0 else at) + step).mod(order.size)])
         return true
     }
@@ -222,6 +227,8 @@ class OpenDocuments<D : Any>(
     /** Closes [document] once it has settled ([DocumentKind.settle]), asking first where it has work unsaved. */
     fun close(document: D) {
         if (document !in documents) return
+        // A key or a middle press closes it with the keyboard still in a field, whose value would go with the tab.
+        keepTyped()
         kind.settle(listOf(document)) { closeSettled(document) }
     }
 
@@ -248,6 +255,7 @@ class OpenDocuments<D : Any>(
      */
     fun whenSaved(of: List<D>, then: () -> Unit) {
         val asked = ++leaving
+        keepTyped()
         kind.settle(of.filter { it in documents }) { if (asked == leaving) whenSavedSettled(of, then) }
     }
 

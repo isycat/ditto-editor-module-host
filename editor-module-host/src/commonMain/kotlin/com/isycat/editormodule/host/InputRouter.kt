@@ -16,6 +16,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.launch
 import toolkit.appshell.keys.DoubleTaps
 import toolkit.appshell.keys.KeyAction
 import toolkit.appshell.keys.KeyChord
@@ -30,6 +31,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import toolkit.appshell.keys.tapOf
 import toolkit.appshell.keys.TEXT_EDITING_CHORDS
@@ -230,7 +232,9 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
             action.run()
             return true
         }
-        val command = keymap.command(pressed) ?: return false
+        val command = keymap.command(pressed)
+        // Tab is the floating panels' only where the program and the document have no use for it.
+        if (command == null) return pressed == PANELS_KEY && !text.typing && !state.menuOpen && !covered && state.windowAreas[state.active]?.hidePanels() == true
         return perform(state, command, onSearch)
     }
 
@@ -276,6 +280,7 @@ fun Modifier.routesKeys(router: InputRouter): Modifier = composed {
     val keyboard = remember { FocusRequester() }
     var within by remember { mutableStateOf(false) }
     var own by remember { mutableStateOf(false) }
+    val soon = rememberCoroutineScope()
     LaunchedEffect(within) { if (!within) keyboard.requestFocus() }
     pointerInput(router) {
         awaitPointerEventScope {
@@ -290,11 +295,17 @@ fun Modifier.routesKeys(router: InputRouter): Modifier = composed {
         .onFocusChanged {
             within = it.hasFocus
             own = it.isFocused
+            // Before the next key, not with the next frame: one pressed as the view it was in goes, as the second Tab of
+            // Ctrl+Tab twice over, would reach nothing. What comes in that view's place may have taken it by then.
+            if (!within) soon.launch { if (!within) keyboard.requestFocus() }
         }
         // Never a stop of Tab's: it takes the keyboard only while nothing in it has it.
         .focusProperties { canFocus = own || !within }
         .focusTarget()
 }
+
+/** Hides the panels floating over a document and shows them again ([WindowAreas.hidePanels]). */
+private val PANELS_KEY = KeyChord(KeyCodes.TAB)
 
 /** The modifier keys that, held, keep a round of the tabs by last use going ([HostDocuments.cycleUsed]); Shift only turns it round. */
 private val ROUND_KEYS = setOf(KeyCodes.CONTROL, KeyCodes.ALT, KeyCodes.META)
