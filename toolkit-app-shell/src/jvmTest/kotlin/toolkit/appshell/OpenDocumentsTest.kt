@@ -161,6 +161,98 @@ class OpenDocumentsTest {
     }
 
     @Test
+    fun aWindowShowsTwoSideBySideUntilASideHasNoneLeft() {
+        val open = open()
+        val windows = open.windows
+        val (a, b, c) = listOf(Doc("a"), Doc("b"), Doc("c")).onEach(open::show)
+        assertTrue(open.split(c))
+        val sides = windows.splitOf(null)
+        assertTrue(sides.split)
+        assertSame(c, open.front, "the one split off is in use")
+        assertSame(b, sides.frontOf(false), "the one beside it shows on the first side")
+        assertEquals(listOf(a, b), windows.itemsIn(null, false))
+        assertEquals(listOf(c), windows.itemsIn(null, true))
+        assertFalse(open.split(a), "two at most")
+        // What opens goes to the side in use, and turning to a tab turns to its side.
+        val d = Doc("d").also(open::show)
+        assertEquals(listOf(c, d), windows.itemsIn(null, true))
+        open.show(a)
+        assertFalse(sides.inSecond)
+        assertSame(a, open.front)
+        assertSame(d, sides.frontOf(true))
+        // The last to leave a side takes it away, whichever it is, what is left going on as itself.
+        val second = sides.secondKey
+        open.close(b)
+        open.moveInto(a, null, 0, second = true)
+        assertFalse(sides.split)
+        assertSame(second, sides.firstKey)
+        assertSame(a, open.front)
+        assertEquals(listOf(a, c, d), open.documentsIn(null))
+        assertTrue(open.split(a))
+        open.close(a)
+        assertFalse(sides.split)
+        assertSame(c, open.front)
+        assertEquals(listOf(c, d), open.documentsIn(null))
+    }
+
+    @Test
+    fun aLoneDocumentDoesNotSplitAndATornWindowSplitsOnItsOwn() {
+        val open = open()
+        val (a, b, c) = listOf(Doc("a"), Doc("b"), Doc("c")).onEach(open::show)
+        open.tearOff(c, null)
+        val torn = open.windows.windowOf(c)
+        assertFalse(open.split(c))
+        open.moveInto(b, torn, 0)
+        assertTrue(open.split(b))
+        assertTrue(open.windows.splitOf(torn).split)
+        assertFalse(open.windows.splitOf(null).split)
+        open.closeWindow(torn!!)
+        assertEquals(listOf(a, b, c), open.documentsIn(null).sortedBy { it.name })
+        assertSame(b, open.front)
+    }
+
+    @Test
+    fun aSideFoldedAwayComesBackAsATabOfItIsTurnedTo() {
+        val open = open()
+        val (a, b) = listOf(Doc("a"), Doc("b")).onEach(open::show)
+        open.split(b)
+        val sides = open.windows.splitOf(null)
+        open.windows.fold(null, second = true)
+        assertSame(a, open.front, "the other is in use")
+        assertEquals(true, sides.folded)
+        open.show(b)
+        assertNull(sides.folded)
+        assertSame(b, open.front)
+    }
+
+    @Test
+    fun whatCoversTheWindowLeavesBothSidesAsTheyWere() {
+        val told = ArrayList<String?>()
+        val open = OpenDocuments(object : DocumentKind<Doc> {
+            override fun title(document: Doc) = document.name
+            override fun unsaved(document: Doc) = false
+            override fun save(document: Doc, then: () -> Unit) = then()
+            override fun covers(document: Doc) = document.name == "preferences"
+            override fun closed(document: Doc) = Unit
+        })
+        open.windows.mainFrontChanged = { told += it?.name }
+        val (a, b, preferences) = listOf(Doc("a"), Doc("b"), Doc("preferences"))
+        open.show(a)
+        open.show(b)
+        open.split(b)
+        open.show(preferences)
+        assertFalse(open.split(preferences))
+        assertSame(b, open.windows.underIn(null))
+        open.show(a)
+        assertSame(b, open.windows.splitOf(null).frontOf(true), "what it covered shows as the other side comes into use")
+        open.show(preferences)
+        open.close(b)
+        assertFalse(open.windows.splitOf(null).split, "it holds no side by itself")
+        assertSame(preferences, open.front)
+        assertEquals(listOf<String?>("a", "b", "preferences", "a", "preferences"), told, "each once, with nothing between")
+    }
+
+    @Test
     fun lastUseGoesOneFurtherBackUntilTheRoundEnds() {
         val open = open()
         val (a, b, c, d) = listOf("a", "b", "c", "d").map { Doc(it) }.onEach(open::show)

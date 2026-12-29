@@ -1156,6 +1156,23 @@ public final class toolkit/ui/TabLetGo {
 	public final fun getScreen-JyOPPKE ()Landroidx/compose/ui/unit/IntOffset;
 }
 
+public final class toolkit/ui/TabSplit {
+	public static final field $stable I
+	public static final field Companion Ltoolkit/ui/TabSplit$Companion;
+	public static final field HALF F
+	public final fun frontOf (Z)Ljava/lang/Object;
+	public final fun getFirstKey ()Ljava/lang/Object;
+	public final fun getFolded ()Ljava/lang/Boolean;
+	public final fun getInSecond ()Z
+	public final fun getSecondKey ()Ljava/lang/Object;
+	public final fun getShare ()F
+	public final fun getSplit ()Z
+	public final fun setShare (F)V
+}
+
+public final class toolkit/ui/TabSplit$Companion {
+}
+
 public final class toolkit/ui/TabStrip {
 	public static final field $stable I
 	public final fun getPlaces ()Lcom/isycat/compose/ditto/TabPlaces;
@@ -1186,27 +1203,42 @@ public final class toolkit/ui/TabWindowPlace$Unknown : toolkit/ui/TabWindowPlace
 
 public final class toolkit/ui/TabWindows {
 	public static final field $stable I
-	public fun <init> (Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function2;)V
+	public fun <init> (Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function2;)V
 	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun close (Ltoolkit/ui/TabWindow;)V
 	public final fun closing (Ljava/lang/Object;)V
+	public final fun fold (Ltoolkit/ui/TabWindow;Z)V
 	public final fun frontOf (Ltoolkit/ui/TabWindow;)Ljava/lang/Object;
 	public final fun getActive ()Ltoolkit/ui/TabWindow;
 	public final fun getFront ()Ljava/lang/Object;
 	public final fun getMainFront ()Ljava/lang/Object;
 	public final fun getMainFrontChanged ()Lkotlin/jvm/functions/Function1;
+	public final fun getMainHolds ()Lkotlin/jvm/functions/Function0;
 	public final fun getMainRaised ()I
 	public final fun getWindows ()Landroidx/compose/runtime/snapshots/SnapshotStateList;
+	public final fun inSecond (Ljava/lang/Object;)Z
 	public final fun itemsIn (Ltoolkit/ui/TabWindow;)Ljava/util/List;
+	public final fun itemsIn (Ltoolkit/ui/TabWindow;Z)Ljava/util/List;
 	public final fun moveInto (Ljava/lang/Object;Ltoolkit/ui/TabWindow;I)V
+	public final fun moveInto (Ljava/lang/Object;Ltoolkit/ui/TabWindow;IZ)V
 	public final fun opened (Ljava/lang/Object;)V
 	public final fun raiseActive ()V
 	public final fun setActive (Ltoolkit/ui/TabWindow;)V
 	public final fun setFront (Ljava/lang/Object;)V
 	public final fun setMainFront (Ljava/lang/Object;)V
 	public final fun setMainFrontChanged (Lkotlin/jvm/functions/Function1;)V
+	public final fun setMainHolds (Lkotlin/jvm/functions/Function0;)V
 	public final fun show (Ljava/lang/Object;)V
+	public final fun split (Ljava/lang/Object;)Z
+	public final fun splitOf (Ltoolkit/ui/TabWindow;)Ltoolkit/ui/TabSplit;
+	public final fun splits (Ljava/lang/Object;)Z
 	public final fun tearOff-ix4fEsA (Ljava/lang/Object;Landroidx/compose/ui/unit/IntOffset;)V
+	public final fun turn (Ltoolkit/ui/TabWindow;Z)V
+	public final fun underIn (Ltoolkit/ui/TabWindow;)Ljava/lang/Object;
+	public final fun underIn (Ltoolkit/ui/TabWindow;Z)Ljava/lang/Object;
+	public final fun unfold (Ltoolkit/ui/TabWindow;)V
 	public final fun windowOf (Ljava/lang/Object;)Ltoolkit/ui/TabWindow;
 }
 

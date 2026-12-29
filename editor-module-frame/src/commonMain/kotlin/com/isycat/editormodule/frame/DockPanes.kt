@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -176,9 +177,16 @@ fun <P : DockPanel> DockDropHighlight(layout: Docks<P>, geometry: DockGeometry<P
     val density = LocalDensity.current
     val heading = headingHeight
     val drop = with(density) { layout.dropAt(drag.pointer, geometry, DROP_BAND.toPx(), heading.toPx(), drag.panel) }
+    if (drop.dock != null) DropHighlight(drop.zone)
+}
+
+/** Lights [area] of the window, in its pixels, as where what is dragged would go. */
+@Composable
+internal fun DropHighlight(area: Rect) {
+    val density = LocalDensity.current
     // To whole pixels at each edge: one more than the window has, and the popup would go to the other side of its point.
-    val zone = drop.zone.roundToIntRect()
-    if (drop.dock == null || zone.isEmpty) return
+    val zone = area.roundToIntRect()
+    if (zone.isEmpty) return
     Box {
         EditorPopup(at = zone.topLeft) {
             val colors = Theme.colors

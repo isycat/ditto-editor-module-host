@@ -127,6 +127,12 @@ class EditorProgram(
      */
     val tearsOff: Boolean = true,
     /**
+     * Whether a window shows two documents side by side, each side with its own tabs over it in the title bar: a tab let go
+     * on the right part of the document's area splits it, and it shows one again as a side's last tab goes. Not in a window
+     * under 600 wide. Not by default.
+     */
+    val splits: Boolean = false,
+    /**
      * Whether its tab bar begins with the start's tab: false for a program whose middle always shows a view of its own
      * (a panel docked in the middle, [com.isycat.editormodule.extension.PanelSide.MIDDLE]) while no document is in front.
      */

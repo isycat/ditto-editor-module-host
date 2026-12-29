@@ -31,6 +31,9 @@ class WindowCarry(
     /** What tab lies at a place in the window: its document or panel, or [Start]; null where none does. */
     var tabAt: (Offset) -> Any? = { null }
 
+    /** Which side lies at a place in the window where it shows two documents side by side, the second by true; null where none does. */
+    var sideAt: (Offset) -> Boolean? = { null }
+
     /** Whether what shows takes what is carried now by a target of its own, and so shows that itself. */
     var targeted: Boolean by mutableStateOf(false)
         private set
@@ -49,6 +52,7 @@ class WindowCarry(
         carried = what
         this.at = at
         restOn(tabAt(at))
+        sideAt(at)?.let { if (state.splitOf(window).inSecond != it) state.turnTo(window, it) }
         return ask()
     }
 

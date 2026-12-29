@@ -41,8 +41,8 @@ internal class FrameAreas(private val state: HostDocuments, private val torn: Ta
     /** Whether anything in the window has the keyboard, in a marked part or not, as a notice's button. */
     var somewhere = false
 
-    /** The panels that float over the documents, and those over one that covers the window ([EditorDocument.coversWindow]). */
-    val floating = ViewPanels()
+    /** The panels that float over the documents, of the side in use where two show, and those over one that covers the window ([EditorDocument.coversWindow]). */
+    var floating = ViewPanels()
     val floatingOverCover = ViewPanels()
     private val panels: ViewPanels get() = if (covered) floatingOverCover else floating
     private val covered: Boolean get() = torn == null && state.front?.coversWindow == true
@@ -120,12 +120,19 @@ internal fun rememberAreas(state: HostDocuments, torn: TabWindow<EditorDocument>
     return areas
 }
 
-/** Marks this as the window's [area] ([LocalAreas]): Tab goes through it as before, and F6 to the first in it that takes the keyboard. */
-internal fun Modifier.windowArea(area: WindowArea): Modifier = composed {
+/**
+ * Marks this as the window's [area] ([LocalAreas]): Tab goes through it as before, and F6 to the first in it that takes the
+ * keyboard. Only while it is [inUse], for a side of the view.
+ */
+internal fun Modifier.windowArea(area: WindowArea, inUse: Boolean = true): Modifier = composed {
     val areas = LocalAreas.current ?: return@composed Modifier
     val requester = remember { FocusRequester() }
-    DisposableEffect(areas, area) {
-        areas.requesters[area] = requester
+    val focused = remember { booleanArrayOf(false) }
+    DisposableEffect(areas, area, inUse) {
+        if (inUse) {
+            areas.requesters[area] = requester
+            if (focused[0]) areas.marked = area
+        }
         onDispose {
             if (areas.requesters[area] === requester) {
                 areas.requesters.remove(area)
@@ -134,6 +141,10 @@ internal fun Modifier.windowArea(area: WindowArea): Modifier = composed {
         }
     }
     Modifier.focusRequester(requester)
-        .onFocusChanged { if (it.hasFocus) areas.marked = area else if (areas.marked == area) areas.marked = null }
+        .onFocusChanged {
+            focused[0] = it.hasFocus
+            if (areas.requesters[area] !== requester) return@onFocusChanged
+            if (it.hasFocus) areas.marked = area else if (areas.marked == area) areas.marked = null
+        }
         .focusGroup()
 }

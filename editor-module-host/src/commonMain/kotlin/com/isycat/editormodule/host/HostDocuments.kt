@@ -177,6 +177,7 @@ open class HostDocuments(
             noteClosing(document)
             uncover(document)
         }
+        override fun covers(document: EditorDocument) = document.coversWindow
 
         override fun closed(document: EditorDocument) {
             recovered.removeAll { it === document }
@@ -204,6 +205,9 @@ open class HostDocuments(
 
     /** Where a panel designing the document in front works, in the middle in its place ([EditorPanel.designs]). */
     val designPlace = HostPanelPlace(this, inMiddle = true)
+
+    /** As [designPlace], for a panel designing [document] on the side not in use of a window that shows two ([splitOf]). */
+    fun designPlaceOf(document: EditorDocument): HostPanelPlace = if (document === worksOn) designPlace else HostPanelPlace(this, inMiddle = true) { document }
 
     /** Every document open, whichever window shows it. */
     val documents: androidx.compose.runtime.snapshots.SnapshotStateList<EditorDocument> get() = open.documents
@@ -277,9 +281,6 @@ open class HostDocuments(
         docks.follow(document?.let(HostDocks::editorOf) ?: middle?.let { "panel ${it.name}" }, document)
     }
 
-    /** What the main window last had in front that covers nothing: what Preferences, or another document over the whole window ([EditorDocument.coversWindow]), covers there. */
-    private var covered: EditorDocument? by mutableStateOf(null)
-
     /**
      * The document the window in use works on: the one in [front], or, where that covers the window, as Preferences does,
      * the one the main window had in front before it, which its panels stay beside.
@@ -288,15 +289,15 @@ open class HostDocuments(
 
     /** As [worksOn], the document of [window], the main one for null; another that shows Preferences, or what else covers a window, works on none. */
     fun worksOnIn(window: toolkit.ui.TabWindow<EditorDocument>?): EditorDocument? = frontOf(window).let { shown ->
-        if (shown?.coversWindow != true) shown else covered.takeIf { window == null && it in documentsIn(null) }
+        if (shown?.coversWindow != true) shown else if (window == null) windows.underIn(null) else null
     }
 
     /**
      * Has what [document] covers in front again, as it closes. In the main window alone, as another may be in use; where
-     * what it covered has closed, the tab beside it comes.
+     * what it covered has closed, a tab beside it comes.
      */
     private fun uncover(document: EditorDocument) {
-        if (document.coversWindow && windows.mainFront === document && covered.let { it == null || it in documentsIn(null) }) windows.mainFront = covered
+        if (document.coversWindow && windows.mainFront === document) windows.mainFront = windows.underIn(null)
     }
 
     /** Turns from what covers the window in front, as Preferences, to what it covers. */
@@ -307,11 +308,10 @@ open class HostDocuments(
     }
 
     init {
+        preferences?.read(SPLIT)?.trim()?.toFloatOrNull()?.takeIf { it > 0f && it < 1f }?.let { windows.splitOf(null).share = it }
+        open.windows.mainHolds = { docks.tabs.getValue(Dock.CENTER).isNotEmpty() }
         open.windows.mainFrontChanged = { shown ->
-            if (shown?.coversWindow != true) {
-                covered = shown
-                followEditor()
-            }
+            if (shown?.coversWindow != true) followEditor()
         }
     }
 
@@ -766,7 +766,11 @@ open class HostDocuments(
      * forward there, its window asked to come forward too.
      */
     fun show(document: EditorDocument) {
+        val window = windows.windowOf(document)
+        // In sight already on the side not in use: nothing comes forward that would take the keyboard by itself.
+        val inSight = document in documents && active === window && splitOf(window).let { it.split && it.inSecond != windows.inSecond(document) && it.frontOf(!it.inSecond) === document }
         open.show(document)
+        if (inSight) document.takeKeyboard()
         problem = null
     }
 
@@ -780,6 +784,32 @@ open class HostDocuments(
     fun moveInto(document: EditorDocument, window: toolkit.ui.TabWindow<EditorDocument>?, index: Int) {
         open.moveInto(document, window, index)
     }
+
+    /** As [moveInto], to [window]'s [second] side or its first, where it shows two side by side ([splitOf]). */
+    fun moveInto(document: EditorDocument, window: toolkit.ui.TabWindow<EditorDocument>?, index: Int, second: Boolean) {
+        open.moveInto(document, window, index, second)
+    }
+
+    /** How [window], the main one for null, shows its documents: one, or two side by side. */
+    fun splitOf(window: toolkit.ui.TabWindow<EditorDocument>?): toolkit.ui.TabSplit<EditorDocument> = windows.splitOf(window)
+
+    /** The documents of [window]'s [second] side, or of its first, in their tabs' order. */
+    fun documentsIn(window: toolkit.ui.TabWindow<EditorDocument>?, second: Boolean): List<EditorDocument> = windows.itemsIn(window, second)
+
+    /**
+     * Shows [document] beside the rest of its window, on a second side of its own at the right, in use there. That side goes
+     * again as its last document closes or leaves it, and so does the first. Not where its window shows two already, nor
+     * where nothing would be left beside it; whether it did.
+     */
+    fun split(document: EditorDocument): Boolean = open.split(document).also { if (it) problem = null }
+
+    /** Keeps the first side's part of the main window for the program's next run, once the edge between its sides was dragged. */
+    fun keepSplit() {
+        runCatching { preferences?.write(SPLIT, windows.splitOf(null).share.toString()) }.onFailure { log.warning("Could not keep where the split stands: ${it.message}") }
+    }
+
+    /** [window], the main one for null, has its [second] side in use, or its first: the document in front there is the one keys and commands reach. */
+    fun turnTo(window: toolkit.ui.TabWindow<EditorDocument>?, second: Boolean) = windows.turn(window, second)
 
     /** Closes [window]: its documents go back to the main window, the one it showed showing there. */
     fun closeWindow(window: toolkit.ui.TabWindow<EditorDocument>) = open.closeWindow(window)
@@ -1491,6 +1521,9 @@ open class HostDocuments(
     companion object {
         /** How many files opened lately it keeps, and how many directories. */
         const val RECENT = 8
+
+        /** What the preferences keep the first side's part of a split main window under ([keepSplit]). */
+        private const val SPLIT = "split"
 
         /** How long a document closing may take to finish what it has under way ([EditorDocument.settle]). */
         private const val SETTLE_MILLIS = 10_000L
