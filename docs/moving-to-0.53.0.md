@@ -1,6 +1,6 @@
 # Host 0.53.0
 
-It takes compose-lib 1.0.28. `SegmentedChoice` lit the first place, whichever was chosen, from 1.0.19 to 1.0.26: that is mended in it.
+It takes compose-lib 1.0.29. `SegmentedChoice` lit the first place, whichever was chosen, from 1.0.19 to 1.0.26: that is mended in it.
 
 ## Carrying something from one document to another (EDITOR-231)
 
@@ -40,3 +40,13 @@ It takes compose-lib 1.0.28. `SegmentedChoice` lit the first place, whichever wa
 
 - A button that opens a menu leaves the keyboard to the view as it is clicked, so Enter after a tool never opens that menu again. A
   program's own button with a `Menu` takes `Modifier.opensMenu()`.
+
+## The keys after a press on a tab (EDITOR-193)
+
+- A press on a document's tab leaves the keyboard to its view, whatever had it before: a panel's field, another document or Preferences. The
+  view keeps it where it was in it; one that had none gets it at the first thing in it that takes it, and `takeKeyboard` is called.
+- `keysToFront` is true after it, where a press on the document's own tab took the editing keys from it before.
+
+## Crash reports
+
+- A native program's `Crashes.report` right after another one waits for that, up to 5 s, and has all its files. It had its `report.txt` alone.
