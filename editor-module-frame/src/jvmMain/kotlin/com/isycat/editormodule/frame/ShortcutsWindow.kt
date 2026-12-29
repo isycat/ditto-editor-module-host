@@ -19,7 +19,7 @@ import toolkit.ui.scaled
 fun ShortcutsWindow(keymap: Keymap<Command>, groups: List<ShortcutGroup>, focusable: Boolean = true, onClose: () -> Unit) {
     AppDialog(
         onCloseRequest = onClose, title = "Keyboard shortcuts".loc, state = rememberDialogState(position = OffScreen.dialogPosition, size = scaled(SHORTCUTS_SIZE)),
-        focusable = focusable,
+        focusable = focusable, onKeyEvent = { escapes(it, onClose) },
     ) {
         EditorTheme {
             TitleBar(Theme.colors.panel)
