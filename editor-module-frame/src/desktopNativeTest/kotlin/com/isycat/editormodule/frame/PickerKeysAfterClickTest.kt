@@ -56,7 +56,7 @@ class PickerKeysAfterClickTest {
         delay(200)
     }
 
-    private suspend fun open(directory: FilePath) = waitFor("directory ${directory.name}") { picker.state.startsWith("$directory:") }
+    private suspend fun open(directory: FilePath) = waitFor("directory ${directory.name}") { picker.state.replace('\\', '/').startsWith("$directory:") }
 
     @Test
     fun backIsPressedAndEveryKeyStillWorks() {
