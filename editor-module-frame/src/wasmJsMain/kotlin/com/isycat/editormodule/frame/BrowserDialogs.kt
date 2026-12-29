@@ -96,6 +96,17 @@ class BrowserDialogs(
         /** Which of [types] it is saved as; null where there is no choice. */
         var type: SaveType? by mutableStateOf(type)
 
+        /**
+         * Has it saved as [chosen], and gives [typed] as that names it: an ending of any of [types] is the type's, not the
+         * name's, and goes for the one [chosen] has, a project's directory having none.
+         */
+        fun choose(chosen: SaveType, typed: String): String {
+            type = chosen
+            replacing = null
+            val ending = types.flatMap { it.extensions }.filter { typed.endsWith(".$it", ignoreCase = true) }.maxByOrNull { it.length } ?: return typed
+            return typed.dropLast(ending.length + 1) + (chosen.extensions.firstOrNull()?.let { ".$it" } ?: "")
+        }
+
         val answer = CompletableDeferred<FilePath?>()
 
         /** The file to save to that is there already, once answered with: answered again, it is written over. */
@@ -290,10 +301,7 @@ fun BrowserDialogLayer(dialogs: BrowserDialogs) {
                     TextInput(typed, onCommit = { typed = it; asked.replacing = null }, Modifier.weight(1f), placeholder = "/name".loc, live = true)
                     asked.type?.let { type ->
                         SelectField(asked.types.map { Option(it, it.label()).apply { tip = it.about.loc } }, type, { chosen ->
-                            // The ending is the type's: it goes with it.
-                            type.extensions.firstOrNull { typed.endsWith(".$it", ignoreCase = true) }?.let { typed = typed.dropLast(it.length + 1) + (chosen.extensions.firstOrNull()?.let { new -> ".$new" } ?: "") }
-                            asked.type = chosen
-                            asked.replacing = null
+                            typed = asked.choose(chosen, typed)
                         }, "", Modifier.width(TYPE_WIDTH))
                     }
                 }
@@ -348,7 +356,8 @@ private fun KeptFile(name: String, icon: ImageVector, chosen: Boolean, choose: (
 /** Its name in the list of types: "One file (.note)", a project's directory by its name alone. */
 private fun SaveType.label(): String = if (directory) name.loc else "${name.loc} (${extensions.joinToString(", ") { ".$it" }})"
 
-private val TYPE_WIDTH = 200.dp
+// As the desktop's picker has it: "Project directory (for git)" stands in it whole.
+private val TYPE_WIDTH = 220.dp
 
 // About eight kept files show before the list scrolls.
 private val KEPT_HEIGHT = 230.dp

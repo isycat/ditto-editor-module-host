@@ -103,6 +103,21 @@ class BrowserDialogsTest {
         }
     }
 
+    /** The ending goes with the type chosen, whichever type it is of and however often another is chosen. */
+    @Test
+    fun aNameTakesTheEndingOfTheTypeChosen() {
+        val file = SaveType("One file", listOf("note", "old.note"))
+        val sheet = SaveType("Sheet", listOf("sheet"))
+        val project = SaveType("Project directory (for git)", emptyList())
+        val asked = BrowserDialogs.Asked("Save note", "/diary.note", emptyList(), "Save", saves = true, types = listOf(file, sheet, project), type = file)
+        assertEquals("/diary", asked.choose(project, "/diary.note"))
+        assertEquals(project, asked.type)
+        assertEquals("/diary", asked.choose(project, "/diary.NOTE"), "an ending typed while a project was chosen")
+        assertEquals("/diary", asked.choose(project, "/diary.old.note"), "the whole of a longer ending")
+        assertEquals("/diary.sheet", asked.choose(sheet, "/diary.note"))
+        assertEquals("/diary.v2", asked.choose(project, "/diary.v2"), "an ending of no type is the name's own")
+    }
+
     @Test
     fun aKeptFileTakesTheFirstFreeNumberedName() = runTest {
         val taken = setOf("/Bracket.note", "/Bracket 2.note")
