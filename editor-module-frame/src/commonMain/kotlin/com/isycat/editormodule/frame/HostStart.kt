@@ -6,13 +6,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import com.isycat.compose.ditto.Ditto
+import com.isycat.compose.ditto.DittoIcons
+import com.isycat.compose.ditto.MenuEntry
+import com.isycat.compose.ditto.MenuItem
 import com.isycat.compose.ditto.PresetGroup
 import com.isycat.compose.ditto.RecentDocument
 import com.isycat.compose.ditto.StartAction
 import com.isycat.compose.ditto.StartPage
+import com.isycat.editormodule.app.SHOW_IN_FILE_MANAGER
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.Command
+import toolkit.files.FilePath
 import toolkit.files.shown
 import toolkit.text.loc
 import toolkit.ui.Icons
@@ -85,19 +90,26 @@ fun startActions(state: HostDocuments, program: EditorProgram): List<StartAction
 
 /**
  * What was worked on lately: the directories of a program that works in one ([EditorProgram.directories]), another's files.
- * One no longer there says so, and can be found again or taken out.
+ * One no longer there says so, and can be found again. A right click takes any of them out, or shows it in the file manager.
  */
 fun recentOnStart(state: HostDocuments, program: EditorProgram): List<RecentDocument> =
     if (program.directories) state.recentDirectoriesKept.map { kept ->
         val directory = kept.file
         RecentDocument(
-            directory.name, directory.shown, kept.missing, { state.findRecentDirectory(directory) }, if (kept.missing) ({ state.forgetRecentDirectory(directory) }) else null,
+            directory.name, directory.shown, kept.missing, { state.findRecentDirectory(directory) }, { state.forgetRecentDirectory(directory) }, menu = { recentMenu(state, directory, kept.missing) },
             onOpen = { state.openDirectory(directory) }, icon = Icons.Directory,
         )
     } else state.recentKept.map { kept ->
         val file = kept.file
         RecentDocument(
-            file.name, file.shown, kept.missing, { state.findRecent(file) }, if (kept.missing) ({ state.forgetRecent(file) }) else null,
+            file.name, file.shown, kept.missing, { state.findRecent(file) }, { state.forgetRecent(file) }, menu = { recentMenu(state, file, kept.missing) },
             onOpen = { state.open(file) }, icon = program.icon ?: Icons.File,
         )
     }
+
+/**
+ * What a right click on [file], opened lately, has beside Remove: a program that gives its own recent documents, as with
+ * pictures, gives this as their [RecentDocument.menu], and [HostDocuments.forgetRecent] as their [RecentDocument.onRemove].
+ */
+fun recentMenu(state: HostDocuments, file: FilePath, missing: Boolean = false): List<MenuEntry> =
+    if (missing || !state.platform.hasFileManager) emptyList() else listOf(MenuItem(SHOW_IN_FILE_MANAGER.loc, DittoIcons.FolderOpen) { state.reveal(file) })
