@@ -241,7 +241,7 @@ class EditorProgram(
      * Where its new versions come from: the frame's runEditor then asks at its start whether to update, and does it, on
      * Windows, macOS and Linux (docs/updates.md). The version it has is its [about]'s, unless this names it. No updates where null.
      */
-    val updates: toolkit.appshell.update.UpdaterConfig? = null,
+    val updates: toolkit.updates.UpdaterConfig? = null,
     /**
      * What shows with no document open: what starts one, and what opens one. Most programs show the frame's `HostStart`,
      * which this is where null, with their own recent documents and what to start from.

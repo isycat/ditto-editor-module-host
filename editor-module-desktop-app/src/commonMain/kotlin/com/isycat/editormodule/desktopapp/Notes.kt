@@ -2,8 +2,8 @@ package com.isycat.editormodule.desktopapp
 
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.sample.NoteModule
-import toolkit.appshell.update.ReleaseServer
-import toolkit.appshell.update.UpdaterConfig
+import toolkit.updates.ReleaseServer
+import toolkit.updates.UpdaterConfig
 import toolkit.ui.Label
 
 /** The program: notes, made of the notes module alone, updated from where [updates] says, where it says so ([updaterConfig]). */

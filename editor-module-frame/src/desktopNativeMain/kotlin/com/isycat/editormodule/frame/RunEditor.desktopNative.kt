@@ -81,8 +81,9 @@ fun runEditor(
     /** The program's places, project directories and file icons in the file picker its windows draw. */
     files: toolkit.ui.FilesInWindow = toolkit.ui.FilesInWindow(),
 ): Nothing {
-    // Started only to see whether it starts, as the version before it asks before it lets it in (docs/updates.md).
-    if (program.updates != null) toolkit.appshell.update.UpdateStart.answerTrial(program.id, program.version)
+    // First of all: a run that is only a look at whether this version starts ends here (docs/updates.md).
+    val newVersions = ProgramUpdates(program)
+    newVersions.start(args.toList())
     // This run claimed from its launcher at once, so a program it starts in turn never takes its splash.
     toolkit.shell.LauncherSplash.launched
     // Every process it starts ends with it, however it ends (toolkit.shell.OwnProcesses).
@@ -94,8 +95,7 @@ fun runEditor(
     // The log's oldest runs go on the IO threads, for as long as the program runs.
     val kept = sessionHome(home, program.id, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO))
     val said = com.isycat.editormodule.Log(file = kept.log)
-    val updates = if (run.quitAfter != null) null else updatesOf(program, kept) { said.info(it) }
-    if (updates != null && toolkit.appshell.update.UpdateStart.goesBack(updates, run.files)) toolkit.shell.ProgramEnd.now()
+    val updates = if (run.quitAfter != null) null else newVersions.asked(kept) { said.info(it) }
     RunCrashes.report(program.id, kept.log)
     // The system's close goes through the session's Quit, which asks about unsaved work first, as on the JVM.
     var closeAsked: () -> Unit = {}

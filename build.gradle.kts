@@ -44,10 +44,11 @@ allprojects {
     providers.gradleProperty("ditto.system").orNull?.let { system ->
         val own = mapOf("linux" to listOf("linuxX64", "wasmJs"), "windows" to listOf("mingwX64"), "macos" to listOf("macosArm64"))
             .getOrElse(system) { throw GradleException("ditto.system is linux, windows or macos, not $system") }
-        val others = listOf("linuxX64", "wasmJs", "mingwX64", "macosArm64") - own.toSet()
+        // toolkit-updates' alone, which do nothing in it: compiled by the Linux job.
+        val others = listOf("linuxX64", "wasmJs", "mingwX64", "macosArm64", "js", "iosArm64", "iosSimulatorArm64") - own.toSet()
         tasks.configureEach {
             // A target's tasks are named for it either way: `mingwX64Test`, `linkDebugTestMingwX64`.
-            val ofOther = others.any { name.startsWith(it) || name.endsWith(it.replaceFirstChar(Char::uppercase)) }
+            val ofOther = others.any { name.startsWith(it) || name.endsWith(it.replaceFirstChar(Char::uppercase)) } && !("wasmJs" in own && name.endsWith("WasmJs"))
             // The Linux job also compiles every target's main code and checks the ABI (klib dumps of every target, inferred
             // where this system cannot compile one); the others' jobs leave both to it, and to publishing.
             val skipped = ofOther && (system != "linux" || name.contains("Test") || name.startsWith("link"))
