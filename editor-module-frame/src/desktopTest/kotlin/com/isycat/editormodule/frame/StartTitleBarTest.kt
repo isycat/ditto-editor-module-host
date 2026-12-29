@@ -41,7 +41,7 @@ class StartTitleBarTest {
             EditorTheme {
                 Box(Modifier.fillMaxSize()) {
                     StartTitleBar(
-                        "moonshine", bar, keymap,
+                        "Example", bar, keymap,
                         menu = { listOf(MenuItem("Preferences", keymap.label(Command.PREFERENCES)) { done += "preferences" }, MenuItem("Quit", enabled = false)) },
                         onClose = { done += "close" }, controls = controls, mark = null, onNew = { done += "new" }, startTab = false, waiting = waiting,
                     )
