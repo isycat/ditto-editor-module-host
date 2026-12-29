@@ -7,7 +7,6 @@ import kotlinx.cinterop.convert
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
 import platform.posix.EPERM
-import platform.posix.chmod
 import platform.posix.errno
 import platform.posix.fclose
 import platform.posix.fopen
@@ -31,8 +30,4 @@ internal actual fun appendTo(file: FilePath, bytes: ByteArray) {
     val written = if (bytes.isEmpty()) 0uL else bytes.usePinned { fwrite(it.addressOf(0), 1u, bytes.size.convert(), to) }
     // What a full disk refuses is told only as the file closes.
     if (fclose(to) != 0 || written != bytes.size.toULong()) throw UpdateFailure(UpdateProblem.NOT_IN_PLACE, "${file.text} cannot be written")
-}
-
-internal actual fun makeRunnable(file: FilePath) {
-    chmod(file.text, 0x1EDu.convert()) // rwxr-xr-x
 }

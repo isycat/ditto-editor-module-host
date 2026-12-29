@@ -19,7 +19,7 @@ import java.util.Base64
 import java.util.HexFormat
 
 /**
- * Signs a program's releases, for the program's own updates to know them by (toolkit.appshell.update.UpdaterConfig,
+ * Signs a program's releases, for the program's own updates to know them by (toolkit.updates.UpdaterConfig,
  * docs/updates.md): each file's manifest entry is signed over the program's id, the version, the system, and the file's
  * name, size and SHA-256, with ECDSA on P-256.
  *

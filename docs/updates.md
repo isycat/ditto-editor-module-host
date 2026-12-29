@@ -1,6 +1,35 @@
 # Updates
 
-A program on the host gets its new versions from its GitHub releases, signed, once it says where they are:
+A program gets its new versions from its own GitHub releases, signed. The machine for it is a module of its own,
+`com.isycat:toolkit-updates`, for any program, however small. It has no interface: what a program does about a new version is its own. A program
+on the editor host gets a question with it, for nothing ([below](#on-the-host)).
+
+## In any program
+
+```kotlin
+val updater = Updater(UpdaterConfig("isycat/emoshi", publicKey = "<128 hex digits>"), program = "emoshi", version = "1.0.0")
+
+fun main() {
+    updater.start()                      // first thing
+    …
+    val update = updater.check()         // null: nothing newer
+    if (update?.install() == true) {     // downloaded, checked, in place: the next start is the new version
+        updater.restart()                // or now
+    }
+}
+```
+
+- `start()` comes before any window and before anything of the person's is read. Mostly it does nothing. The version before runs the new one once to
+  see whether it starts, and that run ends here. After a `restart()` it waits until the program that asked for it is gone, so what only one run may
+  hold (a mutex, a lock) is free: take that after it.
+- `check()` and `install()` suspend, and wait off the caller's thread. `install` tells how far the download is. Where it answers false, `update.problem`
+  says why (`OFFLINE`, `DAMAGED`, `DOES_NOT_START`, `NOT_IN_PLACE`), and the program that runs stays as it was.
+- `restart()` ends the run at once, so what is to be saved is saved before. A program that ends in its own way calls `startAnew()` last instead.
+- A version just put in place is known to run once it has for ten seconds. A program that is done sooner calls `runsWell()`.
+- Nothing is thrown, and `log = { … }` hears what was done and why something was not. Common code calls all of it anywhere: on a phone, in a
+  browser and in a run from the build there is never anything newer.
+
+## On the host
 
 ```kotlin
 EditorProgram(
@@ -25,18 +54,23 @@ EditorProgram(
 - **The release's tag tells its version:** `ReleaseFormat(tag = "release-{version}")`, or `"v{version}"`, or `"editor-{version}"` where a repository
   releases more than one thing. Versions are numbers with dots between. The highest is taken, whichever came last, and drafts and pre-releases are
   passed over (`prereleases = true` takes those).
-- **The running version** is the About's, or `UpdaterConfig.version`. A version that is no number, as a build from source has, is never updated.
+- **The running version** is the one given to `Updater`, on the host the About's, or `UpdaterConfig.version` where that names one. A version that is no number, as a build from source has, is never updated.
 
 ## What it runs on
 
 | Program | Updated |
 |---|---|
-| Windows and Linux, one file (`singleFileTask`), JVM or native | Yes, under the name it was released as |
+| Windows and Linux, one file made with `singleFileTask`, JVM or native | Yes, under the name it has |
+| A native program that is one file by itself, on any of the three | Yes, under the name it has |
 | macOS, a bundle (`.app`), JVM or native | Yes, in the directory it is in |
-| An installed package (`.msi`, `.deb`, `.rpm`), a directory of files, a run from the build | No |
+| An installed package (`.msi`, `.deb`, `.rpm`), a directory of files (a native program with DLLs beside it), a JVM run from the build | No |
 | A place the person can't write to (`Program Files`, a Mac app still in its download's quarantine) | No |
 
-Where it can't, nothing is asked, and the run's log says why. A browser page and a phone's app have no updates of their own.
+Where it can't, `check()` finds nothing, and the log says why. A browser page and a phone's app have no updates of their own.
+
+A native Compose program for Windows has Skia's DLL beside it. The packaging tool makes one file of the two, which can be updated:
+`java -cp <com.isycat:toolkit-package and what it needs> toolkit.packaging.Cli single-file <directory> <program.exe> --launcher <program.exe> --product <id>
+--system windows-x86_64`.
 
 ## What it is safe against
 
@@ -80,10 +114,10 @@ Where it can't, nothing is asked, and the run's log says why. A browser page and
 
 Keep the secret in an environment that only release tags may use, and lose no copy: with the key gone, everyone installs the next version by hand.
 
-## A program without `runEditor`
+## A program on the host without `runEditor`
 
-It calls the same parts: `UpdateStart.answerTrial(id, version)` as the first thing it does, `Updates.of(...)` and `UpdateStart.goesBack` before its
-window, `HostDocuments.updates` for the frame's question (or `UpdatePrompt` in a window of its own), `Updates.started()` as it ends well, and last
-`Updates.startsAnew(files)` where `HostDocuments.startsAnewWith` names files.
+It makes its `Updater` and calls `start(arguments, settles = null)` as the first thing it does. Where `canUpdate`, it gives
+`HostDocuments.updates` an `Updates(updater, version, preferences)` for the frame's question (or shows `UpdatePrompt` in a window of its own). It calls
+`Updates.started()` as it ends well, and last `Updates.startsAnew(files)` where `HostDocuments.startsAnewWith` names files.
 
 `.github/scripts/updates.py` updates a packaged notes program from one version to the next on the system it runs on.

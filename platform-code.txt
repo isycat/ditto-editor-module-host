@@ -278,3 +278,8 @@ untested picture-transport windows macos
 # XMoveResizeWindow on Linux, and AWT bounds on CViewEmbeddedFrame on macOS.
 covers editor-module-frame/src/jvmMain/kotlin/com/isycat/editormodule/frame/JvmEditorSurface.kt linux
 untested editor-module-frame/src/jvmMain/kotlin/com/isycat/editormodule/frame/JvmEditorSurface.kt macos
+
+# A program's own file replaced by its new version, natively: naming it, writing and linking files, and whether a process still runs.
+seam native-updates = toolkit-updates/src/linuxX64Main/kotlin/toolkit/updates/System.linux.kt toolkit-updates/src/macosArm64Main/kotlin/toolkit/updates/System.macos.kt toolkit-updates/src/mingwX64Main/kotlin/toolkit/updates/System.mingw.kt
+# Today's date where the person is (Not today's question): each native system's own clock.
+seam native-date = toolkit-app-shell/src/appleMain/kotlin/toolkit/appshell/update/Today.apple.kt toolkit-app-shell/src/linuxMain/kotlin/toolkit/appshell/update/Today.linux.kt toolkit-app-shell/src/mingwMain/kotlin/toolkit/appshell/update/Today.mingw.kt

@@ -139,6 +139,12 @@ def kept(name):
     return file.read_text() if file.exists() else ""
 
 
+def trying():
+    """Whether the version in the program's place is still kept an eye on, the one before it beside it."""
+    word = apps / ".notes.update"
+    return word.exists() and "trying" in word.read_text()
+
+
 def run(what, done, seconds):
     """Starts the program, and ends it once it has [done] what it is to do."""
     executable = program / "Contents/MacOS/notes" if mac else program
@@ -164,8 +170,8 @@ def run(what, done, seconds):
 
 # As the person chose "For next launch" before, and closed the program too soon.
 (preferences / "update.next").write_text(NEW)
-run("the old version", lambda: version() == NEW and kept("update.trying"), 240)
-run("the new version", lambda: not kept("update.trying"), 120)
+run("the old version", lambda: version() == NEW and trying(), 240)
+run("the new version", lambda: not trying(), 120)
 assert version() == NEW
 left = [file.name for file in apps.iterdir() if ".prev" in file.name or ".new" in file.name]
 if left and not windows:
