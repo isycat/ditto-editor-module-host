@@ -1,6 +1,7 @@
 # Host 0.56.0
 
-It takes compose-kmp 1.13.0-26 with its skiko 0.156.1-5, and compose-lib 1.0.47.
+It takes compose-kmp 1.13.0-27 with its skiko 0.156.1-5, and compose-lib 1.0.49. With them the numpad's digits reach a native Linux program as
+`Key.NumPad0` to `NumPad9` while Num Lock is on, where they came as Home, End and so on.
 
 ## Native windows without a graphics card
 
