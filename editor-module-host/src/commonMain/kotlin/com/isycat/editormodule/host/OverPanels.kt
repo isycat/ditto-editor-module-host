@@ -127,8 +127,9 @@ class OverPanels(
 
     /**
      * Where they all stand, as compose-lib's `PanelPlaces` takes it for `saved`: for a program that goes over to the shared
-     * panels, so that nobody's own layout is lost. Those of a stack at an edge's bottom stand last at that edge, which has one
-     * column there, as wide as its first panel. Null where nothing was ever kept, and the program's own first places hold.
+     * panels, so that nobody's own layout is lost. An edge has one width there, that of its first panel. Those of a stack at an
+     * edge's bottom stand at its foot there too; in a compose-lib that has no such stack yet, last at that edge.
+     * Null where nothing was ever kept, and the program's own first places hold.
      */
     fun forPanelPlaces(): String? {
         if (read(ORDER).isNullOrEmpty() && panels.all { read(key(it)).isNullOrEmpty() }) return null
@@ -139,7 +140,7 @@ class OverPanels(
         }
         return (placed.map { (panel, place) ->
             "${place.side.shared}|${place.at?.x?.value ?: ""}|${place.at?.y?.value ?: ""}|${place.collapsed}||${panel.id}|${panel.id}"
-        } + widths).joinToString("\n")
+        } + placed.filter { (_, place) -> place.bottom }.map { (panel, _) -> "low|${panel.id}" } + widths).joinToString("\n")
     }
 
     /** What the shared panels call this edge. */

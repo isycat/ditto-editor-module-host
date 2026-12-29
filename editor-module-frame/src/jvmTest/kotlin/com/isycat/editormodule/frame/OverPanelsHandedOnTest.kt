@@ -47,5 +47,6 @@ class OverPanelsHandedOnTest {
             places.saved.lines().toSet(),
         )
         assertEquals(true, places.saved.indexOf("elements|elements") < places.saved.indexOf("git|git"), "the bottom stack stands last")
+        assertEquals(true, "low|git" in saved.lines(), "and it is told to the shared panels, which have one there too")
     }
 }
