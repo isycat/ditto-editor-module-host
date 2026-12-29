@@ -439,6 +439,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun closes (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public final fun contentOf (Lcom/isycat/editormodule/extension/EditorDocument;)Lkotlin/jvm/functions/Function1;
 	public final fun cycle (I)Z
+	public final fun cycleUsed (I)Z
 	public final fun discardAsked ()V
 	public final fun documentsIn (Ltoolkit/ui/TabWindow;)Ljava/util/List;
 	public final fun download (Lcom/isycat/editormodule/extension/EditorDocument;)V
@@ -499,6 +500,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getSubmenusOpen ()Ljava/util/List;
 	public final fun getTakesInput ()Z
 	public final fun getWaitingFor ()Ljava/lang/String;
+	public final fun getWindowAreas ()Ljava/util/Map;
 	public final fun getWindows ()Ltoolkit/ui/TabWindows;
 	public final fun getWorksOn ()Lcom/isycat/editormodule/extension/EditorDocument;
 	public final fun getWorkspace ()Ltoolkit/files/FilePath;
@@ -530,6 +532,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun previews (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public final fun putAway (Ltoolkit/ui/Notice;)V
 	public final fun quit ()V
+	public final fun reopen ()Z
 	public final fun replace (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public final fun reveal (Ltoolkit/files/FilePath;)V
 	public fun runs (Lcom/isycat/editormodule/Command;)Z
@@ -1053,6 +1056,11 @@ public final class com/isycat/editormodule/host/TabDrop {
 	public final fun getZone ()Landroidx/compose/ui/geometry/Rect;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/isycat/editormodule/host/WindowAreas {
+	public abstract fun hidePanels ()Z
+	public abstract fun turn (I)Z
 }
 
 public final class com/isycat/editormodule/host/WindowBounds {

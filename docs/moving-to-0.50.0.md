@@ -66,7 +66,7 @@ A program changes nothing.
 - All are on in every program, in `Command.STANDARD` and on the keys page.
 - A key pressed just as the view it was in goes reaches the program, in native windows and pages too. It was lost before.
 
-## What is typed is kept (EDITOR-199, compose-lib 1.0.17)
+## What is typed is kept (compose-lib 1.0.17)
 
 - Closing a tab, quitting, saving and turning to another tab first keep the value still being typed, for the document it was typed for. The
   keyboard stays in the field, so typing goes on where the question is answered with Cancel.
@@ -78,7 +78,7 @@ A program changes nothing.
 - A right press in any field, area or search opens Cut, Copy, Paste and Select all, on every target. An entry that can't run says why.
 - What a field's program adds comes after a line: `LocalFieldMenu` for all fields under it, and a `PropertyRow` adds "Back to the default"
   by itself. A text field of a program's own has the same menu by `rememberTextMenu`, `Modifier.textMenu` and `TextMenuPopup`.
-- The host's code editor keeps its own menu.
+- dittoCODE's editor draws its text itself and keeps the menu it has.
 - A right press on a setting's name has Copy, Paste and the way back. `RowValue` tells it the value of a program's own control.
 
 ## Faults mended (compose-lib 1.0.17)

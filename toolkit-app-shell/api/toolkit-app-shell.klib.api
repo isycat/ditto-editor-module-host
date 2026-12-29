@@ -50,6 +50,7 @@ final class <#A: kotlin/Any> toolkit.appshell/OpenDocuments { // toolkit.appshel
         final fun <set-front>(#A?) // toolkit.appshell/OpenDocuments.front.<set-front>|<set-front>(1:0?){}[0]
 
     final fun along(kotlin/Int): #A? // toolkit.appshell/OpenDocuments.along|along(kotlin.Int){}[0]
+    final fun alongUsed(kotlin/Int): kotlin/Boolean // toolkit.appshell/OpenDocuments.alongUsed|alongUsed(kotlin.Int){}[0]
     final fun cancelAsked() // toolkit.appshell/OpenDocuments.cancelAsked|cancelAsked(){}[0]
     final fun close(#A) // toolkit.appshell/OpenDocuments.close|close(1:0){}[0]
     final fun closeWindow(toolkit.ui/TabWindow<#A>) // toolkit.appshell/OpenDocuments.closeWindow|closeWindow(toolkit.ui.TabWindow<1:0>){}[0]
@@ -57,6 +58,7 @@ final class <#A: kotlin/Any> toolkit.appshell/OpenDocuments { // toolkit.appshel
     final fun discardAsked() // toolkit.appshell/OpenDocuments.discardAsked|discardAsked(){}[0]
     final fun documentsIn(toolkit.ui/TabWindow<#A>?): kotlin.collections/List<#A> // toolkit.appshell/OpenDocuments.documentsIn|documentsIn(toolkit.ui.TabWindow<1:0>?){}[0]
     final fun drop(#A) // toolkit.appshell/OpenDocuments.drop|drop(1:0){}[0]
+    final fun endRound() // toolkit.appshell/OpenDocuments.endRound|endRound(){}[0]
     final fun frontOf(toolkit.ui/TabWindow<#A>?): #A? // toolkit.appshell/OpenDocuments.frontOf|frontOf(toolkit.ui.TabWindow<1:0>?){}[0]
     final fun goBack(): kotlin/Boolean // toolkit.appshell/OpenDocuments.goBack|goBack(){}[0]
     final fun goForward(): kotlin/Boolean // toolkit.appshell/OpenDocuments.goForward|goForward(){}[0]

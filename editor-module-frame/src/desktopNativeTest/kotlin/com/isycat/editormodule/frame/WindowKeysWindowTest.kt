@@ -108,8 +108,10 @@ class WindowKeysWindowTest {
         c.dirty = false
         c.left.requestFocus()
         waitFor("the width") { c.at == "left" }
-        stagedInput().type("7")
         delay(100)
+        assertEquals("left", c.at, "the keyboard stays where it was put")
+        stagedInput().type("7")
+        waitFor("the typed width") { texts().any { it.text == "7" } }
         assertEquals(1.0, c.width, "typed, not kept")
         ctrl(listOf(Key.W))
         waitFor("the question before it closes") { state.asking != null }
