@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.DesktopNativeMainThread
 import androidx.compose.ui.window.NativeWindow
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowGraphics
 import androidx.compose.ui.window.runWindows
 import kotlinx.cinterop.CFunction
 import kotlinx.cinterop.CPointer
@@ -87,6 +88,8 @@ class WindowGlTest {
         val one = Shown()
         val other = Shown()
         var failure: Throwable? = null
+        // Also where the processor plays the graphics card and would draw the windows itself.
+        WindowGraphics.need()
         open(one)
         open(other)
         CoroutineScope(DesktopNativeMainThread.dispatcher).launch {

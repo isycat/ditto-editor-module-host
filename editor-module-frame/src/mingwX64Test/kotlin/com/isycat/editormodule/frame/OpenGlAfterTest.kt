@@ -61,6 +61,8 @@ class OpenGlAfterTest {
             }
         }
         count()
+        // Else the processor draws every frame where it plays the graphics card, as on a machine without one.
+        WindowGraphics.need()
         runWindow("Waits", DpSize(320.dp, 240.dp), icon = null, openGlAfter = work) { window ->
             var frame by remember { mutableIntStateOf(0) }
             // Read as it draws, so that each frame does.
