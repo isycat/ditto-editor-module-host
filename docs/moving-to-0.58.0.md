@@ -1,6 +1,6 @@
 # Host 0.58.0
 
-It takes compose-lib 1.0.53 and compose-kmp 1.13.0-31.
+It takes compose-lib 1.0.54 and compose-kmp 1.13.0-31.
 
 ## Title bars on Linux
 
@@ -22,6 +22,11 @@ the same modifier and content, and copies at Command+C. The host's own parts use
 
 `MenuItem(menu = { entries })`, also in a `Mode`'s menu: what can be done with the thing the row stands for, as rename or remove. It opens over the menu on
 a right press, by a rested finger, the Menu key or Shift+F10.
+
+## Long lists in a scrolling panel
+
+A press on a row leaves it under the pointer: a list longer than its panel threw it to its end. Up and Down keep the chosen row in view in a `Tree` without
+`lazy` and in a `NestedList`. Nothing to change.
 
 ## Jobs in the status line
 
