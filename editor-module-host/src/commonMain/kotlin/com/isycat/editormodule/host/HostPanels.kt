@@ -133,6 +133,20 @@ class HostDocks(
             sizeBy(editor)
         }
 
+    /**
+     * The panes closed in each editor ([EditorDocument.editor]), and with no document in front, null, until the person
+     * opens them there ([EditorProgram.closedPanes], [Docks.closedPanes]).
+     */
+    var closed: (editor: String?) -> Set<Pane> = { emptySet() }
+        set(value) {
+            field = value
+            closeBy(editor)
+        }
+
+    private fun closeBy(editor: String) {
+        closedPanes = closed(editor.takeIf { it != START })
+    }
+
     /** Whether the panes have the sizes for code now ([codeSizes]); what was dragged of them in design is then in [aside], and the other way round. */
     private var asCode = false
 
@@ -206,9 +220,10 @@ class HostDocks(
         if (editor == this.editor) return
         val before = this.editor
         this.editor = editor
-        if (before == START && editor !in layouts) return sizeBy(editor)
         if (before != START) layouts[before] = save()
         sizeBy(editor)
+        closeBy(editor)
+        if (before == START && editor !in layouts) return
         layBeside(layouts.remove(editor))
     }
 

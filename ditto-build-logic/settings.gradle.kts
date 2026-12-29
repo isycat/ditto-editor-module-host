@@ -5,6 +5,8 @@ pluginManagement {
             forRepository { maven("https://repo.isycat.com") }
             filter { includeGroupAndSubgroups("com.isycat.enhanced-maven-publish"); includeModule("com.isycat", "enhanced-maven-publish") }
         }
+        // Google's mirror of Maven Central before the portal, which sends on to Central (as the host's root settings).
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         gradlePluginPortal()
     }
 }
