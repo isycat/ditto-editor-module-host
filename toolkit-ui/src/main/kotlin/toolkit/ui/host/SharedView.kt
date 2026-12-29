@@ -153,48 +153,90 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
     }
 
     /**
-     * Imports [picture]'s memory and semaphores into the interface's context, by Windows handle or file descriptor as the
-     * platform shares them ([SharedPictures.Transport]). OpenGL owns a file descriptor it imports, and closes it
-     * (EXT_external_objects_fd). A Windows handle it does not (EXT_external_objects_win32): each is closed here once
-     * imported ([ImportedHandles]), what it names living on in the object OpenGL made of it.
+     * [picture] in the interface's context. OpenGL says that an import failed by its error alone, and the view would then
+     * show nothing for as long as the picture is used: it is tried again with handles of its own, and reported where that
+     * fails too.
      */
     private fun import(gl: GlContext, picture: SharedPictures.Picture): Imported {
         val transport = checkNotNull(gl.transport) { "the interface imports no shared pictures" }
+        // Errors from before are not the import's.
+        glErrors()
+        var made = objects(transport, picture)
+        for (again in 1 until IMPORTS) {
+            if (made.failed == null) break
+            made.delete()
+            made = objects(transport, picture)
+        }
+        made.failed?.let { toolkit.crash.Crashes.exception(Thread.currentThread(), IllegalStateException("a view's picture of ${picture.width} by ${picture.height} was not imported: $it"), ends = false) }
+        // Skia keeps its own record of what is bound; the texture bound behind it is forgotten.
+        gl.skia.resetGLAll()
+        val image = Image.adoptTextureFrom(
+            gl.skia, BackendTexture.makeGL(picture.width, picture.height, false, made.texture, GL11.GL_TEXTURE_2D, GL11.GL_RGBA8),
+            SurfaceOrigin.TOP_LEFT, ColorType.RGBA_8888,
+        )
+        return Imported(made.memory, made.texture, made.ready, made.done, image)
+    }
+
+    /** OpenGL's objects for a picture, and what making them failed at, where it did. */
+    private class Objects(val memory: Int, val texture: Int, val ready: Int, val done: Int, val failed: String?) {
+        fun delete() {
+            GL11.glDeleteTextures(texture)
+            EXTSemaphore.glDeleteSemaphoresEXT(ready)
+            EXTSemaphore.glDeleteSemaphoresEXT(done)
+            EXTMemoryObject.glDeleteMemoryObjectsEXT(memory)
+        }
+    }
+
+    /**
+     * Imports [picture]'s memory and semaphores, by Windows handle or file descriptor as the platform shares them
+     * ([SharedPictures.Transport]). OpenGL owns a file descriptor it imports, and closes it (EXT_external_objects_fd). A
+     * Windows handle it does not (EXT_external_objects_win32): all are closed here ([ImportedHandles]) once everything is
+     * made of them, what they name living on in the objects OpenGL made.
+     */
+    private fun objects(transport: SharedPictures.Transport, picture: SharedPictures.Picture): Objects {
+        var failed: String? = null
+        fun step(what: String) {
+            val errors = glErrors()
+            if (errors != null && failed == null) failed = "$what gave $errors"
+        }
         val handles = picture.takeHandles()
         val memory = EXTMemoryObject.glCreateMemoryObjectsEXT()
         // One image's own memory, as the producer allocated it.
         EXTMemoryObject.glMemoryObjectParameteriEXT(memory, EXTMemoryObject.GL_DEDICATED_MEMORY_OBJECT_EXT, GL11.GL_TRUE)
         when (transport) {
             SharedPictures.Transport.WIN32_HANDLE ->
-                EXTMemoryObjectWin32.glImportMemoryWin32HandleEXT(memory, picture.memorySize, EXTMemoryObjectWin32.GL_HANDLE_TYPE_OPAQUE_WIN32_EXT, handles.memory).also { ImportedHandles.close(handles.memory) }
+                EXTMemoryObjectWin32.glImportMemoryWin32HandleEXT(memory, picture.memorySize, EXTMemoryObjectWin32.GL_HANDLE_TYPE_OPAQUE_WIN32_EXT, handles.memory)
             SharedPictures.Transport.FILE_DESCRIPTOR ->
                 EXTMemoryObjectFD.glImportMemoryFdEXT(memory, picture.memorySize, EXTMemoryObjectFD.GL_HANDLE_TYPE_OPAQUE_FD_EXT, handles.memory.toInt())
             SharedPictures.Transport.METAL -> error("OpenGL imports no Metal objects: macOS shows pictures with Metal")
         }
+        step("its memory")
         val texture = GL11.glGenTextures()
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture)
         EXTMemoryObject.glTexStorageMem2DEXT(GL11.GL_TEXTURE_2D, 1, GL11.GL_RGBA8, picture.width, picture.height, memory, 0L)
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0)
+        step("its texture")
         fun semaphore(handle: Long): Int = EXTSemaphore.glGenSemaphoresEXT().also { made ->
             when (transport) {
-                SharedPictures.Transport.WIN32_HANDLE ->
-                    EXTSemaphoreWin32.glImportSemaphoreWin32HandleEXT(made, EXTMemoryObjectWin32.GL_HANDLE_TYPE_OPAQUE_WIN32_EXT, handle).also { ImportedHandles.close(handle) }
-                SharedPictures.Transport.FILE_DESCRIPTOR ->
-                    EXTSemaphoreFD.glImportSemaphoreFdEXT(made, EXTMemoryObjectFD.GL_HANDLE_TYPE_OPAQUE_FD_EXT, handle.toInt())
+                SharedPictures.Transport.WIN32_HANDLE -> EXTSemaphoreWin32.glImportSemaphoreWin32HandleEXT(made, EXTMemoryObjectWin32.GL_HANDLE_TYPE_OPAQUE_WIN32_EXT, handle)
+                SharedPictures.Transport.FILE_DESCRIPTOR -> EXTSemaphoreFD.glImportSemaphoreFdEXT(made, EXTMemoryObjectFD.GL_HANDLE_TYPE_OPAQUE_FD_EXT, handle.toInt())
                 SharedPictures.Transport.METAL -> error("OpenGL imports no Metal objects: macOS shows pictures with Metal")
             }
         }
         val ready = semaphore(handles.ready)
         val done = semaphore(handles.done)
-        // Skia keeps its own record of what is bound; the texture bound here behind it is forgotten.
-        gl.skia.resetGLAll()
-        val image = Image.adoptTextureFrom(
-            gl.skia, BackendTexture.makeGL(picture.width, picture.height, false, texture, GL11.GL_TEXTURE_2D, GL11.GL_RGBA8),
-            SurfaceOrigin.TOP_LEFT, ColorType.RGBA_8888,
-        )
-        return Imported(memory, texture, ready, done, image)
+        step("its semaphores")
+        if (transport == SharedPictures.Transport.WIN32_HANDLE) for (handle in longArrayOf(handles.memory, handles.ready, handles.done)) ImportedHandles.close(handle)
+        return Objects(memory, texture, ready, done, failed)
     }
 }
+
+/** How often a picture's import is tried before the view goes without it. */
+private const val IMPORTS = 3
+
+/** OpenGL's errors since it was last asked, as it numbers them; null for none. A context that is gone gives them without end. */
+private fun glErrors(): String? =
+    generateSequence { GL11.glGetError().takeIf { it != GL11.GL_NO_ERROR } }.take(8).toList().ifEmpty { null }?.joinToString { "0x" + it.toString(16) }
 
 /**
  * The Windows handles OpenGL has imported, which stay the program's to close: neither the import nor the end of what
