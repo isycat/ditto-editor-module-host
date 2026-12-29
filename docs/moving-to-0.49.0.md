@@ -137,3 +137,11 @@ there. Its file type can now give all that `FileDocumentType` asks for:
 - `LocalEmbeddedKeyHandler` is public, on every platform. A document whose view is drawn elsewhere (a module of its own, another runtime)
   reads it in its content and gives it the keys the view leaves: `keys.pressed(chord, preview = false)`. The program takes the key as if
   it were pressed in the window, and the answer is whether it did anything with it. An `EmbeddedDocument` made only to pass keys on can go.
+
+## Embedded editors in a browser (EDITOR-161)
+
+- `EmbeddedEditor`, `EditorSurface` and `EditorBounds` are common code, so a page has them too: an embedded editor stands in its tab, and
+  is hidden while a menu, a dialog or a popup is over it. `EditorBounds.parent` is 1 there, the page.
+- For a view that is an element of the page: `ElementSurface(element)`, kept by the document, shown by `EmbeddedElement(surface, modifier)`
+  in its content, `surface.focus()` in `takeKeyboard` and `surface.close()` in `close`. The element goes in the page as it first shows. A key it
+  doesn't take, its event's default not prevented, is the program's.

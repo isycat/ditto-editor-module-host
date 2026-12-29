@@ -253,6 +253,10 @@ public final class com/isycat/editormodule/frame/EmbeddedDocument$Companion {
 	public final fun recover (Lcom/isycat/editormodule/frame/DocumentService;Ljava/lang/String;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class com/isycat/editormodule/frame/EmbeddedHostKt {
+	public static final fun getLocalEmbeddedKeyHandler ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class com/isycat/editormodule/frame/EmbeddedKey {
 	public static final field $stable I
 	public fun <init> (IZZZZZZ)V
@@ -276,6 +280,10 @@ public final class com/isycat/editormodule/frame/EmbeddedKey {
 	public final fun getShift ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/isycat/editormodule/frame/EmbeddedKeyHandler {
+	public abstract fun pressed (Ltoolkit/appshell/keys/KeyChord;Z)Z
 }
 
 public final class com/isycat/editormodule/frame/FeedbackDocumentsKt {
