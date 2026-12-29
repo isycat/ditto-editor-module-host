@@ -752,8 +752,9 @@ class SceneWindow(
         val event = SceneInput.key(e)
         val before = onPreviewKeyEvent(event)
         val within = !before && (heard { laid.sendKeyEvent(event) } ?: return)
-        // As in Compose's own windows, an Escape that nothing used goes back: it closes the popup opened last.
-        val after = !before && !within && (onKeyEvent(event) || event.type == KeyEventType.KeyDown && event.key == Key.Escape && back.goes())
+        // An Escape that nothing in it used goes back by one step: it closes the popup opened last, and only with none open
+        // is it the program's, which would drop what is chosen behind an open menu.
+        val after = !before && !within && (event.type == KeyEventType.KeyDown && event.key == Key.Escape && back.goes() || onKeyEvent(event))
         if (e.id == KeyEvent.KEY_PRESSED) pressTaken = before || after
         if (before || within || after) e.consume()
     }

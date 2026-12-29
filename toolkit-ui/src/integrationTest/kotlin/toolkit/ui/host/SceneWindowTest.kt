@@ -197,14 +197,7 @@ class SceneWindowTest {
                 nextFrame(window)
                 assertEquals(left, onAwt { open.value })
             }
-            assertEquals(List(3) { Key.Escape }, onAwt { heard.toList() }, "the window hears it first")
-            // What the window itself uses closes nothing.
-            onAwt { window.onKeyEvent = { true }; open.value = listOf("third") }
-            nextFrame(window)
-            nextFrame(window)
-            onAwt { window.press(KeyEvent.VK_ESCAPE) }
-            nextFrame(window)
-            assertEquals(listOf("third"), onAwt { open.value })
+            assertEquals(listOf(Key.Escape), onAwt { heard.toList() }, "the window hears only the one that closed nothing")
         }
     }
 

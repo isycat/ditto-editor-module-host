@@ -238,7 +238,7 @@ private class CodeColours(val spans: (String) -> IntArray) : VisualTransformatio
     override fun hashCode(): Int = spans.hashCode()
 }
 
-/** A search box; Escape clears it, then hands Escape on through [onEscape] when it is already empty. */
+/** A search box; Escape clears it, and with nothing in it leaves it, or hands Escape on through [onEscape] where that is given. */
 @Composable
 fun SearchField(
     query: String,
@@ -251,9 +251,11 @@ fun SearchField(
     autoFocus: Boolean = false,
 ) = DittoSearchField(
     query, onQuery, placeholder, (if (focusRequester == null) modifier else modifier.focusRequester(focusRequester)).typedIn(leaves = false, atOnce = autoFocus), focused = autoFocus,
-    onEscape = {
-        onEscape?.invoke()
-        onEscape != null
+    onEscape = onEscape?.let {
+        {
+            it()
+            true
+        }
     },
 )
 
