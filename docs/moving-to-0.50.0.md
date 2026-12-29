@@ -1,9 +1,16 @@
 # Host 0.50.0
 
-**A program with a 3D view (`SharedView`) on Windows waits with this version**, as with 0.49.0: a view there can still stay black, flicker
-or lose the graphics device (EDITOR-192). A program without one takes it.
+It brings compose-lib 1.0.18. Never take compose-lib 1.0.17 by itself: docked panels don't appear there while another panel floats.
 
-It brings compose-lib 1.0.17.
+## Pictures in a `SharedView` (EDITOR-192)
+
+- Windows: the host asks a picture for its handles once (`takeHandles()`), keeps them open for as long as the picture may be shown again,
+  and closes them once, when it is `retired` and no view has it, or it is garbage. Since 0.46.0 it took and closed them at every import:
+  a view could stay black, and one shown again could close a handle of something else in the program. A producer still closes none it
+  gave, and marks its pictures `retired` as it closes, so that their memory goes at once.
+- `SharedPictures.refuse(picture)` is new, called for a picture OpenGL could not import: neither its ready semaphore was waited on nor
+  its done semaphore is ever signalled. By default the producer does nothing and never draws into that picture again. To use it again,
+  override it: free it, and wait on ready yourself, not on done.
 
 ## Files carried over a window, before they are let go (EDITOR-196)
 
@@ -26,7 +33,7 @@ It brings compose-lib 1.0.17.
   text too: `files` is empty then and `text` has it.
 - Java windows: a drop target may answer a drag itself with `acceptDrag` or `rejectDrag` on its `DropTargetDragEvent`.
 
-## The file picker's keys work after a click (EDITOR-ALIGN-40, compose-lib 1.0.17)
+## The file picker's keys work after a click (EDITOR-ALIGN-40, compose-lib 1.0.18)
 
 - Backspace, Enter, Escape and Alt with the arrows did nothing after a button, a place, a step of the path or a column's name was clicked.
   The files now have the keyboard of their own, and get it back from whatever else is clicked. Tab and F6 still reach everything.
@@ -39,7 +46,7 @@ It brings compose-lib 1.0.17.
 
 A program changes nothing.
 
-## The middle button and panels' titles (EDITOR-ALIGN-42, compose-lib 1.0.17)
+## The middle button and panels' titles (EDITOR-ALIGN-42, compose-lib 1.0.18)
 
 - Every scrolling area has middle mouse scrolling by itself, popups included: a program takes out its own `middleScroll` and
   `middleButtonAutoScroll` there, and needs `middleScroll` only for bare `Modifier.scrollable`, scrolling of its own and canvases.
@@ -55,7 +62,7 @@ A program changes nothing.
 - A tree keeps the keyboard after its menu closes (EDITOR-200), asks for its rows as they are drawn, and can have its rows dropped on a
   view; panels can be folded and found from outside, with margins for each side (EDITOR-201).
 
-## The keys of every window (EDITOR-ALIGN-36, EDITOR-ALIGN-38, compose-lib 1.0.17)
+## The keys of every window (EDITOR-ALIGN-36, EDITOR-ALIGN-38, compose-lib 1.0.18)
 
 - Ctrl+Tab brings back the tab used last (`Command.LAST_USED_TAB`): while Ctrl is held, each Tab goes one further back in the order of last
   use. Ctrl+Shift+Tab goes the other way (`Command.LONGEST_UNUSED_TAB`). `Command.NEXT_TAB` and `PREVIOUS_TAB` still go by place, on
@@ -71,14 +78,14 @@ A program changes nothing.
 - All are on in every program, in `Command.STANDARD` and on the keys page.
 - A key pressed just as the view it was in goes reaches the program, in native windows and pages too. It was lost before.
 
-## What is typed is kept (compose-lib 1.0.17)
+## What is typed is kept (compose-lib 1.0.18)
 
 - Closing a tab, quitting, saving and turning to another tab first keep the value still being typed, for the document it was typed for. The
   keyboard stays in the field, so typing goes on where the question is answered with Cancel.
 - A program that saves, closes or changes what a field belongs to by a way of its own calls `com.isycat.compose.ditto.keepTyped()` before.
   It takes the place of `TextFocus.keepTyped()`.
 
-## The menu in text fields (EDITOR-ALIGN-37, compose-lib 1.0.17)
+## The menu in text fields (EDITOR-ALIGN-37, compose-lib 1.0.18)
 
 - A right press in any field, area or search opens Cut, Copy, Paste and Select all, on every target. An entry that can't run says why.
 - What a field's program adds comes after a line: `LocalFieldMenu` for all fields under it, and a `PropertyRow` adds "Back to the default"
@@ -86,12 +93,12 @@ A program changes nothing.
 - dittoCODE's editor draws its text itself and keeps the menu it has.
 - A right press on a setting's name has Copy, Paste and the way back. `RowValue` tells it the value of a program's own control.
 
-## Faults mended (compose-lib 1.0.17)
+## Faults mended (compose-lib 1.0.18)
 
 - A `NumberField` with no value ("Mixed") is entered by a click also where it has a word, steppers, an error, or a sum with no number to drag.
 - `NestedList`, `TabularList` and `Table` have the keys again once a row's menu is shut, as `Tree` has since 1.0.16.
 
-## Panels over a view are sized by their edges, and stay so (EDITOR-ALIGN-39, compose-lib 1.0.17)
+## Panels over a view are sized by their edges, and stay so (EDITOR-ALIGN-39, compose-lib 1.0.18)
 
 - The free side edge and the bottom edge of every panel in a `PanelArea` are taken on their line, 6 outside it or 4 within, with the
   system's resize arrows on Windows and Linux. A panel dragged taller than what it holds is drawn that tall. A double press on an edge
@@ -103,3 +110,9 @@ A program changes nothing.
   is shown already, as "Reset layout" does, set the panels back for good.
 - A window without the host's frame gives `LocalPanelsKept` a `PanelsKept` of its own to have them kept.
 - `OverPanelColumn` and `OverPanelsFloating` only lay panels out, as before: a program on them wires its own edges.
+
+## Smaller
+
+- Java windows: Escape closes a dialog of the program's that has a window of its own (project settings, export, the keyboard shortcuts), where
+  nothing in it took the key, as in native programs (EDITOR-92).
+- Native: a window that a tab was dragged out to has its title in the main window's form (EDITOR-72).

@@ -1,8 +1,27 @@
+public final class toolkit/pictures/PictureHandles {
+	public fun <init> (Ltoolkit/pictures/PictureHandles$System;)V
+	public final fun letGo (Ltoolkit/pictures/SharedPictures$Picture;)V
+	public final fun of (Ltoolkit/pictures/SharedPictures$Picture;)Ltoolkit/pictures/SharedPictures$Handles;
+	public final fun sweep ()Z
+}
+
+public abstract interface class toolkit/pictures/PictureHandles$System {
+	public abstract fun close (J)V
+	public abstract fun same (JJ)Z
+	public abstract fun twin (J)J
+	public abstract fun weakly (Ltoolkit/pictures/SharedPictures$Picture;)Lkotlin/jvm/functions/Function0;
+}
+
 public abstract interface class toolkit/pictures/SharedPictures {
 	public abstract fun getFinished ()J
+	public fun refuse (Ltoolkit/pictures/SharedPictures$Picture;)V
 	public abstract fun release (Ltoolkit/pictures/SharedPictures$Picture;)V
 	public abstract fun resize (II)V
 	public abstract fun takeNewer ()Ltoolkit/pictures/SharedPictures$Picture;
+}
+
+public final class toolkit/pictures/SharedPictures$DefaultImpls {
+	public static fun refuse (Ltoolkit/pictures/SharedPictures;Ltoolkit/pictures/SharedPictures$Picture;)V
 }
 
 public final class toolkit/pictures/SharedPictures$Device {
