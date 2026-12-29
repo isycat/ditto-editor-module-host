@@ -1,6 +1,6 @@
 # Host 0.53.0
 
-It takes compose-lib 1.0.30. `SegmentedChoice` lit the first place, whichever was chosen, from 1.0.19 to 1.0.26: that is mended in it.
+It takes compose-lib 1.0.31. `SegmentedChoice` lit the first place, whichever was chosen, from 1.0.19 to 1.0.26: that is mended in it.
 
 ## Carrying something from one document to another (EDITOR-231)
 
@@ -50,3 +50,8 @@ It takes compose-lib 1.0.30. `SegmentedChoice` lit the first place, whichever wa
 ## Crash reports
 
 - A native program's `Crashes.report` right after another one waits for that, up to 5 s, and has all its files. It had its `report.txt` alone.
+
+## Native Windows programs start again (0.51.0 and 0.52.0)
+
+- A program's library that marks no export of its own lost `toolkit_program_main`, and the single-file launcher ended with exit code 70. A
+  mark added for it in the program does no harm and may go.
