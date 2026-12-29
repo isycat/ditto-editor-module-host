@@ -47,8 +47,11 @@ interface EditorExtensionHost : ModuleDeclarations {
  * ([about]), said as the pointer rests on it. With no [extensions] it is a project's directory, "Project directory (for
  * git)": [com.isycat.editormodule.extension.DocumentSnapshot.write] then gets the path of the directory, which it makes,
  * with nothing added to its name.
+ *
+ * A project can go [intoEmpty] directories that are there already, as one just cloned: those that hold nothing, or only git's
+ * own files, a readme and a licence. It leaves those as they are, and writes none of its own over them.
  */
-class SaveType(val name: toolkit.text.SourceText, val extensions: List<String>, val about: toolkit.text.SourceText = "") {
+class SaveType(val name: toolkit.text.SourceText, val extensions: List<String>, val about: toolkit.text.SourceText = "", val intoEmpty: Boolean = false) {
     /** Whether it is a directory, not one file. */
     val directory: Boolean get() = extensions.isEmpty()
 

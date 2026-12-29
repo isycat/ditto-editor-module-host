@@ -21,7 +21,7 @@ object WindowDialogs : HostDialogs {
         FrontFileDialogs.saveFile(title, suggested, patterns, description)
 
     override suspend fun saveAs(title: String, suggested: FilePath, types: List<SaveType>, type: SaveType): SaveChoice? {
-        val kinds = types.map { FileKind(it.name.loc, it.extensions.map { ending -> ".$ending" }, it.about.loc) }
+        val kinds = types.map { FileKind(it.name.loc, it.extensions.map { ending -> ".$ending" }, it.about.loc, it.intoEmpty) }
         val chosen = FrontFileDialogs.saveAs(title, suggested, kinds, kinds[types.indexOf(type)]) ?: return null
         return SaveChoice(chosen.file, types[kinds.indexOf(chosen.kind)])
     }

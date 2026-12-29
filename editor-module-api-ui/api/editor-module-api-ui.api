@@ -340,11 +340,12 @@ public final class com/isycat/editormodule/extension/PanelPlace$DefaultImpls {
 
 public final class com/isycat/editormodule/extension/SaveType {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAbout ()Ljava/lang/String;
 	public final fun getDirectory ()Z
 	public final fun getExtensions ()Ljava/util/List;
+	public final fun getIntoEmpty ()Z
 	public final fun getName ()Ljava/lang/String;
 	public final fun names (Ltoolkit/files/FilePath;)Z
 }

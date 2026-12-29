@@ -168,7 +168,7 @@ class BrowserDialogs(
             try {
                 if (!platform.allow(path)) throw FileProblem("The browser was not allowed to use {file}".loc("file" to path.name))
                 when (platform.files.kind(path)) {
-                    FileKind.DIRECTORY -> throw FileProblem("{file} is a directory".loc("file" to path.name))
+                    FileKind.DIRECTORY -> if (question.type?.takes(path) != true) throw FileProblem("{file} is a directory".loc("file" to path.name))
                     FileKind.FILE -> return run { question.replacing = path }
                     null -> {}
                 }
@@ -180,6 +180,13 @@ class BrowserDialogs(
             }
         }
         question.answer.complete(path)
+    }
+
+    /** Whether a project saved as this goes into [directory], which is there already. */
+    private suspend fun SaveType.takes(directory: FilePath): Boolean {
+        if (!this.directory || !intoEmpty) return false
+        val (directories, files) = platform.files.entries(directory).partition { it.kind == FileKind.DIRECTORY }
+        return com.isycat.compose.ditto.FileKind(name, emptyList(), "", true).takes(files.map { it.path.name }, directories.map { it.path.name })
     }
 
     /** Whether a question of a file to open is being asked, which a file from the computer answers. */

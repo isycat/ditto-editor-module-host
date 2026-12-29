@@ -288,7 +288,7 @@ final class com.isycat.editormodule.extension/PanelAction { // com.isycat.editor
 }
 
 final class com.isycat.editormodule.extension/SaveType { // com.isycat.editormodule.extension/SaveType|null[0]
-    constructor <init>(kotlin/String, kotlin.collections/List<kotlin/String>, kotlin/String = ...) // com.isycat.editormodule.extension/SaveType.<init>|<init>(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<kotlin/String>, kotlin/String = ..., kotlin/Boolean = ...) // com.isycat.editormodule.extension/SaveType.<init>|<init>(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.String;kotlin.Boolean){}[0]
 
     final val about // com.isycat.editormodule.extension/SaveType.about|{}about[0]
         final fun <get-about>(): kotlin/String // com.isycat.editormodule.extension/SaveType.about.<get-about>|<get-about>(){}[0]
@@ -296,6 +296,8 @@ final class com.isycat.editormodule.extension/SaveType { // com.isycat.editormod
         final fun <get-directory>(): kotlin/Boolean // com.isycat.editormodule.extension/SaveType.directory.<get-directory>|<get-directory>(){}[0]
     final val extensions // com.isycat.editormodule.extension/SaveType.extensions|{}extensions[0]
         final fun <get-extensions>(): kotlin.collections/List<kotlin/String> // com.isycat.editormodule.extension/SaveType.extensions.<get-extensions>|<get-extensions>(){}[0]
+    final val intoEmpty // com.isycat.editormodule.extension/SaveType.intoEmpty|{}intoEmpty[0]
+        final fun <get-intoEmpty>(): kotlin/Boolean // com.isycat.editormodule.extension/SaveType.intoEmpty.<get-intoEmpty>|<get-intoEmpty>(){}[0]
     final val name // com.isycat.editormodule.extension/SaveType.name|{}name[0]
         final fun <get-name>(): kotlin/String // com.isycat.editormodule.extension/SaveType.name.<get-name>|<get-name>(){}[0]
 
