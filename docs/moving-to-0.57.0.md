@@ -26,3 +26,10 @@ Nothing has to change to take this host. A program that moves to the list:
 
 From then on one number changes with a new host. A program can still give one thing another version, `version("compose-lib", "…")` after
 `from(…)`.
+
+## The feedback card in more languages
+
+The host has the feedback card's words in German, Swedish, Simplified and Traditional Chinese, Japanese and Korean, on every target. They
+stand behind what a program adds with `Languages.add` in one of these languages, and also in one of their countries' (`de-AT`, `zh-TW`), so a
+program changes nothing and needs no translation of the card. Its own translation of the same text still comes first. A program that offers
+none of these languages offers no more than before. The host's other words are not translated yet, except the names of keys in German on the JVM.
