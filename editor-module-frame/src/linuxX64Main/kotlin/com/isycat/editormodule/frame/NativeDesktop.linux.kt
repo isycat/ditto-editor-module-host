@@ -21,8 +21,10 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.toKString
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
@@ -96,6 +98,11 @@ internal actual object NativeDesktop {
     }
 
     actual fun colourFrame(caption: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, border: androidx.compose.ui.graphics.Color) {}
+
+    actual suspend fun answers(): Boolean {
+        val asked = CoroutineScope(mainThread).launch {}
+        return (kotlinx.coroutines.withTimeoutOrNull(1000) { asked.join() } != null).also { if (!it) asked.cancel() }
+    }
 
     actual val mainThread: kotlinx.coroutines.CoroutineDispatcher get() = androidx.compose.ui.util.DesktopNativeMainThread.dispatcher
 

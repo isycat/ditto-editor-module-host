@@ -35,6 +35,14 @@ expect object Crashes {
      */
     fun exception(failure: Throwable, ends: Boolean = true)
 
+    /**
+     * The address of a C function, `void (const char *reason)`, that reports the reason, in UTF-8, with every thread's
+     * stack, then ends the process: for a native library that would end it itself. Rust's abort (a panic that cannot unwind,
+     * memory it cannot do without) passes every handler on Windows, so the library's panic hook calls this instead where it is
+     * to end the program. 0 where there is no native handler.
+     */
+    val aborts: Long
+
     /** Ends the process with a crash of [kind], to see that it is reported. Needs [install]. */
     fun crashOnPurpose(kind: CrashKind)
 }

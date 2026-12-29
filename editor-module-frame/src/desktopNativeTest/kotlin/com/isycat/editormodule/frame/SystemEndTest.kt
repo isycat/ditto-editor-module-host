@@ -39,6 +39,7 @@ import kotlinx.coroutines.runBlocking
 import toolkit.files.Disk
 import toolkit.files.FileKind
 import toolkit.files.FilePath
+import toolkit.files.systemFiles
 import toolkit.shell.ChildProcess
 
 /**
@@ -161,6 +162,24 @@ class SystemEndTest {
         assertTrue("on purpose" in child.output(), "it said why")
     }
 
+    /** A window that answers nothing for a while, then does again: every thread's stack is kept, and the run still ends well. */
+    @Test
+    fun aFreezeIsReportedAsItHappens() {
+        if (!REPORTS) return
+        val child = started("freezes") ?: return
+        Disk.write(directory.resolve("freeze"), byteArrayOf(1))
+        var code: Int? = null
+        waitFor("end of the program", within = 60) { child.ended()?.also { code = it } != null }
+        assertEquals(0, code, child.output())
+        val log = Disk.read(directory.resolve("run.log")).decodeToString()
+        assertTrue("WARNING the program stopped answering: its window has not answered for 10 seconds" in log, log)
+        assertTrue("INFO ${RunEnd.PROGRAM}\n" in log && log.endsWith("INFO the program ended well\n"), log)
+        val kept = log.lineSequence().single { "every thread's stack is in " in it }.substringAfter("is in ")
+        val report = Disk.read(FilePath.of(kept).resolve("report.txt")).decodeToString()
+        assertTrue(report.startsWith("Crash report: the program stopped answering"), report)
+        assertFalse(exists(directory.resolve("crashes/running")), "the run itself ended well")
+    }
+
     /** Told once, and work that fails does not keep it from ending. */
     @Test
     fun theProgramIsToldOnce() {
@@ -201,7 +220,7 @@ class SystemEndChild {
                 }
             })
         }
-        RunCrashes.report("system-end-test", null)
+        RunCrashes.report("system-end-test", { level, line, _ -> systemFiles.appending(directory.resolve("run.log")).run { append("$level $line\n"); close() } })
         var worked = 0
         runWindow(TITLE, DpSize(400.dp, 300.dp), null, onCloseRequest = { say("asked") }) { window ->
             SideEffect {
@@ -220,6 +239,12 @@ class SystemEndChild {
             }
             LaunchedEffect(Unit) {
                 repeat(3) { withFrameNanos {} }
+                if (mode == "freezes") launch {
+                    while (!exists(directory.resolve("freeze"))) delay(20)
+                    // Past the 10 seconds it is given, and the 5 between two times it is asked.
+                    platform.posix.sleep(20u)
+                    window.quit()
+                }
                 // The window's place is looked at once its size has settled.
                 delay(500)
                 say("ready")
@@ -227,6 +252,7 @@ class SystemEndChild {
             }
         }
         // As a program does once its window closed.
+        if (mode == "freezes") RunCrashes.ended()
         platform.posix.exit(0)
     }
 

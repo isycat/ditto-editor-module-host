@@ -137,7 +137,10 @@ fun runEditor(
         1
     }
     // Its windows closed as the person closed them: the run ended well, and leaves no report.
-    if (status == 0) toolkit.crash.Crashes.ended()
+    if (status == 0) {
+        log.info("the program ended well")
+        toolkit.crash.Crashes.ended()
+    }
     exitProcess(status)
 }
 

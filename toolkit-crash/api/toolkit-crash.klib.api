@@ -20,6 +20,7 @@ final enum class toolkit.crash/CrashKind : kotlin/Enum<toolkit.crash/CrashKind> 
 }
 
 final class toolkit.crash/CrashContext { // toolkit.crash/CrashContext|null[0]
+    final fun alive() // toolkit.crash/CrashContext.alive|alive(){}[0]
     final fun snapshot(): kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin.collections/List<kotlin/String>>> // toolkit.crash/CrashContext.snapshot|snapshot(){}[0]
     final fun trail(kotlin/String, kotlin/Int): toolkit.crash/CrashContext.Trail // toolkit.crash/CrashContext.trail|trail(kotlin.String;kotlin.Int){}[0]
     final fun value(kotlin/String): toolkit.crash/CrashContext.Value // toolkit.crash/CrashContext.value|value(kotlin.String){}[0]
@@ -42,6 +43,8 @@ final class toolkit.crash/CrashContext { // toolkit.crash/CrashContext|null[0]
 }
 
 final object toolkit.crash/Crashes { // toolkit.crash/Crashes|null[0]
+    final val aborts // toolkit.crash/Crashes.aborts|{}aborts[0]
+        final fun <get-aborts>(): kotlin/Long // toolkit.crash/Crashes.aborts.<get-aborts>|<get-aborts>(){}[0]
     final val context // toolkit.crash/Crashes.context|{}context[0]
         final fun <get-context>(): toolkit.crash/CrashContext // toolkit.crash/Crashes.context.<get-context>|<get-context>(){}[0]
     final val directory // toolkit.crash/Crashes.directory|{}directory[0]
