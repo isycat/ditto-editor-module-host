@@ -207,6 +207,7 @@ public final class toolkit/shell/Outside {
 	public final fun setForPerson (Z)V
 	public final fun start (Ljava/util/List;Ljava/nio/file/Path;)Z
 	public static synthetic fun start$default (Ltoolkit/shell/Outside;Ljava/util/List;Ljava/nio/file/Path;ILjava/lang/Object;)Z
+	public final fun startAnew (Ljava/util/List;)V
 }
 
 public final class toolkit/shell/OwnProcesses {

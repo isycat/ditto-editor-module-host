@@ -14,7 +14,6 @@ kotlin {
     // Where a store or a server brings new versions there are none to look for: common code calls it all the same.
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs { browser() }
-    js { browser() }
     iosArm64()
     iosSimulatorArm64()
 
@@ -33,7 +32,6 @@ kotlin {
             }
             group("elsewhere") {
                 withWasmJs()
-                withJs()
                 withIosArm64()
                 withIosSimulatorArm64()
             }
