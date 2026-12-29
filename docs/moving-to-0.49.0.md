@@ -56,6 +56,16 @@ New, each off unless a program asks:
 - `FilePicker` has a right-click menu, and a mouse's back and forward buttons work in it.
 - Words to translate: `DittoWords.edit(what)`.
 
+## Enter leaves a value's field (EDITOR-ALIGN-35, the compose-lib after 1.0.15)
+
+- Enter in `Field`, `NumberField`, `AxisField`, `PairField`, `PathField`, the hex of a `ColourField` and the toolkit's `TextInput` keeps the
+  value and gives up the keyboard, as `toolkit.ui.NumberField` did already, so a drag right after changes the number. A refused value stays
+  in red. With nothing typed the field is left too, and Enter goes on to the dialog or the editor as before.
+- A program whose `onEnter` returns true took Enter itself: the field then stays unless the program clears the focus. One that returned true
+  only to keep Enter from its surroundings now clears the focus there too.
+- Enter on a kept sum with nothing typed leaves the sum as it is, where it turned it into its result. A plain number typed replaces it.
+- After Enter or Escape in a field of a `OneOffPanel`, the panel has the keyboard: the next Enter applies it, Escape cancels.
+
 ## Unsaved work is offered back whatever the next run's process id
 
 A killed run's work was neither offered nor safe where the next run got its process id, as happens in Wine: the new run took it for its
