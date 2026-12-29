@@ -1,6 +1,6 @@
 # Host 0.53.0
 
-It takes compose-lib 1.0.29. `SegmentedChoice` lit the first place, whichever was chosen, from 1.0.19 to 1.0.26: that is mended in it.
+It takes compose-lib 1.0.30. `SegmentedChoice` lit the first place, whichever was chosen, from 1.0.19 to 1.0.26: that is mended in it.
 
 ## Carrying something from one document to another (EDITOR-231)
 
