@@ -83,10 +83,14 @@ class WindowKeysWindowTest {
         key(Key.Tab)
         waitFor("the panels back") { !c.places.hidden && texts().any { it.text == "Mixed" } }
         key(Key.F6)
+        // Its heading comes first, then its field.
+        key(Key.Tab)
         waitFor("the right panel") { c.at == "right" }
         key(Key.F6)
         waitFor("the title bar") { c.at == "" }
         key(Key.F6)
+        // Its heading comes first, then its field.
+        key(Key.Tab)
         waitFor("the left panel") { c.at == "left" }
         key(Key.F6)
         waitFor("the view again") { c.at == "view" }
