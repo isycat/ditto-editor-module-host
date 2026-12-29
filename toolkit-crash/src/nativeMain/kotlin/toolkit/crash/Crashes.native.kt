@@ -20,7 +20,8 @@ import kotlinx.cinterop.convert
 
 /**
  * Crash reports in a native program: the handler (crash.c, linked in) catches a crash in the process and writes what
- * happened, every thread's native stack and the breadcrumbs into the run's directory; an exception no code catches is
+ * happened, every thread's native stack and the breadcrumbs into the run's directory, and on Windows has another process write a
+ * minidump beside them; an exception no code catches is
  * reported before the runtime ends the process; a process killed outright leaves its breadcrumbs, mapped into a file,
  * which the next launch gathers. The run's directory is the JVM's layout (`running/<pid>`: `session.lock`,
  * `session.txt`, `context.bin`), and a run that ends well ([ended]) leaves nothing.

@@ -10,8 +10,8 @@
  *
  * It never writes a minidump of its own process: Windows' MiniDumpWriteDump suspends every other thread for as long as it
  * runs and allocates meanwhile, so where one of them stands inside the heap, which holds its lock, it waits for that lock and
- * the whole process stands still for good, the thread that would have given up waiting too. A dump is written from outside
- * the process (toolkit-single-native's launcher, asked for by its "dumps" file).
+ * the whole process stands still for good, the thread that would have given up waiting too. After a crash's report another
+ * process writes one (dump.c), of a snapshot, and is waited for with a limit. A report of a program that goes on has none.
  *
  * Which exceptions are crashes: the JVM raises access violations of its own on purpose (null checks, safepoint polls,
  * stack banging) and handles them, so the handler acts first only on an exception that no handler can recover, a
@@ -60,6 +60,7 @@
 #include <jni.h>
 #endif
 #include "crash.h"
+#include "dump.h"
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -69,6 +70,9 @@
 /* How long the crashing thread waits for the native report, and then for the Java threads' stacks. */
 #define NATIVE_WAIT_MS 60000
 #define JAVA_WAIT_MS 5000
+/* How long the process that writes the minidump may take, and how much longer the crashing thread waits for it to be started and ended. */
+#define DUMP_WAIT_MS 20000
+#define DUMP_START_MS 5000
 #define MAX_FRAMES 96
 
 /* ---- The breadcrumbs: records the program writes as it runs (CrashContext.kt keeps the same layout). ---- */
@@ -308,7 +312,7 @@ static PGET_MODULE_BASE_ROUTINE64 symGetModuleBase64;
 static GetThreadDescriptionFn getThreadDescription;
 static RtlGetUnloadEventTraceExFn rtlGetUnloadEventTraceEx;
 
-static HANDLE crashEvent, nativeDone, javaDone;
+static HANDLE crashEvent, nativeDone, javaDone, dumpDone;
 static volatile LONG state; /* 0 idle, 1 a report asked for, 2 crashed */
 static DWORD crashThread, reporterThread;
 /* The crash as the crashing thread saw it, copied: the reporter may still read it after a timed-out wait returns. */
@@ -745,6 +749,60 @@ static void tellCrash(EXCEPTION_POINTERS *pointers) {
     closeOut(&out);
 }
 
+/* The program that writes a dump of another: this one again (dump.c), or, for a JVM, toolkit-dump.exe; empty where there is none. */
+static WCHAR dumpProgram[4200];
+
+/*
+ * Has another process write the crash's minidump into its directory, and ends it where it takes too long. The report is whole
+ * already, and says so where the dump could not be written.
+ */
+static void writeDump(void) {
+    if (dumpProgram[0] == 0) return;
+    static WCHAR file[4200], line[9000];
+    static char path[4200];
+    snprintf(path, sizeof path, "%s\\minidump.dmp", directory);
+    if (!MultiByteToWideChar(CP_UTF8, 0, path, -1, file, 4200)) return;
+#if defined(TOOLKIT_CRASH_JNI)
+    const WCHAR *word = L"", *space = L"";
+#else
+    const WCHAR *word = TOOLKIT_DUMP_WORD, *space = L" ";
+#endif
+    /* wsprintfW is user32's and stops at 1,024 characters: put together by hand. */
+    WCHAR numbers[64];
+    int n = _snwprintf(numbers, 63, L"%lu %lu %llx", (unsigned long)GetCurrentProcessId(), (unsigned long)crashThread, (unsigned long long)(ULONG_PTR)&crashCopy);
+    if (n < 0) return;
+    numbers[n] = 0;
+    line[0] = 0;
+    const WCHAR *parts[] = {L"\"", dumpProgram, L"\" ", word, space, numbers, L" \"", file, L"\""};
+    for (size_t i = 0; i < sizeof parts / sizeof parts[0]; i++) wcscat(line, parts[i]);
+    STARTUPINFOW startup;
+    PROCESS_INFORMATION process;
+    memset(&startup, 0, sizeof startup);
+    startup.cb = sizeof startup;
+    DWORD failed = ERROR_SUCCESS;
+    if (CreateProcessW(dumpProgram, line, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &startup, &process)) {
+        if (WaitForSingleObject(process.hProcess, DUMP_WAIT_MS) != WAIT_OBJECT_0) {
+            TerminateProcess(process.hProcess, ERROR_TIMEOUT);
+            WaitForSingleObject(process.hProcess, 1000);
+            DeleteFileW(file);
+            failed = ERROR_TIMEOUT;
+        } else {
+            GetExitCodeProcess(process.hProcess, &failed);
+        }
+        CloseHandle(process.hThread);
+        CloseHandle(process.hProcess);
+    } else {
+        failed = GetLastError();
+    }
+    static Out out;
+    snprintf(path, sizeof path, "%s\\report.txt", directory);
+    out.used = 0;
+    out.file = appendTo(path);
+    if (failed == ERROR_SUCCESS) say(&out, "\nminidump.dmp beside this report is the process as it crashed, for a debugger.\n");
+    else say(&out, "\nNo minidump was written: Windows' error %lu.\n", (unsigned long)failed);
+    closeOut(&out);
+}
+
 static DWORD WINAPI reporter(LPVOID unused) {
     (void)unused;
     attachReporter();
@@ -764,6 +822,9 @@ static DWORD WINAPI reporter(LPVOID unused) {
         }
         writeJavaThreads(javaFile);
         SetEvent(javaDone);
+        /* Last, as all the rest is kept by then whatever becomes of it. */
+        if (state == 2) writeDump();
+        SetEvent(dumpDone);
         /*
          * A report asked for is over only now, whether or not its asker still waits: until then no other may start,
          * so no late SetEvent of this one releases the next one's waiter early.
@@ -784,7 +845,7 @@ static void report(EXCEPTION_POINTERS *pointers, const char *how) {
         if (was == 0) break;
         if (was == 2) {
             /* Another thread crashed first, or this one crashed while reporting: let that report finish. */
-            if (self != crashThread) WaitForSingleObject(javaDone, NATIVE_WAIT_MS + JAVA_WAIT_MS);
+            if (self != crashThread) WaitForSingleObject(dumpDone, NATIVE_WAIT_MS + JAVA_WAIT_MS + DUMP_WAIT_MS + DUMP_START_MS);
             return;
         }
         /* A report asked for is being written: the crash is reported once it is done. */
@@ -802,9 +863,11 @@ static void report(EXCEPTION_POINTERS *pointers, const char *how) {
     crashHow = how;
     ResetEvent(nativeDone);
     ResetEvent(javaDone);
+    ResetEvent(dumpDone);
     SetEvent(crashEvent);
     WaitForSingleObject(nativeDone, NATIVE_WAIT_MS);
     WaitForSingleObject(javaDone, JAVA_WAIT_MS);
+    if (dumpProgram[0] != 0) WaitForSingleObject(dumpDone, DUMP_WAIT_MS + DUMP_START_MS);
 }
 
 static LONG CALLBACK vectored(EXCEPTION_POINTERS *pointers) {
@@ -854,8 +917,18 @@ static int installPlatform(void) {
     crashEvent = CreateEventW(NULL, FALSE, FALSE, NULL);
     nativeDone = CreateEventW(NULL, TRUE, FALSE, NULL);
     javaDone = CreateEventW(NULL, TRUE, FALSE, NULL);
+    dumpDone = CreateEventW(NULL, TRUE, FALSE, NULL);
     idle = CreateEventW(NULL, TRUE, TRUE, NULL);
-    if (crashEvent == NULL || nativeDone == NULL || javaDone == NULL || idle == NULL) return 0;
+    if (crashEvent == NULL || nativeDone == NULL || javaDone == NULL || dumpDone == NULL || idle == NULL) return 0;
+#if !defined(TOOLKIT_CRASH_JNI)
+    /* This program writes its own dump, started again: only one that holds dump.c, as any other would run a second time. */
+    HMODULE self = NULL;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)(void *)toolkit_dump_linked, &self);
+    if ((toolkit_dump_linked() && self == GetModuleHandleW(NULL)) || GetProcAddress(GetModuleHandleW(NULL), "toolkit_dump_linked") != NULL) {
+        DWORD length = GetModuleFileNameW(NULL, dumpProgram, 4200);
+        if (length == 0 || length >= 4200) dumpProgram[0] = 0;
+    }
+#endif
     HANDLE thread = CreateThread(NULL, 1 << 20, reporter, NULL, 0, NULL);
     if (thread == NULL) return 0;
     CloseHandle(thread);
@@ -885,6 +958,7 @@ static int requestReport(const char *into, const char *reason) {
     snprintf(requestReason, sizeof requestReason, "%s", reason);
     ResetEvent(nativeDone);
     ResetEvent(javaDone);
+    ResetEvent(dumpDone);
     SetEvent(crashEvent);
     WaitForSingleObject(nativeDone, NATIVE_WAIT_MS);
     WaitForSingleObject(javaDone, JAVA_WAIT_MS);
@@ -1509,6 +1583,19 @@ JNIEXPORT jboolean JNICALL Java_toolkit_crash_NativeCrashHandler_install(JNIEnv 
     const uint8_t *memory = breadcrumbs != NULL ? (const uint8_t *)(*env)->GetDirectBufferAddress(env, breadcrumbs) : NULL;
     jlong capacity = breadcrumbs != NULL ? (*env)->GetDirectBufferCapacity(env, breadcrumbs) : 0;
     return install(target, name, memory, capacity > 0 ? (size_t)capacity : 0, 1) ? JNI_TRUE : JNI_FALSE;
+}
+
+/* Has [program], toolkit-dump.exe, write the minidump of a crash from now on. Windows alone. */
+JNIEXPORT void JNICALL Java_toolkit_crash_NativeCrashHandler_dumpWith(JNIEnv *env, jclass type, jstring program) {
+    (void)type;
+#if defined(_WIN32)
+    char path[4096];
+    copyUtf(env, program, path, sizeof path);
+    if (!MultiByteToWideChar(CP_UTF8, 0, path, -1, dumpProgram, 4200)) dumpProgram[0] = 0;
+#else
+    (void)env;
+    (void)program;
+#endif
 }
 
 /* Writes a report of the process as it is now into [into], for [reason], without ending it: every thread's stack. */

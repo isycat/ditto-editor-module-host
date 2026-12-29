@@ -21,6 +21,7 @@ class NativeCrashesTest {
     @AfterTest
     fun cleanUp() = runBlocking { deleteAll(root) }
 
+    @OptIn(kotlin.experimental.ExperimentalNativeApi::class)
     @Test
     fun aCrashInNativeCodeIsReportedWithTheBreadcrumbs() {
         val pid = run("null-write")
@@ -28,6 +29,11 @@ class NativeCrashesTest {
         assertTrue("Crash report: the process crashed" in report, report)
         assertTrue("What happened: " in report, report)
         assertTrue("open requested: README.md" in report, report)
+        if (Platform.osFamily == OsFamily.WINDOWS) {
+            assertTrue("minidump.dmp beside this report" in report, report)
+            val dump = runBlocking { systemFiles.read(root.resolve("running/$pid/minidump.dmp")) }
+            assertEquals("MDMP", dump.decodeToString(0, 4))
+        }
         val gathered = Crashes.gather(root).single()
         assertTrue(gathered.name.endsWith("-$pid-crash"), gathered.text)
         assertEquals(report, text(gathered.resolve("report.txt")))
