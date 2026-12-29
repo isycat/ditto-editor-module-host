@@ -1,5 +1,6 @@
 package com.isycat.editormodule.host
 
+import androidx.compose.runtime.Stable
 import com.isycat.editormodule.Command
 import com.isycat.editormodule.app.SHOW_IN_FILE_MANAGER
 import com.isycat.editormodule.extension.EditorDocument
@@ -44,6 +45,7 @@ private fun arranged(state: HostDocuments, program: EditorProgram, rows: HostMen
  * ([MenuItem.shownAs]). A row it leaves out keeps its key and is still
  * found by quick search. What the program or its platform has not is null or empty.
  */
+@Stable
 class HostMenu internal constructor(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit) {
     private val keys = state.settings.keymap
     private val front = state.front

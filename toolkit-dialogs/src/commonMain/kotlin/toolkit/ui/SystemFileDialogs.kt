@@ -1,5 +1,6 @@
 package toolkit.ui
 
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.isycat.compose.ditto.FileKind
 import toolkit.files.FilePath
@@ -44,6 +45,7 @@ interface FileDialogs {
 }
 
 /** Where to save, and as which [kind]. */
+@Stable
 class FileToSave(val file: FilePath, val kind: FileKind)
 
 internal fun FileKind.names(file: FilePath) = endings.any { file.name.endsWith(it, ignoreCase = true) }

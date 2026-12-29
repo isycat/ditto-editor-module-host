@@ -2,6 +2,7 @@ package toolkit.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import toolkit.files.Disk
@@ -11,6 +12,7 @@ import toolkit.text.loc
 /**
  * A directory the file picker lists down its side, as the open project: [name] beside [icon], opening [directory].
  */
+@Stable
 class FilePlace(val name: String, val directory: FilePath, val icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Directory)
 
 /**
@@ -18,6 +20,7 @@ class FilePlace(val name: String, val directory: FilePath, val icon: androidx.co
  * ([FilePicker]): listing [places] down its side, beside the system's own. Each window reads it as it composes
  * ([WindowFileDialogs]): the JVM's (toolkit.ui.host.AppWindow, AppDialog) and a native program's (the frame's windows).
  */
+@Stable
 class FilesInWindow(
     val places: () -> List<FilePlace> = { emptyList() },
     /** The open project's directory for each [FileScope], which a scoped picker is kept within; null with no project open. */

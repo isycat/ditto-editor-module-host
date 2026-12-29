@@ -461,6 +461,7 @@ class BugFile(val name: String, val size: Long, internal val picked: Boolean = t
 val LocalFilesToAttach = staticCompositionLocalOf<(suspend () -> List<BugFile>)?> { null }
 
 /** What the notice of a report says: whether a report was [filed], in [directory] as its filer named it, [text] in a line. */
+@Stable
 class BugNote(val filed: Boolean, val text: String, val directory: String? = null, /** Whether it is still under way. */ internal val busy: Boolean = false) {
     /** What was submitted, where it was. */
     internal var sent: SubmittedFeedback? = null

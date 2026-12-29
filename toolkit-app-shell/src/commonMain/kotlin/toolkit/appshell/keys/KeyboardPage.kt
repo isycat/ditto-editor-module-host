@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -204,6 +205,7 @@ fun KeyChord.caps(mac: Boolean): List<List<String>> {
 }
 
 /** What a keys row edits: a command or a tab's or tool's own action, which the page treats alike. */
+@Stable
 class KeyEntry(
     val id: String,
     val title: String,
