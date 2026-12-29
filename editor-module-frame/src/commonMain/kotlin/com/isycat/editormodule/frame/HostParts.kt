@@ -110,7 +110,7 @@ fun ColumnScope.HostBody(
             }
         }
         if (covers) Box(Modifier.fillMaxSize().pressesGiveKeys(state, toFront = true)) {
-            key(front) { front?.Content(Modifier.fillMaxSize()) }
+            key(front) { PanelPlacesKept(state, front?.editor) { front?.Content(Modifier.fillMaxSize()) } }
         }
         // What the modules draw over the main window, whichever of their panels show, and over Preferences (EditorExtensionHost.layer).
         if (torn == null) for (layer in state.extensions.layers) layer(state.panelPlace)
@@ -341,7 +341,7 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
                 kept.document?.let { document ->
                     key(document) {
                         DocumentShown(keptShown) {
-                            document.Content(Modifier.fillMaxSize())
+                            PanelPlacesKept(state, document.editor) { document.Content(Modifier.fillMaxSize()) }
                         }
                     }
                 }
@@ -351,7 +351,9 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
                     front == null -> if (middle == null) start()
                     // Covered, one that does not keep itself composed goes, as with any other tab in front.
                     !keptShown && !covered -> key(front) {
-                        if (designer != null) designer.panel.Content(state.designPlace, Modifier.fillMaxSize()) else front.Content(Modifier.fillMaxSize())
+                        PanelPlacesKept(state, front.editor) {
+                            if (designer != null) designer.panel.Content(state.designPlace, Modifier.fillMaxSize()) else front.Content(Modifier.fillMaxSize())
+                        }
                     }
                 }
             }

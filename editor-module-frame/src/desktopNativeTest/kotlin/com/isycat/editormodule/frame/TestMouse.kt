@@ -21,9 +21,15 @@ internal expect object TestMouse {
 
     fun pointer(): IntOffset
 
+    /** Whether the pointer shows the arrows of an edge dragged sideways, or up and down; null where the system does not say. */
+    fun sizes(): PointerSizes?
+
     /** Whether the pointer is seen; null where the system does not say. */
     fun seen(): Boolean?
 
     /** Gives the keyboard to another program's window; false where a test cannot. */
     fun keyboardAway(): Boolean
 }
+
+/** What the pointer's shape says ([TestMouse.sizes]). */
+internal enum class PointerSizes { ACROSS, UP_DOWN, OTHER }

@@ -123,3 +123,25 @@ static int test_shown_at(int atX, int atY) {
     ((int (*)(void *))dlsym(x, "XDestroyImage"))(image);
     return colour;
 }
+
+// Whether the pointer's picture is much wider than high (1), as an edge's arrows are, much higher than wide (2) or neither (0); -1 where the display does not say.
+static int test_pointer_sizes(void) {
+    void *x, *test, *display = test_mouse_display(&x, &test);
+    void *fixes = dlopen("libXfixes.so.3", RTLD_NOW | RTLD_LOCAL);
+    if (display == 0 || fixes == 0) return -1;
+    // XFixesCursorImage, of which the first fields are read.
+    struct { short x, y; unsigned short width, height, xhot, yhot; unsigned long serial; unsigned long *pixels; } *image =
+        ((void *(*)(void *))dlsym(fixes, "XFixesGetCursorImage"))(display);
+    if (image == 0) return -1;
+    int left = image->width, right = -1, top = image->height, bottom = -1;
+    for (int row = 0; row < image->height; row++) for (int column = 0; column < image->width; column++) {
+        if (((image->pixels[row * image->width + column] >> 24) & 0xFF) < 128) continue;
+        if (column < left) left = column;
+        if (column > right) right = column;
+        if (row < top) top = row;
+        if (row > bottom) bottom = row;
+    }
+    ((int (*)(void *))dlsym(x, "XFree"))(image);
+    int wide = right - left + 1, high = bottom - top + 1;
+    return 2 * wide >= 3 * high ? 1 : 2 * high >= 3 * wide ? 2 : 0;
+}

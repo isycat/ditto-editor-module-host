@@ -86,6 +86,8 @@ internal actual object TestMouse {
     }
 
     @Suppress("DEPRECATION")
+    actual fun sizes(): PointerSizes? = null
+
     actual fun seen(): Boolean? = CGCursorIsVisible() != 0
 
     actual fun keyboardAway(): Boolean = false

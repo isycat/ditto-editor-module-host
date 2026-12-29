@@ -11,6 +11,9 @@ import kotlinx.cinterop.sizeOf
 import platform.windows.CURSORINFO
 import platform.windows.GetCursorInfo
 import platform.windows.GetCursorPos
+import platform.windows.IDC_SIZENS
+import platform.windows.IDC_SIZEWE
+import platform.windows.LoadCursorW
 import platform.windows.MOUSEEVENTF_LEFTDOWN
 import platform.windows.MOUSEEVENTF_LEFTUP
 import platform.windows.MOUSEEVENTF_MOVE
@@ -37,6 +40,17 @@ internal actual object TestMouse {
         val point = alloc<POINT>()
         GetCursorPos(point.ptr)
         IntOffset(point.x, point.y)
+    }
+
+    actual fun sizes(): PointerSizes? = memScoped {
+        val info = alloc<CURSORINFO>()
+        info.cbSize = sizeOf<CURSORINFO>().convert()
+        if (GetCursorInfo(info.ptr) == 0) return null
+        when (info.hCursor) {
+            LoadCursorW(null, IDC_SIZEWE) -> PointerSizes.ACROSS
+            LoadCursorW(null, IDC_SIZENS) -> PointerSizes.UP_DOWN
+            else -> PointerSizes.OTHER
+        }
     }
 
     actual fun seen(): Boolean? = memScoped {
