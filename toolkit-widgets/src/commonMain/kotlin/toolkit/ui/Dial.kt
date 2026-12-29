@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import com.isycat.compose.ditto.Limits
+import com.isycat.compose.ditto.LocalMaths
 import com.isycat.compose.ditto.LocalParameters
 import com.isycat.compose.ditto.Maths
 import com.isycat.compose.ditto.NumberField
@@ -22,7 +23,7 @@ import toolkit.text.loc
 /**
  * A number that is felt as much as typed: a field filled as far as [fraction], its [reading] in words on it, dragged
  * anywhere along it to set it; and where it has a number to type ([typed], in [unit]), clicked without dragging, that
- * number in its place to type over, Enter or leaving it setting it, Escape leaving it as it was. Where it may be worked
+ * number in its place to type over or work out as a sum, Enter or leaving it setting it, Escape leaving it as it was. Where it may be worked
  * out ([onMaths]), what is typed that is no number is given as maths, and stays to mend, saying why, while it does not read.
  */
 @Composable
@@ -58,6 +59,7 @@ fun DialField(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val scrub = rememberScrub(onStart, onEnd)
+    val sums = LocalMaths.current
     val current by rememberUpdatedState(fraction)
     val keyboard = LocalFocusManager.current
     // Maths that does not read stays to mend, saying why.
@@ -82,10 +84,10 @@ fun DialField(
             onLive = { if (!scrub.typing) move(it) }, onBack = scrub::end,
             limits = DIAL, step = 0.01, decimals = 9, say = { reading }, typed = mended?.first ?: typed?.let(::numberText).orEmpty(), types = typed != null, error = mended?.second,
             // What is typed is the program's number, not how far along that is: it is told, and says where the dial then stands.
-            maths = remember(unit, percent, onMaths != null) { Maths { text, _ -> if (onMaths != null || text.isBlank() || typedValue(text, unit, percent) != null) Worked.Value(current, false) else Worked.Wrong("That is no number".loc, true) } },
+            maths = remember(unit, percent, onMaths != null, sums) { Maths { text, _ -> if (onMaths != null || text.isBlank() || typedNumber(text, unit, percent, sums) != null) Worked.Value(current, false) else Worked.Wrong("That is no number".loc, true) } },
             onSum = { text ->
                 scrub.read = true
-                val number = text?.let { typedValue(it, unit, percent) }
+                val number = text?.let { if (onMaths != null) typedValue(it, unit, percent) else typedNumber(it, unit, percent, sums) }
                 val wrong = if (number != null) null.also { onType(number) } else text?.takeIf { it.isNotBlank() }?.let { onMaths?.invoke(it) }
                 mended = wrong?.let { text.orEmpty() to it }
             },
@@ -112,6 +114,11 @@ fun typedValue(written: String, unit: String?, percent: Boolean): Double? {
     val number = text.toDoubleOrNull()?.takeIf { it.isFinite() } ?: return null
     return if (percent && number in 2.0..100.0) number / 100 else number
 }
+
+/** [typedValue], or what a sum comes to, as "5+1", read as if that had been typed. */
+internal fun typedNumber(written: String, unit: String?, percent: Boolean, sums: Maths): Double? = typedValue(written, unit, percent)
+    ?: (sums.work(written, unit?.takeIf { it.isNotBlank() }?.let(::measured)) as? Worked.Value)?.value?.takeIf { it.isFinite() }
+        ?.let { if (percent && it in 2.0..100.0) it / 100 else it }
 
 /** [value] written as it is typed: as a whole number where it is one, else to at most three places, with the language's decimal mark. */
 private fun numberText(value: Double): String =
