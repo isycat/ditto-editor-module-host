@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
@@ -150,7 +151,7 @@ class MiddlePanelsTest {
         kotlin.test.assertEquals(toolkit.appshell.windowTitle("Notes", "Lantern Hollow"), com.isycat.editormodule.host.hostTitle(framed, state))
     }
 
-    /** A press outside the document in front, on the tab bar or a panel, takes its editing keys; a press in it gives them back. */
+    /** A press outside the document in front, on the title bar or a panel, takes its editing keys; a press in it gives them back, and one on its tab too. */
     @Test
     fun aPressOutsideTheDocumentTakesItsEditingKeysAndAPressInItGivesThemBack() = runComposeUiTest {
         kotlin.test.assertTrue(state.new(NoteModule.NoteType))
@@ -160,7 +161,10 @@ class MiddlePanelsTest {
         kotlin.test.assertTrue(state.keysToFront, "come forward, it has the keys")
         onNodeWithText(note.title).performClick()
         waitForIdle()
-        kotlin.test.assertFalse(state.keysToFront, "a press on its tab, outside it")
+        kotlin.test.assertTrue(state.keysToFront, "a press on its tab, which takes the document")
+        onRoot().performTouchInput { click(Offset(right - 300f, 14f)) }
+        waitForIdle()
+        kotlin.test.assertFalse(state.keysToFront, "a press on the bar beside its tab")
         onRoot().performTouchInput { click(center) }
         waitForIdle()
         kotlin.test.assertTrue(state.keysToFront, "a press in it")

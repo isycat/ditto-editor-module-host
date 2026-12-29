@@ -71,6 +71,11 @@ internal class FrameAreas(private val state: HostDocuments, private val torn: Ta
         if (!somewhere) enter(WindowArea.VIEW)
     }
 
+    /** A press on a document's tab took it: its keys are the view's, whatever had them. A view that has the keyboard keeps it where it is. */
+    fun tabTaken() {
+        if (within == WindowArea.VIEW) state.keysToFront = true else enter(WindowArea.VIEW)
+    }
+
     private fun enter(area: WindowArea): Boolean {
         val requester = requesters[area]
         // Docked ones are out of sight behind what covers the window.

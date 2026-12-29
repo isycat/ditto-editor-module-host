@@ -4,8 +4,14 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -77,7 +83,16 @@ internal fun HostTitleBar(state: HostDocuments, program: EditorProgram, controls
     val icon = program.icon
     val sides = LocalWindowSides.current
     val split = sides?.shown == true
-    val tabs = hostTabs(state, program, torn, tearsOff, sides, if (split) false else null)
+    val areas = LocalAreas.current
+    var taken by remember { mutableStateOf(0) }
+    // Once what the tab shows is there to take the keyboard.
+    LaunchedEffect(taken) {
+        if (taken == 0) return@LaunchedEffect
+        withFrameNanos { }
+        areas?.tabTaken()
+    }
+    val onTaken = { taken++; Unit }
+    val tabs = hostTabs(state, program, torn, tearsOff, sides, if (split) false else null, onTaken)
     // What is carried in from another program brings the tab it rests on to the front, and so does what a document carries.
     val lit = carry.lit
     SideEffect {
@@ -118,7 +133,7 @@ internal fun HostTitleBar(state: HostDocuments, program: EditorProgram, controls
         // While the program still opens what the window shows, the bar is the window's alone: to move, put away or close.
         waiting = !state.takesInput,
         doors = Modifier.leavesKeyboard().pressesLeaveKeys(state),
-        sides = if (split && sides != null) TabSides(hostTabs(state, program, torn, tearsOff, sides, true), sides.places) else null,
+        sides = if (split && sides != null) TabSides(hostTabs(state, program, torn, tearsOff, sides, true, onTaken), sides.places) else null,
     ) {
         HostSigns(state, program, torn)
     }
@@ -163,7 +178,7 @@ internal fun HostBottomBar(state: HostDocuments, program: EditorProgram, torn: T
  * panels docked in the middle first, then its documents, then the files still opening.
  */
 @Composable
-private fun hostTabs(state: HostDocuments, program: EditorProgram, torn: TabWindow<EditorDocument>?, tearsOff: Boolean, sides: WindowSides?, second: Boolean?): TabSet {
+private fun hostTabs(state: HostDocuments, program: EditorProgram, torn: TabWindow<EditorDocument>?, tearsOff: Boolean, sides: WindowSides?, second: Boolean?, onTaken: () -> Unit): TabSet {
     val split = state.splitOf(torn)
     val front = if (second == null) state.frontOf(torn) else split.frontOf(second)
     // The program's own views beside its documents keep their place.
@@ -194,6 +209,7 @@ private fun hostTabs(state: HostDocuments, program: EditorProgram, torn: TabWind
                 is EditorDocument -> state.show(key)
                 is HostPanel -> state.showPanel(key)
             }
+            onTaken()
         },
         onMove = { key, to ->
             val order = (documents - key as EditorDocument).toMutableList()
