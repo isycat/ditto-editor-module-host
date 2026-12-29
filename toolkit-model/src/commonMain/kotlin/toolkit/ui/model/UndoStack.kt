@@ -21,6 +21,12 @@ interface Edit : HistoryStep {
      */
     val changesDocument: Boolean get() = true
 
+    /**
+     * Whether doing it leaves everything as it was, as a drag taken back by Escape, whose last step puts the first value
+     * back. A gesture that ends so leaves no step ([UndoStack.endGesture]).
+     */
+    val changesNothing: Boolean get() = false
+
     /** Whether [next] carries on this edit, such as one more tick of the same drag on the same thing. */
     fun continues(next: Edit): Boolean = false
 
@@ -36,6 +42,8 @@ class NamedEdit(override val name: String, val edit: Edit) : Edit by edit
 
 /** Several edits that undo and redo as one, in order. */
 class CompositeEdit(override val name: String, val edits: List<Edit>) : Edit {
+    override val changesNothing: Boolean get() = edits.all { it.changesNothing }
+
     /** Applies each in turn; where one fails, those applied before it are taken back, and the failure goes on. */
     override fun apply() {
         for ((i, edit) in edits.withIndex()) {
@@ -159,8 +167,19 @@ class UndoStack(private val limit: Int = 1000) : DocumentHistory {
         gestureStart = done.size
     }
 
+    /** Ends the gesture. Of its steps, the last ones that change nothing ([Edit.changesNothing]) are left out of the history. */
     fun endGesture() {
+        if (!gestureOpen) return
         gestureOpen = false
+        val before = done.size
+        while (done.size > gestureStart && done.last().changesNothing) {
+            done.removeLast()
+            // Saved with that step or without it is the same document.
+            if (savedDepth > done.size) savedDepth = done.size
+        }
+        if (done.size == before) return
+        topGesture = -1
+        changed()
     }
 
     /** Abandons the gesture, as Escape does mid-drag: its edits are reverted and leave nothing to redo. */

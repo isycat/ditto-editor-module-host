@@ -59,6 +59,8 @@ abstract interface toolkit.ui.model/Edit : toolkit.ui.model/HistoryStep { // too
         abstract fun <get-name>(): kotlin/String // toolkit.ui.model/Edit.name.<get-name>|<get-name>(){}[0]
     open val changesDocument // toolkit.ui.model/Edit.changesDocument|{}changesDocument[0]
         open fun <get-changesDocument>(): kotlin/Boolean // toolkit.ui.model/Edit.changesDocument.<get-changesDocument>|<get-changesDocument>(){}[0]
+    open val changesNothing // toolkit.ui.model/Edit.changesNothing|{}changesNothing[0]
+        open fun <get-changesNothing>(): kotlin/Boolean // toolkit.ui.model/Edit.changesNothing.<get-changesNothing>|<get-changesNothing>(){}[0]
 
     abstract fun apply() // toolkit.ui.model/Edit.apply|apply(){}[0]
     abstract fun revert() // toolkit.ui.model/Edit.revert|revert(){}[0]
@@ -301,6 +303,8 @@ final class toolkit.appshell.keys/ProgramCommand : toolkit.appshell.keys/KeyComm
 final class toolkit.ui.model/CompositeEdit : toolkit.ui.model/Edit { // toolkit.ui.model/CompositeEdit|null[0]
     constructor <init>(kotlin/String, kotlin.collections/List<toolkit.ui.model/Edit>) // toolkit.ui.model/CompositeEdit.<init>|<init>(kotlin.String;kotlin.collections.List<toolkit.ui.model.Edit>){}[0]
 
+    final val changesNothing // toolkit.ui.model/CompositeEdit.changesNothing|{}changesNothing[0]
+        final fun <get-changesNothing>(): kotlin/Boolean // toolkit.ui.model/CompositeEdit.changesNothing.<get-changesNothing>|<get-changesNothing>(){}[0]
     final val edits // toolkit.ui.model/CompositeEdit.edits|{}edits[0]
         final fun <get-edits>(): kotlin.collections/List<toolkit.ui.model/Edit> // toolkit.ui.model/CompositeEdit.edits.<get-edits>|<get-edits>(){}[0]
     final val name // toolkit.ui.model/CompositeEdit.name|{}name[0]
@@ -317,6 +321,8 @@ final class toolkit.ui.model/NamedEdit : toolkit.ui.model/Edit { // toolkit.ui.m
 
     final val changesDocument // toolkit.ui.model/NamedEdit.changesDocument|{}changesDocument[0]
         final fun <get-changesDocument>(): kotlin/Boolean // toolkit.ui.model/NamedEdit.changesDocument.<get-changesDocument>|<get-changesDocument>(){}[0]
+    final val changesNothing // toolkit.ui.model/NamedEdit.changesNothing|{}changesNothing[0]
+        final fun <get-changesNothing>(): kotlin/Boolean // toolkit.ui.model/NamedEdit.changesNothing.<get-changesNothing>|<get-changesNothing>(){}[0]
     final val edit // toolkit.ui.model/NamedEdit.edit|{}edit[0]
         final fun <get-edit>(): toolkit.ui.model/Edit // toolkit.ui.model/NamedEdit.edit.<get-edit>|<get-edit>(){}[0]
     final val name // toolkit.ui.model/NamedEdit.name|{}name[0]

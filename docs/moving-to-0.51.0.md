@@ -77,3 +77,8 @@ For a program's own use:
   and `turnTo(window, second)` work on one side.
 - Two documents show at once, so a document that draws into its window's one surface leaves `splits` off.
 - Whether a document shows is `LocalDocumentShown`, as before; it is no longer the same as being `front`.
+
+## A drag taken back leaves no step (MS-ALIGN-29)
+
+- `Edit.changesNothing` says that doing the edit leaves everything as it was. A gesture whose last steps say so ends without them in the
+  history, with nothing to redo, and the document is as saved as before. A program gives it one line for each of its own kinds of edit.

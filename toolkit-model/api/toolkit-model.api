@@ -413,6 +413,7 @@ public final class toolkit/ui/model/CompositeEdit : toolkit/ui/model/Edit {
 	public fun apply ()V
 	public fun continues (Ltoolkit/ui/model/Edit;)Z
 	public fun getChangesDocument ()Z
+	public fun getChangesNothing ()Z
 	public final fun getEdits ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 	public fun revert ()V
@@ -443,6 +444,7 @@ public abstract interface class toolkit/ui/model/Edit : toolkit/ui/model/History
 	public abstract fun apply ()V
 	public fun continues (Ltoolkit/ui/model/Edit;)Z
 	public fun getChangesDocument ()Z
+	public fun getChangesNothing ()Z
 	public abstract fun getName ()Ljava/lang/String;
 	public abstract fun revert ()V
 }
@@ -451,6 +453,7 @@ public final class toolkit/ui/model/Edit$DefaultImpls {
 	public static fun absorb (Ltoolkit/ui/model/Edit;Ltoolkit/ui/model/Edit;)Z
 	public static fun continues (Ltoolkit/ui/model/Edit;Ltoolkit/ui/model/Edit;)Z
 	public static fun getChangesDocument (Ltoolkit/ui/model/Edit;)Z
+	public static fun getChangesNothing (Ltoolkit/ui/model/Edit;)Z
 }
 
 public abstract interface class toolkit/ui/model/HistoryStep {
@@ -464,6 +467,7 @@ public final class toolkit/ui/model/NamedEdit : toolkit/ui/model/Edit {
 	public fun apply ()V
 	public fun continues (Ltoolkit/ui/model/Edit;)Z
 	public fun getChangesDocument ()Z
+	public fun getChangesNothing ()Z
 	public final fun getEdit ()Ltoolkit/ui/model/Edit;
 	public fun getName ()Ljava/lang/String;
 	public fun revert ()V
@@ -496,6 +500,7 @@ public final class toolkit/ui/model/SharedStep$Part : toolkit/ui/model/Edit {
 	public fun apply ()V
 	public fun continues (Ltoolkit/ui/model/Edit;)Z
 	public fun getChangesDocument ()Z
+	public fun getChangesNothing ()Z
 	public final fun getDocument ()Ljava/lang/String;
 	public final fun getEdit ()Ltoolkit/ui/model/Edit;
 	public fun getName ()Ljava/lang/String;
