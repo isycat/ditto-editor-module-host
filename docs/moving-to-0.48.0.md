@@ -90,3 +90,8 @@ again. A program changes nothing; what it keeps clear of the slot by a number of
   and none that asks for more gets less than a heading and three rows. Where that doesn't fit either, they scroll as one.
 - A `panel` that draws its element with `weight(1f, fill = false)` keeps doing so. Each stands in a column of its own now, so `zIndex` on
   the element no longer lifts it over the other panels; the one being carried (`OverPanels.moving`) is lifted for it.
+
+## The file picker blurs the window behind it
+
+The picker a window draws over its content lets the window through blurred, as every dialog does; in 0.47.0 it was see-through and
+sharp (EDITOR-187). A program changes nothing.

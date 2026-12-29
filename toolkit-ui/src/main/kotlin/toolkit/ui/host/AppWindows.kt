@@ -307,11 +307,9 @@ private fun <S : WindowScope> hosted(
             // Its popups' and notices' places, which the content and what is drawn over it both keep.
             CompositionLocalProvider(toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() }) {
                 toolkit.ui.WindowFileDialogs(fileDialogs, remember { toolkit.ui.FileWindow(modal, seen = window::isShowing, raise = { if (!toolkit.ui.OffScreen.running) window.toFront() }) }) {
-                    // What the window draws over its content blurs it, though it is outside the content's own theme.
-                    com.isycat.compose.ditto.BehindPopups {
-                        scope.current()
-                        layer()
-                    }
+                    // What the window draws over its content blurs it, as the file picker does (toolkit.ui.ProvideFileDialogs).
+                    scope.current()
+                    layer()
                 }
             }
         }

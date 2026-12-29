@@ -80,8 +80,11 @@ fun ProvideFileDialogs(dialogs: FileDialogs, content: @Composable () -> Unit) {
         }
     }
     CompositionLocalProvider(LocalFileDialogs provides dialogs, LocalFilesToAttach provides attach) {
-        content()
-        (dialogs as? FilePicker)?.Shown()
+        // The picker is over the content, outside its theme, and blurs it: what it stands on lets it shine through.
+        com.isycat.compose.ditto.BehindPopups {
+            content()
+            (dialogs as? FilePicker)?.Shown()
+        }
     }
     // A window closing while its picker asks answers it as cancelled: nothing waits on a picker no longer drawn.
     androidx.compose.runtime.DisposableEffect(dialogs) { onDispose { (dialogs as? FilePicker)?.cancel() } }
