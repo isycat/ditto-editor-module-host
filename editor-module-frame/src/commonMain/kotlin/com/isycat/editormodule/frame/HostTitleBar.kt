@@ -78,8 +78,10 @@ internal fun HostTitleBar(state: HostDocuments, program: EditorProgram, controls
     val sides = LocalWindowSides.current
     val split = sides?.shown == true
     val tabs = hostTabs(state, program, torn, tearsOff, sides, if (split) false else null)
-    // What is carried in from another program brings the tab it rests on to the front.
+    // What is carried in from another program brings the tab it rests on to the front, and so does what a document carries.
+    val lit = carry.lit
     SideEffect {
+        sides?.strips?.values?.forEach { it.places.lit = lit }
         carry.tabAt = { at ->
             val rows = listOfNotNull(sides?.strips?.get(false), if (sides?.shown == true) sides.strips[true] else null)
             rows.firstNotNullOfOrNull { it.places.tabAt(at) } ?: WindowCarry.Start.takeIf { rows.any { it.places.homeAt(at) } }

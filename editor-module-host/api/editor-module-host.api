@@ -1123,6 +1123,9 @@ public final class com/isycat/editormodule/host/WindowCarry : com/isycat/editorm
 	public fun <init> (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lkotlinx/coroutines/CoroutineScope;Ltoolkit/ui/TabWindow;)V
 	public synthetic fun <init> (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Lkotlinx/coroutines/CoroutineScope;Ltoolkit/ui/TabWindow;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun dropped-Uv8p0NA (Lcom/isycat/editormodule/LetGo;J)Z
+	public final fun getCarrier ()Lcom/isycat/editormodule/extension/EditorDocument;
+	public final fun getLit ()Lcom/isycat/editormodule/extension/EditorDocument;
+	public final fun getPlace-_m7T9-E ()Landroidx/compose/ui/geometry/Offset;
 	public final fun getSideAt ()Lkotlin/jvm/functions/Function1;
 	public final fun getTabAt ()Lkotlin/jvm/functions/Function1;
 	public final fun getTargeted ()Z
@@ -1131,6 +1134,7 @@ public final class com/isycat/editormodule/host/WindowCarry : com/isycat/editorm
 	public fun over-Uv8p0NA (Lcom/isycat/editormodule/Carried;J)Lcom/isycat/editormodule/DropEffect;
 	public final fun setSideAt (Lkotlin/jvm/functions/Function1;)V
 	public final fun setTabAt (Lkotlin/jvm/functions/Function1;)V
+	public final fun tabsFor (Lcom/isycat/editormodule/extension/EditorDocument;)Lcom/isycat/editormodule/ui/DocumentTabs;
 }
 
 public final class com/isycat/editormodule/host/WindowCarry$Start {

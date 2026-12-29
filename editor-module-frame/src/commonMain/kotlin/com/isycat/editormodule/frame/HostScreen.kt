@@ -81,7 +81,7 @@ fun HostScreen(
             .let { if (keys != null) it.routesKeys(keys) else it },
     ) {
         // The bar and the notices leave the editing keys where a press on them found them.
-        androidx.compose.runtime.CompositionLocalProvider(LocalKeysBeforePress provides keysBefore, LocalAreas provides areas, LocalWindowSides provides sides) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalKeysBeforePress provides keysBefore, LocalAreas provides areas, LocalWindowSides provides sides, LocalCarryHere provides carry) {
             Box(Modifier.windowArea(WindowArea.TITLE).hearsKeysHeld(sides), propagateMinConstraints = true) { HostTitleBar(state, program, controls, torn, tearsOff, carry, onSearch) }
             HostBody(state, program, front, torn, fileTypes)
             if (com.isycat.compose.ditto.Ditto.touch) HostBottomBar(state, program, torn)
@@ -92,6 +92,9 @@ fun HostScreen(
 
 /** What a page hears carried over all of itself, not the window's content; null in a window, which hears it by itself ([filesCarried]). */
 internal val LocalWindowCarry = androidx.compose.runtime.staticCompositionLocalOf<WindowCarry?> { null }
+
+/** What is carried over the window its content is in, from other programs or by a document of its own; null outside a window's screen. */
+internal val LocalCarryHere = androidx.compose.runtime.staticCompositionLocalOf<WindowCarry?> { null }
 
 /**
  * Files, directories and text carried over the window from other programs, told to [target] with their place. The

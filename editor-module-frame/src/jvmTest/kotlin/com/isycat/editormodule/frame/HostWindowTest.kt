@@ -131,6 +131,31 @@ class HostWindowTest {
         assertEquals(null, carry.tabAt(androidx.compose.ui.geometry.Offset(550f, 500f)))
     }
 
+    /** The start scrolls while files from another program are held near its end, with nothing from the program. */
+    @Test
+    fun theStartScrollsWhileFilesAreHeldNearItsEnd() = runComposeUiTest {
+        val carry = com.isycat.editormodule.host.WindowCarry(state, program, CoroutineScope(Dispatchers.Unconfined))
+        for (name in listOf("Eggs", "Milk", "Tea", "Jam", "Salt")) state.open(scratch.resolve("$name.note").also { Files.writeString(it, "note: $name") }.filePath)
+        state.showStart()
+        setContent {
+            androidx.compose.runtime.CompositionLocalProvider(LocalWindowCarry provides carry) {
+                EditorTheme { Box(Modifier.size(1100.dp, 240.dp)) { HostScreen(state, EditorProgram("notes", "Notes"), null, WindowState(), {}) } }
+            }
+        }
+        waitForIdle()
+        mainClock.autoAdvance = false
+        fun top() = onNodeWithText("Recent").fetchSemanticsNode().positionInRoot.y
+        val before = top()
+        carry.over(com.isycat.editormodule.Carried(listOf(FilePath.of("/cat.note")), emptyList()), androidx.compose.ui.geometry.Offset(700f, 232f))
+        mainClock.advanceTimeBy(500)
+        assertTrue(top() < before)
+        carry.left()
+        mainClock.advanceTimeBy(100)
+        val rests = top()
+        mainClock.advanceTimeBy(500)
+        assertEquals(rests, top(), "they left")
+    }
+
     /** What the plus opens is the program's to say, and New does what it did. */
     @Test
     fun aPlusOpensWhatTheProgramSays() = runComposeUiTest {

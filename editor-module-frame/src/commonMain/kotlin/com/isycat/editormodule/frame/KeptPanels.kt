@@ -73,10 +73,11 @@ internal class KeptPanels(private val state: HostDocuments, private val content:
 
 /**
  * [shown] among [all], filling its place, each of them composed by [content]: the others are neither laid out nor placed,
- * so they take no pointer and draw nothing, and they tell the semantics nothing.
+ * so they take no pointer and draw nothing, and they tell the semantics nothing. One of them, [behind], is placed under it
+ * unseen: a drag that began in it goes on, as only what is placed hears the pointer.
  */
 @Composable
-internal fun <T : Any> OneShown(all: List<T>, shown: T?, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
+internal fun <T : Any> OneShown(all: List<T>, shown: T?, modifier: Modifier = Modifier, behind: T? = null, content: @Composable (T) -> Unit) {
     Layout(
         content = {
             for (one in all) key(one) {
@@ -86,7 +87,11 @@ internal fun <T : Any> OneShown(all: List<T>, shown: T?, modifier: Modifier = Mo
         modifier = modifier,
     ) { measurables, constraints ->
         val placeable = measurables.getOrNull(all.indexOf(shown))?.measure(constraints)
-        layout(constraints.maxWidth, constraints.maxHeight) { placeable?.place(0, 0) }
+        val under = if (behind == shown) null else measurables.getOrNull(all.indexOf(behind))?.measure(constraints)
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            under?.placeWithLayer(0, 0) { alpha = 0f }
+            placeable?.place(0, 0)
+        }
     }
 }
 
