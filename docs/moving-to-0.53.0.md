@@ -29,3 +29,9 @@ It takes the compose-lib with `onOver`, `CarriedStack(pictureSize)` and `TabPlac
   directory opened by the file at its head, that `file` is noted among the recent ones. A document already open of it comes forward, and the
   one just read is closed. Asked for by the same file again, an open project comes forward with nothing read. A program that gave back its
   open document from `FileDocumentType.open` for this takes that out.
+
+## The browser's save dialog (EDITOR-208)
+
+- Choosing another type takes off the ending of any of the document's `saveTypes`, not only of the type chosen before, so a project's
+  directory never keeps a file's ending. An ending of none of them is the name's own and stays.
+- The type's field is as wide as the desktop picker's, so "Project directory (for git)" stands in it whole.
