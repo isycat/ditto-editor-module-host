@@ -47,6 +47,7 @@ class CarriedOverWindowTest {
 
     @Test
     fun filesAndTextAreKnownBeforeTheyAreLetGoAndAnswered() {
+        if (!mayOpenWindows()) return println("skipped: somebody may sit at this screen")
         var failure: Throwable? = null
         var done = false
         var hwnd = 0L
