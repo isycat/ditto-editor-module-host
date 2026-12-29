@@ -1,5 +1,12 @@
 # Host 0.49.0
 
+## Home in the title bar
+
+- Its tooltip shows New's keys only where New opens the start page: none with `newMakesDocument`, or where the program runs New itself
+  (`ownCommands`).
+- It is called "Start", as the design says, where it was "Start: a new document, or one to open". A test that finds it by its name, and a
+  program with languages of its own, needs the new word, with the context "where a program starts".
+
 ## Start page, rulers, pairs of numbers and the status line (EDITOR-185, the compose-lib after 1.0.15)
 
 - `HostStart(beside = …)`: the tiles and the version number give way to the panel beside them. A program that left room for its panel

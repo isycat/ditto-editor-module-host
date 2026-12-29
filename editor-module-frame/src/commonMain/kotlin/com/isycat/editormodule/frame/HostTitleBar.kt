@@ -91,7 +91,9 @@ internal fun HostTitleBar(state: HostDocuments, program: EditorProgram, controls
             state.active = torn
             state.showStart()
         }),
-        atHome = front == null && (torn != null || state.middle == null), homeKeys = keyCaps(keymap.label(Command.NEW)),
+        atHome = front == null && (torn != null || state.middle == null),
+        // New's keys only where New shows the start: no key does where it makes a document, or does what the program says.
+        homeKeys = if (state.newMakesDocument || Command.NEW in state.ownCommands) emptyList() else keyCaps(keymap.label(Command.NEW)),
         tabs = hostTabs(state, program, front, torn, tearsOff),
         onSearch = if (SearchBar.shown) onSearch else null, searchKeys = keyCaps(keymap.label(Command.QUICK_SEARCH)),
         history = hostHistory(state, front),

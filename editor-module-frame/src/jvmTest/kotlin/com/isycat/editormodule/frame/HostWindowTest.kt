@@ -13,7 +13,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowState
@@ -92,6 +94,25 @@ class HostWindowTest {
         shown = EditorProgram("notes", "Notes", newTab = false) { toolkit.ui.Label("Start a note") }
         waitForIdle()
         onNodeWithContentDescription("New tab").assertDoesNotExist()
+    }
+
+    /** Home's tip has New's keys where New shows the start, and none where New makes a document. */
+    @Test
+    fun homesTipHasTheKeysThatShowTheStart() {
+        for (makes in listOf(false, true)) runComposeUiTest {
+            val state = HostDocuments(
+                "Notes", HostExtensions.of(listOf(NoteModule())), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined),
+                platform = DesktopHost(Dispatchers.Unconfined), newMakesDocument = makes,
+            )
+            setContent { EditorTheme { Box(Modifier.size(1100.dp, 640.dp)) { HostScreen(state, program, null, WindowState(), {}) } } }
+            waitForIdle()
+            onAllNodesWithText("N").assertCountEquals(0)
+            onNodeWithContentDescription("Start").performMouseInput { moveTo(center) }
+            mainClock.advanceTimeBy(2000)
+            waitForIdle()
+            onNodeWithText("Start").assertExists()
+            onAllNodesWithText("N").assertCountEquals(if (makes) 0 else 1)
+        }
     }
 
     /** What the plus opens is the program's to say, and New does what it did. */

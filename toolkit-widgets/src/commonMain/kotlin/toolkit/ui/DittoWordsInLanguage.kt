@@ -144,8 +144,8 @@ internal object DittoWordsInLanguage : DittoWords() {
     override val closeRight: String get() = "Close to the right".loc
     override val copyPath: String get() = "Copy path".loc
     override val reveal: String get() = "Show in the file manager".loc
-    // A button's tip, but where the parts have a phone's sizes the menu's first entry and the title there, which are short.
-    override val home: String get() = if (InterfaceLook.touch) "Home".loc(context = "where a program starts") else "Start: a new document, or one to open".loc
+    // A tab's tip, but where the parts have a phone's sizes the menu's first entry and the title there.
+    override val home: String get() = (if (InterfaceLook.touch) "Home" else "Start").loc(context = "where a program starts")
     override val undo: String get() = "Undo".loc
     override val redo: String get() = "Redo".loc
     override val undoHistory: String get() = "Undo several".loc
