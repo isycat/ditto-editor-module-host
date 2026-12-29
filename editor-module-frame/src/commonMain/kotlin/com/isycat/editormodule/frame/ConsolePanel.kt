@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +50,7 @@ import com.isycat.compose.ditto.Chip
 import com.isycat.compose.ditto.Ditto
 import com.isycat.compose.ditto.DittoIcons
 import com.isycat.compose.ditto.Looking
+import com.isycat.compose.ditto.SelectableText
 import com.isycat.compose.ditto.lookedAt
 import com.isycat.editormodule.CodeLocation
 import com.isycat.editormodule.Log
@@ -228,7 +228,7 @@ fun ConsolePanel(
             if (chosen != null) {
                 val scroll = rememberScrollState()
                 Separator()
-                SelectionContainer {
+                SelectableText {
                     Column(Modifier.fillMaxWidth().heightIn(max = 200.dp).lookedAt().middleButtonAutoScroll(scroll).verticalScroll(scroll).padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(2.dp)) {
                         Label(chosen.message, style = Theme.type.mono, color = Theme.colors.text, maxLines = Int.MAX_VALUE)
                         chosen.detail?.let { Label(it, style = Theme.type.mono, color = Theme.colors.textMuted, maxLines = Int.MAX_VALUE) }
