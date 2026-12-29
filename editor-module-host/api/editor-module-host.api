@@ -436,6 +436,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun close (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public final fun closeWindow (Ltoolkit/ui/TabWindow;)V
 	public final fun closes (Lcom/isycat/editormodule/extension/EditorDocument;)Z
+	public final fun contentOf (Lcom/isycat/editormodule/extension/EditorDocument;)Lkotlin/jvm/functions/Function1;
 	public final fun cycle (I)Z
 	public final fun discardAsked ()V
 	public final fun documentsIn (Ltoolkit/ui/TabWindow;)Ljava/util/List;
@@ -500,6 +501,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getWindows ()Ltoolkit/ui/TabWindows;
 	public final fun getWorksOn ()Lcom/isycat/editormodule/extension/EditorDocument;
 	public final fun getWorkspace ()Ltoolkit/files/FilePath;
+	public final fun hasContent (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public fun holdOf (Lcom/isycat/editormodule/Command;)Ltoolkit/appshell/keys/KeyHold;
 	public final fun keep (Ltoolkit/files/FilePath;)V
 	public final fun keepAfterFailure (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

@@ -18,6 +18,36 @@
   and no key runs them. The host takes them out with `Keymap.leaveOut`.
 - In a window too narrow for three keys and "Everywhere" beside a command's name, the keys and where they act stand on a line under it.
 
+## The open document in feedback (EDITOR-191)
+
+- The feedback card (F12) offers "Attach the document", never ticked by itself. Ticked, the document in front goes along as it stands when
+  it is sent, unsaved work included; nothing is saved and no file changes. A program on the frame has it with no change.
+- A program that sets `BugFiling.source` itself passes `document = state::feedbackDocument` to `BugSource`. Without it the card offers
+  nothing.
+- The document has to give its content: `DocumentModel.snapshot()` or `crashCopy()`. One with neither is offered only while it has nothing
+  unsaved, as its file.
+- `HostDocuments.contentOf(document)` gives the same content to any other use; `hasContent` says whether there is any.
+
+## Shared parts (EDITOR-189, EDITOR-190, the compose-lib after 1.0.15)
+
+Faults mended, nothing to change:
+
+- A switch or a switch row with mixed values says so to screen readers.
+- A kept sum in a `NumberField` can be dragged and stepped, by its last number. A press on a mixed or empty number starts typing.
+- `FilePicker`: a name typed with another of its types' endings is saved as that type, with no second ending.
+
+New, each off unless a program asks:
+
+- `NumberField`: a yellow line for a value past its soft range. `FieldButton(enabled)`.
+- `ColourPicker(onStart, onEnd)`: a drag's start and end, so it can be one undo step.
+- `OneOffPanel(takesKeys = false)` leaves the keyboard where it is.
+- `HeadsUp(icon, note)`, `Hung(icon, size)`.
+- `Prompt` with an `AnnotatedString` under the question, its links underlined; `Answer(escapes = true)` is what Escape gives, else the first.
+- `TreeItem.onEdit` draws a pencil, `TreeItem.note` a quiet second line.
+- `Action(tip)` and `NoticeAction(tip, enabled)`.
+- `FilePicker` has a right-click menu, and a mouse's back and forward buttons work in it.
+- Words to translate: `DittoWords.edit(what)`.
+
 ## Unsaved work is offered back whatever the next run's process id
 
 A killed run's work was neither offered nor safe where the next run got its process id, as happens in Wine: the new run took it for its

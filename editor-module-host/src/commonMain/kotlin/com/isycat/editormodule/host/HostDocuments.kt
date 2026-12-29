@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.isycat.editormodule.Command
 import com.isycat.editormodule.Log
+import com.isycat.editormodule.extension.DocumentSnapshot
 import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.extension.FileDocumentType
 import kotlinx.coroutines.CoroutineScope
@@ -1189,14 +1190,7 @@ open class HostDocuments(
                     return@launch warn("Save {file} first: only its saved file can be downloaded".loc("file" to document.title))
                 }
                 val copies = withContext(opensOn) {
-                    if (save == null) return@withContext listOf(name to documentContext.files.read(file))
-                    val aside = WrittenAside(documentContext.files)
-                    // In a directory of its own, so it finds no file there, its document's own last one among them.
-                    val copy = platform.documentsDirectory().resolve(DOWNLOADING).resolve(name)
-                    save.write(aside, copy)
-                    val taken = aside.taken()
-                    val first = taken[copy] ?: throw toolkit.files.FileProblem("nothing was written".loc)
-                    listOf(name to first) + (taken - copy).map { (path, bytes) -> path.name to bytes }
+                    if (save == null) listOf(name to documentContext.files.read(file)) else written(save, name)
                 }
                 for ((called, bytes) in copies) platform.download(called, bytes)
                 problem = save?.said
@@ -1207,6 +1201,43 @@ open class HostDocuments(
                 log.error(problem!!, failure)
             }
         }
+    }
+
+    /** The files [save] writes under [name], that one first, kept in memory: none of the program's files changes. */
+    private suspend fun written(save: DocumentSnapshot, name: String): List<Pair<String, ByteArray>> {
+        val aside = WrittenAside(documentContext.files)
+        // In a directory of its own, so it finds no file there, its document's own last one among them.
+        val copy = platform.documentsDirectory().resolve(DOWNLOADING).resolve(name)
+        save.write(aside, copy)
+        val taken = aside.taken()
+        val first = taken[copy] ?: throw toolkit.files.FileProblem("nothing was written".loc)
+        return listOf(name to first) + (taken - copy).map { (path, bytes) -> path.name to bytes }
+    }
+
+    /**
+     * Whether [contentOf] has anything of [document] to give: what it writes elsewhere, for Save or against a crash, or
+     * its own file where that holds all of it.
+     */
+    fun hasContent(document: EditorDocument): Boolean = document !is PreferencesDocument &&
+        (document.crashCopy() != null || document.file != null && !document.untitled && !document.dirty)
+
+    /**
+     * [document]'s content as it stands, unsaved work included, taken now, on the interface's thread, for another use than
+     * saving it. What comes back gives its files, by name, the document's own first: called off that thread, it changes no
+     * file and tells the document nothing. It throws saying why where it can't.
+     */
+    fun contentOf(document: EditorDocument): suspend () -> Map<String, ByteArray> {
+        val file = fileOf(document)
+        val save = document.snapshot()
+        val kept = if (save == null) document.crashCopy() else null
+        val own = typeOf(document)?.extensions.orEmpty()
+        val name = when {
+            // In its type's own form, which holds all of it, as the copies kept against a crash.
+            kept != null && own.isNotEmpty() && file.extension.lowercase() != own.first() -> "${file.name.removeSuffix(".${file.extension}")}.${own.first()}"
+            document.untitled || document.file == null -> ofItsType(file, own).name
+            else -> file.name
+        }
+        return { withContext(opensOn) { (save ?: kept)?.let { written(it, name).toMap() } ?: mapOf(name to documentContext.files.read(file)) } }
     }
 
     /** Closes [document], asking first if it has work unsaved. */

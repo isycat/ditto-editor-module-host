@@ -114,6 +114,7 @@ fun HostWindows(
                 version = "desktop",
                 name = program.name,
                 reportsTo = program.reportsTo,
+                document = { ReportedDocuments.shown?.feedbackDocument() },
                 project = { ReportedDocuments.shown?.front?.file?.text },
             )
         }

@@ -117,10 +117,13 @@ public final class toolkit/bugs/BugReports$Companion {
 }
 
 public final class toolkit/bugs/BugSource {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getApp ()Ljava/lang/String;
 	public final fun getAttachments ()Lkotlin/jvm/functions/Function0;
+	public final fun getDocument ()Lkotlin/jvm/functions/Function0;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getProject ()Lkotlin/jvm/functions/Function0;
 	public final fun getReportsTo ()Ljava/lang/String;
@@ -205,6 +208,10 @@ public final class toolkit/bugs/Feedback {
 	public final fun getVibe ()Ltoolkit/bugs/Vibe;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class toolkit/bugs/FeedbackDocument {
+	public abstract fun take ()Lkotlin/jvm/functions/Function1;
 }
 
 public final class toolkit/bugs/FeedbackFile {

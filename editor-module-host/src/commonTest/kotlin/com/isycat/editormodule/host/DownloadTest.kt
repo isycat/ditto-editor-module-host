@@ -77,6 +77,20 @@ class DownloadTest {
     }
 
     @Test
+    fun aDocumentsContentIsAsItStoodAndChangesNothing() = runTest {
+        val page = Page()
+        val state = opened(page)
+        val note = state.front as NoteModule.Note
+        note.add("b")
+        assertTrue(state.hasContent(note))
+        val content = state.contentOf(note)
+        note.add("c")
+        assertEquals(mapOf("today.note" to "note: a b"), content().mapValues { it.value.decodeToString() })
+        assertTrue(note.dirty, "still unsaved")
+        assertEquals(mapOf(file to "note: a"), page.memory.files.mapValues { it.value.decodeToString() })
+    }
+
+    @Test
     fun aFailureSaysWhy() {
         val page = Page().apply { refuses = "no room" }
         val state = opened(page)

@@ -200,7 +200,8 @@ class BugReporter(
         val source = source()?.let { from ->
             val open = runCatching(from.project).getOrNull()
             val attached = runCatching(from.attachments).getOrDefault(emptyMap())
-            BugSource(from.app, from.version, from.name, attachments = { attached }, reportsTo = from.reportsTo, project = { open })
+            val document = runCatching(from.document).getOrNull()
+            BugSource(from.app, from.version, from.name, attachments = { attached }, reportsTo = from.reportsTo, document = { document }, project = { open })
         } ?: return
         capturing = true
         held.start()
@@ -262,6 +263,8 @@ class BugReporter(
         val source = open.source.let { from ->
             BugSource(from.app, from.version, from.name, attachments = { files.associate { it.name to it.read() } }, reportsTo = from.reportsTo, project = from.project)
         }
+        // The document as it stands now, where the person ticked it; a failure is said as any other of the sending.
+        val document = runCatching { if (open.sendsDocument) open.source.document()?.take() else null }
         val description = open.description
         val crop = open.crop ?: IntRect(0, 0, open.picture.width, open.picture.height)
         val marks = open.markup.marks
@@ -272,14 +275,20 @@ class BugReporter(
         val original = if (marked == null || hiding.isEmpty()) null else open.drawing?.flatten(hiding)
         val noted = marks.map { it.note(open.picture.width, open.picture.height) }
         if (submitOnline) {
-            note = BugNote(true, if (own.isEmpty()) "Opening your feedback in the browser…".loc else "Sending your feedback and its files…".loc, busy = true)
+            note = BugNote(true, if (own.isEmpty() && !open.sendsDocument) "Opening your feedback in the browser…".loc else "Sending your feedback and its files…".loc, busy = true)
         }
         scope.launch {
             // Written to its end even where the window closes or the program quits meanwhile ([filing]).
             val result = filing {
                 runCatching {
                     // One that can't be read is said, rather than left out in silence.
-                    val bytes = source.attachments()
+                    val attached = source.attachments()
+                    val documents = LinkedHashMap<String, ByteArray>()
+                    for ((name, content) in document.getOrThrow()?.invoke().orEmpty()) {
+                        documents[freeName(name, attached.keys + own.map { it.name } + documents.keys)] = content
+                    }
+                    // Submitted, it goes as the person's own files do; saved, beside the pictures.
+                    val bytes = if (submitOnline) attached else attached + documents
                     val source = BugSource(source.app, source.version, source.name, attachments = { bytes }, reportsTo = source.reportsTo, project = source.project)
                     val shown = marked ?: open.picture
                     val full = png(shown)
@@ -293,7 +302,7 @@ class BugReporter(
                         if (submitOnline) {
                             val sent = checkNotNull(submitter)().submit(
                                 description, source, windowArea, cropArea, full, shotPng, originalPng, noted, feedback,
-                                own.map { FeedbackFile(it.name, it.size, it.read) },
+                                own.map { FeedbackFile(it.name, it.size, it.read) } + documents.map { (name, content) -> FeedbackFile(name, content.size.toLong()) { content } },
                             )
                             val said = if (sent.unsent.isEmpty()) "Your feedback is open in the browser".loc else "Your feedback is open in the browser, but not every file was sent".loc
                             BugNote(true, said).also { it.sent = sent }
@@ -387,14 +396,14 @@ class BugDraft internal constructor(
 
     /** Attaches [more], each under a name of its own that a report can keep it by. */
     fun attach(more: List<BugFile>) {
-        for (file in more) {
-            val plain = file.name.replace(Regex("[/\\\\:]"), "_").trimStart('.').ifBlank { "file" }
-            val dot = plain.lastIndexOf('.').takeIf { it > 0 } ?: plain.length
-            val name = generateSequence(1) { it + 1 }.map { if (it == 1) plain else plain.substring(0, dot) + " $it" + plain.substring(dot) }
-                .first { name -> files.none { it.name.equals(name, ignoreCase = true) } && name.lowercase() !in REPORTS_OWN }
-            files += BugFile(name, file.size, true, file.read)
-        }
+        for (file in more) files += BugFile(freeName(file.name, files.map { it.name }), file.size, true, file.read)
     }
+
+    /** Whether the program has a document open that the person may send with it ([BugSource.document]). */
+    internal val offersDocument: Boolean = source.document() != null
+
+    /** Whether that document goes with it: only where the person ticked it. */
+    internal val sendsDocument: Boolean get() = offersDocument && card.document
 
     /** Has the card ask for the [type], which is missing. */
     internal fun askType() = card.send {}
@@ -432,6 +441,14 @@ class BugDraft internal constructor(
         drawing?.close()
         picture.close()
     }
+}
+
+/** [name] as a report can keep a file by, with a number where one of [taken], or a file of the report's own, has it. */
+private fun freeName(name: String, taken: Collection<String>): String {
+    val plain = name.replace(Regex("[/\\\\:]"), "_").trimStart('.').ifBlank { "file" }
+    val dot = plain.lastIndexOf('.').takeIf { it > 0 } ?: plain.length
+    return generateSequence(1) { it + 1 }.map { if (it == 1) plain else plain.substring(0, dot) + " $it" + plain.substring(dot) }
+        .first { free -> taken.none { it.equals(free, ignoreCase = true) } && free.lowercase() !in REPORTS_OWN }
 }
 
 /** A file that goes with feedback: one the person [picked], or one the program attached. [read] is asked for its bytes as the report is written. */
@@ -606,7 +623,8 @@ private fun BugReportCard(
                 KeySaid("Esc", "cancels".loc(context = "what Escape does"))
             },
             where = if (onSubmit != null) "in {program}".loc("program" to appName.loc) else "in {program}, kept on this computer".loc("program" to appName.loc),
-            aboutFiles = if (onSubmit != null && draft.files.any { it.picked }) "Files you attach are sent as they are.".loc else "",
+            aboutFiles = if (onSubmit != null && (draft.sendsDocument || draft.files.any { it.picked })) "Files you attach are sent as they are.".loc else "",
+            offersDocument = draft.offersDocument,
             vibes = { VibeChoices(draft) },
             field = { DescriptionField(draft, words) { reporter.writeHeld(draft, keys) } },
         ) {
@@ -803,5 +821,5 @@ private fun Mark.note(width: Int, height: Int): toolkit.bugs.BugMark {
  * Runs [work], writing a report, away from the interface's thread to its end: the window closing does not stop it, and
  * on the desktop the program does not end before it has (a thread of its own that is no daemon).
  */
-internal expect suspend fun <T> filing(work: () -> T): T
+internal expect suspend fun <T> filing(work: suspend () -> T): T
 
