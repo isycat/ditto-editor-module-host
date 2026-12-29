@@ -124,7 +124,7 @@ static int test_shown_at(int atX, int atY) {
     return colour;
 }
 
-// Whether the pointer's picture is much wider than high (1), as an edge's arrows are, much higher than wide (2) or neither (0); -1 where the display does not say.
+// Whether the pointer's picture is an edge's arrows, the same mirrored either way, wider than high (1) or higher than wide (2), or another (0); -1 where the display does not say.
 static int test_pointer_sizes(void) {
     void *x, *test, *display = test_mouse_display(&x, &test);
     void *fixes = dlopen("libXfixes.so.3", RTLD_NOW | RTLD_LOCAL);
@@ -141,7 +141,15 @@ static int test_pointer_sizes(void) {
         if (row < top) top = row;
         if (row > bottom) bottom = row;
     }
+    int inked = 0, mirrored = 0;
+    for (int row = top; row <= bottom; row++) for (int column = left; column <= right; column++) {
+        #define INK(r, c) (((image->pixels[(r) * image->width + (c)] >> 24) & 0xFF) >= 128)
+        if (!INK(row, column)) continue;
+        inked++;
+        if (INK(top + bottom - row, column) && INK(row, left + right - column)) mirrored++;
+        #undef INK
+    }
     ((int (*)(void *))dlsym(x, "XFree"))(image);
-    int wide = right - left + 1, high = bottom - top + 1;
-    return 2 * wide >= 3 * high ? 1 : 2 * high >= 3 * wide ? 2 : 0;
+    if (inked == 0 || mirrored * 10 < inked * 8) return 0;
+    return right - left > bottom - top ? 1 : right - left < bottom - top ? 2 : 0;
 }

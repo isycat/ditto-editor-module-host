@@ -92,3 +92,15 @@ that is the browser's own number.
 - A panel dropped on, moved to or docked back into a closed pane opens that pane. It went out of sight before. A program that moves
   panels by `Docks.moveTo` or `Docks.attach` and wants the pane closed calls `showPane(pane, false)` after it.
 - A program that draws `Docks` itself sets `Docks.closedPanes`.
+
+## Panels over a view are sized by their edges, and stay so (EDITOR-ALIGN-39, the compose-lib after 1.0.15)
+
+- The free side edge and the bottom edge of every panel in a `PanelArea` are taken on their line, 6 outside it or 4 within, with the
+  system's resize arrows on Windows and Linux. A panel dragged taller than what it holds is drawn that tall. A double press on an edge
+  undoes it. Those 6 beside and under a panel are the edge's: a press or the wheel there doesn't reach the view.
+- The host keeps where the panels stand, their sizes and folds in the program's preferences, one entry for each `EditorDocument.editor`
+  (`panel-places.<editor>`). A program changes nothing.
+- A program that hands its own text to `PanelPlaces(saved = …)` keeps doing so, and the host leaves those places alone. It can take that
+  out to have the host's.
+- A window without the host's frame gives `LocalPanelsKept` a `PanelsKept` of its own to have them kept.
+- `OverPanelColumn` and `OverPanelsFloating` only lay panels out, as before: a program on them wires its own edges.

@@ -142,6 +142,17 @@ jobs:
               env:
                   TOOLKIT_PRIVATE_DISPLAY: '1'
 
+            # Edges a few pixels wide, taken with the system's mouse on a display scaled as a laptop's is.
+            - name: Panels sized by their edges at 150%, on Windows
+              if: runner.os == 'Windows' && inputs.part == 'native' && inputs.repeat == '' && (inputs.tests == '' || contains(inputs.tests, 'PanelSizeWindowTest'))
+              shell: pwsh
+              run: |
+                  .github/scripts/windows-scaling.ps1
+                  if ($LASTEXITCODE) { exit $LASTEXITCODE }
+                  ./gradlew.bat :editor-module-frame:mingwX64Test --rerun --tests '*PanelSizeWindowTest' -Pditto.system=windows -Pditto.part=native
+              env:
+                  TOOLKIT_PRIVATE_DISPLAY: '1'
+
             - name: The native tests asked for, on Windows
               if: runner.os == 'Windows' && inputs.part == 'native' && inputs.repeat == '' && inputs.tests != ''
               shell: bash
