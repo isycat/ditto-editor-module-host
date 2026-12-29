@@ -27,6 +27,9 @@ internal actual val glImportExtensions: List<String> = listOf("GL_EXT_memory_obj
 
 internal actual val importFunctions: List<String> = listOf("glImportMemoryFdEXT", "glImportSemaphoreFdEXT")
 
+/** OpenGL owns a file descriptor it imports, and closed it. */
+internal actual fun closeImported(handle: Long) = Unit
+
 internal actual fun importMemoryHandle(gl: SharingGl, memory: UInt, size: Long, handle: Long) =
     gl.named<(UInt, ULong, UInt, Int) -> Unit>("glImportMemoryFdEXT")(memory, size.toULong(), glHandleType, handle.toInt())
 

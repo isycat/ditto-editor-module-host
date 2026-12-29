@@ -61,8 +61,8 @@ internal class SharingGl internal constructor(private val found: Map<String, COp
         function<(UInt, UInt, CPointer<kotlinx.cinterop.IntVar>) -> Unit>("glMemoryObjectParameterivEXT")(memory, GL_DEDICATED_MEMORY_OBJECT_EXT, value.ptr)
     }
 
-    /** Imports [handle] into [memory] ([size] bytes): the handle is the caller's no more. */
-    fun importMemory(memory: UInt, size: Long, handle: Long) = importMemoryHandle(this, memory, size, handle)
+    /** Imports [handle] into [memory] ([size] bytes), which leaves the handle open where OpenGL does not own it ([closeImported]). */
+    private fun importMemory(memory: UInt, size: Long, handle: Long) = importMemoryHandle(this, memory, size, handle)
 
     fun texStorageMem(width: Int, height: Int, memory: UInt) =
         function<(UInt, Int, UInt, Int, Int, UInt, ULong) -> Unit>("glTexStorageMem2DEXT")(GL_TEXTURE_2D, 1, GL_RGBA8, width, height, memory, 0uL)
@@ -78,8 +78,31 @@ internal class SharingGl internal constructor(private val found: Map<String, COp
         function<(Int, CPointer<UIntVar>) -> Unit>("glDeleteSemaphoresEXT")(1, names.ptr)
     }
 
-    /** Imports [handle] into [semaphore]: the handle is the caller's no more. */
-    fun importSemaphore(semaphore: UInt, handle: Long) = importSemaphoreHandle(this, semaphore, handle)
+    /** Imports [handle] into [semaphore], as [importMemory]. */
+    private fun importSemaphore(semaphore: UInt, handle: Long) = importSemaphoreHandle(this, semaphore, handle)
+
+    /** What OpenGL made of a picture's handles: its memory, a texture on it, and its semaphores. */
+    class Imports(val memory: UInt, val texture: UInt, val ready: UInt, val done: UInt)
+
+    /**
+     * Imports a picture of [width] by [height] pixels and [size] bytes, whose [handles] are the caller's no more. They are
+     * closed only once everything is made of them: closed as soon as each was imported, a view of the JVM's often stayed black from the start of
+     * a program on Windows until its next size, with no error from OpenGL (EDITOR-192).
+     */
+    fun imports(width: Int, height: Int, size: Long, handles: SharedPictures.Handles): Imports {
+        val memory = createMemoryObject()
+        // One image's own memory, as the producer allocated it.
+        dedicated(memory)
+        importMemory(memory, size, handles.memory)
+        val texture = genTexture()
+        bindTexture(texture)
+        texStorageMem(width, height, memory)
+        bindTexture(0u)
+        val ready = genSemaphore().also { importSemaphore(it, handles.ready) }
+        val done = genSemaphore().also { importSemaphore(it, handles.done) }
+        for (handle in longArrayOf(handles.memory, handles.ready, handles.done)) closeImported(handle)
+        return Imports(memory, texture, ready, done)
+    }
 
     /** Has the GPU wait on [semaphore] before reading [texture], laid out to be read by shaders. */
     fun waitSemaphore(semaphore: UInt, texture: UInt) = memScoped {
@@ -138,6 +161,9 @@ internal class SharingGl internal constructor(private val found: Map<String, COp
 
 /** The functions importing this system's handles, as [importMemoryHandle] and [importSemaphoreHandle] call them. */
 internal expect val importFunctions: List<String>
+
+/** Closes a handle OpenGL imported, where importing it did not hand it over. */
+internal expect fun closeImported(handle: Long)
 
 internal expect fun importMemoryHandle(gl: SharingGl, memory: UInt, size: Long, handle: Long)
 

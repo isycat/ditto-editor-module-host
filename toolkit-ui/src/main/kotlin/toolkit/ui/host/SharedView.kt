@@ -191,7 +191,8 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
      * Imports [picture]'s memory and semaphores, by Windows handle or file descriptor as the platform shares them
      * ([SharedPictures.Transport]). OpenGL owns a file descriptor it imports, and closes it (EXT_external_objects_fd). A
      * Windows handle it does not (EXT_external_objects_win32): all are closed here ([ImportedHandles]) once everything is
-     * made of them, what they name living on in the objects OpenGL made.
+     * made of them, what they name living on in the objects OpenGL made: closed as soon as each was imported, the view often stayed
+     * black from a program's start until its next size, with no error from OpenGL (EDITOR-192).
      */
     private fun objects(transport: SharedPictures.Transport, picture: SharedPictures.Picture): Objects {
         var failed: String? = null

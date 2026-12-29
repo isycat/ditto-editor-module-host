@@ -190,28 +190,17 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
 
     /**
      * Imports [picture]'s memory and semaphores into the window's context by the platform's handles
-     * ([SharedPictures.Transport]). Each handle is closed by it: a file descriptor by OpenGL, which owns it from then, a
-     * Windows handle by the import itself ([importMemoryHandle], [importSemaphoreHandle]).
+     * ([SharedPictures.Transport], [SharingGl.imports]).
      */
     private fun import(gl: SharingGl, skia: org.jetbrains.skia.DirectContext, picture: SharedPictures.Picture): Imported {
-        val handles = picture.takeHandles()
-        val memory = gl.createMemoryObject()
-        // One image's own memory, as the producer allocated it.
-        gl.dedicated(memory)
-        gl.importMemory(memory, picture.memorySize, handles.memory)
-        val texture = gl.genTexture()
-        gl.bindTexture(texture)
-        gl.texStorageMem(picture.width, picture.height, memory)
-        gl.bindTexture(0u)
-        val ready = gl.genSemaphore().also { gl.importSemaphore(it, handles.ready) }
-        val done = gl.genSemaphore().also { gl.importSemaphore(it, handles.done) }
+        val made = gl.imports(picture.width, picture.height, picture.memorySize, picture.takeHandles())
         // Skia keeps its own record of what is bound; the texture bound here behind it is forgotten.
         skia.resetGLAll()
         val image = Image.adoptTextureFrom(
-            skia, BackendTexture.makeGL(picture.width, picture.height, false, texture.toInt(), GL_TEXTURE_2D.toInt(), GL_RGBA8.toInt()),
+            skia, BackendTexture.makeGL(picture.width, picture.height, false, made.texture.toInt(), GL_TEXTURE_2D.toInt(), GL_RGBA8.toInt()),
             SurfaceOrigin.TOP_LEFT, ColorType.RGBA_8888,
         )
-        return Imported(memory, texture, ready, done, image)
+        return Imported(made.memory, made.texture, made.ready, made.done, image)
     }
 
     companion object {
