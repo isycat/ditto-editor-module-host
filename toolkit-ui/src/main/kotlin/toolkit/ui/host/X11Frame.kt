@@ -44,8 +44,10 @@ internal object X11Frame {
         val queryTree = x("XQueryTree", INT, POINTER, ULONG, POINTER, POINTER, POINTER, POINTER)
         val queryPointer = x("XQueryPointer", INT, POINTER, ULONG, POINTER, POINTER, POINTER, POINTER, POINTER, POINTER, POINTER)
         val geometry = x("XGetGeometry", INT, POINTER, ULONG, POINTER, POINTER, POINTER, POINTER, POINTER, POINTER, POINTER)
+        val translate = x("XTranslateCoordinates", INT, POINTER, ULONG, ULONG, INT, INT, POINTER, POINTER, POINTER)
         val createWindow = x("XCreateWindow", ULONG, POINTER, ULONG, INT, INT, UINT, UINT, UINT, INT, UINT, POINTER, ULONG, POINTER)
         val destroyWindow = x("XDestroyWindow", INT, POINTER, ULONG)
+        val move = x("XMoveWindow", INT, POINTER, ULONG, INT, INT)
         val moveResize = x("XMoveResizeWindow", INT, POINTER, ULONG, INT, INT, UINT, UINT)
         val mapWindow = x("XMapWindow", INT, POINTER, ULONG)
         val unmapWindow = x("XUnmapWindow", INT, POINTER, ULONG)
@@ -81,6 +83,23 @@ internal object X11Frame {
             val root = calls.defaultRoot.call(display)
             val wm = atoms(calls, display, root, atom(calls, display, "_NET_SUPPORTING_WM_CHECK"), XA_WINDOW).firstOrNull()
             wm != null && wm != 0L && atom(calls, display, "_NET_WM_MOVERESIZE") in atoms(calls, display, root, atom(calls, display, "_NET_SUPPORTED"), XA_ATOM)
+        } finally {
+            Xlib.closeDisplay(display)
+        }
+    }
+
+    /**
+     * Whether the window manager takes a maximised window down to its usual size as its title bar is dragged, as the large
+     * desktops' do; Openbox among others would drag it along as large as it is, so there it is done for it ([Edges.takeDown]).
+     */
+    private val takesDown: Boolean by lazy {
+        val calls = calls ?: return@lazy true
+        val display = Xlib.openDisplay()
+        if (display == NULL) return@lazy true
+        try {
+            val wm = atoms(calls, display, calls.defaultRoot.call(display), atom(calls, display, "_NET_SUPPORTING_WM_CHECK"), XA_WINDOW).firstOrNull() ?: return@lazy true
+            val name = text(calls, display, wm, atom(calls, display, "_NET_WM_NAME"))
+            TAKE_DOWN.any { name.contains(it, ignoreCase = true) }
         } finally {
             Xlib.closeDisplay(display)
         }
@@ -122,7 +141,9 @@ internal object X11Frame {
                 val root = calls.defaultRoot.call(display)
                 val (x, y) = pointer(calls, display, root) ?: return@withAwtDisplay
                 calls.ungrabPointer.call(display, CURRENT_TIME)
-                moveResize(calls, display, root, shell, x, y, MOVE)
+                if (takesDown || !maximised(calls, display, shell)) return@withAwtDisplay moveResize(calls, display, root, shell, x, y, MOVE)
+                calls.flush.call(display)
+                Edges.post { it.takeDown(drawable) }
             }
         }
     }
@@ -150,8 +171,19 @@ internal object X11Frame {
         }
     }
 
+    /** Whether [shell] is maximised both ways. */
+    private fun maximised(calls: Calls, display: Long, shell: Long): Boolean {
+        val state = atoms(calls, display, shell, atom(calls, display, "_NET_WM_STATE"), XA_ATOM)
+        return atom(calls, display, "_NET_WM_STATE_MAXIMIZED_VERT") in state && atom(calls, display, "_NET_WM_STATE_MAXIMIZED_HORZ") in state
+    }
+
     /** Sends the window manager _NET_WM_MOVERESIZE for [shell], from ([x], [y]) on the screen, in [direction]. */
-    private fun moveResize(calls: Calls, display: Long, root: Long, shell: Long, x: Int, y: Int, direction: Int) {
+    private fun moveResize(calls: Calls, display: Long, root: Long, shell: Long, x: Int, y: Int, direction: Int) =
+        // The first button, asked for by a program as the user's own press on it.
+        ask(calls, display, root, shell, "_NET_WM_MOVERESIZE", x.toLong(), y.toLong(), direction.toLong(), 1L, 1L)
+
+    /** Sends the window manager [message] about [shell] with its five [values]. */
+    private fun ask(calls: Calls, display: Long, root: Long, shell: Long, message: String, vararg values: Long) {
         MemoryStack.stackPush().use { stack ->
             // XClientMessageEvent: type, serial, send_event, display, window, message_type, format, data.l[5].
             val event = stack.ncalloc(8, 1, XEVENT_SIZE.toInt())
@@ -159,14 +191,9 @@ internal object X11Frame {
             MemoryUtil.memPutInt(event + 16, 1)
             MemoryUtil.memPutAddress(event + 24, display)
             MemoryUtil.memPutLong(event + 32, shell)
-            MemoryUtil.memPutLong(event + 40, atom(calls, display, "_NET_WM_MOVERESIZE"))
+            MemoryUtil.memPutLong(event + 40, atom(calls, display, message))
             MemoryUtil.memPutInt(event + 48, 32)
-            MemoryUtil.memPutLong(event + 56, x.toLong())
-            MemoryUtil.memPutLong(event + 64, y.toLong())
-            MemoryUtil.memPutLong(event + 72, direction.toLong())
-            MemoryUtil.memPutLong(event + 80, 1L)
-            // Asked for by a program, as the user's own press on it.
-            MemoryUtil.memPutLong(event + 88, 1L)
+            values.forEachIndexed { i, value -> MemoryUtil.memPutLong(event + 56 + i * 8L, value) }
             calls.sendEvent.call(display, root, 0, SUBSTRUCTURE_REDIRECT or SUBSTRUCTURE_NOTIFY, event)
             calls.flush.call(display)
         }
@@ -179,6 +206,14 @@ internal object X11Frame {
         val base = MemoryUtil.memAddress(at)
         if (calls.queryPointer.call(display, root, MemoryUtil.memAddress(windows), MemoryUtil.memAddress(windows) + 8, base, base + 4, base + 8, base + 12, MemoryUtil.memAddress(mask)) == 0L) null
         else at.get(0) to at.get(1)
+    }
+
+    /** Whether the mouse's first button is down. */
+    private fun pressed(calls: Calls, display: Long, root: Long): Boolean = MemoryStack.stackPush().use { stack ->
+        val windows = MemoryUtil.memAddress(stack.mallocLong(2))
+        val at = MemoryUtil.memAddress(stack.mallocInt(4))
+        val mask = stack.mallocInt(1)
+        calls.queryPointer.call(display, root, windows, windows + 8, at, at + 4, at + 8, at + 12, MemoryUtil.memAddress(mask)) != 0L && mask.get(0) and BUTTON_1 != 0
     }
 
     private fun atom(calls: Calls, display: Long, name: String): Long = MemoryStack.stackPush().use { stack ->
@@ -203,6 +238,25 @@ internal object X11Frame {
             else List(count.get(0).toInt()) { MemoryUtil.memGetLong(values + it * 8L) }
         } finally {
             if (values != NULL) calls.free.call(values)
+        }
+    }
+
+    /** [property] of [window], text in UTF-8; empty if it has none. */
+    private fun text(calls: Calls, display: Long, window: Long, property: Long): String = MemoryStack.stackPush().use { stack ->
+        val actualType = stack.mallocLong(1)
+        val format = stack.mallocInt(1)
+        val count = stack.mallocLong(1)
+        val after = stack.mallocLong(1)
+        val data = stack.mallocPointer(1)
+        val read = calls.getProperty.call(
+            display, window, property, 0, MAX_ITEMS, 0, ANY_PROPERTY_TYPE, MemoryUtil.memAddress(actualType), MemoryUtil.memAddress(format),
+            MemoryUtil.memAddress(count), MemoryUtil.memAddress(after), MemoryUtil.memAddress(data),
+        )
+        val bytes = data.get(0)
+        try {
+            if (read != 0L || bytes == NULL || format.get(0) != 8) "" else MemoryUtil.memUTF8(bytes, count.get(0).toInt())
+        } finally {
+            if (bytes != NULL) calls.free.call(bytes)
         }
     }
 
@@ -297,6 +351,40 @@ internal object X11Frame {
             frames.remove(frame)
             for (edge in frame.edges) calls.destroyWindow.call(display, edge)
             calls.flush.call(display)
+        }
+
+        /**
+         * Takes the maximised window of [drawable] down to its usual size, puts it under the pointer, which stays as far along its
+         * title bar as it was, and has the window manager move it from there while the button is down.
+         */
+        fun takeDown(drawable: Long) {
+            val frame = frames.firstOrNull { it.drawable == drawable } ?: return
+            val from = place(frame.shell) ?: return
+            val (pressedX, pressedY) = pointer(calls, display, root) ?: return
+            ask(calls, display, root, frame.shell, "_NET_WM_STATE", 0L, maximisedDown, maximisedAcross, 1L, 0L)
+            val until = System.nanoTime() + TAKEN_DOWN_NANOS
+            var to = from
+            while (maximised(calls, display, frame.shell) || to[2] == from[2] && to[3] == from[3]) {
+                if (System.nanoTime() > until) break
+                Thread.sleep(4)
+                to = place(frame.shell) ?: return
+            }
+            if (!pressed(calls, display, root)) return
+            val (x, y) = pointer(calls, display, root) ?: return
+            val along = (pressedX - from[0]).toLong() * to[2] / maxOf(1, from[2])
+            calls.move.call(display, frame.shell, x - along, (y - (pressedY - from[1])).toLong())
+            moveResize(calls, display, root, frame.shell, x, y, MOVE)
+        }
+
+        /** Where [window] is on the screen: x, y, width and height. */
+        private fun place(window: Long): IntArray? = MemoryStack.stackPush().use { stack ->
+            val ignored = MemoryUtil.memAddress(stack.mallocLong(1))
+            val values = stack.mallocInt(6)
+            val base = MemoryUtil.memAddress(values)
+            if (calls.geometry.call(display, window, ignored, base, base + 4, base + 8, base + 12, base + 16, base + 20) == 0L) return null
+            val at = stack.mallocInt(2)
+            calls.translate.call(display, window, root, 0, 0, MemoryUtil.memAddress(at), MemoryUtil.memAddress(at) + 4, ignored)
+            intArrayOf(at.get(0), at.get(1), values.get(2), values.get(3))
         }
 
         private fun measure(frame: Frame) = MemoryStack.stackPush().use { stack ->
@@ -457,6 +545,14 @@ internal object X11Frame {
     /** _NET_WM_MOVERESIZE's directions: each edge's, then each corner's, as [Edges] lays them; and a move. */
     private val DIRECTIONS = intArrayOf(1, 3, 5, 7, 0, 2, 4, 6)
     private const val MOVE = 8
+
+    /** The window managers that do as [takesDown] says, by their names: GNOME's, Cinnamon's, elementary's, MATE's, Xfce's, KDE's and Compiz. */
+    private val TAKE_DOWN = listOf("Mutter", "GNOME Shell", "Muffin", "Gala", "Budgie", "Metacity", "Marco", "Xfwm4", "KWin", "Compiz")
+
+    /** How long the window manager has to take a window down. */
+    private const val TAKEN_DOWN_NANOS = 300_000_000L
+
+    private const val BUTTON_1 = 1 shl 8
 
     /** The system's resize pointers for each, as X's cursor font numbers them. */
     private val CURSORS = intArrayOf(138, 96, 16, 70, 134, 136, 14, 12)
