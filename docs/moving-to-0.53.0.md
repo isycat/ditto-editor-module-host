@@ -1,6 +1,6 @@
 # Host 0.53.0
 
-It takes the compose-lib with `onOver`, `CarriedStack(pictureSize)` and `TabPlaces.lit`, 1.0.25.
+It takes compose-lib 1.0.28. `SegmentedChoice` lit the first place, whichever was chosen, from 1.0.19 to 1.0.26: that is mended in it.
 
 ## Carrying something from one document to another (EDITOR-231)
 
@@ -35,3 +35,8 @@ It takes the compose-lib with `onOver`, `CarriedStack(pictureSize)` and `TabPlac
 - Choosing another type takes off the ending of any of the document's `saveTypes`, not only of the type chosen before, so a project's
   directory never keeps a file's ending. An ending of none of them is the name's own and stays.
 - The type's field is as wide as the desktop picker's, so "Project directory (for git)" stands in it whole.
+
+## Enter after a menu was closed (EDITOR-193)
+
+- A button that opens a menu leaves the keyboard to the view as it is clicked, so Enter after a tool never opens that menu again. A
+  program's own button with a `Menu` takes `Modifier.opensMenu()`.
