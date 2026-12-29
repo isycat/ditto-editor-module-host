@@ -114,11 +114,12 @@ private fun colourName(at: Int): String = listOf("Red".loc, "Orange".loc, "Yello
 @Composable
 internal fun MarkupBar(markup: Markup, style: MarkupStyle, drawing: MarkupDrawing?, density: Float, onTool: () -> Unit) {
     val keys = MarkupKeys.installed
-    fun named(label: String, command: MarkupCommand) = keys.label(command)?.let { "{command} ({keys})".loc("command" to label, "keys" to it) } ?: label
+    // Two spaces before the keys at the end: the tooltip draws those as keys, one letter alone too.
+    fun named(label: String, command: MarkupCommand) = keys.label(command)?.let { "$label  ($it)" } ?: label
     fun tip(command: MarkupCommand) = named(command.title.loc, command)
     Row(verticalAlignment = Alignment.CenterVertically) {
         for (tool in MarkupTool.entries) {
-            IconButton(tool.icon, tip(tool.command) + "\n" + tool.command.explains.loc, selected = style.tool == tool) {
+            IconButton(tool.icon, named(tool.command.title.loc + "\n" + tool.command.explains.loc, tool.command), selected = style.tool == tool) {
                 choose(markup, style, tool)
                 onTool()
             }

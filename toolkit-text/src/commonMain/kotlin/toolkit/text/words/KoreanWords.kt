@@ -178,9 +178,6 @@ undo-71fd4acf = 실행 취소
 # Redo
 redo-7412e5e9 = 다시 실행
 
-# {command} ({keys})
-command-keys-2d462c31 = { $command }({ $keys })
-
 # Select marks
 select-marks-a7cfb1e3 = 표시 선택
 

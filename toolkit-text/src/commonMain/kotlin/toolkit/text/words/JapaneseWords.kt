@@ -178,9 +178,6 @@ undo-71fd4acf = 元に戻す
 # Redo
 redo-7412e5e9 = やり直し
 
-# {command} ({keys})
-command-keys-2d462c31 = { $command }（{ $keys }）
-
 # Select marks
 select-marks-a7cfb1e3 = マークを選択
 
