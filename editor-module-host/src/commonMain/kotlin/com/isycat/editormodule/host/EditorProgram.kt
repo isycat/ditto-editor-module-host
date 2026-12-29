@@ -200,6 +200,12 @@ class EditorProgram(
      */
     val codeDockSizes: ((editor: String?) -> DockSizes)? = null,
     /**
+     * Which panes start closed, for each of its editors ([com.isycat.editormodule.extension.EditorDocument.editor]), and
+     * null for no document in front: as a game editor's assets show without the bottom one, `{ setOf(Pane.BOTTOM) }`. One
+     * the person opens stays open in that editor, in later runs too. None by default.
+     */
+    val closedPanes: (editor: String?) -> Set<Pane> = { emptySet() },
+    /**
      * What shows with no document open: what starts one, and what opens one. Most programs show the frame's `HostStart`,
      * which this is where null, with their own recent documents and what to start from.
      */

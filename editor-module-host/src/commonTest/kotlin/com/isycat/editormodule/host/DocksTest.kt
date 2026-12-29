@@ -52,6 +52,45 @@ class DocksTest {
     }
 
     @Test
+    fun aPaneStartsClosedUntilThePersonOpensIt() {
+        fun closed(text: String? = null) = docks().apply {
+            text?.let(::load)
+            closedPanes = setOf(Pane.BOTTOM)
+        }
+        val docks = closed()
+        assertFalse(docks.paneShown(Pane.BOTTOM))
+        assertTrue(docks().apply { load(docks.save()) }.paneShown(Pane.BOTTOM), "nothing the person chose")
+        docks.show(console)
+        assertTrue(docks.paneShown(Pane.BOTTOM))
+        assertTrue(closed(docks.save()).paneShown(Pane.BOTTOM), "opened, it stays so in the next run")
+        assertTrue(closed().apply { load(docks.save()) }.paneShown(Pane.BOTTOM), "and where the layout is read later")
+        docks.showPane(Pane.BOTTOM, false)
+        assertFalse(closed(docks.save()).paneShown(Pane.BOTTOM), "closed again")
+        docks.showPane(Pane.LEFT, false)
+        docks.closedPanes = emptySet()
+        assertTrue(docks.paneShown(Pane.BOTTOM))
+        assertFalse(docks.paneShown(Pane.LEFT), "the person's own stays")
+        docks.closedPanes = setOf(Pane.BOTTOM)
+        docks.show(console)
+        docks.reset()
+        assertFalse(docks.paneShown(Pane.BOTTOM), "back as it starts")
+        assertTrue(docks.paneShown(Pane.LEFT))
+    }
+
+    @Test
+    fun aPanelMovedToAClosedPaneOpensIt() {
+        val docks = docks()
+        docks.showPane(Pane.BOTTOM, false)
+        docks.moveTo(tree, Dock.BOTTOM)
+        assertEquals(tree, docks.shown(Dock.BOTTOM))
+        assertTrue(docks.paneShown(Pane.BOTTOM))
+        docks.detach(tree)
+        docks.showPane(Pane.BOTTOM, false)
+        docks.attach(tree)
+        assertTrue(docks.paneShown(Pane.BOTTOM), "docked back, it shows")
+    }
+
+    @Test
     fun aFoldedHalfIsItsHeadingWhileTheOtherShows() {
         val docks = docks()
         docks.moveTo(console, Dock.RIGHT_LOWER)

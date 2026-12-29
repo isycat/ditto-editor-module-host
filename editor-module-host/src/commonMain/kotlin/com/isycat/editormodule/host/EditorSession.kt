@@ -42,6 +42,7 @@ class EditorSession(
     val documents: HostDocuments = makeDocuments(this).also {
         it.docks.sizes = program.dockSizes
         it.docks.codeSizes = program.codeDockSizes
+        it.docks.closed = program.closedPanes
     }
 
     init {
