@@ -23,9 +23,16 @@ import org.lwjgl.opengl.EXTSemaphoreWin32
 import org.lwjgl.opengl.GL11
 import org.lwjgl.system.JNI
 import org.lwjgl.system.MemoryStack
+import org.lwjgl.system.MemoryUtil
 import org.lwjgl.system.windows.WindowsLibrary
 import toolkit.lwjgl.LwjglSetup
+import toolkit.lwjgl.NativeFunction
+import toolkit.lwjgl.NativeFunction.Type.INT
+import toolkit.lwjgl.NativeFunction.Type.POINTER
+import toolkit.lwjgl.NativeFunction.Type.UINT
+import toolkit.pictures.PictureHandles
 import toolkit.pictures.SharedPictures
+import java.lang.ref.WeakReference
 
 /**
  * Shows the pictures another graphics API draws on the interface's device ([SharedPictures]), a view's Vulkan frames,
@@ -66,6 +73,13 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
     /** The count of pictures the source had finished when this last took one. */
     private var taken = -1L
 
+    /** A picture taken that OpenGL did not import, tried again as each frame draws until it does or the source draws at another size. */
+    private var missed: SharedPictures.Picture? = null
+
+    /** How often an import failed in a row, and what of. */
+    private var tries = 0
+    private var failure: String? = null
+
     fun show(pictures: SharedPictures) {
         if (pictures === source) return
         letGo()
@@ -85,7 +99,7 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
 
     /** As a frame starts, its composition run: draws again where the source has finished a picture since. */
     override fun frameStarts() {
-        if (source.finished != taken) invalidateDraw()
+        if (source.finished != taken || missed != null && tries < TRIES) invalidateDraw()
     }
 
     override fun ContentDrawScope.draw() {
@@ -98,10 +112,16 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
     /** The newest picture, taken and waited for as the frame draws; the one before handed back as the frame ends. */
     private fun newest(): Image? {
         val gl = GlContext.current ?: return null
-        taken = source.finished
-        val newer = source.takeNewer()
-        if (newer != null) {
-            val made = imported.getOrPut(newer) { import(gl, newer) }
+        val newer = missed?.takeUnless { it.retired } ?: takeNewer()
+        val made = newer?.let { imported[it] ?: import(gl, it)?.also { made -> imported[it] = made } }
+        if (newer != null && made == null) {
+            // Neither shown nor handed back: the producer would wait for good on a semaphore this never signals.
+            missed = newer
+            if (++tries < TRIES) InterfaceFrames.request()
+            else if (tries == TRIES) toolkit.crash.Crashes.exception(Thread.currentThread(), IllegalStateException("a view's picture of ${newer.width} by ${newer.height} was not imported: $failure"), ends = false)
+        } else if (newer != null && made != null) {
+            missed = null
+            tries = 0
             // The GPU reads it once the producer's drawing into it has ended.
             MemoryStack.stackPush().use { stack ->
                 EXTSemaphore.glWaitSemaphoreEXT(made.ready, stack.mallocInt(0), stack.ints(made.texture), stack.ints(EXTSemaphore.GL_LAYOUT_SHADER_READ_ONLY_EXT))
@@ -116,6 +136,14 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
             for (stale in imported.keys.filter { it.retired && it !== newer && it !== before }) forget(stale)
         }
         return shown?.let { imported[it]?.image }
+    }
+
+    /** What the source finished since, any it never draws at again given up first. */
+    private fun takeNewer(): SharedPictures.Picture? {
+        missed?.let(source::refuse)
+        missed = null
+        taken = source.finished
+        return source.takeNewer()
     }
 
     /** Hands [picture] back to [from] once the frame's work reading it is submitted; forgets it where it never comes again. */
@@ -136,6 +164,7 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
         EXTSemaphore.glDeleteSemaphoresEXT(made.ready)
         EXTSemaphore.glDeleteSemaphoresEXT(made.done)
         EXTMemoryObject.glDeleteMemoryObjectsEXT(made.memory)
+        ImportedHandles.letGo(picture)
     }
 
     /** Hands back the picture shown and forgets every one imported, as the frame ends. */
@@ -143,6 +172,9 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
         val from = source
         val before = shown
         shown = null
+        missed?.let(from::refuse)
+        missed = null
+        tries = 0
         // Those imported until now: a source shown next imports its own in the same frame, which stay.
         val leaving = imported.keys.toList()
         InterfaceFrames.afterFrame {
@@ -152,61 +184,140 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
         InterfaceFrames.request()
     }
 
-    /**
-     * Imports [picture]'s memory and semaphores into the interface's context, by Windows handle or file descriptor as the
-     * platform shares them ([SharedPictures.Transport]). OpenGL owns a file descriptor it imports, and closes it
-     * (EXT_external_objects_fd). A Windows handle it does not (EXT_external_objects_win32): each is closed here once
-     * imported ([ImportedHandles]), what it names living on in the object OpenGL made of it.
-     */
-    private fun import(gl: GlContext, picture: SharedPictures.Picture): Imported {
+    /** [picture] in the interface's context; null where OpenGL did not import it, which it says by its error alone ([failure]). */
+    private fun import(gl: GlContext, picture: SharedPictures.Picture): Imported? {
         val transport = checkNotNull(gl.transport) { "the interface imports no shared pictures" }
-        val handles = picture.takeHandles()
+        // Errors from before are not the import's.
+        glErrors()
+        val made = objects(transport, picture)
+        failure = made.failed
+        if (made.failed != null) {
+            made.delete()
+            ImportedHandles.letGo(picture)
+        }
+        // Skia keeps its own record of what is bound; the texture bound behind it is forgotten.
+        gl.skia.resetGLAll()
+        if (made.failed != null) return null
+        val image = Image.adoptTextureFrom(
+            gl.skia, BackendTexture.makeGL(picture.width, picture.height, false, made.texture, GL11.GL_TEXTURE_2D, GL11.GL_RGBA8),
+            SurfaceOrigin.TOP_LEFT, ColorType.RGBA_8888,
+        )
+        return Imported(made.memory, made.texture, made.ready, made.done, image)
+    }
+
+    /** OpenGL's objects for a picture, and what making them failed at, where it did. */
+    private class Objects(val memory: Int, val texture: Int, val ready: Int, val done: Int, val failed: String?) {
+        fun delete() {
+            GL11.glDeleteTextures(texture)
+            EXTSemaphore.glDeleteSemaphoresEXT(ready)
+            EXTSemaphore.glDeleteSemaphoresEXT(done)
+            EXTMemoryObject.glDeleteMemoryObjectsEXT(memory)
+        }
+    }
+
+    /**
+     * Imports [picture]'s memory and semaphores, by Windows handle or file descriptor as the platform shares them
+     * ([SharedPictures.Transport]). OpenGL owns a file descriptor it imports, and closes it (EXT_external_objects_fd). A
+     * Windows handle it does not (EXT_external_objects_win32): [ImportedHandles] keeps those open until the picture never
+     * comes again, and closes them then (EDITOR-192).
+     */
+    private fun objects(transport: SharedPictures.Transport, picture: SharedPictures.Picture): Objects {
+        var failed: String? = null
+        fun step(what: String) {
+            val errors = glErrors()
+            if (errors != null && failed == null) failed = "$what gave $errors"
+        }
+        val handles = if (transport == SharedPictures.Transport.WIN32_HANDLE) ImportedHandles.of(picture) else picture.takeHandles()
         val memory = EXTMemoryObject.glCreateMemoryObjectsEXT()
         // One image's own memory, as the producer allocated it.
         EXTMemoryObject.glMemoryObjectParameteriEXT(memory, EXTMemoryObject.GL_DEDICATED_MEMORY_OBJECT_EXT, GL11.GL_TRUE)
         when (transport) {
             SharedPictures.Transport.WIN32_HANDLE ->
-                EXTMemoryObjectWin32.glImportMemoryWin32HandleEXT(memory, picture.memorySize, EXTMemoryObjectWin32.GL_HANDLE_TYPE_OPAQUE_WIN32_EXT, handles.memory).also { ImportedHandles.close(handles.memory) }
+                EXTMemoryObjectWin32.glImportMemoryWin32HandleEXT(memory, picture.memorySize, EXTMemoryObjectWin32.GL_HANDLE_TYPE_OPAQUE_WIN32_EXT, handles.memory)
             SharedPictures.Transport.FILE_DESCRIPTOR ->
                 EXTMemoryObjectFD.glImportMemoryFdEXT(memory, picture.memorySize, EXTMemoryObjectFD.GL_HANDLE_TYPE_OPAQUE_FD_EXT, handles.memory.toInt())
             SharedPictures.Transport.METAL -> error("OpenGL imports no Metal objects: macOS shows pictures with Metal")
         }
+        step("its memory")
         val texture = GL11.glGenTextures()
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture)
         EXTMemoryObject.glTexStorageMem2DEXT(GL11.GL_TEXTURE_2D, 1, GL11.GL_RGBA8, picture.width, picture.height, memory, 0L)
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0)
+        step("its texture")
         fun semaphore(handle: Long): Int = EXTSemaphore.glGenSemaphoresEXT().also { made ->
             when (transport) {
-                SharedPictures.Transport.WIN32_HANDLE ->
-                    EXTSemaphoreWin32.glImportSemaphoreWin32HandleEXT(made, EXTMemoryObjectWin32.GL_HANDLE_TYPE_OPAQUE_WIN32_EXT, handle).also { ImportedHandles.close(handle) }
-                SharedPictures.Transport.FILE_DESCRIPTOR ->
-                    EXTSemaphoreFD.glImportSemaphoreFdEXT(made, EXTMemoryObjectFD.GL_HANDLE_TYPE_OPAQUE_FD_EXT, handle.toInt())
+                SharedPictures.Transport.WIN32_HANDLE -> EXTSemaphoreWin32.glImportSemaphoreWin32HandleEXT(made, EXTMemoryObjectWin32.GL_HANDLE_TYPE_OPAQUE_WIN32_EXT, handle)
+                SharedPictures.Transport.FILE_DESCRIPTOR -> EXTSemaphoreFD.glImportSemaphoreFdEXT(made, EXTMemoryObjectFD.GL_HANDLE_TYPE_OPAQUE_FD_EXT, handle.toInt())
                 SharedPictures.Transport.METAL -> error("OpenGL imports no Metal objects: macOS shows pictures with Metal")
             }
         }
         val ready = semaphore(handles.ready)
         val done = semaphore(handles.done)
-        // Skia keeps its own record of what is bound; the texture bound here behind it is forgotten.
-        gl.skia.resetGLAll()
-        val image = Image.adoptTextureFrom(
-            gl.skia, BackendTexture.makeGL(picture.width, picture.height, false, texture, GL11.GL_TEXTURE_2D, GL11.GL_RGBA8),
-            SurfaceOrigin.TOP_LEFT, ColorType.RGBA_8888,
-        )
-        return Imported(memory, texture, ready, done, image)
+        step("its semaphores")
+        return Objects(memory, texture, ready, done, failed)
     }
 }
 
-/**
- * The Windows handles OpenGL has imported, which stay the program's to close: neither the import nor the end of what
- * OpenGL made of a handle closes it (measured on NVIDIA's driver 621.14, for memory and semaphores), and one left open
- * keeps what it names. Closed right after the import, it is not closed again by the driver.
- */
+/** How many frames in a row try a picture's import of themselves before it is reported; those drawn after try it too. */
+private const val TRIES = 10
+
+/** OpenGL's errors since it was last asked, as it numbers them; null for none. A context that is gone gives them without end. */
+private fun glErrors(): String? =
+    generateSequence { GL11.glGetError().takeIf { it != GL11.GL_NO_ERROR } }.take(8).toList().ifEmpty { null }?.joinToString { "0x" + it.toString(16) }
+
+/** The Windows handles of the pictures shown in this program's windows ([PictureHandles]). On AWT's event thread; elsewhere there are none. */
 internal object ImportedHandles {
-    private val closeHandle: Long by lazy {
-        LwjglSetup.ensure()
-        WindowsLibrary("kernel32").getFunctionAddress("CloseHandle")
+    private val kept by lazy { PictureHandles(WindowsHandles) }
+
+    /** Looks now and then for pictures gone while no view had them, as long as there are such. */
+    private val sweeps by lazy {
+        javax.swing.Timer(SWEEP_MS, null).apply {
+            isRepeats = false
+            addActionListener { if (kept.sweep()) restart() }
+        }
     }
 
-    /** Closes [handle]; false where it is no open handle. On Windows only. */
-    fun close(handle: Long): Boolean = JNI.invokePI(handle, closeHandle) != 0
+    fun of(picture: SharedPictures.Picture): SharedPictures.Handles = kept.of(picture)
+
+    /** A view has deleted what OpenGL made of [picture]'s handles. */
+    fun letGo(picture: SharedPictures.Picture) {
+        if (SharedPictures.Transport.native != SharedPictures.Transport.WIN32_HANDLE) return
+        kept.letGo(picture)
+        sweeps.restart()
+    }
+
+    private const val SWEEP_MS = 5_000
+}
+
+/** This process's Windows handles. */
+internal object WindowsHandles : PictureHandles.System {
+    private val duplicate: NativeFunction
+    private val close: Long
+    private val compare: Long
+
+    init {
+        LwjglSetup.ensure()
+        val kernel = WindowsLibrary("kernel32")
+        duplicate = NativeFunction(kernel.getFunctionAddress("DuplicateHandle"), INT, POINTER, POINTER, POINTER, POINTER, UINT, INT, UINT)
+        close = kernel.getFunctionAddress("CloseHandle")
+        compare = WindowsLibrary("kernelbase").getFunctionAddress("CompareObjectHandles")
+    }
+
+    override fun twin(handle: Long): Long = MemoryStack.stackPush().use { stack ->
+        val made = stack.callocPointer(1)
+        val done = duplicate.call(THIS_PROCESS, handle, THIS_PROCESS, MemoryUtil.memAddress(made), 0L, 0L, DUPLICATE_SAME_ACCESS)
+        if (done != 0L) made.get(0) else 0L
+    }
+
+    override fun same(one: Long, other: Long): Boolean = JNI.invokePPI(one, other, compare) != 0
+
+    override fun close(handle: Long) {
+        JNI.invokePI(handle, close)
+    }
+
+    override fun weakly(picture: SharedPictures.Picture): () -> SharedPictures.Picture? = WeakReference(picture)::get
+
+    /** GetCurrentProcess's own answer, no handle to close. */
+    private const val THIS_PROCESS = -1L
+    private const val DUPLICATE_SAME_ACCESS = 2L
 }

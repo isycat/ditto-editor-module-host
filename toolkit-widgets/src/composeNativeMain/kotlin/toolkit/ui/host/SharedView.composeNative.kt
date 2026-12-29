@@ -16,13 +16,17 @@ import androidx.compose.ui.util.DesktopNativeMainThread
 import androidx.compose.ui.window.WindowGraphics
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.withFrameNanos
 import org.jetbrains.skia.BackendTexture
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.SurfaceOrigin
+import toolkit.pictures.PictureHandles
 import toolkit.pictures.SharedPictures
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -94,6 +98,12 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
     /** The count of pictures the source had finished when this last took one. */
     private var taken = -1L
 
+    /** A picture taken that OpenGL did not import, tried again as each frame draws until it does or the source draws at another size. */
+    private var missed: SharedPictures.Picture? = null
+
+    /** How often an import failed in a row. */
+    private var tries = 0
+
     /** The OpenGL functions of the window's context, looked up as it first draws a picture. */
     private var gl: SharingGl? = null
 
@@ -113,7 +123,7 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
         // As each frame starts, its composition run: draws again where the source has finished a picture since, as the
         // JVM's views are told at every frame (InterfaceFrames.watch).
         coroutineScope.launch {
-            while (true) withFrameNanos { if (source.finished != taken) invalidateDraw() }
+            while (true) withFrameNanos { if (source.finished != taken || missed != null && tries < TRIES) invalidateDraw() }
         }
     }
 
@@ -136,10 +146,15 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
         val skia = WindowGraphics.context ?: return null
         val gl = gl ?: SharingGl.find()?.also { gl = it } ?: return null
         if (window == null) window = WindowGl.drawing()
-        taken = source.finished
-        val newer = source.takeNewer()
-        if (newer != null) {
-            val made = imported.getOrPut(newer) { import(gl, skia, newer) }
+        val newer = missed?.takeUnless { it.retired } ?: takeNewer()
+        val made = newer?.let { imported[it] ?: import(gl, skia, it)?.also { made -> imported[it] = made } }
+        if (newer != null && made == null) {
+            // Neither shown nor handed back: the producer would wait for good on a semaphore this never signals.
+            missed = newer
+            if (++tries == TRIES) platform.posix.fputs("a view's picture of ${newer.width} by ${newer.height} was not imported by OpenGL\n", platform.posix.stderr)
+        } else if (newer != null && made != null) {
+            missed = null
+            tries = 0
             // The GPU reads it once the producer's drawing into it has ended.
             gl.waitSemaphore(made.ready, made.texture)
             val before = shown
@@ -152,6 +167,14 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
             for (stale in imported.keys.filter { it.retired && it !== newer && it !== before }) forget(gl, stale)
         }
         return shown?.let { imported[it]?.image }
+    }
+
+    /** What the source finished since, any it never draws at again given up first. */
+    private fun takeNewer(): SharedPictures.Picture? {
+        missed?.let(source::refuse)
+        missed = null
+        taken = source.finished
+        return source.takeNewer()
     }
 
     /** Hands [picture] back to [from] once the frame's work reading it is submitted; forgets it where it never comes again. */
@@ -171,6 +194,7 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
         gl.deleteSemaphore(made.ready)
         gl.deleteSemaphore(made.done)
         gl.deleteMemoryObject(made.memory)
+        ImportedHandles.letGo(picture)
     }
 
     /** Hands back the picture shown and forgets every one imported, as the window's frame ends, else at once. */
@@ -180,6 +204,9 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
         val from = source
         val before = shown
         shown = null
+        missed?.let(from::refuse)
+        missed = null
+        tries = 0
         // Those imported until now: a source shown next imports its own in the same frame, which stay.
         val leaving = imported.keys.toList()
         window.free {
@@ -190,31 +217,25 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
 
     /**
      * Imports [picture]'s memory and semaphores into the window's context by the platform's handles
-     * ([SharedPictures.Transport]). Each handle is closed by it: a file descriptor by OpenGL, which owns it from then, a
-     * Windows handle by the import itself ([importMemoryHandle], [importSemaphoreHandle]).
+     * ([SharedPictures.Transport], [SharingGl.imports]); null where OpenGL did not.
      */
-    private fun import(gl: SharingGl, skia: org.jetbrains.skia.DirectContext, picture: SharedPictures.Picture): Imported {
-        val handles = picture.takeHandles()
-        val memory = gl.createMemoryObject()
-        // One image's own memory, as the producer allocated it.
-        gl.dedicated(memory)
-        gl.importMemory(memory, picture.memorySize, handles.memory)
-        val texture = gl.genTexture()
-        gl.bindTexture(texture)
-        gl.texStorageMem(picture.width, picture.height, memory)
-        gl.bindTexture(0u)
-        val ready = gl.genSemaphore().also { gl.importSemaphore(it, handles.ready) }
-        val done = gl.genSemaphore().also { gl.importSemaphore(it, handles.done) }
+    private fun import(gl: SharingGl, skia: org.jetbrains.skia.DirectContext, picture: SharedPictures.Picture): Imported? {
+        val made = gl.imports(picture.width, picture.height, picture.memorySize, ImportedHandles.of(picture))
+        if (made == null) ImportedHandles.letGo(picture)
         // Skia keeps its own record of what is bound; the texture bound here behind it is forgotten.
         skia.resetGLAll()
+        if (made == null) return null
         val image = Image.adoptTextureFrom(
-            skia, BackendTexture.makeGL(picture.width, picture.height, false, texture.toInt(), GL_TEXTURE_2D.toInt(), GL_RGBA8.toInt()),
+            skia, BackendTexture.makeGL(picture.width, picture.height, false, made.texture.toInt(), GL_TEXTURE_2D.toInt(), GL_RGBA8.toInt()),
             SurfaceOrigin.TOP_LEFT, ColorType.RGBA_8888,
         )
-        return Imported(memory, texture, ready, done, image)
+        return Imported(made.memory, made.texture, made.ready, made.done, image)
     }
 
     companion object {
+        /** How many frames in a row try a picture's import of themselves before it is reported; those drawn after try it too. */
+        private const val TRIES = 10
+
         /** The nodes showing pictures now, which a source's newer picture has draw again. */
         private val attached = LinkedHashSet<SharedPicturesNode>()
 
@@ -223,4 +244,28 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
             for (node in attached) if (node.source.finished != node.taken) node.invalidateDraw()
         }
     }
+}
+
+/** The handles of the pictures shown in this program's windows, by this system's rule for closing them. On the main thread. */
+internal object ImportedHandles {
+    private val kept: PictureHandles? by lazy { systemHandles?.let(::PictureHandles) }
+    private var sweeping = false
+
+    fun of(picture: SharedPictures.Picture): SharedPictures.Handles = kept?.of(picture) ?: picture.takeHandles()
+
+    /** A view has deleted what OpenGL made of [picture]'s handles. */
+    @OptIn(DelicateCoroutinesApi::class)
+    fun letGo(picture: SharedPictures.Picture) {
+        val kept = kept ?: return
+        kept.letGo(picture)
+        if (sweeping) return
+        sweeping = true
+        // Looks now and then for pictures gone while no view had them, as long as there are such.
+        GlobalScope.launch(DesktopNativeMainThread.dispatcher) {
+            do delay(SWEEP_MS) while (kept.sweep())
+            sweeping = false
+        }
+    }
+
+    private const val SWEEP_MS = 5_000L
 }

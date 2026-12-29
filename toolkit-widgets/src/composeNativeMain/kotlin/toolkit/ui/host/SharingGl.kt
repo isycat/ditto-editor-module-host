@@ -16,6 +16,7 @@ import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.value
+import toolkit.pictures.PictureHandles
 import toolkit.pictures.SharedPictures
 
 /** An OpenGL function of the context current on this thread, by name: null where the driver has none. */
@@ -61,8 +62,8 @@ internal class SharingGl internal constructor(private val found: Map<String, COp
         function<(UInt, UInt, CPointer<kotlinx.cinterop.IntVar>) -> Unit>("glMemoryObjectParameterivEXT")(memory, GL_DEDICATED_MEMORY_OBJECT_EXT, value.ptr)
     }
 
-    /** Imports [handle] into [memory] ([size] bytes): the handle is the caller's no more. */
-    fun importMemory(memory: UInt, size: Long, handle: Long) = importMemoryHandle(this, memory, size, handle)
+    /** Imports [handle] into [memory] ([size] bytes), which leaves the handle open where OpenGL does not own it ([ImportedHandles]). */
+    private fun importMemory(memory: UInt, size: Long, handle: Long) = importMemoryHandle(this, memory, size, handle)
 
     fun texStorageMem(width: Int, height: Int, memory: UInt) =
         function<(UInt, Int, UInt, Int, Int, UInt, ULong) -> Unit>("glTexStorageMem2DEXT")(GL_TEXTURE_2D, 1, GL_RGBA8, width, height, memory, 0uL)
@@ -78,8 +79,44 @@ internal class SharingGl internal constructor(private val found: Map<String, COp
         function<(Int, CPointer<UIntVar>) -> Unit>("glDeleteSemaphoresEXT")(1, names.ptr)
     }
 
-    /** Imports [handle] into [semaphore]: the handle is the caller's no more. */
-    fun importSemaphore(semaphore: UInt, handle: Long) = importSemaphoreHandle(this, semaphore, handle)
+    /** Imports [handle] into [semaphore], as [importMemory]. */
+    private fun importSemaphore(semaphore: UInt, handle: Long) = importSemaphoreHandle(this, semaphore, handle)
+
+    /** What OpenGL made of a picture's handles: its memory, a texture on it, and its semaphores. */
+    internal class Imports(val memory: UInt, val texture: UInt, val ready: UInt, val done: UInt)
+
+    /** Imports a picture of [width] by [height] pixels and [size] bytes by its [handles]; null where OpenGL did not, which its error alone says. */
+    fun imports(width: Int, height: Int, size: Long, handles: SharedPictures.Handles): Imports? {
+        // Errors from before are not the import's.
+        failed()
+        val memory = createMemoryObject()
+        // One image's own memory, as the producer allocated it.
+        dedicated(memory)
+        importMemory(memory, size, handles.memory)
+        val texture = genTexture()
+        bindTexture(texture)
+        texStorageMem(width, height, memory)
+        bindTexture(0u)
+        val ready = genSemaphore().also { importSemaphore(it, handles.ready) }
+        val done = genSemaphore().also { importSemaphore(it, handles.done) }
+        if (!failed()) return Imports(memory, texture, ready, done)
+        deleteTexture(texture)
+        deleteSemaphore(ready)
+        deleteSemaphore(done)
+        deleteMemoryObject(memory)
+        return null
+    }
+
+    /** Whether OpenGL had an error since this last asked. A context that is gone gives them without end. */
+    private fun failed(): Boolean {
+        val getError = function<() -> UInt>("glGetError")
+        return generateSequence { getError().takeIf { it != 0u } }.take(8).count() > 0
+    }
+
+    private fun deleteTexture(texture: UInt) = memScoped {
+        val names = alloc<UIntVar>().apply { value = texture }
+        function<(Int, CPointer<UIntVar>) -> Unit>("glDeleteTextures")(1, names.ptr)
+    }
 
     /** Has the GPU wait on [semaphore] before reading [texture], laid out to be read by shaders. */
     fun waitSemaphore(semaphore: UInt, texture: UInt) = memScoped {
@@ -107,7 +144,7 @@ internal class SharingGl internal constructor(private val found: Map<String, COp
     internal fun <F : Function<*>> named(name: String): CPointer<CFunction<F>> = function(name)
 
     companion object {
-        private val core = listOf("glGenTextures", "glBindTexture", "glFlush", "glGetIntegerv", "glGetStringi")
+        private val core = listOf("glGenTextures", "glDeleteTextures", "glGetError", "glBindTexture", "glFlush", "glGetIntegerv", "glGetStringi")
         private val shared = listOf(
             "glCreateMemoryObjectsEXT", "glDeleteMemoryObjectsEXT", "glMemoryObjectParameterivEXT", "glTexStorageMem2DEXT",
             "glGenSemaphoresEXT", "glDeleteSemaphoresEXT", "glWaitSemaphoreEXT", "glSignalSemaphoreEXT",
@@ -138,6 +175,9 @@ internal class SharingGl internal constructor(private val found: Map<String, COp
 
 /** The functions importing this system's handles, as [importMemoryHandle] and [importSemaphoreHandle] call them. */
 internal expect val importFunctions: List<String>
+
+/** This system's handles, where importing one leaves it open; null where OpenGL owns what it imports. */
+internal expect val systemHandles: PictureHandles.System?
 
 internal expect fun importMemoryHandle(gl: SharingGl, memory: UInt, size: Long, handle: Long)
 

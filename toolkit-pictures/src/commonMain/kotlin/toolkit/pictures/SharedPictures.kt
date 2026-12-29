@@ -7,7 +7,7 @@ package toolkit.pictures
  *
  * The consumer [takeNewer]s the newest picture finished, waits on its ready semaphore once before reading it, and shows
  * it until it takes another; then signals the done semaphore of the one before, once its own work reading it is
- * submitted, and [release]s it. A picture's handles are imported once, by [Picture.takeHandles].
+ * submitted, and [release]s it. A picture it cannot import it [refuse]s. A picture's handles are taken by [Picture.takeHandles].
  */
 interface SharedPictures {
     /** Draws the pictures to come at [width] × [height] device pixels, as the consumer shows them; 0 while hidden. */
@@ -21,6 +21,13 @@ interface SharedPictures {
 
     /** The consumer no longer reads [picture]: it signalled its done semaphore in work it submitted. */
     fun release(picture: Picture)
+
+    /**
+     * The consumer could not import [picture], taken by [takeNewer], and gives it up: it neither waited on its ready
+     * semaphore nor will ever signal its done semaphore, which nothing may wait on. A producer that does nothing here never
+     * draws into this one again, as if it were shown for good; one that has it drawn into again waits on ready itself, not on done.
+     */
+    fun refuse(picture: Picture) = Unit
 
     interface Picture {
         val width: Int
@@ -39,13 +46,18 @@ interface SharedPictures {
          */
         val sequence: Long get() = 0L
 
-        /** Handles to the picture's memory and its ready and done semaphores, new each call: an importer that takes them owns them. */
+        /**
+         * Handles to the picture's memory and its ready and done semaphores, the caller's to close as [Handles] says. The host
+         * asks a picture for its Windows handles once, however often it is shown: Vulkan exports each object's once. Another
+         * importer beside it is to be given duplicates (DuplicateHandle). File descriptors are new each call.
+         */
         fun takeHandles(): Handles
     }
 
     /**
      * Windows handles, file descriptors or Metal objects, as [Transport.native] says: an importer owns each, and closes it:
-     * a file descriptor by importing it, a Windows handle once it is imported, a Metal object by releasing it.
+     * a file descriptor by importing it, a Windows handle once the picture never comes again ([PictureHandles]), a Metal
+     * object by releasing it.
      */
     class Handles(val memory: Long, val ready: Long, val done: Long)
 
