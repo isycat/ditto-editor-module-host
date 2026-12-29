@@ -516,8 +516,10 @@ public final class toolkit/ui/model/UndoStack : toolkit/ui/model/DocumentHistory
 	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun beginGesture ()V
 	public final fun cancelGesture ()V
+	public final fun cancelGesture (Ljava/lang/Integer;)Z
 	public final fun clear ()V
 	public final fun endGesture ()V
+	public final fun endGesture (Ljava/lang/Integer;)Z
 	public final fun fold (ILjava/lang/String;)Z
 	public fun getCanRedo ()Z
 	public fun getCanUndo ()Z
@@ -528,6 +530,7 @@ public final class toolkit/ui/model/UndoStack : toolkit/ui/model/DocumentHistory
 	public fun getNextUndo ()Ltoolkit/ui/model/Edit;
 	public synthetic fun getNextUndo ()Ltoolkit/ui/model/HistoryStep;
 	public final fun getOnChange ()Lkotlin/jvm/functions/Function0;
+	public final fun getOpenGesture ()Ljava/lang/Integer;
 	public fun getRedoLabel ()Ljava/lang/String;
 	public fun getSavedAt ()I
 	public fun getUndoLabel ()Ljava/lang/String;

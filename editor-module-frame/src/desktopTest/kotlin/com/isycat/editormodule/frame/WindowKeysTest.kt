@@ -21,6 +21,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import com.isycat.compose.ditto.Edge
 import com.isycat.compose.ditto.NumberField
@@ -234,6 +236,31 @@ class WindowKeysTest {
         press(Key.F6, shift = true)
         press(Key.Tab)
         assertEquals("left", c.at, "Shift+F6 goes back")
+    }
+
+    /** After a press of the pointer, which hides the ring, F6 shows where it brought the keyboard, at every part it goes to but the view. What it says of itself may show beside it. */
+    @Test
+    fun f6ShowsWhereTheKeyboardWent() = window {
+        fun picture(): List<Int> {
+            repeat(40) { drawn() }
+            val map = scene.render(time++ * 16_000_000).toComposeImageBitmap().toPixelMap()
+            return map.buffer.toList()
+        }
+        fun changed(one: List<Int>, other: List<Int>) = one.indices.filter { one[it] != other[it] }.map { Offset((it % 1200).toFloat(), (it / 1200).toFloat()) }
+        c.view.requestFocus()
+        val at = Offset(600f, 500f)
+        scene.sendPointerEvent(PointerEventType.Press, at, button = PointerButton.Primary, buttons = PointerButtons(isPrimaryPressed = true))
+        scene.sendPointerEvent(PointerEventType.Release, at, button = PointerButton.Primary, buttons = PointerButtons())
+        val before = picture()
+        press(Key.F6)
+        val right = changed(before, picture())
+        assertTrue(right.count { it.x > 700f && it.y > 60f } > 40, "the ring in the panel at the right: ${right.size}")
+        press(Key.F6)
+        val title = changed(before, picture())
+        assertTrue(title.count { it.y < 60f } > 40, "in the title bar: ${title.size}")
+        press(Key.F6)
+        val left = changed(before, picture())
+        assertTrue(left.count { it.x < 500f && it.y > 60f } > 40, "in the panel at the left: ${left.size}")
     }
 
     /** Presses the tab at [x] of the title bar. */

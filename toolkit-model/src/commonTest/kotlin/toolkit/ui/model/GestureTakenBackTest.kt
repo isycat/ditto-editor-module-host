@@ -73,4 +73,36 @@ class GestureTakenBackTest {
         assertFalse(stack.canUndo)
         assertFalse(stack.isDirty)
     }
+
+    /** A text editor's typing goes on as the program it stands in begins a drag, and the drag's first change ends the typing. */
+    @Test
+    fun oneEndsItsOwnGestureAlone() {
+        stack.beginGesture()
+        val typing = stack.openGesture
+        set(2)
+        stack.beginGesture()
+        val drag = stack.openGesture
+        assertFalse(stack.endGesture(typing), "the drag began since")
+        set(3)
+        assertFalse(stack.cancelGesture(typing))
+        set(4)
+        set(5)
+        assertEquals(2, stack.history.size, "the typing, and the drag as one step")
+        assertTrue(stack.cancelGesture(drag))
+        assertEquals(2, value, "Escape takes the whole drag back, and leaves the typing")
+        assertEquals(1, stack.history.size)
+        assertEquals(null, stack.openGesture)
+        assertFalse(stack.endGesture(drag), "it is over")
+        assertFalse(stack.endGesture(stack.openGesture), "none is open")
+    }
+
+    @Test
+    fun itsOwnStillOpenEndsAsAnyDoes() {
+        stack.beginGesture()
+        val own = stack.openGesture
+        set(2)
+        set(1)
+        assertTrue(stack.endGesture(own))
+        assertFalse(stack.canUndo)
+    }
 }
