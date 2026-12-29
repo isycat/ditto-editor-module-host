@@ -178,9 +178,6 @@ undo-71fd4acf = 撤销
 # Redo
 redo-7412e5e9 = 重做
 
-# {command} ({keys})
-command-keys-2d462c31 = { $command }（{ $keys }）
-
 # Select marks
 select-marks-a7cfb1e3 = 选择标记
 

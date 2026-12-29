@@ -54,6 +54,7 @@ import toolkit.ui.Dropdown
 import toolkit.ui.Icon
 import toolkit.ui.IconButton
 import toolkit.ui.Icons
+import toolkit.ui.KeyedLabel
 import toolkit.ui.Label
 import toolkit.ui.Metrics
 import toolkit.ui.SearchField
@@ -345,7 +346,7 @@ private fun ColumnScope.KeyRow(
                 Modifier.alpha(if (clearable) 1f else 0f), enabled = clearable,
             ) { onNote(entry.clear()) }
             if (entry.changed || !oneColumn) IconButton(
-                Icons.Undo, if (entry.changed) "Back to its own keys, {keys}".loc("keys" to entry.defaults) else null,
+                Icons.Undo, if (entry.changed) "Back to its own keys".loc + "  (${entry.defaults})" else null,
                 Modifier.alpha(if (entry.changed) 1f else 0f), enabled = entry.changed,
             ) { onNote(entry.reset()) }
         }
@@ -363,7 +364,7 @@ private fun ColumnScope.KeyRow(
     )
     for ((keys, use) in entry.held) Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         Icon(Icons.Warning, size = 14.dp, tint = Theme.colors.warning)
-        Label("The system keeps {keys} for {use}, so it will not reach the program.".loc("keys" to keys, "use" to use), style = Theme.type.small, color = Theme.colors.textMuted, maxLines = 3)
+        KeyedLabel("The system keeps {keys} for {use}, so it will not reach the program.".loc("keys" to keys, "use" to use), listOf(keys), style = Theme.type.small, color = Theme.colors.textMuted)
     }
 }
 
@@ -494,7 +495,7 @@ private fun Keys(entry: KeyEntry, capturing: Boolean, modifier: Modifier, onCapt
                     pressed.loneModifier -> "{keys}, then Enter".loc("keys" to entry.text(pressed))
                     else -> "{keys}, then Enter or a second key".loc("keys" to entry.text(pressed))
                 }
-                Label(said, color = Theme.colors.accent, maxLines = 2)
+                KeyedLabel(said, listOfNotNull(pressed?.let(entry.text), "Enter"), color = Theme.colors.accent)
             } else if (entry.chords.isEmpty()) {
                 Label("None".loc, color = Theme.colors.textMuted)
             } else {
