@@ -69,6 +69,11 @@ class Command(
         val FORWARD = Command("forward", "Forward", "Steps forward again where Back stepped", WINDOW, listOf(KeyChord(KeyCodes.RIGHT, alt = true)), listOf(ctrl(KeyCodes.CLOSE_BRACKET)))
 
         val QUICK_SEARCH = of(WindowCommands.QUICK_SEARCH)
+        val LAST_USED_TAB = of(WindowCommands.LAST_USED_TAB)
+        val LONGEST_UNUSED_TAB = of(WindowCommands.LONGEST_UNUSED_TAB)
+        val REOPEN_TAB = of(WindowCommands.REOPEN_TAB)
+        val NEXT_AREA = of(WindowCommands.NEXT_AREA)
+        val PREVIOUS_AREA = of(WindowCommands.PREVIOUS_AREA)
         val NEXT_TAB = of(WindowCommands.NEXT_TAB)
         val CLOSE_TAB = of(WindowCommands.CLOSE_TAB)
         val PREVIOUS_TAB = of(WindowCommands.PREVIOUS_TAB)
@@ -100,7 +105,7 @@ class Command(
         val STANDARD: List<Command> = listOf(
             UNDO, REDO, CUT, COPY, PASTE, DUPLICATE, DELETE, SELECT_ALL, RENAME, FRAME,
             NEW, OPEN, SAVE, SAVE_AS,
-            QUICK_SEARCH, BACK, FORWARD, NEXT_TAB, CLOSE_TAB, PREVIOUS_TAB, PREFERENCES, SHORTCUTS, LARGER_INTERFACE, SMALLER_INTERFACE, INTERFACE_AS_SET, QUIT,
+            QUICK_SEARCH, BACK, FORWARD, LAST_USED_TAB, LONGEST_UNUSED_TAB, NEXT_TAB, PREVIOUS_TAB, CLOSE_TAB, REOPEN_TAB, NEXT_AREA, PREVIOUS_AREA, PREFERENCES, SHORTCUTS, LARGER_INTERFACE, SMALLER_INTERFACE, INTERFACE_AS_SET, QUIT,
         )
     }
 }

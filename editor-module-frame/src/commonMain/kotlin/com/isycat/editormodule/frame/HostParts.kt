@@ -109,7 +109,7 @@ fun ColumnScope.HostBody(
                 Column(Modifier.fillMaxSize()) { WorkArea(state, program, if (covers) state.worksOnIn(null) else front, torn, covers) }
             }
         }
-        if (covers) Box(Modifier.fillMaxSize().pressesGiveKeys(state, toFront = true)) {
+        if (covers) Box(Modifier.fillMaxSize().windowArea(WindowArea.VIEW).pressesGiveKeys(state, toFront = true)) {
             key(front) { front?.Content(Modifier.fillMaxSize()) }
         }
         // What the modules draw over the main window, whichever of their panels show, and over Preferences (EditorExtensionHost.layer).
@@ -196,7 +196,7 @@ private fun ColumnScope.WorkArea(state: HostDocuments, program: EditorProgram, f
         }
     }
     val middle: @Composable () -> Unit = {
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().then(if (covered) Modifier else Modifier.windowArea(WindowArea.VIEW))) {
             // Each document in a composition of its own: what it remembers, a view's own window among it, is its own,
             // never the document shown before it in the same place.
             ShownOrKept(state, front, torn, panels, covered) { if (program.start != null) program.start!!.invoke(state) else HostStart(state, program) }
@@ -222,7 +222,7 @@ private fun ColumnScope.WorkArea(state: HostDocuments, program: EditorProgram, f
             middle()
         }
     }
-    if (torn == null) program.statusBar?.invoke(state)
+    if (torn == null) program.statusBar?.let { bar -> Box(Modifier.windowArea(WindowArea.STATUS)) { bar(state) } }
 }
 
 /**
