@@ -5,10 +5,16 @@ package com.isycat.editormodule.frame
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import com.isycat.editormodule.Carried
+import com.isycat.editormodule.CarryTarget
+import com.isycat.editormodule.DropEffect
 import com.isycat.editormodule.host.BrowserHost
 import com.isycat.editormodule.host.HostPlatform
+import com.isycat.editormodule.host.WindowCarry
 import com.isycat.editormodule.host.systemRuns
 import kotlinx.browser.document
+import kotlinx.browser.window
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.await
 import kotlinx.coroutines.withContext
@@ -17,6 +23,7 @@ import org.w3c.dom.events.Event
 import toolkit.files.BrowserFileStore
 import toolkit.files.ComputerDirectories
 import toolkit.files.DirectoryHandleStore
+import toolkit.files.FileKind
 import toolkit.files.FilePath
 import toolkit.files.FileProblem
 import toolkit.files.walk
@@ -26,6 +33,9 @@ import kotlin.js.Promise
 
 /** A file the browser handed over from the person's computer: its [name], and the browser's own handle on its bytes. */
 class ComputerFile(val name: String, val handle: JsAny)
+
+/** A directory the browser handed over as it was dropped: its [name], and the browser's own entry for it. */
+class ComputerDirectory(val name: String, val entry: JsAny)
 
 /**
  * The person's own files, which a page reaches only as the browser hands them over: picked in the browser's file picker
@@ -49,7 +59,10 @@ interface ComputerFiles {
      */
     suspend fun directoryFor(files: List<ComputerFile>, name: String): FilePath = FilePath.of("/")
 
-    /** Deletes [file], kept a moment ago for something that did not take it. */
+    /** Copies [directory] with all it holds among the origin's files, under its own name marked as a copy; where it was kept. */
+    suspend fun keep(directory: ComputerDirectory): FilePath = throw FileProblem("The browser did not open the directory: {why}".loc("why" to directory.name))
+
+    /** Deletes [file], kept a moment ago for something that did not take it, or a directory with all it holds. */
     suspend fun discard(file: FilePath) {}
 
     /** What picking a directory gives ([pickDirectory]). */
@@ -117,7 +130,11 @@ class BrowserComputerFiles(private val platform: HostPlatform) : ComputerFiles {
 
     override suspend fun discard(file: FilePath) {
         val files = platform.files
-        if (files.kind(file) != null) files.delete(file)
+        when (files.kind(file)) {
+            FileKind.DIRECTORY -> deleteAll(file)
+            FileKind.FILE -> files.delete(file)
+            null -> {}
+        }
         val directory = file.parent ?: return
         if (directory != ROOT && files.kind(directory) != null && files.entries(directory).isEmpty()) files.delete(directory)
     }
@@ -136,6 +153,14 @@ class BrowserComputerFiles(private val platform: HostPlatform) : ComputerFiles {
         if (files.length == 0) throw FileProblem("The directory has no files to copy".loc)
         return copyIn((0 until files.length).map { files[it]!! }, copied)
     }
+
+    override suspend fun keep(directory: ComputerDirectory): FilePath {
+        val found = asked { filesWithin(directory.entry) }!!.unsafeCast<JsArray<JsAny>>()
+        if (found.length > 0) return copyIn((0 until found.length).map { found[it]!! }) { _, _ -> }
+        return freePath(copyName(directory.name), extension = false) { platform.files.kind(it) == null }.also { platform.files.makeDirectories(it) }
+    }
+
+    private fun copyName(directory: String) = "{directory} (copy)".loc("directory" to directory)
 
     /** What [pick] answers; null where the person cancelled it. */
     private suspend fun asked(pick: () -> Promise<JsAny?>): JsAny? {
@@ -166,7 +191,7 @@ class BrowserComputerFiles(private val platform: HostPlatform) : ComputerFiles {
                 store.write(path, WebBytes.kotlin(read(within, bytesOf(file))!!.unsafeCast<Int8Array>()))
                 copied(i + 1, files.size)
             }
-            val name = "{directory} (copy)".loc("directory" to relativePath(files.first()).substringBefore('/'))
+            val name = copyName(relativePath(files.first()).substringBefore('/'))
             val to = freePath(name, extension = false) { store.kind(it) == null }
             withContext(NonCancellable) { store.move(aside, to) }
             return to
@@ -206,11 +231,22 @@ internal suspend fun freePath(name: String, extension: Boolean = true, free: sus
         .first { free(it) }
 }
 
+/** What was let go over the page, before any of it is kept among the origin's files. */
+internal class PageLetGo(val files: List<ComputerFile>, val directories: List<ComputerDirectory>, val text: String?)
+
 /**
  * Files dragged over the page from the computer: [over] while they are, and [onDrop] given them as they are dropped. The
  * browser opens a file dropped on a page in its place; the page takes every such drop, so it never does.
  */
-class PageDrops(private val onDrop: (List<ComputerFile>) -> Unit) {
+class PageDrops internal constructor(
+    /** What hears where they are, and has selected text too; null while nothing but [onDrop] is to. */
+    private val carry: () -> WindowCarry?,
+    /** What was let go over a target of its own, in place of [onDrop]. */
+    private val onLetGo: (PageLetGo, target: CarryTarget, at: Offset) -> Unit,
+    private val onDrop: (List<ComputerFile>) -> Unit,
+) {
+    constructor(onDrop: (List<ComputerFile>) -> Unit) : this({ null }, { _, _, _ -> }, onDrop)
+
     /** Whether files are being dragged over the page now. */
     var over: Boolean by mutableStateOf(false)
         private set
@@ -218,36 +254,144 @@ class PageDrops(private val onDrop: (List<ComputerFile>) -> Unit) {
     // Entering and leaving come for each element the drag crosses; the drag is over the page while more entered than left.
     private var depth = 0
 
+    /** Where the interface's canvas stands in the page, as it was last found under the pointer. */
+    private var origin = Offset.Zero
+
+    /** What the last move answered: none is let go where that is nothing. */
+    private var effect = DropEffect.COPY
+
     /** Listens to the page's drags until the returned call stops it. */
     fun listen(): () -> Unit {
         val handlers = mapOf<String, (Event) -> Unit>(
-            "dragenter" to { event -> if (carriesFiles(event)) step(event, depth + 1) },
-            "dragover" to { event -> if (carriesFiles(event)) event.preventDefault().also { showCopy(event) } },
-            "dragleave" to { event -> if (carriesFiles(event)) step(event, depth - 1) },
-            "drop" to { event ->
-                if (carriesFiles(event)) {
-                    step(event, 0)
-                    val files = droppedFiles(event)
-                    onDrop((0 until files.length).map { files[it]!! }.map { ComputerFile(fileName(it), it) })
-                }
-            },
+            "dragenter" to { event -> if (carries(event)) step(event, depth + 1) },
+            "dragover" to { event -> if (carries(event)) moved(event) },
+            "dragleave" to { event -> if (carries(event)) step(event, depth - 1) },
+            "drop" to { event -> if (carries(event)) dropped(event) },
         )
         handlers.forEach { (type, handler) -> document.addEventListener(type, handler, true) }
         return { handlers.forEach { (type, handler) -> document.removeEventListener(type, handler, true) } }
     }
 
+    /** Files always; text where the page can take it, and not over what the browser itself lets text be dropped in. */
+    private fun carries(event: Event): Boolean = carriesFiles(event) || carriesText(event) && carry() != null
+
+    private fun moved(event: Event) {
+        event.preventDefault()
+        val files = carriesFiles(event)
+        val count = fileCount(event)
+        val what = if (files) Carried(null, null, List(count) { fileKind(event, it) }.filter { it.isNotEmpty() }, count.takeIf { it > 0 }) else Carried(emptyList(), emptyList(), text = true)
+        effect = carry()?.over(what, place(event)) ?: if (files) DropEffect.COPY else DropEffect.NONE
+        showEffect(event, effect.name.lowercase())
+    }
+
+    private fun dropped(event: Event) {
+        val at = place(event)
+        // Ends the drag without telling the target that it left.
+        event.preventDefault()
+        depth = 0
+        over = false
+        val carry = carry()
+        if (carry != null && effect == DropEffect.NONE) return carry.left()
+        val target = carry?.letGo()
+        val files = droppedFiles(event).let { files -> (0 until files.length).map { files[it]!! }.map { ComputerFile(fileName(it), it) } }
+        if (target == null) {
+            if (files.isNotEmpty()) onDrop(files)
+            return
+        }
+        // Which of them are directories the browser tells only now, while it hands them over.
+        val entries = droppedDirectories(event).let { found -> (0 until found.length).map { found[it]!! } }.map { ComputerDirectory(fileName(it), it) }
+        val given = droppedFilesAlone(event).let { alone -> (0 until alone.length).map { alone[it]!! }.map { ComputerFile(fileName(it), it) } }
+        val text = if (files.isEmpty()) droppedText(event).takeIf { it.isNotEmpty() } else null
+        onLetGo(PageLetGo(given, entries, text), target, at)
+    }
+
+    /** Where [event] is on the interface, in its pixels. */
+    private fun place(event: Event): Offset {
+        canvasUnder(event)?.let { canvas -> origin = Offset(leftOf(canvas).toFloat(), topOf(canvas).toFloat()) }
+        return (Offset(pageX(event).toFloat(), pageY(event).toFloat()) - origin) * window.devicePixelRatio.toFloat()
+    }
+
     private fun step(event: Event, to: Int) {
         event.preventDefault()
         depth = to.coerceAtLeast(0)
-        over = depth > 0
+        over = depth > 0 && carriesFiles(event)
+        if (depth == 0) carry()?.left()
     }
 }
 
 private fun carriesFiles(event: Event): Boolean = js("event.dataTransfer != null && Array.from(event.dataTransfer.types).includes('Files')")
 
-private fun showCopy(event: Event): Unit = js("{ event.dataTransfer.dropEffect = 'copy'; }")
+private fun carriesText(event: Event): Boolean = js(
+    """event.dataTransfer != null && Array.from(event.dataTransfer.types).includes('text/plain')
+        && !event.composedPath().some((e) => e.isContentEditable || e.tagName === 'INPUT' || e.tagName === 'TEXTAREA')""",
+)
+
+private fun fileCount(event: Event): Int = js("Array.from(event.dataTransfer.items).filter((item) => item.kind === 'file').length")
+
+private fun fileKind(event: Event, at: Int): String = js("Array.from(event.dataTransfer.items).filter((item) => item.kind === 'file')[at].type")
+
+// A program that allows no link is shown a copy: with an effect it doesn't allow, the browser would drop nothing.
+private fun showEffect(event: Event, effect: String): Unit = js(
+    """{
+        const allowed = event.dataTransfer.effectAllowed;
+        const links = allowed === 'all' || allowed === 'uninitialized' || allowed.toLowerCase().includes('link');
+        event.dataTransfer.dropEffect = effect === 'link' && !links ? 'copy' : effect;
+    }""",
+)
+
+private fun canvasUnder(event: Event): JsAny? = js("event.composedPath().find((e) => e.tagName === 'CANVAS') ?? null")
+
+private fun leftOf(canvas: JsAny): Double = js("canvas.getBoundingClientRect().left")
+
+private fun topOf(canvas: JsAny): Double = js("canvas.getBoundingClientRect().top")
+
+private fun pageX(event: Event): Double = js("event.clientX")
+
+private fun pageY(event: Event): Double = js("event.clientY")
 
 private fun droppedFiles(event: Event): JsArray<JsAny> = js("Array.from(event.dataTransfer.files)")
+
+// The entry of each directory let go; none where the browser tells no entries.
+private fun droppedDirectories(event: Event): JsArray<JsAny> = js(
+    """Array.from(event.dataTransfer.items).filter((item) => item.kind === 'file')
+        .map((item) => item.webkitGetAsEntry ? item.webkitGetAsEntry() : null).filter((entry) => entry && entry.isDirectory)""",
+)
+
+private fun droppedFilesAlone(event: Event): JsArray<JsAny> = js(
+    """(() => {
+        const items = Array.from(event.dataTransfer.items).filter((item) => item.kind === 'file');
+        if (items.length === 0) return Array.from(event.dataTransfer.files);
+        return items.filter((item) => !(item.webkitGetAsEntry && item.webkitGetAsEntry()?.isDirectory)).map((item) => item.getAsFile()).filter((file) => file);
+    })()""",
+)
+
+private fun droppedText(event: Event): String = js("event.dataTransfer.getData('text/plain')")
+
+// Every file in a directory's entry, each named by its path from there as the browser's own directory picker names it.
+private fun filesWithin(entry: JsAny): Promise<JsAny?> = js(
+    """(async () => {
+        const found = [];
+        const read = async (directory, path) => {
+            const reader = directory.createReader();
+            for (;;) {
+                // It gives a hundred or so at a time, and none once it is through.
+                const some = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+                if (some.length === 0) return;
+                for (const each of some) {
+                    const name = path + '/' + each.name;
+                    if (each.isDirectory) await read(each, name);
+                    else {
+                        const file = await new Promise((resolve, reject) => each.file(resolve, reject));
+                        Object.defineProperty(file, 'webkitRelativePath', { value: name });
+                        found.push(file);
+                    }
+                }
+            }
+        };
+        await read(entry, entry.name);
+        return found;
+    })()""",
+)
 
 private fun fileName(file: JsAny): String = js("file.name")
 

@@ -91,9 +91,9 @@ typedef struct {
     unsigned long requestor, selection, target, property, time;
 } test_xselection;
 
-// Drops the files of `uris` (a text/uri-list) on `window`, `x` and `y` from its corner: enters it, moves there, and lets
-// go once it answers, giving it the names as it asks. 1 where it took them, 0 where it did not, -1 with no answer in 10 s.
-static int test_drop(unsigned long window, int x, int y, const char *uris) {
+// Drops `data` of `type` on `window`, `x` and `y` from its corner: enters it, moves there, and lets go once it answers,
+// giving it the data as it asks. 0 where it did not take it, 1 where it did as a copy, 2 as a link, -1 with no answer in 10 s.
+static int test_let_go(unsigned long window, int x, int y, const char *type, const char *data) {
     void *lib = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
     if (lib == NULL) return -1;
     void *(*open)(const char *) = (void *(*)(const char *))dlsym(lib, "XOpenDisplay");
@@ -114,9 +114,10 @@ static int test_drop(unsigned long window, int x, int y, const char *uris) {
     void *display = open(NULL);
     if (display == NULL) return -1;
     unsigned long source = create(display, root(display), 0, 0, 1, 1, 0, 0, 0), child;
-    unsigned long names = atom(display, "text/uri-list", 0), selection = atom(display, "XdndSelection", 0), copy = atom(display, "XdndActionCopy", 0);
+    unsigned long names = atom(display, type, 0), selection = atom(display, "XdndSelection", 0), copy = atom(display, "XdndActionCopy", 0), actions[2] = { copy, atom(display, "XdndActionLink", 0) };
     unsigned long status = atom(display, "XdndStatus", 0), finished = atom(display, "XdndFinished", 0);
     own(display, selection, source, 0);
+    change(display, source, atom(display, "XdndActionList", 0), 4, 32, 0, (const unsigned char *)actions, 2);
     int screenX = 0, screenY = 0, taken = -1, dropped = 0;
     translate(display, window, root(display), x, y, &screenX, &screenY, &child);
     long event[24];
@@ -138,23 +139,28 @@ static int test_drop(unsigned long window, int x, int y, const char *uris) {
             continue;
         }
         next(display, event);
-        int type = *(int *)event;
-        if (type == 30) {
+        int came = *(int *)event;
+        if (came == 30) {
             test_xrequest asked = *(test_xrequest *)event;
-            change(display, asked.requestor, asked.property, names, 8, 0, (const unsigned char *)uris, (int)strlen(uris));
+            change(display, asked.requestor, asked.property, names, 8, 0, (const unsigned char *)data, (int)strlen(data));
             memset(event, 0, sizeof(event));
             test_xselection *answer = (test_xselection *)event;
             answer->type = 31; answer->display = display; answer->requestor = asked.requestor; answer->selection = asked.selection;
             answer->target = asked.target; answer->property = asked.property; answer->time = asked.time;
             send(display, asked.requestor, 0, 0, event);
-        } else if (type == 33 && message->message_type == status && !dropped) {
-            if (!(message->l[1] & 1)) taken = 0;
+        } else if (came == 33 && message->message_type == status && !dropped) {
+            if (!(message->l[1] & 1)) { taken = 0; TELL("XdndLeave", 0, 0, 0, 0); }
             else { dropped = 1; TELL("XdndDrop", 0, 0, 0, 0); }
-        } else if (type == 33 && message->message_type == finished) taken = (int)(message->l[1] & 1);
+        } else if (came == 33 && message->message_type == finished) taken = !(message->l[1] & 1) ? 0 : (unsigned long)message->l[2] == actions[1] ? 2 : 1;
     }
 #undef TELL
     close(display);
     return taken;
+}
+
+// Drops the files of `uris` (a text/uri-list), as test_let_go does.
+static int test_drop(unsigned long window, int x, int y, const char *uris) {
+    return test_let_go(window, x, y, "text/uri-list", uris);
 }
 
 // The name and class of `window` (WM_CLASS), as "name/class"; 0 where it has none.

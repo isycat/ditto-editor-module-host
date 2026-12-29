@@ -135,7 +135,7 @@ fun runEditor(
                 androidx.compose.runtime.SideEffect { NativeDesktop.colourFrame(colors.header, colors.text, colors.border) }
                 // The system's own title, the window's title bar on Linux: what the program says there, as its
                 // tab bar says it on Windows, or what it works on and its name.
-                val title = program.titleBar?.invoke(state)?.text ?: hostTitle(program, state)
+                val title = systemTitle(program, state)
                 androidx.compose.runtime.SideEffect { NativeDesktop.entitle(title) }
                 remember(program, state) {
                     if (BugFiling.source == null) {

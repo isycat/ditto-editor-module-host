@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -142,6 +144,29 @@ class OverPanelColumnTest {
         asks.keys.toList().forEach { asks[it] = 40 }
         settle()
         assertEquals(24f, drawn["a"]!!.top)
+    }
+
+    @Test
+    fun theMiddleButtonScrollsThemAsOneToo() {
+        val ids = listOf("a", "b", "c", "d", "e")
+        ids.forEach { asks[it] = 132 }
+        show(*ids.map { panel(it, PanelSide.RIGHT) }.toTypedArray())
+        fun middle(type: PointerEventType, y: Float, held: Boolean) {
+            scene!!.sendPointerEvent(type, Offset(700f, y), timeMillis = frame * 16, buttons = PointerButtons(isTertiaryPressed = held), button = PointerButton.Tertiary.takeIf { type != PointerEventType.Move })
+            settle()
+        }
+        middle(PointerEventType.Move, 350f, false)
+        middle(PointerEventType.Press, 350f, true)
+        middle(PointerEventType.Move, 500f, true)
+        settle(120)
+        assertEquals(616f, drawn["e"]!!.bottom, "down to their end")
+        middle(PointerEventType.Move, 100f, true)
+        settle(120)
+        assertEquals(24f, drawn["a"]!!.top, "and back up")
+        middle(PointerEventType.Release, 100f, false)
+        middle(PointerEventType.Move, 500f, false)
+        settle(60)
+        assertEquals(24f, drawn["a"]!!.top, "let go, it ends")
     }
 
     @Test

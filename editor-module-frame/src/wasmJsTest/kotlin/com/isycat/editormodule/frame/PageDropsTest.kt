@@ -23,6 +23,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import androidx.compose.ui.geometry.Offset
+import com.isycat.editormodule.Carried
+import com.isycat.editormodule.CarryTarget
+import com.isycat.editormodule.DropEffect
+import com.isycat.editormodule.LetGo
+import com.isycat.editormodule.host.WindowCarry
 import toolkit.files.FilePath
 
 /** Files dropped on a page: what takes them, and what of them is kept among the origin's files, which these tests write. */
@@ -100,6 +106,69 @@ class PageDropsTest {
         assertTrue(!there("/$own.png"))
     }
 
+
+    @Test
+    fun aTargetHearsWhereFilesAreAndIsGivenThemKept() = runTest {
+        val table = Table()
+        state.new(NoteModule.NoteType)
+        val note = state.front!!
+        state.show(object : EditorDocument by note { override val carryTarget = table })
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        val carry = WindowCarry(state, EditorProgram("drops", "Drops") {}, scope)
+        val drops = PageDrops({ carry }, { what, target, at -> scope.launch { takeLetGo(what, target, at, state, computer) } }, { error("the target has them") })
+        val stop = drops.listen()
+        try {
+            val scale = kotlinx.browser.window.devicePixelRatio.toFloat()
+            assertTrue(drag("dragenter", "$own.png", 40) && drag("dragover", "$own.png", 40), "the page takes it")
+            assertEquals("null 1 [image/png]", table.known, "as much as the browser tells")
+            assertEquals(Offset(40f, 20f) * scale, table.at)
+            assertTrue(drops.over && carry.targeted)
+            drag("dragover", "$own.png", 5)
+            drag("drop", "$own.png", 5)
+            assertEquals(1, table.lefts, "let go where it does nothing")
+            assertTrue(!carry.targeted)
+
+            drag("dragenter", "$own.png", 40)
+            drag("dragover", "$own.png", 40)
+            drag("drop", "$own.png", 40)
+            withContext(Dispatchers.Default) { withTimeout(10_000) { while (table.given == null) delay(5) } }
+            assertEquals("/$own.png", table.given)
+            assertEquals("in it", textAt("/$own.png"))
+            assertEquals(1, table.lefts)
+        } finally {
+            stop()
+        }
+    }
+
+    @Test
+    fun aDirectoryIsKeptWithAllItHoldsAndGoesWhereNothingTakesIt() = runTest {
+        val directory = ComputerDirectory(own, entryOf(own))
+        val table = Table()
+        takeLetGo(PageLetGo(emptyList(), listOf(directory), null), table, Offset.Zero, state, computer)
+        assertNull(state.problem)
+        assertEquals("/$own (copy)", table.given)
+        assertEquals("b", textAt("/$own (copy)/a/b.txt"))
+        table.takes = false
+        takeLetGo(PageLetGo(emptyList(), listOf(directory), null), table, Offset.Zero, state, computer)
+        assertEquals("/$own (copy) 2", table.given)
+        assertTrue(!there("/$own (copy) 2"))
+    }
+
+    private class Table : CarryTarget {
+        var takes = true
+        var known: String? = null
+        var at: Offset? = null
+        var given: String? = null
+        var lefts = 0
+        override fun over(what: Carried, at: Offset): DropEffect {
+            known = "${what.files} ${what.count} ${what.kinds}"
+            this.at = at
+            return if (at.x < 20) DropEffect.NONE else DropEffect.COPY
+        }
+        override fun left() { lefts++ }
+        override fun dropped(what: LetGo, at: Offset): Boolean = takes.also { given = (what.files + what.directories).single().text }
+    }
+
     @Test
     fun aFileThatCannotBeReadIsSaidAndTheRestOpens() = runTest {
         drop(file("$own.note"), ComputerFile("$own pictures", textFile("$own pictures", "", true)))
@@ -114,5 +183,28 @@ private fun textFile(name: String, text: String, broken: Boolean): JsAny = js(
     """(() => {
         if (!broken) return new File([text], name);
         return { name, arrayBuffer: () => Promise.reject(new DOMException('gone', 'NotReadableError')) };
+    })()""",
+)
+
+/** Tells the page of a drag of a picture called [name], [x] from its left and 20 from its top; whether the page took it from the browser. */
+private fun drag(type: String, name: String, x: Int): Boolean = js(
+    """(() => {
+        const data = new DataTransfer();
+        data.items.add(new File(['in it'], name, { type: 'image/png' }));
+        const event = new DragEvent(type, { dataTransfer: data, clientX: x, clientY: 20, bubbles: true, cancelable: true, composed: true });
+        document.body.dispatchEvent(event);
+        return event.defaultPrevented;
+    })()""",
+)
+
+/** A directory called [name] as the browser hands one over as it is dropped: with a/b.txt in it, told in two parts. */
+private fun entryOf(name: String): JsAny = js(
+    """(() => {
+        const directory = (name, entries) => ({ name, isDirectory: true, createReader: () => {
+            const left = [...entries];
+            return { readEntries: (done) => done(left.splice(0, 1)) };
+        } });
+        const file = (name) => ({ name, isDirectory: false, file: (done) => done(new File([name[0]], name)) });
+        return directory(name, [file('c.txt'), directory('a', [file('b.txt')])]);
     })()""",
 )

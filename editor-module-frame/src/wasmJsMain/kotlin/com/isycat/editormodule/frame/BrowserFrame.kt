@@ -16,6 +16,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.window.ComposeViewport
@@ -25,6 +26,9 @@ import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.EditorSession
 import com.isycat.editormodule.host.sessionHome
 import com.isycat.editormodule.host.HostDocuments
+import com.isycat.editormodule.host.WindowCarry
+import com.isycat.editormodule.CarryTarget
+import com.isycat.editormodule.LetGo
 import com.isycat.editormodule.host.HostPlatform
 import com.isycat.editormodule.host.HostSettings
 import com.isycat.editormodule.host.InputRouter
@@ -97,19 +101,27 @@ fun BrowserEditor(
         *programColors(program),
     ) {
         // Files dropped on the page from the computer answer an Open being asked, or else go to the document in front or open.
-        val drops = remember(state) { PageDrops { files -> scope.launch { takeDropped(files, state, dialogs, computer) } } }
+        // What shows hears of them while they are carried, but for an Open being asked, which has them alone.
+        val carry = remember(state) { WindowCarry(state, program, scope) }
+        val drops = remember(state) {
+            PageDrops(
+                { carry.takeUnless { dialogs.opening } },
+                { what, target, at -> scope.launch { takeLetGo(what, target, at, state, computer) } },
+                { files -> scope.launch { takeDropped(files, state, dialogs, computer) } },
+            )
+        }
         androidx.compose.runtime.DisposableEffect(drops) {
             val stop = drops.listen()
             onDispose { stop() }
         }
         EditorTheme {
-            BrowserScreen(state, program)
+            CompositionLocalProvider(LocalWindowCarry provides carry) { BrowserScreen(state, program) }
             // A page that shows it under a loading note (toolkit.ui.showWebApp) takes the note away now.
             toolkit.ui.AppDrawn()
             SideEffect { dialogs.dropping = drops.over }
             BrowserDialogLayer(dialogs)
-            // An Open being asked says itself that a drop answers it.
-            if (drops.over && !dialogs.opening) DropHint(if (state.front?.dropPatterns.isNullOrEmpty()) "Drop files to open them".loc else "Drop files to add or open them".loc)
+            // An Open being asked says itself that a drop answers it, and a target of its own what letting go does.
+            if (drops.over && !dialogs.opening && !carry.targeted) DropHint(if (state.front?.dropPatterns.isNullOrEmpty()) "Drop files to open them".loc else "Drop files to add or open them".loc)
         }
     }
 }
@@ -166,6 +178,28 @@ internal suspend fun takeDropped(files: List<ComputerFile>, state: HostDocuments
     // A document that shows puts away what is said before it.
     snapshotFlow { state.opening.isEmpty() }.first { it }
     if (!taken || state.problem == null) state.problem = unread
+}
+
+/**
+ * Gives [target], what showed as it was let go [at] a place on it, [what] was: its files and directories copied among the
+ * origin's files first, the files of one drop side by side under their own names. What can't be read is left out, and
+ * [state] says why; nothing stays kept that [target] does not take.
+ */
+internal suspend fun takeLetGo(what: PageLetGo, target: CarryTarget, at: Offset, state: HostDocuments, computer: ComputerFiles) {
+    var unread: String? = null
+    suspend fun kept(keep: suspend () -> FilePath): FilePath? = try {
+        keep()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        null.also { unread = unread ?: failure.message ?: failure::class.simpleName }
+    }
+    val together = what.files.firstOrNull()?.let { computer.directoryFor(what.files, FilePath.of("/" + it.name).nameWithoutExtension) }
+    val files = what.files.mapNotNull { kept { computer.keep(it, together!!) } }
+    val directories = what.directories.mapNotNull { kept { computer.keep(it) } }
+    if (files.isEmpty() && directories.isEmpty() && what.text == null) target.left()
+    else if (!target.dropped(LetGo(files, directories, what.text), at)) (files + directories).forEach { computer.discard(it) }
+    unread?.let { state.problem = it }
 }
 
 /** Over the whole page while files are dragged over it: what dropping them does. */
