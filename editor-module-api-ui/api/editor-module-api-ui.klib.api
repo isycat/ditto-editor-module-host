@@ -6,6 +6,18 @@
 // - Show declarations: true
 
 // Library unique name: <com.isycat:editor-module-api-ui>
+final enum class com.isycat.editormodule/DropEffect : kotlin/Enum<com.isycat.editormodule/DropEffect> { // com.isycat.editormodule/DropEffect|null[0]
+    enum entry COPY // com.isycat.editormodule/DropEffect.COPY|null[0]
+    enum entry LINK // com.isycat.editormodule/DropEffect.LINK|null[0]
+    enum entry NONE // com.isycat.editormodule/DropEffect.NONE|null[0]
+
+    final val entries // com.isycat.editormodule/DropEffect.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.isycat.editormodule/DropEffect> // com.isycat.editormodule/DropEffect.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.isycat.editormodule/DropEffect // com.isycat.editormodule/DropEffect.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.isycat.editormodule/DropEffect> // com.isycat.editormodule/DropEffect.values|values#static(){}[0]
+}
+
 abstract interface <#A: in com.isycat.editormodule.extension/PanelPlace> com.isycat.editormodule.extension/EditorPanel { // com.isycat.editormodule.extension/EditorPanel|null[0]
     abstract val icon // com.isycat.editormodule.extension/EditorPanel.icon|{}icon[0]
         abstract fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector // com.isycat.editormodule.extension/EditorPanel.icon.<get-icon>|<get-icon>(){}[0]
@@ -72,6 +84,8 @@ abstract interface com.isycat.editormodule.extension/DocumentContext : com.isyca
 abstract interface com.isycat.editormodule.extension/EditorDocument : com.isycat.editormodule.extension/DocumentModel { // com.isycat.editormodule.extension/EditorDocument|null[0]
     open val backForward // com.isycat.editormodule.extension/EditorDocument.backForward|{}backForward[0]
         open fun <get-backForward>(): toolkit.ui/BackForward? // com.isycat.editormodule.extension/EditorDocument.backForward.<get-backForward>|<get-backForward>(){}[0]
+    open val carryTarget // com.isycat.editormodule.extension/EditorDocument.carryTarget|{}carryTarget[0]
+        open fun <get-carryTarget>(): com.isycat.editormodule/CarryTarget? // com.isycat.editormodule.extension/EditorDocument.carryTarget.<get-carryTarget>|<get-carryTarget>(){}[0]
     open val coversWindow // com.isycat.editormodule.extension/EditorDocument.coversWindow|{}coversWindow[0]
         open fun <get-coversWindow>(): kotlin/Boolean // com.isycat.editormodule.extension/EditorDocument.coversWindow.<get-coversWindow>|<get-coversWindow>(){}[0]
     open val dropPatterns // com.isycat.editormodule.extension/EditorDocument.dropPatterns|{}dropPatterns[0]
@@ -151,6 +165,12 @@ abstract interface com.isycat.editormodule.ui/DocumentView { // com.isycat.edito
     abstract fun Content(androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.ui/DocumentView.Content|Content(androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     open fun (androidx.compose.foundation.layout/RowScope).Tools(androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.ui/DocumentView.Tools|Tools@androidx.compose.foundation.layout.RowScope(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     open fun shown(kotlin/Boolean) // com.isycat.editormodule.ui/DocumentView.shown|shown(kotlin.Boolean){}[0]
+}
+
+abstract interface com.isycat.editormodule/CarryTarget { // com.isycat.editormodule/CarryTarget|null[0]
+    abstract fun dropped(com.isycat.editormodule/LetGo, androidx.compose.ui.geometry/Offset): kotlin/Boolean // com.isycat.editormodule/CarryTarget.dropped|dropped(com.isycat.editormodule.LetGo;androidx.compose.ui.geometry.Offset){}[0]
+    abstract fun left() // com.isycat.editormodule/CarryTarget.left|left(){}[0]
+    abstract fun over(com.isycat.editormodule/Carried, androidx.compose.ui.geometry/Offset): com.isycat.editormodule/DropEffect // com.isycat.editormodule/CarryTarget.over|over(com.isycat.editormodule.Carried;androidx.compose.ui.geometry.Offset){}[0]
 }
 
 abstract interface com.isycat.editormodule/DragAndDrop { // com.isycat.editormodule/DragAndDrop|null[0]
@@ -282,6 +302,32 @@ final class com.isycat.editormodule.ui/DocumentModes { // com.isycat.editormodul
     final fun choose(com.isycat.editormodule.ui/DocumentMode) // com.isycat.editormodule.ui/DocumentModes.choose|choose(com.isycat.editormodule.ui.DocumentMode){}[0]
 }
 
+final class com.isycat.editormodule/Carried { // com.isycat.editormodule/Carried|null[0]
+    constructor <init>(kotlin.collections/List<toolkit.files/FilePath>?, kotlin.collections/List<toolkit.files/FilePath>?, kotlin.collections/List<kotlin/String> = ..., kotlin/Int? = ..., kotlin/Boolean = ...) // com.isycat.editormodule/Carried.<init>|<init>(kotlin.collections.List<toolkit.files.FilePath>?;kotlin.collections.List<toolkit.files.FilePath>?;kotlin.collections.List<kotlin.String>;kotlin.Int?;kotlin.Boolean){}[0]
+
+    final val count // com.isycat.editormodule/Carried.count|{}count[0]
+        final fun <get-count>(): kotlin/Int? // com.isycat.editormodule/Carried.count.<get-count>|<get-count>(){}[0]
+    final val directories // com.isycat.editormodule/Carried.directories|{}directories[0]
+        final fun <get-directories>(): kotlin.collections/List<toolkit.files/FilePath>? // com.isycat.editormodule/Carried.directories.<get-directories>|<get-directories>(){}[0]
+    final val files // com.isycat.editormodule/Carried.files|{}files[0]
+        final fun <get-files>(): kotlin.collections/List<toolkit.files/FilePath>? // com.isycat.editormodule/Carried.files.<get-files>|<get-files>(){}[0]
+    final val kinds // com.isycat.editormodule/Carried.kinds|{}kinds[0]
+        final fun <get-kinds>(): kotlin.collections/List<kotlin/String> // com.isycat.editormodule/Carried.kinds.<get-kinds>|<get-kinds>(){}[0]
+    final val text // com.isycat.editormodule/Carried.text|{}text[0]
+        final fun <get-text>(): kotlin/Boolean // com.isycat.editormodule/Carried.text.<get-text>|<get-text>(){}[0]
+}
+
+final class com.isycat.editormodule/LetGo { // com.isycat.editormodule/LetGo|null[0]
+    constructor <init>(kotlin.collections/List<toolkit.files/FilePath>, kotlin.collections/List<toolkit.files/FilePath> = ..., kotlin/String? = ...) // com.isycat.editormodule/LetGo.<init>|<init>(kotlin.collections.List<toolkit.files.FilePath>;kotlin.collections.List<toolkit.files.FilePath>;kotlin.String?){}[0]
+
+    final val directories // com.isycat.editormodule/LetGo.directories|{}directories[0]
+        final fun <get-directories>(): kotlin.collections/List<toolkit.files/FilePath> // com.isycat.editormodule/LetGo.directories.<get-directories>|<get-directories>(){}[0]
+    final val files // com.isycat.editormodule/LetGo.files|{}files[0]
+        final fun <get-files>(): kotlin.collections/List<toolkit.files/FilePath> // com.isycat.editormodule/LetGo.files.<get-files>|<get-files>(){}[0]
+    final val text // com.isycat.editormodule/LetGo.text|{}text[0]
+        final fun <get-text>(): kotlin/String? // com.isycat.editormodule/LetGo.text.<get-text>|<get-text>(){}[0]
+}
+
 final val com.isycat.editormodule.extension/LocalDocumentShown // com.isycat.editormodule.extension/LocalDocumentShown|{}LocalDocumentShown[0]
     final fun <get-LocalDocumentShown>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Boolean> // com.isycat.editormodule.extension/LocalDocumentShown.<get-LocalDocumentShown>|<get-LocalDocumentShown>(){}[0]
 final val com.isycat.editormodule.extension/com_isycat_editormodule_extension_HeldThing$stableprop // com.isycat.editormodule.extension/com_isycat_editormodule_extension_HeldThing$stableprop|#static{}com_isycat_editormodule_extension_HeldThing$stableprop[0]
@@ -296,6 +342,8 @@ final val com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Sou
 final val com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Split$stableprop // com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Split$stableprop|#static{}com_isycat_editormodule_ui_DocumentMode_Split$stableprop[0]
 final val com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_View$stableprop // com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_View$stableprop|#static{}com_isycat_editormodule_ui_DocumentMode_View$stableprop[0]
 final val com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentModes$stableprop // com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentModes$stableprop|#static{}com_isycat_editormodule_ui_DocumentModes$stableprop[0]
+final val com.isycat.editormodule/com_isycat_editormodule_Carried$stableprop // com.isycat.editormodule/com_isycat_editormodule_Carried$stableprop|#static{}com_isycat_editormodule_Carried$stableprop[0]
+final val com.isycat.editormodule/com_isycat_editormodule_LetGo$stableprop // com.isycat.editormodule/com_isycat_editormodule_LetGo$stableprop|#static{}com_isycat_editormodule_LetGo$stableprop[0]
 
 final fun (androidx.compose.foundation.layout/BoxScope).com.isycat.editormodule.ui/DocumentModeChoice(com.isycat.editormodule.ui/DocumentModes, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.ui/DocumentModeChoice|DocumentModeChoice@androidx.compose.foundation.layout.BoxScope(com.isycat.editormodule.ui.DocumentModes;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun (androidx.compose.ui/Modifier).com.isycat.editormodule.ui/dropTarget(kotlin/Function1<com.isycat.editormodule/Dragged, kotlin/Boolean>, kotlin/Function1<com.isycat.editormodule/Dragged, kotlin/String?>?, kotlin/Function2<com.isycat.editormodule/Dragged, androidx.compose.ui.geometry/Offset, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): androidx.compose.ui/Modifier // com.isycat.editormodule.ui/dropTarget|dropTarget@androidx.compose.ui.Modifier(kotlin.Function1<com.isycat.editormodule.Dragged,kotlin.Boolean>;kotlin.Function1<com.isycat.editormodule.Dragged,kotlin.String?>?;kotlin.Function2<com.isycat.editormodule.Dragged,androidx.compose.ui.geometry.Offset,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
@@ -318,3 +366,5 @@ final fun com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_Spl
 final fun com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_View$stableprop_getter(): kotlin/Int // com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentMode_View$stableprop_getter|com_isycat_editormodule_ui_DocumentMode_View$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentModes$stableprop_getter(): kotlin/Int // com.isycat.editormodule.ui/com_isycat_editormodule_ui_DocumentModes$stableprop_getter|com_isycat_editormodule_ui_DocumentModes$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.ui/humanised(kotlin/String): kotlin/String // com.isycat.editormodule.ui/humanised|humanised(kotlin.String){}[0]
+final fun com.isycat.editormodule/com_isycat_editormodule_Carried$stableprop_getter(): kotlin/Int // com.isycat.editormodule/com_isycat_editormodule_Carried$stableprop_getter|com_isycat_editormodule_Carried$stableprop_getter(){}[0]
+final fun com.isycat.editormodule/com_isycat_editormodule_LetGo$stableprop_getter(): kotlin/Int // com.isycat.editormodule/com_isycat_editormodule_LetGo$stableprop_getter|com_isycat_editormodule_LetGo$stableprop_getter(){}[0]

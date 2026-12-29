@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonSkippableComposable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -25,6 +26,7 @@ import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.HostPanel
 import com.isycat.editormodule.host.PreferencesDocument
+import com.isycat.editormodule.host.WindowCarry
 import com.isycat.editormodule.host.hostTitle
 import com.isycat.editormodule.host.perform
 import com.isycat.editormodule.host.saveFirst
@@ -64,7 +66,7 @@ const val HOST_MENU_TAG = "host-menu"
  */
 @Composable
 @NonSkippableComposable
-internal fun HostTitleBar(state: HostDocuments, program: EditorProgram, controls: WindowControls?, torn: TabWindow<EditorDocument>?, tearsOff: Boolean, onSearch: () -> Unit) {
+internal fun HostTitleBar(state: HostDocuments, program: EditorProgram, controls: WindowControls?, torn: TabWindow<EditorDocument>?, tearsOff: Boolean, carry: WindowCarry, onSearch: () -> Unit) {
     val keymap = state.settings.keymap
     val front = state.frontOf(torn)
     val failures = LocalCommandFailures.current
@@ -94,7 +96,7 @@ internal fun HostTitleBar(state: HostDocuments, program: EditorProgram, controls
         atHome = front == null && (torn != null || state.middle == null),
         // New's keys only where New shows the start: no key does where it makes a document, or does what the program says.
         homeKeys = if (state.newMakesDocument || Command.NEW in state.ownCommands) emptyList() else keyCaps(keymap.label(Command.NEW)),
-        tabs = hostTabs(state, program, front, torn, tearsOff),
+        tabs = hostTabs(state, program, front, torn, tearsOff, carry),
         onSearch = if (SearchBar.shown) onSearch else null, searchKeys = keyCaps(keymap.label(Command.QUICK_SEARCH)),
         history = hostHistory(state, front),
         // While the program still opens what the window shows, the bar is the window's alone: to move, put away or close.
@@ -141,7 +143,7 @@ internal fun HostBottomBar(state: HostDocuments, program: EditorProgram, torn: T
 
 /** The tabs of the window [torn] is, the main one where null: the panels docked in the middle first, then its documents, then the files still opening. */
 @Composable
-private fun hostTabs(state: HostDocuments, program: EditorProgram, front: EditorDocument?, torn: TabWindow<EditorDocument>?, tearsOff: Boolean): TabSet {
+private fun hostTabs(state: HostDocuments, program: EditorProgram, front: EditorDocument?, torn: TabWindow<EditorDocument>?, tearsOff: Boolean, carry: WindowCarry): TabSet {
     // The program's own views beside its documents keep their place.
     val panels = if (torn == null) state.docks.tabs.getValue(Dock.CENTER).toList() else emptyList()
     val documents = state.documentsIn(torn)
@@ -154,6 +156,8 @@ private fun hostTabs(state: HostDocuments, program: EditorProgram, front: Editor
         },
         onLetGo = { letGo -> state.tearOff(letGo.key as EditorDocument, letGo.screen) },
     )
+    // What is carried in from another program brings the tab it rests on to the front.
+    SideEffect { carry.tabAt = { at -> strip.places.tabAt(at) ?: WindowCarry.Start.takeIf { strip.places.homeAt(at) } } }
     return TabSet(
         panels.map { panel -> DocumentTab(panel, panel.title.loc, panel.icon, fixed = true) } +
             documents.map { document -> documentTab(state, program, document) } +

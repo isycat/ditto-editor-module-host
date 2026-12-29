@@ -1,6 +1,5 @@
 package com.isycat.editormodule.frame
 
-import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -9,8 +8,6 @@ import com.isycat.editormodule.extension.EditorDocument
 import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.swallowsChordSpace
-import toolkit.files.FilePath
-import toolkit.files.filePath
 import toolkit.ui.AwtWindowControls
 
 /**
@@ -37,19 +34,3 @@ fun HostScreen(
         fileTypes = fileTypes,
     )
 }
-
-// AWT's drop: the system's file list, opened as Open opens it.
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-internal actual fun Modifier.filesDropped(onDrop: (List<FilePath>) -> Boolean): Modifier = dragAndDropTarget(
-    shouldStartDragAndDrop = { true },
-    target = object : androidx.compose.ui.draganddrop.DragAndDropTarget {
-        override fun onDrop(event: androidx.compose.ui.draganddrop.DragAndDropEvent): Boolean {
-            val drop = event.nativeEvent as? java.awt.dnd.DropTargetDropEvent ?: return false
-            if (!drop.isDataFlavorSupported(java.awt.datatransfer.DataFlavor.javaFileListFlavor)) return false
-            drop.acceptDrop(java.awt.dnd.DnDConstants.ACTION_COPY)
-            @Suppress("UNCHECKED_CAST")
-            val files = (drop.transferable.getTransferData(java.awt.datatransfer.DataFlavor.javaFileListFlavor) as List<java.io.File>).map { it.toPath().filePath }
-            return onDrop(files)
-        }
-    },
-)
