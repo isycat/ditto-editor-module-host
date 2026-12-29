@@ -1,7 +1,10 @@
 # Host 0.56.0
 
-It takes compose-kmp 1.13.0-27 with its skiko 0.156.1-5, and compose-lib 1.0.49. With them the numpad's digits reach a native Linux program as
+It takes compose-kmp 1.13.0-28 with its skiko 0.156.1-5, and compose-lib 1.0.49. With them the numpad's digits reach a native Linux program as
 `Key.NumPad0` to `NumPad9` while Num Lock is on, where they came as Home, End and so on.
+
+A program needs no compose-lib entry of its own: the host brings it (`toolkit-widgets`). One that names a version keeps working, and then names
+1.0.49 or later.
 
 ## Native windows without a graphics card
 
@@ -22,5 +25,4 @@ and of a native program on macOS.
 ## Shortcuts in the file picker
 
 The window's own file picker follows Windows' `.lnk` shortcuts and a Mac's aliases: a shortcut to a directory opens it, and one to a file is
-listed by that file's type and gives that file. A shortcut whose target is gone says so. A program changes nothing for it. It takes
-compose-lib 1.0.47: a program that names a compose-lib version itself names at least that one.
+listed by that file's type and gives that file. A shortcut whose target is gone says so. A program changes nothing for it.
