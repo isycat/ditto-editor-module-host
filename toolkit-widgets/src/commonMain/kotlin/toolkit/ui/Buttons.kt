@@ -18,6 +18,7 @@ import com.isycat.compose.ditto.Ditto
 import com.isycat.compose.ditto.IconSize
 import com.isycat.compose.ditto.Tooltip
 import com.isycat.compose.ditto.TooltipSurface
+import com.isycat.compose.ditto.opensMenu
 import com.isycat.compose.ditto.Button as DittoButton
 import com.isycat.compose.ditto.Checkbox as DittoCheckbox
 import com.isycat.compose.ditto.IconButton as DittoIconButton
@@ -98,7 +99,7 @@ fun Switch(on: Boolean, onChange: (Boolean) -> Unit, name: String, modifier: Mod
 @Composable
 fun MenuButton(icon: ImageVector, text: String, tooltip: String?, items: () -> List<MenuItem>) {
     var open by remember { mutableStateOf(false) }
-    Box {
+    Box(Modifier.opensMenu()) {
         Tip(tooltip) { DittoButton(text, { open = true }, kind = ButtonKind.Plain, icon = icon) }
         if (open) PopupMenu(items(), onDismiss = { open = false }, below = true)
     }
