@@ -38,3 +38,7 @@ AppWindow(ownTitleBar = true, state = state, onPreviewKeyEvent = bar::key, …) 
   what `found` adds, such as projects opened lately.
 - `startTab = false` for a program without a start tab, as in `EditorProgram`.
 - `waiting = true` while the program opens what was chosen: only the window's own buttons act then.
+
+## Number fields
+
+- `NumberField(logarithmic = true)` for a wide range above 0, as 0.01 to 100, as compose-lib's `Limits` has it.
