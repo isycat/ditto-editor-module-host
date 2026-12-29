@@ -15,6 +15,7 @@
   every command go by it. What opens, opens there. Ctrl+Tab goes through the first side's tabs, then the second's.
 - The start and the panels docked in the middle are on the first side alone.
 - Preferences, and what else covers the window (`EditorDocument.coversWindow`), cover both sides.
+- F6 goes to the side in use and the panels over its view. Files carried over a side bring it into use, and go to its document.
 - Windows that tabs were dragged out to split too. A window opened under 600 wide shows one document.
 
 For a program's own use:

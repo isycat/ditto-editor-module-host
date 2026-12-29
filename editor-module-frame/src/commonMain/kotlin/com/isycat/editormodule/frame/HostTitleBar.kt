@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonSkippableComposable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -26,6 +27,7 @@ import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.HostPanel
 import com.isycat.editormodule.host.PreferencesDocument
+import com.isycat.editormodule.host.WindowCarry
 import com.isycat.editormodule.host.hostTitle
 import com.isycat.editormodule.host.perform
 import com.isycat.editormodule.host.saveFirst
@@ -68,7 +70,7 @@ const val HOST_MENU_TAG = "host-menu"
  */
 @Composable
 @NonSkippableComposable
-internal fun HostTitleBar(state: HostDocuments, program: EditorProgram, controls: WindowControls?, torn: TabWindow<EditorDocument>?, tearsOff: Boolean, onSearch: () -> Unit) {
+internal fun HostTitleBar(state: HostDocuments, program: EditorProgram, controls: WindowControls?, torn: TabWindow<EditorDocument>?, tearsOff: Boolean, carry: WindowCarry, onSearch: () -> Unit) {
     val keymap = state.settings.keymap
     val front = state.frontOf(torn)
     val failures = LocalCommandFailures.current
@@ -76,6 +78,13 @@ internal fun HostTitleBar(state: HostDocuments, program: EditorProgram, controls
     val sides = LocalWindowSides.current
     val split = sides?.shown == true
     val tabs = hostTabs(state, program, torn, tearsOff, sides, if (split) false else null)
+    // What is carried in from another program brings the tab it rests on to the front.
+    SideEffect {
+        carry.tabAt = { at ->
+            val rows = listOfNotNull(sides?.strips?.get(false), if (sides?.shown == true) sides.strips[true] else null)
+            rows.firstNotNullOfOrNull { it.places.tabAt(at) } ?: WindowCarry.Start.takeIf { rows.any { it.places.homeAt(at) } }
+        }
+    }
     TitleBar(
         program.titleBar?.invoke(state) ?: AnnotatedString(program.workingOn(state) ?: hostTitle(program)),
         mark = if (icon != null) rememberVectorPainter(icon) else LocalAppIcon.current,

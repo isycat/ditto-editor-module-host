@@ -131,6 +131,9 @@ class TabWindows<T : Any>(
     covers: (T) -> Boolean = { false },
     private val reorder: (order: List<T>, item: T) -> Unit,
 ) {
+    @Deprecated("Kept for programs built against 0.50.0", level = DeprecationLevel.HIDDEN)
+    constructor(all: () -> List<T>, nextComesForward: Boolean = false, reorder: (order: List<T>, item: T) -> Unit) : this(all, nextComesForward, { false }, reorder)
+
     /** The windows beside the main one, in the order they opened. */
     val windows = mutableStateListOf<TabWindow<T>>()
 

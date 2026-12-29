@@ -242,10 +242,10 @@ fun BrowserDialogLayer(dialogs: BrowserDialogs) {
         },
     ) {
         DialogFrame(
-            asked.title, ::cancel, Modifier.width(DialogWidth.Question), closes = true,
+            asked.title, { cancel() }, Modifier.width(DialogWidth.Question), closes = true,
             foot = {
-                if (typing) AnswerRow(if (asked.replacing != null) "Replace".loc else asked.action, ::answer, onCancel = ::cancel, enabled = typed.isNotBlank(), gap = 8.dp)
-                else Box(Modifier.fillMaxWidth(), Alignment.CenterEnd) { Button("Cancel".loc, ::cancel) }
+                if (typing) AnswerRow(if (asked.replacing != null) "Replace".loc else asked.action, { answer() }, onCancel = { cancel() }, enabled = typed.isNotBlank(), gap = 8.dp)
+                else Box(Modifier.fillMaxWidth(), Alignment.CenterEnd) { Button("Cancel".loc, { cancel() }) }
             },
         ) {
             Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 2.dp), Arrangement.spacedBy(10.dp)) {

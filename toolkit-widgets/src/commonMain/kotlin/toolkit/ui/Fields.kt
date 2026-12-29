@@ -96,9 +96,8 @@ internal fun Modifier.typedIn(leaves: Boolean, atOnce: Boolean = false, onTyping
 internal val PartTypedIn: Modifier = Modifier.composed {
     val token = remember { Any() }
     val text = checkNotNull(LocalTextFocus.current) { "a text field is drawn within an EditorTheme" }
-    val keyboard = LocalFocusManager.current
     DisposableEffect(token, text) { onDispose { text.left(token) } }
-    onFocusChanged { if (it.hasFocus) text.enteredUnder(token) { keyboard.clearFocus() } else text.left(token) }
+    onFocusChanged { if (it.hasFocus) text.entered(token, under = true) else text.left(token) }
 }
 
 /**
@@ -238,7 +237,7 @@ private class CodeColours(val spans: (String) -> IntArray) : VisualTransformatio
     override fun hashCode(): Int = spans.hashCode()
 }
 
-/** A search box; Escape clears it, then hands Escape on through [onEscape] when it is already empty. */
+/** A search box; Escape clears it, and with nothing in it leaves it, or hands Escape on through [onEscape] where that is given. */
 @Composable
 fun SearchField(
     query: String,
@@ -251,9 +250,11 @@ fun SearchField(
     autoFocus: Boolean = false,
 ) = DittoSearchField(
     query, onQuery, placeholder, (if (focusRequester == null) modifier else modifier.focusRequester(focusRequester)).typedIn(leaves = false, atOnce = autoFocus), focused = autoFocus,
-    onEscape = {
-        onEscape?.invoke()
-        onEscape != null
+    onEscape = onEscape?.let {
+        {
+            it()
+            true
+        }
     },
 )
 

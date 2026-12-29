@@ -132,7 +132,7 @@ fun RowScope.ConsoleTopRow(view: ConsoleView) {
                     view.query = ""
                     view.filtering = false
                 }
-                SearchField(view.query, { view.query = it }, Modifier.weight(1f), placeholder = "Filter".loc, onEscape = ::close, autoFocus = view.filtering)
+                SearchField(view.query, { view.query = it }, Modifier.weight(1f), placeholder = "Filter".loc, onEscape = { close() }, autoFocus = view.filtering)
                 IconButton(Icons.Close, "Close the filter".loc) { close() }
             }
             ConsoleBin(view.log)

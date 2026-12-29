@@ -259,8 +259,8 @@ untested resize-pointers macos
 seam run-crashes = editor-module-frame/src/composeNativeMain/kotlin/com/isycat/editormodule/frame/RunCrashes.composeNative.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/RunCrashes.macos.kt
 covers run-crashes linux windows
 
-# Files dropped on a native program's window: Linux and Windows on compose-kmp's window; Compose's macOS window has no drops.
-seam files-dropped = editor-module-frame/src/composeNativeMain/kotlin/com/isycat/editormodule/frame/FilesDropped.composeNative.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/FilesDropped.macos.kt
+# What is carried over a program's window from outside: Linux and Windows on compose-kmp's window, macOS on Compose's own by AppKit.
+seam files-dropped = editor-module-frame/src/composeNativeMain/kotlin/com/isycat/editormodule/frame/FilesCarried.composeNative.kt editor-module-frame/src/macosArm64Main/kotlin/com/isycat/editormodule/frame/FilesCarried.macos.kt
 covers files-dropped linux windows
 untested files-dropped macos
 

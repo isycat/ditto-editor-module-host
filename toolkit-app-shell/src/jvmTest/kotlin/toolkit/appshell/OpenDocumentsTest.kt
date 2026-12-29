@@ -251,4 +251,27 @@ class OpenDocumentsTest {
         assertSame(preferences, open.front)
         assertEquals(listOf<String?>("a", "b", "preferences", "a", "preferences"), told, "each once, with nothing between")
     }
+
+    @Test
+    fun lastUseGoesOneFurtherBackUntilTheRoundEnds() {
+        val open = open()
+        val (a, b, c, d) = listOf("a", "b", "c", "d").map { Doc(it) }.onEach(open::show)
+        open.show(b)
+        // Used: b, d, c, a.
+        assertTrue(open.alongUsed(1))
+        assertSame(d, open.front)
+        assertTrue(open.alongUsed(1))
+        assertSame(c, open.front, "one further, though d has shown since")
+        open.endRound()
+        assertTrue(open.alongUsed(1))
+        assertSame(b, open.front, "what was only passed on the way counts as no use")
+        open.endRound()
+        assertTrue(open.alongUsed(-1))
+        assertSame(a, open.front, "the other way, the one used longest ago")
+        open.close(a)
+        open.close(b)
+        open.close(d)
+        assertFalse(open.alongUsed(1), "none but the one in front")
+        assertSame(c, open.front)
+    }
 }

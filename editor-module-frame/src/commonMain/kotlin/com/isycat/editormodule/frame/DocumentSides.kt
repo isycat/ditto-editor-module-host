@@ -76,6 +76,9 @@ internal class WindowSides(private val state: HostDocuments, private val program
     /** Whether the window shows two sides now. */
     val shown: Boolean get() = !touch && state.splitOf(torn).split
 
+    /** The side at a place in the window, the second by true; null where neither is, or it shows one. */
+    fun at(place: Offset): Boolean? = if (!shown) null else if (places.second?.contains(place) == true) true else if (places.first?.contains(place) == true) false else null
+
     /** Hears where a tab pulled off the bar is; null once it is on the bar again or let go. */
     fun carries(document: EditorDocument, at: Offset?) {
         carried = at?.let { document to it }
@@ -119,13 +122,13 @@ internal class WindowSides(private val state: HostDocuments, private val program
  * between them that drags. Dragged under half its least width a side folds away, the edge staying to pull it back; a
  * double press puts the edge back in the middle. A press on a side, or the keyboard coming to it, has it in use.
  *
- * [content] draws one side, the second by true, both by null, with its document and whether it is out of sight. A side goes
+ * [content] draws one side, the second by true, both by null, with its document, whether it is in use and whether it is out of sight. A side goes
  * on as it was, its document not composed anew, as the other comes and goes.
  */
 @Composable
 internal fun DocumentSides(
     state: HostDocuments, torn: TabWindow<EditorDocument>?, sides: WindowSides?, works: EditorDocument?, covered: Boolean,
-    content: @Composable (second: Boolean?, shown: EditorDocument?, hidden: Boolean) -> Unit,
+    content: @Composable (second: Boolean?, shown: EditorDocument?, inUse: Boolean, hidden: Boolean) -> Unit,
 ) {
     val split = state.splitOf(torn)
     val touch = Ditto.touch
@@ -143,7 +146,7 @@ internal fun DocumentSides(
                     val place = Modifier.layoutId(second).onGloballyPositioned { sides?.places?.put(second, it.inWindow()) }
                     Box(place.then(if (two) Modifier.turnsTo(state, torn, second) else Modifier)) {
                         InSight(!folded, Modifier.fillMaxSize()) {
-                            DocumentShown(!folded && LocalDocumentShown.current) { content(if (two) second else null, shown, covered) }
+                            DocumentShown(!folded && LocalDocumentShown.current) { content(if (two) second else null, shown, inUse, covered) }
                         }
                     }
                 }

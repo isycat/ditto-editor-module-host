@@ -132,7 +132,12 @@ private fun <P : DockPanel> SidePane(
             else -> layout.bottomSplit = next
         }
     }
-    InSight(shown, sized) {
+    val area = when (pane) {
+        Pane.LEFT -> WindowArea.LEFT
+        Pane.RIGHT -> WindowArea.RIGHT
+        else -> WindowArea.BOTTOM
+    }
+    InSight(shown, sized.windowArea(area)) {
         // A folded half is its heading alone, and the other has the rest; never both ([Docks.folds]).
         val firstFolds = showsFirst && layout.folds(first)
         val secondFolds = showsSecond && layout.folds(second) && !firstFolds

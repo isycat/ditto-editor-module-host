@@ -3,15 +3,18 @@ package com.isycat.editormodule.frame
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.composed
 import androidx.compose.ui.input.pointer.pointerInput
-import toolkit.files.FilePath
+import com.isycat.editormodule.CarryTarget
+import com.isycat.editormodule.host.WindowCarry
 import toolkit.ui.WindowControls
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import com.isycat.editormodule.extension.EditorDocument
 import toolkit.ui.Theme
 import androidx.compose.ui.input.key.Key
@@ -51,14 +54,21 @@ fun HostScreen(
     val settings = state.settings
     val keymap = settings.keymap
     val front = state.frontOf(torn)
-    // Files dropped on the window from the system's file manager go to the document in front where it takes them, or else
+    // What is carried over the window from other programs goes to what shows, where that takes it; files dropped otherwise
     // open as Open opens them: the program's own files and those it brings in, the rest passed over.
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val carry = LocalWindowCarry.current ?: remember(state, program, torn) { WindowCarry(state, program, scope, torn) }
+    // The same as long as the carry is: a new one in the middle of it would end it.
+    val carries = remember(carry) { Modifier.filesCarried(carry) { !carry.targeted } }
     HostEffects(state, program, front, torn)
     val keysBefore = remember { KeysBeforePress() }
     val sides = remember(state, torn) { WindowSides(state, program, torn) }
     sides.touch = com.isycat.compose.ditto.Ditto.touch
+    // What is carried in from another program goes to the side it is over, which comes into use.
+    androidx.compose.runtime.SideEffect { carry.sideAt = sides::at }
+    val areas = rememberAreas(state, torn)
     Column(
-        Modifier.fillMaxSize().background(Theme.colors.window).filesDropped { files -> state.takesInput && state.dropped(files, state.frontOf(torn)) }
+        Modifier.fillMaxSize().background(Theme.colors.window).then(carries)
             .onPreviewKeyEvent(onPreviewKey)
             // Nor does what has the keyboard hear a key while the program still opens what the window shows: Enter would
             // press a button of its start. The system's own key that closes the window (Alt+F4) goes on to it.
@@ -66,11 +76,13 @@ fun HostScreen(
             .sideButtons { back -> state.takesInput && (program.sideButton(state, back) || state.step(back)) }
             // A press anywhere but in the document in front takes the editing keys from it.
             .pressesGiveKeys(state, toFront = false, keysBefore)
+            // Routed through Compose, the keys are the screen's own while nothing in it has the keyboard.
+            .onFocusChanged { areas.somewhere = it.hasFocus && !(keys != null && it.isFocused) }
             .let { if (keys != null) it.routesKeys(keys) else it },
     ) {
         // The bar and the notices leave the editing keys where a press on them found them.
-        androidx.compose.runtime.CompositionLocalProvider(LocalKeysBeforePress provides keysBefore, LocalWindowSides provides sides) {
-            HostTitleBar(state, program, controls, torn, tearsOff, onSearch)
+        androidx.compose.runtime.CompositionLocalProvider(LocalKeysBeforePress provides keysBefore, LocalAreas provides areas, LocalWindowSides provides sides) {
+            Box(Modifier.windowArea(WindowArea.TITLE), propagateMinConstraints = true) { HostTitleBar(state, program, controls, torn, tearsOff, carry, onSearch) }
             HostBody(state, program, front, torn, fileTypes)
             if (com.isycat.compose.ditto.Ditto.touch) HostBottomBar(state, program, torn)
         }
@@ -78,11 +90,15 @@ fun HostScreen(
 }
 
 
+/** What a page hears carried over all of itself, not the window's content; null in a window, which hears it by itself ([filesCarried]). */
+internal val LocalWindowCarry = androidx.compose.runtime.staticCompositionLocalOf<WindowCarry?> { null }
+
 /**
- * Files dropped on the window from the system's file manager, given to [onDrop], which says whether it took them. Each
- * system's window hands them over its own way.
+ * Files, directories and text carried over the window from other programs, told to [target] with their place. The
+ * system draws its own picture of them over the window where [pictured] says so, on a system that leaves that to the
+ * window. Each system's window hands them over its own way.
  */
-internal expect fun Modifier.filesDropped(onDrop: (List<FilePath>) -> Boolean): Modifier
+internal expect fun Modifier.filesCarried(target: CarryTarget, pictured: () -> Boolean = { true }): Modifier
 
 /**
  * The mouse's back and forward buttons pressed anywhere in what this modifies that nothing under the pointer took, as

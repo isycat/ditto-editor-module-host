@@ -23,9 +23,22 @@ import toolkit.ui.FilesInWindow
 import toolkit.ui.LocalFileDialogs
 import toolkit.ui.LocalFilesInWindow
 import toolkit.ui.WindowFileDialogs
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import com.isycat.editormodule.Carried
+import com.isycat.editormodule.CarryTarget
+import com.isycat.editormodule.DropEffect
+import com.isycat.editormodule.LetGo
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+
+/** What takes every file let go on it, into [files]. */
+private fun taking(files: MutableList<FilePath>) = object : CarryTarget {
+    override fun over(what: Carried, at: Offset) = DropEffect.COPY
+    override fun left() = Unit
+    override fun dropped(what: LetGo, at: Offset): Boolean = files.addAll(what.files)
+}
 
 /** Files dropped from another program on a native window whose file picker shows, over a window that opens files dropped on it. */
 class PickerDropsWindowTest {
@@ -42,7 +55,7 @@ class PickerDropsWindowTest {
         ComposeNativeFrames().window("Picker", DpSize(900.dp, 600.dp), null, {}, { id = it.id.toLong() }) { quit ->
             CompositionLocalProvider(LocalFilesInWindow provides FilesInWindow()) {
                 WindowFileDialogs {
-                    Box(Modifier.fillMaxSize().filesDropped { opened += it; true })
+                    Box(Modifier.fillMaxSize().filesCarried(remember { taking(opened) }))
                     val picker = LocalFileDialogs.current as FilePicker
                     LaunchedEffect(Unit) {
                         try {
