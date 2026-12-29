@@ -1,5 +1,10 @@
 # Host 0.50.0
 
+**A program with a 3D view (`SharedView`) on Windows waits with this version**, as with 0.49.0: a view there can still stay black, flicker
+or lose the graphics device (EDITOR-192). A program without one takes it.
+
+It brings compose-lib 1.0.17.
+
 ## Files carried over a window, before they are let go (EDITOR-196)
 
 - `EditorDocument.carryTarget: CarryTarget?` takes all that other programs carry over the window while the document is in front:
@@ -41,28 +46,6 @@ A program changes nothing.
 - The docked panels scroll as one under the middle button where they don't fit.
 - A floating panel's title has a faint light from its top edge under the pointer.
 
-## Several save types, a project's directory among them (EDITOR-208)
-
-- `FileDocumentType.saveTypes: List<SaveType>` is what its documents can be saved as: `SaveType(name, extensions, about)`, `about` its
-  tooltip in the dialog's list. One without extensions is a project's directory. The first is what a new document starts on, one saved
-  before starts on what it is; it is read each time the dialog opens. Empty, as before: one file with the type's first extension.
-- `DocumentSnapshot.write` gets a directory's path with nothing added; it makes the directory itself. A file without an ending of its
-  type gets the first.
-- `saveTitle` is the dialog's title, "Save design". Without it that stays "Save" and the document's name.
-- A directory opens, and stands under Recent, as the first type that has one among its save types and whose `open` takes it. A type
-  with one is therefore asked about directories.
-- A copy to download is always one file.
-- Programs with dialogs of their own: `HostDialogs.saveAs` gives the file and its type. Without it `saveFile` is asked, and the file's
-  ending tells the type. The system's dialogs list no directory; the host's own does, and the browser's.
-- A directory that is there already is opened by the dialog, not saved into.
-
-## Colours, reasons and "Mixed" (EDITOR-203, EDITOR-204, EDITOR-210, EDITOR-211)
-
-- `PanelAction(color = …, why = …)`: an icon in a colour of its own, and what is missing while the button is off.
-- `IconButton`, `Button` and `Switch` of toolkit-widgets take `why` too, as do compose-lib's own parts that can be off.
-- The host's own menu entries say why they are grey.
-- `NumberField(value = null)` and `AxisNumber(mixed = true)` read "Mixed" until a number is typed, which goes to `onChange`.
-
 ## More in compose-lib 1.0.17
 
 - `CarriedStack`, `CarriedWords`, `CarriedAtPointer` and `Modifier.takesDrop` draw what is carried in and the places that take it
@@ -71,9 +54,52 @@ A program changes nothing.
   (EDITOR-202).
 - A tree keeps the keyboard after its menu closes (EDITOR-200), asks for its rows as they are drawn, and can have its rows dropped on a
   view; panels can be folded and found from outside, with margins for each side (EDITOR-201).
-- `SecondView(SecondViewPlace("key"), …)` keeps its own place, size and whether it is open, over a restart too; it never leaves the
-  window and is sized at every edge (EDITOR-209). A program takes out what it wired for that.
-- `Section(count = …)`; a white swatch in a tree has an edge (EDITOR-206, EDITOR-211).
-- `SelectMenu` is a searched list with no field: it opens on the entry chosen, and can have a foot that stays put (EDITOR-213).
-- Menus write a shortcut one way, "Ctrl+V", also where a program gives "Ctrl V".
-- `ColourField(warning = …)` shows a warning sign that says what is wrong with the colour, as one that can't be printed.
+
+## The keys of every window (EDITOR-ALIGN-36, EDITOR-ALIGN-38, compose-lib 1.0.17)
+
+- Ctrl+Tab brings back the tab used last (`Command.LAST_USED_TAB`): while Ctrl is held, each Tab goes one further back in the order of last
+  use. Ctrl+Shift+Tab goes the other way (`Command.LONGEST_UNUSED_TAB`). `Command.NEXT_TAB` and `PREVIOUS_TAB` still go by place, on
+  Ctrl+Alt+Right and Left.
+- Ctrl+Shift+T brings back the tab closed last, where it stood, then the one before it (`Command.REOPEN_TAB`, `HostDocuments.reopen`). A
+  document that was never saved is not among them.
+- F6 moves the keyboard round the window: title bar, left panels, view, right panels, bottom panels, status bar; Shift+F6 goes back
+  (`Command.NEXT_AREA`, `PREVIOUS_AREA`). Panels floating at a side of the view count as that side's. A text or a document with its own use
+  for either key, as Rename on Shift+F6, keeps it.
+- Tab hides the panels of a `PanelArea` while its view has the keyboard, or nothing has, and shows them again. In a field, a panel or on a
+  button it goes on as before. A document whose `keyActions` use Tab keeps it. A program that hid its panels by a Tab of its own takes that
+  out, and puts no `AroundView` round its view: the frame has one.
+- All are on in every program, in `Command.STANDARD` and on the keys page.
+- A key pressed just as the view it was in goes reaches the program, in native windows and pages too. It was lost before.
+
+## What is typed is kept (compose-lib 1.0.17)
+
+- Closing a tab, quitting, saving and turning to another tab first keep the value still being typed, for the document it was typed for. The
+  keyboard stays in the field, so typing goes on where the question is answered with Cancel.
+- A program that saves, closes or changes what a field belongs to by a way of its own calls `com.isycat.compose.ditto.keepTyped()` before.
+  It takes the place of `TextFocus.keepTyped()`.
+
+## The menu in text fields (EDITOR-ALIGN-37, compose-lib 1.0.17)
+
+- A right press in any field, area or search opens Cut, Copy, Paste and Select all, on every target. An entry that can't run says why.
+- What a field's program adds comes after a line: `LocalFieldMenu` for all fields under it, and a `PropertyRow` adds "Back to the default"
+  by itself. A text field of a program's own has the same menu by `rememberTextMenu`, `Modifier.textMenu` and `TextMenuPopup`.
+- dittoCODE's editor draws its text itself and keeps the menu it has.
+- A right press on a setting's name has Copy, Paste and the way back. `RowValue` tells it the value of a program's own control.
+
+## Faults mended (compose-lib 1.0.17)
+
+- A `NumberField` with no value ("Mixed") is entered by a click also where it has a word, steppers, an error, or a sum with no number to drag.
+- `NestedList`, `TabularList` and `Table` have the keys again once a row's menu is shut, as `Tree` has since 1.0.16.
+
+## Panels over a view are sized by their edges, and stay so (EDITOR-ALIGN-39, compose-lib 1.0.17)
+
+- The free side edge and the bottom edge of every panel in a `PanelArea` are taken on their line, 6 outside it or 4 within, with the
+  system's resize arrows on Windows and Linux. A panel dragged taller than what it holds is drawn that tall. A double press on an edge
+  undoes it. Those 6 beside and under a panel are the edge's: a press or the wheel there doesn't reach the view.
+- The host keeps where the panels stand, their sizes and folds in the program's preferences, one entry for each `EditorDocument.editor`
+  (`panel-places.<editor>`). A program changes nothing.
+- `PanelPlaces(saved = …)` with the same text at every start is a program's own first layout, and what the host kept goes over it. A
+  program that hands back what it kept itself still has its own, and can take that out. New `PanelPlaces` given to a `PanelArea` that
+  is shown already, as "Reset layout" does, set the panels back for good.
+- A window without the host's frame gives `LocalPanelsKept` a `PanelsKept` of its own to have them kept.
+- `OverPanelColumn` and `OverPanelsFloating` only lay panels out, as before: a program on them wires its own edges.
