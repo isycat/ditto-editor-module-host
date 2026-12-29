@@ -246,12 +246,6 @@ seam system-clipboard = toolkit-widgets/src/composeNativeMain/kotlin/toolkit/ui/
 covers system-clipboard linux windows
 untested system-clipboard macos
 
-# The pointers over what drags across and up and down (splitters, dials): compose-native's window draws the system's size
-# cursors on Linux and Windows; Compose's own native window has none, so the hand.
-seam resize-pointers = toolkit-widgets/src/composeNativeMain/kotlin/toolkit/ui/ResizePointers.composeNative.kt toolkit-widgets/src/macosMain/kotlin/toolkit/ui/ResizePointers.macos.kt
-covers resize-pointers linux windows
-untested resize-pointers macos
-
 # A native run's crash reports (the frame's runEditor): toolkit-crash on Linux and Windows. Not on macOS until a Mac builds
 # the frame: toolkit-crash's macOS library is a cinterop, which Kotlin builds only on a Mac, and the frame's macOS library
 # is built off one (the Linux build compiles every target's), so the frame cannot take it there: its macOS half reports
