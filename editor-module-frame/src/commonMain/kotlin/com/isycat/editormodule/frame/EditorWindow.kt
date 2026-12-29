@@ -282,7 +282,7 @@ private fun PreferencesPages(state: HostDocuments, program: EditorProgram, modif
 private val ONE_AT_A_TIME = 600.dp
 
 /** What quick search finds besides commands ([hostSearchables]). */
-private const val FINDS: SourceText = "files opened lately"
+internal const val FINDS: SourceText = "files opened lately"
 
 /** Says that [first], a two-key chord's first key, was pressed and the next key finishes it, low in the window. */
 @Composable

@@ -1,5 +1,8 @@
 package toolkit.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
@@ -45,5 +48,20 @@ class ReferenceRowTest {
         }
         waitForIdle()
         assertTrue(at in 53.0..55.5, "ten steps of a half, not a slider's 13: $at")
+    }
+
+    @Test
+    fun aLogarithmicRangeIsMultipliedByADrag() = runComposeUiTest {
+        var at by mutableStateOf(1.0)
+        setContent { EditorTheme { Column(Modifier.width(400.dp)) { NumberField(at, { at = it }, range = 0.01..100.0, name = "Rate", logarithmic = true) } } }
+        val way = onNodeWithContentDescription("Rate").fetchSemanticsNode().size.width / 4f
+        onNodeWithContentDescription("Rate").performMouseInput {
+            moveTo(center)
+            press()
+            repeat(20) { moveBy(Offset(way / 20, 0f)) }
+            release()
+        }
+        waitForIdle()
+        assertTrue(at in 7.0..11.0, "a quarter of four tens is one: $at")
     }
 }

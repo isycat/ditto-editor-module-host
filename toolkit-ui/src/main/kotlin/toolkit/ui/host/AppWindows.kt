@@ -204,7 +204,7 @@ fun AppWindow(
     // F12 files or submits a bug report of what the window shows, read back from its own surface, where the program has
     // no use of its own for it.
     val reporter = rememberWindowBugReporter(frame)
-    val host = hosted(frame, scope, fileDialogs, content, layer = { toolkit.ui.BugReportLayer(reporter) })
+    val host = hosted(frame, scope, fileDialogs, content, reporter = reporter)
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     SideEffect {
@@ -248,7 +248,7 @@ fun AppDialog(
     val scope = remember { object : AppDialogScope { override val window: JDialog = dialog } }
     // F12 works inside dialogs (Preferences, Shortcuts, Save prompt) too, capturing the dialog window whole.
     val reporter = rememberWindowBugReporter(dialog)
-    val host = hosted(dialog, scope, null, content, modal = modal, layer = { toolkit.ui.BugReportLayer(reporter) })
+    val host = hosted(dialog, scope, null, content, modal = modal, reporter = reporter)
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     SideEffect {
@@ -279,7 +279,7 @@ private fun rememberWindowBugReporter(window: java.awt.Window): toolkit.ui.BugRe
         toolkit.ui.BugReporter(
             reporting,
             capture = { checkNotNull(SceneWindow.of(window)) { "the window is not drawn yet" }.capturePixels().await() },
-            filer = { toolkit.bugs.BugReports().filer },
+            filer = { toolkit.bugs.BugFiling.filer ?: toolkit.bugs.BugReports().filer },
             source = { toolkit.bugs.BugReports.source },
             reveal = { directory -> toolkit.shell.Outside.reveal(java.nio.file.Path.of(directory)) },
             spelling = toolkit.ui.spell.SystemSpell::find,
@@ -297,8 +297,8 @@ private fun <S : WindowScope> hosted(
     window: java.awt.Window, scope: S, fileDialogs: toolkit.ui.FileDialogs?, content: @Composable S.() -> Unit,
     /** It keeps the window it is over from input. */
     modal: Boolean = false,
-    /** What the window draws over its content, as its bug report's card. */
-    layer: @Composable () -> Unit = {},
+    /** Its feedback, whose card it draws over its content. */
+    reporter: toolkit.ui.BugReporter,
 ): SceneWindow {
     val parent = rememberCompositionContext()
     val current by rememberUpdatedState(content)
@@ -308,8 +308,8 @@ private fun <S : WindowScope> hosted(
             CompositionLocalProvider(toolkit.ui.LocalPopupPlaces provides remember { toolkit.ui.PopupPlaces() }) {
                 toolkit.ui.WindowFileDialogs(fileDialogs, remember { toolkit.ui.FileWindow(modal, seen = window::isShowing, raise = { if (!toolkit.ui.OffScreen.running) window.toFront() }) }) {
                     // What the window draws over its content blurs it, as the file picker does (toolkit.ui.ProvideFileDialogs).
-                    scope.current()
-                    layer()
+                    CompositionLocalProvider(toolkit.ui.LocalBugReporter provides reporter) { scope.current() }
+                    toolkit.ui.BugReportLayer(reporter)
                 }
             }
         }

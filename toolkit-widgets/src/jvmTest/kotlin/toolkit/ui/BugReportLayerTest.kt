@@ -109,6 +109,26 @@ class BugReportLayerTest {
     }
 
     @Test
+    fun aWindowThatCannotBeDrawnStillTakesTheWords() = runComposeUiTest {
+        val reporter = BugReporter(CoroutineScope(Dispatchers.Swing), capture = { error("the view is gone") }, filer = { store.filer }, source = { BugReports.source })
+        setContent { BugReportLayer(reporter) }
+        java.awt.EventQueue.invokeAndWait(reporter::start)
+        settle()
+        waitUntil { reporter.draft != null }
+        onNodeWithText("The window's picture could not be taken: the view is gone").assertExists()
+        onNodeWithTag(PICTURE_TAG).assertDoesNotExist()
+        onNode(hasSetTextAction()).performTextInput("The view went black")
+        onNodeWithText("Bug").performClick()
+        onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
+        waitUntil(timeoutMillis = 5_000) { settle(); reporter.note != null }
+        val note = assertNotNull(reporter.note)
+        assertTrue(note.filed, note.text)
+        val filed = assertNotNull(store.list().singleOrNull { store.directory(it.id).toString() == note.directory }, note.directory)
+        assertEquals("The view went black", filed.description)
+        assertEquals("The window's picture could not be taken: the view is gone\n", store.directory(filed.id).resolve("no-picture.txt").toFile().readText())
+    }
+
+    @Test
     fun wordsTypedOverChosenOnesAndLeftWithinOneFrameAreKept() = runComposeUiTest {
         setContent { BugReportLayer(reporter) }
         java.awt.EventQueue.invokeAndWait(reporter::start)

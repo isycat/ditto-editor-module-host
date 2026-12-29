@@ -219,7 +219,7 @@ internal class OpenDialog(val look: DialogLook) : OpenWindow(look.title) {
                 .focusTarget(),
         ) {
             // Its menus have the keyboard to themselves, and leave F12 to it.
-            CompositionLocalProvider(LocalLayerKeys provides reports::key) {
+            CompositionLocalProvider(LocalLayerKeys provides reports::key, toolkit.ui.LocalBugReporter provides reports.reporter) {
                 // Its controls are as large as in a dialog that is a layer.
                 DittoSized(DittoSizes.Standard) { content(Modifier.fillMaxSize()) }
             }

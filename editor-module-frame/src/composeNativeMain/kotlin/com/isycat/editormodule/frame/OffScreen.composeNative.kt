@@ -12,10 +12,15 @@ import org.jetbrains.skia.Surface
 import org.jetbrains.skia.SurfaceOrigin
 
 internal actual fun drawOffScreen(size: IntSize, draw: (Canvas) -> Unit): OffScreen {
-    val context = WindowGraphics.context ?: return OffScreen.NOT_YET
+    val context = WindowGraphics.context
+    if (context == null && WindowGraphics.comes) return OffScreen.NOT_YET
     // As the window's own surface is (ComposeNativeWindow), so that the programs made for this one are that one's.
     val info = ImageInfo(size.width, size.height, ColorType.RGBA_8888, ColorAlphaType.PREMUL, ColorSpace.sRGB)
-    val surface = runCatching { Surface.makeRenderTarget(context, false, info, 0, SurfaceOrigin.BOTTOM_LEFT, null) }.getOrNull() ?: return OffScreen.NONE
+    val surface = runCatching {
+        if (context != null) Surface.makeRenderTarget(context, false, info, 0, SurfaceOrigin.BOTTOM_LEFT, null)
+        // The processor draws this window.
+        else Surface.makeRaster(info)
+    }.getOrNull() ?: return OffScreen.NONE
     try {
         surface.canvas.clear(0)
         draw(surface.canvas.asComposeCanvas())

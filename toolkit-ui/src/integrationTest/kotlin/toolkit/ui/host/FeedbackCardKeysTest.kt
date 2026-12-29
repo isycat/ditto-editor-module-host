@@ -35,6 +35,7 @@ class FeedbackCardKeysTest {
     @AfterTest
     fun putBack() {
         BugReports.source = before
+        toolkit.bugs.BugFiling.filer = null
     }
 
     private fun <T> onAwt(block: () -> T): T {
@@ -134,5 +135,64 @@ class FeedbackCardKeysTest {
             application.join(TimeUnit.SECONDS.toMillis(60))
         }
         assertEquals(false, application.isAlive)
+    }
+
+    @Test
+    fun aProgramOpensTheCardByItsOwnKeyAndKeepsItsReportsItself() {
+        BugReports.source = BugSource("keys", "1", "Keys", attachments = { mapOf("state.txt" to "two chosen".encodeToByteArray()) })
+        val kept = CompletableFuture<Pair<String, String?>>()
+        toolkit.bugs.BugFiling.filer = toolkit.bugs.BugFiler { description, source, _, _, _, _, _, _, _ ->
+            kept.complete(description to source.attachments()["state.txt"]?.decodeToString())
+            "/reports/report-001"
+        }
+        val scene = AtomicReference<SceneWindow>()
+        val exit = AtomicReference<() -> Unit>()
+        val reporter = AtomicReference<toolkit.ui.BugReporter>()
+        val application = Thread {
+            runApplication {
+                exit.set(::exitApplication)
+                AppWindow(
+                    onCloseRequest = {}, title = "feedback by another key",
+                    state = WindowState(position = OffScreen.position(WindowPosition.PlatformDefault), size = DpSize(900.dp, 700.dp)),
+                    // The person chose F8 instead.
+                    onPreviewKeyEvent = { event ->
+                        (event.key == Key.F8).also { if (it && event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) reporter.get().start() }
+                    },
+                    ownsKey = { it.key == Key.F8 || it.key == Key.F12 },
+                ) {
+                    scene.set(LocalSceneWindow.current)
+                    reporter.set(checkNotNull(toolkit.ui.LocalBugReporter.current))
+                    EditorTheme { Box(Modifier.fillMaxSize().background(Theme.colors.window)) }
+                }
+            }
+        }.apply { isDaemon = true; start() }
+        fun await(what: String, holds: () -> Boolean) {
+            val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(60)
+            while (!onAwt(holds)) {
+                check(System.nanoTime() < until) { what }
+                onAwt { InterfaceFrames.request() }
+            }
+        }
+        fun press(code: Int) = onAwt {
+            val canvas = scene.get().canvas
+            for (id in listOf(KeyEvent.KEY_PRESSED, KeyEvent.KEY_RELEASED)) canvas.dispatchEvent(KeyEvent(canvas, id, System.currentTimeMillis(), 0, code, KeyEvent.CHAR_UNDEFINED))
+        }
+        try {
+            await("the window never showed") { scene.get()?.window?.isShowing == true && reporter.get() != null }
+            press(KeyEvent.VK_F12)
+            assertEquals(false, onAwt { reporter.get().takesKeys }, "F12 is the program's own now")
+            press(KeyEvent.VK_F8)
+            await("the card never opened") { reporter.get().draft != null }
+            onAwt {
+                val draft = checkNotNull(reporter.get().draft)
+                draft.description = "The hole moved"
+                draft.type = toolkit.bugs.FeedbackType.BUG
+                reporter.get().file(draft)
+            }
+            assertEquals("The hole moved" to "two chosen", kept.get(60, TimeUnit.SECONDS))
+        } finally {
+            onAwt { exit.get()?.invoke() }
+            application.join(TimeUnit.SECONDS.toMillis(60))
+        }
     }
 }

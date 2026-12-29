@@ -43,9 +43,10 @@ class OverPanelsHandedOnTest {
         val saved = checkNotNull(kept(store).forPanelPlaces())
         val places = PanelPlaces(listOf("elements"), listOf("inspector", "git"), saved)
         assertEquals(
-            setOf("width|Left|300.0", "Left|||true||elements|elements", "Left|||false||git|git", "Right|480.0|120.0|false||inspector|inspector"),
+            setOf("width|Left|300.0", "Left|||true||elements|elements", "Left|||false||git|git", "low|git", "Right|480.0|120.0|false||inspector|inspector"),
             places.saved.lines().toSet(),
         )
         assertEquals(true, places.saved.indexOf("elements|elements") < places.saved.indexOf("git|git"), "the bottom stack stands last")
+        assertEquals(true, "low|git" in saved.lines(), "and it is told to the shared panels, which have one there too")
     }
 }

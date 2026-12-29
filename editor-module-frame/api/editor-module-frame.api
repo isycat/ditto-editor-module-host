@@ -332,6 +332,7 @@ public final class com/isycat/editormodule/frame/HostScreenKt {
 
 public final class com/isycat/editormodule/frame/HostScreen_jvmKt {
 	public static final fun HostScreen (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;Ljava/awt/Window;Landroidx/compose/ui/window/WindowState;Lkotlin/jvm/functions/Function0;Ltoolkit/ui/TabWindow;Ltoolkit/appshell/FileTypesOffer;Landroidx/compose/runtime/Composer;II)V
+	public static final fun rememberWindowControls (Landroidx/compose/ui/window/WindowScope;Landroidx/compose/ui/window/WindowState;Landroidx/compose/runtime/Composer;I)Ltoolkit/ui/WindowControls;
 }
 
 public final class com/isycat/editormodule/frame/HostStartKt {
@@ -416,6 +417,18 @@ public final class com/isycat/editormodule/frame/ShortcutsWindowKt {
 
 public final class com/isycat/editormodule/frame/SideTabsKt {
 	public static final fun PanelTopRow (Lcom/isycat/editormodule/host/Docks;Lcom/isycat/editormodule/host/DockPanel;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/isycat/editormodule/frame/StartBar {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun key-ZmokQxo (Ljava/lang/Object;)Z
+	public final fun search ()V
+}
+
+public final class com/isycat/editormodule/frame/StartTitleBarKt {
+	public static final fun StartTitleBar-nGkvg6s (Ljava/lang/String;Lcom/isycat/editormodule/frame/StartBar;Ltoolkit/appshell/keys/Keymap;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ltoolkit/ui/WindowControls;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/painter/Painter;JLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Ljava/lang/String;ZZLandroidx/compose/runtime/Composer;III)V
+	public static final fun rememberStartBar (Landroidx/compose/runtime/Composer;I)Lcom/isycat/editormodule/frame/StartBar;
 }
 
 public final class com/isycat/editormodule/frame/SystemDialogs : com/isycat/editormodule/host/HostDialogs {

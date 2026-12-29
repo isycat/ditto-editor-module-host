@@ -340,6 +340,11 @@ fun NumberField(
     thousands: Boolean = unit?.trim() != "px",
     /** Dragged by its [step] though it is filled evenly: for a [range] far wider than what is mostly set, as 0 to 100 m where half a metre counts. */
     stepped: Boolean = false,
+    /**
+     * For a wide [range] above 0, as 0.01 to 100: it fills by how many times over the least the number is, and dragging the
+     * same way multiplies it by the same amount, so the small ones are as easy to reach as the large. It needs no [fill].
+     */
+    logarithmic: Boolean = false,
 ) = forSubject(keeps = trailing == null) { use ->
     val change by rememberUpdatedState(onChange)
     val scrub = rememberScrub(onScrubStart, onScrubEnd)
@@ -359,7 +364,7 @@ fun NumberField(
             if (it) use.used = true
         },
         unit = measure, axis = accent ?: Color.Unspecified, step = step, decimals = if (integer) 0 else decimals, fill = fill,
-        limits = range?.let { Limits(it.start, it.endInclusive, fills = even, logarithmic = false, stepped = stepped) },
+        limits = range?.let { Limits(it.start, it.endInclusive, fills = even || logarithmic, logarithmic = logarithmic, stepped = stepped) },
         // What is typed shows before it is kept only where that is one step with it.
         onLive = {
             if ((it != current || scrub.on) && (!scrub.typing || onScrubStart != null && onScrubEnd != null)) {
@@ -389,6 +394,14 @@ fun NumberField(
         trail = trailing?.let { end -> { end() } },
     )
 }
+
+@Deprecated("Kept for modules built against 0.54.0", level = DeprecationLevel.HIDDEN)
+@Composable
+fun NumberField(
+    value: Double?, onChange: (Double) -> Unit, modifier: Modifier = Modifier, step: Double = 0.1, range: ClosedFloatingPointRange<Double>? = null, integer: Boolean = false, accent: Color? = null, unit: String? = null,
+    fill: Float? = null, decimals: Int = 4, onScrubStart: (() -> Unit)? = null, onScrubEnd: (() -> Unit)? = null, onText: ((String) -> Boolean)? = null, onSpace: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null, name: String = LocalFieldName.current, word: String = "", thousands: Boolean = unit?.trim() != "px", stepped: Boolean = false,
+) = NumberField(value, onChange, modifier, step, range, integer, accent, unit, fill, decimals, onScrubStart, onScrubEnd, onText, onSpace, trailing, name, word, thousands, stepped, false)
 
 @Deprecated("Kept for modules built against 0.49.0", level = DeprecationLevel.HIDDEN)
 @Composable
