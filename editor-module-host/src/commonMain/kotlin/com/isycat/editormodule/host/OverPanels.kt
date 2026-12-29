@@ -125,6 +125,26 @@ class OverPanels(
         write(ORDER, "")
     }
 
+    /**
+     * Where they all stand, as compose-lib's `PanelPlaces` takes it for `saved`: for a program that goes over to the shared
+     * panels, so that nobody's own layout is lost. Those of a stack at an edge's bottom stand last at that edge, which has one
+     * column there, as wide as its first panel. Null where nothing was ever kept, and the program's own first places hold.
+     */
+    fun forPanelPlaces(): String? {
+        if (read(ORDER).isNullOrEmpty() && panels.all { read(key(it)).isNullOrEmpty() }) return null
+        val placed = order.sortedBy { this[it].bottom }.map { it to this[it] }
+        val widths = listOf(PanelSide.LEFT, PanelSide.RIGHT).mapNotNull { side ->
+            val first = placed.firstOrNull { (_, place) -> place.side == side && place.at == null } ?: return@mapNotNull null
+            "width|${side.shared}|${first.second.width.value}"
+        }
+        return (placed.map { (panel, place) ->
+            "${place.side.shared}|${place.at?.x?.value ?: ""}|${place.at?.y?.value ?: ""}|${place.collapsed}||${panel.id}|${panel.id}"
+        } + widths).joinToString("\n")
+    }
+
+    /** What the shared panels call this edge. */
+    private val PanelSide.shared: String get() = name.lowercase().replaceFirstChar(Char::uppercase)
+
     /** The panel being carried by its title, if one is. */
     var moving: OverPanel? by mutableStateOf(null)
 
