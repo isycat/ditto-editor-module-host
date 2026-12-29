@@ -206,6 +206,12 @@ class EditorProgram(
      */
     val closedPanes: (editor: String?) -> Set<Pane> = { emptySet() },
     /**
+     * What takes all that is carried over a window from other programs while its start shows, as
+     * [com.isycat.editormodule.extension.EditorDocument.carryTarget] does over a document. None by default: files let go
+     * there open, as Open opens them.
+     */
+    val startCarryTarget: ((HostDocuments) -> com.isycat.editormodule.CarryTarget?)? = null,
+    /**
      * What shows with no document open: what starts one, and what opens one. Most programs show the frame's `HostStart`,
      * which this is where null, with their own recent documents and what to start from.
      */
