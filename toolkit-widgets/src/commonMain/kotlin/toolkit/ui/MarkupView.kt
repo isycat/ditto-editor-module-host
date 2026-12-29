@@ -288,7 +288,7 @@ internal fun MarkupPicture(draft: BugDraft, drawing: MarkupDrawing, style: Marku
                                     else -> if (under is TextMark && under.id == picked?.id) markup.startText(under, new = false) else markup.selected = under?.id
                                 }
                             } else {
-                                drag(moved.id, ::follow)
+                                drag(moved.id) { follow(it) }
                                 when (gesture) {
                                     is MarkGesture.Crop -> markup.commit(if (markup.crop == null) "Keep the whole window".loc else "Crop".loc)
                                     is MarkGesture.Reshape -> markup.commit("Resize {mark}".loc("mark" to gesture.mark.kind.noun.loc))
