@@ -475,7 +475,7 @@ class TextFocus {
     private val fields = ArrayList<Field>()
 
     /** A field by its [token], with where it is and how it ends where it ends on a press outside it ([TextInput]'s `onLeave`). */
-    private class Field(val token: Any, val leaving: Leaving?, val keep: (() -> Unit)? = null)
+    private class Field(val token: Any, val leaving: Leaving?)
 
     /**
      * Whether a [TextInput] in this window is being typed in, or is about to be: one that takes the keyboard as it
@@ -508,10 +508,10 @@ class TextFocus {
         fields += Field(token, leaves)
     }
 
-    /** [token]'s text of the design's own parts has them too, under the others: the field it stands in says how it ends. [keep] has it kept and left. */
-    internal fun enteredUnder(token: Any, keep: () -> Unit) {
+    /** [token]'s field has them too, [under] the others: a text that stands in a toolkit's field leaves to that how it ends. */
+    internal fun entered(token: Any, under: Boolean) {
         left(token)
-        fields.add(0, Field(token, null, keep))
+        if (under) fields.add(0, Field(token, null)) else fields += Field(token, null)
     }
 
     /** [token]'s field gave the text keys up, where it had them. */
@@ -548,13 +548,8 @@ class TextFocus {
             keys = window
         }
 
-        /**
-         * What is typed in any window's fields is kept, and they are left, as by a click elsewhere: before what depends on
-         * it, as whether a document closing has work unsaved. A view that edits text of its own keeps the keyboard.
-         */
-        fun keepTyped() {
-            for (window in shown.toList()) window.fields.mapNotNull { it.keep }.forEach { it() }
-        }
+        @Deprecated("Kept for programs built against 0.49.0", ReplaceWith("com.isycat.compose.ditto.keepTyped()"), DeprecationLevel.HIDDEN)
+        fun keepTyped() = com.isycat.compose.ditto.keepTyped()
 
         internal fun shows(window: TextFocus) {
             shown += window

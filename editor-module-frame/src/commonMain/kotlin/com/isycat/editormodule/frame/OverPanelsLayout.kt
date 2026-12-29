@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import com.isycat.compose.ditto.middleScroll
 import com.isycat.editormodule.extension.PanelSide
 import com.isycat.editormodule.host.OverPanel
 import com.isycat.editormodule.host.OverPanels
@@ -71,9 +73,14 @@ fun OverPanelColumn(
     Layout(
         {
             Column(horizontalAlignment = align) { top() }
-            // On the panels alone, so what is under the rest of the column still hears the wheel.
+            // On the panels alone, so what is under the rest of the column still hears the wheel and the middle button.
             val scrolls = if (shares.over > 0) Modifier.scrollable(shares.scroll, Orientation.Vertical) else Modifier
-            (high + low).forEach { key(it.id) { Column(scrolls, horizontalAlignment = align) { panel(it) } } }
+            (high + low).forEach {
+                key(it.id) {
+                    val middle = Modifier.middleScroll(shares, { shares.over > 0 }, vertical = true, horizontal = false) { by -> shares.scroll.scrollBy(-by.y) }
+                    Column(scrolls.then(middle), horizontalAlignment = align) { panel(it) }
+                }
+            }
             Column(horizontalAlignment = align) { bottom?.invoke() }
         },
         modifier.fillMaxHeight().drawWithContent {

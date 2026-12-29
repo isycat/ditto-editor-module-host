@@ -206,10 +206,12 @@ fun EditorWindow(
         LocalEmbeddedKeyHandler provides embeddedKey,
         toolkit.ui.LocalPopupPlaces provides (toolkit.ui.LocalPopupPlaces.current ?: remember { toolkit.ui.PopupPlaces() }),
     ) {
-        HostScreen(
-            state, program, controls, search, torn, onPreviewKey,
-            keys = keys.takeIf { composeKeys }, fileTypes = fileTypes, tearsOff = tearsOffIn(windows, program),
-        )
+        PanelPlacesKept(state, null) {
+            HostScreen(
+                state, program, controls, search, torn, onPreviewKey,
+                keys = keys.takeIf { composeKeys }, fileTypes = fileTypes, tearsOff = tearsOffIn(windows, program),
+            )
+        }
         // A two-key chord's first key, pressed: what the next key is for, as VS Code says it in its status bar.
         keys.pending?.let { first -> PendingChordNote(state.settings.keymap.text(first)) }
         // Over the window under its bar, quick search not shown, while the program still opens what the window shows.
