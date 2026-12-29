@@ -81,7 +81,7 @@ def package(version):
             (image / "Contents/Info.plist").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleExecutable</key><string>notes</string><key>CFBundleIdentifier</key><string>com.isycat.notes</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>{version}</string></dict></plist>\n')
     else:
         subprocess.run([tool("jpackage"), "--type", "app-image", "--name", "notes", "--input", str(module / "updates/jars"), "--dest", str(into / "jpackage"),
-                        "--main-jar", next((module / "updates/jars").glob("editor-module-desktop-app-jvm*.jar")).name, "--main-class", "com.isycat.editormodule.desktopapp.MainKt",
+                        "--main-jar", next((module / "updates/jars").glob("*editor-module-desktop-app-jvm*.jar")).name, "--main-class", "com.isycat.editormodule.desktopapp.MainKt",
                         "--app-version", version, "--java-options", "-Dnotes.updates=$APPDIR/updates", "--java-options", "--enable-native-access=ALL-UNNAMED"], check=True)
         (into / "jpackage" / image.name if mac else into / "jpackage/notes").rename(image)
         (image / ("Contents/app" if mac else "app" if windows else "lib/app") / "updates").write_text(updates)

@@ -61,12 +61,18 @@ tasks.register<JavaExec>("runJvm") {
 // What .github/scripts/updates.py makes a packaged notes program of: the JVM program's jars, and the tool that packs and signs it.
 val packagingTool by configurations.creating
 dependencies { packagingTool(project(":toolkit-package")) }
-tasks.register<Sync>("notesJars") {
+tasks.register("notesJars") {
     description = "Gathers the JVM notes program's jars."
-    val jvm = kotlin.jvm().compilations.getByName("main")
-    from(tasks.named("jvmJar"), jvm.runtimeDependencyFiles)
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    into(layout.buildDirectory.dir("updates/jars"))
+    val jars = files(tasks.named("jvmJar"), kotlin.jvm().compilations.getByName("main").runtimeDependencyFiles)
+    val into = layout.buildDirectory.dir("updates/jars")
+    inputs.files(jars)
+    outputs.dir(into)
+    doLast {
+        val directory = into.get().asFile
+        directory.deleteRecursively()
+        // Two groups publish jars of one name (Compose's runtime): each has its place in the class path before it.
+        jars.files.filter { it.isFile }.forEachIndexed { at, jar -> jar.copyTo(directory.resolve("${at.toString().padStart(3, '0')}-${jar.name}")) }
+    }
 }
 tasks.register<Sync>("packagingToolJars") {
     description = "Gathers the packaging tool's jars."
