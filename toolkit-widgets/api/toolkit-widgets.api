@@ -650,10 +650,6 @@ public final class toolkit/ui/InterfaceLook {
 	public final fun setTabs (Lcom/isycat/compose/ditto/TabLook;)V
 }
 
-public final class toolkit/ui/KeyedLabelKt {
-	public static final fun KeyedLabel-yrwZFoE (Ljava/lang/String;Ljava/util/List;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JLandroidx/compose/runtime/Composer;II)V
-}
-
 public final class toolkit/ui/LineMark : toolkit/ui/Mark {
 	public static final field $stable I
 	public synthetic fun <init> (ILtoolkit/ui/MarkKind;Ljava/util/List;JFLkotlin/jvm/internal/DefaultConstructorMarker;)V

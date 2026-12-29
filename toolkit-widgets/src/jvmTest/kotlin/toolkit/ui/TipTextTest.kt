@@ -32,7 +32,7 @@ class TipTextTest {
         setContent {
             EditorTheme {
                 Column {
-                    Box(Modifier.testTag("short")) { TipText("Speichern (Strg+S)") }
+                    Box(Modifier.testTag("short")) { TipText("Speichern") }
                     Box(Modifier.testTag("sentence")) { TipText("Lässt den Befehl ohne Tasten; sein Menü führt ihn weiter aus") }
                     Box(Modifier.testTag("long")) { TipText(long) }
                     Box(Modifier.width(200.dp).testTag("narrow")) { TipText(long) }
