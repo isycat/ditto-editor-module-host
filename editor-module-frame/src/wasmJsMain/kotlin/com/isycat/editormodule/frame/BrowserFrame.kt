@@ -231,5 +231,10 @@ fun BrowserScreen(state: HostDocuments, program: EditorProgram) {
         val stop = PageKeys(keys).listen()
         onDispose { stop() }
     }
-    EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search, searching, onSearched = { searching = false })
+    CompositionLocalProvider(LocalEditorParent provides { THE_PAGE }) {
+        EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search, searching, onSearched = { searching = false })
+    }
 }
+
+/** What an embedded editor is placed in where there are no windows ([EditorBounds.parent]). */
+private const val THE_PAGE = 1L

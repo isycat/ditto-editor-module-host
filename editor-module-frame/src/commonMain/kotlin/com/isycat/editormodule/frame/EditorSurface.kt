@@ -20,13 +20,17 @@ import com.isycat.editormodule.extension.LocalDocumentShown
 import kotlin.math.roundToInt
 import toolkit.ui.LocalPopupPlaces
 
-/** A child view's position in the host's client area, in device pixels. The parent belongs to the host. */
+/**
+ * A child view's position in the host's client area, in device pixels. The parent belongs to the host: the window as its
+ * system names it (an X11 window, an HWND, an NSView), and in a browser always 1, the page.
+ */
 data class EditorBounds(val parent: Long, val x: Int, val y: Int, val width: Int, val height: Int, val density: Float) {
     init {
         require(parent != 0L && width > 0 && height > 0 && density > 0 && density.isFinite())
     }
 }
 
+/** The window an embedded view goes in ([EditorBounds.parent]); 0 while it can take none. */
 internal val LocalEditorParent = staticCompositionLocalOf<() -> Long> { { 0L } }
 
 /** A document supplies its surface once. Hidden tabs and removed views release their place. */
@@ -63,7 +67,7 @@ fun EmbeddedEditor(surface: EditorSurface, modifier: Modifier = Modifier) {
     }
     if (!shown) return
     var area by remember(placement) { mutableStateOf<EditorBounds?>(null) }
-    // The system draws the editor's own window over every layer of this one: over a popup it would hide the popup.
+    // The system draws the editor's own window, and a browser its element, over every layer of this one: over a popup it would hide the popup.
     val covered by remember(placement, popups) {
         derivedStateOf { area?.let { at -> popups?.over(Rect(Offset(at.x.toFloat(), at.y.toFloat()), Size(at.width.toFloat(), at.height.toFloat()))) } == true }
     }

@@ -1380,6 +1380,7 @@ final fun com.isycat.editormodule.host/recentDirectories(kotlin.collections/List
 final fun com.isycat.editormodule.host/sessionHome(toolkit.files/FilePath, kotlin/String, kotlinx.coroutines/CoroutineScope): com.isycat.editormodule.host/SessionHome // com.isycat.editormodule.host/sessionHome|sessionHome(toolkit.files.FilePath;kotlin.String;kotlinx.coroutines.CoroutineScope){}[0]
 final fun com.isycat.editormodule.host/showCommand(com.isycat.editormodule.extension/EditorPanel<*>): com.isycat.editormodule/Command // com.isycat.editormodule.host/showCommand|showCommand(com.isycat.editormodule.extension.EditorPanel<*>){}[0]
 final fun com.isycat.editormodule.host/withKeys(kotlin/String, com.isycat.editormodule/Command, toolkit.appshell.keys/Keymap<com.isycat.editormodule/Command>): kotlin/String // com.isycat.editormodule.host/withKeys|withKeys(kotlin.String;com.isycat.editormodule.Command;toolkit.appshell.keys.Keymap<com.isycat.editormodule.Command>){}[0]
+final suspend fun (com.isycat.editormodule.extension/DocumentSnapshot).com.isycat.editormodule.host/filesOf(toolkit.files/FileStore, toolkit.files/FilePath): kotlin.collections/Map<toolkit.files/FilePath, kotlin/ByteArray> // com.isycat.editormodule.host/filesOf|filesOf@com.isycat.editormodule.extension.DocumentSnapshot(toolkit.files.FileStore;toolkit.files.FilePath){}[0]
 
 // Targets: [native]
 open class com.isycat.editormodule.host/NativeHost : com.isycat.editormodule.host/HostPlatform { // com.isycat.editormodule.host/NativeHost|null[0]

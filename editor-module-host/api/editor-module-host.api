@@ -1138,3 +1138,7 @@ public final class com/isycat/editormodule/host/WindowCarry$Start {
 	public static final field INSTANCE Lcom/isycat/editormodule/host/WindowCarry$Start;
 }
 
+public final class com/isycat/editormodule/host/WrittenAsideKt {
+	public static final fun filesOf (Lcom/isycat/editormodule/extension/DocumentSnapshot;Ltoolkit/files/FileStore;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+

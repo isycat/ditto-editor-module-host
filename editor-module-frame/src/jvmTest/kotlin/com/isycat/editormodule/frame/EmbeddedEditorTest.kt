@@ -27,6 +27,7 @@ import com.isycat.editormodule.sample.NoteModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import toolkit.appshell.keys.KeyChord
+import toolkit.appshell.keys.KeyCodes
 import toolkit.files.FilePath
 import toolkit.ui.EditorPopup
 import toolkit.ui.EditorTheme
@@ -56,7 +57,7 @@ class EmbeddedEditorTest {
         var place: EditorBounds? = null
         var focused = 0
         var popupAt by mutableStateOf<IntOffset?>(null)
-        lateinit var press: (KeyChord, Boolean) -> Unit
+        lateinit var keys: EmbeddedKeyHandler
         private val surface = EditorSurface { place = it }
         override val file = FilePath.of("/a.embedded")
         override val title = "a.embedded"
@@ -68,7 +69,7 @@ class EmbeddedEditorTest {
 
         @Composable
         override fun Content(modifier: Modifier) {
-            press = LocalEmbeddedKeyHandler.current
+            keys = LocalEmbeddedKeyHandler.current
             EmbeddedEditor(surface, modifier)
             popupAt?.let { at -> EditorPopup(at = at) { Box(Modifier.size(80.dp)) } }
         }
@@ -122,10 +123,19 @@ class EmbeddedEditorTest {
     }
 
     @Test
+    fun aKeyItLeavesIsTheProgramsAndOneTheProgramHasNoUseForIsNot() = embedded { document ->
+        assertEquals(false, document.keys.pressed(KeyChord(KeyCodes.F12, control = true, alt = true), preview = false))
+        val close = assertNotNull(state.settings.keymap.chords(Command.CLOSE_TAB).firstOrNull())
+        assertEquals(true, document.keys.pressed(close, preview = false))
+        waitForIdle()
+        assertEquals(emptyList(), state.documents.toList(), "its tab closed by the key pressed in it")
+    }
+
+    @Test
     fun getsTheKeyboardBackAfterWhatItsKeyOpened() = embedded { document ->
         val before = document.focused
         val preferences = assertNotNull(state.settings.keymap.chords(Command.PREFERENCES).firstOrNull())
-        document.press(preferences, true)
+        assertEquals(true, document.keys.pressed(preferences, preview = true))
         waitForIdle()
         assertEquals(true, state.preferencesOpen)
         assertEquals(before, document.focused)
