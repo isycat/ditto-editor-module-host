@@ -4,6 +4,7 @@ import com.isycat.editormodule.Log
 import com.isycat.editormodule.LogFile
 import com.isycat.editormodule.LogWriter
 import toolkit.crash.Crashes
+import toolkit.files.shown
 import toolkit.ui.CrashShown
 
 internal actual object RunCrashes {
@@ -23,7 +24,7 @@ internal actual object RunCrashes {
             CrashShown(
                 time = said("time: ").orEmpty().substringBefore(" ("),
                 summary = said("What happened: ") ?: said("Crash report: ") ?: "no report was written",
-                directory = newest.text,
+                directory = newest.shown,
                 others = reports.size - 1,
             ),
             files = { mapOf("report.txt" to report) },
