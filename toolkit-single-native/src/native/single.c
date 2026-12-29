@@ -28,6 +28,17 @@
 // return at once, its output nowhere the terminal reads, and a console program shows a console window when the person
 // double-clicks it. So Windows itself pairs them (java.exe and javaw.exe, devenv.com and devenv.exe).
 //
+// An app kept in the person's home: where the bytes just before the splash block (the payload, where there is none) end with
+// "MSSHOMED", the app unpacks into <home>\<name>\apps (USERPROFILE; HOME on Linux) in place of the apps directory beside
+// this program: before the magic, u16 n, and before that the name (UTF-8, n bytes; a directory's own, as `.acme`). So a
+// program in a directory that is synced or backed up takes no more there than its own file, and every copy of it, wherever
+// it is, shares one directory, in which a start removes the other versions. Only where there is no home to write in, or
+// Java could not be given its path (runJava's code page), does it unpack beside itself. What such an app's run leaves:
+// its version, its lock while a run is there, its card's times, and what the last ENDS_KEPT bad ends left. The app's first
+// start removes what a launcher left in the directory beside this program before (leaveBeside).
+// Its removals take only what the launchers name and mark as theirs, never through a link, and never a version whose
+// marker a run holds.
+//
 // The splash: the app's opening card (toolkit.ui.OpeningCard), drawn at the app's build for each interface scale as it
 // first shows, and shown by this program before it unpacks or starts anything, so the card is on the screen within
 // milliseconds of the person starting the app rather than once Java has started. The app's own card then takes its
@@ -164,8 +175,26 @@ static void parents(wchar_t *path) {
     }
 }
 
-/** Deletes [path] and all in it, read-only files too; whether it went. */
+/**
+ * Whether [found] is a link to somewhere else (a symbolic link, a junction), rather than a file or directory itself. One a
+ * syncing program keeps (OneDrive) is a reparse point too, but the thing itself.
+ */
+static int isLink(const WIN32_FIND_DATAW *found) {
+    return (found->dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 && (found->dwReserved0 & 0x20000000) != 0;
+}
+
+/** Whether [path] is a directory itself, not a link to one. */
+static int isDirectory(const wchar_t *path) {
+    WIN32_FIND_DATAW found;
+    HANDLE one = FindFirstFileExW(path, FindExInfoBasic, &found, FindExSearchNameMatch, NULL, 0);
+    if (one == INVALID_HANDLE_VALUE) return 0;
+    FindClose(one);
+    return (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 && !isLink(&found);
+}
+
+/** Deletes [path] and all in it, read-only files too; whether it went. Links are removed, never followed. */
 static int removeTree(const wchar_t *path) {
+    if (!isDirectory(path)) return RemoveDirectoryW(path) != 0;
     wchar_t *child = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
     _snwprintf(child, PATH_MAX_W, L"%ls\\*", path);
     child[PATH_MAX_W - 1] = 0;
@@ -177,7 +206,7 @@ static int removeTree(const wchar_t *path) {
             _snwprintf(child, PATH_MAX_W, L"%ls\\%ls", path, found.cFileName);
             child[PATH_MAX_W - 1] = 0;
             if (found.dwFileAttributes & FILE_ATTRIBUTE_READONLY) SetFileAttributesW(child, found.dwFileAttributes & ~FILE_ATTRIBUTE_READONLY);
-            if ((found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && !(found.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+            if ((found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && !isLink(&found)) {
                 removeTree(child);
             } else if (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
                 RemoveDirectoryW(child);
@@ -542,6 +571,21 @@ static void unpack(HANDLE file, uint64_t offset, uint64_t size, const wchar_t *k
 }
 
 /**
+ * Opens the file [path], made where it is not there, for [access], shared with every other run. A file another run just
+ * deleted refuses to be opened until the last handle on it closes (a scanner's may be): tried again for [patience] ms.
+ */
+static HANDLE opened(const wchar_t *path, DWORD access, DWORD patience) {
+    ULONGLONG until = GetTickCount64() + patience;
+    for (;;) {
+        HANDLE file = CreateFileW(path, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        DWORD why = GetLastError();
+        if (file != INVALID_HANDLE_VALUE) return file;
+        if ((why != ERROR_ACCESS_DENIED && why != ERROR_SHARING_VIOLATION && why != ERROR_DELETE_PENDING) || GetTickCount64() >= until) return file;
+        Sleep(10);
+    }
+}
+
+/**
  * Opens [directory]'s run marker, <directory>.running beside it, and locks it: [exclusive] to remove the directory (0 where a
  * run holds it), else shared, which every run holds until its app ends. Windows lets a directory be renamed and most of
  * it deleted while a program runs from it, so the marker, not the directory, says whether one does.
@@ -551,7 +595,7 @@ static HANDLE marker(const wchar_t *directory, int exclusive) {
     _snwprintf(path, PATH_MAX_W, L"%ls.running", directory);
     path[PATH_MAX_W - 1] = 0;
     // With leave to delete it, which dropMarker needs: without, markers of removed versions were left behind for good.
-    HANDLE file = CreateFileW(path, GENERIC_READ | GENERIC_WRITE | DELETE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    HANDLE file = opened(path, GENERIC_READ | GENERIC_WRITE | DELETE, exclusive ? 0 : 2000);
     HeapFree(GetProcessHeap(), 0, path);
     if (file == INVALID_HANDLE_VALUE) return NULL;
     OVERLAPPED whole = {0};
@@ -570,9 +614,32 @@ static void dropMarker(HANDLE file) {
 }
 
 /**
+ * What follows <name>-<32 hex> in [found], a name in the apps directory: "" for a version's directory, ".running" for its
+ * marker; NULL where it is not named so, as another app whose name starts with this one's.
+ */
+static const wchar_t *afterKey(const wchar_t *found, const wchar_t *name) {
+    size_t prefix = wcslen(name) + 1;
+    if (wcslen(found) < prefix + 32 || _wcsnicmp(found, name, prefix - 1) != 0 || found[prefix - 1] != L'-') return NULL;
+    const wchar_t *key = found + prefix;
+    for (int i = 0; i < 32; i++) {
+        if (!((key[i] >= L'0' && key[i] <= L'9') || (key[i] >= L'a' && key[i] <= L'f'))) return NULL;
+    }
+    return key[32] == 0 || key[32] == L'.' ? key + 32 : NULL;
+}
+
+/** Whether [suffix] is of a directory a stopped unpack or removal left: .<process>.partial or .<process>.removing, as the launchers name them. */
+static int leftUnfinished(const wchar_t *suffix) {
+    if (suffix[0] != L'.' || suffix[1] < L'0' || suffix[1] > L'9') return 0;
+    const wchar_t *end = suffix + 1;
+    while (*end >= L'0' && *end <= L'9') end++;
+    return wcscmp(end, L".partial") == 0 || wcscmp(end, L".removing") == 0;
+}
+
+/**
  * Removes [base]\<name>-<key> directories other than [keep]: other versions of this app no run holds (their markers), and
  * directories a stopped unpack or removal left. Each is renamed aside before it is deleted, so a directory is either whole in
- * its place or gone. The caller holds the app's lock, so no run is between choosing a directory and marking it.
+ * its place or gone. The caller holds the app's lock, so no run is between choosing a directory and marking it. With no
+ * [keep] every version goes, but only one marked as unpacked. A link is never the launcher's: it stays.
  */
 static void removeOthers(const wchar_t *base, const wchar_t *name, const wchar_t *keep) {
     wchar_t *pattern = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
@@ -580,28 +647,22 @@ static void removeOthers(const wchar_t *base, const wchar_t *name, const wchar_t
     wchar_t *aside = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
     _snwprintf(pattern, PATH_MAX_W, L"%ls\\%ls-*", base, name);
     pattern[PATH_MAX_W - 1] = 0;
-    size_t keepLength = wcslen(keep);
+    size_t keepLength = keep == NULL ? 0 : wcslen(keep);
     WIN32_FIND_DATAW found;
     HANDLE each = FindFirstFileExW(pattern, FindExInfoBasic, &found, FindExSearchNameMatch, NULL, 0);
     if (each != INVALID_HANDLE_VALUE) {
-        size_t prefix = wcslen(name) + 1;
         do {
-            // Only <name>-<32 hex>, and what is named after one (.partial, .removing, .running): never another app
-            // whose name starts with this one's.
-            const wchar_t *key = found.cFileName + prefix;
-            if (wcslen(found.cFileName) < prefix + 32) continue;
-            int hex = 1;
-            for (int i = 0; i < 32; i++) hex &= (key[i] >= L'0' && key[i] <= L'9') || (key[i] >= L'a' && key[i] <= L'f');
-            if (!hex || (key[32] != 0 && key[32] != L'.')) continue;
-            int own = _wcsnicmp(found.cFileName, keep, keepLength) == 0;
+            const wchar_t *suffix = afterKey(found.cFileName, name);
+            if (suffix == NULL || isLink(&found)) continue;
+            int own = keep != NULL && _wcsnicmp(found.cFileName, keep, keepLength) == 0;
             _snwprintf(path, PATH_MAX_W, L"%ls\\%ls", base, found.cFileName);
             path[PATH_MAX_W - 1] = 0;
             int directory = (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-            if (key[32] == L'.') {
+            if (suffix[0] == L'.') {
                 if (directory) {
                     // What a stopped unpack or removal left, of this version or another: every unpack and removal
                     // runs under the app's lock, which this run holds, so none is under way.
-                    removeTree(path);
+                    if (leftUnfinished(suffix)) removeTree(path);
                 } else if (!own) {
                     // Another version's marker whose directory is gone, once no run holds it.
                     wchar_t *dot = wcsrchr(path, L'.');
@@ -616,6 +677,11 @@ static void removeOthers(const wchar_t *base, const wchar_t *name, const wchar_t
                 continue;
             }
             if (own || !directory) continue;
+            if (keep == NULL) {
+                _snwprintf(aside, PATH_MAX_W, L"%ls\\.unpacked", path);
+                aside[PATH_MAX_W - 1] = 0;
+                if (GetFileAttributesW(aside) == INVALID_FILE_ATTRIBUTES) continue;
+            }
             HANDLE held = marker(path, 1);
             if (held == NULL) continue;
             _snwprintf(aside, PATH_MAX_W, L"%ls.%lu.removing", path, GetCurrentProcessId());
@@ -632,6 +698,365 @@ static void removeOthers(const wchar_t *base, const wchar_t *name, const wchar_t
     HeapFree(GetProcessHeap(), 0, pattern);
     HeapFree(GetProcessHeap(), 0, path);
     HeapFree(GetProcessHeap(), 0, aside);
+}
+
+// ---- An app kept in the person's home ----
+
+#define HOME_FOOT 10
+/** How many of an app's last bad ends keep what they left (their records, crash logs, minidumps and heap dumps). */
+#define ENDS_KEPT 5
+
+/** The directory in the person's home the app's file names, from the block that ends at [end] in [self], into [out] of 256; 0 where it names none. */
+static int readHome(HANDLE self, uint64_t end, wchar_t *out) {
+    unsigned char foot[HOME_FOOT];
+    char name[255];
+    if (end < HOME_FOOT || !readAt(self, end - HOME_FOOT, foot, HOME_FOOT) || memcmp(foot + 2, "MSSHOMED", 8) != 0) return 0;
+    uint16_t n = u16(foot);
+    int length = 0;
+    if (n > 0 && n <= sizeof(name) && end >= (uint64_t)HOME_FOOT + n && readAt(self, end - HOME_FOOT - n, name, n)) {
+        length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name, n, out, 255);
+    }
+    if (length <= 0) fail(L"This app's file is damaged: it names no directory for the home.");
+    out[length] = 0;
+    if ((int)wcslen(out) != length || wcspbrk(out, L"\\/:*?\"<>|") != NULL || wcscmp(out, L".") == 0 || wcscmp(out, L"..") == 0) fail(L"This app's file is damaged: it names a directory outside the home.");
+    return 1;
+}
+
+/** [path], a whole path, as a \\?\ path, so no file under it is too long a path for Windows, into [out]; 0 where it is no drive's or share's. */
+static int extended(const wchar_t *path, wchar_t *out) {
+    if (wcsncmp(path, L"\\\\?\\", 4) == 0) _snwprintf(out, PATH_MAX_W, L"%ls", path);
+    else if (path[0] == L'\\' && path[1] == L'\\') _snwprintf(out, PATH_MAX_W, L"\\\\?\\UNC%ls", path + 1);
+    else if (path[0] != 0 && path[1] == L':' && path[2] == L'\\') _snwprintf(out, PATH_MAX_W, L"\\\\?\\%ls", path);
+    else return 0;
+    out[PATH_MAX_W - 1] = 0;
+    return 1;
+}
+
+/** Whether Java can be given [path]: every character of it is one of the system's code page's, which runJava passes it in. */
+static int inJavasCodePage(const wchar_t *path) {
+    if (GetACP() == CP_UTF8) return 1;
+    BOOL replaced = FALSE;
+    return WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, path, -1, NULL, 0, NULL, &replaced) > 0 && !replaced;
+}
+
+/** Makes the directory [path], a \\?\ path, and those above it, again where another run's end removed an empty one meanwhile; whether it is there. */
+static int keptDirectories(const wchar_t *path) {
+    wchar_t *each = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    _snwprintf(each, PATH_MAX_W, L"%ls\\x", path);
+    each[PATH_MAX_W - 1] = 0;
+    DWORD is = INVALID_FILE_ATTRIBUTES;
+    for (int i = 0; i < 100 && is == INVALID_FILE_ATTRIBUTES; i++) {
+        if (i > 0) Sleep(10);
+        parents(each);
+        is = GetFileAttributesW(path);
+    }
+    HeapFree(GetProcessHeap(), 0, each);
+    return is != INVALID_FILE_ATTRIBUTES && (is & FILE_ATTRIBUTE_DIRECTORY) != 0;
+}
+
+/**
+ * The apps directory in [name] in the person's home, made where it is not there, into [out]; 0 where there is no home to
+ * write in, or [java] could not be given its path.
+ */
+static int homeBase(const wchar_t *name, int java, wchar_t *out) {
+    wchar_t *home = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t)), *whole = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    DWORD n = GetEnvironmentVariableW(L"USERPROFILE", home, PATH_MAX_W);
+    int found = 0;
+    if (n > 2 && n < PATH_MAX_W && (n = GetFullPathNameW(home, PATH_MAX_W, whole, NULL)) > 0 && n < PATH_MAX_W - 512 && (!java || inJavasCodePage(whole))) {
+        if (whole[n - 1] == L'\\') whole[n - 1] = 0;
+        DWORD is = GetFileAttributesW(whole);
+        if (is != INVALID_FILE_ATTRIBUTES && (is & FILE_ATTRIBUTE_DIRECTORY) != 0 && extended(whole, home)) {
+            _snwprintf(out, PATH_MAX_W, L"%ls\\%ls\\apps", home, name);
+            out[PATH_MAX_W - 1] = 0;
+            found = keptDirectories(out);
+        }
+    }
+    HeapFree(GetProcessHeap(), 0, home);
+    HeapFree(GetProcessHeap(), 0, whole);
+    return found;
+}
+
+/** Whether [one] and [other] are the same directory; 1 too where that cannot be told. */
+static int same(const wchar_t *one, const wchar_t *other) {
+    const wchar_t *paths[2] = {one, other};
+    BY_HANDLE_FILE_INFORMATION is[2];
+    for (int i = 0; i < 2; i++) {
+        HANDLE directory = CreateFileW(paths[i], 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+        if (directory == INVALID_HANDLE_VALUE) return 1;
+        BOOL told = GetFileInformationByHandle(directory, &is[i]);
+        CloseHandle(directory);
+        if (!told) return 1;
+    }
+    return is[0].dwVolumeSerialNumber == is[1].dwVolumeSerialNumber && is[0].nFileIndexHigh == is[1].nFileIndexHigh && is[0].nFileIndexLow == is[1].nFileIndexLow;
+}
+
+/** Removes the directory [path] where it is empty, and no link. */
+static void removeEmpty(const wchar_t *path) {
+    if (isDirectory(path)) RemoveDirectoryW(path);
+}
+
+/** Takes the lock whose file [lock] is, for [patience] ms; whether it did. */
+static int locked(HANDLE lock, DWORD patience) {
+    ULONGLONG until = GetTickCount64() + patience;
+    OVERLAPPED whole = {0};
+    while (!LockFileEx(lock, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &whole)) {
+        if (GetTickCount64() >= until) return 0;
+        Sleep(20);
+    }
+    return 1;
+}
+
+/**
+ * Deletes the app's lock [path], which the caller has let go, where no other run has it open: opened by this one alone,
+ * so none waits on a file that is no longer the lock.
+ */
+static void dropLock(const wchar_t *path) {
+    HANDLE lock = CreateFileW(path, DELETE, 0, NULL, OPEN_EXISTING, FILE_FLAG_DELETE_ON_CLOSE | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    if (lock != INVALID_HANDLE_VALUE) CloseHandle(lock);
+}
+
+/** Removes the markers of [name]'s versions in [base] no run holds; whether a run holds one. The caller holds the app's lock. */
+static int dropMarkers(const wchar_t *base, const wchar_t *name) {
+    wchar_t *path = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    _snwprintf(path, PATH_MAX_W, L"%ls\\%ls-*", base, name);
+    path[PATH_MAX_W - 1] = 0;
+    int running = 0;
+    WIN32_FIND_DATAW found;
+    HANDLE each = FindFirstFileExW(path, FindExInfoBasic, &found, FindExSearchNameMatch, NULL, 0);
+    if (each == INVALID_HANDLE_VALUE) running = GetLastError() != ERROR_FILE_NOT_FOUND;
+    else {
+        do {
+            const wchar_t *suffix = afterKey(found.cFileName, name);
+            if (suffix == NULL || _wcsicmp(suffix, L".running") != 0 || (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
+            _snwprintf(path, PATH_MAX_W, L"%ls\\%ls", base, found.cFileName);
+            path[PATH_MAX_W - 1] = 0;
+            HANDLE held = CreateFileW(path, GENERIC_READ | GENERIC_WRITE | DELETE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+            if (held != INVALID_HANDLE_VALUE && locked(held, 0)) {
+                dropMarker(held);
+                continue;
+            }
+            // One that cannot be opened may be a run's.
+            running = 1;
+            if (held != INVALID_HANDLE_VALUE) CloseHandle(held);
+        } while (FindNextFileW(each, &found));
+        FindClose(each);
+    }
+    HeapFree(GetProcessHeap(), 0, path);
+    return running;
+}
+
+/** A file a run left in launches\<name>: of the run [end], and when it was written. */
+typedef struct {
+    wchar_t *file;
+    LONGLONG pid, app, end;
+    int ofApp, running;
+    ULONGLONG written;
+} Left;
+
+/** Whether the process [pid] runs. */
+static int runs(LONGLONG pid) {
+    HANDLE process = OpenProcess(SYNCHRONIZE, FALSE, (DWORD)pid);
+    // One this program may not look at runs.
+    if (process == NULL) return GetLastError() != ERROR_INVALID_PARAMETER;
+    int running = WaitForSingleObject(process, 0) == WAIT_TIMEOUT;
+    CloseHandle(process);
+    return running;
+}
+
+/** The process [file] is named after, as the launcher (its record) or the JVM ([ofApp]: its crash log, its heap dump) names what a run leaves; 0 for any other file. */
+static LONGLONG leftBy(const wchar_t *file, int *ofApp) {
+    static const wchar_t *const before[] = {L"", L"", L"", L"hs_err_pid", L"java_pid"};
+    static const wchar_t *const after[] = {L".txt", L".stderr.txt", L".dmp", L".log", L".hprof"};
+    for (int i = 0; i < 5; i++) {
+        size_t skip = wcslen(before[i]);
+        if (wcsncmp(file, before[i], skip) != 0 || file[skip] < L'1' || file[skip] > L'9') continue;
+        wchar_t *end;
+        ULONGLONG pid = _wcstoui64(file + skip, &end, 10);
+        if (pid > 0xFFFFFFFFu || wcscmp(end, after[i]) != 0) continue;
+        *ofApp = i >= 3;
+        return (LONGLONG)pid;
+    }
+    return 0;
+}
+
+/** Whether the file [path] is a launcher's record, and the app's process it names into [app]. */
+static int isRecord(const wchar_t *path, LONGLONG *app) {
+    char text[1025] = {0};
+    HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file == INVALID_HANDLE_VALUE) return 0;
+    DWORD read = 0;
+    if (!ReadFile(file, text, sizeof(text) - 1, &read, NULL)) read = 0;
+    CloseHandle(file);
+    text[read] = 0;
+    if (strncmp(text, "launcher record", 15) != 0) return 0;
+    const char *named = strstr(text, "\napp process: ");
+    *app = named == NULL ? 0 : (LONGLONG)strtoul(named + 14, NULL, 10);
+    return 1;
+}
+
+/**
+ * Of what runs of the app that ended badly left in [records], keeps the last [kept] ends' and removes the others': only the
+ * files the launcher and the JVM name so, and none of a run that still runs, but for [ended], this one, once it has ended.
+ */
+static void tidyRecords(const wchar_t *records, int kept, LONGLONG ended) {
+    if (!isDirectory(records)) return;
+    wchar_t *path = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    _snwprintf(path, PATH_MAX_W, L"%ls\\*", records);
+    path[PATH_MAX_W - 1] = 0;
+    Left *left = (Left *)allocate(64 * sizeof(Left));
+    size_t count = 0, room = 64;
+    WIN32_FIND_DATAW found;
+    HANDLE each = FindFirstFileExW(path, FindExInfoBasic, &found, FindExSearchNameMatch, NULL, 0);
+    if (each != INVALID_HANDLE_VALUE) {
+        do {
+            int ofApp = 0;
+            LONGLONG pid = leftBy(found.cFileName, &ofApp), app = 0;
+            if (pid == 0 || (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || isLink(&found)) continue;
+            _snwprintf(path, PATH_MAX_W, L"%ls\\%ls", records, found.cFileName);
+            path[PATH_MAX_W - 1] = 0;
+            if (wcscmp(wcschr(found.cFileName, L'.'), L".txt") == 0 && !isRecord(path, &app)) continue;
+            if (count == room) {
+                Left *more = (Left *)HeapReAlloc(GetProcessHeap(), 0, left, 2 * room * sizeof(Left));
+                if (more == NULL) break;
+                left = more;
+                room *= 2;
+            }
+            size_t chars = wcslen(found.cFileName) + 1;
+            wchar_t *file = (wchar_t *)allocate(chars * sizeof(wchar_t));
+            memcpy(file, found.cFileName, chars * sizeof(wchar_t));
+            left[count++] = (Left){file, pid, app, pid, ofApp, pid != ended && runs(pid),
+                ((ULONGLONG)found.ftLastWriteTime.dwHighDateTime << 32) | found.ftLastWriteTime.dwLowDateTime};
+        } while (FindNextFileW(each, &found));
+        FindClose(each);
+    }
+    // What the JVM left is of the run whose record names the JVM's process; with no record, of an end of its own.
+    for (size_t i = 0; i < count; i++) {
+        if (!left[i].ofApp) continue;
+        left[i].end = -left[i].pid;
+        for (size_t j = 0; j < count; j++) if (left[j].app == left[i].pid) left[i].end = left[j].pid;
+    }
+    // Each end is as new as the last file it left, and runs where any of them says so.
+    for (size_t i = 0; i < count; i++) {
+        for (size_t j = 0; j < count; j++) {
+            if (left[j].end != left[i].end) continue;
+            if (left[j].written > left[i].written) left[i].written = left[j].written;
+            if (left[j].running) left[i].running = 1;
+        }
+    }
+    for (size_t i = 0; i < count; i++) {
+        if (left[i].running) continue;
+        int newer = 0;
+        for (size_t j = 0; j < count; j++) {
+            int first = 1;
+            for (size_t k = 0; k < j && first; k++) first = left[k].end != left[j].end;
+            if (first && !left[j].running && (left[j].written > left[i].written || (left[j].written == left[i].written && left[j].end > left[i].end))) newer++;
+        }
+        if (newer < kept) continue;
+        _snwprintf(path, PATH_MAX_W, L"%ls\\%ls", records, left[i].file);
+        path[PATH_MAX_W - 1] = 0;
+        DeleteFileW(path);
+    }
+    for (size_t i = 0; i < count; i++) HeapFree(GetProcessHeap(), 0, left[i].file);
+    HeapFree(GetProcessHeap(), 0, left);
+    HeapFree(GetProcessHeap(), 0, path);
+}
+
+/** [tidyRecords] in [base]'s launches\<name>, where launches is no link. */
+static void tidyLaunches(const wchar_t *base, const wchar_t *name, int kept, LONGLONG ended) {
+    wchar_t *path = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    _snwprintf(path, PATH_MAX_W, L"%ls\\launches", base);
+    path[PATH_MAX_W - 1] = 0;
+    if (isDirectory(path)) {
+        _snwprintf(path, PATH_MAX_W, L"%ls\\launches\\%ls", base, name);
+        path[PATH_MAX_W - 1] = 0;
+        tidyRecords(path, kept, ended);
+    }
+    HeapFree(GetProcessHeap(), 0, path);
+}
+
+/** Removes [base]'s launches\<name> and temp\<name> where they are empty, and the directories they are in. */
+static void removeEmptied(const wchar_t *base, const wchar_t *name) {
+    wchar_t *path = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    static const wchar_t *const in[] = {L"launches", L"temp"};
+    for (int i = 0; i < 2; i++) {
+        _snwprintf(path, PATH_MAX_W, L"%ls\\%ls", base, in[i]);
+        path[PATH_MAX_W - 1] = 0;
+        if (!isDirectory(path)) continue;
+        _snwprintf(path, PATH_MAX_W, L"%ls\\%ls\\%ls", base, in[i], name);
+        path[PATH_MAX_W - 1] = 0;
+        removeEmpty(path);
+        _snwprintf(path, PATH_MAX_W, L"%ls\\%ls", base, in[i]);
+        path[PATH_MAX_W - 1] = 0;
+        removeEmpty(path);
+    }
+    HeapFree(GetProcessHeap(), 0, path);
+}
+
+/** As the app's run ends, leaves [base] with its version and what the last few bad ends left, unless another run is there. */
+static void tidyEnd(const wchar_t *base, const wchar_t *name, const wchar_t *lockPath) {
+    HANDLE lock = opened(lockPath, GENERIC_READ | GENERIC_WRITE, 1000);
+    if (lock == INVALID_HANDLE_VALUE) return;
+    // Another run that starts or ends holds the lock: one that ends does so for a moment, one that starts tidies as it ends.
+    if (!locked(lock, 1000)) {
+        CloseHandle(lock);
+        return;
+    }
+    tidyLaunches(base, name, ENDS_KEPT, GetCurrentProcessId());
+    int running = dropMarkers(base, name);
+    if (!running) removeEmptied(base, name);
+    CloseHandle(lock);
+    if (!running) dropLock(lockPath);
+}
+
+/**
+ * Removes what a launcher left in [old], the apps directory beside this program, before the app was kept in the home
+ * ([base]): this app's versions marked as unpacked, its lock, its card's times and its runs' records, once no run is
+ * there, then the directory where it is empty. What the app itself kept there (its cache, its crash reports, its temporary
+ * files) stays.
+ */
+static void leaveBeside(const wchar_t *old, const wchar_t *base, const wchar_t *name) {
+    if (!isDirectory(old) || same(old, base)) return;
+    wchar_t *path = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t)), *lockPath = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+    _snwprintf(lockPath, PATH_MAX_W, L"%ls\\%ls.lock", old, name);
+    lockPath[PATH_MAX_W - 1] = 0;
+    // With no lock no launcher of this app was there; with one held, one starts there now, and the next start comes back.
+    HANDLE lock = CreateFileW(lockPath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    if (lock != INVALID_HANDLE_VALUE && locked(lock, 0)) {
+        removeOthers(old, name, NULL);
+        int running = dropMarkers(old, name), left = 0;
+        if (!running) {
+            tidyLaunches(old, name, 0, 0);
+            removeEmptied(old, name);
+            static const wchar_t *const emptied[] = {L"crashes", L"cache"};
+            for (int i = 0; i < 2; i++) {
+                _snwprintf(path, PATH_MAX_W, L"%ls\\%ls", old, emptied[i]);
+                path[PATH_MAX_W - 1] = 0;
+                removeEmpty(path);
+            }
+            _snwprintf(path, PATH_MAX_W, L"%ls\\%ls.opening", old, name);
+            path[PATH_MAX_W - 1] = 0;
+            DeleteFileW(path);
+            // The lock stays with a version that could not go, for the next start.
+            _snwprintf(path, PATH_MAX_W, L"%ls\\%ls-*", old, name);
+            path[PATH_MAX_W - 1] = 0;
+            WIN32_FIND_DATAW found;
+            HANDLE each = FindFirstFileExW(path, FindExInfoBasic, &found, FindExSearchNameMatch, NULL, 0);
+            if (each != INVALID_HANDLE_VALUE) {
+                do left |= afterKey(found.cFileName, name) != NULL;
+                while (FindNextFileW(each, &found));
+                FindClose(each);
+            }
+        }
+        CloseHandle(lock);
+        lock = INVALID_HANDLE_VALUE;
+        if (!running && !left) {
+            dropLock(lockPath);
+            removeEmpty(old);
+        }
+    }
+    if (lock != INVALID_HANDLE_VALUE) CloseHandle(lock);
+    HeapFree(GetProcessHeap(), 0, path);
+    HeapFree(GetProcessHeap(), 0, lockPath);
 }
 
 // ---- The splash ----
@@ -1430,14 +1855,26 @@ static int start(void) {
 
     // The apps directory beside this program, as a \\?\ path, so no file of the app is too long a path for Windows.
     wchar_t *base = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
-    if (wcsncmp(self, L"\\\\?\\", 4) == 0) wcscpy(base, self);
-    else if (self[0] == L'\\' && self[1] == L'\\') _snwprintf(base, PATH_MAX_W, L"\\\\?\\UNC%ls", self + 1);
-    else if (self[1] == L':' && self[2] == L'\\') _snwprintf(base, PATH_MAX_W, L"\\\\?\\%ls", self);
-    else fail(L"The launcher could not tell which directory it is in.");
-    base[PATH_MAX_W - 1] = 0;
+    if (!extended(self, base)) fail(L"The launcher could not tell which directory it is in.");
     wchar_t *own = wcsrchr(base, L'\\');
     if (own == NULL || wcslen(base) >= PATH_MAX_W - 128) fail(L"The launcher could not tell which directory it is in.");
     wcscpy(own, L"\\apps");
+    // Or, for an app kept in the person's home, the one there; where there is no home to write in, still the one beside it.
+    wchar_t homeName[256];
+    wchar_t *beside = NULL;
+    int homed = readHome(file, offset - splashSize, homeName);
+    if (homed) {
+        // A native program's library, as isProgramLibrary tells one, is given its paths in UTF-8.
+        int java = launcherLength < 4 || _strnicmp(launcherUtf8 + launcherLength - 4, ".dll", 4) != 0;
+        wchar_t *there = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
+        if (homeBase(homeName, java, there)) {
+            beside = base;
+            base = there;
+        } else {
+            HeapFree(GetProcessHeap(), 0, there);
+        }
+        SetLastError(0);
+    }
 
     // The app's card, at once: before anything is unpacked or started.
     Splash splash = {0};
@@ -1479,10 +1916,10 @@ static int start(void) {
     // the app has started and its directory is marked as running.
     wchar_t *lockPath = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
     _snwprintf(lockPath, PATH_MAX_W, L"%ls\\%ls.lock", base, name);
-    HANDLE lock = CreateFileW(lockPath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (lock == INVALID_HANDLE_VALUE) fail(L"The launcher could not open this app's lock in the directory beside it.");
+    HANDLE lock = opened(lockPath, GENERIC_READ | GENERIC_WRITE, 5000);
+    if (lock == INVALID_HANDLE_VALUE) fail(L"The launcher could not open this app's lock where it unpacks it.");
     OVERLAPPED whole = {0};
-    if (!LockFileEx(lock, LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, &whole)) fail(L"The launcher could not take this app's lock in the directory beside it.");
+    if (!LockFileEx(lock, LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, &whole)) fail(L"The launcher could not take this app's lock where it unpacks it.");
 
     ULONGLONG unpacking = 0, unpacked = 0;
     // The app is unpacked where it runs, with no rename of the finished directory (a scanner or indexer reading its files
@@ -1515,7 +1952,8 @@ static int start(void) {
     CloseHandle(file);
     if (ownPath != NULL && GetFileAttributesW(ownPath) == INVALID_FILE_ATTRIBUTES) fail(L"The app beside this program has no launcher for it.");
     // Marked as running from its directory until the app ends (when this program ends, Windows lets the lock go).
-    if (marker(directory, 0) == NULL) fail(L"The launcher could not mark this app as running in the directory beside it.");
+    HANDLE marked = marker(directory, 0);
+    if (marked == NULL) fail(L"The launcher could not mark this app as running where it unpacks it.");
 
     // The app runs with this program's arguments, handles and working directory, and this program waits for it: in a run
     // of this very program (java.h), so its windows are this program's, which the person starts and pins, and the
@@ -1575,12 +2013,7 @@ static int start(void) {
     _snwprintf(records, PATH_MAX_W, L"%ls\\launches\\%ls", givenHome(directory, name, home) ? home : base, name);
     HeapFree(GetProcessHeap(), 0, home);
     records[PATH_MAX_W - 1] = 0;
-    {
-        wchar_t *each = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
-        _snwprintf(each, PATH_MAX_W, L"%ls\\x", records);
-        parents(each);
-        HeapFree(GetProcessHeap(), 0, each);
-    }
+    keptDirectories(records);
     DWORD runId = GetCurrentProcessId();
     wchar_t *stderrPath = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
     wchar_t *recordPath = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
@@ -1598,12 +2031,7 @@ static int start(void) {
     wchar_t *temporary = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
     _snwprintf(temporary, PATH_MAX_W, L"%ls\\temp\\%ls", base, name);
     temporary[PATH_MAX_W - 1] = 0;
-    {
-        wchar_t *each = (wchar_t *)allocate(PATH_MAX_W * sizeof(wchar_t));
-        _snwprintf(each, PATH_MAX_W, L"%ls\\x", temporary);
-        parents(each);
-        HeapFree(GetProcessHeap(), 0, each);
-    }
+    keptDirectories(temporary);
     // What the app writes to its standard error, kept where it has no console to show it: not where it was started with handles of its own.
     PROCESS_INFORMATION started;
     // A companion's launcher writes to the console it was started in, which it shares.
@@ -1649,8 +2077,12 @@ static int start(void) {
     HeapFree(GetProcessHeap(), 0, command);
 
     removeOthers(base, name, directoryName);
+    // What runs whose launcher was ended with them left, which no end of theirs tidied.
+    if (homed) tidyLaunches(base, name, ENDS_KEPT, 0);
     UnlockFileEx(lock, 0, 1, 0, &whole);
     CloseHandle(lock);
+    // What a launcher left beside this program before the app was kept in the home; a command asked many times a minute leaves it to the app.
+    if (beside != NULL && ownPath == NULL) leaveBeside(beside, base, name);
 
     DWORD code = 70;
     if (watching) {
@@ -1673,6 +2105,10 @@ static int start(void) {
     if (kept) writeRecord(recordPath, name, runId, started.dwProcessId, code, ran, records, watching, dumped);
     else DeleteFileW(recordPath);
     if (!kept || !wrote) DeleteFileW(stderrPath);
+    if (homed) {
+        CloseHandle(marked);
+        tidyEnd(base, name, lockPath);
+    }
     return (int)code;
 }
 
