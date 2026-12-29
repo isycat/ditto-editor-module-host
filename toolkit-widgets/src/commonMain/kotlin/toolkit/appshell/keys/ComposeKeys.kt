@@ -11,7 +11,10 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import toolkit.ui.isAltGraph
 
-/** The [KeyCodes] code of the key [key] names: on the JVM Java's own, which Compose's key carries; elsewhere by [KEY_CODES]. */
+/**
+ * The [KeyCodes] code of the key: on the JVM Java's own, which Compose's key carries; elsewhere by [KEY_CODES]. Compare
+ * this with [KeyCodes], never Compose's `keyCode`, which in a page is the browser's own number: Enter 13, Delete 46.
+ */
 expect val Key.code: Int
 
 /**

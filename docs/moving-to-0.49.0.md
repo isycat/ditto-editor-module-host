@@ -1,0 +1,76 @@
+# Host 0.49.0
+
+## Start page, rulers, pairs of numbers and the status line (EDITOR-185, the compose-lib after 1.0.15)
+
+- `HostStart(beside = …)`: the tiles and the version number give way to the panel beside them. A program that left room for its panel
+  itself takes that out again. With less than 280 px left for the page, the panel lies over it as before.
+- `Preset(badge = DittoIcons.Extension)` puts the small round mark on the tile of a plugin's preset.
+- `PairField` keeps both numbers whole in a narrow panel: its name gives up the room it doesn't need, and where that is not enough the
+  numbers go on the line under it. A program changes nothing. Any `NumberField` that is still too narrow cuts its number and keeps the
+  unit: "123… mm", with all of it in a tooltip.
+- `StatusLine(onView = true, bar = place)` takes the `BarPlace` of the view's `ActionBar`: facts that would lie under the bar are left
+  out, the last first. Without `bar` nothing changes.
+- `Rulers` leave out a number that doesn't fit at their end.
+
+## The Keyboard page
+
+- `EditorProgram.without` holds for settings that the program makes first and passes in, too: the page no longer lists those commands,
+  and no key runs them. The host takes them out with `Keymap.leaveOut`.
+- In a window too narrow for three keys and "Everywhere" beside a command's name, the keys and where they act stand on a line under it.
+
+## The open document in feedback (EDITOR-191)
+
+- The feedback card (F12) offers "Attach the document", never ticked by itself. Ticked, the document in front goes along as it stands when
+  it is sent, unsaved work included; nothing is saved and no file changes. A program on the frame has it with no change.
+- A program that sets `BugFiling.source` itself passes `document = state::feedbackDocument` to `BugSource`. Without it the card offers
+  nothing.
+- The document has to give its content: `DocumentModel.snapshot()` or `crashCopy()`. One with neither is offered only while it has nothing
+  unsaved, as its file.
+- `HostDocuments.contentOf(document)` gives the same content to any other use; `hasContent` says whether there is any.
+
+## Shared parts (EDITOR-189, EDITOR-190, the compose-lib after 1.0.15)
+
+Faults mended, nothing to change:
+
+- A switch or a switch row with mixed values says so to screen readers.
+- A kept sum in a `NumberField` can be dragged and stepped, by its last number. A press on a mixed or empty number starts typing.
+- `FilePicker`: a name typed with another of its types' endings is saved as that type, with no second ending.
+
+New, each off unless a program asks:
+
+- `NumberField`: a yellow line for a value past its soft range. `FieldButton(enabled)`.
+- `ColourPicker(onStart, onEnd)`: a drag's start and end, so it can be one undo step.
+- `OneOffPanel(takesKeys = false)` leaves the keyboard where it is.
+- `HeadsUp(icon, note)`, `Hung(icon, size)`.
+- `Prompt` with an `AnnotatedString` under the question, its links underlined; `Answer(escapes = true)` is what Escape gives, else the first.
+- `TreeItem.onEdit` draws a pencil, `TreeItem.note` a quiet second line.
+- `Action(tip)` and `NoticeAction(tip, enabled)`.
+- `FilePicker` has a right-click menu, and a mouse's back and forward buttons work in it.
+- Words to translate: `DittoWords.edit(what)`.
+
+## Unsaved work is offered back whatever the next run's process id
+
+A killed run's work was neither offered nor safe where the next run got its process id, as happens in Wine: the new run took it for its
+own, wrote over it and deleted it as it quit (EDITOR-188). A run's name, which names its directory under `recovery` and ends its log
+file's name, now has a random part after the process id, `4312-9f1c…`. Work kept by older hosts is still offered. A program changes nothing,
+unless it reads the process id out of those names.
+
+## Enter reaches the view after a tool was clicked
+
+A tool clicked in an `ActionBar`, `ToolStrip` or `ToolButton` kept the keyboard, and its button took Enter as a press of its own, so a
+document's `keyActions` bound to Enter weren't heard (EDITOR-193, with the compose-lib after 1.0.15). The keyboard now stays with the
+view; Tab still stops at the tools. A program changes nothing. Compare `Key.code` with `KeyCodes`, never Compose's `keyCode`: in a page
+that is the browser's own number.
+
+## Panes that start closed, and a command for the bottom one
+
+- `EditorProgram(closedPanes = { editor -> if (editor == "environment") emptySet() else setOf(Pane.BOTTOM) })`: which panes are closed in
+  each editor until the person opens them (EDITOR-194). What the person opens or closes is kept for each editor, and "Reset layout"
+  (`Docks.reset`) closes them again. In a layout an older host saved, a pane the person had not hidden counts as not chosen, so it starts closed too.
+- `Command.BOTTOM_PANELS` shows or hides the bottom pane, as `Command.LEFT_PANELS` the left one. It has no key and isn't in
+  `Command.STANDARD`: a program that wants a key for it adds it to its commands with one.
+- The menu has "Hide the bottom panels" or "Show the bottom panels" where panels dock there, and quick search finds it. A program with a
+  `menuOrder` of its own places `HostMenu.bottomPanels` where it wants it.
+- A panel dropped on, moved to or docked back into a closed pane opens that pane. It went out of sight before. A program that moves
+  panels by `Docks.moveTo` or `Docks.attach` and wants the pane closed calls `showPane(pane, false)` after it.
+- A program that draws `Docks` itself sets `Docks.closedPanes`.

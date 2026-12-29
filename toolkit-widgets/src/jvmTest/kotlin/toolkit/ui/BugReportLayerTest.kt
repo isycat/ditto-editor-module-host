@@ -271,6 +271,77 @@ class BugReportLayerTest {
     }
 
     @Test
+    fun theOpenDocumentGoesOnlyWhereItIsTicked() = runComposeUiTest {
+        var content = "as F12 went down"
+        var fails = false
+        var document: toolkit.bugs.FeedbackDocument? = toolkit.bugs.FeedbackDocument {
+            val now = content
+            { if (fails) error("it can't be read") else mapOf("notes.txt" to now.encodeToByteArray()) }
+        }
+        BugReports.source = BugSource("editor", "abc1234", document = { document })
+        var sent: List<String>? = null
+        val submitter = object : toolkit.bugs.BugSubmitter {
+            override fun submit(
+                description: String, source: BugSource, window: PixelArea, crop: PixelArea, full: ByteArray, screenshot: ByteArray,
+                original: ByteArray?, marks: List<toolkit.bugs.BugMark>, feedback: Feedback,
+            ) = error("the files go with it")
+
+            override fun submit(
+                description: String, source: BugSource, window: PixelArea, crop: PixelArea, full: ByteArray, screenshot: ByteArray,
+                original: ByteArray?, marks: List<toolkit.bugs.BugMark>, feedback: Feedback, files: List<toolkit.bugs.FeedbackFile>,
+            ) = toolkit.bugs.SubmittedFeedback("https://x").also { sent = files.map { "${it.name} ${it.size} ${it.read().decodeToString()}" } }
+        }
+        val both = BugReporter(
+            CoroutineScope(Dispatchers.Swing), capture = { picture() }, filer = { store.filer }, source = { BugReports.source }, submitter = { submitter },
+        )
+        val picked = listOf(BugFile("notes.txt", 4) { "mine".encodeToByteArray() })
+        setContent { androidx.compose.runtime.CompositionLocalProvider(LocalFilesToAttach provides { picked }) { BugReportLayer(both) } }
+        fun written() {
+            java.awt.EventQueue.invokeAndWait(both::start)
+            settle()
+            waitUntil { both.draft != null }
+            onNode(hasSetTextAction()).performTextInput("See the notes")
+            onNodeWithText("Bug").performClick()
+        }
+        fun sent(press: String) {
+            onNodeWithText(press).performClick()
+            waitUntil(timeoutMillis = 5_000) { settle(); both.note?.busy == false }
+        }
+        written()
+        onNodeWithText("Attach the document").assertExists()
+        sent("Submit feedback")
+        assertEquals(emptyList(), sent, "it stays here unless ticked")
+
+        both.note = null
+        written()
+        onNodeWithText("Attach files").performClick()
+        waitUntil { settle(); both.draft!!.files.size == 1 }
+        onNodeWithText("Attach the document").performClick()
+        content = "as it was sent"
+        sent("Submit feedback")
+        assertEquals(listOf("notes.txt 4 mine", "notes 2.txt 14 as it was sent"), sent)
+
+        both.note = null
+        written()
+        onNodeWithText("Attach the document").performClick()
+        sent("Save feedback")
+        assertEquals("as it was sent", Files.readString(store.directory(store.list().single().id).resolve("notes.txt")))
+
+        both.note = null
+        fails = true
+        written()
+        onNodeWithText("Attach the document").performClick()
+        sent("Submit feedback")
+        assertEquals("The feedback could not be submitted: it can't be read", both.note?.text)
+        assertEquals("See the notes", both.draft?.description, "the card is back")
+        java.awt.EventQueue.invokeAndWait(both::cancel)
+
+        document = null
+        written()
+        onNodeWithText("Attach the document").assertDoesNotExist()
+    }
+
+    @Test
     fun whatCouldNotBeSubmittedIsBackWithAllThatWasWritten() = runComposeUiTest {
         BugReports.source = BugSource("editor", "abc1234")
         var tries = 0

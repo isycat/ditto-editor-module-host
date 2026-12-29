@@ -334,6 +334,8 @@ final class com.isycat.editormodule/Command : toolkit.appshell.keys/KeyCommand {
 
         final val BACK // com.isycat.editormodule/Command.Companion.BACK|{}BACK[0]
             final fun <get-BACK>(): com.isycat.editormodule/Command // com.isycat.editormodule/Command.Companion.BACK.<get-BACK>|<get-BACK>(){}[0]
+        final val BOTTOM_PANELS // com.isycat.editormodule/Command.Companion.BOTTOM_PANELS|{}BOTTOM_PANELS[0]
+            final fun <get-BOTTOM_PANELS>(): com.isycat.editormodule/Command // com.isycat.editormodule/Command.Companion.BOTTOM_PANELS.<get-BOTTOM_PANELS>|<get-BOTTOM_PANELS>(){}[0]
         final val CLOSE_TAB // com.isycat.editormodule/Command.Companion.CLOSE_TAB|{}CLOSE_TAB[0]
             final fun <get-CLOSE_TAB>(): com.isycat.editormodule/Command // com.isycat.editormodule/Command.Companion.CLOSE_TAB.<get-CLOSE_TAB>|<get-CLOSE_TAB>(){}[0]
         final val COPY // com.isycat.editormodule/Command.Companion.COPY|{}COPY[0]

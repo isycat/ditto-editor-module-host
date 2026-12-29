@@ -25,7 +25,7 @@ import toolkit.ui.keyCaps
  * from at the right; the mark once more, large and faint, off the corner. Typing anywhere finds among both.
  *
  * A program gives what is its own: pictures of its recent documents, its [presets], more under the actions ([side]), its
- * own cards under all of it ([below]), and a preset's settings in a panel [beside] the tiles.
+ * own cards under all of it ([below]), and a preset's settings in a panel [beside] the tiles, which give way to it.
  *
  * It stands below a notice that stays, in a window of any width: the notice would cover the heading of what was worked on.
  */

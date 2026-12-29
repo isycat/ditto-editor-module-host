@@ -47,6 +47,51 @@ class HostRecoveryTest {
         assertTrue(files.files.isEmpty(), "nothing left once it is opened again and the run quits")
     }
 
+    /**
+     * The system gives a killed run's process id to the next one, at times at once: its work is offered all the same, and
+     * neither written over nor deleted with the new run's own (EDITOR-188). So is that of older hosts, whose runs' names
+     * are the id alone. In a browser no run has an id.
+     */
+    @Test
+    fun workOfAKilledRunWithThisProcessesIdIsOffered() = runTest {
+        val id = processOfRun(systemRuns.own) ?: return@runTest
+        val files = MemoryFiles()
+        val earlier = processRunName(id)
+        val started = checkNotNull(systemRuns.started)
+        for ((run, says) in listOf("$id" to null, earlier to started)) {
+            files.write(directory.resolve(run).resolve("1.note"), "of $run".encodeToByteArray())
+            if (says != null) files.write(directory.resolve(run).resolve("started"), says.encodeToByteArray())
+        }
+        val next = HostRecovery(directory, files, systemRuns)
+        val document = GuardedDocument(FilePath.of("/notes/new.note"), "new")
+        val copy = next.copyOf(document, "note")
+        files.write(copy, "new".encodeToByteArray())
+        next.noted(copy, document.file, document.title)
+
+        val left = next.left()
+        assertEquals(setOf("of $id", "of $earlier"), left.map { files.read(it.copy).decodeToString() }.toSet())
+        next.close()
+        assertEquals(2, next.left().size, "quitting takes this run's own work alone")
+        val taken = next.claim(left)
+        assertEquals(setOf("of $id", "of $earlier"), taken.map { files.read(it.copy).decodeToString() }.toSet())
+        next.release(taken)
+        next.close()
+        assertTrue(files.files.isEmpty(), "nothing left once it is opened again and the run quits")
+    }
+
+    @Test
+    fun workOfARunThatStillRunsIsNotOffered() = runTest {
+        val files = MemoryFiles()
+        val running = HostRecovery(directory, files, systemRuns)
+        val copy = running.own.resolve("1.note")
+        files.write(copy, "note: open there".encodeToByteArray())
+        running.noted(copy, null, "open there")
+        val second = object : Runs by systemRuns {
+            override val own = "second"
+        }
+        assertTrue(HostRecovery(directory, files, second).left().isEmpty())
+    }
+
     /** The person asked for it: "Open it" may not end in nothing opened and nothing said. */
     @Test
     fun workThatDoesNotMoveOpensFromWhereItLies() = runTest {

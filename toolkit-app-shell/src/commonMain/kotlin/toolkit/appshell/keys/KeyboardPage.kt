@@ -4,11 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -31,10 +31,12 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.isycat.compose.ditto.Ditto
 import com.isycat.compose.ditto.DittoIcons
@@ -353,15 +355,57 @@ private fun ColumnScope.KeyRow(
         }
         Keys(entry, capturing, Modifier.fillMaxWidth(), onCapture, onPressed)
         Where(entry, Modifier.fillMaxWidth(), onNote)
-    } else Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        name(Modifier.weight(NAME))
-        Keys(entry, capturing, Modifier.weight(KEYS), onCapture, onPressed)
-        if (entry.setWhere == null && entry.toggle == null) Spacer(Modifier.weight(WHERE)) else Where(entry, Modifier.weight(WHERE), onNote)
-        end()
-    }
+    } else Shared(
+        { name(Modifier) }, { Keys(entry, capturing, Modifier, onCapture, onPressed) },
+        if (entry.setWhere == null && entry.toggle == null) null else ({ Where(entry, Modifier, onNote) }), end,
+    )
     for ((keys, use) in entry.held) Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         Icon(Icons.Warning, size = 14.dp, tint = Theme.colors.warning)
         Label("The system keeps {keys} for {use}, so it will not reach the program.".loc("keys" to keys, "use" to use), style = Theme.type.small, color = Theme.colors.textMuted, maxLines = 3)
+    }
+}
+
+/**
+ * A row's parts on one line, or where that is narrower than [ONE_LINE] with its [keys] and [where] they act on a line under
+ * its [name]: three keys and "Everywhere" have room for all of them on either.
+ */
+@Composable
+private fun Shared(name: @Composable () -> Unit, keys: @Composable () -> Unit, where: (@Composable () -> Unit)?, end: @Composable () -> Unit) = Layout({
+    Box(propagateMinConstraints = true) { name() }
+    Box(propagateMinConstraints = true) { keys() }
+    Box(propagateMinConstraints = true) { where?.invoke() }
+    Box { end() }
+}, Modifier.fillMaxWidth()) { parts, constraints ->
+    val apart = 10.dp.roundToPx()
+    val width = constraints.maxWidth
+    val buttons = parts[3].measure(Constraints())
+    fun wide(part: Int, room: Int) = parts[part].measure(Constraints.fixedWidth(room.coerceAtLeast(0)))
+    if (width >= ONE_LINE.roundToPx()) {
+        val room = width - buttons.width - 3 * apart
+        val shares = listOf(NAME, KEYS, WHERE).map { (room * it / (NAME + KEYS + WHERE)).toInt() }
+        val placed = shares.mapIndexed(::wide) + buttons
+        val height = placed.maxOf { it.height }
+        layout(width, height) {
+            var x = 0
+            placed.forEachIndexed { at, part ->
+                part.place(x, (height - part.height) / 2)
+                x += (shares.getOrNull(at) ?: 0) + apart
+            }
+        }
+    } else {
+        val named = wide(0, width - buttons.width - apart)
+        val first = maxOf(named.height, buttons.height)
+        val keysWide = ((width - apart) * KEYS / (KEYS + WHERE)).toInt()
+        val keyed = wide(1, keysWide)
+        val acting = wide(2, width - apart - keysWide)
+        val second = maxOf(keyed.height, acting.height)
+        val under = first + 6.dp.roundToPx()
+        layout(width, under + second) {
+            named.place(0, (first - named.height) / 2)
+            buttons.place(width - buttons.width, (first - buttons.height) / 2)
+            keyed.place(0, under + (second - keyed.height) / 2)
+            acting.place(keysWide + apart, under + (second - acting.height) / 2)
+        }
     }
 }
 
@@ -472,6 +516,9 @@ private fun Keys(entry: KeyEntry, capturing: Boolean, modifier: Modifier, onCapt
 private const val NAME = 258f
 private const val KEYS = 214f
 private const val WHERE = 178f
+
+/** Narrower than this a row takes two lines. */
+private val ONE_LINE = 540.dp
 
 /** How wide the choice of a scheme is. */
 private val SCHEME = 240.dp

@@ -33,6 +33,7 @@ public final class com/isycat/editormodule/Command : toolkit/appshell/keys/KeyCo
 
 public final class com/isycat/editormodule/Command$Companion {
 	public final fun getBACK ()Lcom/isycat/editormodule/Command;
+	public final fun getBOTTOM_PANELS ()Lcom/isycat/editormodule/Command;
 	public final fun getCLOSE_TAB ()Lcom/isycat/editormodule/Command;
 	public final fun getCOPY ()Lcom/isycat/editormodule/Command;
 	public final fun getCUT ()Lcom/isycat/editormodule/Command;

@@ -317,6 +317,7 @@ public final class toolkit/appshell/keys/Keymap {
 	public final fun label (Ltoolkit/appshell/keys/KeyCommand;)Ljava/lang/String;
 	public final fun label (Ltoolkit/appshell/keys/KeyDeclaration;)Ljava/lang/String;
 	public final fun learnHeld (Lkotlin/jvm/functions/Function1;)V
+	public final fun leaveOut (Ljava/util/Set;)V
 	public final fun nameProblem (Ljava/lang/String;)Ljava/lang/String;
 	public final fun owner (Ltoolkit/appshell/keys/KeyChord;Ljava/util/Set;)Ltoolkit/appshell/keys/KeyCommand;
 	public static synthetic fun owner$default (Ltoolkit/appshell/keys/Keymap;Ltoolkit/appshell/keys/KeyChord;Ljava/util/Set;ILjava/lang/Object;)Ltoolkit/appshell/keys/KeyCommand;
