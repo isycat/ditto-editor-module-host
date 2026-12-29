@@ -64,6 +64,29 @@ ditto.gradle.KonanClangLibrary.register(project, cinterop = "crash", library = "
 }
 
 /*
+ * Windows: the native tests as a program's library too, run by the single-file launcher in its own process
+ * (ProgramLibraryTest). It exports nothing by a flag of its own, as a program's library doesn't: what the handler's C
+ * code marks for export must leave the linker exporting the rest.
+ */
+kotlin.mingwX64 {
+    binaries.sharedLib("programLibrary", listOf(org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType.DEBUG)) {
+        compilation = compilations.getByName("test")
+        val library = outputFile
+        val link = linkTaskProvider
+        val launchers = mapOf("launcher" to "native/toolkit/single/native/windows-x86_64/toolkit-single.exe", "consoleLauncher" to "native-console/toolkit/single/native/windows-x86_64/toolkit-single-console.exe")
+            .map { (task, file) -> ":toolkit-single-native:$task" to project(":toolkit-single-native").layout.buildDirectory.file(file) }
+        tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().matching { it.name == "mingwX64Test" }.configureEach {
+            dependsOn(link)
+            launchers.forEach { (task, _) -> dependsOn(task) }
+            inputs.file(library)
+            inputs.files(launchers.map { it.second })
+            environment("PROGRAM_LIBRARY", library.absolutePath)
+            environment("PROGRAM_LAUNCHERS", launchers.joinToString(";") { it.second.get().asFile.absolutePath })
+        }
+    }
+}
+
+/*
  * A multi-release jar (JEP 238): Java 22 and later load src/java22's classes from META-INF/versions/22 in place of
  * src/jvmMain's of the same names, Java 21 src/jvmMain's. There toolkit.crash.MappedFile maps through an arena, which Java
  * 22 made final. Compiled with the pinned Java (ditto.gradle.PinnedJava), which programs on the toolkit are packaged

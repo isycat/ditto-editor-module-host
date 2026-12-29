@@ -209,11 +209,12 @@ class NativeCrashesTest {
     private fun text(file: FilePath): String = runBlocking { systemFiles.read(file).decodeToString() }
 
     private fun kind(path: FilePath): FileKind? = runBlocking { systemFiles.kind(path) }
+}
 
-    private suspend fun deleteAll(path: FilePath) {
-        if (systemFiles.kind(path) == FileKind.DIRECTORY) for (entry in systemFiles.entries(path)) deleteAll(entry.path)
-        systemFiles.delete(path)
-    }
+/** Deletes [path] with all in it. */
+internal suspend fun deleteAll(path: FilePath) {
+    if (systemFiles.kind(path) == FileKind.DIRECTORY) for (entry in systemFiles.entries(path)) deleteAll(entry.path)
+    systemFiles.delete(path)
 }
 
 /**

@@ -74,7 +74,9 @@ convert), `NativeDialogs` is `SystemFileDialogs` (in toolkit-dialogs, which tool
   (`dump.c`), as `MiniDumpWriteDump` can stop the process it runs in for good. That process dumps a snapshot
   (`PssCaptureSnapshot`), so the crashed one is not held meanwhile, and is ended after 20 seconds. A JVM starts `toolkit-dump.exe`, which rides
   beside the handler's library; a native program starts itself again with `--toolkit-crash-dump`, which never gets to its
-  `main`; one that runs as a library in the single-file launcher starts that launcher so. A report of a run that goes on
+  `main`; one that runs as a library in the single-file launcher starts that launcher so,
+  which alone exports `toolkit_dump_linked`: an export marked in `libtoolkit-crash.a` would end the linker's exporting of all
+  a program's library has, its `toolkit_program_main` too. A report of a run that goes on
   (`Crashes.report`) has no minidump.
 - On Windows a native program's own functions are named from the COFF symbol table in its file, which dbghelp does not read.
 - An exception a coroutine failed with, which the program lives on after, is kept as a record already seen (the first 5 of a
