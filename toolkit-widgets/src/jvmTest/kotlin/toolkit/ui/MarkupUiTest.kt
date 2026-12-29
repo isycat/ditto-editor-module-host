@@ -135,7 +135,7 @@ class MarkupUiTest {
         val moved = assertIs<BoxMark>(draft.markup.marks.single())
         assertTrue(moved.area.left > drawn.area.left + 30 && moved.area.top > drawn.area.top + 20, "moved from ${drawn.area} to ${moved.area}")
         // A colour chosen with it picked recolours it.
-        onNode(hasContentDescription("Colour ${hex(MARK_COLOURS[4])}")).performClick()
+        onNode(hasContentDescription("Blue")).performClick()
         waitForIdle()
         assertEquals(MARK_COLOURS[4], draft.markup.marks.single().colour)
         // Delete deletes it; undo brings it back.

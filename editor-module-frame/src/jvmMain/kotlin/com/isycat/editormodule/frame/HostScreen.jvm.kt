@@ -9,6 +9,7 @@ import com.isycat.editormodule.host.EditorProgram
 import com.isycat.editormodule.host.HostDocuments
 import com.isycat.editormodule.host.swallowsChordSpace
 import toolkit.ui.AwtWindowControls
+import toolkit.ui.ownTitleBar
 
 /**
  * [HostScreen] in an AWT [window] of Compose [windowState], [window] given once its caption came off: the space
@@ -33,4 +34,15 @@ fun HostScreen(
         onPreviewKey = { swallowsChordSpace(keymap, it) },
         fileTypes = fileTypes,
     )
+}
+
+/**
+ * The controls of the window this is in for a title bar of the program's own, as [StartTitleBar], once its caption came
+ * off; null where the system keeps it, and until then. The window is opened with `AppWindow(ownTitleBar = true)`, with
+ * the same [windowState].
+ */
+@Composable
+fun androidx.compose.ui.window.WindowScope.rememberWindowControls(windowState: WindowState): toolkit.ui.WindowControls? {
+    val window = window
+    return if (ownTitleBar()) remember(window, windowState) { AwtWindowControls(window, windowState) } else null
 }

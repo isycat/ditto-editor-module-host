@@ -193,4 +193,13 @@ object BugFiling {
     var source: BugSource?
         get() = bugFilingSource()
         set(value) = setBugFilingSource(value)
+
+    /**
+     * Keeps the reports this program saves, where it has a place and a form of its own for them, such as a directory the
+     * person chose or numbered reports. It has all the report is of: the program's own [BugSource.attachments], as they
+     * were when F12 went down, and the document where the person ticked it. Called away from the interface's thread, for
+     * one report at a time or several. Null keeps them where every program's are ([defaultBugFiler]).
+     */
+    @kotlin.concurrent.Volatile
+    var filer: BugFiler? = null
 }

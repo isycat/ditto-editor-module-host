@@ -104,6 +104,9 @@ val MARK_COLOURS: List<Color> = listOf(
     Color(0xFF3D8BFF), Color(0xFFC04CFD), Color(0xFFFFFFFF), Color(0xFF111111),
 )
 
+/** What the person calls the colour [at] in [MARK_COLOURS]. */
+private fun colourName(at: Int): String = listOf("Red".loc, "Orange".loc, "Yellow".loc, "Green".loc, "Blue".loc, "Purple".loc, "White".loc, "Black".loc)[at]
+
 /**
  * The markup's bar: its tools, the colours and widths, Delete for the mark picked, and Undo and Redo; each button's
  * keys in its tooltip, as the keymap binds them. A colour or width chosen with a mark picked changes that mark too.
@@ -123,9 +126,9 @@ internal fun MarkupBar(markup: Markup, style: MarkupStyle, drawing: MarkupDrawin
         }
         Bar()
         val picked = markup.selectedMark
-        for (colour in MARK_COLOURS) {
+        MARK_COLOURS.forEachIndexed { at, colour ->
             val chosen = (picked?.colour ?: style.colour) == colour
-            ColourSwatch(colour, chosen, "Colour {hex}".loc("hex" to hex(colour))) {
+            ColourSwatch(colour, chosen, colourName(at)) {
                 style.colour = colour
                 picked?.let { markup.replace("Recolour {mark}".loc("mark" to it.kind.noun.loc), it.recoloured(colour)) }
                 onTool()

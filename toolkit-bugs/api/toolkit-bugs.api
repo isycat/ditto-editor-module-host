@@ -4,7 +4,9 @@ public abstract interface class toolkit/bugs/BugFiler {
 
 public final class toolkit/bugs/BugFiling {
 	public static final field INSTANCE Ltoolkit/bugs/BugFiling;
+	public final fun getFiler ()Ltoolkit/bugs/BugFiler;
 	public final fun getSource ()Ltoolkit/bugs/BugSource;
+	public final fun setFiler (Ltoolkit/bugs/BugFiler;)V
 	public final fun setSource (Ltoolkit/bugs/BugSource;)V
 }
 

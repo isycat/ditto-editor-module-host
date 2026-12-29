@@ -1792,6 +1792,8 @@ final val toolkit.ui/DOCUMENT_TOOLBAR_HEIGHT // toolkit.ui/DOCUMENT_TOOLBAR_HEIG
     final fun <get-DOCUMENT_TOOLBAR_HEIGHT>(): androidx.compose.ui.unit/Dp // toolkit.ui/DOCUMENT_TOOLBAR_HEIGHT.<get-DOCUMENT_TOOLBAR_HEIGHT>|<get-DOCUMENT_TOOLBAR_HEIGHT>(){}[0]
 final val toolkit.ui/LocalAppIcon // toolkit.ui/LocalAppIcon|{}LocalAppIcon[0]
     final fun <get-LocalAppIcon>(): androidx.compose.runtime/ProvidableCompositionLocal<androidx.compose.ui.graphics.painter/Painter?> // toolkit.ui/LocalAppIcon.<get-LocalAppIcon>|<get-LocalAppIcon>(){}[0]
+final val toolkit.ui/LocalBugReporter // toolkit.ui/LocalBugReporter|{}LocalBugReporter[0]
+    final fun <get-LocalBugReporter>(): androidx.compose.runtime/ProvidableCompositionLocal<toolkit.ui/BugReporter?> // toolkit.ui/LocalBugReporter.<get-LocalBugReporter>|<get-LocalBugReporter>(){}[0]
 final val toolkit.ui/LocalColors // toolkit.ui/LocalColors|{}LocalColors[0]
     final fun <get-LocalColors>(): androidx.compose.runtime/ProvidableCompositionLocal<toolkit.ui/EditorColors> // toolkit.ui/LocalColors.<get-LocalColors>|<get-LocalColors>(){}[0]
 final val toolkit.ui/LocalCommandFailures // toolkit.ui/LocalCommandFailures|{}LocalCommandFailures[0]

@@ -36,6 +36,7 @@ import com.isycat.editormodule.host.routesKeys
 import toolkit.bugs.BugFiling
 import toolkit.text.loc
 import toolkit.ui.EditorTheme
+import toolkit.ui.LocalBugReporter
 import toolkit.ui.LocalCommandFailures
 import toolkit.ui.LocalLayerKeys
 import toolkit.ui.LocalLayerPresses
@@ -158,7 +159,7 @@ private fun WithReports(keys: InputRouter, content: @Composable (reportKey: (Key
             val window = LocalOpenWindow.current
             // The last crash is the main window's to tell.
             val reports = rememberWindowReports(crashes = false, source = { BugFiling.source }) { checkNotNull(window?.window) { "the window is not open" }.capture() }
-            content { reports.holds(it) || !keys.binds(it) && reports.key(it) }
+            CompositionLocalProvider(LocalBugReporter provides reports.reporter) { content { reports.holds(it) || !keys.binds(it) && reports.key(it) } }
             reports.Show()
         }
     }

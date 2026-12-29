@@ -95,7 +95,7 @@ internal fun rememberWindowReports(crashes: Boolean, source: () -> BugSource?, c
         val reporter = BugReporter(
             scope = scope,
             capture = capture,
-            filer = { defaultBugFiler() ?: error("local bug reports are not supported on this platform") },
+            filer = { BugFiling.filer ?: defaultBugFiler() ?: error("local bug reports are not supported on this platform") },
             source = { from() },
             reveal = { directory -> Outside.reveal(FilePath.of(directory)) },
             submitter = { defaultBugSubmitter() },
