@@ -1,5 +1,7 @@
 package toolkit.appshell.keys
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -9,6 +11,7 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
+import com.isycat.compose.ditto.RenameKey
 import toolkit.ui.isAltGraph
 
 /**
@@ -31,6 +34,17 @@ expect fun keyOf(code: Int, right: Boolean = false): Key
 fun chordOf(event: KeyEvent): KeyChord? {
     val altGraph = event.isAltGraph
     return KeyChord.pressed(event.key.code, event.isCtrlPressed && !altGraph, event.isMetaPressed, event.isShiftPressed, event.isAltPressed && !altGraph)
+}
+
+/**
+ * The key by which the design's parts, as headings, lists and trees, rename what has the keyboard: the one [keymap] has
+ * for [EditingCommands.RENAME]. The host's windows provide it as `LocalRenameKey`; a window a program makes itself does so with this.
+ */
+@Composable
+fun rememberRenameKey(keymap: Keymap<*>): RenameKey {
+    val chords = keymap.chords(EditingCommands.RENAME)
+    val written = keymap.label(EditingCommands.RENAME).orEmpty()
+    return remember(chords, written) { RenameKey(written) { event -> chordOf(event)?.let { it in chords } == true } }
 }
 
 /**

@@ -199,6 +199,8 @@ fun AppWindow(
     content: @Composable AppWindowScope.() -> Unit,
 ) {
     val undecorated = undecorated || (ownTitleBar && toolkit.ui.CustomTitleBar.undecorates)
+    // A project browser under 600 wide has the bar and the sizes of one, as the editor's own window does.
+    if (ownTitleBar) remember { toolkit.ui.InterfaceLook.opensFirst(if (state.placement == WindowPlacement.Floating) state.size.width else androidx.compose.ui.unit.Dp.Infinity) }
     val frame = remember { JFrame().also { TaskbarEntry.follow(it, taskbarGroup) } }
     val scope = remember { object : AppWindowScope { override val window: JFrame = frame } }
     // F12 files or submits a bug report of what the window shows, read back from its own surface, where the program has

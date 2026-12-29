@@ -11,6 +11,8 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
+import com.isycat.compose.ditto.NestedItem
+import com.isycat.compose.ditto.NestedList
 import com.isycat.editormodule.Command
 import com.isycat.editormodule.Log
 import com.isycat.editormodule.host.EditorProgram
@@ -27,6 +29,7 @@ import toolkit.files.FilePath
 import toolkit.ui.EditorTheme
 import toolkit.ui.TextFocus
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -100,6 +103,54 @@ class KeysThroughComposeTest {
             alt(true)
             alt(false)
             assertTrue(state.shortcutsOpen)
+        } finally {
+            scene.close()
+        }
+    }
+
+    /** The key the person gave Rename is the one the design's lists and headings hear, and F2 is no longer. */
+    @Test
+    fun theKeyGivenRenameRenamesInTheDesignsParts() {
+        val state = HostDocuments(
+            "Notes", HostExtensions.of(listOf(NoteModule())), Log(), dialogs, CoroutineScope(Dispatchers.Unconfined), platform = testPlatform(),
+        )
+        val asked = ArrayList<String>()
+        val program = EditorProgram("notes", "Notes") { NestedList(listOf(NestedItem("walk", "Walk")), "walk", {}, Modifier.fillMaxSize(), onRename = { asked += it }) }
+        val keys = InputRouter(state, TextFocus()) {}
+        val scene = ImageComposeScene(1100, 700, Density(1f)) {
+            EditorTheme {
+                Box(Modifier.fillMaxSize()) {
+                    EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search = {}, searching = false, onSearched = {})
+                }
+            }
+        }
+        var frame = 0L
+        fun settle() = repeat(3) { scene.render(16_000_000L * frame++).close() }
+        fun press(key: Key, ctrl: Boolean = false) {
+            val mac = state.settings.keymap.mac
+            scene.sendKeyEvent(KeyEvent(key, KeyEventType.KeyDown, isCtrlPressed = ctrl && !mac, isMetaPressed = ctrl && mac))
+            scene.sendKeyEvent(KeyEvent(key, KeyEventType.KeyUp, isCtrlPressed = ctrl && !mac, isMetaPressed = ctrl && mac))
+            settle()
+        }
+        try {
+            settle()
+            for (y in 40..700 step 20) if (asked.isEmpty()) {
+                for (type in listOf(PointerEventType.Move, PointerEventType.Press, PointerEventType.Release)) scene.sendPointerEvent(type, Offset(550f, y.toFloat()))
+                settle()
+                press(Key.F2)
+            }
+            assertEquals(listOf("walk"), asked, "F2 from the start")
+            state.settings.keymap.assign(Command.RENAME, KeyChord(KeyCodes.R, control = true))
+            settle()
+            press(Key.F2)
+            assertEquals(1, asked.size, "F2 is another's now")
+            press(Key.R, ctrl = true)
+            assertEquals(listOf("walk", "walk"), asked)
+            state.settings.keymap.clear(Command.RENAME)
+            settle()
+            press(Key.R, ctrl = true)
+            press(Key.F2)
+            assertEquals(2, asked.size, "without a key none renames")
         } finally {
             scene.close()
         }

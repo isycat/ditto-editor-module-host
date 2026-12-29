@@ -429,6 +429,7 @@ public final class com/isycat/editormodule/frame/StartBar {
 public final class com/isycat/editormodule/frame/StartTitleBarKt {
 	public static final fun StartTitleBar-nGkvg6s (Ljava/lang/String;Lcom/isycat/editormodule/frame/StartBar;Ltoolkit/appshell/keys/Keymap;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ltoolkit/ui/WindowControls;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/painter/Painter;JLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Ljava/lang/String;ZZLandroidx/compose/runtime/Composer;III)V
 	public static final fun rememberStartBar (Landroidx/compose/runtime/Composer;I)Lcom/isycat/editormodule/frame/StartBar;
+	public static final fun routesKeys (Landroidx/compose/ui/Modifier;Lcom/isycat/editormodule/frame/StartBar;)Landroidx/compose/ui/Modifier;
 }
 
 public final class com/isycat/editormodule/frame/SystemDialogs : com/isycat/editormodule/host/HostDialogs {

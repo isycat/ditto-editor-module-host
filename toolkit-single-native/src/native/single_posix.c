@@ -6,6 +6,9 @@
 // exit code. A directory is unpacked where it runs and checked against its key, and its file `.unpacked` is written last, so a
 // run never starts a half-written one. Other versions of the same app are removed once nothing runs from them.
 //
+// An app written with a home (single.c, "An app kept in the person's home") unpacks into ~/<home>/apps instead, wherever this
+// program is, and leaves nothing there but its one version and its last few bad ends.
+//
 // The carried data is single.c's, at the same version: each file's entry has its permissions (u32, the mode's lower 12
 // bits) between its path and its modified time, as Linux needs a program's to run it.
 //
@@ -27,6 +30,7 @@
 #include <limits.h>
 #include <poll.h>
 #include <pthread.h>
+#include <pwd.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -709,34 +713,52 @@ static int marker(const char *directory, int exclusive) {
 }
 
 /**
+ * What follows <name>-<32 hex> in [found], a name in the apps directory: "" for a version's directory, ".running" for its
+ * marker; NULL where it is not named so, as another app whose name starts with this one's.
+ */
+static const char *afterKey(const char *found, const char *name) {
+    size_t prefix = strlen(name) + 1;
+    if (strlen(found) < prefix + 32 || strncmp(found, name, prefix - 1) != 0 || found[prefix - 1] != '-') return NULL;
+    const char *key = found + prefix;
+    for (int i = 0; i < 32; i++) {
+        if (!((key[i] >= '0' && key[i] <= '9') || (key[i] >= 'a' && key[i] <= 'f'))) return NULL;
+    }
+    return key[32] == 0 || key[32] == '.' ? key + 32 : NULL;
+}
+
+/** Whether [suffix] is of a directory a stopped unpack or removal left: .<process>.partial or .<process>.removing, as the launchers name them. */
+static int leftUnfinished(const char *suffix) {
+    if (suffix[0] != '.' || suffix[1] < '0' || suffix[1] > '9') return 0;
+    const char *end = suffix + 1;
+    while (*end >= '0' && *end <= '9') end++;
+    return strcmp(end, ".partial") == 0 || strcmp(end, ".removing") == 0;
+}
+
+/**
  * Removes [base]/<name>-<key> directories other than [keep]: other versions of this app no run holds (their markers), and
  * directories a stopped unpack or removal left. Each is renamed aside before it is deleted, so a directory is either whole in
- * its place or gone. The caller holds the app's lock, so no run is between choosing a directory and marking it.
+ * its place or gone. The caller holds the app's lock, so no run is between choosing a directory and marking it. With no
+ * [keep] every version goes, but only one marked as unpacked. A link is never the launcher's: it stays.
  */
 static void removeOthers(const char *base, const char *name, const char *keep) {
     DIR *directory = opendir(base);
     if (directory == NULL) return;
     char *path = (char *)allocate(PATH_MAX), *aside = (char *)allocate(PATH_MAX);
-    size_t prefix = strlen(name) + 1, keepLength = strlen(keep);
+    size_t keepLength = keep == NULL ? 0 : strlen(keep);
     struct dirent *entry;
     while ((entry = readdir(directory)) != NULL) {
         const char *found = entry->d_name;
-        // Only <name>-<32 hex>, and what is named after one (.partial, .removing, .running): never another app whose
-        // name starts with this one's.
-        if (strncmp(found, name, prefix - 1) != 0 || found[prefix - 1] != '-' || strlen(found) < prefix + 32) continue;
-        const char *key = found + prefix;
-        int hex = 1;
-        for (int i = 0; i < 32; i++) hex &= (key[i] >= '0' && key[i] <= '9') || (key[i] >= 'a' && key[i] <= 'f');
-        if (!hex || (key[32] != 0 && key[32] != '.')) continue;
-        int own = strncmp(found, keep, keepLength) == 0;
+        const char *suffix = afterKey(found, name);
+        if (suffix == NULL) continue;
+        int own = keep != NULL && strncmp(found, keep, keepLength) == 0;
         snprintf(path, PATH_MAX, "%s/%s", base, found);
         struct stat about;
         if (lstat(path, &about) != 0) continue;
         int isDirectory = S_ISDIR(about.st_mode);
-        if (key[32] == '.') {
+        if (suffix[0] == '.') {
             if (isDirectory) {
                 // What a stopped unpack or removal left: every unpack and removal runs under the app's lock.
-                removeTree(path);
+                if (leftUnfinished(suffix)) removeTree(path);
             } else if (!own) {
                 // Another version's marker whose directory is gone, once no run holds it.
                 char *dot = strrchr(path, '.');
@@ -755,6 +777,10 @@ static void removeOthers(const char *base, const char *name, const char *keep) {
             continue;
         }
         if (own || !isDirectory) continue;
+        if (keep == NULL) {
+            snprintf(aside, PATH_MAX, "%s/.unpacked", path);
+            if (lstat(aside, &about) != 0 || !S_ISREG(about.st_mode)) continue;
+        }
         int held = marker(path, 1);
         if (held < 0) continue;
         snprintf(aside, PATH_MAX, "%s.%ld.removing", path, (long)getpid());
@@ -768,6 +794,287 @@ static void removeOthers(const char *base, const char *name, const char *keep) {
     closedir(directory);
     free(path);
     free(aside);
+}
+
+// ---- An app kept in the person's home (single.c) ----
+
+#define HOME_FOOT 10
+/** How many of an app's last bad ends keep what they left (their records, crash logs and heap dumps). */
+#define ENDS_KEPT 5
+
+/**
+ * The directory in the person's home the app's file names, from the block that ends at [end] in [self], into [out] of 256;
+ * 0 where it names none.
+ */
+static int readHome(int self, uint64_t end, char *out) {
+    unsigned char foot[HOME_FOOT];
+    if (end < HOME_FOOT || !readAt(self, end - HOME_FOOT, foot, HOME_FOOT) || memcmp(foot + 2, "MSSHOMED", 8) != 0) return 0;
+    uint16_t n = u16(foot);
+    if (n == 0 || n > 255 || end < (uint64_t)HOME_FOOT + n || !readAt(self, end - HOME_FOOT - n, out, n)) fail("This app's file is damaged: it names no directory for the home.");
+    out[n] = 0;
+    if (strlen(out) != n || strchr(out, '/') != NULL || strcmp(out, ".") == 0 || strcmp(out, "..") == 0) fail("This app's file is damaged: it names a directory outside the home.");
+    return 1;
+}
+
+/** Whether [path] is a directory itself, not a link to one. */
+static int isDirectory(const char *path) {
+    struct stat about;
+    return lstat(path, &about) == 0 && S_ISDIR(about.st_mode);
+}
+
+/** The apps directory in [name] in the person's home, made where it is not there, into [out]; 0 where there is no home to write in. */
+static int homeBase(const char *name, char *out) {
+    const char *home = getenv("HOME");
+    if (home == NULL || home[0] != '/') {
+        struct passwd *person = getpwuid(getuid());
+        home = person == NULL ? NULL : person->pw_dir;
+    }
+    struct stat about;
+    if (home == NULL || home[0] != '/' || strlen(home) + strlen(name) >= PATH_MAX - 512) return 0;
+    if (stat(home, &about) != 0 || !S_ISDIR(about.st_mode)) return 0;
+    snprintf(out, PATH_MAX, "%s/%s/apps", home, name);
+    directories(out);
+    return stat(out, &about) == 0 && S_ISDIR(about.st_mode) && access(out, W_OK | X_OK) == 0;
+}
+
+/** Makes [path] and those above it, again where another app's end removed an empty one meanwhile. */
+static void keptDirectories(char *path) {
+    for (int i = 0; i < 50; i++) {
+        directories(path);
+        if (access(path, F_OK) == 0) return;
+        usleep(2000);
+    }
+}
+
+/** Removes the directory [path] where it is empty, and no link. */
+static void removeEmpty(const char *path) {
+    if (isDirectory(path)) rmdir(path);
+}
+
+/**
+ * Takes the app's lock, [path]: once it is free where [wait], else -1 where another run holds it. The lock's file goes as an
+ * app ends, so one taken is only the lock where it is still the file of that name.
+ */
+static int takeLock(const char *path, int create, int wait) {
+    for (;;) {
+        int lock = open(path, O_RDWR | O_CLOEXEC | (create ? O_CREAT : O_NOFOLLOW), 0644);
+        if (lock < 0) return -1;
+        if (flock(lock, wait ? LOCK_EX : LOCK_EX | LOCK_NB) != 0) {
+            close(lock);
+            return -1;
+        }
+        struct stat taken, named;
+        if (fstat(lock, &taken) == 0 && stat(path, &named) == 0 && taken.st_dev == named.st_dev && taken.st_ino == named.st_ino) return lock;
+        close(lock);
+    }
+}
+
+/** Removes the markers of [name]'s versions in [base] no run holds; whether a run holds one. The caller holds the app's lock. */
+static int dropMarkers(const char *base, const char *name) {
+    DIR *directory = opendir(base);
+    if (directory == NULL) return 1;
+    int running = 0;
+    char *path = (char *)allocate(PATH_MAX);
+    struct dirent *entry;
+    while ((entry = readdir(directory)) != NULL) {
+        const char *suffix = afterKey(entry->d_name, name);
+        if (suffix == NULL || strcmp(suffix, ".running") != 0) continue;
+        snprintf(path, PATH_MAX, "%s/%s", base, entry->d_name);
+        int held = open(path, O_RDWR | O_CLOEXEC | O_NOFOLLOW);
+        // One that cannot be opened may be a run's.
+        if (held < 0 || flock(held, LOCK_EX | LOCK_NB) != 0) running = 1;
+        else unlink(path);
+        if (held >= 0) close(held);
+    }
+    closedir(directory);
+    free(path);
+    return running;
+}
+
+/** A file a run left in launches/<name>: of the run [end], and when it was written. */
+typedef struct {
+    char *file;
+    long pid, app, end;
+    int ofApp, running;
+    int64_t written;
+} Left;
+
+/** Whether the process [pid] runs. */
+static int runs(long pid) { return pid > 0 && pid <= INT_MAX && (kill((pid_t)pid, 0) == 0 || errno == EPERM); }
+
+/** The process [file] is named after, as the launcher (its record) or the JVM ([ofApp]: its crash log, its heap dump) names what a run leaves; 0 for any other file. */
+static long leftBy(const char *file, int *ofApp) {
+    static const char *const before[] = {"", "", "", "hs_err_pid", "java_pid"};
+    static const char *const after[] = {".txt", ".stderr.txt", ".dmp", ".log", ".hprof"};
+    for (int i = 0; i < 5; i++) {
+        size_t skip = strlen(before[i]);
+        if (strncmp(file, before[i], skip) != 0 || file[skip] < '1' || file[skip] > '9') continue;
+        char *end;
+        errno = 0;
+        long pid = strtol(file + skip, &end, 10);
+        if (errno != 0 || strcmp(end, after[i]) != 0) continue;
+        *ofApp = i >= 3;
+        return pid;
+    }
+    return 0;
+}
+
+/** Whether the file [path] is a launcher's record, and the app's process it names into [app]. */
+static int isRecord(const char *path, long *app) {
+    char text[1025];
+    int file = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    if (file < 0) return 0;
+    ssize_t n = read(file, text, sizeof(text) - 1);
+    close(file);
+    text[n > 0 ? n : 0] = 0;
+    if (strncmp(text, "app ", 4) != 0) return 0;
+    const char *named = strstr(text, "\napp process: ");
+    *app = named == NULL ? 0 : strtol(named + 14, NULL, 10);
+    return 1;
+}
+
+/**
+ * Of what runs of the app that ended badly left in [records], keeps the last [kept] ends' and removes the others': only the
+ * files the launcher and the JVM name so, and none of a run that still runs, but for [ended], this one, once it has ended.
+ */
+static void tidyRecords(const char *records, int kept, long ended) {
+    DIR *directory = isDirectory(records) ? opendir(records) : NULL;
+    if (directory == NULL) return;
+    Left *left = NULL;
+    size_t count = 0, room = 0;
+    char *path = (char *)allocate(PATH_MAX);
+    struct dirent *entry;
+    while ((entry = readdir(directory)) != NULL) {
+        int ofApp = 0;
+        long pid = leftBy(entry->d_name, &ofApp), app = 0;
+        if (pid == 0) continue;
+        snprintf(path, PATH_MAX, "%s/%s", records, entry->d_name);
+        struct stat about;
+        if (lstat(path, &about) != 0 || !S_ISREG(about.st_mode)) continue;
+        const char *dot = strchr(entry->d_name, '.');
+        if (strcmp(dot, ".txt") == 0 && !isRecord(path, &app)) continue;
+        if (count == room) {
+            room = room == 0 ? 64 : room * 2;
+            Left *more = (Left *)realloc(left, room * sizeof(Left));
+            if (more == NULL) break;
+            left = more;
+        }
+        Left *l = &left[count++];
+        *l = (Left){strdup(entry->d_name), pid, app, pid, ofApp, pid != ended && runs(pid), (int64_t)about.st_mtim.tv_sec * 1000000000 + about.st_mtim.tv_nsec};
+        if (l->file == NULL) fail("The launcher ran out of memory starting this app.");
+    }
+    closedir(directory);
+    // What the JVM left is of the run whose record names the JVM's process; with no record, of an end of its own.
+    for (size_t i = 0; i < count; i++) {
+        if (!left[i].ofApp) continue;
+        left[i].end = -left[i].pid;
+        for (size_t j = 0; j < count; j++) if (left[j].app == left[i].pid) left[i].end = left[j].pid;
+    }
+    // Each end is as new as the last file it left, and runs where any of them says so.
+    for (size_t i = 0; i < count; i++) {
+        for (size_t j = 0; j < count; j++) {
+            if (left[j].end != left[i].end) continue;
+            if (left[j].written > left[i].written) left[i].written = left[j].written;
+            if (left[j].running) left[i].running = 1;
+        }
+    }
+    for (size_t i = 0; i < count; i++) {
+        if (left[i].running) continue;
+        int newer = 0;
+        for (size_t j = 0; j < count; j++) {
+            int first = 1;
+            for (size_t k = 0; k < j && first; k++) first = left[k].end != left[j].end;
+            if (first && !left[j].running && (left[j].written > left[i].written || (left[j].written == left[i].written && left[j].end > left[i].end))) newer++;
+        }
+        if (newer < kept) continue;
+        snprintf(path, PATH_MAX, "%s/%s", records, left[i].file);
+        unlink(path);
+    }
+    for (size_t i = 0; i < count; i++) free(left[i].file);
+    free(left);
+    free(path);
+}
+
+/** Removes [base]'s launches/<name> and temp/<name> where they are empty, and the directories they are in. */
+static void removeEmptied(const char *base, const char *name) {
+    char *path = (char *)allocate(PATH_MAX);
+    static const char *const in[] = {"launches", "temp"};
+    for (int i = 0; i < 2; i++) {
+        snprintf(path, PATH_MAX, "%s/%s", base, in[i]);
+        if (!isDirectory(path)) continue;
+        snprintf(path, PATH_MAX, "%s/%s/%s", base, in[i], name);
+        removeEmpty(path);
+        snprintf(path, PATH_MAX, "%s/%s", base, in[i]);
+        removeEmpty(path);
+    }
+    free(path);
+}
+
+/** As the app's run ends, leaves [base] with its version and what the last few bad ends left, unless another run is there. */
+static void tidyEnd(const char *base, const char *name, const char *lockPath) {
+    // Another run that starts or ends holds the lock: one that ends does so for a moment, one that starts tidies as it ends.
+    int lock = takeLock(lockPath, 1, 0);
+    for (int i = 0; i < 50 && lock < 0; i++) {
+        usleep(20000);
+        lock = takeLock(lockPath, 1, 0);
+    }
+    if (lock < 0) return;
+    char *records = (char *)allocate(PATH_MAX);
+    snprintf(records, PATH_MAX, "%s/launches", base);
+    if (isDirectory(records)) {
+        snprintf(records, PATH_MAX, "%s/launches/%s", base, name);
+        tidyRecords(records, ENDS_KEPT, (long)getpid());
+    }
+    free(records);
+    if (!dropMarkers(base, name)) {
+        removeEmptied(base, name);
+        unlink(lockPath);
+    }
+    close(lock);
+}
+
+/**
+ * Removes what a launcher left in [old], the apps directory beside this program, before the app was kept in the home
+ * ([base]): this app's versions marked as unpacked, its lock, its card's times and its runs' records, once no run is
+ * there, then the directory where it is empty. What the app itself kept there (its cache, its crash reports, its temporary
+ * files) stays.
+ */
+static void leaveBeside(const char *old, const char *base, const char *name) {
+    struct stat was, is;
+    if (!isDirectory(old) || stat(old, &was) != 0 || stat(base, &is) != 0 || (was.st_dev == is.st_dev && was.st_ino == is.st_ino)) return;
+    char *path = (char *)allocate(PATH_MAX), *lockPath = (char *)allocate(PATH_MAX);
+    snprintf(lockPath, PATH_MAX, "%s/%s.lock", old, name);
+    // With no lock no launcher of this app was there; with one held, one starts there now, and the next start comes back.
+    int lock = takeLock(lockPath, 0, 0);
+    if (lock >= 0) {
+        removeOthers(old, name, NULL);
+        if (!dropMarkers(old, name)) {
+            snprintf(path, PATH_MAX, "%s/launches", old);
+            if (isDirectory(path)) {
+                snprintf(path, PATH_MAX, "%s/launches/%s", old, name);
+                tidyRecords(path, 0, 0);
+            }
+            removeEmptied(old, name);
+            static const char *const emptied[] = {"crashes", "cache"};
+            for (int i = 0; i < 2; i++) {
+                snprintf(path, PATH_MAX, "%s/%s", old, emptied[i]);
+                removeEmpty(path);
+            }
+            snprintf(path, PATH_MAX, "%s/%s.opening", old, name);
+            unlink(path);
+            // The lock stays with a version that could not go, for the next start.
+            int left = 0;
+            DIR *directory = opendir(old);
+            struct dirent *entry;
+            while (directory != NULL && (entry = readdir(directory)) != NULL) left |= afterKey(entry->d_name, name) != NULL;
+            if (directory != NULL) closedir(directory);
+            if (!left) unlink(lockPath);
+            rmdir(old);
+        }
+        close(lock);
+    }
+    free(path);
+    free(lockPath);
 }
 
 // ---- The splash ----
@@ -1377,6 +1684,20 @@ int main(int argc, char **argv) {
     char *own = strrchr(base, '/');
     if (own == NULL || strlen(base) >= PATH_MAX - 256) fail("The launcher could not tell which directory it is in.");
     strcpy(own, "/apps");
+    // Or, for an app kept in the person's home, the one there; where there is no home to write in, still the one beside it.
+    char homeName[256];
+    char *beside = NULL;
+    int kept = readHome(file, offset - splashSize, homeName);
+    if (kept) {
+        char *there = (char *)allocate(PATH_MAX);
+        if (homeBase(homeName, there)) {
+            beside = base;
+            base = there;
+        } else {
+            free(there);
+        }
+        errno = 0;
+    }
 
     // The app's card, at once: before anything is unpacked or started.
     splash.launched = launched;
@@ -1404,9 +1725,8 @@ int main(int argc, char **argv) {
     // One run of this app at a time chooses its directory, unpacks it, starts from it and removes other versions.
     char *lockPath = (char *)allocate(PATH_MAX);
     snprintf(lockPath, PATH_MAX, "%s/%s.lock", base, name);
-    int lock = open(lockPath, O_RDWR | O_CREAT | O_CLOEXEC, 0644);
-    if (lock < 0) fail("The launcher could not open this app's lock in the directory beside it.");
-    if (flock(lock, LOCK_EX) != 0) fail("The launcher could not take this app's lock in the directory beside it.");
+    int lock = takeLock(lockPath, 1, 1);
+    if (lock < 0) fail("The launcher could not take this app's lock where it unpacks it.");
 
     uint64_t unpacking = 0, unpacked = 0;
     // The app is unpacked where it runs, with no rename of the finished directory (the Windows launcher's rename of it
@@ -1444,7 +1764,8 @@ int main(int argc, char **argv) {
     free(wholeMark);
     if (ownPath != NULL && access(ownPath, X_OK) != 0) fail("The app beside this program has no launcher for it.");
     // Marked as running from its directory until the app ends: held by this program, which waits for it.
-    if (marker(directory, 0) < 0) fail("The launcher could not mark this app as running in the directory beside it.");
+    int marked = marker(directory, 0);
+    if (marked < 0) fail("The launcher could not mark this app as running where it unpacks it.");
 
     utf8FileNames();
     // The app learns the program people start it by; when the person started it and the splash it takes the place of.
@@ -1462,7 +1783,7 @@ int main(int argc, char **argv) {
     char *recordPath = (char *)allocate(PATH_MAX);
     char *home = (char *)allocate(PATH_MAX);
     snprintf(records, PATH_MAX, "%s/launches/%s", base, name);
-    directories(records);
+    keptDirectories(records);
     if (givenHome(directory, name, home)) {
         snprintf(records, PATH_MAX, "%s/launches/%s", home, name);
         directories(records);
@@ -1476,7 +1797,7 @@ int main(int argc, char **argv) {
     // (SingleFile): set for the app's own JVM, never through the environment, which every program it starts would inherit.
     char *temporary = (char *)allocate(PATH_MAX);
     snprintf(temporary, PATH_MAX, "%s/temp/%s", base, name);
-    directories(temporary);
+    keptDirectories(temporary);
     // With the name of the claim the app makes as it starts, which says the launch and its splash are its own; with
     // none, the app takes neither, and the splash goes at once.
     const char *runtime = getenv("XDG_RUNTIME_DIR");
@@ -1533,13 +1854,23 @@ int main(int argc, char **argv) {
     close(file);
 
     removeOthers(base, name, directoryName);
+    // What runs whose launcher was ended with them left, which no end of theirs tidied.
+    if (kept) {
+        char *ends = (char *)allocate(PATH_MAX);
+        snprintf(ends, PATH_MAX, "%s/launches/%s", base, name);
+        tidyRecords(ends, ENDS_KEPT, 0);
+        free(ends);
+    }
     flock(lock, LOCK_UN);
     close(lock);
+    // What a launcher left beside this program before the app was kept in the home; a command asked many times a minute leaves it to the app.
+    if (beside != NULL && ownPath == NULL) leaveBeside(beside, base, name);
 
     int status = 0;
     while (waitpid(started, &status, 0) < 0) {
         if (errno != EINTR) fail("The launcher lost the app it started.");
     }
+    child = 0;
     closeSplash();
     // A claim no app took: its socket file goes with this program.
     if (claimPath[0] != 0) unlink(claimPath);
@@ -1556,6 +1887,10 @@ int main(int argc, char **argv) {
         }
     } else if (ownPath == NULL) {
         unlink(recordPath);
+    }
+    if (kept) {
+        close(marked);
+        tidyEnd(base, name, lockPath);
     }
     return code;
 }

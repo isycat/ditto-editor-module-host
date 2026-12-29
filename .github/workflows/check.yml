@@ -45,7 +45,7 @@ jobs:
 
             - name: Xvfb and EGL, which the integration tests open and draw their windows with (ditto.gradle.HeadlessDisplay, toolkit.ui.host.Egl), and the web engine toolkit-webview draws a page with
               if: runner.os == 'Linux'
-              run: sudo apt-get update && sudo apt-get install -y xvfb libegl1 libegl-mesa0 libwebkit2gtk-4.1-0
+              run: sudo apt-get update && sudo apt-get install -y xvfb openbox libegl1 libegl-mesa0 libwebkit2gtk-4.1-0
 
             # The native program's window against the JVM's, pixel for pixel (docs/editor-module-native.md); the pictures
             # also in the log, for a reader that can fetch the run's log but not its artifacts.
@@ -139,6 +139,14 @@ jobs:
               if: runner.os == 'Windows' && inputs.part == 'native' && inputs.repeat == '' && inputs.tests == ''
               shell: bash
               run: ./gradlew :editor-module-frame:mingwX64Test --rerun --tests '*NativePenWindowTest' --tests '*WindowBecomesTest' --tests '*DialogWindowsTest' --tests '*BesideWindowsTest' --tests '*StagedInputTest' --tests '*SystemEndTest' --tests '*InterfaceFailureTest' --tests '*ProgramStartTest' --tests '*SearchAskedTest' --tests '*WindowPointerTest' --tests '*LoneModifierWindowTest' --tests '*EscapeWindowTest' --tests '*WindowKeysWindowTest' --tests '*TextMenuWindowTest' --tests '*InterfaceDeviceEarlyTest' --tests '*OpenGlAfterTest' --tests '*CarriedOverWindowTest' --tests '*PickerKeysAfterClickTest' :toolkit-widgets:mingwX64Test --rerun --tests '*WindowGlTest' -Pditto.system=windows -Pditto.part=native
+              env:
+                  TOOLKIT_PRIVATE_DISPLAY: '1'
+
+            # In a process of its own: once a test has asked for OpenGL, no window of its process is drawn by the processor.
+            - name: A window the processor draws, on Windows
+              if: runner.os == 'Windows' && inputs.part == 'native' && inputs.repeat == '' && inputs.tests == ''
+              shell: bash
+              run: ./gradlew :editor-module-frame:mingwX64Test --rerun --tests '*KeptPictureTest' -Pditto.system=windows -Pditto.part=native
               env:
                   TOOLKIT_PRIVATE_DISPLAY: '1'
 

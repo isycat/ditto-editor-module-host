@@ -1,6 +1,7 @@
 package toolkit.ui
 
 import com.isycat.compose.ditto.Button as DittoButton
+import com.isycat.compose.ditto.SelectableText
 import com.isycat.compose.ditto.Text
 import com.isycat.compose.ditto.DittoIcons
 import com.isycat.compose.ditto.Ditto
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -100,7 +100,7 @@ fun CrashCard(program: String, crash: CrashShown, sending: CrashSending?, copy: 
             Text("The report, with every thread's stack and what the program was doing, is in this directory:".loc, color = quiet, lines = 2)
             // The directory of reports on one line and the report's own directory below it: a path has no spaces to wrap
             // at, so as one line it would break at its drive's colon and lose its end, the part that names the run.
-            SelectionContainer(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Ditto.colors.surfaceLowest).padding(horizontal = 12.dp, vertical = 8.dp)) {
+            SelectableText(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Ditto.colors.surfaceLowest).padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Column {
                     val path = crash.directory
                     val cut = path.lastIndexOfAny(charArrayOf('/', '\\')) + 1

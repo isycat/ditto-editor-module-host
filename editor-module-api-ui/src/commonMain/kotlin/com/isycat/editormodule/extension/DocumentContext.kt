@@ -53,8 +53,10 @@ interface DocumentContext : ModuleContext {
     }
 
     /**
-     * Tells the person [notice] over the window that shows [from], the main one for null, in place of the one told last:
-     * that a save failed, that a file changed on disk. It stays until it is put away or goes by itself. Whether the host
+     * Tells the person [notice], in place of the one told last from the same document: that a save failed, that a file changed
+     * on disk. One told [from] a document shows while that is in front, comes back with it, and goes as it closes; one of
+     * work under way ([toolkit.ui.Notice.progress]) stays over the window's other tabs too, with what comes of it. For null it
+     * shows over the main window whatever is in front. It stays until it is put away or goes by itself. Whether the host
      * shows it: where false, whoever tells it says it some other way. From any thread.
      */
     fun tell(notice: toolkit.ui.Notice, from: EditorDocument? = null): Boolean = false

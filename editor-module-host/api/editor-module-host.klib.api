@@ -1337,6 +1337,7 @@ final val com.isycat.editormodule.host/systemHost // com.isycat.editormodule.hos
 final val com.isycat.editormodule.host/systemRuns // com.isycat.editormodule.host/systemRuns|{}systemRuns[0]
     final fun <get-systemRuns>(): com.isycat.editormodule.host/Runs // com.isycat.editormodule.host/systemRuns.<get-systemRuns>|<get-systemRuns>(){}[0]
 
+final fun (androidx.compose.ui/Modifier).com.isycat.editormodule.host/keepsKeyboard(): androidx.compose.ui/Modifier // com.isycat.editormodule.host/keepsKeyboard|keepsKeyboard@androidx.compose.ui.Modifier(){}[0]
 final fun (androidx.compose.ui/Modifier).com.isycat.editormodule.host/routesKeys(com.isycat.editormodule.host/InputRouter): androidx.compose.ui/Modifier // com.isycat.editormodule.host/routesKeys|routesKeys@androidx.compose.ui.Modifier(com.isycat.editormodule.host.InputRouter){}[0]
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_ActionBarPiece$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_ActionBarPiece$stableprop_getter|com_isycat_editormodule_host_ActionBarPiece$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.host/com_isycat_editormodule_host_DockGeometry$stableprop_getter(): kotlin/Int // com.isycat.editormodule.host/com_isycat_editormodule_host_DockGeometry$stableprop_getter|com_isycat_editormodule_host_DockGeometry$stableprop_getter(){}[0]

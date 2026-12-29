@@ -55,7 +55,8 @@ object InterfaceDevice {
     /**
      * The device the interface's OpenGL context draws on, once a window, shown or not, has drawn with it;
      * null where the context cannot import pictures by the platform's handles: GL_EXT_memory_object_fd and
-     * GL_EXT_semaphore_fd on Linux, GL_EXT_memory_object_win32 and GL_EXT_semaphore_win32 on Windows.
+     * GL_EXT_semaphore_fd on Linux, GL_EXT_memory_object_win32 and GL_EXT_semaphore_win32 on Windows. Null also where
+     * the system has no OpenGL at all, and the processor draws the windows.
      */
     val sharing: Deferred<SharedPictures.Device?>
         get() {
@@ -67,6 +68,8 @@ object InterfaceDevice {
     private fun ask() {
         if (asked) return
         asked = true
+        // Also a card the processor plays may share pictures: the windows are to draw through it then.
+        WindowGraphics.need()
         readAfterNextFrame()
     }
 
@@ -78,6 +81,7 @@ object InterfaceDevice {
     private fun readAfterNextFrame() {
         WindowGraphics.afterFrame {
             if (WindowGraphics.context != null) device.complete(SharingGl.find()?.device())
+            else if (!WindowGraphics.comes) device.complete(null)
             else DesktopNativeMainThread.dispatcher.dispatch(EmptyCoroutineContext, Runnable { readAfterNextFrame() })
         }
     }
@@ -120,6 +124,7 @@ private class SharedPicturesNode(private var source: SharedPictures) : Modifier.
 
     override fun onAttach() {
         attached += this
+        WindowGraphics.need()
         // As each frame starts, its composition run: draws again where the source has finished a picture since, as the
         // JVM's views are told at every frame (InterfaceFrames.watch).
         coroutineScope.launch {
