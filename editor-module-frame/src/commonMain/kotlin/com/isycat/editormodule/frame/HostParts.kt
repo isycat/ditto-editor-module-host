@@ -1,5 +1,9 @@
 package com.isycat.editormodule.frame
 
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import com.isycat.compose.ditto.AroundView
 import com.isycat.compose.ditto.ViewPanels
 import androidx.compose.runtime.getValue
@@ -101,7 +105,7 @@ fun ColumnScope.HostBody(
     androidx.compose.runtime.LaunchedEffect(covers) { if (covers) state.keysToFront = true }
     UnderNotice(
         // Over the document or Preferences, whichever shows. A press on it leaves the editing keys where they were.
-        notice = { placed -> NoticePlace(program.noticeTop(state)) { Box(placed.pressesLeaveKeys(state)) { WindowNotice(state, program, torn, fileTypes) } } },
+        notice = { placed -> NoticePlace(program.noticeTop(state)) { Box(placed.pressesLeaveKeys(state).keysGoBack()) { WindowNotice(state, program, torn, fileTypes) } } },
         top = { program.noticeTop(state) },
         goes = { noticeGoes(state, torn) },
         Modifier.weight(1f).fillMaxWidth(),
@@ -416,6 +420,23 @@ internal class KeysBeforePress {
 
 /** The window's [KeysBeforePress], which its whole content's [pressesGiveKeys] keeps; null outside a window's screen. */
 internal val LocalKeysBeforePress = androidx.compose.runtime.staticCompositionLocalOf<KeysBeforePress?> { null }
+
+/** Once a key pressed on a notice's button has put the notice away, and the button that had the keyboard with it, the view has it again. */
+@Composable
+private fun Modifier.keysGoBack(): Modifier {
+    val areas = LocalAreas.current ?: return this
+    var gone by remember { mutableStateOf(0) }
+    val pressed = remember { booleanArrayOf(false) }
+    androidx.compose.runtime.LaunchedEffect(gone) { if (gone > 0) areas.backToView() }
+    return onPreviewKeyEvent {
+        if (it.type == KeyEventType.KeyDown) pressed[0] = true
+        false
+    }.onSizeChanged {
+        if (it.height > 0) return@onSizeChanged
+        if (pressed[0]) gone++
+        pressed[0] = false
+    }
+}
 
 /**
  * A press here, in the window's bar or on a notice, leaves the editing keys where they were: what it opens, quick search

@@ -66,6 +66,11 @@ internal class FrameAreas(private val state: HostDocuments, private val torn: Ta
         return false
     }
 
+    /** The view has the keyboard again, as what had it went out of the window with nothing in its place. */
+    fun backToView() {
+        if (!somewhere) enter(WindowArea.VIEW)
+    }
+
     private fun enter(area: WindowArea): Boolean {
         val requester = requesters[area]
         // Docked ones are out of sight behind what covers the window.

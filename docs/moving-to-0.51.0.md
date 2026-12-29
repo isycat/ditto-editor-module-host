@@ -1,6 +1,6 @@
 # Host 0.51.0
 
-It brings compose-lib 1.0.19.
+It brings compose-lib 1.0.19 and compose-kmp 1.13.0-25.
 
 ## Several save types, a project's directory among them (EDITOR-208)
 
@@ -40,6 +40,7 @@ It brings compose-lib 1.0.19.
   program's own tests that press F6 into a field press Tab after it.
 - A dialog opens with the keyboard in its first field, or on its main button. One that opens in an empty search gives that `onEscape`, so
   that a single Escape closes it.
+- After Tab to a notice's button and Enter, typing goes on in the document (EDITOR-125).
 - F6 comes back to a view from the panels that float over it.
 
 ## The originals' look and behaviour (compose-lib 1.0.19)

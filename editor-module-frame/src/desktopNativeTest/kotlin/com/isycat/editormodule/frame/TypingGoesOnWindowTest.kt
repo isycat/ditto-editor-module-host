@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
@@ -65,6 +66,25 @@ class TypingGoesOnWindowTest {
         hand.click(at("Close")!!)
         waitFor("the notice's going") { at("Exported 4 files") == null }
     }
+
+    @Test
+    fun afterANoticeIsClosedByTheKeys() = inWindow { hand ->
+        state.notice = Notice("Exported 4 files")
+        waitFor("the notice") { at("Exported 4 files") != null }
+        // As Tab brings it from a view that doesn't type a tab.
+        node("Close")!!.config[SemanticsActions.RequestFocus].action!!.invoke()
+        waitFor("the keyboard on its button") { focused("Close") }
+        press(hand, Key.Enter)
+        waitFor("the notice's going") { at("Exported 4 files") == null }
+        waitFor("the keyboard in the field") { !focused("Close") && window.semanticsOwners.any { owner -> owner.getAllSemanticsNodes(mergingEnabled = false).any { it.config.getOrNull(SemanticsProperties.EditableText) != null && it.config.getOrNull(SemanticsProperties.Focused) == true } } }
+    }
+
+    private fun node(name: String) = window.semanticsOwners.firstNotNullOfOrNull { owner ->
+        owner.getAllSemanticsNodes(mergingEnabled = true).firstOrNull { name in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() && SemanticsActions.RequestFocus in it.config }
+    }
+
+    /** Whether the button of that name has the keyboard. */
+    private fun focused(name: String) = node(name)?.config?.getOrNull(SemanticsProperties.Focused) == true
 
     @Test
     fun afterAFeedbackNoteIsClosed() = inWindow { hand ->
