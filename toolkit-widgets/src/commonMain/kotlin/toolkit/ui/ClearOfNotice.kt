@@ -2,6 +2,7 @@ package toolkit.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
@@ -16,6 +17,7 @@ import androidx.compose.ui.layout.onPlaced
  * What a window's notice may not cover: each place in the window's content marked [clearOfNotice]. The window's frame
  * makes one, gives it to its content as [LocalNoticeClearance], and moves the content below a notice that [meets] one.
  */
+@Stable
 class NoticeClearance {
     private var content: LayoutCoordinates? = null
     private val places = mutableStateMapOf<Any, Rect>()

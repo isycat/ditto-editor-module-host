@@ -2,6 +2,7 @@ package com.isycat.editormodule.host
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -28,6 +29,7 @@ import toolkit.ui.model.DocumentHistory
  * save, as everything in it applies at once. In front of the main window it covers all of it below the title bar, the
  * panels and the status line too, which stay as they are behind it ([HostDocuments.worksOn]).
  */
+@Stable
 class PreferencesDocument internal constructor(
     private val onEscape: () -> Unit,
     override val backForward: BackForward,
