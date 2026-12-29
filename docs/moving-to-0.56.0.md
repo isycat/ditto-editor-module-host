@@ -1,6 +1,6 @@
 # Host 0.56.0
 
-It takes compose-kmp 1.13.0-26 and its skiko 0.156.1-5.
+It takes compose-kmp 1.13.0-26 with its skiko 0.156.1-5, and compose-lib 1.0.46.
 
 ## Native windows without a graphics card
 
