@@ -238,7 +238,7 @@ class WindowKeysTest {
         assertEquals("left", c.at, "Shift+F6 goes back")
     }
 
-    /** After a press of the pointer, which hides the ring, F6 shows where it brought the keyboard, at every part it goes to but the view. */
+    /** After a press of the pointer, which hides the ring, F6 shows where it brought the keyboard, at every part it goes to but the view. What it says of itself may show beside it. */
     @Test
     fun f6ShowsWhereTheKeyboardWent() = window {
         fun picture(): List<Int> {
@@ -254,13 +254,13 @@ class WindowKeysTest {
         val before = picture()
         press(Key.F6)
         val right = changed(before, picture())
-        assertTrue(right.size > 40 && right.all { it.x > 700f }, "the ring in the panel at the right: ${right.size}")
+        assertTrue(right.count { it.x > 700f && it.y > 60f } > 40, "the ring in the panel at the right: ${right.size}")
         press(Key.F6)
         val title = changed(before, picture())
-        assertTrue(title.size > 40 && title.all { it.y < 60f }, "in the title bar: ${title.size}")
+        assertTrue(title.count { it.y < 60f } > 40, "in the title bar: ${title.size}")
         press(Key.F6)
         val left = changed(before, picture())
-        assertTrue(left.size > 40 && left.all { it.x < 500f }, "in the panel at the left: ${left.size}")
+        assertTrue(left.count { it.x < 500f && it.y > 60f } > 40, "in the panel at the left: ${left.size}")
     }
 
     /** Presses the tab at [x] of the title bar. */
