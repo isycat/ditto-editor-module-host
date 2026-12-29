@@ -2,7 +2,6 @@ package toolkit.ui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEvent
-import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.text.font.Font
 
 /*
@@ -10,20 +9,7 @@ import androidx.compose.ui.text.font.Font
  * in one canvas: tips and popups are layers of it.
  */
 
-internal actual val platformWidgets: WidgetPlatform = NativeWidgets
-
-/** [InWindow], with the resize pointers the system draws where the native window shows them. */
-private object NativeWidgets : WidgetPlatform by InWindow {
-    override val acrossPointer: PointerIcon get() = acrossPointerIcon
-
-    override val upDownPointer: PointerIcon get() = upDownPointerIcon
-}
-
-/** The pointer over what drags across (left and right arrows). */
-internal expect val acrossPointerIcon: PointerIcon
-
-/** The pointer over what drags up and down. */
-internal expect val upDownPointerIcon: PointerIcon
+internal actual val platformWidgets: WidgetPlatform = InWindow
 
 /** A native window's scroll deltas are its wheel's notches already, a trackpad's fractions of one, as on the desktop JVM. */
 actual fun PointerEvent.wheelNotches(): Offset {

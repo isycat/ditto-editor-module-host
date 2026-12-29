@@ -93,10 +93,14 @@ class PanelSizeWindowTest {
         delay(30)
     }
 
-    private suspend fun drag(x: Int, y: Int, dx: Int, dy: Int) {
+    /** Pressed at [x], [y] and moved, with [wanted] shown all along where that is given. */
+    private suspend fun drag(x: Int, y: Int, dx: Int, dy: Int, wanted: PointerSizes? = null, what: String = "") {
         TestMouse.left(true)
         delay(30)
-        for (step in 1..4) to(x + dx * step / 4, y + dy * step / 4, held = true)
+        for (step in 1..4) {
+            to(x + dx * step / 4, y + dy * step / 4, held = true)
+            if (wanted != null) arrows(wanted, "arrows while dragged, step $step, $what")
+        }
         TestMouse.left(false)
         delay(30)
     }
@@ -177,6 +181,32 @@ class PanelSizeWindowTest {
                 drag(middle, foot + by + off, 0, by)
                 waitFor("panel higher again, $said") { abs(height()!! - before - 40) <= 2 }
                 println("$said: ok, foot drawn ${drawnFoot()}, sizes ${places.width(Edge.Left)} ${places.width(Edge.Right)} ${height()}")
+            }
+            assertEquals(emptyList(), unseen)
+        }
+    }
+
+    /** Beside the heading, which has the hand, and far past the widest and the narrowest a panel gets, where the edge stays behind. */
+    @Test
+    fun arrowsStayThroughTheWholeDrag() {
+        if (!mayOpenWindows()) return println("skipped: somebody may sit at this screen")
+        shown(Disk.temporaryDirectory("panel-arrows")) {
+            for (start in listOf(220, 288, 500)) for ((what, down) in listOf("beside the heading" to -20, "below it" to 20)) for (by in listOf(380, -380)) {
+                val said = "$what, from $start by $by, at $density"
+                inside = null
+                places = PanelPlaces(listOf("a"), emptyList(), "width|Left|$start.0\nLeft|||false||a|a")
+                waitFor("the panel, $said") { inside != null }
+                delay(100)
+                val x = right() + 3
+                val y = (inside!!.top + down * density).toInt()
+                to(x, y)
+                arrows(PointerSizes.ACROSS, "sideways arrows, $said")
+                // Within the window: outside it the system has its own pointer.
+                val room = checkNotNull(pointer.contentOnScreen()).width - 10 - x
+                drag(x, y, (by * density).toInt().coerceIn(20 - x, room), 0, PointerSizes.ACROSS, said)
+                val wanted = if (by > 0) 560f else 220f
+                waitFor("panel at its limit, $said") { abs(places.width(Edge.Left).value - wanted) < 1 }
+                println("$said: ok")
             }
             assertEquals(emptyList(), unseen)
         }

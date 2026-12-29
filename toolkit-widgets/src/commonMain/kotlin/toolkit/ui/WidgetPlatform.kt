@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.isycat.compose.ditto.Resizes
 import kotlin.math.roundToInt
 
 /**
@@ -72,9 +73,10 @@ internal expect val platformWidgets: WidgetPlatform
 
 /** Tips and popups as layers of the one surface the interface draws on: a browser page's canvas, say. */
 object InWindow : WidgetPlatform {
-    override val acrossPointer: PointerIcon get() = PointerIcon.Hand
+    // The ditto parts' own on every platform: arrows, never the hand.
+    override val acrossPointer: PointerIcon get() = Resizes.Across.pointer
 
-    override val upDownPointer: PointerIcon get() = PointerIcon.Hand
+    override val upDownPointer: PointerIcon get() = Resizes.UpDown.pointer
 
     /** None: the menus draw no shadow, on a page as on the desktop. */
     override val popupShadows: Boolean get() = false
