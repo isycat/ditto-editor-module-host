@@ -1,5 +1,15 @@
 # Host 0.49.0
 
+## Pictures in a `SharedView` (EDITOR-192)
+
+- Windows: the host asks a picture for its handles once (`takeHandles()`), keeps them open for as long as the picture may be shown again,
+  and closes them once, when it is `retired` and no view has it, or it is garbage. Since 0.46.0 it took and closed them at every import:
+  a view could stay black, and one shown again could close a handle of something else in the program. A producer still closes none it
+  gave, and marks its pictures `retired` as it closes, so that their memory goes at once.
+- `SharedPictures.refuse(picture)` is new, called for a picture OpenGL could not import: neither its ready semaphore was waited on nor
+  its done semaphore is ever signalled. By default the producer does nothing and never draws into that picture again. To use it again,
+  override it: free it, and wait on ready yourself, not on done.
+
 ## Home in the title bar
 
 - Its tooltip shows New's keys only where New opens the start page: none with `newMakesDocument`, or where the program runs New itself
