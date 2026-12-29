@@ -26,3 +26,9 @@ Nothing has to change to take this host. A program that moves to the list:
 
 From then on one number changes with a new host. A program can still give one thing another version, `version("compose-lib", "…")` after
 `from(…)`.
+
+## A press held still lists what overlaps
+
+`HeldPress` keeps the list, `Modifier.heldPress` hears the press and stands after the view's own gestures, and `HeldList` draws the list in the
+same box as the view. A program gives what lies under the pointer, each an `UnderPress`. A view that hears its presses itself calls `open`,
+`letGo` and `close` on it. `NodeGraph` does it by itself.
