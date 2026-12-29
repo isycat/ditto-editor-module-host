@@ -9,6 +9,7 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.sizeOf
 import platform.windows.CURSORINFO
+import platform.windows.GetCursor
 import platform.windows.GetCursorInfo
 import platform.windows.GetCursorPos
 import platform.windows.IDC_SIZENS
@@ -42,13 +43,20 @@ internal actual object TestMouse {
         IntOffset(point.x, point.y)
     }
 
+    private var said = ""
+
     actual fun sizes(): PointerSizes? = memScoped {
         val info = alloc<CURSORINFO>()
         info.cbSize = sizeOf<CURSORINFO>().convert()
-        if (GetCursorInfo(info.ptr) == 0) return null
-        when (info.hCursor) {
-            LoadCursorW(null, IDC_SIZEWE) -> PointerSizes.ACROSS
-            LoadCursorW(null, IDC_SIZENS) -> PointerSizes.UP_DOWN
+        val told = GetCursorInfo(info.ptr) != 0
+        val across = LoadCursorW(null, IDC_SIZEWE)
+        val upDown = LoadCursorW(null, IDC_SIZENS)
+        // What the window set last, on its own thread, where this runs; what the system shows may be a picture of it for the display's scaling.
+        val set = GetCursor()
+        "pointer: told $told, flags ${info.flags}, shown ${info.hCursor}, set $set, across $across, up and down $upDown".let { if (it != said) println(it); said = it }
+        when {
+            set == across || info.hCursor == across -> PointerSizes.ACROSS
+            set == upDown || info.hCursor == upDown -> PointerSizes.UP_DOWN
             else -> PointerSizes.OTHER
         }
     }

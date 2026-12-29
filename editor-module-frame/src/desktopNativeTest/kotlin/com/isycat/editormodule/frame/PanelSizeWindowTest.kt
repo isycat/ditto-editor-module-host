@@ -80,6 +80,13 @@ class PanelSizeWindowTest {
         withTimeoutOrNull(5_000) { while (!ready()) delay(10) } ?: error("no $what in 5 s: content at $inside, pointer ${TestMouse.pointer()} ${TestMouse.sizes()} in ${pointer.contentOnScreen()}, ${places.saved}")
     }
 
+    /** The arrows that should have shown and did not: told at the end, so that one run tells of the sizes too. */
+    private val unseen = mutableListOf<String>()
+
+    private suspend fun arrows(wanted: PointerSizes, what: String) {
+        withTimeoutOrNull(1_000) { while (TestMouse.sizes().let { it != null && it != wanted }) delay(10) } ?: unseen.add(what)
+    }
+
     private suspend fun to(x: Int, y: Int, held: Boolean = false) {
         val corner = checkNotNull(pointer.contentOnScreen()).topLeft
         IntOffset(corner.x + x, corner.y + y).let { if (held) TestMouse.drag(it) else TestMouse.put(it) }
@@ -152,24 +159,25 @@ class PanelSizeWindowTest {
                 val wide = right() - left()
                 val by = (40 * density).toInt()
                 to(x, y)
-                waitFor("sideways arrows, $said") { TestMouse.sizes().let { it == null || it == PointerSizes.ACROSS } }
+                arrows(PointerSizes.ACROSS, "sideways arrows, $said")
                 drag(x, y, by * sign, 0)
                 waitFor("wider panel, $said") { abs(right() - left() - wide - by) <= 2 }
 
                 val foot = drawnFoot() ?: (inside!!.bottom + 12 * density).toInt()
                 val middle = inside!!.center.x.toInt()
                 to(middle, foot + off)
-                waitFor("up and down arrows, $said") { TestMouse.sizes().let { it == null || it == PointerSizes.UP_DOWN } }
+                arrows(PointerSizes.UP_DOWN, "up and down arrows, $said")
                 drag(middle, foot + off, 0, by)
                 waitFor("higher panel, $said") { drawnFoot().let { if (it == null) height() != null else abs(it - foot - by) <= 2 } }
                 // Its edge is where it is drawn now: taken there again.
                 to(middle, foot + by + off)
-                waitFor("arrows on the new edge, $said") { TestMouse.sizes().let { it == null || it == PointerSizes.UP_DOWN } }
+                arrows(PointerSizes.UP_DOWN, "arrows on the new edge, $said")
                 val before = height()!!
                 drag(middle, foot + by + off, 0, by)
                 waitFor("panel higher again, $said") { abs(height()!! - before - 40) <= 2 }
                 println("$said: ok, foot drawn ${drawnFoot()}, sizes ${places.width(Edge.Left)} ${places.width(Edge.Right)} ${height()}")
             }
+            assertEquals(emptyList(), unseen)
         }
     }
 
