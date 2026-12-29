@@ -62,3 +62,7 @@ field with symbols it goes on to the next control. A program's own way round eit
 
 A `Field` or `TextArea` given `FieldCaret(SymbolPicks(…))` has a smiley at its end that opens its symbols in a small popup at the field, as an
 emoji picker does. The keyboard stays in the text.
+
+## A bar whose last groups stay
+
+`ActionBar(groups, last, place)` keeps the `last` groups out while the others go under More in a narrow view, for what a person came to do there.
