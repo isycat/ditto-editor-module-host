@@ -226,6 +226,37 @@ class HostDirectoriesTest {
         assertEquals(500.dp, documents.docks.rightWidth)
     }
 
+    @Test
+    fun aProgramClosesPanesInSomeEditorsUntilThePersonOpensThem() {
+        val console = object : EditorPanel<PanelPlace> by Files_ {
+            override val side = PanelSide.BOTTOM
+        }
+        fun closing() = documents(panel = console).apply { docks.closed = { if (it == "Drawing") setOf(Pane.BOTTOM) else emptySet() } }
+        val documents = closing()
+        val docks = documents.docks
+        fun entries() = hostMenu(documents, EditorProgram("notes", "Notes") {}) {}.map { it.label }
+        val drawing = Drawing("Sky.drawing")
+        val code = Plain("Main.kt", editor = "code")
+        documents.show(drawing)
+        assertFalse(docks.paneShown(Pane.BOTTOM), "the first editor too")
+        assertTrue("Show the bottom panels" in entries())
+        documents.show(code)
+        assertTrue(docks.paneShown(Pane.BOTTOM))
+        assertTrue("Hide the bottom panels" in entries())
+        assertTrue(perform(documents, com.isycat.editormodule.Command.BOTTOM_PANELS))
+        assertFalse(docks.paneShown(Pane.BOTTOM))
+        documents.show(drawing)
+        assertTrue(perform(documents, com.isycat.editormodule.Command.BOTTOM_PANELS))
+        assertTrue(docks.paneShown(Pane.BOTTOM))
+        docks.keep()
+
+        val again = closing()
+        again.show(Drawing("Sea.drawing"))
+        assertTrue(again.docks.paneShown(Pane.BOTTOM), "opened there by the person")
+        again.show(Plain("Main.kt", editor = "code"))
+        assertFalse(again.docks.paneShown(Pane.BOTTOM), "and closed here")
+    }
+
     /** A designed document's panes have other sizes while it shows as its code, and what is dragged is kept for each. */
     @Test
     fun aProgramSizesThePanesOverCodeApartFromDesign() {

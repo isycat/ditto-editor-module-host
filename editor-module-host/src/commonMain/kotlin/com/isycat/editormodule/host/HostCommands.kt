@@ -92,6 +92,12 @@ class HostMenu internal constructor(state: HostDocuments, program: EditorProgram
         MenuItem(if (shown) "Hide the left panels".loc else "Show the left panels".loc, keys.label(Command.LEFT_PANELS)) { state.docks.showPane(Pane.LEFT, !shown) }
     }
 
+    /** What shows or hides the bottom pane, where any panels dock there. */
+    val bottomPanels: MenuItem? = if (!state.docks.holdsPanels(Pane.BOTTOM)) null else {
+        val shown = state.docks.paneShown(Pane.BOTTOM)
+        MenuItem(if (shown) "Hide the bottom panels".loc else "Show the bottom panels".loc, keys.label(Command.BOTTOM_PANELS)) { showOrHide(state, Pane.BOTTOM) }
+    }
+
     /** What brings each panel that can show now to the front, for a View menu. */
     val panels: List<MenuItem> = panelEntries(state)
 
@@ -133,6 +139,7 @@ class HostMenu internal constructor(state: HostDocuments, program: EditorProgram
         add(redo)
         add(MenuItem.SEPARATOR)
         leftPanels?.let(::add)
+        bottomPanels?.let(::add)
         if (panels.isNotEmpty() && view == null) add(MenuItem(PANELS.loc, children = panels))
         addAll(overPanels)
         add(quickSearch)
@@ -268,17 +275,22 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
         Command.LARGER_INTERFACE -> settings.stepInterfaceSize(1)
         Command.SMALLER_INTERFACE -> settings.stepInterfaceSize(-1)
         Command.INTERFACE_AS_SET -> settings.interfaceSize = 1.0
-        Command.LEFT_PANELS -> {
-            if (!state.docks.holdsPanels(Pane.LEFT) || front?.coversWindow == true) return false
-            val hiding = state.docks.paneShown(Pane.LEFT)
-            state.docks.showPane(Pane.LEFT, !hiding)
-            // What had the keyboard there goes with the panels: the document in front takes it, as IntelliJ's editor
-            // does as a tool window hides, so the next Alt+1 is heard.
-            if (hiding) front?.takeKeyboard()
-        }
+        Command.LEFT_PANELS -> return showOrHide(state, Pane.LEFT)
+        Command.BOTTOM_PANELS -> return showOrHide(state, Pane.BOTTOM)
         // The editing ones reach the document in front while it has the keys (HostDocuments.frontTakesKeys).
         else -> return state.runs(command) || state.docks.panelOf(command)?.let { showOrHide(state, it) } ?: (state.frontTakesKeys && front?.perform(command) == true)
     }
+    return true
+}
+
+/** Shows [pane] or hides it. Whether it acted: not while nothing docks there, or a document covers the window. */
+private fun showOrHide(state: HostDocuments, pane: Pane): Boolean {
+    if (!state.docks.holdsPanels(pane) || state.front?.coversWindow == true) return false
+    val hiding = state.docks.paneShown(pane)
+    state.docks.showPane(pane, !hiding)
+    // What had the keyboard there goes with the panels: the document in front takes it, as IntelliJ's editor
+    // does as a tool window hides, so the next Alt+1 is heard.
+    if (hiding) state.front?.takeKeyboard()
     return true
 }
 
@@ -289,6 +301,7 @@ fun perform(state: HostDocuments, command: Command, onSearch: () -> Unit = {}): 
 val HOST_COMMANDS = setOf(
     Command.NEW, Command.OPEN, Command.SAVE, Command.SAVE_AS, Command.CLOSE_TAB, Command.QUICK_SEARCH, Command.PREFERENCES, Command.SHORTCUTS, Command.QUIT,
     Command.LARGER_INTERFACE, Command.SMALLER_INTERFACE, Command.INTERFACE_AS_SET, Command.NEXT_TAB, Command.PREVIOUS_TAB, Command.LEFT_PANELS,
+    Command.BOTTOM_PANELS,
 )
 
 /** The menu of the files opened lately. */
