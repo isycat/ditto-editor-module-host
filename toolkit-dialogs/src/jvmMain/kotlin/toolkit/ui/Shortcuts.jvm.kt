@@ -1,27 +1,27 @@
 package toolkit.ui
 
+import org.lwjgl.system.MemoryStack
+import org.lwjgl.system.MemoryUtil
+import org.lwjgl.system.macosx.MacOSXLibrary
 import toolkit.files.FilePath
-import toolkit.files.path
-import java.nio.ByteBuffer
+import toolkit.lwjgl.NativeFunction
+import toolkit.lwjgl.NativeFunction.Type
 import java.nio.charset.Charset
-import java.nio.file.Files
-import java.nio.file.attribute.UserDefinedFileAttributeView
 
 internal actual object ShortcutSystem {
-    private const val FINDER = "com.apple.FinderInfo"
     private val mac = System.getProperty("os.name").startsWith("Mac")
 
     /** Windows' own code page, whatever the JVM's default is. */
     private val page: Charset = runCatching { Charset.forName(System.getProperty("sun.jnu.encoding")) }.getOrDefault(Charset.defaultCharset())
     private val variable = Regex("%([^%]+)%")
 
-    actual fun isAlias(file: FilePath): Boolean {
-        if (!mac) return false
-        val view = Files.getFileAttributeView(file.path, UserDefinedFileAttributeView::class.java) ?: return false
-        if (FINDER !in view.list()) return false
-        val info = ByteBuffer.allocate(view.size(FINDER))
-        view.read(FINDER, info)
-        return info.position() > 8 && info[8].toInt() and 0x80 != 0
+    /** getxattr, as Java's own view of a file's attributes on a Mac has only those that Java itself wrote. */
+    private val attribute by lazy { NativeFunction(MacOSXLibrary.create("/usr/lib/libSystem.B.dylib").getFunctionAddress("getxattr"), Type.LONG, Type.POINTER, Type.POINTER, Type.POINTER, Type.ULONG, Type.UINT, Type.INT) }
+
+    actual fun isAlias(file: FilePath): Boolean = mac && MemoryStack.stackPush().use { stack ->
+        val info = stack.calloc(32)
+        val got = attribute.call(MemoryUtil.memAddress(stack.UTF8(file.text)), MemoryUtil.memAddress(stack.ASCII("com.apple.FinderInfo")), MemoryUtil.memAddress(info), 32, 0, 0)
+        got > 8 && info[8].toInt() and 0x80 != 0
     }
 
     actual fun letters(letters: ByteArray): String = String(letters, page)
