@@ -116,6 +116,15 @@ interface EditorDocument : DocumentModel {
      * screen). It reads whether it shows from [LocalDocumentShown]. None by default.
      */
     val keptComposed: Boolean get() = false
+
+    /**
+     * Makes another view of it, for a window that shows two places in it side by side: a document of the same file, work,
+     * undo and unsaved changes, with a place, a selection and a caret of its own. Asked as the person shows it on the other
+     * side too; a view gives further ones the same way. The host saves either for both, asks about their work once, as the
+     * last closes, and [close]s each as its own tab goes, so what they share goes with the last. Null, the default, for one
+     * shown in one place at a time.
+     */
+    val anotherView: (() -> EditorDocument)? get() = null
 }
 
 /**

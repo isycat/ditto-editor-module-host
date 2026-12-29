@@ -82,7 +82,7 @@ fun HostScreen(
     ) {
         // The bar and the notices leave the editing keys where a press on them found them.
         androidx.compose.runtime.CompositionLocalProvider(LocalKeysBeforePress provides keysBefore, LocalAreas provides areas, LocalWindowSides provides sides) {
-            Box(Modifier.windowArea(WindowArea.TITLE), propagateMinConstraints = true) { HostTitleBar(state, program, controls, torn, tearsOff, carry, onSearch) }
+            Box(Modifier.windowArea(WindowArea.TITLE).hearsKeysHeld(sides), propagateMinConstraints = true) { HostTitleBar(state, program, controls, torn, tearsOff, carry, onSearch) }
             HostBody(state, program, front, torn, fileTypes)
             if (com.isycat.compose.ditto.Ditto.touch) HostBottomBar(state, program, torn)
         }

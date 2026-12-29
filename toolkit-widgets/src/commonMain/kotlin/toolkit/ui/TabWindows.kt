@@ -228,6 +228,12 @@ class TabWindows<T : Any>(
         }
     }
 
+    /** [item] has just been added to the app's documents: it is where [beside], one of them, is, behind what is in front there. */
+    fun opened(item: T, beside: T) {
+        placed[beside]?.let { placed[item] = it }
+        if (beside in seconds) seconds[item] = Unit
+    }
+
     /** Brings [item] forward in the window holding it, which comes forward and is in use. */
     fun show(item: T) = changing {
         val window = placed[item]

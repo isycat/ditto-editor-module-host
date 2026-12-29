@@ -320,6 +320,7 @@ final class <#A: kotlin/Any> toolkit.ui/TabWindows { // toolkit.ui/TabWindows|nu
     final fun moveInto(#A, toolkit.ui/TabWindow<#A>?, kotlin/Int) // toolkit.ui/TabWindows.moveInto|moveInto(1:0;toolkit.ui.TabWindow<1:0>?;kotlin.Int){}[0]
     final fun moveInto(#A, toolkit.ui/TabWindow<#A>?, kotlin/Int, kotlin/Boolean) // toolkit.ui/TabWindows.moveInto|moveInto(1:0;toolkit.ui.TabWindow<1:0>?;kotlin.Int;kotlin.Boolean){}[0]
     final fun opened(#A) // toolkit.ui/TabWindows.opened|opened(1:0){}[0]
+    final fun opened(#A, #A) // toolkit.ui/TabWindows.opened|opened(1:0;1:0){}[0]
     final fun raiseActive() // toolkit.ui/TabWindows.raiseActive|raiseActive(){}[0]
     final fun show(#A) // toolkit.ui/TabWindows.show|show(1:0){}[0]
     final fun split(#A): kotlin/Boolean // toolkit.ui/TabWindows.split|split(1:0){}[0]

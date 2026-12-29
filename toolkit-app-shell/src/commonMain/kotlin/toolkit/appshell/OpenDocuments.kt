@@ -39,6 +39,9 @@ interface DocumentKind<D> {
     /** Whether [document] covers the whole main window while it is in front there, both its sides where it shows two, as Preferences do. */
     fun covers(document: D): Boolean = false
 
+    /** Whether [one] and [other], two open, are views of one and the same document: closing either loses nothing while the other is open. */
+    fun sameWork(one: D, other: D): Boolean = false
+
     /** Releases what [document] holds, its tab gone. */
     fun closed(document: D)
 }
@@ -137,19 +140,53 @@ class OpenDocuments<D : Any>(
      * there; the window it left shows the tab beside it, or closes, empty.
      */
     fun moveInto(document: D, window: TabWindow<D>?, index: Int) {
-        if (document in documents) windows.moveInto(document, window, index)
+        if (document !in documents) return
+        windows.moveInto(document, window, index)
+        joinViews(window)
     }
 
     /** As [moveInto], to [window]'s [second] side or its first ([TabWindows.moveInto]). */
     fun moveInto(document: D, window: TabWindow<D>?, index: Int, second: Boolean) {
-        if (document in documents) windows.moveInto(document, window, index, second)
+        if (document !in documents) return
+        windows.moveInto(document, window, index, second)
+        joinViews(window)
+    }
+
+    /** The other views open of the document [document] is one of ([DocumentKind.sameWork]). */
+    fun otherViews(document: D): List<D> = documents.filter { it !== document && kind.sameWork(it, document) }
+
+    /**
+     * Shows [view], new, another view of [document] ([DocumentKind.sameWork]), on the other side of its window, in use
+     * there, with [index] of that side's tabs before it: a second side of its own where the window shows one.
+     */
+    fun showBeside(document: D, view: D, index: Int = Int.MAX_VALUE) {
+        keepTyped()
+        documents.add(documents.indexOf(document) + 1, view)
+        windows.opened(view, document)
+        val window = windows.windowOf(document)
+        if (windows.splitOf(window).split) windows.moveInto(view, window, index, !windows.inSecond(document)) else windows.split(view)
+        turnedTo(view)
+    }
+
+    /** Leaves one view of a document on each side of [window]: the one in front there, where one is, the others closing. */
+    private fun joinViews(window: TabWindow<D>?) {
+        for (second in listOf(false, true)) {
+            val shown = windows.splitOf(window).frontOf(second)
+            val kept = ArrayList<D>()
+            for (document in windows.itemsIn(window, second).sortedByDescending { it === shown }) {
+                if (kept.any { kind.sameWork(it, document) }) drop(document) else kept += document
+            }
+        }
     }
 
     /** Shows [document] beside the rest of its window, on a second side of its own ([TabWindows.split]); whether it did. */
     fun split(document: D): Boolean = document in documents && windows.split(document).also { if (it) turnedTo(document) }
 
     /** Closes [window]: its documents go back to the main window, the one it showed showing there. */
-    fun closeWindow(window: TabWindow<D>) = windows.close(window)
+    fun closeWindow(window: TabWindow<D>) {
+        windows.close(window)
+        joinViews(null)
+    }
 
     /**
      * The tab [step] along from the one in front of the window in use, round from the last to the first and back, as
@@ -240,6 +277,8 @@ class OpenDocuments<D : Any>(
         if (document !in documents) return
         // A key or a middle press closes it with the keyboard still in a field, whose value would go with the tab.
         keepTyped()
+        // What it has under way and its work are still in its other view.
+        if (otherViews(document).isNotEmpty()) return drop(document)
         kind.settle(listOf(document)) { closeSettled(document) }
     }
 
@@ -272,7 +311,8 @@ class OpenDocuments<D : Any>(
 
     /** [whenSaved], [of] settled: looks again once they are saved, without settling them again. */
     private fun whenSavedSettled(of: List<D>, then: () -> Unit) {
-        val unsaved = of.filter { it in documents && kind.unsaved(it) }
+        // Two views of one document are one to ask about.
+        val unsaved = of.filter { it in documents && kind.unsaved(it) }.fold(emptyList<D>()) { asked, it -> if (asked.any { one -> kind.sameWork(one, it) }) asked else asked + it }
         if (unsaved.isEmpty()) then() else asking = Asking(unsaved, null, then, saved = { whenSavedSettled(of, then) })
     }
 

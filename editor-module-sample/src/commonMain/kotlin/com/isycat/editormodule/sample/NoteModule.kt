@@ -1,6 +1,8 @@
 package com.isycat.editormodule.sample
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,31 +50,41 @@ class NoteModule : EditorExtension {
             Note(context, file ?: copy.sibling("Recovered.note"), context.files.read(copy).decodeToString(), untitled = true)
     }
 
-    /** A note open: its text, edited a word at a time, each one undo step. */
-    class Note(private val context: DocumentContext, file: FilePath, text: String, untitled: Boolean) : EditorDocument {
-        override var file: FilePath by mutableStateOf(file)
-            private set
-        override var untitled by mutableStateOf(untitled)
-            private set
+    /** A note open: its text, edited a word at a time, each one undo step; shown in as many views as it is asked for, each at a place of its own. */
+    class Note private constructor(private val shared: Shared) : EditorDocument {
+        constructor(context: DocumentContext, file: FilePath, text: String, untitled: Boolean) : this(Shared(file, text, untitled))
+
+        /** What every view of one note has in common. */
+        private class Shared(file: FilePath, text: String, untitled: Boolean) {
+            var file by mutableStateOf(file)
+            var untitled by mutableStateOf(untitled)
+            var text by mutableStateOf(text)
+            var saved by mutableStateOf(text)
+            val undo = UndoStack()
+        }
+
+        private val place = ScrollState(0)
+        override val file: FilePath get() = shared.file
+        override val untitled: Boolean get() = shared.untitled
         override val title: String get() = file.name
-        override val undo = UndoStack()
-        var text by mutableStateOf(text)
-            private set
-        private var saved by mutableStateOf(text)
-        override val dirty: Boolean get() = text != saved
+        override val undo: UndoStack get() = shared.undo
+        val text: String get() = shared.text
+        override val dirty: Boolean get() = shared.text != shared.saved
         var closed = false
             private set
+
+        override val anotherView: () -> EditorDocument get() = { Note(shared) }
 
         fun add(word: String) {
             val before = text
             undo.perform(object : Edit {
                 override val name = "Add $word"
                 override fun apply() {
-                    text = "$before $word"
+                    shared.text = "$before $word"
                 }
 
                 override fun revert() {
-                    text = before
+                    shared.text = before
                 }
             })
         }
@@ -80,15 +92,15 @@ class NoteModule : EditorExtension {
         override fun snapshot(): DocumentSnapshot {
             val taken = text
             return TextSnapshot(taken) { to ->
-                file = to
-                untitled = false
-                saved = taken
+                shared.file = to
+                shared.untitled = false
+                shared.saved = taken
             }
         }
 
         @Composable
         override fun Content(modifier: Modifier) {
-            Column(modifier) { Label(text) }
+            Column(modifier.verticalScroll(place)) { for (line in text.lines()) Label(line) }
         }
 
         override fun close() {

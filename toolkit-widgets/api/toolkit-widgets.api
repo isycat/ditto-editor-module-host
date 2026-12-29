@@ -1217,6 +1217,7 @@ public final class toolkit/ui/TabWindows {
 	public final fun moveInto (Ljava/lang/Object;Ltoolkit/ui/TabWindow;I)V
 	public final fun moveInto (Ljava/lang/Object;Ltoolkit/ui/TabWindow;IZ)V
 	public final fun opened (Ljava/lang/Object;)V
+	public final fun opened (Ljava/lang/Object;Ljava/lang/Object;)V
 	public final fun raiseActive ()V
 	public final fun setActive (Ltoolkit/ui/TabWindow;)V
 	public final fun setFront (Ljava/lang/Object;)V

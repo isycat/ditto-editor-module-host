@@ -541,6 +541,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun replace (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public final fun reveal (Ltoolkit/files/FilePath;)V
 	public fun runs (Lcom/isycat/editormodule/Command;)Z
+	public final fun sameWork (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public final fun save (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/jvm/functions/Function0;)V
 	public static synthetic fun save$default (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
 	public final fun saveAs (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/jvm/functions/Function0;)V
@@ -566,6 +567,9 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun show (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/FileDocumentType;)V
 	public final fun showPanel (Lcom/isycat/editormodule/host/HostPanel;)V
 	public final fun showStart ()V
+	public final fun showTwice (Lcom/isycat/editormodule/extension/EditorDocument;I)Z
+	public static synthetic fun showTwice$default (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/extension/EditorDocument;IILjava/lang/Object;)Z
+	public final fun showsTwice (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public final fun split (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public final fun splitOf (Ltoolkit/ui/TabWindow;)Ltoolkit/ui/TabSplit;
 	public final fun step (Z)Z
@@ -889,6 +893,7 @@ public final class com/isycat/editormodule/host/PreferencesDocument : com/isycat
 	public fun crashCopy ()Lcom/isycat/editormodule/extension/DocumentSnapshot;
 	public fun discard ()V
 	public fun dropped (Ljava/util/List;)Z
+	public fun getAnotherView ()Lkotlin/jvm/functions/Function0;
 	public fun getBackForward ()Ltoolkit/ui/BackForward;
 	public fun getCanAutoSave ()Z
 	public fun getCarryTarget ()Lcom/isycat/editormodule/CarryTarget;

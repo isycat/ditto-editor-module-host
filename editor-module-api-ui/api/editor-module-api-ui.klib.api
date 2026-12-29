@@ -82,6 +82,8 @@ abstract interface com.isycat.editormodule.extension/DocumentContext : com.isyca
 }
 
 abstract interface com.isycat.editormodule.extension/EditorDocument : com.isycat.editormodule.extension/DocumentModel { // com.isycat.editormodule.extension/EditorDocument|null[0]
+    open val anotherView // com.isycat.editormodule.extension/EditorDocument.anotherView|{}anotherView[0]
+        open fun <get-anotherView>(): kotlin/Function0<com.isycat.editormodule.extension/EditorDocument>? // com.isycat.editormodule.extension/EditorDocument.anotherView.<get-anotherView>|<get-anotherView>(){}[0]
     open val backForward // com.isycat.editormodule.extension/EditorDocument.backForward|{}backForward[0]
         open fun <get-backForward>(): toolkit.ui/BackForward? // com.isycat.editormodule.extension/EditorDocument.backForward.<get-backForward>|<get-backForward>(){}[0]
     open val carryTarget // com.isycat.editormodule.extension/EditorDocument.carryTarget|{}carryTarget[0]
