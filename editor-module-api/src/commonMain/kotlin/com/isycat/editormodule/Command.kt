@@ -90,6 +90,12 @@ class Command(
          */
         val LEFT_PANELS = Command("left-panels", "Show or hide the left panels", "Shows the panels docked at the left, or hides them", WINDOW, listOf(KeyChord(KeyCodes.DIGIT_1, alt = true)))
 
+        /**
+         * Shows or hides the panels docked at the bottom, as a console: a program that has some adds it to its commands,
+         * with a key of its own where it wants one; [STANDARD] has it not.
+         */
+        val BOTTOM_PANELS = Command("bottom-panels", "Show or hide the bottom panels", "Shows the panels docked at the bottom, or hides them", WINDOW, emptyList())
+
         /** Every command above, in the order the keys page lists them. */
         val STANDARD: List<Command> = listOf(
             UNDO, REDO, CUT, COPY, PASTE, DUPLICATE, DELETE, SELECT_ALL, RENAME, FRAME,
