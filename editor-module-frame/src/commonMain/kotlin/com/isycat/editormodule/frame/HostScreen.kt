@@ -6,6 +6,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import toolkit.files.FilePath
 import toolkit.ui.WindowControls
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -67,8 +68,8 @@ fun HostScreen(
             .let { if (keys != null) it.routesKeys(keys) else it },
     ) {
         // The bar and the notices leave the editing keys where a press on them found them.
-        androidx.compose.runtime.CompositionLocalProvider(LocalKeysBeforePress provides keysBefore) {
-            HostTitleBar(state, program, controls, torn, tearsOff, onSearch)
+        androidx.compose.runtime.CompositionLocalProvider(LocalKeysBeforePress provides keysBefore, LocalAreas provides rememberAreas(state, torn)) {
+            Box(Modifier.windowArea(WindowArea.TITLE), propagateMinConstraints = true) { HostTitleBar(state, program, controls, torn, tearsOff, onSearch) }
             HostBody(state, program, front, torn, fileTypes)
             if (com.isycat.compose.ditto.Ditto.touch) HostBottomBar(state, program, torn)
         }

@@ -19,6 +19,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import toolkit.appshell.keys.DoubleTaps
 import toolkit.appshell.keys.KeyAction
 import toolkit.appshell.keys.KeyChord
+import toolkit.appshell.keys.KeyCodes
 import toolkit.appshell.keys.KeyHold
 import toolkit.appshell.keys.KeyRecording
 import toolkit.appshell.keys.ModifierHolds
@@ -111,6 +112,8 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
     /** The key after its double tap, [ran] or not, which takes it from what it does alone. */
     private fun heard(ran: Boolean, key: Int, down: Boolean, held: Set<Int>, altGraph: Boolean): Boolean {
         if (ran) holds.interrupted()
+        // The keys that go round the tabs by last use are let go: the tab they came to is the one used last.
+        if (held.none { it != key && it in ROUND_KEYS } && (down || key in ROUND_KEYS) && !(down && key in ROUND_KEYS)) state.open.endRound()
         return holds.key(key, down, held, altGraph, ::holdOf) || ran
     }
 
@@ -136,7 +139,10 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
     fun interrupted() = holds.interrupted()
 
     /** The window has the keyboard no more, or goes: a modifier held is cancelled, as its letting go may go elsewhere. */
-    fun keyboardLeft() = holds.left()
+    fun keyboardLeft() {
+        state.open.endRound()
+        holds.left()
+    }
 
     /**
      * What [pressed], a modifier key alone, does here: what is bound to it hears its press and its end, or runs as it is
@@ -289,5 +295,8 @@ fun Modifier.routesKeys(router: InputRouter): Modifier = composed {
         .focusProperties { canFocus = own || !within }
         .focusTarget()
 }
+
+/** The modifier keys that, held, keep a round of the tabs by last use going ([HostDocuments.cycleUsed]); Shift only turns it round. */
+private val ROUND_KEYS = setOf(KeyCodes.CONTROL, KeyCodes.ALT, KeyCodes.META)
 
 private val STARTED = TimeSource.Monotonic.markNow()

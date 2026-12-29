@@ -22,6 +22,7 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import toolkit.ui.follow
 import toolkit.appshell.DocumentKind
 import toolkit.appshell.OpenDocuments
 import toolkit.files.FilePath
@@ -158,7 +159,10 @@ open class HostDocuments(
         override fun save(document: EditorDocument, then: () -> Unit) = this@HostDocuments.save(document, then)
         override fun discard(document: EditorDocument) = document.discard()
         override fun settle(documents: List<EditorDocument>, then: () -> Unit) = this@HostDocuments.settle(documents, then)
-        override fun closing(document: EditorDocument) = uncover(document)
+        override fun closing(document: EditorDocument) {
+            noteClosing(document)
+            uncover(document)
+        }
 
         override fun closed(document: EditorDocument) {
             recovered.removeAll { it === document }
@@ -765,10 +769,59 @@ open class HostDocuments(
     fun closeWindow(window: toolkit.ui.TabWindow<EditorDocument>) = open.closeWindow(window)
 
     /**
-     * Brings forward the tab [step] along from the one in front, round from the last to the first and back, as Ctrl+Tab
-     * and Ctrl+Shift+Tab do: from the start, the first tab or the last. False with no tab to bring.
+     * Brings forward the tab [step] along from the one in front, round from the last to the first and back, as
+     * Ctrl+Alt+Right and Ctrl+Alt+Left do: from the start, the first tab or the last. False with no tab to bring.
      */
     fun cycle(step: Int): Boolean = open.cycle(step).also { if (it) problem = null }
+
+    /**
+     * Brings forward the tab used [step] before the one in front, as Ctrl+Tab does, or after it, as Ctrl+Shift+Tab does
+     * ([OpenDocuments.alongUsed]): one further each time until the keys are let go ([InputRouter]). False with no tab to bring.
+     */
+    fun cycleUsed(step: Int): Boolean = open.alongUsed(step).also { if (it) problem = null }
+
+    /** A tab closed: its [file], the [window] it was in, null for the main one, and how many of that window's tabs stood before it. */
+    private class ClosedTab(val file: FilePath, val window: toolkit.ui.TabWindow<EditorDocument>?, val index: Int)
+
+    /** The tabs closed that can come back ([reopen]), the last closed last. */
+    private val closedTabs = ArrayList<ClosedTab>()
+
+    /** Notes [document], about to go, among the [closedTabs]: one of a file. One never saved has nothing to come back from, as its kept copy goes with it. */
+    private fun noteClosing(document: EditorDocument) {
+        val file = document.file
+        if (document.untitled || file == null || document is PreferencesDocument) return
+        closedTabs.removeAll { it.file == file }
+        val window = windows.windowOf(document)
+        closedTabs += ClosedTab(file, window, documentsIn(window).indexOf(document))
+        if (closedTabs.size > CLOSED_KEPT) closedTabs.removeAt(0)
+    }
+
+    /**
+     * Brings back the tab closed last, where it stood, as its file now is; the next time the one closed before it. One
+     * open again, or whose file is gone, is passed over; a document never saved is not among them. False with none left.
+     */
+    fun reopen(): Boolean {
+        val tab = generateSequence { closedTabs.removeLastOrNull() }.firstOrNull { openOf(it.file) == null && it.file !in opening } ?: return false
+        scope.launch {
+            val there = withContext(opensOn) { runCatching { platform.files.kind(tab.file) != null }.getOrDefault(true) }
+            if (!there) {
+                reopen()
+                return@launch
+            }
+            if (tab.window == null || tab.window in windows.windows) active = tab.window
+            open(tab.file) { document ->
+                val order = documentsIn(windows.windowOf(document)) - document
+                documents.follow(order.toMutableList().apply { add(tab.index.coerceIn(0, size), document) }, document)
+            }
+        }
+        return true
+    }
+
+    /**
+     * The parts of each of the program's windows that the keyboard goes round ([com.isycat.editormodule.Command.NEXT_AREA]),
+     * the main one's under null, as what draws the window gives them while it does.
+     */
+    val windowAreas: MutableMap<toolkit.ui.TabWindow<EditorDocument>?, WindowAreas> = HashMap()
 
     /**
      * Back ([back]) or Forward, from the keys or the mouse's side buttons, in one order in every program: the panel the
@@ -856,6 +909,7 @@ open class HostDocuments(
     private fun workIn(directory: FilePath) = open.whenSaved {
         val normal = directory
         for (document in documents.toList()) if (closes(document) && document !is PreferencesDocument) open.drop(document)
+        closedTabs.clear()
         val last = documentContext
         workspace = normal
         documentContext = HostContext(this, preferences, settings.keymap, normal)
@@ -1062,6 +1116,8 @@ open class HostDocuments(
         val at = documents.indexOf(document)
         if (previewing === document) previewing = with
         open.drop(document)
+        // Its tab stays, with another document: nothing to bring back.
+        document.file?.let { file -> closedTabs.removeAll { it.file == file } }
         show(with)
         if (at >= 0 && documents.remove(with)) documents.add(at.coerceAtMost(documents.size), with)
     }
@@ -1429,3 +1485,12 @@ internal class IdentitySet<T : Any> {
         remove(item)
     }
 }
+
+/** The parts of one window the keyboard goes round, as F6 has it, for what draws the window to say ([HostDocuments.windowAreas]). */
+fun interface WindowAreas {
+    /** Moves the keyboard to the part [step] along from the one that has it, round from the last to the first, past those with nothing that takes it. Whether it moved. */
+    fun turn(step: Int): Boolean
+}
+
+/** How many closed tabs are kept to bring back. */
+private const val CLOSED_KEPT = 50
