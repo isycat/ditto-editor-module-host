@@ -125,8 +125,8 @@ class NativeTitleBarMouseTest {
         }
     }
 
-    /** A point on an empty part of the bar, between the program's name and the search box. */
-    private fun bar(): Pair<Int, Int> = content().let { it.left + px(250) to it.top + px(20) }
+    /** A point on an empty part of the bar, between the search box in its middle, 260 wide, and the window's buttons: also where it fills half the screen. */
+    private fun bar(): Pair<Int, Int> = content().let { (it.left + it.right) / 2 + px(150) to it.top + px(20) }
 
     private fun run(ownCaption: Boolean = true, test: suspend () -> Unit) {
         if (!mayOpenWindows()) return println("skipped: somebody may sit at this screen")

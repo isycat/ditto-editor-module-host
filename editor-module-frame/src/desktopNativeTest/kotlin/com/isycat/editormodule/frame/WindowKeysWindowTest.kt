@@ -115,8 +115,8 @@ class WindowKeysWindowTest {
         waitFor("the one before it") { state.front === c }
 
         c.dirty = false
-        c.left.requestFocus()
-        waitFor("the width") { c.at == "left" }
+        // Asked again until its fields are there: a tab is in front before they are.
+        waitFor("the width") { (c.at == "left").also { if (!it) c.left.requestFocus() } }
         delay(100)
         assertEquals("left", c.at, "the keyboard stays where it was put")
         stagedInput().type("7")
