@@ -1,6 +1,8 @@
-# The runner's display at 1920x1080 and 150%, as many a laptop's, for tests of what is only pixels wide. Windows has no
+# The runner's display at 1920x1080 and 150%, as many a laptop's, for tests of what is only pixels wide, or at the scaling
+# asked for by -Percent. Windows has no
 # public call for the scaling; this is the one its own Settings make (DisplayConfigSetDeviceInfo, type -4), which takes the
-# steps from the recommended scaling. What came of it is printed, and the script fails where it is not 150%.
+# steps from the recommended scaling. What came of it is printed, and the script fails where it is not the one asked for.
+param([int]$Percent = 150)
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System;
@@ -56,8 +58,8 @@ public static class Scaling {
     }
 }
 '@
-Write-Output ([Scaling]::Set(1920, 1080, 150))
+Write-Output ([Scaling]::Set(1920, 1080, $Percent))
 Start-Sleep -Seconds 2
 $dpi = [Scaling]::Dpi()
 Write-Output "the display has $dpi dots per inch"
-if ($dpi -ne 144) { exit 1 }
+if ($dpi -ne 96 * $Percent / 100) { exit 1 }
