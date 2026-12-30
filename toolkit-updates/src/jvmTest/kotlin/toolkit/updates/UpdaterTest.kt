@@ -22,9 +22,11 @@ class UpdaterTest {
     private val directory = Files.createTempDirectory("updates")
     private val windows = System.getProperty("os.name").startsWith("Windows")
     private val program = FilePath.of(directory.resolve(if (windows) "notes.cmd" else "notes").toString())
-    private val signing = ReleaseSigning.read(ReleaseSigning.newKey().byteInputStream())!!
+    private val signing = newKey()
     private val said = ArrayList<String>()
     private val started = ArrayList<List<String>>()
+
+    private fun newKey() = ReleaseSigning.read(ReleaseSigning.newKey().byteInputStream())!!
 
     /** What the server has, by path; and how often each was asked for. */
     private val pages = HashMap<String, ByteArray>()
@@ -66,25 +68,28 @@ class UpdaterTest {
         makeRunnable(program)
     }
 
-    /** Releases [version] on the server, its program saying it is [says], signed by [by]. */
+    private val releases = ArrayList<String>()
+
+    /** Releases [version] on the server, beside what it has, its program saying it is [says], signed by [by]. */
     private fun release(version: String, says: String = version, by: ReleaseSigning = signing) {
         val file = directory.resolve("release/notes").also { Files.createDirectories(it.parent) }
         Files.write(file, script(says))
         pages["/isycat/notes/releases/download/release-$version/notes"] = script(says)
         pages["/isycat/notes/releases/download/release-$version/update.json"] = by.manifest("notes", version, mapOf(updateSystemName to file)).encodeToByteArray()
-        pages["/repos/isycat/notes/releases"] = """[{"tag_name":"release-$version","assets":[{"name":"update.json"}]}]""".encodeToByteArray()
+        releases += """{"tag_name":"release-$version","assets":[{"name":"update.json"}]}"""
+        pages["/repos/isycat/notes/releases"] = releases.joinToString(",", "[", "]").encodeToByteArray()
     }
 
     private val address = "http://127.0.0.1:${server.address.port}"
-    private val config = UpdaterConfig("isycat/notes", signing.publicKey, server = ReleaseServer(address, address))
+    private val config = UpdaterConfig("isycat/notes", listOf(signing.publicKey), server = ReleaseServer(address, address))
 
     /** What updates the program as it runs in [version], started now. */
-    private fun run(version: String): DesktopMachine {
+    private fun run(version: String, vararg keys: ReleaseSigning = arrayOf(signing)): DesktopMachine {
         val place = ProgramPlace(program, pauses = listOf(0))
         val here = object : Place by place {
             override fun start(arguments: List<String>) { started += arguments }
         }
-        return DesktopMachine(config, "notes", version, { said += it }, here)
+        return DesktopMachine(UpdaterConfig("isycat/notes", keys.map { it.publicKey }, server = config.server), "notes", version, { said += it }, here)
     }
 
     private val installed get() = Disk.read(program).decodeToString().substringAfter("notes ").takeWhile { it.isDigit() || it == '.' }
@@ -131,10 +136,65 @@ class UpdaterTest {
     @Test
     fun aReleaseNotSignedWithTheProgramsKeyIsNeverOffered() = runBlocking {
         install("1.3.0")
-        release("1.4.0", by = ReleaseSigning.read(ReleaseSigning.newKey().byteInputStream())!!)
+        release("1.4.0", by = newKey())
         assertNull(run("1.3.0").check())
         assertTrue(said.single().contains("not signed"), "$said")
         assertTrue(asked.none { it.endsWith("/notes") }, "nothing of it is downloaded")
+    }
+
+    @Test
+    fun aReleaseSignedWithTheNextKeyIsTakenAtOnce() = runBlocking {
+        val next = newKey()
+        install("1.3.0")
+        release("1.4.0", by = next)
+        assertTrue(run("1.3.0", signing, next).check()!!.install(), "$said")
+        assertEquals("1.4.0", installed)
+    }
+
+    @Test
+    fun aCopyThatMissedAChangeOfKeysGoesByTheReleaseThatKnowsTheNext() = runBlocking {
+        val second = newKey()
+        val third = newKey()
+        install("1.0.0")
+        for (minor in 1..20) release("1.$minor.0", by = signing)
+        for (minor in 21..30) release("1.$minor.0", by = second)
+        for (minor in 31..60) release("1.$minor.0", by = third)
+        val step = run("1.0.0", signing, second).check()!!
+        assertEquals("1.30.0", step.version, "the last one signed with a key it knows")
+        assertTrue(asked.count { it.endsWith("/update.json") && !it.startsWith("/stored") } < 10, "few manifests are read: $asked")
+        assertTrue(step.install(), "$said")
+        assertEquals("1.60.0", run("1.30.0", second, third).check()?.version)
+        assertEquals("1.20.0", run("1.0.0", signing).check()?.version, "with one key alone it comes no further than that key")
+        assertNull(run("1.20.0", signing).check())
+    }
+
+    @Test
+    fun aReleaseInBetweenThatDoesNotStartGivesWayToTheOneBeforeIt() = runBlocking {
+        val second = newKey()
+        val third = newKey()
+        install("1.0.0")
+        release("1.1.0", by = second)
+        release("1.2.0", says = "9.9.9", by = second)
+        release("1.3.0", by = third)
+        val broken = run("1.0.0", signing, second).check()!!
+        assertEquals("1.2.0", broken.version)
+        assertTrue(!broken.install())
+        assertTrue(run("1.0.0", signing, second).check()!!.run { version == "1.1.0" && install() }, "$said")
+        run("1.1.0", second, third).runsWell()
+        assertEquals("1.3.0", run("1.1.0", second, third).check()?.version)
+    }
+
+    @Test
+    fun aBurnedKeySignsNothingForAProgramThatNoLongerCarriesIt() = runBlocking {
+        val second = newKey()
+        val third = newKey()
+        install("1.5.0")
+        release("1.4.0", by = signing)
+        release("1.5.0", by = second)
+        release("9.0.0", by = signing)
+        assertNull(run("1.5.0", second, third).check(), "the one who has the burned key")
+        release("1.6.0", by = second)
+        assertEquals("1.6.0", run("1.5.0", second, third).check()?.version, "and a release of it is no obstacle to a true one")
     }
 
     @Test

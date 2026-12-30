@@ -34,15 +34,18 @@ class ReleasesTest {
     @Test
     fun aConfigNamesARepositoryAndAKey() {
         val key = "a".repeat(128)
-        UpdaterConfig("isycat/notes", key)
-        assertFailsWith<IllegalArgumentException> { UpdaterConfig("https://github.com/isycat/notes", key) }
-        assertFailsWith<IllegalArgumentException> { UpdaterConfig("isycat/notes", "04$key") }
+        UpdaterConfig("isycat/notes", listOf(key, "b".repeat(128)))
+        assertEquals(ReleaseKeys.ISYCAT, UpdaterConfig("isycat/notes").publicKeys, "isycat's, where it names none")
+        assertEquals(2, ReleaseKeys.ISYCAT.distinct().size, "one in use, and the next")
+        assertFailsWith<IllegalArgumentException> { UpdaterConfig("isycat/notes", emptyList()) }
+        assertFailsWith<IllegalArgumentException> { UpdaterConfig("https://github.com/isycat/notes", listOf(key)) }
+        assertFailsWith<IllegalArgumentException> { UpdaterConfig("isycat/notes", listOf(key, "04$key")) }
     }
 
     private fun release(tag: String, more: String = "", assets: String = """{"name":"update.json"}""") = """{"tag_name":"$tag"$more,"assets":[$assets]}"""
 
     private fun newest(vararg releases: String, format: ReleaseFormat = ReleaseFormat(), than: String = "1.3.0") =
-        ReleaseManifest.newest(releases.joinToString(",", "[", "]"), format, version(than)).first?.second
+        ReleaseManifest.newer(releases.joinToString(",", "[", "]"), format, version(than)).first.maxByOrNull { it.first }?.second
 
     @Test
     fun theHighestVersionIsTakenWhicheverCameLast() {
@@ -59,12 +62,12 @@ class ReleasesTest {
 
     @Test
     fun whatIsNoListOfReleasesIsAProblemAndNoCrash() {
-        for (none in listOf("", "{", "{\"message\":\"Not Found\"}", "<html>")) assertFailsWith<UpdateFailure>(none) { ReleaseManifest.newest(none, ReleaseFormat(), version("1")) }
-        for (none in listOf("", "[]", "null")) assertFailsWith<UpdateFailure>(none) { ReleaseManifest.file(none, "notes", version("1.4.0"), "t", "linux-x64", KEY) }
+        for (none in listOf("", "{", "{\"message\":\"Not Found\"}", "<html>")) assertFailsWith<UpdateFailure>(none) { ReleaseManifest.newer(none, ReleaseFormat(), version("1")) }
+        for (none in listOf("", "[]", "null")) assertFailsWith<UpdateFailure>(none) { ReleaseManifest.file(none, "notes", version("1.4.0"), "t", "linux-x64", listOf(KEY)) }
     }
 
-    private fun file(json: String = MANIFEST, program: String = "notes", version: String = "1.4.0", system: String = "linux-x64", key: String = KEY) =
-        ReleaseManifest.file(json, program, version(version), "release-$version", system, key)
+    private fun file(json: String = MANIFEST, program: String = "notes", version: String = "1.4.0", system: String = "linux-x64", vararg keys: String = arrayOf(KEY)) =
+        ReleaseManifest.file(json, program, version(version), "release-$version", system, keys.toList())
 
     @Test
     fun aFileSignedWithTheProgramsKeyIsTaken() {
@@ -72,12 +75,13 @@ class ReleasesTest {
         assertEquals("notes", file.name)
         assertEquals(5, file.size)
         assertNull(file(system = "macos-arm64"), "none for this system")
+        assertEquals("notes", file(keys = arrayOf("b".repeat(128), KEY))?.name, "whichever of its keys that is")
     }
 
     @Test
     fun nothingSignedForAnotherOrChangedSinceIsTaken() {
         fun refused(why: String, take: () -> Unit) { assertFailsWith<UpdateFailure>(why) { take() } }
-        refused("another key") { file(key = "b".repeat(128)) }
+        refused("another key") { file(keys = arrayOf("b".repeat(128))) }
         refused("another program") { file(program = "ide") }
         refused("another version") { file(version = "1.5.0") }
         refused("a program renamed in the manifest") { file(MANIFEST.replace("\"notes\",\"version\"", "\"ide\",\"version\""), program = "ide") }

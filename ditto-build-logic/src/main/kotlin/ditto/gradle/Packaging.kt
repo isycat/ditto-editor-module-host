@@ -590,10 +590,10 @@ fun Project.singleFileTask(name: String, directory: Provider<Directory>, launche
 /**
  * Registers [name], which signs a release of [program] (its id) of [version] for the program's own updates (docs/updates.md):
  * [files] has a directory for each system it is for (`windows-x64`, `linux-x64`, `macos-arm64`) with the one file of it, and
- * gets the release's manifest, `update.json`. [publicKey] is the one the program carries. The key itself is in the
+ * gets the release's manifest, `update.json`. The key is one of those the updater knows, or of [publicKeys] where the program names its own. It is in the
  * environment variable [key], and goes nowhere else (toolkit.packaging.ReleaseSigning).
  */
-fun Project.signReleaseTask(name: String, program: String, version: Provider<String>, publicKey: String, files: Provider<Directory>, key: String = "RELEASE_KEY"): TaskProvider<JavaExec> {
+fun Project.signReleaseTask(name: String, program: String, version: Provider<String>, files: Provider<Directory>, publicKeys: List<String> = emptyList(), key: String = "RELEASE_KEY"): TaskProvider<JavaExec> {
     val tool = packagingTool(this)
     return tasks.register(name, JavaExec::class.java) {
         description = "Signs a release for the program's own updates."
@@ -604,7 +604,8 @@ fun Project.signReleaseTask(name: String, program: String, version: Provider<Str
         outputs.upToDateWhen { false }
         argumentProviders += CommandLineArgumentProvider {
             val directory = files.get().asFile
-            listOf("sign-release", directory.resolve("update.json").absolutePath, "--program", program, "--version", version.get(), "--public", publicKey) +
+            listOf("sign-release", directory.resolve("update.json").absolutePath, "--program", program, "--version", version.get()) +
+                publicKeys.flatMap { listOf("--public", it) } +
                 directory.listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name }.map { system ->
                     val file = system.listFiles().orEmpty().singleOrNull() ?: throw org.gradle.api.GradleException("$system has more or less than one file")
                     "${system.name}=${file.absolutePath}"

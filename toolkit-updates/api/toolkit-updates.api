@@ -8,6 +8,11 @@ public final class toolkit/updates/ReleaseFormat {
 	public final fun versionOf (Ljava/lang/String;)Ltoolkit/updates/Version;
 }
 
+public final class toolkit/updates/ReleaseKeys {
+	public static final field INSTANCE Ltoolkit/updates/ReleaseKeys;
+	public final fun getISYCAT ()Ljava/util/List;
+}
+
 public final class toolkit/updates/ReleaseServer {
 	public static final field Companion Ltoolkit/updates/ReleaseServer$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
@@ -52,9 +57,9 @@ public final class toolkit/updates/Updater {
 }
 
 public final class toolkit/updates/UpdaterConfig {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ltoolkit/updates/ReleaseFormat;Ljava/lang/String;Ltoolkit/updates/ReleaseServer;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ltoolkit/updates/ReleaseFormat;Ljava/lang/String;Ltoolkit/updates/ReleaseServer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getPublicKey ()Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ltoolkit/updates/ReleaseFormat;Ljava/lang/String;Ltoolkit/updates/ReleaseServer;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ltoolkit/updates/ReleaseFormat;Ljava/lang/String;Ltoolkit/updates/ReleaseServer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getPublicKeys ()Ljava/util/List;
 	public final fun getReleases ()Ltoolkit/updates/ReleaseFormat;
 	public final fun getRepository ()Ljava/lang/String;
 	public final fun getServer ()Ltoolkit/updates/ReleaseServer;

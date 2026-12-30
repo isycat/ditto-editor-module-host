@@ -31,8 +31,8 @@ internal object ReleaseManifest {
     fun signedText(program: String, version: String, system: String, name: String, size: Long, sha256: String): String =
         listOf("toolkit-release", program, version, system, name, size, sha256).joinToString("\n")
 
-    /** The file for [system] that [json], the manifest of the release [tag], names; null where it has none for it. */
-    fun file(json: String, program: String, version: Version, tag: String, system: String, publicKey: String): ReleaseFile? {
+    /** The file for [system] that [json], the manifest of the release [tag], names, signed with any of [publicKeys]; null where it has none for it. */
+    fun file(json: String, program: String, version: Version, tag: String, system: String, publicKeys: List<String>): ReleaseFile? {
         val whole = read(json) as? JsonObject ?: throw UpdateFailure(UpdateProblem.DAMAGED, "the release's manifest cannot be read")
         val file = (whole["files"] as? JsonObject)?.get(system) as? JsonObject ?: return null
         val said = whole.text("version")
@@ -41,15 +41,16 @@ internal object ReleaseManifest {
         val size = (file["size"] as? JsonPrimitive)?.longOrNull ?: 0
         val sha256 = file.text("sha256").orEmpty().lowercase()
         val signature = runCatching { Base64.decode(file.text("signature").orEmpty()) }.getOrNull() ?: ByteArray(0)
-        if (!P256.verify(signedText(program, said, system, name, size, sha256).encodeToByteArray(), signature, publicKey)) {
-            throw UpdateFailure(UpdateProblem.DAMAGED, "the release is not signed with this program's key")
+        val signed = signedText(program, said, system, name, size, sha256).encodeToByteArray()
+        if (publicKeys.none { P256.verify(signed, signature, it) }) {
+            throw UpdateFailure(UpdateProblem.DAMAGED, "the release is not signed with a key this program knows")
         }
         if (size !in 1..MOST_BYTES || name.isEmpty() || name.any { it !in 'a'..'z' && it !in 'A'..'Z' && it !in '0'..'9' && it !in "._-" }) throw UpdateFailure(UpdateProblem.DAMAGED, "the release names a file it cannot have")
         return ReleaseFile(version, tag, name, size, sha256)
     }
 
-    /** The newest release [format] tells in [json], a page of what GitHub's API lists, over [than]; with how many the page lists. */
-    fun newest(json: String, format: ReleaseFormat, than: Version): Pair<Pair<Version, String>?, Int> {
+    /** The releases [format] tells in [json], a page of what GitHub's API lists, over [than], each with its tag; with how many the page lists. */
+    fun newer(json: String, format: ReleaseFormat, than: Version): Pair<List<Pair<Version, String>>, Int> {
         val listed = read(json) as? JsonArray ?: throw UpdateFailure(UpdateProblem.DAMAGED, "the list of releases cannot be read")
         val found = listed.filterIsInstance<JsonObject>().mapNotNull { release ->
             if (release.flag("draft") || release.flag("prerelease") && !format.prereleases) return@mapNotNull null
@@ -58,7 +59,7 @@ internal object ReleaseManifest {
             val holds = (release["assets"] as? JsonArray).orEmpty().any { (it as? JsonObject)?.text("name") == format.manifest }
             format.versionOf(tag)?.takeIf { holds && it > than }?.let { it to tag }
         }
-        return found.maxByOrNull { it.first } to listed.size
+        return found to listed.size
     }
 
     private fun read(json: String): JsonElement? = runCatching { Json.parseToJsonElement(json) }.getOrNull()

@@ -99,16 +99,52 @@ internal class DesktopMachine(
 
     private fun newest(running: Version): ReleaseFile? {
         val root = "${config.server.api}/repos/${config.repository}/releases"
-        var newest: Pair<Version, String>? = null
+        val newer = ArrayList<Pair<Version, String>>()
         for (page in 1..MOST_PAGES) {
             val listed = place.read("$root?per_page=$PAGE&page=$page") ?: throw UpdateFailure(UpdateProblem.OFFLINE, "${config.repository} has no releases to read, or GitHub was not reached")
-            val (found, count) = ReleaseManifest.newest(listed.decodeToString(), config.releases, newest?.first ?: running)
-            if (found != null) newest = found
+            val (found, count) = ReleaseManifest.newer(listed.decodeToString(), config.releases, running)
+            newer += found
             if (count < PAGE) break
         }
-        val (version, tag) = newest ?: return null
+        newer.sortBy { it.first }
+        val (version, tag) = newer.removeLastOrNull() ?: return null
+        return try {
+            signed(version, tag)
+        } catch (failure: UpdateFailure) {
+            if (failure.problem != UpdateProblem.DAMAGED) throw failure
+            // One that does not start here is no way on: the one before it may be.
+            val broken = kept().broken
+            newestKnown(newer.filter { it.first.toString() != broken })?.also { log("$tag cannot be taken (${failure.message}): ${it.tag} comes first") } ?: throw failure
+        }
+    }
+
+    /**
+     * The newest of [releases], the oldest first, that is signed with a key this program knows, where the newest of all is
+     * not: its keys were changed more than once since this version, and the one found knows the later ones. A key signs
+     * from one release up to another, so those this program knows come first, and halving finds the last of them.
+     */
+    private fun newestKnown(releases: List<Pair<Version, String>>): ReleaseFile? {
+        var found: ReleaseFile? = null
+        var from = 0
+        var until = releases.size
+        while (from < until) {
+            val at = (from + until) / 2
+            val (version, tag) = releases[at]
+            val file = try {
+                signed(version, tag)
+            } catch (failure: UpdateFailure) {
+                if (failure.problem != UpdateProblem.DAMAGED) throw failure
+                null
+            }
+            if (file != null) { found = file; from = at + 1 } else until = at
+        }
+        return found
+    }
+
+    /** This system's file of the release [tag], its signature checked; null where the release has none. */
+    private fun signed(version: Version, tag: String): ReleaseFile? {
         val manifest = place.read(address(tag, config.releases.manifest)) ?: throw UpdateFailure(UpdateProblem.OFFLINE, "$tag's manifest cannot be read")
-        return ReleaseManifest.file(manifest.decodeToString(), program, version, tag, place.system, config.publicKey)
+        return ReleaseManifest.file(manifest.decodeToString(), program, version, tag, place.system, config.publicKeys)
             ?: null.also { log("$tag has no file for ${place.system}") }
     }
 
