@@ -171,7 +171,8 @@ jobs:
 
             # The notes program packed, signed and released to a server of the script's own, updated as a person's is (docs/updates.md).
             - name: A packaged program updated to its next version
-              if: inputs.repeat == '' && inputs.tests == '' && inputs.part != 'picture' && !(runner.os == 'macOS' && inputs.part == 'native')
+              # Whatever another test said: it stands on its own.
+              if: ${{ !cancelled() && inputs.repeat == '' && inputs.tests == '' && inputs.part != 'picture' && !(runner.os == 'macOS' && inputs.part == 'native') }}
               shell: bash
               run: .github/scripts/updates.sh ${{ inputs.system }} ${{ inputs.part }}
 
