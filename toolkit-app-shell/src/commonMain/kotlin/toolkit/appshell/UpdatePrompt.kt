@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.unit.dp
 import com.isycat.compose.ditto.AnswerRow
 import com.isycat.compose.ditto.Button
@@ -35,7 +38,7 @@ fun UpdatePrompt(updates: Updates, program: String, onNow: () -> Unit, onNextLau
                 Text("You still have version {version}.".loc("version" to updates.version), Modifier.padding(horizontal = 24.dp), color = Ditto.colors.onSurfaceVariant)
             }
             updates.working -> DialogFrame(
-                "Updating {program}".loc("program" to program), onNextLaunch, width, outside = false,
+                "Updating {program}".loc("program" to program), onNextLaunch, width.leavesEnter(), outside = false,
                 foot = { AnswerRow("For next launch".loc, onNextLaunch) },
             ) {
                 Text((if (updates.share != null) "Downloading version {version}" else "Putting version {version} in place").loc("version" to new.version), Modifier.padding(horizontal = 24.dp), color = Ditto.colors.onSurfaceVariant)
@@ -55,3 +58,9 @@ fun UpdatePrompt(updates: Updates, program: String, onNow: () -> Unit, onNextLau
         }
     }
 }
+
+/**
+ * Its one button has the keys as it shows, so a second Enter on "Now" would press it, and the program would not start anew.
+ * Space still presses it, and Escape does the same.
+ */
+private fun Modifier.leavesEnter() = onPreviewKeyEvent { it.key == Key.Enter || it.key == Key.NumPadEnter }

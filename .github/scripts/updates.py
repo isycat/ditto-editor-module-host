@@ -199,12 +199,13 @@ asked.clear()
 
 
 def enter():
+    """Enter, twice, as an impatient person does: the second answers nothing."""
     if windows:
-        subprocess.run(["powershell", "-NoProfile", "-Command", "(New-Object -Com WScript.Shell).SendKeys('{ENTER}')"], check=True)
+        subprocess.run(["powershell", "-NoProfile", "-Command", "(New-Object -Com WScript.Shell).SendKeys('{ENTER}{ENTER}')"], check=True)
     elif mac:
-        subprocess.run(["osascript", "-e", 'tell application "System Events" to key code 36'], check=True)
+        subprocess.run(["osascript", *(["-e", 'tell application "System Events" to key code 36', "-e", "delay 0.25"] * 2)], check=True)
     else:
-        subprocess.run(["xdotool", "key", "Return"], check=True)
+        subprocess.run(["xdotool", "key", "--delay", "250", "Return", "Return"], check=True)
 
 
 def running():
@@ -232,7 +233,7 @@ pressed = []
 def answered():
     """
     Whether the download began. The program asks once it has read update.json, and nothing outside it says that its question
-    shows: Enter is pressed a while after, and again long after where that came too early, as one more would press the next question's button.
+    shows: Enter is pressed a while after, and again long after where that came too early, as the machine may be slow.
     """
     if f"{at}/{asset.name}" in asked:
         return True
