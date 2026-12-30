@@ -22,11 +22,8 @@ object ThumbnailCache {
         env: (String) -> String? = System::getenv,
         userHome: String = System.getProperty("user.home"),
     ): Path = when {
-        os.startsWith("Windows") -> {
-            val base = env("LOCALAPPDATA")?.takeIf { it.isNotBlank() }?.let(Path::of)
-                ?: Path.of(userHome, "AppData", "Local")
-            base.resolve("ditto").resolve("thumbnails")
-        }
+        // Where toolkit-thumbnailer.dll looks too ([WindowsThumbnailer]).
+        os.startsWith("Windows") -> Path.of(userHome, ".ditto", "thumbnails")
         os.startsWith("Mac") -> Path.of(userHome, "Library", "Caches", "ditto", "thumbnails")
         else -> {
             val base = env("XDG_CACHE_HOME")?.takeIf { it.isNotBlank() }?.let(Path::of)
@@ -60,7 +57,10 @@ object ThumbnailCache {
         return cacheDir.resolve("${key(canonicalKeyPath(file, os), size, mtime)}.png")
     }
 
-    /** Stores [pngBytes] atomically in the cache for [file]; returns the written path, or null if [file] is absent. */
+    /**
+     * Stores [pngBytes] atomically in the cache for [file], whose oldest previews go once it holds more than [MOST_BYTES];
+     * returns the written path, or null if [file] is absent.
+     */
     fun put(file: Path, pngBytes: ByteArray, cacheDir: Path = directory(), os: String = System.getProperty("os.name").orEmpty()): Path? {
         val target = entryFor(file, cacheDir, os) ?: return null
         Files.createDirectories(cacheDir)
@@ -73,6 +73,33 @@ object ThumbnailCache {
         } finally {
             Files.deleteIfExists(tmp)
         }
+        runCatching { prune(cacheDir) }
         return target
     }
+
+    /**
+     * Keeps the previews in [cacheDir] within [most] bytes: past it, the oldest go until a quarter of that is free again.
+     * One left half written by a run that ended goes after a day. Nothing the host does not name so itself is touched.
+     * toolkit-thumbnailer.dll does the same (thumbnailer_win.c, prune).
+     */
+    internal fun prune(cacheDir: Path, most: Long = MOST_BYTES, now: Long = System.currentTimeMillis()) {
+        class Kept(val file: Path, val size: Long, val modified: Long)
+
+        val kept = Files.newDirectoryStream(cacheDir).use { files ->
+            files.filter { WindowsThumbnailer.PREVIEW.matches(it.fileName.toString()) }.mapNotNull { file ->
+                runCatching { Kept(file, Files.size(file), Files.getLastModifiedTime(file).toMillis()) }.getOrNull()
+            }
+        }
+        val (unfinished, previews) = kept.partition { ".tmp" in it.file.fileName.toString() }
+        for (left in unfinished) if (now - left.modified > A_DAY) runCatching { Files.deleteIfExists(left.file) }
+        var size = previews.sumOf { it.size }
+        if (size <= most) return
+        for (old in previews.sortedBy { it.modified }) {
+            if (size <= most / 4 * 3) break
+            if (runCatching { Files.deleteIfExists(old.file) }.isSuccess) size -= old.size
+        }
+    }
+
+    private const val MOST_BYTES = 64L * 1024 * 1024
+    private const val A_DAY = 24 * 60 * 60 * 1000L
 }

@@ -33,10 +33,13 @@ import platform.windows.RegGetValueW
 import platform.windows.RegSetValueExW
 import platform.windows.SHChangeNotify
 import platform.windows.WCHARVar
+import toolkit.files.Disk
 import toolkit.files.FilePath
 import toolkit.files.Product
+import toolkit.files.programDirectory
 import toolkit.shell.FileOpener
 import toolkit.shell.FileType
+import toolkit.shell.WindowsThumbnailer
 
 internal actual fun platformLauncherFile(): FilePath? {
     val single = memScoped { _wgetenv("TOOLKIT_SINGLE_FILE".wcstr.ptr)?.toKString() }?.takeIf { it.isNotBlank() }
@@ -88,6 +91,19 @@ internal class WindowsNativeFileTypes(
             )
         }
         return missing.map { "Set HKCU\\$root\\${it.key}${it.name?.let { n -> " $n" } ?: ""} to ${it.data}" }
+    }
+
+    /**
+     * Moves what earlier hosts kept in the system's application data directory out of it, in the registry too
+     * ([WindowsThumbnailer.leaveAppData]), with the thumbnailer where the program has it beside it.
+     */
+    override fun tidy() {
+        val local = memScoped { _wgetenv("LOCALAPPDATA".wcstr.ptr)?.toKString() }?.takeIf { it.isNotBlank() } ?: return
+        val dll = programDirectory()?.let { runCatching { Disk.read(it.resolve(WindowsThumbnailer.FILE)) }.getOrNull() }
+        val moved = WindowsThumbnailer.leaveAppData(FilePath.of(local), readValue(WindowsThumbnailer.KEY, null), dll) {
+            writeValues(listOf(NativeRegistryEntry(WindowsThumbnailer.KEY, null, it)))
+        }
+        if (moved) notifyShell()
     }
 
     /** Extensions for a default-taking opener where Windows UserChoice currently points to another app's ProgId. */

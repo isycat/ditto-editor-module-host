@@ -4,7 +4,11 @@ import com.sun.jna.platform.win32.Advapi32Util
 import com.sun.jna.platform.win32.W32Errors
 import com.sun.jna.platform.win32.Win32Exception
 import com.sun.jna.platform.win32.WinReg
+import toolkit.files.FilePath
+import toolkit.files.Install
 import toolkit.files.Product
+import toolkit.files.filePath
+import toolkit.files.path
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
@@ -32,7 +36,10 @@ object FileAssociations {
     fun ensure(app: FileOpener, launcher: Path, home: Path, os: String = System.getProperty("os.name")): List<String> {
         if (app.fileTypes.isEmpty()) return emptyList()
         return when {
-            os.startsWith("Windows") -> WindowsAssociations(WindowsRegistry()).ensure(app, launcher)
+            os.startsWith("Windows") -> WindowsAssociations(WindowsRegistry()).run {
+                runCatching { leaveAppData() }
+                ensure(app, launcher)
+            }
             os.startsWith("Mac") -> MacAssociations(home.resolve(MacAssociations.STAMP), Commands).ensure(launcher)
             else -> LinuxAssociations(Associations.linuxData(), Commands).ensure(app, launcher)
         }
@@ -102,7 +109,7 @@ class WindowsAssociations(
         val defaultIconValue = "\"${docIcon ?: launcher}\",0"
         val entries = ArrayList<RegistryValue>()
         val thumbTypes = app.fileTypes.filter { it.thumbnail }
-        val dll = if (thumbTypes.isNotEmpty()) thumbnailerDll() else null
+        val dll = if (thumbTypes.isNotEmpty()) registeredElsewhere() ?: thumbnailerDll() else null
         if (dll != null) {
             entries += RegistryValue("CLSID\\$THUMBNAIL_CLSID", null, "ditto Thumbnail Provider")
             entries += RegistryValue("CLSID\\$THUMBNAIL_CLSID", "DisableProcessIsolation", "dword:00000001")
@@ -126,6 +133,28 @@ class WindowsAssociations(
             }
         }
         return entries
+    }
+
+    /** The thumbnailer another program registered from a directory of its own, where this one's is no newer; null where there is none. */
+    private fun registeredElsewhere(): Path? {
+        val registered = registry.read(WindowsThumbnailer.KEY) ?: return null
+        val bytes = thumbnailerBytes() ?: return null
+        val shared = WindowsThumbnailer.directory().resolve("shell/${WindowsThumbnailer.FILE}")
+        return WindowsThumbnailer.standing(registered, bytes)?.takeIf { it != shared }?.path
+    }
+
+    /**
+     * Moves what earlier hosts kept in the system's application data directory out of it, in the registry too
+     * ([WindowsThumbnailer.leaveAppData]); the person's choice of opener stays as it is.
+     */
+    internal fun leaveAppData(
+        local: Path? = System.getenv("LOCALAPPDATA")?.takeIf { it.isNotBlank() }?.let(Path::of),
+        directory: FilePath = WindowsThumbnailer.directory(),
+    ) {
+        val moved = WindowsThumbnailer.leaveAppData(local?.filePath ?: return, registry.read(WindowsThumbnailer.KEY), thumbnailerBytes(), directory) {
+            registry.write(listOf(RegistryValue(WindowsThumbnailer.KEY, null, it)))
+        }
+        if (moved) changed()
     }
 
     /**
@@ -155,12 +184,12 @@ class WindowsAssociations(
 
     companion object {
         /** COM CLSID of `toolkit-thumbnailer.dll` (`thumbnailer_win.c`). */
-        const val THUMBNAIL_CLSID = "{D1770A01-7468-4D62-9A50-697379636174}"
+        const val THUMBNAIL_CLSID = WindowsThumbnailer.CLSID
 
         /** ShellEx IID for Windows `IThumbnailProvider`. */
         const val THUMBNAIL_SHELLEX = "{e357fccd-a995-4576-b01f-234630154e96}"
 
-        private const val THUMBNAILER_RESOURCE = "/toolkit/single/native/windows-x86_64/toolkit-thumbnailer.dll"
+        private const val THUMBNAILER_RESOURCE = "/toolkit/single/native/windows-x86_64/${WindowsThumbnailer.FILE}"
 
         fun progId(app: FileOpener, type: FileType) = "${Product.id}.${app.id}.${type.extension}"
 
@@ -178,21 +207,14 @@ class WindowsAssociations(
         }
 
         /**
-         * Extracts `toolkit-thumbnailer.dll` from the classpath into `%LOCALAPPDATA%\ditto\shell\toolkit-thumbnailer.dll`
-         * so Explorer's COM surrogate can load it per-user with no admin privileges. Returns null if not bundled.
+         * Extracts `toolkit-thumbnailer.dll` from the classpath into the directory every program shares
+         * ([WindowsThumbnailer.install]), so Explorer can load it per-user with no admin privileges. Returns null if not bundled.
          */
-        fun installWindowsThumbnailerDll(): Path? {
-            val bytes = FileAssociations::class.java.getResourceAsStream(THUMBNAILER_RESOURCE)?.use { it.readBytes() } ?: return null
-            val base = System.getenv("LOCALAPPDATA")?.takeIf { it.isNotBlank() }?.let(Path::of)
-                ?: Path.of(System.getProperty("user.home"), "AppData", "Local")
-            val target = base.resolve("ditto").resolve("shell").resolve("toolkit-thumbnailer.dll")
-            if (Files.isRegularFile(target) && runCatching { Files.readAllBytes(target).contentEquals(bytes) }.getOrDefault(false)) {
-                return target
-            }
-            Files.createDirectories(target.parent)
-            runCatching { Files.write(target, bytes) }
-            return target.takeIf { Files.isRegularFile(it) }
-        }
+        fun installWindowsThumbnailerDll(): Path? = thumbnailerBytes()?.let { WindowsThumbnailer.install(it) }?.path
+
+        /** The library as the host's jar carries it; null where it is not among the program's. */
+        internal fun thumbnailerBytes(): ByteArray? =
+            FileAssociations::class.java.getResourceAsStream(THUMBNAILER_RESOURCE)?.use { it.readBytes() }
 
         /**
          * Whether [now], as the registry holds it, means what [wanted] says: a command or an icon naming the same program
@@ -282,7 +304,7 @@ class WindowsRegistry(
     }
 
     override fun write(values: List<RegistryValue>) {
-        val file = Files.createTempFile("associations", ".reg")
+        val file = Files.createTempFile(Install.temporary(), "associations", ".reg")
         try {
             // A registry file is UTF-16, little-endian, with its mark.
             Files.write(file, "\uFEFF${registryFile(values, root)}".toByteArray(StandardCharsets.UTF_16LE))
@@ -612,6 +634,9 @@ interface Associations {
     /** Makes [app] started by [launcher] the opener of its files, as the person asked; what it changed, a line each. */
     fun associate(app: FileOpener, launcher: Path): List<String>
 
+    /** Puts right what an earlier version of the host left on the computer, asking nothing: called as a program starts, before [associated]. */
+    fun tidy() {}
+
     companion object {
         /**
          * The system's, as [os] names it: the person's classes in the registry on Windows, their own MIME database and
@@ -622,6 +647,7 @@ interface Associations {
                 object : Associations {
                     override fun associated(app: FileOpener, launcher: Path) = windows.associated(app, launcher)
                     override fun associate(app: FileOpener, launcher: Path) = windows.ensure(app, launcher)
+                    override fun tidy() = windows.leaveAppData()
                 }
             }
             os.startsWith("Mac") -> null

@@ -28,6 +28,7 @@ abstract interface toolkit.appshell/FileTypesChoice { // toolkit.appshell/FileTy
 abstract interface toolkit.appshell/FileTypesSystem { // toolkit.appshell/FileTypesSystem|null[0]
     abstract fun associate(toolkit.shell/FileOpener, toolkit.files/FilePath): kotlin.collections/List<kotlin/String> // toolkit.appshell/FileTypesSystem.associate|associate(toolkit.shell.FileOpener;toolkit.files.FilePath){}[0]
     abstract fun associated(toolkit.shell/FileOpener, toolkit.files/FilePath): kotlin/Boolean // toolkit.appshell/FileTypesSystem.associated|associated(toolkit.shell.FileOpener;toolkit.files.FilePath){}[0]
+    open fun tidy() // toolkit.appshell/FileTypesSystem.tidy|tidy(){}[0]
 }
 
 final class <#A: kotlin/Any> toolkit.appshell/OpenDocuments { // toolkit.appshell/OpenDocuments|null[0]

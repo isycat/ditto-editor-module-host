@@ -3,7 +3,8 @@
  *
  * Per-user (HKCU) zero-admin thumbnailer supporting:
  *   1a. Instant in-process extraction of uncompressed `thumbnail.png` / `Metadata/thumbnail.png` from ZIP containers.
- *   1b. Instant per-user disk cache at `%LOCALAPPDATA%\ditto\thumbnails\<sha256(path\nsize\nmtime)>.png`.
+ *   1b. Instant per-user disk cache at `%USERPROFILE%\.ditto\thumbnails\<sha256(path\nsize\nmtime)>.png`,
+ *       the directory toolkit.shell.WindowsThumbnailer names, kept within MOST_BYTES.
  *   2.  On-demand invocation of the extension's registered `HKCU\Software\Classes\<ProgId>\ThumbnailCommand`
  *       (e.g. `"...\dittoCAD.exe" --thumbnail "%1" "%2" %3`) on cache miss, caching the PNG for future views.
  *
@@ -56,6 +57,14 @@ static const GUID LOCAL_IID_IWICImagingFactory = {
 static const GUID LOCAL_GUID_WICPixelFormat32bppPBGRA = {
     0x6fddc324, 0x4e03, 0x4bfe, { 0xb1, 0x85, 0x3d, 0x77, 0x76, 0x8d, 0xc9, 0x10 }
 };
+
+/*
+ * This library's version, read out of the file by toolkit.shell.WindowsThumbnailer: programs with different versions of the
+ * host share one library, and none replaces a newer one. Raise it with every change here. 1 had none, and kept its
+ * previews in the application data directory.
+ */
+#define VERSION "toolkit-thumbnailer version 2"
+static const volatile char g_version[] = VERSION;
 
 static volatile LONG g_dllRefs = 0;
 
@@ -203,12 +212,15 @@ static int sha256_hex(const uint8_t *data, size_t len, wchar_t outHex[65]) {
     return ok;
 }
 
+/* The directory in the person's home that every program shares. */
+#define SHARED L"\\.ditto"
+
 static int build_cache_paths(const wchar_t *filePath, HANDLE hFile, wchar_t *cacheDirOut, size_t dirCap, wchar_t *cacheFileOut, size_t fileCap) {
-    wchar_t localApp[MAX_PATH];
-    DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", localApp, MAX_PATH);
+    wchar_t home[MAX_PATH];
+    DWORD n = GetEnvironmentVariableW(L"USERPROFILE", home, MAX_PATH);
     if (n == 0 || n >= MAX_PATH) return 0;
 
-    if (_snwprintf(cacheDirOut, dirCap, L"%ls\\ditto\\thumbnails", localApp) < 0) return 0;
+    if (_snwprintf(cacheDirOut, dirCap, L"%ls" SHARED L"\\thumbnails", home) < 0) return 0;
 
     wchar_t realPath[2048];
     DWORD rlen = GetFinalPathNameByHandleW(hFile, realPath, 2048, FILE_NAME_NORMALIZED);
@@ -301,6 +313,79 @@ static int find_thumbnail_command(const wchar_t *dot, wchar_t *out, DWORD outCha
     return 0;
 }
 
+#define MOST_BYTES (64ULL * 1024 * 1024)
+#define A_DAY (24ULL * 60 * 60 * 10000000)
+
+typedef struct Kept {
+    uint64_t size;
+    uint64_t modified;
+    wchar_t name[128];
+} Kept;
+
+static int older(const void *a, const void *b) {
+    uint64_t x = ((const Kept *)a)->modified, y = ((const Kept *)b)->modified;
+    return x < y ? -1 : x > y;
+}
+
+/* Whether a file is a preview, `<64 hex>.png`, or one half written (`unfinished`), `<64 hex>.png.<process>.tmp.png` or `thumb-*.tmp`. */
+static int is_preview(const wchar_t *name, int *unfinished) {
+    size_t length = wcslen(name);
+    *unfinished = 0;
+    if (length > 10 && wcsncmp(name, L"thumb-", 6) == 0 && wcscmp(name + length - 4, L".tmp") == 0) return *unfinished = 1;
+    for (int i = 0; i < 64; i++) {
+        if (!((name[i] >= L'0' && name[i] <= L'9') || (name[i] >= L'a' && name[i] <= L'f'))) return 0;
+    }
+    if (wcscmp(name + 64, L".png") == 0) return 1;
+    if (wcsncmp(name + 64, L".png.", 5) != 0 || wcscmp(name + length - 8, L".tmp.png") != 0) return 0;
+    return *unfinished = 1;
+}
+
+/*
+ * Keeps the previews within MOST_BYTES: past it, the oldest go until a quarter of that is free again. One left half written
+ * by a run that ended goes after a day. As toolkit.shell.ThumbnailCache does (prune).
+ */
+static void prune(const wchar_t *cacheDir) {
+    wchar_t path[2048];
+    if (_snwprintf(path, 2048, L"%ls\\*", cacheDir) < 0) return;
+    WIN32_FIND_DATAW found;
+    HANDLE search = FindFirstFileW(path, &found);
+    if (search == INVALID_HANDLE_VALUE) return;
+    FILETIME time;
+    GetSystemTimeAsFileTime(&time);
+    uint64_t now = ((uint64_t)time.dwHighDateTime << 32) | time.dwLowDateTime;
+    Kept *kept = NULL;
+    size_t count = 0, room = 0;
+    uint64_t total = 0;
+    do {
+        int unfinished;
+        if ((found.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) || !is_preview(found.cFileName, &unfinished)) continue;
+        uint64_t modified = ((uint64_t)found.ftLastWriteTime.dwHighDateTime << 32) | found.ftLastWriteTime.dwLowDateTime;
+        if (unfinished) {
+            if (now > modified + A_DAY && _snwprintf(path, 2048, L"%ls\\%ls", cacheDir, found.cFileName) > 0) DeleteFileW(path);
+            continue;
+        }
+        if (count == room) {
+            size_t more = room ? room * 2 : 256;
+            Kept *grown = (Kept *)realloc(kept, more * sizeof(Kept));
+            if (!grown) break;
+            kept = grown;
+            room = more;
+        }
+        kept[count].size = ((uint64_t)found.nFileSizeHigh << 32) | found.nFileSizeLow;
+        kept[count].modified = modified;
+        wcscpy(kept[count].name, found.cFileName); /* 68 characters, as is_preview has it. */
+        total += kept[count++].size;
+    } while (FindNextFileW(search, &found));
+    FindClose(search);
+    if (total > MOST_BYTES) {
+        qsort(kept, count, sizeof(Kept), older);
+        for (size_t i = 0; i < count && total > MOST_BYTES / 4 * 3; i++) {
+            if (_snwprintf(path, 2048, L"%ls\\%ls", cacheDir, kept[i].name) > 0 && DeleteFileW(path)) total -= kept[i].size;
+        }
+    }
+    free(kept);
+}
+
 /* Tier 2: lookup HKCU\Software\Classes\<ProgId>\ThumbnailCommand and run it hidden to populate the cache. */
 static int run_registered_thumbnailer(const wchar_t *filePath, const wchar_t *cacheDir, const wchar_t *cacheFile, UINT cx) {
     const wchar_t *dot = wcsrchr(filePath, L'.');
@@ -310,11 +395,11 @@ static int run_registered_thumbnailer(const wchar_t *filePath, const wchar_t *ca
     if (!find_thumbnail_command(dot, tmpl, 2048)) return 0;
 
     /* Ensure cache parent directory exists */
-    wchar_t dittoDir[MAX_PATH];
-    DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", dittoDir, MAX_PATH);
+    wchar_t home[MAX_PATH];
+    DWORD n = GetEnvironmentVariableW(L"USERPROFILE", home, MAX_PATH);
     if (n > 0 && n < MAX_PATH) {
-        wchar_t parent[MAX_PATH];
-        if (_snwprintf(parent, MAX_PATH, L"%ls\\ditto", dittoDir) > 0) CreateDirectoryW(parent, NULL);
+        wchar_t parent[MAX_PATH + 16];
+        if (_snwprintf(parent, MAX_PATH + 16, L"%ls" SHARED, home) > 0) CreateDirectoryW(parent, NULL);
     }
     CreateDirectoryW(cacheDir, NULL);
 
@@ -374,6 +459,7 @@ static int run_registered_thumbnailer(const wchar_t *filePath, const wchar_t *ca
         DeleteFileW(tmpFile);
         return 0;
     }
+    prune(cacheDir);
     return 1;
 }
 
@@ -707,5 +793,5 @@ STDAPI DllCanUnloadNow(void) {
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID reserved) {
     (void)reserved;
     if (reason == DLL_PROCESS_ATTACH) DisableThreadLibraryCalls(hinst);
-    return TRUE;
+    return g_version[0] != 0; /* Read here so the linker keeps it. */
 }

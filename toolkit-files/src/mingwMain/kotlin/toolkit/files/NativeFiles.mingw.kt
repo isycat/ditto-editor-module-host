@@ -335,7 +335,8 @@ internal actual object NativeFiles {
     }
 
     actual fun temporaryDirectory(prefix: String): String {
-        val base = memScoped {
+        // The program's own: the system's is one of application data, for a run that has named no product, as a test.
+        val base = if (Product.isNamed) TemporaryFiles.within(Product.home()).text else memScoped {
             val buffer = allocArray<WCHARVar>(LONG_PATH)
             val length = GetTempPathW(LONG_PATH.convert(), buffer)
             if (length == 0u || length >= LONG_PATH.toUInt()) throw FileProblem("The system names no directory for temporary files: ${windowsWords(GetLastError())}")

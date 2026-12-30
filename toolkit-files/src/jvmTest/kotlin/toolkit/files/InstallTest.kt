@@ -36,7 +36,9 @@ class InstallTest {
         System.setProperty(Product.homeProperty, Path.of("scratch", "home").toString())
         assertEquals(Path.of("scratch", "home", "cache", "game-builds"), Install.cache("game-builds"))
         System.clearProperty(Product.homeProperty)
-        assertEquals(Path.of(System.getProperty("java.io.tmpdir"), "acme", "game-builds"), Install.cache("game-builds"))
+        // Windows' own temporary directory is one of application data.
+        val made = if (windowsPaths) Path.of(System.getProperty("user.home"), ".acme", "cache") else Path.of(System.getProperty("java.io.tmpdir"), "acme")
+        assertEquals(made.resolve("game-builds"), Install.cache("game-builds"))
     }
 
     @Test

@@ -28,12 +28,17 @@ public abstract interface class toolkit/shell/Associations {
 	public static final field Companion Ltoolkit/shell/Associations$Companion;
 	public abstract fun associate (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;)Ljava/util/List;
 	public abstract fun associated (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;)Z
+	public fun tidy ()V
 }
 
 public final class toolkit/shell/Associations$Companion {
 	public final fun linuxData ()Ljava/nio/file/Path;
 	public final fun of (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Ltoolkit/shell/Associations;
 	public static synthetic fun of$default (Ltoolkit/shell/Associations$Companion;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ltoolkit/shell/Associations;
+}
+
+public final class toolkit/shell/Associations$DefaultImpls {
+	public static fun tidy (Ltoolkit/shell/Associations;)V
 }
 
 public final class toolkit/shell/ChildProcess {
@@ -375,5 +380,19 @@ public final class toolkit/shell/WindowsRegistry : toolkit/shell/Registry {
 public final class toolkit/shell/WindowsRegistry$Companion {
 	public final fun registryFile (Ljava/util/List;Ljava/lang/String;)Ljava/lang/String;
 	public static synthetic fun registryFile$default (Ltoolkit/shell/WindowsRegistry$Companion;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class toolkit/shell/WindowsThumbnailer {
+	public static final field CLSID Ljava/lang/String;
+	public static final field FILE Ljava/lang/String;
+	public static final field INSTANCE Ltoolkit/shell/WindowsThumbnailer;
+	public static final field KEY Ljava/lang/String;
+	public final fun directory (Ltoolkit/files/FilePath;)Ltoolkit/files/FilePath;
+	public static synthetic fun directory$default (Ltoolkit/shell/WindowsThumbnailer;Ltoolkit/files/FilePath;ILjava/lang/Object;)Ltoolkit/files/FilePath;
+	public final fun install ([BLjava/lang/String;Ltoolkit/files/FilePath;)Ltoolkit/files/FilePath;
+	public static synthetic fun install$default (Ltoolkit/shell/WindowsThumbnailer;[BLjava/lang/String;Ltoolkit/files/FilePath;ILjava/lang/Object;)Ltoolkit/files/FilePath;
+	public final fun leaveAppData (Ltoolkit/files/FilePath;Ljava/lang/String;[BLtoolkit/files/FilePath;Lkotlin/jvm/functions/Function1;)Z
+	public static synthetic fun leaveAppData$default (Ltoolkit/shell/WindowsThumbnailer;Ltoolkit/files/FilePath;Ljava/lang/String;[BLtoolkit/files/FilePath;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Z
+	public final fun windowsText (Ltoolkit/files/FilePath;)Ljava/lang/String;
 }
 
