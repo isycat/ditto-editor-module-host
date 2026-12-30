@@ -18,8 +18,3 @@ of a stopgap of its own.
 `SketchHandle` (compose-lib's ditto parts) draws and drags a small bar on a chosen edge, and four arrows on a whole shape or several things. A program gives
 the place and what a drag does (`SketchHandleActions`), and draws it before its `SketchMarks` and `SketchSizes`. `Resizes.across` tells the pointer's arrows
 for an edge of any slant. In native Mac programs a corner now shows the system's slanted arrows, where it has them.
-
-## A question that comes by itself
-
-`Prompt(takesKeys = false)` takes no keyboard as it appears, so an Enter meant for other work answers nothing. Tab, F6 or a press on it brings the keyboard
-to its last answer, and Enter and Escape answer from then on. A program that asks while other work goes on sets it; the others change nothing.
