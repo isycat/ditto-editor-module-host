@@ -85,7 +85,10 @@ class Win32PictureWindowTest {
             delay(300)
             val picture = window.capture()
             picture.isWindow(Color.Yellow, "with a child window")
-            assertEquals(Color.White.toArgb(), picture.getColor(140, 85), "the child window's own")
+            // Where Windows' picture is not the window (all black under Wine), the child is left out rather than taken from it.
+            val right = ofWindows().getOrNull() == listOf(0, 255, 255)
+            println("Windows' own picture with a child window is the window: $right")
+            assertEquals((if (right) Color.White else Color.Yellow).toArgb(), picture.getColor(140, 85), "the child window's place")
             assertEquals(Color.Yellow.toArgb(), picture.getColor(190, 85), "beside it")
         } finally {
             DestroyWindow(child)
