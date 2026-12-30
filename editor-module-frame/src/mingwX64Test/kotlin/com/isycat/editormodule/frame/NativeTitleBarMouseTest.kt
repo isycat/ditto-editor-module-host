@@ -13,12 +13,16 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowGraphics
 import com.isycat.editormodule.Command
+import kotlinx.cinterop.UShortVar
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.staticCFunction
 import kotlinx.cinterop.toCPointer
 import kotlinx.cinterop.toKString
+import kotlinx.cinterop.toKStringFromUtf16
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -242,6 +246,53 @@ class NativeTitleBarMouseTest {
         assertEquals(content().top, whole().top, "its caption is still off")
     }
 
+    /** The windows on the screen now, by their class and title. */
+    private fun shown(): Set<String> {
+        onScreen.clear()
+        EnumWindows(staticCFunction { window, _ -> if (IsWindowVisible(window) != 0) onScreen += named(window); 1 }, 0)
+        return onScreen.toSet()
+    }
+
+    /**
+     * The maximise button is the system's by its place, for Windows 11 to show its snap layouts there, and still looks and acts as the bar's own.
+     */
+    @Test
+    fun itsMaximiseButtonIsTheSystemsToo() = run {
+        fun button() = content().let { it.right - px(34 + 2 + 17) to it.top + px(20) }
+        // A place on the button beside its sign.
+        fun ground() = button().let { (x, y) -> GetDC(null).let { screen -> GetPixel(screen, x - px(12), y - px(12)).also { ReleaseDC(null, screen) } } }
+        bar().let { (x, y) -> rest(x, y) }
+        val plain = ground()
+        val before = shown()
+        button().let { (x, y) ->
+            val at = (y.toLong() shl 16) or x.toLong()
+            println("the maximise button is ${SendMessageW(hwnd, WM_NCHITTEST.toUInt(), 0u, at)} to the system")
+            if (Win32TitleBar.wrap(hwnd)!!.offersPlaces) assertEquals(HTMAXBUTTON.toLong(), SendMessageW(hwnd, WM_NCHITTEST.toUInt(), 0u, at))
+            rest(x, y)
+        }
+        delay(2_000)
+        assertTrue(ground() != plain, "lit under the pointer")
+        println("shown over the button: ${shown() - before}")
+        content().let { rest(it.left + px(200), it.top + px(200)) }
+        waitFor("dark again") { ground() == plain }
+        delay(500)
+        suspend fun press() {
+            button().let { (x, y) -> rest(x, y) }
+            TestMouse.left(true)
+            delay(60)
+            TestMouse.left(false)
+        }
+        press()
+        waitFor("maximised by its button") { maximised() }
+        settled()
+        assertFills()
+        press()
+        waitFor("back by its button") { !maximised() }
+        settled()
+        content().let { rest(it.left + px(200), it.top + px(200)) }
+        waitFor("dark in the end") { ground() == plain }
+    }
+
     /** What the system makes of a window whose bar is dragged to the screen's top, then to its left side, and pulled away from each. */
     private suspend fun snaps(): List<Pair<String, Area>> {
         val told = ArrayList<Pair<String, Area>>()
@@ -351,4 +402,14 @@ class NativeTitleBarMouseTest {
 
         const val SPI_SETWINARRANGING = 0x0083
     }
+}
+
+private val onScreen = mutableListOf<String>()
+
+private fun named(window: HWND?): String = memScoped {
+    val text = allocArray<UShortVar>(256)
+    GetClassNameW(window, text, 256)
+    val name = text.toKStringFromUtf16()
+    GetWindowTextW(window, text, 256)
+    "$name \"${text.toKStringFromUtf16()}\""
 }

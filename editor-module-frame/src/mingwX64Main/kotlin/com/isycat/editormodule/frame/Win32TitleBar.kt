@@ -5,6 +5,8 @@ package com.isycat.editormodule.frame
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import kotlinx.cinterop.*
@@ -33,6 +35,18 @@ internal class Win32TitleBar private constructor(private val hwnd: HWND) : Windo
 
     /** Whether the caption is off: the system's stands on a window only wrapped ([wrap]). */
     private var own = false
+
+    /** Where the bar's maximise button is, in the window's pixels. */
+    private var maximiseButton: Rect? = null
+
+    /** The pointer is on the maximise button, which the system then takes for a part of the frame: its messages are the frame's. */
+    private var overMaximise = false
+
+    override val offersPlaces: Boolean get() = windows11
+
+    override fun maximiseButtonAt(area: Rect?) {
+        maximiseButton = area
+    }
 
     override fun minimise() {
         PostMessageW(hwnd, WM_SYSCOMMAND.toUInt(), SC_MINIMIZE.toULong(), 0)
@@ -82,7 +96,31 @@ internal class Win32TitleBar private constructor(private val hwnd: HWND) : Windo
                 // The frame's own sides and bottom stay the system's; along the client area's top, the top edge.
                 val result = CallWindowProcW(old, window, message, wParam, lParam)
                 if (result != HTCLIENT.toLong()) return result
-                return (topEdge(window, lParam) ?: HTCLIENT).toLong()
+                return (topEdge(window, lParam) ?: if (onMaximise(window, lParam)) HTMAXBUTTON else HTCLIENT).toLong()
+            }
+            // The maximise button is the system's by its place alone, for which Windows 11 shows its snap layouts there. What
+            // the pointer does on it is still told to the interface, which draws the button and takes its click.
+            WM_NCMOUSEMOVE -> if (own && wParam.toInt() == HTMAXBUTTON) {
+                overMaximise = true
+                CallWindowProcW(old, window, WM_MOUSEMOVE.toUInt(), 0u, inClient(window, lParam))
+                // After the interface's own, which asks for the client area's.
+                track(window, TME_LEAVE or TME_NONCLIENT)
+            } else if (overMaximise) {
+                leftMaximise(window)
+            }
+            WM_NCLBUTTONDOWN, WM_NCLBUTTONDBLCLK -> if (own && wParam.toInt() == HTMAXBUTTON) {
+                return handle(window, WM_LBUTTONDOWN.toUInt(), MK_LBUTTON.toULong(), inClient(window, lParam))
+            }
+            WM_NCLBUTTONUP -> if (own && wParam.toInt() == HTMAXBUTTON) {
+                return handle(window, WM_LBUTTONUP.toUInt(), 0u, inClient(window, lParam))
+            }
+            // The client area's, at once, as the pointer is on the button: the interface would take it for gone.
+            WM_MOUSELEAVE -> if (overMaximise) return 0
+            WM_NCMOUSELEAVE -> if (overMaximise && GetCapture() != window) leftMaximise(window)
+            // Back from the button. A press on it holds the pointer: until its release it is still there.
+            WM_MOUSEMOVE -> if (overMaximise && GetCapture() != window) {
+                overMaximise = false
+                track(window, TME_LEAVE)
             }
             WM_LBUTTONDOWN, WM_RBUTTONDOWN, WM_MBUTTONDOWN, WM_XBUTTONDOWN -> if (GetFocus() != window) {
                 // Reclaim Win32 keyboard focus from any embedded child HWND when clicking the host window's own chrome.
@@ -134,6 +172,50 @@ internal class Win32TitleBar private constructor(private val hwnd: HWND) : Windo
     }
 
     /** What the system takes the screen point in a WM_NCHITTEST's [lParam] to be along the client area's top: a resize edge, or null. */
+    /** The pointer is off the maximise button: beside it in the client area, whose move may have come before this, or gone from there too. */
+    private fun leftMaximise(window: HWND) {
+        overMaximise = false
+        val at = clientPointer(window)
+        if (at == null) {
+            CallWindowProcW(previous, window, WM_MOUSELEAVE.toUInt(), 0u, 0)
+        } else {
+            CallWindowProcW(previous, window, WM_MOUSEMOVE.toUInt(), 0u, at)
+            track(window, TME_LEAVE)
+        }
+    }
+
+    /** Has the system tell once the pointer leaves the area of [window] that [flags] names. */
+    private fun track(window: HWND, flags: Int) = memScoped {
+        val asked = alloc<TRACKMOUSEEVENT>()
+        asked.cbSize = sizeOf<TRACKMOUSEEVENT>().convert()
+        asked.dwFlags = flags.toUInt()
+        asked.hwndTrack = window
+        TrackMouseEvent(asked.ptr)
+    }
+
+    /** Where the pointer is in [window]'s client area, as its messages hold it; null where it is not on that. */
+    private fun clientPointer(window: HWND): LPARAM? = memScoped {
+        val point = alloc<POINT>()
+        if (GetCursorPos(point.ptr) == 0 || WindowFromPoint(point.readValue()) != window) return null
+        val at = ((point.y.toLong() and 0xFFFF) shl 16) or (point.x.toLong() and 0xFFFF)
+        if (SendMessageW(window, WM_NCHITTEST.toUInt(), 0u, at) != HTCLIENT.toLong()) null else inClient(window, at)
+    }
+
+    /** The screen's place a frame's message holds in [lParam], as a client area's message holds it. */
+    private fun inClient(window: HWND, lParam: LPARAM): LPARAM = memScoped {
+        val point = alloc<POINT>()
+        point.x = lParam.toShort().toInt()
+        point.y = (lParam shr 16).toShort().toInt()
+        ScreenToClient(window, point.ptr)
+        ((point.y.toLong() and 0xFFFF) shl 16) or (point.x.toLong() and 0xFFFF)
+    }
+
+    private fun onMaximise(window: HWND, lParam: LPARAM): Boolean {
+        val button = maximiseButton ?: return false
+        val at = inClient(window, lParam)
+        return button.contains(Offset(at.toShort().toFloat(), (at shr 16).toShort().toFloat()))
+    }
+
     private fun topEdge(window: HWND, lParam: LPARAM): Int? = memScoped {
         if (IsZoomed(window) != 0) return null
         val point = alloc<POINT>()
@@ -170,6 +252,18 @@ internal class Win32TitleBar private constructor(private val hwnd: HWND) : Windo
 
         /** The timer of a move's next try. */
         private const val DRAG_TIMER = 0x31uL
+
+        private const val WM_NCMOUSELEAVE = 0x02A2
+
+        /** Windows 11, by the build it began with: GetVersion tells a program without a manifest for it an older one. */
+        private val windows11: Boolean by lazy {
+            memScoped {
+                val version = alloc<OSVERSIONINFOW>()
+                version.dwOSVersionInfoSize = sizeOf<OSVERSIONINFOW>().convert()
+                val read = GetProcAddress(GetModuleHandleW("ntdll.dll"), "RtlGetVersion")?.reinterpret<CFunction<(CPointer<OSVERSIONINFOW>) -> Int>>()
+                read != null && read(version.ptr) == 0 && version.dwBuildNumber >= 22000u
+            }
+        }
 
         private const val WM_POINTERDOWN = 0x0246
         private const val WM_POINTERUP = 0x0247
