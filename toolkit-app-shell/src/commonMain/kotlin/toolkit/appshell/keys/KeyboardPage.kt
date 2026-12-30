@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.isycat.compose.ditto.Ditto
 import com.isycat.compose.ditto.DittoIcons
 import com.isycat.compose.ditto.Keycaps
+import com.isycat.compose.ditto.KeyedText
 import com.isycat.compose.ditto.Setting
 import com.isycat.compose.ditto.SettingsPage
 import com.isycat.compose.ditto.SettingsPageBody
@@ -67,8 +68,8 @@ import toolkit.ui.keyCaps
  * Preferences' Keyboard page: every command with the keys that run it, by group, found by what it does or by its keys.
  * Clicking a command's keys takes the next ones pressed in their place, taking them from any other command that had
  * them, which the page then says; Escape leaves them as they were. A command can be left without keys, or put back to
- * its own. The modules' keys come after the commands, a section for each module of [sections], whether or not anything
- * of it is open; [local] are the keys of the tab or tool in front, of its own; [mainView] is what the program calls its
+ * its own. The modules' keys come after the commands, under the headings they give ([KeyDeclaration.heading]) or in a
+ * section for each module of [sections], whether or not anything of it is open; [local] are the keys of the tab or tool in front, of its own; [mainView] is what the program calls its
  * main view, where keys act in [KeyScope.VIEW] ("the environment view"), null for none.
  */
 fun keyboardPreferences(
@@ -113,19 +114,25 @@ private fun keyboardSettings(page: PreferencesPage, keymap: Keymap<*>, local: Li
     // The modules' own keys, each module in a section of its own, by the tab or tool they act in, as rebindable
     // as any command: the same keys may do one thing in one module's context and another in another's.
     val all = modules.flatMap { it.keys }
-    val shown = keymap.commands.map { it.heading }.distinct().mapNotNull { heading -> commands[heading]?.let { SettingsSection(heading.loc, it.map { row(commandEntry(it, keymap, mainView)) }, list = true) } } +
-        modules.mapNotNull { section ->
-            val contexts = section.keys.filter { matches(it, keymap, query) }.groupBy { it.context }
-            if (contexts.isEmpty()) null else SettingsSection(
-                section.title.loc,
-                contexts.flatMap { (context, actions) ->
-                    // A context named as its module is needs no heading of its own.
-                    val group = if (contexts.size > 1 || context.title != section.title) context.title.loc else ""
-                    actions.map { row(actionEntry(it, keymap, all, mainView), group) }
-                },
-                list = true,
-            )
+    // By heading, a module's keys that give one among the commands under the same: "View" is one section, whoever adds to it.
+    val headed = LinkedHashMap<String, MutableList<Pair<KeyEntry, String>>>()
+    for (heading in keymap.commands.map { it.heading }.distinct()) commands[heading]?.let { found ->
+        headed.getOrPut(heading.loc) { ArrayList() } += found.map { commandEntry(it, keymap, mainView) to "" }
+    }
+    for (section in modules) for ((heading, keys) in section.keys.filter { matches(it, keymap, query) }.groupBy { it.heading }) {
+        val contexts = keys.groupBy { it.context }
+        headed.getOrPut(heading.ifEmpty { section.title }.loc) { ArrayList() } += contexts.flatMap { (context, actions) ->
+            // A context named as its module is needs no heading of its own.
+            val group = if (contexts.size > 1 || context.title != section.title) context.title.loc else ""
+            actions.map { actionEntry(it, keymap, all, mainView) to group }
         }
+    }
+    val shown = headed.map { (heading, entries) ->
+        // Of one name under one heading, as a tool and a sketch's: each says where its keys act, where nothing says what it does.
+        val twice = entries.groupBy { (entry, group) -> entry.title to group }.values.filter { it.size > 1 }.flatten()
+        for ((entry) in twice) if (entry.explains.isEmpty()) entry.apart = entry.acts
+        SettingsSection(heading, entries.map { (entry, group) -> row(entry, group) }, list = true)
+    }
     return page.settingsPage(
         shown, changed = keymap.changed,
         onReset = {
@@ -240,6 +247,12 @@ class KeyEntry(
 ) {
     /** The caps each of [chords] is drawn in, in their order; where it gives none, they are read from the text. */
     internal var caps: List<List<List<String>>> = emptyList()
+
+    /** What stands under its name to tell it from another of the same name beside it. */
+    internal var apart: String = ""
+
+    /** Where its keys act now, in words: "In a sketch", "In a sketch and everywhere"; nothing where they act in one place alone. */
+    internal var acts: String = ""
 }
 
 /** Of [chords], those [keymap] says the system keeps, as text, each with what the system does with it. */
@@ -267,7 +280,10 @@ fun commandEntry(command: KeyCommand, keymap: Keymap<*>, mainView: String?) = Ke
     scopeTitle = { it.title(mainView) },
     held = heldOf(keymap.chords(command), keymap),
     text = keymap::text,
-).also { it.caps = keymap.chords(command).map { chord -> chord.caps(keymap.mac) } }
+).also {
+    it.caps = keymap.chords(command).map { chord -> chord.caps(keymap.mac) }
+    it.acts = it.where?.title(mainView).orEmpty()
+}
 
 /** The keys page's row for [action], one of [among], its context's keys, bound by [keymap]. */
 fun actionEntry(action: KeyDeclaration, keymap: Keymap<*>, among: List<KeyDeclaration>, mainView: String? = null) = KeyEntry(
@@ -280,7 +296,8 @@ fun actionEntry(action: KeyDeclaration, keymap: Keymap<*>, among: List<KeyDeclar
     text = keymap::text,
     scopeTitle = { it.title(mainView) },
     // Where its keys may act in more than one scope, toggled each on its own; at least one stays on.
-    offered = if (action.scopes.size > 1) action.scopes else emptyList(),
+    // In one order on every row: a place's button stands under the same one of the row above.
+    offered = if (action.scopes.size > 1) inOrder(action.scopes, keymap) else emptyList(),
     acting = keymap.scopesOf(action),
     toggle = if (action.scopes.size > 1) { scope ->
         val now = keymap.scopesOf(action)
@@ -292,7 +309,14 @@ fun actionEntry(action: KeyDeclaration, keymap: Keymap<*>, among: List<KeyDeclar
             "“{command}” keys act {where}.".loc("command" to action.title.loc, "where" to listed(action.scopes.filter { it in next }.map { it.within(mainView) }))
         }
     } else null,
-).also { it.caps = keymap.chords(action).map { chord -> chord.caps(keymap.mac) } }
+).also {
+    it.caps = keymap.chords(action).map { chord -> chord.caps(keymap.mac) }
+    it.acts = listed(it.offered.filter { scope -> scope in it.acting }.mapIndexed { at, scope -> if (at == 0) scope.title(mainView) else scope.within(mainView) })
+}
+
+/** [scopes] as every row of the page shows them: a module's own, then the host's in [keymap]'s order, everywhere last. */
+private fun inOrder(scopes: List<KeyScope>, keymap: Keymap<*>): List<KeyScope> =
+    scopes.sortedBy { if (it == KeyScope.EVERYWHERE) Int.MAX_VALUE else keymap.scopes.indexOf(it) }
 
 /** What a note says where [keys] now run [command]: taken from [previous] (its title and the keys it keeps) where another had them. */
 private fun assigned(keys: String, command: String, previous: Pair<String, String?>?): String = when {
@@ -331,6 +355,7 @@ private fun ColumnScope.KeyRow(
         Column(modifier) {
             Label(entry.title, maxLines = 2)
             if (entry.explains.isNotEmpty()) Tip(entry.explains) { Label(entry.explains, style = Theme.type.small, color = Theme.colors.textMuted, maxLines = 1) }
+            else if (entry.apart.isNotEmpty()) Label(entry.apart, style = Theme.type.small, color = Theme.colors.textMuted, maxLines = 1)
         }
     }
     val oneColumn = LocalOneColumn.current
@@ -345,7 +370,7 @@ private fun ColumnScope.KeyRow(
                 Modifier.alpha(if (clearable) 1f else 0f), enabled = clearable,
             ) { onNote(entry.clear()) }
             if (entry.changed || !oneColumn) IconButton(
-                Icons.Undo, if (entry.changed) "Back to its own keys, {keys}".loc("keys" to entry.defaults) else null,
+                Icons.Undo, if (entry.changed) "Back to its own keys".loc + "  (${entry.defaults})" else null,
                 Modifier.alpha(if (entry.changed) 1f else 0f), enabled = entry.changed,
             ) { onNote(entry.reset()) }
         }
@@ -363,7 +388,7 @@ private fun ColumnScope.KeyRow(
     )
     for ((keys, use) in entry.held) Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         Icon(Icons.Warning, size = 14.dp, tint = Theme.colors.warning)
-        Label("The system keeps {keys} for {use}, so it will not reach the program.".loc("keys" to keys, "use" to use), style = Theme.type.small, color = Theme.colors.textMuted, maxLines = 3)
+        KeyedText("The system keeps {keys} for {use}, so it will not reach the program.".loc("keys" to keys, "use" to use), style = Theme.type.small, color = Theme.colors.textMuted, keys = listOf(keys))
     }
 }
 
@@ -494,7 +519,7 @@ private fun Keys(entry: KeyEntry, capturing: Boolean, modifier: Modifier, onCapt
                     pressed.loneModifier -> "{keys}, then Enter".loc("keys" to entry.text(pressed))
                     else -> "{keys}, then Enter or a second key".loc("keys" to entry.text(pressed))
                 }
-                Label(said, color = Theme.colors.accent, maxLines = 2)
+                KeyedText(said, style = Theme.type.body, color = Theme.colors.accent, keys = listOfNotNull(pressed?.let(entry.text), "Enter"))
             } else if (entry.chords.isEmpty()) {
                 Label("None".loc, color = Theme.colors.textMuted)
             } else {

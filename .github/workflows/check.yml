@@ -45,7 +45,7 @@ jobs:
 
             - name: Xvfb and EGL, which the integration tests open and draw their windows with (ditto.gradle.HeadlessDisplay, toolkit.ui.host.Egl), and the web engine toolkit-webview draws a page with
               if: runner.os == 'Linux'
-              run: sudo apt-get update && sudo apt-get install -y xvfb libegl1 libegl-mesa0 libwebkit2gtk-4.1-0
+              run: sudo apt-get update && sudo apt-get install -y xvfb openbox libegl1 libegl-mesa0 libwebkit2gtk-4.1-0
 
             # The native program's window against the JVM's, pixel for pixel (docs/editor-module-native.md); the pictures
             # also in the log, for a reader that can fetch the run's log but not its artifacts.
@@ -150,15 +150,17 @@ jobs:
               env:
                   TOOLKIT_PRIVATE_DISPLAY: '1'
 
-            # Edges a few pixels wide, taken with the system's mouse on a display scaled as a laptop's is.
-            - name: Panels sized by their edges at 150%, on Windows
-              if: runner.os == 'Windows' && inputs.part == 'native' && inputs.repeat == '' && (inputs.tests == '' || contains(inputs.tests, 'PanelSizeWindowTest'))
+            # Edges a few pixels wide, taken with the system's mouse on a display scaled as a laptop's is. The title bar's test
+            # changes the scaling under its open window, and back.
+            - name: Panels sized by their edges at 150%, and the native window's own title bar by the mouse, on Windows
+              if: runner.os == 'Windows' && inputs.part == 'native' && inputs.repeat == '' && (inputs.tests == '' || contains(inputs.tests, 'PanelSizeWindowTest') || contains(inputs.tests, 'NativeTitleBarMouseTest'))
               shell: bash
               run: |
                   pwsh -File .github/scripts/windows-scaling.ps1
-                  ./gradlew :editor-module-frame:mingwX64Test --rerun --tests '*PanelSizeWindowTest' -Pditto.system=windows -Pditto.part=native
+                  ./gradlew :editor-module-frame:mingwX64Test --rerun --tests '*PanelSizeWindowTest' --tests '*NativeTitleBarMouseTest' -Pditto.system=windows -Pditto.part=native
               env:
                   TOOLKIT_PRIVATE_DISPLAY: '1'
+                  TOOLKIT_SCALING_SCRIPT: ${{ github.workspace }}/.github/scripts/windows-scaling.ps1
 
             - name: The native tests asked for, on Windows
               if: runner.os == 'Windows' && inputs.part == 'native' && inputs.repeat == '' && inputs.tests != ''

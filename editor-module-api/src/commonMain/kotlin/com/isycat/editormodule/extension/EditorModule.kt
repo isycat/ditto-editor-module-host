@@ -55,8 +55,9 @@ interface ModuleDeclarations {
      * the keys page know them from the start, so every one can be found and rebound before anything of the module is
      * open, and clashes within a context are told there. Its tabs and tools then run them as
      * [toolkit.appshell.keys.KeyAction]s made from these. Each key once, by its context and id. The keys page lists them
-     * under the module's [EditorModule.name], each context under its own heading: the same keys may do one thing in
-     * one module's context and another in another's.
+     * under the heading each gives ([toolkit.appshell.keys.KeyDeclaration.heading]), beside the program's commands of
+     * that heading, and those without one under the module's [EditorModule.name], each context under its own heading:
+     * the same keys may do one thing in one module's context and another in another's.
      */
     fun keys(declared: List<toolkit.appshell.keys.KeyDeclaration>)
 

@@ -160,6 +160,111 @@ class OwnTitleBarX11Test {
         }
     }
 
+    /** As a desktop's own title bars: it goes back to the size it had, under the pointer that drags it. */
+    @Test
+    fun aMaximisedWindowComesOffAsItsTitleBarIsDragged() {
+        ready()
+        val frame = window()
+        try {
+            val before = bounds(frame)
+            EventQueue.invokeAndWait { frame.extendedState = Frame.MAXIMIZED_BOTH }
+            settle()
+            val maximised = bounds(frame)
+            assertTrue(maximised.width > 1000, "maximised to $maximised")
+            Robot().mouseMove(maximised.x + 1500, maximised.y + 10)
+            settle()
+            Mouse.press(true)
+            settle()
+            Mouse.move(0, 10)
+            EventQueue.invokeAndWait { CustomTitleBar.drag(frame) }
+            settle()
+            Mouse.move(100, 200)
+            settle()
+            Mouse.press(false)
+            settle()
+            val dragged = bounds(frame)
+            val pointer = java.awt.MouseInfo.getPointerInfo().location
+            assertEquals(before.size, dragged.size)
+            assertEquals(Frame.NORMAL, frame.extendedState)
+            assertTrue(pointer.x in dragged.x until dragged.x + dragged.width && pointer.y in dragged.y until dragged.y + 60, "$dragged under $pointer")
+        } finally {
+            EventQueue.invokeAndWait {
+                CustomTitleBar.remove(frame)
+                frame.dispose()
+            }
+        }
+    }
+
+    /** The windows the window manager manages: a program's own, and none of what lies in them. */
+    private fun managed(): Set<String> = Regex("0x[0-9a-f]+").findAll(said("xprop", "-root", "_NET_CLIENT_LIST")).map { it.value }.toSet()
+
+    private fun said(vararg command: String): String = ProcessBuilder(*command).redirectErrorStream(true).start().inputStream.bufferedReader().readText()
+
+    private fun hasTools() = System.getenv("PATH").orEmpty().split(java.io.File.pathSeparator).any { java.io.File(it, "xprop").canExecute() && java.io.File(it, "xwininfo").canExecute() }
+
+    /**
+     * Edges given while the window manager has the window in a frame of its own and has not yet said that it manages it (WM_STATE):
+     * they lie in the window all the same. In the window manager's frame each would be taken for a window of the program's.
+     */
+    @Test
+    fun edgesGivenAsTheWindowIsOnlyJustTakenUpAreNoWindowsOfTheirOwn() {
+        ready()
+        Assume.assumeTrue("xprop and xwininfo, to read the window's properties", hasTools())
+        lateinit var frame: JFrame
+        EventQueue.invokeAndWait {
+            frame = JFrame("only just taken up")
+            frame.isUndecorated = true
+            frame.setBounds(300, 200, 600, 400)
+            frame.isVisible = true
+        }
+        settle()
+        try {
+            val before = managed()
+            var id = 0L
+            EventQueue.invokeAndWait { id = toolkit.ui.host.NativeWindow.of(frame) }
+            generateSequence(id) { parentOf(it) }.take(6).forEach { said("xprop", "-id", "0x" + java.lang.Long.toHexString(it), "-remove", "WM_STATE") }
+            EventQueue.invokeAndWait { assertTrue(CustomTitleBar.install(frame), "edges given") }
+            settle()
+            assertEquals(before, managed(), "the window manager manages the window alone")
+        } finally {
+            EventQueue.invokeAndWait {
+                CustomTitleBar.remove(frame)
+                frame.dispose()
+            }
+        }
+    }
+
+    /** As programs do it: edges asked for at once as the window shows, whatever the window manager is at. */
+    @Test
+    fun edgesGivenAsWindowsOpenAreNoWindowsOfTheirOwn() {
+        ready()
+        Assume.assumeTrue("xprop and xwininfo, to read the window's properties", hasTools())
+        val before = managed()
+        val frames = ArrayList<JFrame>()
+        try {
+            repeat(WINDOWS) {
+                EventQueue.invokeAndWait {
+                    frames += JFrame("window $it").apply {
+                        isUndecorated = true
+                        setBounds(100 + 20 * it, 100 + 20 * it, 400, 300)
+                        isVisible = true
+                        assertTrue(CustomTitleBar.install(this), "edges given")
+                    }
+                }
+                Thread.sleep(it % 5L)
+            }
+            settle()
+            assertEquals(WINDOWS, (managed() - before).size, "the window manager manages the program's windows alone")
+        } finally {
+            EventQueue.invokeAndWait {
+                for (frame in frames) {
+                    CustomTitleBar.remove(frame)
+                    frame.dispose()
+                }
+            }
+        }
+    }
+
     @Test
     fun aDarkCaptionAsksForTheDesktopsDarkFrame() {
         Assume.assumeTrue("X11", System.getProperty("os.name").orEmpty().startsWith("Linux") && System.getenv("DISPLAY") != null)
@@ -194,5 +299,9 @@ class OwnTitleBarX11Test {
         val parent = Regex("""Parent window id: (0x[0-9a-f]+)""").find(out)?.groupValues?.get(1) ?: return null
         val root = Regex("""Root window id: (0x[0-9a-f]+)""").find(out)?.groupValues?.get(1)
         return if (parent == root) null else java.lang.Long.decode(parent)
+    }
+
+    private companion object {
+        const val WINDOWS = 20
     }
 }

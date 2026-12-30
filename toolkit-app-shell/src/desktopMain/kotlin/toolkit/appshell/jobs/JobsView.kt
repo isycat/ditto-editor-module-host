@@ -16,7 +16,8 @@ import toolkit.text.loc
 
 /**
  * The jobs sign, for a window's bar or status line: the job that runs with its bar, or how many do, and a click opens the
- * list of them ([JobsList]). It shows while the list holds any, so what one came to is found once it has ended.
+ * list of them ([JobsList]). Where none runs it names the last that failed, until that is dismissed; one that is done
+ * leaves the sign and waits in the list.
  */
 @Composable
 fun JobsSign(jobs: Jobs = Jobs.program, modifier: Modifier = Modifier) =

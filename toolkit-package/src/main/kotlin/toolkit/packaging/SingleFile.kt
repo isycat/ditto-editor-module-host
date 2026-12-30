@@ -21,6 +21,11 @@ import kotlin.io.path.name
  * program for Windows is written on any system, from an app directory exported for Windows; one for Linux on Linux, which
  * reads each file's permissions.
  *
+ * Given a home, a directory's name (`.acme`), it unpacks into `<home>/apps` in the person's home directory instead,
+ * wherever the program is: for a program people keep in a synced or backed up place, or download again and again, as every
+ * copy shares that one directory. It then also leaves nothing there but one version and what its last few bad ends left,
+ * and its first start removes what an earlier one left beside the program (single.c, "An app kept in the person's home").
+ *
  * The app's own JVM keeps its temporary files, crash logs and heap dumps beside it too, in `apps/temp/<name>` and
  * `apps/launches/<name>`: options added to the launcher's .cfg as it is carried ([withAppOptions]), never set through the
  * environment, which every program the app starts (a terminal, the person's Gradle) would inherit.
@@ -128,8 +133,9 @@ object SingleFile {
      * ('/' between names), for the product [product] (toolkit.files.Product.id), and is named after it, showing [splash] as it starts where one is given, for [system]: this
      * machine's unless given. [out] is written beside itself and moved into place whole. On Windows it wears the launcher's
      * icon, or [icon] (a .ico file) where given: a native program's launcher is its library (program.h), which has none.
+     * It unpacks into `apps` in [home], a directory in the person's home, or beside itself where that is null.
      */
-    fun write(directory: Path, launcher: String, out: Path, product: String, splash: Path? = null, system: PackageSystem? = PackageSystem.host(), icon: Path? = null) {
+    fun write(directory: Path, launcher: String, out: Path, product: String, splash: Path? = null, system: PackageSystem? = PackageSystem.host(), icon: Path? = null, home: String? = defaultHome(product)) {
         require(system == PackageSystem.WINDOWS || (system == PackageSystem.LINUX && PackageSystem.host() == PackageSystem.LINUX)) {
             "single-file apps are for Windows, written on any system, and for Linux, written on Linux; not for ${system?.label ?: "this system"}"
         }
@@ -141,6 +147,8 @@ object SingleFile {
         val partial = out.resolveSibling("${out.name}.partial")
         try {
             stubWearing(directory, launcher, system, console = false, partial, icon)
+            val homeBlock = home?.let(::homeBlock)
+            homeBlock?.let { Files.write(partial, it, java.nio.file.StandardOpenOption.APPEND) }
             val splashBlock = splash?.let(::splashBlock)
             splashBlock?.let { Files.write(partial, it, java.nio.file.StandardOpenOption.APPEND) }
             val offset = Files.size(partial)
@@ -242,6 +250,23 @@ object SingleFile {
             Files.deleteIfExists(partial)
         }
     }
+
+    /**
+     * The directory in the person's home an app of [product] unpacks into where its packaging says nothing: none, so beside
+     * the program. To keep every app in its product's home, this gives `.$product`.
+     */
+    @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant")
+    fun defaultHome(product: String): String? = null
+
+    /** The block that names [home] to the launcher (src/native/single.c, "An app kept in the person's home"). */
+    internal fun homeBlock(home: String): ByteArray {
+        require(isHome(home)) { "\"$home\" is no directory for the person's home: letters, digits, dots, hyphens and underscores, as .acme" }
+        val name = home.toByteArray(Charsets.US_ASCII)
+        return ByteBuffer.allocate(name.size + 10).order(ByteOrder.LITTLE_ENDIAN).put(name).putShort(name.size.toShort()).put("MSSHOMED".toByteArray(Charsets.US_ASCII)).array()
+    }
+
+    /** Whether [home] names a directory of the product's own in the person's home; never the system's for application data. */
+    internal fun isHome(home: String): Boolean = Regex("\\.?[A-Za-z0-9]([A-Za-z0-9._-]{0,98}[A-Za-z0-9_-])?").matches(home) && !home.equals("AppData", ignoreCase = true)
 
     /**
      * Writes the companion of [program], the single program [write] made of [directory]: another of the directory's launchers,

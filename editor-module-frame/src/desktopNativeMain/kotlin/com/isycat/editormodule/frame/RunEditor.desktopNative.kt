@@ -307,7 +307,7 @@ internal expect object NativeDesktop {
 
     /**
      * The window's controls where its caption came off, its tab bar then standing in the title bar's place, as the JVM
-     * host's on Windows; null where the system keeps its own title bar.
+     * host's on Windows and Linux; null where the system keeps its own title bar.
      */
     val controls: toolkit.ui.WindowControls?
 

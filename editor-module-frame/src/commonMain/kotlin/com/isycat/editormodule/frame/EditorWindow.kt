@@ -293,11 +293,11 @@ private fun PendingChordNote(first: String) {
         androidx.compose.ui.Modifier.fillMaxSize().padding(bottom = 28.dp),
         contentAlignment = androidx.compose.ui.Alignment.BottomCenter,
     ) {
-        toolkit.ui.Label(
+        com.isycat.compose.ditto.KeyedText(
             "{keys} pressed: waiting for the second key".loc("keys" to first),
             androidx.compose.ui.Modifier.testTag("pending chord").clip(toolkit.ui.Shape).background(toolkit.ui.Theme.colors.panelRaised)
                 .border(1.dp, toolkit.ui.Theme.colors.border, toolkit.ui.Shape).padding(horizontal = 10.dp, vertical = 5.dp),
-            style = toolkit.ui.Theme.type.small, color = toolkit.ui.Theme.colors.textSecondary, maxLines = 1,
+            style = toolkit.ui.Theme.type.small, color = toolkit.ui.Theme.colors.textSecondary, keys = listOf(first),
         )
     }
 }

@@ -203,12 +203,15 @@ public final class toolkit/appshell/keys/KeyContext {
 
 public class toolkit/appshell/keys/KeyDeclaration {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/appshell/keys/KeyContext;Ljava/util/List;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/appshell/keys/KeyContext;Ljava/util/List;Ljava/lang/String;Ljava/util/List;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/appshell/keys/KeyContext;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/appshell/keys/KeyContext;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ltoolkit/appshell/keys/KeyContext;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getContext ()Ltoolkit/appshell/keys/KeyContext;
 	public final fun getDefaults ()Ljava/util/List;
 	public final fun getExplains ()Ljava/lang/String;
 	public final fun getFormerly ()Ljava/lang/String;
+	public final fun getHeading ()Ljava/lang/String;
 	public final fun getId ()Ljava/lang/String;
 	public final fun getKey ()Ljava/lang/String;
 	public final fun getScopes ()Ljava/util/List;
