@@ -224,7 +224,7 @@ public static class Front {
     [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] static extern void mouse_event(uint what, uint x, uint y, uint data, UIntPtr more);
     public static void Minimize(IntPtr window) { ShowWindow(window, 6); }
-    public static uint Process() { uint process; GetWindowThreadProcessId(GetForegroundWindow(), out process); return process; }
+    public static int Owner() { uint process; GetWindowThreadProcessId(GetForegroundWindow(), out process); return (int)process; }
     public static void Take(IntPtr window) {
         uint process, thread = GetWindowThreadProcessId(GetForegroundWindow(), out process), own = GetCurrentThreadId();
         bool attached = thread != 0 && thread != own && AttachThreadInput(own, thread, true);
@@ -247,10 +247,10 @@ $windows | ? { $ours -notcontains $_.Id -and $_.ProcessName -ne 'explorer' } | %
 $window = ($windows | ? { $ours -contains $_.Id } | select -First 1).MainWindowHandle
 if (!$window) { 'now: no window yet'; exit }
 Start-Sleep -Milliseconds 500
-if ($ours -notcontains [Front]::Process()) { [Front]::Take($window); Start-Sleep -Milliseconds 500 }
+if ($ours -notcontains [Front]::Owner()) { [Front]::Take($window); Start-Sleep -Milliseconds 500 }
 # As a person would, on its title bar.
-if ($ours -notcontains [Front]::Process()) { 'now: a click'; [Front]::Click($window); Start-Sleep -Milliseconds 500 }
-$front = [Front]::Process()
+if ($ours -notcontains [Front]::Owner()) { 'now: a click'; [Front]::Click($window); Start-Sleep -Milliseconds 500 }
+$front = [Front]::Owner()
 "now: in front: $front $((Get-Process -Id $front -ErrorAction SilentlyContinue).ProcessName), ours: $ours"
 if ($ours -contains $front) { (New-Object -Com WScript.Shell).SendKeys('{ENTER}{ENTER}') }
 """
