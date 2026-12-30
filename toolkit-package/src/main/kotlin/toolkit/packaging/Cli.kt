@@ -17,8 +17,9 @@ import java.util.concurrent.TimeUnit
  * `release-key new` prints a new key to sign releases with, and its public half on the error stream; `release-key public`
  * prints the public half of the key on the input.
  *
- * `sign-release <manifest> --program <id> --version <version> --public <key's public half> <system>=<file>...` writes the
- * manifest of a release, each file signed with the key on the input ([ReleaseSigning]).
+ * `sign-release <manifest> --program <id> --version <version> --public <key's public half>... <system>=<file>...` writes the
+ * manifest of a release, each file signed with the key on the input ([ReleaseSigning]), which is one of those the program
+ * carries, each given with a `--public` of its own.
  */
 object Cli {
     @JvmStatic
@@ -90,7 +91,8 @@ object Cli {
         val manifest = args.getOrNull(0)?.takeIf { !it.startsWith("--") }?.let(Path::of) ?: return usage("sign-release needs the manifest to write")
         val program = option(args, "--program") ?: return usage("sign-release needs --program: the program's id")
         val version = option(args, "--version") ?: return usage("sign-release needs --version")
-        val public = option(args, "--public") ?: return usage("sign-release needs --public: the public key the program carries")
+        val public = args.indices.filter { args[it] == "--public" }.map { args.getOrNull(it + 1).orEmpty().lowercase() }
+        if (public.isEmpty() || public.any { !Regex("[0-9a-f]{128}").matches(it) }) return usage("sign-release needs --public, with 128 hex digits: each public key the program carries")
         val files = LinkedHashMap<String, Path>()
         for (argument in args.drop(1).filter { '=' in it }) {
             val file = Path.of(argument.substringAfter('='))
@@ -98,7 +100,8 @@ object Cli {
             if (files.put(argument.substringBefore('='), file) != null) return usage("two files for ${argument.substringBefore('=')}")
         }
         val signing = ReleaseSigning.read(System.`in`) ?: return usage(NO_KEY)
-        if (!signing.publicKey.equals(public, ignoreCase = true)) return usage("the key on the input is not the one the program carries")
+        if (signing.publicKey !in public) return usage("the key on the input is not one the program carries")
+        if (public.distinct().size < 2) System.err.println("warning: $program carries one key alone, so the copies people have can never be given another (docs/updates.md)")
         try {
             Files.writeString(manifest, signing.manifest(program, version, files))
         } catch (unfit: IllegalArgumentException) {

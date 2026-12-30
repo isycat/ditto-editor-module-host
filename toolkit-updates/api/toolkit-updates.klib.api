@@ -72,10 +72,11 @@ final class toolkit.updates/Updater { // toolkit.updates/Updater|null[0]
 }
 
 final class toolkit.updates/UpdaterConfig { // toolkit.updates/UpdaterConfig|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<kotlin/String>, toolkit.updates/ReleaseFormat = ..., kotlin/String? = ..., toolkit.updates/ReleaseServer = ...) // toolkit.updates/UpdaterConfig.<init>|<init>(kotlin.String;kotlin.collections.List<kotlin.String>;toolkit.updates.ReleaseFormat;kotlin.String?;toolkit.updates.ReleaseServer){}[0]
     constructor <init>(kotlin/String, kotlin/String, toolkit.updates/ReleaseFormat = ..., kotlin/String? = ..., toolkit.updates/ReleaseServer = ...) // toolkit.updates/UpdaterConfig.<init>|<init>(kotlin.String;kotlin.String;toolkit.updates.ReleaseFormat;kotlin.String?;toolkit.updates.ReleaseServer){}[0]
 
-    final val publicKey // toolkit.updates/UpdaterConfig.publicKey|{}publicKey[0]
-        final fun <get-publicKey>(): kotlin/String // toolkit.updates/UpdaterConfig.publicKey.<get-publicKey>|<get-publicKey>(){}[0]
+    final val publicKeys // toolkit.updates/UpdaterConfig.publicKeys|{}publicKeys[0]
+        final fun <get-publicKeys>(): kotlin.collections/List<kotlin/String> // toolkit.updates/UpdaterConfig.publicKeys.<get-publicKeys>|<get-publicKeys>(){}[0]
     final val releases // toolkit.updates/UpdaterConfig.releases|{}releases[0]
         final fun <get-releases>(): toolkit.updates/ReleaseFormat // toolkit.updates/UpdaterConfig.releases.<get-releases>|<get-releases>(){}[0]
     final val repository // toolkit.updates/UpdaterConfig.repository|{}repository[0]

@@ -54,7 +54,9 @@ public final class toolkit/updates/Updater {
 public final class toolkit/updates/UpdaterConfig {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ltoolkit/updates/ReleaseFormat;Ljava/lang/String;Ltoolkit/updates/ReleaseServer;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ltoolkit/updates/ReleaseFormat;Ljava/lang/String;Ltoolkit/updates/ReleaseServer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getPublicKey ()Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ltoolkit/updates/ReleaseFormat;Ljava/lang/String;Ltoolkit/updates/ReleaseServer;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ltoolkit/updates/ReleaseFormat;Ljava/lang/String;Ltoolkit/updates/ReleaseServer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getPublicKeys ()Ljava/util/List;
 	public final fun getReleases ()Ltoolkit/updates/ReleaseFormat;
 	public final fun getRepository ()Ljava/lang/String;
 	public final fun getServer ()Ltoolkit/updates/ReleaseServer;

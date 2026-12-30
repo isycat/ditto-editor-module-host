@@ -3,7 +3,8 @@
 Updates a packaged notes program from one version to the next as a person's is (docs/updates.md), off a server of its own
 that answers as GitHub does: the program is packed and signed with the toolkit's own tool, started, and has to put the next
 version in its place, which then has to run and let go of the one before. Once for the next launch, unseen, and once asked
-and answered "Now" by the keyboard, where the next version has to open by itself with the same file.
+and answered "Now" by the keyboard, where the next version has to open by itself with the same file. The program carries two
+keys, and the next version is signed with the second, as after a change of keys.
 
     updates.py native|jvm [--keep]
 
@@ -62,15 +63,22 @@ class GitHub(http.server.BaseHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), GitHub)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 address = f"http://127.0.0.1:{server.server_port}"
-made = subprocess.run([tool("java"), "-cp", str(module / "updates/tool/*"), "toolkit.packaging.Cli", "release-key", "new"], check=True, capture_output=True, text=True)
-key, public = made.stdout.strip(), re.search(r"public half: ([0-9a-f]{128})", made.stderr)[1]
+
+
+def new_key():
+    """A new key to sign with, and its public half."""
+    made = subprocess.run([tool("java"), "-cp", str(module / "updates/tool/*"), "toolkit.packaging.Cli", "release-key", "new"], check=True, capture_output=True, text=True)
+    return made.stdout.strip(), re.search(r"public half: ([0-9a-f]{128})", made.stderr)[1]
+
+
+(_, first), (key, second) = new_key(), new_key()
 
 
 def package(version):
     """The notes program of [version], as it ships: one file, or on a Mac its bundle."""
     into = work / version
     into.mkdir()
-    updates = f"{version}\n{public}\n{address}\n"
+    updates = f"{version}\n{first} {second}\n{address}\n"
     image = into / ("notes.app" if mac else "image")
     launcher = "notes.exe" if windows else "notes"
     if kind == "native":
@@ -111,7 +119,7 @@ def released(program):
 old, new = package(OLD), package(NEW)
 asset = released(new)
 manifest = work / "update.json"
-print(cli("sign-release", manifest, "--program", "notes", "--version", NEW, "--public", public, f"{system}={asset}", input=key))
+print(cli("sign-release", manifest, "--program", "notes", "--version", NEW, "--public", first, "--public", second, f"{system}={asset}", input=key))
 at = f"/isycat/notes/releases/download/release-{NEW}"
 pages["/repos/isycat/notes/releases"] = json.dumps([{"tag_name": f"release-{NEW}", "assets": [{"name": "update.json"}]}]).encode()
 pages[f"{at}/update.json"] = manifest.read_bytes()

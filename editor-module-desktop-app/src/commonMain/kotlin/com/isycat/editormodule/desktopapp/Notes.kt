@@ -11,11 +11,11 @@ internal fun notes(updates: String?) = EditorProgram("notes", "Notes", splits = 
 
 /**
  * Where a packaged notes program gets its updates, as .github/scripts/updates.py, which updates one as a person's is, writes
- * it beside it: a line each for its version, its releases' key and the address of what stands in for GitHub.
+ * it beside it: a line each for its version, its releases' keys (a space between) and the address of what stands in for GitHub.
  */
 private fun updaterConfig(text: String): UpdaterConfig {
-    val (version, key, server) = text.trim().lines().map(String::trim)
-    return UpdaterConfig("isycat/notes", key, version = version, server = ReleaseServer(server, server))
+    val (version, keys, server) = text.trim().lines().map(String::trim)
+    return UpdaterConfig("isycat/notes", keys.split(' '), version = version, server = ReleaseServer(server, server))
 }
 
 /** Its modules. */
