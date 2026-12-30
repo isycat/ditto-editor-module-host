@@ -20,11 +20,6 @@ A section pressed in the list stays the one lit, also where the page ends before
 (compose-lib's ditto parts) draw a sketch in the view's own pixels. They know no camera, solver or document. A program that draws an open sketch takes them in
 place of its own drawing.
 
-## Snap layouts over the maximise button
-
-On Windows 11 a native window with the program's own title bar shows the system's snap layouts while the pointer rests on its maximise button. Nothing to
-change where the bar is given `rememberTitleWindow`, as the host's own bars are.
-
 ## Keys as keycaps in more places
 
 Status lines, notices, dialogs and start pages draw the keys they name as keycaps, as menus and tooltips do since 0.58.0. A program names them where the
