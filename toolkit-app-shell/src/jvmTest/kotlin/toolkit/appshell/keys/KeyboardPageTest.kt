@@ -133,6 +133,55 @@ class KeyboardPageTest {
         assertEquals(keys().right - keys().left, narrow.right - narrow.left, "no key is cut")
     }
 
+    /** As a modelling program declares its keys: a fillet of an edge and one in a sketch, each acting where it starts. */
+    private fun fillets(headed: Boolean): List<KeyDeclaration> {
+        val context = KeyContext("cad", "Modelling")
+        val sketch = ShownKeyScope("cad.sketch", "In a sketch", "in a sketch", Icons.Rename)
+        return listOf(
+            KeyDeclaration("fillet", "Fillet", "", context, emptyList(), scopes = listOf(KeyScope.EVERYWHERE, sketch), heading = if (headed) "Create" else ""),
+            KeyDeclaration("sketch-fillet", "Fillet", "", context, emptyList(), scopes = listOf(sketch, KeyScope.EVERYWHERE), heading = if (headed) "Sketch" else ""),
+            KeyDeclaration("line", "Line", "", context, emptyList(), scopes = listOf(sketch, KeyScope.EVERYWHERE), heading = if (headed) "Sketch" else ""),
+            KeyDeclaration("frame", "Frame all", "", context, emptyList(), scopes = listOf(KeyScope.EVERYWHERE, sketch), heading = if (headed) "View" else ""),
+        )
+    }
+
+    private val zoom = ProgramCommand("zoom", "Zoom in", "", "View", emptyList())
+
+    @Test
+    fun twoKeysOfOneNameSayWhereTheyAct() = runComposeUiTest {
+        val keymap = Keymap(listOf(zoom), mac = false)
+        setContent { EditorTheme { KeyboardPage(keymap, Modifier.width(760.dp).height(900.dp), sections = listOf(KeySection("Modelling", fillets(headed = false)))) } }
+        onNodeWithText("Everywhere").assertExists()
+        // Once: Line, which has its name to itself, says nothing under it.
+        onNodeWithText("In a sketch").assertExists()
+        onNodeWithTag("scope cad/sketch-fillet EVERYWHERE").performClick()
+        waitForIdle()
+        onNodeWithText("In a sketch and everywhere").assertExists()
+    }
+
+    @Test
+    fun thePlacesKeysMayActInStandInOneOrderOnEveryRow() = runComposeUiTest {
+        val keys = fillets(headed = false)
+        val keymap = Keymap(listOf(zoom), mac = false, scopes = keys[0].scopes)
+        setContent { EditorTheme { KeyboardPage(keymap, Modifier.width(760.dp).height(900.dp), sections = listOf(KeySection("Modelling", keys))) } }
+        fun left(key: String, scope: String) = onNodeWithTag("scope cad/$key $scope").getUnclippedBoundsInRoot().left
+        for (scope in listOf("EVERYWHERE", "cad.sketch")) assertEquals(left("fillet", scope), left("sketch-fillet", scope))
+    }
+
+    @Test
+    fun aModulesKeysStandUnderTheHeadingsTheyGiveAmongTheCommands() = runComposeUiTest {
+        val keymap = Keymap(listOf(zoom), mac = false)
+        val pages = listOf(keyboardPreferences(keymap, sections = listOf(KeySection("Modelling", fillets(headed = true)))))
+        setContent { EditorTheme { PreferencesContent(pages, pages[0], Modifier.width(1000.dp).height(900.dp)) {} } }
+        // Each in the list at the left and over its keys, the program's own View once and with the module's in it.
+        for (heading in listOf("View", "Create", "Sketch")) onAllNodesWithText(heading).assertCountEquals(2)
+        onNodeWithText("Modelling").assertDoesNotExist()
+        onNodeWithText("In a sketch").assertDoesNotExist()
+        fun top(name: String) = onNodeWithText(name).getUnclippedBoundsInRoot().top
+        val create = onAllNodesWithText("Create")[1].getUnclippedBoundsInRoot().top
+        assertTrue(top("Zoom in") < top("Frame all") && top("Frame all") < create, "one section")
+    }
+
     @Test
     fun aModifierAloneIsRecordedAsItIsLetGoAndShown() = runComposeUiTest {
         val command = ProgramCommand("inspect", "Inspect", "", "View", listOf(KeyChord(KeyCodes.F1)))
