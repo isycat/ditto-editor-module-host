@@ -151,15 +151,14 @@ static int toolkit_x11_frame_named(const char *name, const char *part) {
     return 0;
 }
 
-// What the display's window manager does, asked once: whether it moves and resizes windows for programs, which every
+// What the display's window manager does, asked until one is there that does it, as a program may start before its desktop's:
+// whether it moves and resizes windows for programs, which every
 // desktop's does, and whether it takes a maximised one down to its usual size as its title bar is dragged. Those named do;
 // Openbox among others drags it along as large as it is, so there it is done for it (toolkit_x11_frame_take_down).
 static int toolkit_x11_frame_moves = 0, toolkit_x11_frame_takes_down = 0;
 
 static int toolkit_x11_frame_supported(void) {
-    static int asked = 0;
-    if (asked) return toolkit_x11_frame_moves;
-    asked = 1;
+    if (toolkit_x11_frame_moves) return 1;
     if (!toolkit_x11_frame_ready()) return 0;
     void *display = toolkit_xf.OpenDisplay(NULL);
     if (display == NULL) return 0;
