@@ -151,7 +151,7 @@ For isycat's programs, `infra/release-key.sh` in repo.isycat.com does the first 
 - **If both are**, each program is released with two new keys, and everyone installs that version by hand.
 
 **A copy that missed a change** knows neither key of the newest release. It takes the last release signed with a key it does know, and that version knows the later
-ones, so it comes to the newest in steps. So leave old releases where they are. Up to host 0.63.0 a program carries one key and takes no steps.
+ones, so it comes to the newest in steps. So leave old releases where they are. Up to host 0.62.0 a program carries one key and takes no steps.
 
 A program that isn't isycat's names two keys of its own, as `publicKeys` in `UpdaterConfig` and in `signReleaseTask`.
 

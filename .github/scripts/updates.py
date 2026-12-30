@@ -207,27 +207,59 @@ asked.clear()
 
 
 FRONT = """
-Add-Type -Name User -Namespace Win -MemberDefinition '
-[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
-[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);'
+$ProgressPreference = 'SilentlyContinue'
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class Front {
+    public struct Rect { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int how);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr window);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+    [DllImport("user32.dll")] static extern bool AttachThreadInput(uint one, uint other, bool attach);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect at);
+    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] static extern void mouse_event(uint what, uint x, uint y, uint data, UIntPtr more);
+    public static void Minimize(IntPtr window) { ShowWindow(window, 6); }
+    public static uint Process() { uint process; GetWindowThreadProcessId(GetForegroundWindow(), out process); return process; }
+    public static void Take(IntPtr window) {
+        uint process, thread = GetWindowThreadProcessId(GetForegroundWindow(), out process), own = GetCurrentThreadId();
+        bool attached = thread != 0 && thread != own && AttachThreadInput(own, thread, true);
+        BringWindowToTop(window);
+        SetForegroundWindow(window);
+        if (attached) AttachThreadInput(own, thread, false);
+    }
+    public static void Click(IntPtr window) {
+        Rect at;
+        GetWindowRect(window, out at);
+        SetCursorPos(at.Left + 350, at.Top + 25);
+        mouse_event(2, 0, 0, 0, UIntPtr.Zero);
+        mouse_event(4, 0, 0, 0, UIntPtr.Zero);
+    }
+}
+'@
 $ours = @(IDS)
-Get-Process | ? { $_.MainWindowHandle -ne 0 -and $ours -notcontains $_.Id } | % { "now: put away: $($_.ProcessName)"; [void][Win.User]::ShowWindow($_.MainWindowHandle, 6) }
+$windows = Get-Process | ? { $_.MainWindowHandle -ne 0 }
+$windows | ? { $ours -notcontains $_.Id -and $_.ProcessName -ne 'explorer' } | % { "now: put away: $($_.ProcessName)"; [Front]::Minimize($_.MainWindowHandle) }
+$window = ($windows | ? { $ours -contains $_.Id } | select -First 1).MainWindowHandle
+if (!$window) { 'now: no window yet'; exit }
 Start-Sleep -Milliseconds 500
-$shell = New-Object -Com WScript.Shell
-$ours | % { [void]$shell.AppActivate($_) }
-Start-Sleep -Milliseconds 500
-[uint32]$front = 0
-[void][Win.User]::GetWindowThreadProcessId([Win.User]::GetForegroundWindow(), [ref]$front)
-"now: in front: $front of $ours"
-if ($ours -contains $front) { $shell.SendKeys('{ENTER}{ENTER}') }
+if ($ours -notcontains [Front]::Process()) { [Front]::Take($window); Start-Sleep -Milliseconds 500 }
+# As a person would, on its title bar.
+if ($ours -notcontains [Front]::Process()) { 'now: a click'; [Front]::Click($window); Start-Sleep -Milliseconds 500 }
+$front = [Front]::Process()
+"now: in front: $front $((Get-Process -Id $front -ErrorAction SilentlyContinue).ProcessName), ours: $ours"
+if ($ours -contains $front) { (New-Object -Com WScript.Shell).SendKeys('{ENTER}{ENTER}') }
 """
 
 
 def enter():
     """Enter, twice, as an impatient person does: the second answers nothing."""
     if windows:
-        # The runner's own console may stand in front, and Windows lets nobody take that place from it: it is put away first.
+        # The runner's own console may stand in front, or the desktop, and Windows guards that place: the console is put away, and the program's window put in front.
         script = FRONT.replace("IDS", ",".join(map(str, running())))
         subprocess.run(["powershell", "-NoProfile", "-EncodedCommand", base64.b64encode(script.encode("utf-16-le")).decode()], check=True)
     elif mac:
