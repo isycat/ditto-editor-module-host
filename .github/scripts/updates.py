@@ -176,11 +176,13 @@ def run(what, done, seconds):
 # As the person chose "For next launch" before, and closed the program too soon.
 (preferences / "update.next").write_text(NEW)
 run("the old version", lambda: version() == NEW and trying(), 240)
-run("the new version", lambda: not trying(), 120)
+def left():
+    return [file.name for file in apps.iterdir() if ".prev" in file.name or ".new" in file.name]
+
+
+# It says that it runs well and then takes the version before it away, a whole directory on a Mac: ended between the two it leaves that to its next start.
+run("the new version", lambda: not trying() and (windows or not left()), 120)
 assert version() == NEW
-left = [file.name for file in apps.iterdir() if ".prev" in file.name or ".new" in file.name]
-if left and not windows:
-    raise SystemExit(f"left beside it: {left}")
 print(f"updated from {OLD} to {NEW} on {system}, for the next launch")
 
 # "Now": the program asks, is answered by Enter, and the next version opens in its place, with the file that was open.
@@ -262,7 +264,7 @@ try:
     until("the new version is in place", lambda: version() == NEW, 240)
     until("the old one ended", lambda: first.poll() is not None, 60)
     until("the new one opened by itself, with the same file", lambda: any(note.name in line for line in running().values()), 60)
-    until("it runs well, and let go of the one before", lambda: not trying(), 120)
+    until("it runs well, and let go of the one before", lambda: not trying() and (windows or not left()), 120)
     assert first.returncode == 0, f"the old version ended with {first.returncode}"
     assert running(), "the new version did not stay"
 finally:

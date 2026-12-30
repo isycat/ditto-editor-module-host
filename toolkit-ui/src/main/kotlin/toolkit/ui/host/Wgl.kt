@@ -121,7 +121,9 @@ internal class Wgl : GlContext.System {
 internal inline fun untilTaken(ask: () -> Boolean): Boolean {
     if (ask()) return true
     val end = System.nanoTime() + REFUSED_FOR_GOOD_NANOS
-    while (System.nanoTime() - end < 0) {
+    // A few times however long they take: a busy machine can hold the thread up past the end between two.
+    var asked = 0
+    while (asked++ < 10 || System.nanoTime() - end < 0) {
         Thread.yield()
         if (ask()) return true
     }
