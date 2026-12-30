@@ -205,6 +205,7 @@ public final class toolkit/files/Install {
 	public final fun cache (Ljava/lang/String;)Ljava/nio/file/Path;
 	public final fun getProperty ()Ljava/lang/String;
 	public final fun propertyOf (Ljava/lang/String;)Ljava/lang/String;
+	public final fun temporary ()Ljava/nio/file/Path;
 }
 
 public class toolkit/files/Preferences {

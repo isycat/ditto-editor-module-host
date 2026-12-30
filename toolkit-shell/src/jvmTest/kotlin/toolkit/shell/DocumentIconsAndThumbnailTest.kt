@@ -1,5 +1,6 @@
 package toolkit.shell
 
+import toolkit.files.filePath
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.nio.file.Files
@@ -124,6 +125,23 @@ class DocumentIconsAndThumbnailTest {
         winCode.ensure(codeApp, launcher)
         assertNull(regCode.read(".kt\\ShellEx\\${WindowsAssociations.THUMBNAIL_SHELLEX}"))
         assertNull(regCode.read("CLSID\\${WindowsAssociations.THUMBNAIL_CLSID}\\InprocServer32"))
+    }
+
+    @Test
+    fun aThumbnailerInApplicationDataIsRegisteredAnewAndTheOfferNeedsNoSecondYes() {
+        val local = scratch.resolve("AppData/Local")
+        val old = local.resolve("ditto/shell/toolkit-thumbnailer.dll").also { it.parent.createDirectories(); it.writeBytes(byteArrayOf(1)) }
+        val key = "CLSID\\${WindowsAssociations.THUMBNAIL_CLSID}\\InprocServer32"
+        val registry = MemoryRegistry()
+        registry.write(listOf(RegistryValue(key, null, old.toString())))
+        var told = 0
+        val windows = WindowsAssociations(registry, changed = { told++ })
+        windows.leaveAppData(local, scratch.resolve(".ditto").filePath)
+        assertEquals(scratch.resolve(".ditto/shell/toolkit-thumbnailer.dll"), Path.of(registry.read(key)!!.replace('\\', '/')))
+        assertEquals(1, told)
+        assertFalse(local.resolve("ditto").exists())
+        windows.leaveAppData(local, scratch.resolve(".ditto").filePath)
+        assertEquals(1, told)
     }
 
     @Test

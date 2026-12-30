@@ -187,6 +187,21 @@ final object toolkit.shell/ProgramEnd { // toolkit.shell/ProgramEnd|null[0]
 }
 
 // Targets: [native]
+final object toolkit.shell/WindowsThumbnailer { // toolkit.shell/WindowsThumbnailer|null[0]
+    final const val CLSID // toolkit.shell/WindowsThumbnailer.CLSID|{}CLSID[0]
+        final fun <get-CLSID>(): kotlin/String // toolkit.shell/WindowsThumbnailer.CLSID.<get-CLSID>|<get-CLSID>(){}[0]
+    final const val FILE // toolkit.shell/WindowsThumbnailer.FILE|{}FILE[0]
+        final fun <get-FILE>(): kotlin/String // toolkit.shell/WindowsThumbnailer.FILE.<get-FILE>|<get-FILE>(){}[0]
+    final const val KEY // toolkit.shell/WindowsThumbnailer.KEY|{}KEY[0]
+        final fun <get-KEY>(): kotlin/String // toolkit.shell/WindowsThumbnailer.KEY.<get-KEY>|<get-KEY>(){}[0]
+
+    final fun directory(toolkit.files/FilePath = ...): toolkit.files/FilePath // toolkit.shell/WindowsThumbnailer.directory|directory(toolkit.files.FilePath){}[0]
+    final fun install(kotlin/ByteArray, kotlin/String? = ..., toolkit.files/FilePath = ...): toolkit.files/FilePath? // toolkit.shell/WindowsThumbnailer.install|install(kotlin.ByteArray;kotlin.String?;toolkit.files.FilePath){}[0]
+    final fun leaveAppData(toolkit.files/FilePath, kotlin/String?, kotlin/ByteArray?, toolkit.files/FilePath = ..., kotlin/Function1<kotlin/String, kotlin/Unit>): kotlin/Boolean // toolkit.shell/WindowsThumbnailer.leaveAppData|leaveAppData(toolkit.files.FilePath;kotlin.String?;kotlin.ByteArray?;toolkit.files.FilePath;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+    final fun windowsText(toolkit.files/FilePath): kotlin/String // toolkit.shell/WindowsThumbnailer.windowsText|windowsText(toolkit.files.FilePath){}[0]
+}
+
+// Targets: [native]
 final fun toolkit.shell/documentsDirectory(): toolkit.files/FilePath // toolkit.shell/documentsDirectory|documentsDirectory(){}[0]
 
 // Targets: [native]

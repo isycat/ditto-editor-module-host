@@ -47,6 +47,9 @@ actual object Product {
     /** This run's product, as [start] named it. */
     actual val id: String get() = named ?: error("this run names no product: its main calls Product.start first")
 
+    /** Whether [start] has named it. */
+    internal val isNamed: Boolean get() = named != null
+
     /** The product's maker, as [start] named it. */
     actual val company: String get() = maker ?: error("this run names no company: its main calls Product.start first")
 

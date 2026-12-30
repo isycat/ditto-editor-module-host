@@ -27,6 +27,9 @@ actual object Product {
         get() = System.getProperty(PROPERTY)?.takeIf(::valid)
             ?: error("this run names no product: its launcher sets -D$PROPERTY=<id>, or its main calls Product.start first")
 
+    /** Whether the run has named its product. */
+    internal val isNamed: Boolean get() = System.getProperty(PROPERTY)?.let(::valid) == true
+
     /** The system property a run's product's maker is named by. */
     const val COMPANY_PROPERTY = "toolkit.company"
 

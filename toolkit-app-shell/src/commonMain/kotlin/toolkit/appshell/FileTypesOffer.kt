@@ -17,6 +17,9 @@ interface FileTypesSystem {
 
     /** Makes [app] started by [launcher] the opener of its files, as the person asked; what it changed, a line each. */
     fun associate(app: FileOpener, launcher: FilePath): List<String>
+
+    /** Puts right what an earlier version of the host left on the computer, asking nothing: called as a program starts, before [associated]. */
+    fun tidy() {}
 }
 
 /** What the system's file-type calls run on: off the interface thread, where a platform has threads for waiting on files. */
@@ -69,6 +72,7 @@ class FileTypesOffer(
 
     /** Looks, off the interface thread, whether to make the offer, and makes it. */
     suspend fun look() {
+        if (launcher != null && associations != null) withContext(offerContext) { runCatching { associations.tidy() } }
         if (!settings.offerFileTypes || app.fileTypes.isEmpty()) return
         val associations = associations ?: return
         val launcher = launcher ?: return

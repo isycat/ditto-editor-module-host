@@ -91,7 +91,7 @@ actual object Disk {
     actual fun realPath(path: FilePath): FilePath = io(path) { path.path.toRealPath().filePath }
 
     actual fun temporaryDirectory(prefix: String): FilePath = io(FilePath.of(System.getProperty("java.io.tmpdir").orEmpty())) {
-        Files.createTempDirectory(prefix).toRealPath().filePath
+        Files.createTempDirectory(Install.temporary(), prefix).toRealPath().filePath
     }
 
     actual fun stat(path: FilePath): FileStat? = try {

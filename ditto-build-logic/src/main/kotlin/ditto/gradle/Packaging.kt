@@ -394,9 +394,11 @@ object Packaging {
      * ([JNA_OPTIONS]), LWJGL's, Skia's and the toolkit's and the program's own (toolkit.libraries.NativeLibraries). From their jars, LWJGL writes its libraries to the temporary directory and Skia
      * its 24-30 MB library to `~/.skiko`, hidden files of the person's that no install removes; LWJGL does so whenever its
      * natives jar is on the class path, whatever `org.lwjgl.librarypath` says, so the image carries the libraries in place
-     * of those jars.
+     * of those jars. Nor does the JVM write its performance data (hsperfdata), which goes to the system's temporary directory
+     * whatever `java.io.tmpdir` says: application data on Windows.
      */
-    val NATIVE_OPTIONS: List<String> = JNA_OPTIONS + listOf("-Dorg.lwjgl.librarypath=\$APPDIR", "-Dskiko.library.path=\$APPDIR", "-Dtoolkit.libraries=\$APPDIR")
+    val NATIVE_OPTIONS: List<String> = JNA_OPTIONS +
+        listOf("-Dorg.lwjgl.librarypath=\$APPDIR", "-Dskiko.library.path=\$APPDIR", "-Dtoolkit.libraries=\$APPDIR", "-XX:-UsePerfData")
 
     /**
      * The directories of the toolkit's and the program's own native libraries in their jars (`toolkit/crash/native/<platform>/`,
