@@ -423,6 +423,7 @@ final class toolkit.ui.model/UndoStack : toolkit.ui.model/DocumentHistory { // t
 
 open class toolkit.appshell.keys/KeyDeclaration { // toolkit.appshell.keys/KeyDeclaration|null[0]
     constructor <init>(kotlin/String, kotlin/String, kotlin/String, toolkit.appshell.keys/KeyContext, kotlin.collections/List<toolkit.appshell.keys/KeyChord>, kotlin/String? = ..., kotlin.collections/List<toolkit.appshell.keys/KeyScope> = ...) // toolkit.appshell.keys/KeyDeclaration.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;toolkit.appshell.keys.KeyContext;kotlin.collections.List<toolkit.appshell.keys.KeyChord>;kotlin.String?;kotlin.collections.List<toolkit.appshell.keys.KeyScope>){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, toolkit.appshell.keys/KeyContext, kotlin.collections/List<toolkit.appshell.keys/KeyChord>, kotlin/String? = ..., kotlin.collections/List<toolkit.appshell.keys/KeyScope> = ..., kotlin/String = ...) // toolkit.appshell.keys/KeyDeclaration.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;toolkit.appshell.keys.KeyContext;kotlin.collections.List<toolkit.appshell.keys.KeyChord>;kotlin.String?;kotlin.collections.List<toolkit.appshell.keys.KeyScope>;kotlin.String){}[0]
 
     final val context // toolkit.appshell.keys/KeyDeclaration.context|{}context[0]
         final fun <get-context>(): toolkit.appshell.keys/KeyContext // toolkit.appshell.keys/KeyDeclaration.context.<get-context>|<get-context>(){}[0]
@@ -432,6 +433,8 @@ open class toolkit.appshell.keys/KeyDeclaration { // toolkit.appshell.keys/KeyDe
         final fun <get-explains>(): kotlin/String // toolkit.appshell.keys/KeyDeclaration.explains.<get-explains>|<get-explains>(){}[0]
     final val formerly // toolkit.appshell.keys/KeyDeclaration.formerly|{}formerly[0]
         final fun <get-formerly>(): kotlin/String? // toolkit.appshell.keys/KeyDeclaration.formerly.<get-formerly>|<get-formerly>(){}[0]
+    final val heading // toolkit.appshell.keys/KeyDeclaration.heading|{}heading[0]
+        final fun <get-heading>(): kotlin/String // toolkit.appshell.keys/KeyDeclaration.heading.<get-heading>|<get-heading>(){}[0]
     final val id // toolkit.appshell.keys/KeyDeclaration.id|{}id[0]
         final fun <get-id>(): kotlin/String // toolkit.appshell.keys/KeyDeclaration.id.<get-id>|<get-id>(){}[0]
     final val key // toolkit.appshell.keys/KeyDeclaration.key|{}key[0]

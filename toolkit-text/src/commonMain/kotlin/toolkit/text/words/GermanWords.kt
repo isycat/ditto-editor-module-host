@@ -179,9 +179,6 @@ undo-71fd4acf = Rückgängig
 # Redo
 redo-7412e5e9 = Wiederholen
 
-# {command} ({keys})
-command-keys-2d462c31 = { $command } ({ $keys })
-
 # Select marks
 select-marks-a7cfb1e3 = Markierungen auswählen
 

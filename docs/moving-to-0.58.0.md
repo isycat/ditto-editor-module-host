@@ -1,6 +1,6 @@
 # Host 0.58.0
 
-It takes compose-lib 1.0.54 and compose-kmp 1.13.0-31.
+It takes compose-lib 1.0.55 and compose-kmp 1.13.0-31.
 
 ## Title bars on Linux
 
@@ -14,9 +14,21 @@ It takes compose-lib 1.0.54 and compose-kmp 1.13.0-31.
 Any key pressed on Compose's own `SelectionContainer` ends a native Mac program. `SelectableText` (compose-lib's ditto parts) takes its place, with
 the same modifier and content, and copies at Command+C. The host's own parts use it. Windows, Linux, the JVM and web pages keep Compose's.
 
-## The view cube starts at the top right
+## The view cube is the original one again
+
+`ViewCube` is 120 wide, not 84, with long X, Y and Z axes, their letters and larger names. A program that keeps other things clear of the cube by a number
+of its own takes `ViewCubeSize` for it, or panels and buttons lie over the cube.
 
 `CubeSpot()` without a place puts the cube at the view's top right. A program that names or keeps a place sees no change.
+
+## Keys are drawn as keys
+
+A shortcut in a menu and in a tooltip stands on rounded tiles, one a key, as in Quick search. A program changes nothing: its menus are a little wider
+where they have keys. Other words at a row's end stay plain text. Shortcuts in a tooltip's text, a setting's description and its note are found and drawn
+the same way; a key alone at a tooltip's end needs two spaces before it, "Play  (Space)".
+
+A program's own sentence with keys in it takes `KeyedText` (compose-lib's ditto parts) in place of `Text` or `Label`; `keys` names those that could be other
+words too, such as Tab.
 
 ## A menu of its own for a row of a menu
 

@@ -352,8 +352,8 @@ class KeyContext(val id: String, val title: SourceText) {
 }
 
 /**
- * The keys one part of a program declares, as the keys page lists them: under [title] (a module's name, "Code"), each
- * of their contexts under its own heading. English, translated where it is shown.
+ * The keys one part of a program declares, as the keys page lists them: under the heading each gives
+ * ([KeyDeclaration.heading]), those without one under [title] (a module's name, "Code"), each of their contexts under its own. English, translated where it is shown.
  */
 @Stable
 class KeySection(val title: SourceText, val keys: List<KeyDeclaration>) {
@@ -384,7 +384,18 @@ open class KeyDeclaration(
      * front, as most do.
      */
     val scopes: List<KeyScope> = emptyList(),
+    /**
+     * The heading it stands under on the keys page, as a command's ([KeyCommand.heading]): "Sketch". English, translated
+     * where it is shown. Without one it stands under its module's name.
+     */
+    val heading: SourceText = "",
 ) {
+    // Without heading, as modules built against 0.58.0 and older call it.
+    @Deprecated("Kept for modules built against 0.58.0", level = DeprecationLevel.HIDDEN)
+    constructor(
+        id: String, title: SourceText, explains: SourceText, context: KeyContext, defaults: List<KeyChord>, formerly: String? = null, scopes: List<KeyScope> = emptyList(),
+    ) : this(id, title, explains, context, defaults, formerly, scopes, "")
+
     init {
         require(id.isNotEmpty() && id.none { it == '/' || it == '=' || it == ',' || it.isWhitespace() }) { "a key's id is one word: \"$id\"" }
     }

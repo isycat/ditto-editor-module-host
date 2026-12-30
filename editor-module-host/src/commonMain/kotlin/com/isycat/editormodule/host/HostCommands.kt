@@ -348,5 +348,5 @@ private const val SHORT_DIRECTORY = 40
 private const val LAST_DIRECTORIES = 2
 
 
-/** [text] with the keys [command] has in [keys], as a tip names them. */
+/** [text] with the keys [command] has in [keys] after it, for a tooltip, which draws those as keycaps (two spaces before them say so). */
 fun withKeys(text: String, command: Command, keys: Keymap<Command>): String = keys.label(command)?.let { "{text}  ({keys})".loc("text" to text, "keys" to it) } ?: text
