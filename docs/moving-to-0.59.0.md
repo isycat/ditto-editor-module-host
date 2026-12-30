@@ -1,6 +1,6 @@
 # Host 0.59.0
 
-It takes compose-lib 1.0.57 and compose-kmp 1.13.0-31.
+It takes compose-lib 1.0.58 and compose-kmp 1.13.0-31.
 
 ## The Keyboard page of Preferences
 
@@ -28,3 +28,17 @@ part can't know them: `Fact(keys = ...)` for a line of facts, `SuggestionList(fo
 ## Tooltips on the JVM
 
 `widgetPlatform.Tip` stands by the pointer position it is given, no longer by the system's pointer. Nothing to change.
+
+## Signed updates from GitHub
+
+A program that names its public GitHub repository and its releases' key now asks at its start whether to update: Now, For next launch, or Not today.
+
+```kotlin
+EditorProgram(…, updates = UpdaterConfig("isycat/dittoCODE", publicKey = "<128 hex digits>"))
+```
+
+A program that names none has nothing to change. It works for a program that ships as one file on Windows and Linux and as a bundle on macOS, on the
+JVM and natively, from a public repository alone. Each release is signed with `signReleaseTask`, whose key is a secret of the repository.
+[updates.md](updates.md) has the steps.
+
+The machine behind it is a module of its own, `com.isycat:toolkit-updates`, without an interface: a program that isn't on the host uses its `Updater`.

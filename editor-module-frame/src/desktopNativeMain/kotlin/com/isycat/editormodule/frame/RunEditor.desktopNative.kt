@@ -81,6 +81,9 @@ fun runEditor(
     /** The program's places, project directories and file icons in the file picker its windows draw. */
     files: toolkit.ui.FilesInWindow = toolkit.ui.FilesInWindow(),
 ): Nothing {
+    // First of all: a run that is only a look at whether this version starts ends here (docs/updates.md).
+    val newVersions = ProgramUpdates(program)
+    newVersions.start(args.toList())
     // This run claimed from its launcher at once, so a program it starts in turn never takes its splash.
     toolkit.shell.LauncherSplash.launched
     // Every process it starts ends with it, however it ends (toolkit.shell.OwnProcesses).
@@ -91,6 +94,8 @@ fun runEditor(
     readFonts()
     // The log's oldest runs go on the IO threads, for as long as the program runs.
     val kept = sessionHome(home, program.id, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO))
+    val said = com.isycat.editormodule.Log(file = kept.log)
+    val updates = if (run.quitAfter != null) null else newVersions.asked(kept) { said.info(it) }
     RunCrashes.report(program.id, kept.log)
     // The system's close goes through the session's Quit, which asks about unsaved work first, as on the JVM.
     var closeAsked: () -> Unit = {}
@@ -104,7 +109,10 @@ fun runEditor(
         WatchAnswers()
         val scope = rememberCoroutineScope()
         val session = remember {
-            EditorSession(program, modules, scope, NativeDesktop.dialogs, kept, onQuit = { RunEnd.asked(RunEnd.PROGRAM); quit() }, shared = settings, makeDocuments = makeDocuments).also { it.open(run.files) }
+            EditorSession(program, modules, scope, NativeDesktop.dialogs, kept, onQuit = { RunEnd.asked(RunEnd.PROGRAM); quit() }, shared = settings, makeDocuments = makeDocuments).also {
+                it.documents.updates = updates
+                it.open(run.files)
+            }
         }
         androidx.compose.runtime.SideEffect {
             closeAsked = session::quit
@@ -172,6 +180,8 @@ fun runEditor(
     if (run.timed) NativeDesktop.frames?.let { (frames, drawn) -> println("${program.name}: $frames frames ran, $drawn drew") }
     // Its window closed as the person (or --quit-after) closed it: the run ended well, and leaves no report.
     RunCrashes.ended()
+    updates?.started()
+    running?.documents?.startsAnewWith?.let { files -> updates?.startsAnew(files) }
     // Not by exitProcess: a plugin's Java editor may still draw (toolkit.shell.ProgramEnd).
     toolkit.shell.ProgramEnd.now()
 }

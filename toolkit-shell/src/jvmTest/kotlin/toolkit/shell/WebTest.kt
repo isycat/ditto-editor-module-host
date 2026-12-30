@@ -21,6 +21,12 @@ class WebTest {
                 when (it.requestURI.path) {
                     "/maven-metadata.xml" -> { it.sendResponseHeaders(200, metadata.size.toLong()); it.responseBody.write(metadata) }
                     "/moved.xml" -> { it.responseHeaders.add("Location", "/maven-metadata.xml"); it.sendResponseHeaders(302, -1) }
+                    "/part" -> {
+                        val (from, to) = Regex("bytes=(\\d+)-(\\d+)").matchEntire(it.requestHeaders.getFirst("Range"))!!.destructured
+                        val part = metadata.copyOfRange(from.toInt(), to.toInt() + 1)
+                        it.sendResponseHeaders(206, part.size.toLong())
+                        it.responseBody.write(part)
+                    }
                     "/echo" -> {
                         val body = it.requestBody.readBytes()
                         val reply = "${it.requestMethod}:${it.requestHeaders.getFirst("Content-Type")}:${body.decodeToString()}".encodeToByteArray()
@@ -37,6 +43,8 @@ class WebTest {
             assertContentEquals(metadata, Web.get("$address/maven-metadata.xml"))
             assertContentEquals(metadata, Web.get("$address/moved.xml"))
             assertNull(Web.get("$address/no-such-file.xml"))
+            assertContentEquals(metadata.copyOfRange(100, 350), Web.part("$address/part", 100, 250))
+            assertNull(Web.part("$address/maven-metadata.xml", 100, 250), "a server that gives the whole for a part")
             val posted = Web.post("$address/echo", "application/json", """{"ok":true}""".encodeToByteArray())
             kotlin.test.assertEquals(201, posted?.status)
             kotlin.test.assertEquals("""POST:application/json:{"ok":true}""", posted?.body?.decodeToString())

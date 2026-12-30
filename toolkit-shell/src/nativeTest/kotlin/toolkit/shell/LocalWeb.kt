@@ -47,9 +47,12 @@ internal class LocalWeb(private val pages: Map<String, Page>) : AutoCloseable {
         }
         val path = request.lineSequence().first().split(' ').getOrNull(1) ?: "/"
         val page = pages[path] ?: Page(404, "not found")
-        val body = page.body.encodeToByteArray()
+        // A part of a page it has, where one is asked for.
+        val part = Regex("(?i)\r\nRange: bytes=(\\d+)-(\\d+)").find(request)?.destructured?.takeIf { page.status == 200 }
+        val body = page.body.encodeToByteArray().let { whole -> part?.let { (from, to) -> whole.copyOfRange(from.toInt(), minOf(to.toInt() + 1, whole.size)) } ?: whole }
+        val status = if (part != null) 206 else page.status
         val head = buildString {
-            append("HTTP/1.1 ${page.status} ${if (page.status == 200) "OK" else "Status"}\r\n")
+            append("HTTP/1.1 $status ${if (page.status == 200) "OK" else "Status"}\r\n")
             append("Content-Length: ${body.size}\r\n")
             page.location?.let { append("Location: $it\r\n") }
             append("Connection: close\r\n\r\n")

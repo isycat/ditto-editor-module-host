@@ -50,6 +50,11 @@ kotlin {
             // The kinds of file a program opens, which the offer to open them names (FileTypesOffer).
             api(project(":toolkit-shell"))
             api(libs.compose.kmp.ui)
+            // What finds a program's new versions and puts them in place, which its window asks about (update.Updates).
+            api(project(":toolkit-updates"))
+        }
+        getByName("desktopTest").dependencies {
+            implementation(kotlin("test"))
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

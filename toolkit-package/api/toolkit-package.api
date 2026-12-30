@@ -37,6 +37,17 @@ public final class toolkit/packaging/PackageSystem$Companion {
 	public final fun of (Ljava/lang/String;)Ltoolkit/packaging/PackageSystem;
 }
 
+public final class toolkit/packaging/ReleaseSigning {
+	public static final field Companion Ltoolkit/packaging/ReleaseSigning$Companion;
+	public final fun getPublicKey ()Ljava/lang/String;
+	public final fun manifest (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Ljava/lang/String;
+}
+
+public final class toolkit/packaging/ReleaseSigning$Companion {
+	public final fun newKey ()Ljava/lang/String;
+	public final fun read (Ljava/io/InputStream;)Ltoolkit/packaging/ReleaseSigning;
+}
+
 public final class toolkit/packaging/SingleFile {
 	public static final field INSTANCE Ltoolkit/packaging/SingleFile;
 	public final fun defaultHome (Ljava/lang/String;)Ljava/lang/String;

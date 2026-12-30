@@ -169,6 +169,13 @@ jobs:
               env:
                   TOOLKIT_PRIVATE_DISPLAY: '1'
 
+            # The notes program packed, signed and released to a server of the script's own, updated as a person's is (docs/updates.md).
+            - name: A packaged program updated to its next version
+              # Whatever another test said: it stands on its own.
+              if: ${{ !cancelled() && inputs.repeat == '' && inputs.tests == '' && inputs.part != 'picture' && !(runner.os == 'macOS' && inputs.part == 'native') }}
+              shell: bash
+              run: .github/scripts/updates.sh ${{ inputs.system }} ${{ inputs.part }}
+
             # Each test class's count of tests run and skipped on this system: a test that runs on one system alone
             # (MacSpellTest on macOS) skips elsewhere, and only this says it ran where it should.
             - name: Tests run and skipped

@@ -12,6 +12,12 @@ expect object Web {
     /** What [url] answers with 200 OK, within [timeoutMillis]; null where it answered otherwise, or not at all. */
     fun get(url: String, timeoutMillis: Int = 20_000): ByteArray?
 
+    /**
+     * Up to [length] bytes of what [url] holds from byte [from], as a large download is read piece by piece; fewer where it
+     * ends first. Null where it was not answered with that part alone (206), or not at all.
+     */
+    fun part(url: String, from: Long, length: Int, timeoutMillis: Int = 60_000): ByteArray?
+
     /** POSTs [body] with [contentType] to [url], within [timeoutMillis]; its status and body, or null where nothing answered. */
     fun post(url: String, contentType: String, body: ByteArray, timeoutMillis: Int = 20_000): WebResponse?
 }

@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""
+Updates a packaged notes program from one version to the next as a person's is (docs/updates.md), off a server of its own
+that answers as GitHub does: the program is packed and signed with the toolkit's own tool, started, and has to put the next
+version in its place, which then has to run and let go of the one before.
+
+    updates.py native|jvm [--keep]
+
+Run from the repository's root once its build has made what it packs:
+    ./gradlew :editor-module-desktop-app:packagingToolJars and, for native, :editor-module-desktop-app:linkReleaseExecutable<target>,
+    for jvm, :editor-module-desktop-app:notesJars
+"""
+import hashlib, http.server, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, time
+
+kind = sys.argv[1]
+windows, mac = sys.platform == "win32", sys.platform == "darwin"
+system = "windows-x64" if windows else "macos-arm64" if mac else "linux-x64"
+module = pathlib.Path("editor-module-desktop-app/build")
+work = pathlib.Path(tempfile.mkdtemp(prefix="notes-updates-")).resolve()
+java = pathlib.Path(os.environ["JAVA_HOME"]) / "bin" if "JAVA_HOME" in os.environ else None
+OLD, NEW = "1.3.0", "1.4.0"
+
+
+def tool(name):
+    return str(java / name) if java else name
+
+
+def cli(*args, **more):
+    return subprocess.run([tool("java"), "-cp", str(module / "updates/tool/*"), "toolkit.packaging.Cli", *map(str, args)], check=True, stdout=subprocess.PIPE, text=True, **more).stdout
+
+
+pages = {}
+
+
+class GitHub(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def do_GET(self):
+        path = self.path.split("?")[0]
+        body = pages.get(path.removeprefix("/stored"))
+        part = re.fullmatch(r"bytes=(\d+)-(\d+)", self.headers.get("Range") or "")
+        status = 404 if body is None else 200
+        location = None
+        if body is not None and path.startswith("/isycat/"):
+            status, location, body = 302, "/stored" + path, b""
+        elif body is not None and part:
+            status, body = 206, body[int(part[1]):int(part[2]) + 1]
+        self.send_response(status)
+        if location:
+            self.send_header("Location", location)
+        self.send_header("Content-Length", str(len(body or b"")))
+        self.end_headers()
+        self.wfile.write(body or b"")
+
+    def log_message(self, format, *args):
+        print("server:", format % args, self.headers.get("Range") or "")
+
+
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), GitHub)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+address = f"http://127.0.0.1:{server.server_port}"
+made = subprocess.run([tool("java"), "-cp", str(module / "updates/tool/*"), "toolkit.packaging.Cli", "release-key", "new"], check=True, capture_output=True, text=True)
+key, public = made.stdout.strip(), re.search(r"public half: ([0-9a-f]{128})", made.stderr)[1]
+
+
+def package(version):
+    """The notes program of [version], as it ships: one file, or on a Mac its bundle."""
+    into = work / version
+    into.mkdir()
+    updates = f"{version}\n{public}\n{address}\n"
+    image = into / ("notes.app" if mac else "image")
+    launcher = "notes.exe" if windows else "notes"
+    if kind == "native":
+        target = "mingwX64" if windows else "macosArm64" if mac else "linuxX64"
+        beside = image / "Contents/MacOS" if mac else image
+        shutil.copytree(module / f"bin/{target}/releaseExecutable", beside, ignore=shutil.ignore_patterns("*.dSYM"))
+        if not windows:
+            (beside / "notes.kexe").rename(beside / "notes")
+        (beside / "updates").write_text(updates)
+        if mac:
+            (image / "Contents/Info.plist").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleExecutable</key><string>notes</string><key>CFBundleIdentifier</key><string>com.isycat.notes</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>{version}</string></dict></plist>\n')
+    else:
+        subprocess.run([tool("jpackage"), "--type", "app-image", "--name", "notes", "--input", str(module / "updates/jars"), "--dest", str(into / "jpackage"),
+                        "--main-jar", next((module / "updates/jars").glob("*editor-module-desktop-app-jvm*.jar")).name, "--main-class", "com.isycat.editormodule.desktopapp.MainKt",
+                        "--app-version", version, "--java-options", "-Dnotes.updates=$APPDIR/updates", "--java-options", "--enable-native-access=ALL-UNNAMED"], check=True)
+        (into / "jpackage" / image.name if mac else into / "jpackage/notes").rename(image)
+        (image / ("Contents/app" if mac else "app" if windows else "lib/app") / "updates").write_text(updates)
+        launcher = "notes.exe" if windows else "bin/notes"
+    if mac:
+        subprocess.run(["codesign", "--force", "--deep", "--sign", "-", str(image)], check=True)
+        return image
+    program = into / ("notes.exe" if windows else "notes")
+    print(cli("single-file", image, program, "--launcher", launcher, "--product", "notes"))
+    return program
+
+
+def released(program):
+    """What a release has of [program]: the file itself, on a Mac a zip of the bundle."""
+    if not mac:
+        return program
+    packed = program.parent / "notes-mac.zip"
+    subprocess.run(["ditto", "-c", "-k", "--keepParent", str(program), str(packed)], check=True)
+    return packed
+
+
+old, new = package(OLD), package(NEW)
+asset = released(new)
+manifest = work / "update.json"
+print(cli("sign-release", manifest, "--program", "notes", "--version", NEW, "--public", public, f"{system}={asset}", input=key))
+at = f"/isycat/notes/releases/download/release-{NEW}"
+pages["/repos/isycat/notes/releases"] = json.dumps([{"tag_name": f"release-{NEW}", "assets": [{"name": "update.json"}]}]).encode()
+pages[f"{at}/update.json"] = manifest.read_bytes()
+pages[f"{at}/{asset.name}"] = asset.read_bytes()
+
+apps = work / "apps of mine"
+apps.mkdir()
+program = apps / old.name
+(shutil.copytree if mac else shutil.copy2)(old, program, **({"symlinks": True} if mac else {}))
+home = work / "home"
+preferences = home / "notes/preferences"
+preferences.mkdir(parents=True)
+environment = {**os.environ, "NOTES_PREFERENCES_HOME": str(home)}
+print(f"program {program}\nhome {home}\nserver {address}\nupdates for {system}")
+if "--keep" in sys.argv:
+    print("ready", flush=True)
+    threading.Event().wait()
+
+
+def version():
+    """The version in the program's place, by what its file is; None while it is neither."""
+    def of(path):
+        file = path / "Contents/Info.plist" if mac else path
+        return hashlib.sha256(file.read_bytes()).hexdigest() if file.exists() else None
+    return {of(old): OLD, of(new): NEW}.get(of(program))
+
+
+def kept(name):
+    file = preferences / name
+    return file.read_text() if file.exists() else ""
+
+
+def trying():
+    """Whether the version in the program's place is still kept an eye on, the one before it beside it."""
+    word = apps / ".notes.update"
+    return word.exists() and "trying" in word.read_text()
+
+
+def run(what, done, seconds):
+    """Starts the program, and ends it once it has [done] what it is to do."""
+    executable = program / "Contents/MacOS/notes" if mac else program
+    said = open(work / f"{what}.log", "wb")
+    process = subprocess.Popen([str(executable)], env=environment, stdout=said, stderr=subprocess.STDOUT)
+    since = time.time()
+    try:
+        while not done():
+            if process.poll() is not None or time.time() - since > seconds:
+                raise SystemExit(f"{what}: " + (f"the program ended ({process.returncode})" if process.poll() is not None else f"nothing after {seconds} s"))
+            time.sleep(0.5)
+        print(f"{what}: done after {time.time() - since:.0f} s")
+    finally:
+        process.kill()
+        process.wait()
+        # A single file starts the program it unpacked, which ends with it.
+        time.sleep(3)
+        print((work / f"{what}.log").read_text(errors="replace")[-3000:])
+        for log in sorted((home / "notes").rglob("*.log")):
+            print(f"--- {log.name}\n{log.read_text(errors='replace')[-3000:]}")
+        print("beside it:", sorted(file.name for file in apps.iterdir()), "kept:", {file.name: file.read_text() for file in preferences.glob("update*")})
+
+
+# As the person chose "For next launch" before, and closed the program too soon.
+(preferences / "update.next").write_text(NEW)
+run("the old version", lambda: version() == NEW and trying(), 240)
+run("the new version", lambda: not trying(), 120)
+assert version() == NEW
+left = [file.name for file in apps.iterdir() if ".prev" in file.name or ".new" in file.name]
+if left and not windows:
+    raise SystemExit(f"left beside it: {left}")
+print(f"updated from {OLD} to {NEW} on {system}")
+server.shutdown()
+shutil.rmtree(work, ignore_errors=True)

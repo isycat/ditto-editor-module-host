@@ -52,6 +52,13 @@ object Outside {
     }
 
     /**
+     * Starts [command], this very program in its new version, as [start] does (toolkit.updates.Updater). Not asked whether a
+     * person is here: only a program updated for the person at it does this.
+     */
+    @Throws(IOException::class)
+    fun startAnew(command: List<String>) = startApart(command, null)
+
+    /**
      * Starts [command] as the person's own, apart from the program's processes ([OwnProcesses]), so it outlives the
      * program: on Windows out of its job; elsewhere left by the shell that starts it (`"$@" &`), so it is no child of
      * the program's.

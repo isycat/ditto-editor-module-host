@@ -58,14 +58,14 @@ static size_t toolkit_web_take(char *part, size_t size, size_t count, void *to) 
     return n;
 }
 
-/** GETs [url], redirects followed, within [timeoutMillis]: its HTTP status, 0 where nothing answered; the body in [body], to free. */
-static long toolkit_web_get(const char *url, long timeoutMillis, toolkit_web_body *body) {
+/** GETs [url], or its bytes [range] ("0-99") where not null, redirects followed, within [timeoutMillis]: its HTTP status, 0 where nothing answered; the body in [body], to free. */
+static long toolkit_web_get(const char *url, const char *range, long timeoutMillis, toolkit_web_body *body) {
     pthread_once(&toolkit_curl_once, toolkit_curl_load);
     if (toolkit_curl.init == NULL || toolkit_curl.setopt == NULL || toolkit_curl.perform == NULL || toolkit_curl.getinfo == NULL || toolkit_curl.cleanup == NULL) return 0;
     void *handle = toolkit_curl.init();
     if (handle == NULL) return 0;
     long status = 0;
-    // CURLOPT_URL, FOLLOWLOCATION, TIMEOUT_MS, CONNECTTIMEOUT_MS, NOSIGNAL, WRITEFUNCTION, WRITEDATA, ACCEPT_ENCODING.
+    // CURLOPT_URL, FOLLOWLOCATION, TIMEOUT_MS, CONNECTTIMEOUT_MS, NOSIGNAL, WRITEFUNCTION, WRITEDATA, ACCEPT_ENCODING (a whole page alone).
     toolkit_curl.setopt(handle, 10002, url);
     toolkit_curl.setopt(handle, 52, 1L);
     toolkit_curl.setopt(handle, 155, timeoutMillis);
@@ -73,7 +73,10 @@ static long toolkit_web_get(const char *url, long timeoutMillis, toolkit_web_bod
     toolkit_curl.setopt(handle, 99, 1L);
     toolkit_curl.setopt(handle, 20011, toolkit_web_take);
     toolkit_curl.setopt(handle, 10001, (void *)body);
-    toolkit_curl.setopt(handle, 10102, "");
+    // CURLOPT_USERAGENT, which curl sends none of by itself and GitHub refuses to go without; CURLOPT_RANGE, of the bytes as they are.
+    toolkit_curl.setopt(handle, 10018, "toolkit");
+    if (range != NULL) toolkit_curl.setopt(handle, 10007, range);
+    else toolkit_curl.setopt(handle, 10102, "");
     // CURLINFO_RESPONSE_CODE.
     if (toolkit_curl.perform(handle) == 0 && !body->failed) toolkit_curl.getinfo(handle, 0x200002, &status);
     toolkit_curl.cleanup(handle);

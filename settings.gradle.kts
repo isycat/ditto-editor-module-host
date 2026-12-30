@@ -77,6 +77,8 @@ include(":toolkit-ui")
 include(":toolkit-model")
 include(":toolkit-widgets")
 include(":toolkit-app-shell")
+// A program's own updates, signed, from its GitHub releases; for any program, on the host or not.
+include(":toolkit-updates")
 // The system's web engine as a view, and the program each system's runs in.
 include(":toolkit-webview")
 include(":toolkit-webview-native")

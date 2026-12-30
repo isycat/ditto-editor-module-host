@@ -221,6 +221,10 @@ public final class toolkit/appshell/UnsavedDocument {
 	public final fun getName ()Ljava/lang/String;
 }
 
+public final class toolkit/appshell/UpdatePromptKt {
+	public static final fun UpdatePrompt (Ltoolkit/appshell/update/Updates;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+}
+
 public final class toolkit/appshell/jobs/Job {
 	public static final field $stable I
 	public final fun awaitEnd (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -415,6 +419,23 @@ public final class toolkit/appshell/keys/ShownKeyScope : toolkit/appshell/keys/K
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;)V
 	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+}
+
+public final class toolkit/appshell/update/Updates {
+	public static final field $stable I
+	public fun <init> (Ltoolkit/updates/Updater;Ljava/lang/String;Ltoolkit/files/Preferences;)V
+	public final fun close ()V
+	public final fun getAsking ()Ltoolkit/updates/Update;
+	public final fun getFailure ()Ljava/lang/String;
+	public final fun getShare ()Ljava/lang/Float;
+	public final fun getVersion ()Ljava/lang/String;
+	public final fun getWorking ()Z
+	public final fun look (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun nextLaunch (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun notToday ()V
+	public final fun now (Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun started ()V
+	public final fun startsAnew (Ljava/util/List;)V
 }
 
 public final class toolkit/ui/AutoSave {
