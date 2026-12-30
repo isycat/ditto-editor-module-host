@@ -2,7 +2,8 @@
 """
 Updates a packaged notes program from one version to the next as a person's is (docs/updates.md), off a server of its own
 that answers as GitHub does: the program is packed and signed with the toolkit's own tool, started, and has to put the next
-version in its place, which then has to run and let go of the one before.
+version in its place, which then has to run and let go of the one before. Once for the next launch, unseen, and once asked
+and answered "Now" by the keyboard, where the next version has to open by itself with the same file.
 
     updates.py native|jvm [--keep]
 
@@ -11,7 +12,7 @@ Run from the repository's root once its build has made what it packs:
     (on Windows linkDebugSharedMingwX64, as its launcher runs a native program as a library),
     for jvm, :editor-module-desktop-app:notesJars
 """
-import hashlib, http.server, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, time
+import hashlib, http.server, json, os, pathlib, re, shutil, signal, subprocess, sys, tempfile, threading, time
 
 kind = sys.argv[1]
 windows, mac = sys.platform == "win32", sys.platform == "darwin"
@@ -30,7 +31,7 @@ def cli(*args, **more):
     return subprocess.run([tool("java"), "-cp", str(module / "updates/tool/*"), "toolkit.packaging.Cli", *map(str, args)], check=True, stdout=subprocess.PIPE, text=True, **more).stdout
 
 
-pages = {}
+pages, asked = {}, set()
 
 
 class GitHub(http.server.BaseHTTPRequestHandler):
@@ -38,6 +39,7 @@ class GitHub(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
+        asked.add(path)
         body = pages.get(path.removeprefix("/stored"))
         part = re.fullmatch(r"bytes=(\d+)-(\d+)", self.headers.get("Range") or "")
         status = 404 if body is None else 200
@@ -179,6 +181,82 @@ assert version() == NEW
 left = [file.name for file in apps.iterdir() if ".prev" in file.name or ".new" in file.name]
 if left and not windows:
     raise SystemExit(f"left beside it: {left}")
-print(f"updated from {OLD} to {NEW} on {system}")
+print(f"updated from {OLD} to {NEW} on {system}, for the next launch")
+
+# "Now": the program asks, is answered by Enter, and the next version opens in its place, with the file that was open.
+apps, home = work / "apps for now", work / "home for now"
+preferences = home / "notes/preferences"
+program = apps / old.name
+apps.mkdir()
+preferences.mkdir(parents=True)
+environment["NOTES_PREFERENCES_HOME"] = str(home)
+(shutil.copytree if mac else shutil.copy2)(old, program, **({"symlinks": True} if mac else {}))
+note = work / "kept open.note"
+note.write_text("note:written")
+asked.clear()
+
+
+def enter():
+    if windows:
+        subprocess.run(["powershell", "-NoProfile", "-Command", "(New-Object -Com WScript.Shell).SendKeys('{ENTER}')"], check=True)
+    elif mac:
+        subprocess.run(["osascript", "-e", 'tell application "System Events" to key code 36'], check=True)
+    else:
+        subprocess.run(["xdotool", "key", "Return"], check=True)
+
+
+def running():
+    """The processes started from the program's file: their ids and command lines."""
+    if windows:
+        listed = subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process | % { \"$($_.ProcessId) $($_.CommandLine)\" }"], capture_output=True, text=True, errors="replace").stdout
+    else:
+        listed = subprocess.run(["ps", "-A", "-ww", "-o", "pid=,args="], capture_output=True, text=True, errors="replace").stdout
+    return {int(line.split()[0]): line for line in listed.splitlines() if str(program) in line and line.split()[0].isdigit()}
+
+
+def until(what, done, seconds):
+    since = time.time()
+    while not done():
+        if time.time() - since > seconds:
+            raise SystemExit(f"now: {what}: not after {seconds} s; running: {running()}")
+        time.sleep(0.5)
+    print(f"now: {what}: {time.time() - since:.0f} s", flush=True)
+
+
+pressed = [time.time()]
+
+
+def answered():
+    """Whether the download began; Enter is pressed again until then, as nothing outside the program says when it asks."""
+    if f"{at}/{asset.name}" in asked:
+        return True
+    if f"{at}/update.json" in asked and time.time() - pressed[0] > 5:
+        pressed[0] = time.time()
+        enter()
+    return False
+
+
+said = open(work / "now.log", "wb")
+first = subprocess.Popen([str(program / "Contents/MacOS/notes" if mac else program), str(note)], env=environment, stdout=said, stderr=subprocess.STDOUT)
+try:
+    until("answered", answered, 180)
+    until("the new version is in place", lambda: version() == NEW, 240)
+    until("the old one ended", lambda: first.poll() is not None, 60)
+    until("the new one opened by itself, with the same file", lambda: any(note.name in line for line in running().values()), 60)
+    until("it runs well, and let go of the one before", lambda: not trying(), 120)
+    assert first.returncode == 0, f"the old version ended with {first.returncode}"
+    assert running(), "the new version did not stay"
+finally:
+    for process in running():
+        try:
+            os.kill(process, signal.SIGTERM if windows else signal.SIGKILL)
+        except OSError:
+            pass
+    time.sleep(3)
+    print((work / "now.log").read_text(errors="replace")[-3000:])
+    for log in sorted((home / "notes").rglob("*.log")):
+        print(f"--- {log.name}\n{log.read_text(errors='replace')[-3000:]}")
+    print("beside it:", sorted(file.name for file in apps.iterdir()))
+print(f"updated from {OLD} to {NEW} on {system}, now")
 server.shutdown()
 shutil.rmtree(work, ignore_errors=True)

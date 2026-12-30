@@ -5,7 +5,7 @@ system=$1 part=$2
 case $system in
     windows) target=MingwX64 python=python screen=() ;;
     macos) target=MacosArm64 python=python3 screen=() ;;
-    *) target=LinuxX64 python=python3 screen=(xvfb-run -a) ;;
+    *) target=LinuxX64 python=python3 screen=(xvfb-run -a bash -c 'openbox & sleep 1; "$@"' updates) ;;
 esac
 case $part in
     jvm) kinds=(jvm) ;;
