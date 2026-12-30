@@ -149,6 +149,14 @@ class SystemEndTest {
         assertEquals("1", said("worked"), "it did its work once")
     }
 
+    /** What a program does once its window closed is done on every system, as starting anew in a new version is: a Mac's Quit ended the process before it. */
+    @Test
+    fun whatFollowsTheWindowIsDone() {
+        val child = started("quits") ?: return
+        endedWell(child)
+        assertTrue(has("after"), "the program went on once its window closed")
+    }
+
     /** An error in what the window composes ends the program with it, and the next start tells of it: no window stays that answers nothing. */
     @Test
     fun anErrorInTheInterfaceEndsTheProgram() {
@@ -248,11 +256,13 @@ class SystemEndChild {
                 // The window's place is looked at once its size has settled.
                 delay(500)
                 say("ready")
+                if (mode == "quits") window.quit()
                 whileWaiting(directory)
             }
         }
+        say("after")
         // As a program does once its window closed.
-        if (mode == "freezes") RunCrashes.ended()
+        if (mode == "freezes" || mode == "quits") RunCrashes.ended()
         platform.posix.exit(0)
     }
 

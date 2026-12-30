@@ -29,11 +29,14 @@ import kotlinx.cinterop.value
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import platform.AppKit.NSApplication
 import platform.AppKit.NSApplicationActivationPolicy
 import platform.AppKit.NSApplicationDelegateProtocol
 import platform.AppKit.NSApplicationTerminateReply
+import platform.AppKit.NSEvent
+import platform.AppKit.NSEventTypeApplicationDefined
 import platform.AppKit.NSTerminateCancel
 import platform.AppKit.NSTerminateNow
 import platform.AppKit.NSScreen
@@ -45,6 +48,7 @@ import platform.AppKit.NSWindowStyleMaskMiniaturizable
 import platform.AppKit.NSWindowStyleMaskResizable
 import platform.AppKit.NSWindowStyleMaskTitled
 import platform.AppKit.NSWindowDelegateProtocol
+import platform.AppKit.postEvent
 import platform.darwin.CTL_KERN
 import platform.darwin.KERN_PROC
 import platform.darwin.KERN_PROC_PID
@@ -69,6 +73,7 @@ import platform.CoreGraphics.CGBitmapContextCreate
 import platform.CoreGraphics.CGRect
 import platform.Foundation.NSNumber
 import platform.Foundation.NSUserDefaults
+import platform.Foundation.NSZeroPoint
 import kotlin.math.roundToInt
 import platform.CoreGraphics.CGColorSpaceCreateDeviceRGB
 import platform.CoreGraphics.CGColorSpaceRelease
@@ -450,16 +455,18 @@ internal actual object NativeDesktop {
         hidden = false
         val delegate = LastWindowEnds(onCloseRequest, systemEnd)
         application.delegate = delegate
+        val ui = CoroutineScope(Dispatchers.Main)
+        var ending: Job? = null
+        // Not by terminate, which ends the process there and then: what the program does once its window closed would never run.
         val quit = {
             NativeDialogs.end()
             delegate.ending = true
-            application.terminate(null)
+            if (ending == null) ending = ui.launch { stopLoop(application) }
         }
         MacSystemEnd.listen(systemEnd, quit)
         // The window's close button asks as Quit does, and the window stays until the program ends.
         val closing = CloseAsks(onCloseRequest)
         closeAsks = closing
-        val ui = CoroutineScope(Dispatchers.Main)
         // macOS shows no window's icon: the Dock shows the app's bundle's, as for the JVM host's windows. So no [icon].
         Window(title, size) {
             androidx.compose.runtime.remember(window) {
@@ -487,6 +494,21 @@ internal actual object NativeDesktop {
         }
         application.activateIgnoringOtherApps(true)
         application.run()
+        ending?.cancel()
+        mainWindow?.orderOut(null)
+    }
+
+    /**
+     * Has [application]'s event loop return, on the main thread, until it did: a loop sees that it is to stop only after an
+     * event, so one is posted, and one loop inside another, as a system panel's, takes the first stop for itself.
+     */
+    private suspend fun stopLoop(application: NSApplication) {
+        while (true) {
+            application.stop(null)
+            NSEvent.otherEventWithType(NSEventTypeApplicationDefined, NSZeroPoint.readValue(), 0u, 0.0, 0, null, 0, 0, 0)
+                ?.let { application.postEvent(it, atStart = true) }
+            delay(50)
+        }
     }
 }
 
@@ -495,13 +517,13 @@ internal actual object NativeDesktop {
  * log-off or shutdown it ends at once, told so ([systemEnd]), unless it holds that up or never said what it does then.
  */
 internal class LastWindowEnds(private val onQuitAsked: () -> Unit, private val systemEnd: SystemEnd, private val sessionEnds: () -> Boolean = MacSystemEnd::sessionEnds) : NSObject(), NSApplicationDelegateProtocol {
-    /** Whether the program said it ends: Quit then ends it at once. */
+    /** Whether the program said it ends, as it does in a moment by itself: Quit is not asked about again, and the session's end not held up. */
     var ending = false
 
     override fun applicationShouldTerminateAfterLastWindowClosed(sender: NSApplication): Boolean = !NativeDesktop.hidden
 
     override fun applicationShouldTerminate(sender: NSApplication): NSApplicationTerminateReply {
-        if (ending) return NSTerminateNow
+        if (ending) return if (sessionEnds()) NSTerminateNow else NSTerminateCancel
         if (sessionEnds() && systemEnd.heard && systemEnd.holds() == null) {
             systemEnd.now()
             return NSTerminateNow
