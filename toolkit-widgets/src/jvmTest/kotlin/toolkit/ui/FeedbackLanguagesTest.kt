@@ -79,6 +79,6 @@ class FeedbackLanguagesTest {
         onAllNodes(isRoot()).fetchSemanticsNodes().forEach(::read)
         assertTrue("フィードバックを送る" in said, "$said")
         // Keys, a Mac's as well, sizes and the program's name read alike in every language.
-        assertEquals(emptyList(), said.filter { text -> Regex("[A-Za-z]{2,}").findAll(text.replace("（Delete）", "")).any { it.value !in listOf("Enter", "Shift", "Esc", "Ctrl", "Cmd", "Option", "Del", "Sample") } })
+        assertEquals(emptyList(), said.filter { text -> Regex("[A-Za-z]{2,}").findAll(text.replace("(Delete)", "")).any { it.value !in listOf("Enter", "Shift", "Esc", "Ctrl", "Cmd", "Option", "Del", "Sample") } })
     }
 }
