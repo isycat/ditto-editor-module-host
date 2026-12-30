@@ -1,0 +1,98 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, linuxX64, macosArm64, mingwX64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.isycat:toolkit-updates>
+final enum class toolkit.updates/UpdateProblem : kotlin/Enum<toolkit.updates/UpdateProblem> { // toolkit.updates/UpdateProblem|null[0]
+    enum entry DAMAGED // toolkit.updates/UpdateProblem.DAMAGED|null[0]
+    enum entry DOES_NOT_START // toolkit.updates/UpdateProblem.DOES_NOT_START|null[0]
+    enum entry NOT_IN_PLACE // toolkit.updates/UpdateProblem.NOT_IN_PLACE|null[0]
+    enum entry OFFLINE // toolkit.updates/UpdateProblem.OFFLINE|null[0]
+
+    final val entries // toolkit.updates/UpdateProblem.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<toolkit.updates/UpdateProblem> // toolkit.updates/UpdateProblem.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): toolkit.updates/UpdateProblem // toolkit.updates/UpdateProblem.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<toolkit.updates/UpdateProblem> // toolkit.updates/UpdateProblem.values|values#static(){}[0]
+}
+
+final class toolkit.updates/ReleaseFormat { // toolkit.updates/ReleaseFormat|null[0]
+    constructor <init>(kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ...) // toolkit.updates/ReleaseFormat.<init>|<init>(kotlin.String;kotlin.String;kotlin.Boolean){}[0]
+
+    final val manifest // toolkit.updates/ReleaseFormat.manifest|{}manifest[0]
+        final fun <get-manifest>(): kotlin/String // toolkit.updates/ReleaseFormat.manifest.<get-manifest>|<get-manifest>(){}[0]
+    final val prereleases // toolkit.updates/ReleaseFormat.prereleases|{}prereleases[0]
+        final fun <get-prereleases>(): kotlin/Boolean // toolkit.updates/ReleaseFormat.prereleases.<get-prereleases>|<get-prereleases>(){}[0]
+    final val tag // toolkit.updates/ReleaseFormat.tag|{}tag[0]
+        final fun <get-tag>(): kotlin/String // toolkit.updates/ReleaseFormat.tag.<get-tag>|<get-tag>(){}[0]
+
+    final fun versionOf(kotlin/String): toolkit.updates/Version? // toolkit.updates/ReleaseFormat.versionOf|versionOf(kotlin.String){}[0]
+}
+
+final class toolkit.updates/ReleaseServer { // toolkit.updates/ReleaseServer|null[0]
+    constructor <init>(kotlin/String, kotlin/String) // toolkit.updates/ReleaseServer.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final val api // toolkit.updates/ReleaseServer.api|{}api[0]
+        final fun <get-api>(): kotlin/String // toolkit.updates/ReleaseServer.api.<get-api>|<get-api>(){}[0]
+    final val site // toolkit.updates/ReleaseServer.site|{}site[0]
+        final fun <get-site>(): kotlin/String // toolkit.updates/ReleaseServer.site.<get-site>|<get-site>(){}[0]
+
+    final object Companion { // toolkit.updates/ReleaseServer.Companion|null[0]
+        final val GITHUB // toolkit.updates/ReleaseServer.Companion.GITHUB|{}GITHUB[0]
+            final fun <get-GITHUB>(): toolkit.updates/ReleaseServer // toolkit.updates/ReleaseServer.Companion.GITHUB.<get-GITHUB>|<get-GITHUB>(){}[0]
+    }
+}
+
+final class toolkit.updates/Update { // toolkit.updates/Update|null[0]
+    constructor <init>(kotlin/String, kotlin.coroutines/SuspendFunction1<kotlin/Function1<kotlin/Float, kotlin/Unit>, toolkit.updates/UpdateProblem?>) // toolkit.updates/Update.<init>|<init>(kotlin.String;kotlin.coroutines.SuspendFunction1<kotlin.Function1<kotlin.Float,kotlin.Unit>,toolkit.updates.UpdateProblem?>){}[0]
+
+    final val version // toolkit.updates/Update.version|{}version[0]
+        final fun <get-version>(): kotlin/String // toolkit.updates/Update.version.<get-version>|<get-version>(){}[0]
+
+    final var problem // toolkit.updates/Update.problem|{}problem[0]
+        final fun <get-problem>(): toolkit.updates/UpdateProblem? // toolkit.updates/Update.problem.<get-problem>|<get-problem>(){}[0]
+
+    final suspend fun install(kotlin/Function1<kotlin/Float, kotlin/Unit> = ...): kotlin/Boolean // toolkit.updates/Update.install|install(kotlin.Function1<kotlin.Float,kotlin.Unit>){}[0]
+}
+
+final class toolkit.updates/Updater { // toolkit.updates/Updater|null[0]
+    constructor <init>(toolkit.updates/UpdaterConfig, kotlin/String, kotlin/String? = ..., kotlin/Function1<kotlin/String, kotlin/Unit> = ...) // toolkit.updates/Updater.<init>|<init>(toolkit.updates.UpdaterConfig;kotlin.String;kotlin.String?;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+
+    final val canUpdate // toolkit.updates/Updater.canUpdate|{}canUpdate[0]
+        final fun <get-canUpdate>(): kotlin/Boolean // toolkit.updates/Updater.canUpdate.<get-canUpdate>|<get-canUpdate>(){}[0]
+
+    final fun restart(kotlin.collections/List<kotlin/String> = ...) // toolkit.updates/Updater.restart|restart(kotlin.collections.List<kotlin.String>){}[0]
+    final fun runsWell() // toolkit.updates/Updater.runsWell|runsWell(){}[0]
+    final fun start(kotlin.collections/List<kotlin/String> = ..., kotlin.time/Duration? = ...) // toolkit.updates/Updater.start|start(kotlin.collections.List<kotlin.String>;kotlin.time.Duration?){}[0]
+    final fun startAnew(kotlin.collections/List<kotlin/String> = ...): kotlin/Boolean // toolkit.updates/Updater.startAnew|startAnew(kotlin.collections.List<kotlin.String>){}[0]
+    final suspend fun check(): toolkit.updates/Update? // toolkit.updates/Updater.check|check(){}[0]
+}
+
+final class toolkit.updates/UpdaterConfig { // toolkit.updates/UpdaterConfig|null[0]
+    constructor <init>(kotlin/String, kotlin/String, toolkit.updates/ReleaseFormat = ..., kotlin/String? = ..., toolkit.updates/ReleaseServer = ...) // toolkit.updates/UpdaterConfig.<init>|<init>(kotlin.String;kotlin.String;toolkit.updates.ReleaseFormat;kotlin.String?;toolkit.updates.ReleaseServer){}[0]
+
+    final val publicKey // toolkit.updates/UpdaterConfig.publicKey|{}publicKey[0]
+        final fun <get-publicKey>(): kotlin/String // toolkit.updates/UpdaterConfig.publicKey.<get-publicKey>|<get-publicKey>(){}[0]
+    final val releases // toolkit.updates/UpdaterConfig.releases|{}releases[0]
+        final fun <get-releases>(): toolkit.updates/ReleaseFormat // toolkit.updates/UpdaterConfig.releases.<get-releases>|<get-releases>(){}[0]
+    final val repository // toolkit.updates/UpdaterConfig.repository|{}repository[0]
+        final fun <get-repository>(): kotlin/String // toolkit.updates/UpdaterConfig.repository.<get-repository>|<get-repository>(){}[0]
+    final val server // toolkit.updates/UpdaterConfig.server|{}server[0]
+        final fun <get-server>(): toolkit.updates/ReleaseServer // toolkit.updates/UpdaterConfig.server.<get-server>|<get-server>(){}[0]
+    final val version // toolkit.updates/UpdaterConfig.version|{}version[0]
+        final fun <get-version>(): kotlin/String? // toolkit.updates/UpdaterConfig.version.<get-version>|<get-version>(){}[0]
+}
+
+final class toolkit.updates/Version : kotlin/Comparable<toolkit.updates/Version> { // toolkit.updates/Version|null[0]
+    final fun compareTo(toolkit.updates/Version): kotlin/Int // toolkit.updates/Version.compareTo|compareTo(toolkit.updates.Version){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // toolkit.updates/Version.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // toolkit.updates/Version.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // toolkit.updates/Version.toString|toString(){}[0]
+
+    final object Companion { // toolkit.updates/Version.Companion|null[0]
+        final fun of(kotlin/String): toolkit.updates/Version? // toolkit.updates/Version.Companion.of|of(kotlin.String){}[0]
+    }
+}

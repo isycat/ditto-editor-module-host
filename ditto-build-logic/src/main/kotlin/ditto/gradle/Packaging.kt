@@ -588,6 +588,36 @@ fun Project.singleFileTask(name: String, directory: Provider<Directory>, launche
 }
 
 /**
+ * Registers [name], which signs a release of [program] (its id) of [version] for the program's own updates (docs/updates.md):
+ * [files] has a directory for each system it is for (`windows-x64`, `linux-x64`, `macos-arm64`) with the one file of it, and
+ * gets the release's manifest, `update.json`. [publicKey] is the one the program carries. The key itself is in the
+ * environment variable [key], and goes nowhere else (toolkit.packaging.ReleaseSigning).
+ */
+fun Project.signReleaseTask(name: String, program: String, version: Provider<String>, publicKey: String, files: Provider<Directory>, key: String = "RELEASE_KEY"): TaskProvider<JavaExec> {
+    val tool = packagingTool(this)
+    return tasks.register(name, JavaExec::class.java) {
+        description = "Signs a release for the program's own updates."
+        group = "distribution"
+        classpath = tool
+        mainClass.set("toolkit.packaging.Cli")
+        // What is signed is never taken from an earlier run.
+        outputs.upToDateWhen { false }
+        argumentProviders += CommandLineArgumentProvider {
+            val directory = files.get().asFile
+            listOf("sign-release", directory.resolve("update.json").absolutePath, "--program", program, "--version", version.get(), "--public", publicKey) +
+                directory.listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name }.map { system ->
+                    val file = system.listFiles().orEmpty().singleOrNull() ?: throw org.gradle.api.GradleException("$system has more or less than one file")
+                    "${system.name}=${file.absolutePath}"
+                }
+        }
+        doFirst {
+            val secret = System.getenv(key) ?: throw org.gradle.api.GradleException("the environment has no $key to sign the release with")
+            (this as JavaExec).standardInput = secret.byteInputStream()
+        }
+    }
+}
+
+/**
  * Makes the toolkit's launcher (toolkit-single-native, front_posix.c) the Linux app directory [image]'s, once this task
  * has made it with jpackage: for each of the launchers [names], `bin/<name>` is the toolkit's, which starts the JVM
  * itself from the app's settings with a character set that writes every file name whatever the locale (Utf8Locale), and

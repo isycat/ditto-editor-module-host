@@ -39,10 +39,13 @@ private const val ACCESS_TYPE_AUTOMATIC_PROXY: UInt = 4u
 actual object Web {
     actual fun get(url: String, timeoutMillis: Int): ByteArray? = send("GET", url, null, null, timeoutMillis)?.takeIf { it.status == 200 }?.body
 
+    actual fun part(url: String, from: Long, length: Int, timeoutMillis: Int): ByteArray? =
+        send("GET", url, null, null, timeoutMillis, "Range: bytes=$from-${from + length - 1}\r\n")?.takeIf { it.status == 206 }?.body
+
     actual fun post(url: String, contentType: String, body: ByteArray, timeoutMillis: Int): WebResponse? =
         send("POST", url, contentType, body, timeoutMillis)
 
-    private fun send(method: String, url: String, contentType: String?, payload: ByteArray?, timeoutMillis: Int): WebResponse? = memScoped {
+    private fun send(method: String, url: String, contentType: String?, payload: ByteArray?, timeoutMillis: Int, more: String? = null): WebResponse? = memScoped {
         // The address's parts, copied into memory of our own: asked for no copy, WinHTTP points into the text it was given,
         // which is freed as the call returns.
         val room = url.length + 1
@@ -70,7 +73,7 @@ actual object Web {
                 val request = WinHttpOpenRequest(connection, method, path, null, null, null, if (secure) WINHTTP_FLAG_SECURE.convert() else 0u)
                     ?: return@memScoped null
                 try {
-                    val headers = contentType?.let { "Content-Type: $it\r\nAccept: application/json\r\n" }
+                    val headers = contentType?.let { "Content-Type: $it\r\nAccept: application/json\r\n" } ?: more
                     val sent = if (payload != null && payload.isNotEmpty()) {
                         payload.usePinned {
                             WinHttpSendRequest(

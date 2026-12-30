@@ -74,6 +74,7 @@ final object toolkit.shell/OwnProcesses { // toolkit.shell/OwnProcesses|null[0]
 
 final object toolkit.shell/Web { // toolkit.shell/Web|null[0]
     final fun get(kotlin/String, kotlin/Int = ...): kotlin/ByteArray? // toolkit.shell/Web.get|get(kotlin.String;kotlin.Int){}[0]
+    final fun part(kotlin/String, kotlin/Long, kotlin/Int, kotlin/Int = ...): kotlin/ByteArray? // toolkit.shell/Web.part|part(kotlin.String;kotlin.Long;kotlin.Int;kotlin.Int){}[0]
     final fun post(kotlin/String, kotlin/String, kotlin/ByteArray, kotlin/Int = ...): toolkit.shell/WebResponse? // toolkit.shell/Web.post|post(kotlin.String;kotlin.String;kotlin.ByteArray;kotlin.Int){}[0]
 }
 
@@ -168,6 +169,7 @@ final object toolkit.shell/Outside { // toolkit.shell/Outside|null[0]
     final fun open(toolkit.files/FilePath, kotlin/Function1<kotlin/String, kotlin/Unit> = ...): kotlin/Boolean // toolkit.shell/Outside.open|open(toolkit.files.FilePath;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
     final fun reveal(toolkit.files/FilePath, kotlin/Function1<kotlin/String, kotlin/Unit> = ...): kotlin/Boolean // toolkit.shell/Outside.reveal|reveal(toolkit.files.FilePath;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
     final fun start(kotlin.collections/List<kotlin/String>, toolkit.files/FilePath? = ..., kotlin/Function1<kotlin/String, kotlin/Unit> = ...): kotlin/Boolean // toolkit.shell/Outside.start|start(kotlin.collections.List<kotlin.String>;toolkit.files.FilePath?;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+    final fun startAnew(kotlin.collections/List<kotlin/String>): kotlin/String? // toolkit.shell/Outside.startAnew|startAnew(kotlin.collections.List<kotlin.String>){}[0]
 }
 
 // Targets: [native]

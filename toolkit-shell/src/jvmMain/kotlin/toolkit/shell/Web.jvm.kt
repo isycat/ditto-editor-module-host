@@ -15,6 +15,11 @@ actual object Web {
         client.send(request, HttpResponse.BodyHandlers.ofByteArray()).takeIf { it.statusCode() == 200 }?.body()
     }.getOrNull()
 
+    actual fun part(url: String, from: Long, length: Int, timeoutMillis: Int): ByteArray? = runCatching {
+        val request = HttpRequest.newBuilder(URI(url)).timeout(Duration.ofMillis(timeoutMillis.toLong())).header("Range", "bytes=$from-${from + length - 1}").GET().build()
+        client.send(request, HttpResponse.BodyHandlers.ofByteArray()).takeIf { it.statusCode() == 206 }?.body()
+    }.getOrNull()
+
     actual fun post(url: String, contentType: String, body: ByteArray, timeoutMillis: Int): WebResponse? = runCatching {
         val request = HttpRequest.newBuilder(URI(url))
             .timeout(Duration.ofMillis(timeoutMillis.toLong()))

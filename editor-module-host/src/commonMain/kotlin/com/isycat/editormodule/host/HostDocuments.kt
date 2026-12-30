@@ -1522,7 +1522,22 @@ open class HostDocuments(
     }
 
     /** Quits, asking first, once, about every document with work unsaved, each having finished what it had under way ([EditorDocument.settle]). */
-    fun quit() = open.whenSaved {
+    fun quit() = open.whenSaved(::leave)
+
+    /** The program's updates, which its window asks about; null where it has none. The frame sets them before its window shows. */
+    var updates: toolkit.appshell.update.Updates? by mutableStateOf(null)
+
+    /** What the program opens as it starts anew once this run ends; null where it only ends. */
+    var startsAnewWith: List<FilePath>? = null
+        private set
+
+    /** Quits as [quit] does, to start anew with the directory worked in and the documents open. Where the person goes back from the question about unsaved work, neither. */
+    fun quitToStartAnew() = open.whenSaved {
+        startsAnewWith = listOfNotNull(workspace) + documents.mapNotNull { it.file }
+        leave()
+    }
+
+    private fun leave() {
         stopListeningRecovery()
         // What was let go unsaved closes with its kept work, so none of it is offered back as the program next starts.
         open.unsaved.forEach(open::drop)

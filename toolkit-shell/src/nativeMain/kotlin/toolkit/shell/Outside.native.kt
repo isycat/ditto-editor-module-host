@@ -85,6 +85,13 @@ object Outside {
         return true
     }
 
+    /**
+     * Starts [command], this very program in its new version, as [start] does, but waits until it runs, as a program about
+     * to end must (toolkit.updates.Updater): why it did not start, null where it did. Not asked whether a person is here: only
+     * a program updated for the person at it does this.
+     */
+    fun startAnew(command: List<String>): String? = startOrWhy(command, null)
+
     private fun refuse(what: String): Boolean {
         while (true) {
             val now = kept.value
