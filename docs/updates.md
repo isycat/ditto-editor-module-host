@@ -68,9 +68,26 @@ EditorProgram(
 
 Where it can't, `check()` finds nothing, and the log says why. A browser page and a phone's app have no updates of their own.
 
-A native Compose program for Windows has Skia's DLL beside it. The packaging tool makes one file of the two, which can be updated:
-`java -cp <com.isycat:toolkit-package and what it needs> toolkit.packaging.Cli single-file <directory> <program.exe> --launcher <program.exe> --product <id>
---system windows-x86_64`.
+A native Compose program for Windows has Skia's DLL beside it, so it can only be updated as one file made of the two. The launcher in that file runs the
+program as a library, not as an `.exe`, which takes three things:
+
+1. In the build, beside the executable: `mingwX64().binaries.sharedLib { baseName = "emoshi" }`.
+2. In `mingwX64Main`, the function the launcher calls:
+
+   ```kotlin
+   @OptIn(ExperimentalForeignApi::class, ExperimentalNativeApi::class)
+   @CName("toolkit_program_main")
+   fun programMain(count: Int, arguments: CPointer<CPointerVar<ByteVar>>?): Int {
+       main(Array(count) { arguments?.get(it)?.toKString().orEmpty() })   // or main(), where it takes none
+       return 0
+   }
+   ```
+
+3. The packaging tool, over the directory with `emoshi.dll`, Skia's DLL and `icudtl.dat` (`linkReleaseSharedMingwX64` puts all three in one):
+   `java -cp <com.isycat:toolkit-package and what it needs> toolkit.packaging.Cli single-file <directory> <emoshi.exe> --launcher emoshi.dll
+   --product emoshi --system windows-x86_64 --icon <emoshi.ico>`.
+
+A single file with an `.exe` as its launcher does not start: that is how a Java program's directory looks.
 
 ## What it is safe against
 

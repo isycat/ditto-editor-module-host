@@ -7,7 +7,8 @@ version in its place, which then has to run and let go of the one before.
     updates.py native|jvm [--keep]
 
 Run from the repository's root once its build has made what it packs:
-    ./gradlew :editor-module-desktop-app:packagingToolJars and, for native, :editor-module-desktop-app:linkReleaseExecutable<target>,
+    ./gradlew :editor-module-desktop-app:packagingToolJars and, for native, :editor-module-desktop-app:linkReleaseExecutable<target>
+    (on Windows linkDebugSharedMingwX64, as its launcher runs a native program as a library),
     for jvm, :editor-module-desktop-app:notesJars
 """
 import hashlib, http.server, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, time
@@ -73,8 +74,10 @@ def package(version):
     if kind == "native":
         target = "mingwX64" if windows else "macosArm64" if mac else "linuxX64"
         beside = image / "Contents/MacOS" if mac else image
-        shutil.copytree(module / f"bin/{target}/releaseExecutable", beside, ignore=shutil.ignore_patterns("*.dSYM"))
-        if not windows:
+        shutil.copytree(module / f"bin/{target}" / ("debugShared" if windows else "releaseExecutable"), beside, ignore=shutil.ignore_patterns("*.dSYM"))
+        if windows:
+            launcher = "notes.dll"
+        else:
             (beside / "notes.kexe").rename(beside / "notes")
         (beside / "updates").write_text(updates)
         if mac:
