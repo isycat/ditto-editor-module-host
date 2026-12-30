@@ -174,11 +174,13 @@ def run(what, done, seconds):
 # As the person chose "For next launch" before, and closed the program too soon.
 (preferences / "update.next").write_text(NEW)
 run("the old version", lambda: version() == NEW and trying(), 240)
-run("the new version", lambda: not trying(), 120)
+def left():
+    return [file.name for file in apps.iterdir() if ".prev" in file.name or ".new" in file.name]
+
+
+# It says that it runs well and then takes the version before it away, a whole directory on a Mac: ended between the two it leaves that to its next start.
+run("the new version", lambda: not trying() and (windows or not left()), 120)
 assert version() == NEW
-left = [file.name for file in apps.iterdir() if ".prev" in file.name or ".new" in file.name]
-if left and not windows:
-    raise SystemExit(f"left beside it: {left}")
 print(f"updated from {OLD} to {NEW} on {system}")
 server.shutdown()
 shutil.rmtree(work, ignore_errors=True)
