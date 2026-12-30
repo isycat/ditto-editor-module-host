@@ -5,7 +5,7 @@ package toolkit.updates
  * a newer version, checks who signed it and puts it in place; the editor host, given one, also asks the person (docs/updates.md).
  *
  * ```
- * UpdaterConfig("isycat/dittoCODE", publicKeys = listOf("3fa9…", "b07c…"))
+ * UpdaterConfig("isycat/dittoCODE")
  * ```
  *
  * The releases are read without signing in, so [repository] is a public one: of a private one nothing is found, and
@@ -15,12 +15,13 @@ class UpdaterConfig(
     /** The GitHub repository the program's releases are in, as `owner/name`. */
     val repository: String,
     /**
-     * The public halves of the keys its releases may be signed with, in hex, as `release-key public` prints them: the one
+     * The public halves of the keys its releases may be signed with: isycat's, unless a program is signed with keys of its
+     * own, in hex, as `release-key public` prints them. They are the one
      * in use, and the next, whose private half is kept away from the first until it is needed. Nothing signed with another
      * key, or with none, is ever installed. A program that carries one alone can never be given another: once that key is
      * lost or stolen, everyone installs the next version by hand (docs/updates.md).
      */
-    val publicKeys: List<String>,
+    val publicKeys: List<String> = ReleaseKeys.ISYCAT,
     /** How a release of it is told from others, and its version read. */
     val releases: ReleaseFormat = ReleaseFormat(),
     /** The version that runs, as "1.4.0", where it is not the one the program says otherwise ([Updater]; on the host, its About's). One that is no number, as a build's own, is never updated. */
@@ -33,11 +34,6 @@ class UpdaterConfig(
         require(publicKeys.isNotEmpty()) { "a program knows its releases by one public key at least" }
         for (key in publicKeys) require(Regex("[0-9a-fA-F]{128}").matches(key)) { "a release's public key is 128 hex digits" }
     }
-
-    /** With one key alone, which can never be changed for another in the copies people have. */
-    @Deprecated("Name the next key too, so that this one can be changed: publicKeys = listOf(…, …)")
-    constructor(repository: String, publicKey: String, releases: ReleaseFormat = ReleaseFormat(), version: String? = null, server: ReleaseServer = ReleaseServer.GITHUB) :
-        this(repository, listOf(publicKey), releases, version, server)
 }
 
 /** How a repository names a program's releases. */

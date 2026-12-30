@@ -590,10 +590,10 @@ fun Project.singleFileTask(name: String, directory: Provider<Directory>, launche
 /**
  * Registers [name], which signs a release of [program] (its id) of [version] for the program's own updates (docs/updates.md):
  * [files] has a directory for each system it is for (`windows-x64`, `linux-x64`, `macos-arm64`) with the one file of it, and
- * gets the release's manifest, `update.json`. [publicKeys] are those the program carries, and the key is one of them. It is in the
+ * gets the release's manifest, `update.json`. The key is one of those the updater knows, or of [publicKeys] where the program names its own. It is in the
  * environment variable [key], and goes nowhere else (toolkit.packaging.ReleaseSigning).
  */
-fun Project.signReleaseTask(name: String, program: String, version: Provider<String>, publicKeys: List<String>, files: Provider<Directory>, key: String = "RELEASE_KEY"): TaskProvider<JavaExec> {
+fun Project.signReleaseTask(name: String, program: String, version: Provider<String>, files: Provider<Directory>, publicKeys: List<String> = emptyList(), key: String = "RELEASE_KEY"): TaskProvider<JavaExec> {
     val tool = packagingTool(this)
     return tasks.register(name, JavaExec::class.java) {
         description = "Signs a release for the program's own updates."
@@ -617,11 +617,6 @@ fun Project.signReleaseTask(name: String, program: String, version: Provider<Str
         }
     }
 }
-
-/** [signReleaseTask] for a program that carries one key alone, which can never be changed for another in the copies people have. */
-@Deprecated("Name the next key too, as UpdaterConfig does: publicKeys = listOf(…, …)")
-fun Project.signReleaseTask(name: String, program: String, version: Provider<String>, publicKey: String, files: Provider<Directory>, key: String = "RELEASE_KEY"): TaskProvider<JavaExec> =
-    signReleaseTask(name, program, version, listOf(publicKey), files, key)
 
 /**
  * Makes the toolkit's launcher (toolkit-single-native, front_posix.c) the Linux app directory [image]'s, once this task

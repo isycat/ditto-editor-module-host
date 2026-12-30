@@ -35,6 +35,8 @@ class ReleasesTest {
     fun aConfigNamesARepositoryAndAKey() {
         val key = "a".repeat(128)
         UpdaterConfig("isycat/notes", listOf(key, "b".repeat(128)))
+        assertEquals(ReleaseKeys.ISYCAT, UpdaterConfig("isycat/notes").publicKeys, "isycat's, where it names none")
+        assertEquals(2, ReleaseKeys.ISYCAT.distinct().size, "one in use, and the next")
         assertFailsWith<IllegalArgumentException> { UpdaterConfig("isycat/notes", emptyList()) }
         assertFailsWith<IllegalArgumentException> { UpdaterConfig("https://github.com/isycat/notes", listOf(key)) }
         assertFailsWith<IllegalArgumentException> { UpdaterConfig("isycat/notes", listOf(key, "04$key")) }

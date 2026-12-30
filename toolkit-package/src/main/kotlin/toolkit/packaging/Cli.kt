@@ -1,5 +1,6 @@
 package toolkit.packaging
 
+import toolkit.updates.ReleaseKeys
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -17,9 +18,9 @@ import java.util.concurrent.TimeUnit
  * `release-key new` prints a new key to sign releases with, and its public half on the error stream; `release-key public`
  * prints the public half of the key on the input.
  *
- * `sign-release <manifest> --program <id> --version <version> --public <key's public half>... <system>=<file>...` writes the
+ * `sign-release <manifest> --program <id> --version <version> [--public <key's public half>]... <system>=<file>...` writes the
  * manifest of a release, each file signed with the key on the input ([ReleaseSigning]), which is one of those the program
- * carries, each given with a `--public` of its own.
+ * carries: those the updater knows by itself (toolkit.updates.ReleaseKeys), or each given with a `--public`.
  */
 object Cli {
     @JvmStatic
@@ -92,7 +93,8 @@ object Cli {
         val program = option(args, "--program") ?: return usage("sign-release needs --program: the program's id")
         val version = option(args, "--version") ?: return usage("sign-release needs --version")
         val public = args.indices.filter { args[it] == "--public" }.map { args.getOrNull(it + 1).orEmpty().lowercase() }
-        if (public.isEmpty() || public.any { !Regex("[0-9a-f]{128}").matches(it) }) return usage("sign-release needs --public, with 128 hex digits: each public key the program carries")
+            .ifEmpty { ReleaseKeys.ISYCAT }
+        if (public.any { !Regex("[0-9a-f]{128}").matches(it) }) return usage("--public needs 128 hex digits: a public key the program carries")
         val files = LinkedHashMap<String, Path>()
         for (argument in args.drop(1).filter { '=' in it }) {
             val file = Path.of(argument.substringAfter('='))

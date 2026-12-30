@@ -72,8 +72,7 @@ final class toolkit.updates/Updater { // toolkit.updates/Updater|null[0]
 }
 
 final class toolkit.updates/UpdaterConfig { // toolkit.updates/UpdaterConfig|null[0]
-    constructor <init>(kotlin/String, kotlin.collections/List<kotlin/String>, toolkit.updates/ReleaseFormat = ..., kotlin/String? = ..., toolkit.updates/ReleaseServer = ...) // toolkit.updates/UpdaterConfig.<init>|<init>(kotlin.String;kotlin.collections.List<kotlin.String>;toolkit.updates.ReleaseFormat;kotlin.String?;toolkit.updates.ReleaseServer){}[0]
-    constructor <init>(kotlin/String, kotlin/String, toolkit.updates/ReleaseFormat = ..., kotlin/String? = ..., toolkit.updates/ReleaseServer = ...) // toolkit.updates/UpdaterConfig.<init>|<init>(kotlin.String;kotlin.String;toolkit.updates.ReleaseFormat;kotlin.String?;toolkit.updates.ReleaseServer){}[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<kotlin/String> = ..., toolkit.updates/ReleaseFormat = ..., kotlin/String? = ..., toolkit.updates/ReleaseServer = ...) // toolkit.updates/UpdaterConfig.<init>|<init>(kotlin.String;kotlin.collections.List<kotlin.String>;toolkit.updates.ReleaseFormat;kotlin.String?;toolkit.updates.ReleaseServer){}[0]
 
     final val publicKeys // toolkit.updates/UpdaterConfig.publicKeys|{}publicKeys[0]
         final fun <get-publicKeys>(): kotlin.collections/List<kotlin/String> // toolkit.updates/UpdaterConfig.publicKeys.<get-publicKeys>|<get-publicKeys>(){}[0]
@@ -96,4 +95,9 @@ final class toolkit.updates/Version : kotlin/Comparable<toolkit.updates/Version>
     final object Companion { // toolkit.updates/Version.Companion|null[0]
         final fun of(kotlin/String): toolkit.updates/Version? // toolkit.updates/Version.Companion.of|of(kotlin.String){}[0]
     }
+}
+
+final object toolkit.updates/ReleaseKeys { // toolkit.updates/ReleaseKeys|null[0]
+    final val ISYCAT // toolkit.updates/ReleaseKeys.ISYCAT|{}ISYCAT[0]
+        final fun <get-ISYCAT>(): kotlin.collections/List<kotlin/String> // toolkit.updates/ReleaseKeys.ISYCAT.<get-ISYCAT>|<get-ISYCAT>(){}[0]
 }

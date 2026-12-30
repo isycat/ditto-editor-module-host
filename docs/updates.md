@@ -7,7 +7,7 @@ on the editor host gets a question with it, for nothing ([below](#on-the-host)).
 ## In any program
 
 ```kotlin
-val updater = Updater(UpdaterConfig("isycat/emoshi", publicKeys = listOf("<128 hex digits>", "<the next key's>")), program = "emoshi", version = "1.0.0")
+val updater = Updater(UpdaterConfig("isycat/emoshi"), program = "emoshi", version = "1.0.0")
 
 fun main() {
     updater.start()                      // first thing
@@ -35,7 +35,7 @@ fun main() {
 EditorProgram(
     "ide", "dittoCODE",
     about = ProgramAbout("", version = "1.3.0"),
-    updates = UpdaterConfig("isycat/dittoCODE", publicKeys = listOf("<128 hex digits>", "<the next key's>")),
+    updates = UpdaterConfig("isycat/dittoCODE"),
 )
 ```
 
@@ -103,15 +103,14 @@ A single file with an `.exe` as its launcher does not start: that is how a Java 
 
 ## Signing a release
 
-1. **Make two keys, once**: one to sign with, and [the next](#changing-a-key). A key is one line, and whoever has it can sign versions that every copy of the program accepts. It belongs in a store for
-   secrets and, the one in use alone, in the repository's secrets, never in a file. dittoSPACE's `companion/scripts/release-key.ps1 -Create` makes one of the same
-   form and keeps it in Windows' Credential Manager; `-PublicKey` prints the half that goes in `UpdaterConfig`, and `-ToClipboard` copies the key for
-   the secret. A signature names its program, so one key can serve several.
+1. **Have the key in the repository.** isycat's is one for all programs, as a signature names its program: create the secret `RELEASE_KEY` in the repository
+   once, with any value, and repo.isycat.com's weekly sync puts the key in. Whoever has the key can sign versions that every copy accepts, so it is in
+   stores for secrets alone, never in a file. Its public half is in the updater.
 2. **Add the task** to the program's build:
 
    ```kotlin
    signReleaseTask(
-       "signRelease", program = "ide", version = provider { version.toString() }, publicKeys = listOf("<the same two>", "<…>"),
+       "signRelease", program = "ide", version = provider { version.toString() },
        files = layout.dir(providers.gradleProperty("release.dir").map(::File)),
    )
    ```
@@ -133,12 +132,13 @@ Keep the secret in an environment that only release tags may use.
 
 ## Changing a key
 
-A copy of a program takes what is signed with a key it carries, and nothing else can tell it of another. So each version carries two public keys: that of
+A copy of a program takes what is signed with a key it carries, and nothing else can tell it of another. So the updater has two public keys built in
+(`ReleaseKeys`), and a program names none: that of
 the **key in use**, which its repository signs with, and that of the **next key**, whose private half lies where no workflow can read it. What
 changes a key is always the same: the next key signs from now on, and a new one takes its place.
 
 1. The next key becomes the repository's `RELEASE_KEY`, and a new next key is made.
-2. The program's `publicKeys` become the two of them, in `UpdaterConfig` and `signReleaseTask`. The old key is left out.
+2. `ReleaseKeys.kt` in toolkit-updates gets the two of them, without the old key, and the host is released. A program has them once it takes that version.
 3. The next release is signed with the new key in use. Every copy knows it already, takes the release, and knows the new next key from then on.
 
 For isycat's programs, `infra/release-key.sh` in repo.isycat.com does the first and prints the lines of the second.
@@ -151,8 +151,9 @@ For isycat's programs, `infra/release-key.sh` in repo.isycat.com does the first 
 - **If both are**, each program is released with two new keys, and everyone installs that version by hand.
 
 **A copy that missed a change** knows neither key of the newest release. It takes the last release signed with a key it does know, and that version knows the later
-ones, so it comes to the newest in steps. So leave old releases where they are. A program that carries one key alone (`publicKey`, deprecated)
-stays with that key for good. Up to host 0.63.0 a program carries one key and takes no steps.
+ones, so it comes to the newest in steps. So leave old releases where they are. Up to host 0.63.0 a program carries one key and takes no steps.
+
+A program that isn't isycat's names two keys of its own, as `publicKeys` in `UpdaterConfig` and in `signReleaseTask`.
 
 ## A program on the host without `runEditor`
 
