@@ -12,7 +12,7 @@ Run from the repository's root once its build has made what it packs:
     (on Windows linkDebugSharedMingwX64, as its launcher runs a native program as a library),
     for jvm, :editor-module-desktop-app:notesJars
 """
-import hashlib, http.server, json, os, pathlib, re, shutil, signal, subprocess, sys, tempfile, threading, time
+import base64, hashlib, http.server, json, os, pathlib, re, shutil, signal, subprocess, sys, tempfile, threading, time
 
 kind = sys.argv[1]
 windows, mac = sys.platform == "win32", sys.platform == "darwin"
@@ -218,22 +218,41 @@ def until(what, done, seconds):
     since = time.time()
     while not done():
         if time.time() - since > seconds:
+            picture()
             raise SystemExit(f"now: {what}: not after {seconds} s; running: {running()}")
         time.sleep(0.5)
     print(f"now: {what}: {time.time() - since:.0f} s", flush=True)
 
 
-pressed = [time.time()]
+pressed = []
 
 
 def answered():
-    """Whether the download began; Enter is pressed again until then, as nothing outside the program says when it asks."""
+    """
+    Whether the download began. The program asks once it has read update.json, and nothing outside it says that its question
+    shows: Enter is pressed a while after, and again long after where that came too early, as one more would press the next question's button.
+    """
     if f"{at}/{asset.name}" in asked:
         return True
-    if f"{at}/update.json" in asked and time.time() - pressed[0] > 5:
-        pressed[0] = time.time()
-        enter()
+    if f"{at}/update.json" in asked:
+        pressed or pressed.append(time.time() - 15)
+        if time.time() - pressed[-1] > 20:
+            pressed.append(time.time())
+            print("now: Enter", flush=True)
+            enter()
     return False
+
+
+def picture():
+    """The screen as it is, said in the log: what stood there where the program did not do as it was to."""
+    file = work / "screen.png"
+    if windows:
+        subprocess.run(["powershell", "-NoProfile", "-Command", "Add-Type -A System.Windows.Forms,System.Drawing;$b=[Windows.Forms.Screen]::PrimaryScreen.Bounds;"
+                        f"$i=New-Object Drawing.Bitmap $b.Width,$b.Height;[Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size);$i.Save('{file}')"])
+    elif mac:
+        subprocess.run(["screencapture", "-x", str(file)])
+    if file.exists():
+        print("picture-base64 screen.png", base64.b64encode(file.read_bytes()).decode())
 
 
 said = open(work / "now.log", "wb")
