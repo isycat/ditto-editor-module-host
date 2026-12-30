@@ -1,6 +1,6 @@
 # Host 0.59.0
 
-It takes compose-lib 1.0.59 and compose-kmp 1.13.0-31.
+It takes compose-lib 1.0.60 and compose-kmp 1.13.0-32.
 
 ## The Keyboard page of Preferences
 
@@ -30,9 +30,11 @@ part can't know them: `Fact(keys = ...)` for a line of facts, `SuggestionList(fo
 Of a tooltip inside another only the innermost opens. On the JVM `widgetPlatform.Tip` stands by the pointer position it is given, no longer by the system's
 pointer. Nothing to change.
 
-## Shift, Ctrl and Command in the list of a held press
+## Shift, Ctrl, Command and Alt in native programs
 
-In a native program they add the row's thing to what is chosen (`HeldPress`), as they did on the JVM. Nothing to change.
+They work in the list of a held press (`HeldPress`), on headings (Alt folds all), in the anchor picker and in item lists, as they did on the JVM. A native
+window on Linux and Windows now says which are held (`LocalWindowInfo.keyboardModifiers`); Compose's own windows on macOS and its page in a browser still
+don't, so a program's own code reads them from the pointer's or key's event. Nothing to change.
 
 ## Signed updates from GitHub
 
