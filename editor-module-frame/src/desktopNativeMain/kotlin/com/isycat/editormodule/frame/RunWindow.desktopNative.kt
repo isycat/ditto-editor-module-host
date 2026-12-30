@@ -124,7 +124,9 @@ class OwnWindow internal constructor(
     /**
      * The window's picture as it is now, its child views in it, in device pixels: what a program tests its own interface
      * by. Its dialogs, as the keyboard shortcuts and Preferences, are windows of their own with pictures of their own
-     * ([others]). It is whole, whatever covers the window (X11 without a compositing manager: where libXcomposite is there). On the main thread, outside a frame, as from an effect after a frame was drawn. It fails where
+     * ([others]). It is whole, whatever covers the window (X11 without a compositing manager: where libXcomposite is there).
+     * On Windows it is drawn for this, a frame at once, and read back from that; a child view, as an editor of the JVM's, is
+     * Windows' own picture of it, and left out where Windows gives something else than this window. On the main thread, outside a frame, as from an effect after a frame was drawn. It fails where
      * there is no picture of this content: before the window opened, and while another content still shows ([seen]). Of a
      * window off the screen ([visible]) not every system has one.
      */
