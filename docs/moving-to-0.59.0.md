@@ -1,6 +1,6 @@
 # Host 0.59.0
 
-It takes compose-lib 1.0.58 and compose-kmp 1.13.0-31.
+It takes compose-lib 1.0.59 and compose-kmp 1.13.0-31.
 
 ## The Keyboard page of Preferences
 
@@ -25,9 +25,14 @@ place of its own drawing.
 Status lines, notices, dialogs and start pages draw the keys they name as keycaps, as menus and tooltips do since 0.58.0. A program names them where the
 part can't know them: `Fact(keys = ...)` for a line of facts, `SuggestionList(footKeys = ...)` for the line under a list of suggestions.
 
-## Tooltips on the JVM
+## Tooltips
 
-`widgetPlatform.Tip` stands by the pointer position it is given, no longer by the system's pointer. Nothing to change.
+Of a tooltip inside another only the innermost opens. On the JVM `widgetPlatform.Tip` stands by the pointer position it is given, no longer by the system's
+pointer. Nothing to change.
+
+## Shift, Ctrl and Command in the list of a held press
+
+In a native program they add the row's thing to what is chosen (`HeldPress`), as they did on the JVM. Nothing to change.
 
 ## Signed updates from GitHub
 
