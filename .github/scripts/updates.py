@@ -198,12 +198,30 @@ note.write_text("note:written")
 asked.clear()
 
 
+FRONT = """
+Add-Type -Name User -Namespace Win -MemberDefinition '
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);'
+$ours = @(IDS)
+Get-Process | ? { $_.MainWindowHandle -ne 0 -and $ours -notcontains $_.Id } | % { "now: put away: $($_.ProcessName)"; [void][Win.User]::ShowWindow($_.MainWindowHandle, 6) }
+Start-Sleep -Milliseconds 500
+$shell = New-Object -Com WScript.Shell
+$ours | % { [void]$shell.AppActivate($_) }
+Start-Sleep -Milliseconds 500
+[uint32]$front = 0
+[void][Win.User]::GetWindowThreadProcessId([Win.User]::GetForegroundWindow(), [ref]$front)
+"now: in front: $front of $ours"
+if ($ours -contains $front) { $shell.SendKeys('{ENTER}{ENTER}') }
+"""
+
+
 def enter():
     """Enter, twice, as an impatient person does: the second answers nothing."""
     if windows:
-        # The runner's own console may stand in front, and would have the keys: to the program's window first, whichever of its processes that is.
-        ids = ",".join(map(str, running()))
-        subprocess.run(["powershell", "-NoProfile", "-Command", f"$shell = New-Object -Com WScript.Shell; $front = @({ids}) | ? {{ $shell.AppActivate($_) }}; Start-Sleep -Milliseconds 300; \"now: in front: $front\"; if ($front) {{ $shell.SendKeys('{{ENTER}}{{ENTER}}') }}"], check=True)
+        # The runner's own console may stand in front, and Windows lets nobody take that place from it: it is put away first.
+        script = FRONT.replace("IDS", ",".join(map(str, running())))
+        subprocess.run(["powershell", "-NoProfile", "-EncodedCommand", base64.b64encode(script.encode("utf-16-le")).decode()], check=True)
     elif mac:
         subprocess.run(["osascript", *(["-e", 'tell application "System Events" to key code 36', "-e", "delay 0.25"] * 2)], check=True)
     else:
