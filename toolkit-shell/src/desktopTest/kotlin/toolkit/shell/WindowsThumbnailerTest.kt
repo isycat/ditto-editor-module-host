@@ -13,7 +13,8 @@ import kotlin.test.assertTrue
 
 /** The directory every program shares for Explorer's previews, and what earlier hosts left in the system's application data, in directories of the test's own. */
 class WindowsThumbnailerTest {
-    private val root: FilePath = Disk.temporaryDirectory("sample-thumbnailer")
+    // Among the build's own files: Windows' temporary directory is in AppData, where no library is left registered.
+    private val root: FilePath = Disk.absolute(FilePath.of("build/tmp/sample-thumbnailer-${kotlin.random.Random.nextLong().toULong()}")).also(Disk::makeDirectories)
     private val local = root.resolve("AppData/Local")
     private val old = local.resolve("ditto")
     private val oldLibrary = old.resolve("shell/toolkit-thumbnailer.dll")
