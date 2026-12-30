@@ -16,6 +16,8 @@ kotlin {
         // No console window beside it on Windows.
         ditto.gradle.WindowedProgram.apply(this)
     }
+    // Windows' single-file launcher runs the program as a library in its own process (ProgramLibrary.kt, docs/updates.md).
+    mingwX64().binaries.sharedLib(listOf(org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType.DEBUG)) { baseName = "notes" }
 
     sourceSets {
         commonMain.dependencies {
@@ -33,11 +35,11 @@ kotlin {
 val symbols = rootProject.file("toolkit-widgets/src/commonMain/resources/fonts/toolkit-symbols.ttf")
 val dittoFonts = ditto.gradle.DittoFonts.files(project, libs.ditto.parts)
 kotlin.targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget>().configureEach {
-    binaries.withType<org.jetbrains.kotlin.gradle.plugin.mpp.Executable>().configureEach {
-        val executable = this
+    binaries.matching { it is org.jetbrains.kotlin.gradle.plugin.mpp.Executable || it is org.jetbrains.kotlin.gradle.plugin.mpp.SharedLibrary }.configureEach {
+        val program = this
         linkTaskProvider.configure {
             // The files themselves, not the script's values, kept with the task for the configuration cache.
-            val directory = executable.outputDirectory
+            val directory = program.outputDirectory
             val font = symbols
             val ditto = files(dittoFonts)
             inputs.files(ditto)

@@ -15,6 +15,7 @@ esac
 for kind in "${kinds[@]}"; do
     made=:editor-module-desktop-app:notesJars
     if [ "$kind" = native ]; then made=":editor-module-desktop-app:linkReleaseExecutable$target"; fi
+    if [ "$kind" = native ] && [ "$system" = windows ]; then made=:editor-module-desktop-app:linkDebugSharedMingwX64; fi
     ./gradlew -Pditto.system="$system" :editor-module-desktop-app:packagingToolJars "$made" --max-workers=2
     ${screen[@]+"${screen[@]}"} "$python" .github/scripts/updates.py "$kind"
 done
