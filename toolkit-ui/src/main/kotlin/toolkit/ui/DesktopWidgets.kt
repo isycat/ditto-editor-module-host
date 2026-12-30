@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -22,7 +21,6 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import java.awt.Cursor
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /**
  * The desktop's [WidgetPlatform], found as a service by the widgets (toolkit-widgets): tips and popups as layers of
@@ -54,7 +52,7 @@ class DesktopWidgets : WidgetPlatform {
                 }
             }
         }
-        TipLayer(offset, content)
+        InWindow.Tip(offset, pointer, onStray, content)
     }
 
     /** A layer of the window's own scene, its content in the editor's theme. */
@@ -192,41 +190,6 @@ object OffScreen {
 /** How often a shown tip looks where the pointer is, and how far, in the screen's units, it may go before the tip goes. */
 private const val TIP_WATCH_MILLIS = 150L
 private const val TIP_STRAY = 24
-
-/**
- * Shows [content] [offset] from the pointer as a layer of the window's own scene, on the one-window host: kept inside
- * the window, below the pointer where it fits and above it where not. Nothing in it takes the pointer.
- */
-@Composable
-private fun TipLayer(offset: DpOffset, content: @Composable () -> Unit) {
-    val host = toolkit.ui.host.LocalSceneWindow.current ?: return
-    val pointer = LocalPointerOnScreen.current() ?: return
-    val canvas = host.canvas
-    if (!canvas.isShowing) return
-    val scale = canvas.graphicsConfiguration.defaultTransform.scaleX
-    val origin = canvas.locationOnScreen
-    val interfaceSize = LocalInterfaceSize.current
-    // The pointer in the window's pixels, as the scene lays out.
-    val x = ((pointer.x - origin.x) * scale).roundToInt()
-    val y = ((pointer.y - origin.y) * scale).roundToInt()
-    val provider = remember(x, y, offset, interfaceSize, scale) {
-        object : androidx.compose.ui.window.PopupPositionProvider {
-            override fun calculatePosition(
-                anchorBounds: androidx.compose.ui.unit.IntRect, windowSize: androidx.compose.ui.unit.IntSize,
-                layoutDirection: androidx.compose.ui.unit.LayoutDirection, popupContentSize: androidx.compose.ui.unit.IntSize,
-            ): androidx.compose.ui.unit.IntOffset {
-                val across = (x + offset.x.value * interfaceSize * scale).roundToInt()
-                val below = (y + offset.y.value * interfaceSize * scale).roundToInt()
-                val left = across.coerceAtMost(windowSize.width - popupContentSize.width).coerceAtLeast(0)
-                val top = if (below + popupContentSize.height <= windowSize.height) below else (y - popupContentSize.height - (4 * scale).roundToInt()).coerceAtLeast(0)
-                return androidx.compose.ui.unit.IntOffset(left, top)
-            }
-        }
-    }
-    androidx.compose.ui.window.Popup(popupPositionProvider = provider, properties = androidx.compose.ui.window.PopupProperties(focusable = false)) {
-        EditorTheme(content)
-    }
-}
 
 /** [shape]'s outlines as polygons of whole pixels, x and y by turns, its curves cut into straight runs a quarter pixel close. */
 fun outlinesOf(shape: java.awt.Shape): List<IntArray> {
