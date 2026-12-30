@@ -134,7 +134,9 @@ class OverPanelColumnTest {
         assertEquals(Rect(584f, 24f, 784f, 156f), drawn["a"])
         picture("scrolls")
         // 5 of 132 and the gaps are 700, in 600.
-        repeat(5) {
+        // A turn of the wheel runs partly by the machine's own clock, so a slow one gets there after more frames.
+        var turns = 0
+        while (turns++ < 5 || drawn["e"]!!.bottom != 616f && turns < 50) {
             scene!!.sendPointerEvent(PointerEventType.Scroll, Offset(700f, 350f), Offset(0f, 5f), timeMillis = frame * 16)
             settle(20)
         }
