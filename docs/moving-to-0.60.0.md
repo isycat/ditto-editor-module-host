@@ -13,6 +13,12 @@ pointer rests on it. Nothing to change where the bar is given `rememberTitleWind
 stand on a ground of their own and are as wide as their text. A program that draws an open sketch with `SketchSizes` gives one of them as `field`, in place
 of a stopgap of its own.
 
+## Handles for what is chosen in a sketch
+
+`SketchHandle` (compose-lib's ditto parts) draws and drags a small bar on a chosen edge, and four arrows on a whole shape or several things. A program gives
+the place and what a drag does (`SketchHandleActions`), and draws it before its `SketchMarks` and `SketchSizes`. `Resizes.across` tells the pointer's arrows
+for an edge of any slant. In native Mac programs a corner now shows the system's slanted arrows, where it has them.
+
 ## A question that comes by itself
 
 `Prompt(takesKeys = false)` takes no keyboard as it appears, so an Enter meant for other work answers nothing. Tab, F6 or a press on it brings the keyboard
