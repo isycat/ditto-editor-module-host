@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.isycat.compose.ditto.LocalQuestions
 
 /**
  * A dialog of the design ([com.isycat.compose.ditto.Dialog], [com.isycat.compose.ditto.DialogFrame]) over the whole window
@@ -41,7 +42,7 @@ fun OverWindow(onPreviewKey: (KeyEvent) -> Boolean = { false }, dialog: @Composa
         onPreviewKeyEvent = { first(it) || onPreviewKey(it) },
         // The program hears a key it had held as the dialog opened let go.
         onKeyEvent = { it.type != KeyEventType.KeyUp },
-    ) { CompositionLocalProvider(LocalInDialog provides true) { EditorTheme { PlacedPopup(dialog) } } }
+    ) { CompositionLocalProvider(LocalInDialog provides true, LocalQuestions provides null) { EditorTheme { PlacedPopup(dialog) } } }
 }
 
 /** Whether this is in a dialog of [OverWindow], which blurs what is behind it: its theme does not hold it as what is behind. */

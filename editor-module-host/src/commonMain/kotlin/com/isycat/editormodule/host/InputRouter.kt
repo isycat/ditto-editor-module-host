@@ -16,6 +16,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import com.isycat.compose.ditto.standsInForKeys
 import kotlinx.coroutines.launch
 import toolkit.appshell.keys.DoubleTaps
 import toolkit.appshell.keys.KeyAction
@@ -325,6 +326,8 @@ fun Modifier.keepsKeyboard(): Modifier = composed {
         }
         // Never a stop of Tab's: it takes the keyboard only while nothing in it has it.
         .focusProperties { canFocus = own || !within }
+        // A question over a view takes it from here at once.
+        .standsInForKeys()
         .focusTarget()
 }
 

@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import com.isycat.compose.ditto.BarFill
 import com.isycat.compose.ditto.ButtonGroup
 import com.isycat.compose.ditto.Choice
+import com.isycat.compose.ditto.Ditto
 import com.isycat.compose.ditto.PropertyRow
 import com.isycat.compose.ditto.Setting
 import com.isycat.compose.ditto.SettingsSection
@@ -43,6 +44,7 @@ fun interfaceSection(settings: InterfaceSettings): SettingsSection {
             "Blur dialog backgrounds".loc, "Dialogs blur what lies behind them; off, they stand on a ground almost solid".loc,
             settings.blurDialogs, InterfaceSettings.DEFAULT_BLUR_DIALOGS, settings::chooseBlurDialogs,
         ),
+        seeThroughSetting(settings),
         switchSetting(
             "Wide window buttons".loc, "Minimise, maximise and close stand as far apart as Windows spaces its own; off, they sit closer together".loc,
             settings.wideWindowButtons, InterfaceSettings.DEFAULT_WIDE_WINDOW_BUTTONS, settings::chooseWideWindowButtons,
@@ -52,6 +54,16 @@ fun interfaceSection(settings: InterfaceSettings): SettingsSection {
             settings.searchBar, InterfaceSettings.DEFAULT_SEARCH_BAR, settings::chooseSearchBar,
         ),
     ))
+}
+
+/** Whether panels are see-through. In Contrast, whose panels are always solid, it is off and can't be changed. */
+private fun seeThroughSetting(settings: InterfaceSettings): Setting = Setting(
+    "See-through panels".loc, "Panels let a little of the view behind them through; off, they are solid".loc,
+    default = "on".loc.takeIf { !settings.seeThroughPanels }, onDefault = { settings.chooseSeeThroughPanels(InterfaceSettings.DEFAULT_SEE_THROUGH_PANELS) },
+) {
+    // The one look whose dialogs are solid too.
+    val contrast = Ditto.colors.dialog.alpha == 1f
+    Switch(settings.seeThroughPanels && !contrast, settings::chooseSeeThroughPanels, "See-through panels".loc, enabled = !contrast, why = if (contrast) "Always solid in Contrast".loc else "")
 }
 
 /** The Files section every program's General page has after [interfaceSection]: whether unsaved work is kept against a crash. */

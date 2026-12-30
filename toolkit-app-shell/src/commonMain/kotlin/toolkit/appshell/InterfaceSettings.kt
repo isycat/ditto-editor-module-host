@@ -38,6 +38,10 @@ class InterfaceSettings(private val store: Preferences?) {
     var blurDialogs: Boolean by mutableStateOf(store?.read(BLUR_DIALOGS_KEY)?.trim()?.toBooleanStrictOrNull() ?: DEFAULT_BLUR_DIALOGS)
         private set
 
+    /** Whether what floats over a view, and the docked panels, lets a little of what is behind through, or stands on solid ground. */
+    var seeThroughPanels: Boolean by mutableStateOf(store?.read(SEE_THROUGH_PANELS_KEY)?.trim()?.toBooleanStrictOrNull() ?: DEFAULT_SEE_THROUGH_PANELS)
+        private set
+
     private val chosenBar = BarFill.entries.named(store?.read(ACTION_BAR_KEY))
 
     /** Whether action bars hold their tools alone, or buttons too for what every selection can do: hide, isolate, delete. */
@@ -69,6 +73,7 @@ class InterfaceSettings(private val store: Preferences?) {
             toolkit.ui.SearchBar.shown = searchBar
             toolkit.ui.InterfaceLook.tabs = tabLook
             toolkit.ui.InterfaceLook.blurDialogs = blurDialogs
+            toolkit.ui.InterfaceLook.seeThroughPanels = seeThroughPanels
         }
     }
 
@@ -114,6 +119,13 @@ class InterfaceSettings(private val store: Preferences?) {
         toolkit.ui.InterfaceLook.blurDialogs = blur
     }
 
+    /** Makes panels see-through, or solid, in every window of the process; other programs follow as they next start. */
+    fun chooseSeeThroughPanels(seeThrough: Boolean) {
+        seeThroughPanels = seeThrough
+        store?.write(SEE_THROUGH_PANELS_KEY, seeThrough.toString())
+        toolkit.ui.InterfaceLook.seeThroughPanels = seeThrough
+    }
+
     /** Fills action bars so, and need not be asked again ([asksActionBar]). */
     fun chooseActionBar(fill: BarFill) {
         actionBar = fill
@@ -154,7 +166,7 @@ class InterfaceSettings(private val store: Preferences?) {
 
     /** Whether any differs from the defaults. */
     val changed: Boolean get() = interfaceSize != DEFAULT_INTERFACE_SIZE || wideWindowButtons != DEFAULT_WIDE_WINDOW_BUTTONS || searchBar != DEFAULT_SEARCH_BAR || keepUnsavedWork != DEFAULT_KEEP_UNSAVED_WORK ||
-        tabLook != DEFAULT_TAB_LOOK || actionBar != DEFAULT_ACTION_BAR || blurDialogs != DEFAULT_BLUR_DIALOGS || language != null
+        tabLook != DEFAULT_TAB_LOOK || actionBar != DEFAULT_ACTION_BAR || blurDialogs != DEFAULT_BLUR_DIALOGS || seeThroughPanels != DEFAULT_SEE_THROUGH_PANELS || language != null
 
     /** Each back as the defaults. */
     fun reset() {
@@ -163,6 +175,7 @@ class InterfaceSettings(private val store: Preferences?) {
         chooseTabLook(DEFAULT_TAB_LOOK)
         if (actionBar != DEFAULT_ACTION_BAR) chooseActionBar(DEFAULT_ACTION_BAR)
         chooseBlurDialogs(DEFAULT_BLUR_DIALOGS)
+        chooseSeeThroughPanels(DEFAULT_SEE_THROUGH_PANELS)
         chooseWideWindowButtons(DEFAULT_WIDE_WINDOW_BUTTONS)
         chooseSearchBar(DEFAULT_SEARCH_BAR)
         chooseKeepUnsavedWork(DEFAULT_KEEP_UNSAVED_WORK)
@@ -175,6 +188,7 @@ class InterfaceSettings(private val store: Preferences?) {
         val DEFAULT_TAB_LOOK = TabLook.Filled
         val DEFAULT_ACTION_BAR = BarFill.Slick
         const val DEFAULT_BLUR_DIALOGS = true
+        const val DEFAULT_SEE_THROUGH_PANELS = true
         const val DEFAULT_KEEP_UNSAVED_WORK = true
 
         /** The interface sizes on offer, as shares of the size the system sets. */
@@ -191,6 +205,7 @@ class InterfaceSettings(private val store: Preferences?) {
         private const val TAB_LOOK_KEY = "tab-look"
         private const val ACTION_BAR_KEY = "action-bar"
         private const val BLUR_DIALOGS_KEY = "blur-dialogs"
+        private const val SEE_THROUGH_PANELS_KEY = "see-through-panels"
 
         /** The one [kept] names. */
         private fun <T : Enum<T>> List<T>.named(kept: String?): T? = firstOrNull { it.name.equals(kept?.trim(), ignoreCase = true) }

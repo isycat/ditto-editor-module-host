@@ -93,7 +93,7 @@ fun HostEffects(state: HostDocuments, program: EditorProgram, front: EditorDocum
  * Below the tab bar: the document in front, or the program's start, and over it the one notice there is, [fileTypes]'
  * offer among them, in the middle of the window; in the main window ([torn] null) with the modules' panels docked round it and what they draw over it. Preferences,
  * or a document of the program's that does as much ([EditorDocument.coversWindow]), covers the document and the panels there, which stay composed out of sight, as they were. Where a notice that stays
- * would cover what is worked in, they all stand below it ([UnderNotice]).
+ * would cover what is worked in, they all stand below it ([UnderNotice]). While a question stands over the view worked in, it waits ([ViewQuestions]).
  */
 @Composable
 fun ColumnScope.HostBody(
@@ -104,22 +104,28 @@ fun ColumnScope.HostBody(
     fileTypes: toolkit.appshell.FileTypesOffer? = null,
 ) {
     val covers = torn == null && front?.coversWindow == true
+    val questions = remember { ViewQuestions() }
+    SideEffect { questions.keepOnly { it !is EditorDocument || it in state.documents } }
+    // The view worked in, whose question keeps the window's notice back.
+    val asks = { questions.stands(front ?: state.middle.takeIf { torn == null }) }
     // Come forward, such a document has the editing keys, as a document has them.
     androidx.compose.runtime.LaunchedEffect(covers) { if (covers) state.keysToFront = true }
     UnderNotice(
         // Over the document or Preferences, whichever shows. A press on it leaves the editing keys where they were.
-        notice = { placed -> NoticePlace(program.noticeTop(state)) { Box(placed.pressesLeaveKeys(state).keysGoBack()) { WindowNotice(state, program, torn, fileTypes) } } },
+        notice = { placed -> NoticePlace(program.noticeTop(state)) { Box(placed.pressesLeaveKeys(state).keysGoBack(asks)) { if (!asks()) WindowNotice(state, program, torn, fileTypes) } } },
         top = { program.noticeTop(state) },
         goes = { noticeGoes(state, torn) },
         Modifier.weight(1f).fillMaxWidth(),
     ) {
         InSight(!covers, Modifier.fillMaxSize()) {
             DocumentShown(!covers) {
-                Column(Modifier.fillMaxSize()) { WorkArea(state, program, if (covers) state.worksOnIn(null) else front, torn, covers) }
+                CompositionLocalProvider(LocalViewQuestions provides questions) {
+                    Column(Modifier.fillMaxSize()) { WorkArea(state, program, if (covers) state.worksOnIn(null) else front, torn, covers) }
+                }
             }
         }
         if (covers) Box(Modifier.fillMaxSize().windowArea(WindowArea.VIEW).pressesGiveKeys(state, toFront = true)) {
-            AroundView(Modifier.fillMaxSize(), LocalAreas.current?.floatingOverCover ?: remember { ViewPanels() }) { key(front) { PanelPlacesKept(state, front?.editor) { front?.Content(Modifier.fillMaxSize()) } } }
+            AroundView(Modifier.fillMaxSize(), LocalAreas.current?.floatingOverCover ?: remember { ViewPanels() }) { key(front) { PanelPlacesKept(state, front?.editor) { CompositionLocalProvider(LocalViewQuestions provides questions) { if (front != null) AsksOver(front) { front.Content(Modifier.fillMaxSize()) } } } } }
         }
         // What the modules draw over the main window, whichever of their panels show, and over Preferences (EditorExtensionHost.layer).
         if (torn == null) for (layer in state.extensions.layers) layer(state.panelPlace)
@@ -359,7 +365,7 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
             // Kept behind, nothing of it is told to the semantics: not to a screen reader, not to a test.
             OneShown(listOfNotNull(carrier?.takeIf { torn == null && it.keptComposed }, kept.document).distinct(), kept.document.takeIf { keptShown }, Modifier.fillMaxSize(), behind = carrier) { document ->
                 DocumentShown(keptShown && document === kept.document) {
-                    PanelPlacesKept(state, document.editor) { CarriesToTabs(document) { document.Content(Modifier.fillMaxSize()) } }
+                    PanelPlacesKept(state, document.editor) { CarriesToTabs(document) { AsksOver(document) { document.Content(Modifier.fillMaxSize()) } } }
                 }
             }
             Box(Modifier.fillMaxSize()) {
@@ -370,14 +376,16 @@ private fun ShownOrKept(state: HostDocuments, front: EditorDocument?, torn: tool
                     DocumentShown(document === here && LocalDocumentShown.current) {
                         PanelPlacesKept(state, document.editor) {
                             CarriesToTabs(document) {
-                                if (designer != null && document === front) designer.panel.Content(state.designPlaceOf(document), Modifier.fillMaxSize()) else document.Content(Modifier.fillMaxSize())
+                                AsksOver(document) {
+                                    if (designer != null && document === front) designer.panel.Content(state.designPlaceOf(document), Modifier.fillMaxSize()) else document.Content(Modifier.fillMaxSize())
+                                }
                             }
                         }
                     }
                 }
             }
             val docked = if (torn == null && second != true) state.docks.tabs.getValue(com.isycat.editormodule.host.Dock.CENTER).filter { it === middle || panels.keeps(it) } else emptyList()
-            OneShown(docked, middle, Modifier.fillMaxSize()) { panel -> panels.Content(panel) }
+            OneShown(docked, middle, Modifier.fillMaxSize()) { panel -> AsksOver(panel, panel === middle && LocalDocumentShown.current) { panels.Content(panel) } }
             Box { if (front != null && !covered && state.docks.designs(front)) DesignChoice(state, front) }
         },
         modifier = Modifier.fillMaxSize().pressesGiveKeys(state, toFront = true),
@@ -445,13 +453,13 @@ internal class KeysBeforePress {
 /** The window's [KeysBeforePress], which its whole content's [pressesGiveKeys] keeps; null outside a window's screen. */
 internal val LocalKeysBeforePress = androidx.compose.runtime.staticCompositionLocalOf<KeysBeforePress?> { null }
 
-/** Once a key pressed on a notice's button has put the notice away, and the button that had the keyboard with it, the view has it again. */
+/** Once a key pressed on a notice's button has put the notice away, and the button that had the keyboard with it, the view has it again, or the question it now [asks]. */
 @Composable
-private fun Modifier.keysGoBack(): Modifier {
+private fun Modifier.keysGoBack(asks: () -> Boolean): Modifier {
     val areas = LocalAreas.current ?: return this
     var gone by remember { mutableStateOf(0) }
     val pressed = remember { booleanArrayOf(false) }
-    androidx.compose.runtime.LaunchedEffect(gone) { if (gone > 0) areas.backToView() }
+    androidx.compose.runtime.LaunchedEffect(gone) { if (gone > 0 && !asks()) areas.backToView() }
     return onPreviewKeyEvent {
         if (it.type == KeyEventType.KeyDown) pressed[0] = true
         false

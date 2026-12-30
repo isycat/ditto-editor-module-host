@@ -8,6 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.isycat.compose.ditto.LocalQuestions
 import com.isycat.compose.ditto.NoticeAction
 import com.isycat.compose.ditto.NoticeBar
 import com.isycat.compose.ditto.Progress
@@ -35,9 +36,10 @@ fun Notice(text: String, about: String = "", tone: Tone = Tone.Quiet, goes: Bool
 
 private class PlainNotice(override val text: String, override val about: String, override val tone: Tone, override val goes: Boolean, override val actions: List<NoticeAction>) : Notice
 
-/** [notice], until it is put away or goes by itself: [onClose] either way. */
+/** [notice], until it is put away or goes by itself: [onClose] either way. While a question stands over the view it waits, and its time with it. */
 @Composable
 fun NoticeShown(notice: Notice, onClose: () -> Unit) {
+    if (LocalQuestions.current?.stands == true) return
     val goes = notice.goes
     LaunchedEffect(notice, goes) {
         if (!goes) return@LaunchedEffect

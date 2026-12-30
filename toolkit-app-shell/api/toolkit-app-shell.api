@@ -72,6 +72,7 @@ public final class toolkit/appshell/InterfaceSettings {
 	public static final field DEFAULT_INTERFACE_SIZE D
 	public static final field DEFAULT_KEEP_UNSAVED_WORK Z
 	public static final field DEFAULT_SEARCH_BAR Z
+	public static final field DEFAULT_SEE_THROUGH_PANELS Z
 	public static final field DEFAULT_WIDE_WINDOW_BUTTONS Z
 	public fun <init> (Ltoolkit/files/Preferences;)V
 	public final fun chooseActionBar (Lcom/isycat/compose/ditto/BarFill;)V
@@ -80,6 +81,7 @@ public final class toolkit/appshell/InterfaceSettings {
 	public final fun chooseKeepUnsavedWork (Z)V
 	public final fun chooseLanguage (Ljava/lang/String;)V
 	public final fun chooseSearchBar (Z)V
+	public final fun chooseSeeThroughPanels (Z)V
 	public final fun chooseTabLook (Lcom/isycat/compose/ditto/TabLook;)V
 	public final fun chooseWideWindowButtons (Z)V
 	public final fun getActionBar ()Lcom/isycat/compose/ditto/BarFill;
@@ -90,6 +92,7 @@ public final class toolkit/appshell/InterfaceSettings {
 	public final fun getKeepUnsavedWork ()Z
 	public final fun getLanguage ()Ljava/lang/String;
 	public final fun getSearchBar ()Z
+	public final fun getSeeThroughPanels ()Z
 	public final fun getShownLanguage ()Ltoolkit/text/Language;
 	public final fun getTabLook ()Lcom/isycat/compose/ditto/TabLook;
 	public final fun getWideWindowButtons ()Z

@@ -183,6 +183,9 @@ object InterfaceLook {
     /** Whether dialogs blur what lies behind them. */
     var blurDialogs: Boolean by toolkit.text.processStateOf(true)
 
+    /** Whether panels are see-through, or solid. */
+    var seeThroughPanels: Boolean by toolkit.text.processStateOf(true)
+
     /** Whether the parts have the design's sizes for a phone, in every window of the program: settled as it opens ([opens]). */
     var touch: Boolean by toolkit.text.processStateOf(false)
         private set
@@ -267,6 +270,7 @@ fun EditorTheme(content: @Composable () -> Unit) {
             if (enclosing == null) DittoTheme(
                 fonts = if (type === StandardType.now) interfaceFonts else DittoFonts(type.family, type.family, type.family, type.mono.fontFamily ?: interfaceFonts.mono, interfaceFonts.code),
                 blurDialogs = InterfaceLook.blurDialogs,
+                seeThroughPanels = InterfaceLook.seeThroughPanels,
                 words = DittoWordsInLanguage,
                 touch = InterfaceLook.touch,
                 colors = androidx.compose.runtime.remember(colors) { colors.inDitto() },

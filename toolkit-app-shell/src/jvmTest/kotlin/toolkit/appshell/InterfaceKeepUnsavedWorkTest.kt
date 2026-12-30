@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -71,16 +72,18 @@ class InterfaceKeepUnsavedWorkTest {
         onNodeWithText("Underlined").performClick()
         onNodeWithText("Clicky").performClick()
         settings.chooseBlurDialogs(false)
+        assertTrue(settings.seeThroughPanels, "on to start with")
+        onNodeWithContentDescription("See-through panels").performClick()
         waitForIdle()
         try {
             assertEquals(TabLook.Underlined, InterfaceLook.tabs, "every window's tabs")
-            assertFalse(InterfaceLook.blurDialogs)
+            assertFalse(InterfaceLook.blurDialogs || InterfaceLook.seeThroughPanels)
             val again = InterfaceSettings(store)
             assertEquals(TabLook.Underlined to BarFill.Clicky, again.tabLook to again.actionBar)
-            assertFalse(again.blurDialogs || again.asksActionBar)
+            assertFalse(again.blurDialogs || again.seeThroughPanels || again.asksActionBar)
         } finally {
             settings.reset()
         }
-        assertTrue(InterfaceLook.blurDialogs && !settings.changed && !settings.asksActionBar)
+        assertTrue(InterfaceLook.blurDialogs && InterfaceLook.seeThroughPanels && !settings.changed && !settings.asksActionBar)
     }
 }
