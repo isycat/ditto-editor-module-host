@@ -201,7 +201,9 @@ asked.clear()
 def enter():
     """Enter, twice, as an impatient person does: the second answers nothing."""
     if windows:
-        subprocess.run(["powershell", "-NoProfile", "-Command", "(New-Object -Com WScript.Shell).SendKeys('{ENTER}{ENTER}')"], check=True)
+        # The runner's own console may stand in front, and would have the keys: to the program's window first, whichever of its processes that is.
+        ids = ",".join(map(str, running()))
+        subprocess.run(["powershell", "-NoProfile", "-Command", f"$shell = New-Object -Com WScript.Shell; $front = @({ids}) | ? {{ $shell.AppActivate($_) }}; Start-Sleep -Milliseconds 300; \"now: in front: $front\"; if ($front) {{ $shell.SendKeys('{{ENTER}}{{ENTER}}') }}"], check=True)
     elif mac:
         subprocess.run(["osascript", *(["-e", 'tell application "System Events" to key code 36', "-e", "delay 0.25"] * 2)], check=True)
     else:
