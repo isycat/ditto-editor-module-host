@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.WindowGraphics
 import com.isycat.editormodule.Command
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.convert
@@ -125,8 +126,51 @@ class NativeTitleBarMouseTest {
         }
     }
 
-    /** A point on an empty part of the bar, between the search box in its middle, 260 wide, and the window's buttons: also where it fills half the screen. */
-    private fun bar(): Pair<Int, Int> = content().let { (it.left + it.right) / 2 + px(150) to it.top + px(20) }
+    /** A point on the bar's empty part, between its menu and its search box: with so short a name also where the window fills half the screen. */
+    private fun bar(): Pair<Int, Int> = content().let { it.left + px(120) to it.top + px(20) }
+
+    /** What the screen shows on a grid over the content below its bar, a place in from each side: all of it the content's own colour, else where not. */
+    private fun unpainted(): List<String> {
+        val area = content()
+        val screen = GetDC(null)
+        try {
+            val top = area.top + px(60)
+            return (0..8).flatMap { across ->
+                (0..6).mapNotNull { down ->
+                    val x = area.left + 6 + (area.width - 13) * across / 8
+                    val y = top + (area.bottom - 7 - top) * down / 6
+                    GetPixel(screen, x, y).takeIf { it != GROUND_ON_SCREEN }?.let { "$x,$y #${it.toString(16)}" }
+                }
+            }
+        } finally {
+            ReleaseDC(null, screen)
+        }
+    }
+
+    private suspend fun assertPainted(state: String) {
+        // A frame or two may still come after the size.
+        withTimeoutOrNull(3_000) { while (unpainted().isNotEmpty()) delay(50) }
+        unpainted().let { assertTrue(it.isEmpty(), "$state, not painted in ${it.size} of 63 places of ${content()}: ${it.take(12)}") }
+    }
+
+    private suspend fun paintsAtEverySize() {
+        assertPainted("as it opened")
+        repeat(2) {
+            bar().let { (x, y) -> doubleClick(x, y) }
+            waitFor("maximised") { maximised() }
+            settled()
+            assertPainted("maximised")
+            delay(600)
+            bar().let { (x, y) -> doubleClick(x, y) }
+            waitFor("back") { !maximised() }
+            settled()
+            assertPainted("put back")
+            delay(600)
+        }
+    }
+
+    @Test
+    fun itIsPaintedAtEverySizeByTheProcessor() = run { paintsAtEverySize() }
 
     private fun run(ownCaption: Boolean = true, test: suspend () -> Unit) {
         if (!mayOpenWindows()) return println("skipped: somebody may sit at this screen")
@@ -135,7 +179,7 @@ class NativeTitleBarMouseTest {
         runWindow("Browser", DpSize(800.dp, 400.dp), null, ownCaption = ownCaption) { window ->
             EditorTheme {
                 Column(Modifier.fillMaxSize().background(Color(0xFF1E1E24))) {
-                    StartTitleBar("Example", rememberStartBar(), Keymap(Command.STANDARD), menu = { emptyList() }, onClose = window.quit, controls = window.controls, startTab = false)
+                    StartTitleBar("E", rememberStartBar(), Keymap(Command.STANDARD), menu = { emptyList() }, onClose = window.quit, controls = window.controls, startTab = false)
                     Box(Modifier.fillMaxSize())
                 }
             }
@@ -294,7 +338,17 @@ class NativeTitleBarMouseTest {
         }
     }
 
+    /** Last here: once a test has asked for OpenGL, it draws every window of the process. */
+    @Test
+    fun itIsPaintedAtEverySizeByOpenGl() {
+        if (mayOpenWindows()) WindowGraphics.need()
+        run { paintsAtEverySize() }
+    }
+
     private companion object {
+        /** The content's colour as Windows tells a pixel's, blue first. */
+        const val GROUND_ON_SCREEN = 0x241E1Eu
+
         const val SPI_SETWINARRANGING = 0x0083
     }
 }
