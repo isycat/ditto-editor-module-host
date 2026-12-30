@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -42,6 +43,12 @@ interface WindowControls {
 
     /** The bar is [tall], in the desktop's units: for the system's own buttons to stand in the middle of it. */
     fun barIs(tall: Dp) {}
+
+    /** Whether the system offers places for the window over the maximise button, as Windows 11's snap layouts: it is then told where that is. */
+    val offersPlaces: Boolean get() = false
+
+    /** Where the bar's maximise button is, in the window's pixels; null once there is none. */
+    fun maximiseButtonAt(area: Rect?) {}
 }
 
 /** The window of [controls] as the title bar takes it: its buttons as far apart as Windows spaces its own where [wide], its X doing [onClose]. */
@@ -62,6 +69,8 @@ fun rememberTitleWindow(controls: WindowControls, wide: Boolean, onClose: () -> 
             override fun toggleMaximised() = controls.toggleMaximised()
             override fun close() = closes()
             override fun startMove() = controls.move()
+            override val offersPlaces: Boolean get() = controls.offersPlaces
+            override fun maximiseButtonAt(area: Rect?) = controls.maximiseButtonAt(area)
             override val systemButtons: Dp get() = controls.systemButtons / scale
         }
     }

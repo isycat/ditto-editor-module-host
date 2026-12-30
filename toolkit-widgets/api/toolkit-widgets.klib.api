@@ -237,6 +237,8 @@ abstract interface toolkit.ui/WidgetPlatform { // toolkit.ui/WidgetPlatform|null
 abstract interface toolkit.ui/WindowControls { // toolkit.ui/WindowControls|null[0]
     abstract val maximised // toolkit.ui/WindowControls.maximised|{}maximised[0]
         abstract fun <get-maximised>(): kotlin/Boolean // toolkit.ui/WindowControls.maximised.<get-maximised>|<get-maximised>(){}[0]
+    open val offersPlaces // toolkit.ui/WindowControls.offersPlaces|{}offersPlaces[0]
+        open fun <get-offersPlaces>(): kotlin/Boolean // toolkit.ui/WindowControls.offersPlaces.<get-offersPlaces>|<get-offersPlaces>(){}[0]
     open val systemButtons // toolkit.ui/WindowControls.systemButtons|{}systemButtons[0]
         open fun <get-systemButtons>(): androidx.compose.ui.unit/Dp // toolkit.ui/WindowControls.systemButtons.<get-systemButtons>|<get-systemButtons>(){}[0]
 
@@ -244,6 +246,7 @@ abstract interface toolkit.ui/WindowControls { // toolkit.ui/WindowControls|null
     abstract fun move() // toolkit.ui/WindowControls.move|move(){}[0]
     abstract fun toggleMaximised() // toolkit.ui/WindowControls.toggleMaximised|toggleMaximised(){}[0]
     open fun barIs(androidx.compose.ui.unit/Dp) // toolkit.ui/WindowControls.barIs|barIs(androidx.compose.ui.unit.Dp){}[0]
+    open fun maximiseButtonAt(androidx.compose.ui.geometry/Rect?) // toolkit.ui/WindowControls.maximiseButtonAt|maximiseButtonAt(androidx.compose.ui.geometry.Rect?){}[0]
 }
 
 abstract interface toolkit.ui/WindowPointer { // toolkit.ui/WindowPointer|null[0]

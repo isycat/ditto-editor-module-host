@@ -1435,7 +1435,9 @@ public final class toolkit/ui/WidgetsKt {
 public abstract interface class toolkit/ui/WindowControls {
 	public fun barIs-0680j_4 (F)V
 	public abstract fun getMaximised ()Z
+	public fun getOffersPlaces ()Z
 	public fun getSystemButtons-D9Ej5fM ()F
+	public fun maximiseButtonAt (Landroidx/compose/ui/geometry/Rect;)V
 	public abstract fun minimise ()V
 	public abstract fun move ()V
 	public abstract fun toggleMaximised ()V
@@ -1443,7 +1445,9 @@ public abstract interface class toolkit/ui/WindowControls {
 
 public final class toolkit/ui/WindowControls$DefaultImpls {
 	public static fun barIs-0680j_4 (Ltoolkit/ui/WindowControls;F)V
+	public static fun getOffersPlaces (Ltoolkit/ui/WindowControls;)Z
 	public static fun getSystemButtons-D9Ej5fM (Ltoolkit/ui/WindowControls;)F
+	public static fun maximiseButtonAt (Ltoolkit/ui/WindowControls;Landroidx/compose/ui/geometry/Rect;)V
 }
 
 public final class toolkit/ui/WindowPlace {
