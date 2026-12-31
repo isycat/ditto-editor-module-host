@@ -4,22 +4,22 @@ plugins {
     `version-catalog`
 }
 
-val gitModules = setOf("ditto-git", "ditto-git-ui")
-// A fix of the git modules alone (docs/git-modules.md) goes out with the list of the host it is for, as that was published,
+val githubModules = setOf("ditto-components-github-engine", "ditto-components-github")
+// A fix of the GitHub modules alone (docs/github-module.md) goes out with the list of the host it is for, as that was published,
 // and only their version in it new.
-val gitVersion: String? = providers.gradleProperty("gitVersion").orNull
+val githubVersion: String? = providers.gradleProperty("githubVersion").orNull
 
-if (gitVersion != null) catalog {
+if (githubVersion != null) catalog {
     versionCatalog {
         from(files(ditto.gradle.HostModules.publishedList(project)))
-        version("ditto-git", gitVersion)
-        gitModules.forEach { library(it, "com.isycat", it).versionRef("ditto-git") }
+        version("ditto-components-github", githubVersion)
+        githubModules.forEach { library(it, "com.isycat", it).versionRef("ditto-components-github") }
     }
 } else catalog {
     versionCatalog {
         version("host", project.version.toString())
-        // The git modules' own, the host's but for a fix of theirs alone.
-        if (gitModules.any { ditto.gradle.HostModules.hasCode(rootProject.project(it)) }) version("ditto-git", project.version.toString())
+        // The GitHub modules' own, the host's but for a fix of theirs alone.
+        if (githubModules.any { ditto.gradle.HostModules.hasCode(rootProject.project(it)) }) version("ditto-components-github", project.version.toString())
         // The parts and Compose under names of their own, which a program can give another version.
         version("compose-lib", libs.versions.ditto.parts.get())
         version("compose-kmp", libs.versions.composekmp.get())
@@ -28,7 +28,7 @@ if (gitVersion != null) catalog {
 
         // Every module the host publishes, so that a new one is in the list by itself.
         rootProject.subprojects.filter { it != project && it.plugins.hasPlugin("maven-publish") }.forEach {
-            library(it.name, "com.isycat", it.name).versionRef(if (it.name in gitModules) "ditto-git" else "host")
+            library(it.name, "com.isycat", it.name).versionRef(if (it.name in githubModules) "ditto-components-github" else "host")
         }
         // The programs' build logic, a build of its own with the same version: its plugins, and its classes for a build's own.
         plugin("isycat-native", "com.isycat.native").versionRef("host")

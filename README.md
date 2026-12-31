@@ -112,8 +112,8 @@ submodule or a build of compose-lib beside it.
 
 ### Git and GitHub
 
-A program that keeps its projects in git or on GitHub names one module more, with no version: `com.isycat:ditto-git-ui`
-([docs/git-modules.md](docs/git-modules.md)).
+A program that keeps its projects in git or on GitHub names one module more, with no version: `com.isycat:ditto-components-github`
+([docs/github-module.md](docs/github-module.md)).
 
 ## 2. A module
 
@@ -345,8 +345,8 @@ person's computer or a cloud container.
   (Actions, Publish, Run workflow) with a version, optionally the commit, and public or private
   (https://repo.isycat.com/private, which needs the token to read).
 - After a release the workflow moves `version=` past it on `dev`.
-- By hand with `git_for_host`, only the git modules and the list of versions, as a fix for a host already published
-  ([docs/git-modules.md](docs/git-modules.md)).
+- By hand with `github_for_host`, only the GitHub modules and the list of versions, as a fix for a host already published
+  ([docs/github-module.md](docs/github-module.md)).
 
 A published release is never replaced or deleted.
 

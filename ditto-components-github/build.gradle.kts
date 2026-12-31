@@ -1,6 +1,6 @@
 import ditto.gradle.HostModules
 
-// The git panel and its dialogs, on the host's look and over the engine (ditto-git), which it brings (docs/git-modules.md).
+// The git panel and its dialogs, on the host's look and over the engine (ditto-components-github-engine), which it brings (docs/github-module.md).
 // For programs that name it; nothing of the host stands on it.
 plugins {
     kotlin("multiplatform")
@@ -18,7 +18,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            api(project(":ditto-git"))
+            api(project(":ditto-components-github-engine"))
             // The host with its standard look, compose-lib's parts and Compose. A module of the host is named this way.
             api(HostModules.of(project, "editor-module-frame"))
         }

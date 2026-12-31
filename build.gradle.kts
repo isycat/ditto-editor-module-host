@@ -13,10 +13,10 @@ plugins {
 }
 
 // The modules a program takes on its own beside the host, which a fix of theirs can be published for alone, as the next last
-// number (0.70.1), on a host already published (0.70.0): -Pversion=0.70.0 -PgitVersion=0.70.1 (docs/git-modules.md).
-val gitModules = setOf("ditto-git", "ditto-git-ui")
-val gitVersion: String? = providers.gradleProperty("gitVersion").orNull
-gitVersion?.let { ditto.gradle.HostModules.check(host = providers.gradleProperty("version").get(), alone = it) }
+// number (0.70.1), on a host already published (0.70.0): -Pversion=0.70.0 -PgithubVersion=0.70.1 (docs/github-module.md).
+val githubModules = setOf("ditto-components-github-engine", "ditto-components-github")
+val githubVersion: String? = providers.gradleProperty("githubVersion").orNull
+githubVersion?.let { ditto.gradle.HostModules.check(host = providers.gradleProperty("version").get(), alone = it) }
 
 allprojects {
     // compose-kmp's skiko for macOS' native programs, whose text shaping frees what it makes (ditto.gradle.SkikoOnMacos).
@@ -75,8 +75,8 @@ allprojects {
         }
     }
     group = "com.isycat"
-    // The list of versions goes with a fix of the git modules: it names that fix and the host it is for.
-    version = gitVersion?.takeIf { name in gitModules || name == "ditto-versions" } ?: providers.gradleProperty("version").get()
+    // The list of versions goes with a fix of the GitHub modules: it names that fix and the host it is for.
+    version = githubVersion?.takeIf { name in githubModules || name == "ditto-versions" } ?: providers.gradleProperty("version").get()
     // Tests and programs the build starts name files in every character, whatever the locale (ditto.gradle.Utf8Locale).
     tasks.configureEach { if (this is org.gradle.process.ProcessForkOptions) ditto.gradle.Utf8Locale.apply(this) }
 }
@@ -90,8 +90,8 @@ tasks.matching { it.name == "kotlinWasmToolingSetup" }.configureEach { mustRunAf
 subprojects {
     // Every module but the samples publishes: to repo.isycat.com (or its /private) from the publish workflow
     // (ISYCAT_REPO_MASTER_TOKEN), and to mavenLocal for a program built beside a checkout of this one.
-    // A git module with no code in it yet is not published, nor named to programs.
-    val empty = name in gitModules && !ditto.gradle.HostModules.hasCode(project)
+    // A GitHub module with no code in it yet is not published, nor named to programs.
+    val empty = name in githubModules && !ditto.gradle.HostModules.hasCode(project)
     if (path !in setOf(":editor-module-sample", ":editor-module-browser-app", ":editor-module-desktop-app") && !empty) publishes()
 
     // Each module's jar carries the notice of the files others made that it holds (third-party/third-party.txt), which a

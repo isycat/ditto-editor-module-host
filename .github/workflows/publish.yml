@@ -7,8 +7,8 @@ name: Publish
 #   - push tag release-<ver>  -> <ver>, whatever the file says
 # Manual: run the workflow with a version, optionally a commit, and public or private.
 # After a release, gradle.properties on dev is moved past it (the "next" job).
-# With `git_for_host`, a fix of ditto-git and ditto-git-ui alone, and nothing else but the list of versions
-# (docs/git-modules.md).
+# With `github_for_host`, a fix of ditto-components-github-engine and ditto-components-github alone, and nothing else but the list of versions
+# (docs/github-module.md).
 
 on:
     push:
@@ -28,8 +28,8 @@ on:
                 description: 'Commit SHA to publish from (optional, defaults to the branch the workflow runs on)'
                 required: false
                 type: string
-            git_for_host:
-                description: 'Only ditto-git, ditto-git-ui and the list of versions, as a fix for this published host version (e.g. version 0.70.1 for host 0.70.0). Empty: every module'
+            github_for_host:
+                description: 'Only ditto-components-github-engine, ditto-components-github and the list of versions, as a fix for this published host version (e.g. version 0.70.1 for host 0.70.0). Empty: every module'
                 required: false
                 type: string
             visibility:
@@ -86,7 +86,7 @@ jobs:
               env:
                   RAW_VERSION: ${{ inputs.version || (github.ref_type == 'tag' && github.ref_name) || '' }}
                   VISIBILITY: ${{ inputs.visibility || 'public' }}
-                  GIT_FOR_HOST: ${{ inputs.git_for_host }}
+                  GITHUB_FOR_HOST: ${{ inputs.github_for_host }}
               run: |
                   if [ "$VISIBILITY" = "private" ]; then
                     REPO_URL=https://repo.isycat.com/private
@@ -102,11 +102,11 @@ jobs:
                   echo "VERSION=$VERSION" >> "$GITHUB_ENV"
                   echo "REPO_URL=$REPO_URL" >> "$GITHUB_ENV"
                   echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-                  echo "GIT_FOR_HOST=$GIT_FOR_HOST" >> "$GITHUB_ENV"
-                  echo "Publishing $VERSION to $REPO_URL${GIT_FOR_HOST:+, the git modules alone, for host $GIT_FOR_HOST}"
+                  echo "GITHUB_FOR_HOST=$GITHUB_FOR_HOST" >> "$GITHUB_ENV"
+                  echo "Publishing $VERSION to $REPO_URL${GITHUB_FOR_HOST:+, the GitHub modules alone, for host $GITHUB_FOR_HOST}"
 
             - name: Build every package into build/stage, nothing uploaded
-              if: ${{ !inputs.git_for_host }}
+              if: ${{ !inputs.github_for_host }}
               run: |
                   ./gradlew "-Pversion=$VERSION" publishAllPublicationsToStageRepository
                   # The build logic (plugin com.isycat.native) is a build of its own.
@@ -114,7 +114,7 @@ jobs:
 
             # The plugin com.isycat.enhanced-maven-publish checks all packages, uploads them together and reads them back.
             - name: Publish
-              if: ${{ !inputs.dry_run && !inputs.git_for_host }}
+              if: ${{ !inputs.dry_run && !inputs.github_for_host }}
               env:
                   ISYCAT_REPO_MASTER_TOKEN: ${{ secrets.ISYCAT_REPO_MASTER_TOKEN }}
               run: |
@@ -122,28 +122,28 @@ jobs:
                   ./gradlew "-Pversion=$VERSION" "-PpublishTo=$REPO_URL" publishAllPublicationsToIsycatRepository
 
             # Compiled against the published host, not this checkout's: what builds here works with that host.
-            - name: Build the git modules alone into build/stage, nothing uploaded
-              if: ${{ inputs.git_for_host }}
+            - name: Build the GitHub modules alone into build/stage, nothing uploaded
+              if: ${{ inputs.github_for_host }}
               run: |
-                  ./gradlew "-Pversion=$GIT_FOR_HOST" "-PgitVersion=$VERSION" \
-                      :ditto-git:checkKotlinAbi :ditto-git-ui:checkKotlinAbi \
-                      :ditto-git:publishAllPublicationsToStageRepository :ditto-git-ui:publishAllPublicationsToStageRepository \
+                  ./gradlew "-Pversion=$GITHUB_FOR_HOST" "-PgithubVersion=$VERSION" \
+                      :ditto-components-github-engine:checkKotlinAbi :ditto-components-github:checkKotlinAbi \
+                      :ditto-components-github-engine:publishAllPublicationsToStageRepository :ditto-components-github:publishAllPublicationsToStageRepository \
                       :ditto-versions:publishAllPublicationsToStageRepository
 
-            - name: Publish the git modules alone
-              if: ${{ !inputs.dry_run && inputs.git_for_host }}
+            - name: Publish the GitHub modules alone
+              if: ${{ !inputs.dry_run && inputs.github_for_host }}
               env:
                   ISYCAT_REPO_MASTER_TOKEN: ${{ secrets.ISYCAT_REPO_MASTER_TOKEN }}
               run: |
-                  ./gradlew "-Pversion=$GIT_FOR_HOST" "-PgitVersion=$VERSION" "-PpublishTo=$REPO_URL" \
-                      :ditto-git:publishAllPublicationsToIsycatRepository :ditto-git-ui:publishAllPublicationsToIsycatRepository \
+                  ./gradlew "-Pversion=$GITHUB_FOR_HOST" "-PgithubVersion=$VERSION" "-PpublishTo=$REPO_URL" \
+                      :ditto-components-github-engine:publishAllPublicationsToIsycatRepository :ditto-components-github:publishAllPublicationsToIsycatRepository \
                       :ditto-versions:publishAllPublicationsToIsycatRepository
 
     # After a release, the file that numbers the snapshots moves past it. A push made with the workflow's own token starts
     # no workflow, so the next push to dev publishes the first snapshot of the new number.
     next:
         needs: publish
-        if: ${{ !inputs.dry_run && !inputs.git_for_host && !endsWith(needs.publish.outputs.version, '-SNAPSHOT') }}
+        if: ${{ !inputs.dry_run && !inputs.github_for_host && !endsWith(needs.publish.outputs.version, '-SNAPSHOT') }}
         runs-on: ubuntu-latest
         permissions:
             contents: write

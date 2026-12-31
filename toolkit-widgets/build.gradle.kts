@@ -47,8 +47,8 @@ kotlin {
             api(libs.ditto.parts)
             // compose-lib's other module, for a program that uses it: named without a version, it comes at the host's.
             project.dependencies.constraints.add("commonMainApi", libs.ditto.lib)
-            // The git modules the same way, once they hold code: nothing here uses them (docs/git-modules.md).
-            for (module in listOf("ditto-git", "ditto-git-ui")) {
+            // The GitHub modules the same way, once they hold code: nothing here uses them (docs/github-module.md).
+            for (module in listOf("ditto-components-github-engine", "ditto-components-github")) {
                 if (ditto.gradle.HostModules.hasCode(rootProject.project(module))) project.dependencies.constraints.add("commonMainApi", "com.isycat:$module:${project.version}")
             }
             // Every text the widgets show is translatable, and every program on them shares one current language (loc).
