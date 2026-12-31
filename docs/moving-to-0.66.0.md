@@ -1,6 +1,6 @@
 # Host 0.66.0
 
-It takes compose-lib 1.0.65 and compose-kmp 1.13.0-34.
+It takes compose-lib 1.0.66 and compose-kmp 1.13.0-34.
 
 ## The eye in a panel's heading
 
@@ -32,3 +32,12 @@ In a floating bar one press goes from an open menu to another. It took three.
   arrow and `why` in its tooltip. It is no choice in the list, and it takes the place of a "(missing)" written after the name.
 - `Field(names = ...)` with up to 12 names leaves the caret in the field while its list is open, so that any other name can be typed.
 - `FloatingMenus` rest in the grey of the modes that are off, and are bright under the pointer and while open.
+
+## Two fingers and a trackpad's pinch on the web
+
+In a program on the host's web screen, neither zooms the page any more, and a trackpad's pinch zooms a view as far as the fingers went. Nothing changes in
+the program for that.
+
+For two fingers on a view of its own, a program puts `Modifier.pinches(onStart, onEnd) { pinch -> ... }` before the view's own gestures. `Pinch` has `at`,
+`moved` and `zoom`. It hears a trackpad's pinch too and consumes that scroll event, so the view's own wheel must leave consumed events alone, or it zooms twice.
+One that reads pinches itself takes that out in the same step.
