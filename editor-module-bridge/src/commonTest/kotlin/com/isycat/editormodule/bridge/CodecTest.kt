@@ -26,6 +26,7 @@ class CodecTest {
         override suspend fun classPath() = emptyList<String>()
         override suspend fun loads() = true
         override suspend fun draw() = error("unused")
+        override suspend fun startApart(command: List<String>) = false
     }
 
     private val calls = ServiceCalls { method, request ->

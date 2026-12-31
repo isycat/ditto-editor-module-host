@@ -30,6 +30,10 @@ kotlin {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
         }
+        jvmTest.dependencies {
+            // What a JVM inside a native program starts for the person (toolkit.shell.Outside).
+            implementation(project(":toolkit-shell"))
+        }
     }
 }
 
@@ -44,6 +48,12 @@ tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
     // One entry a line: a Windows path has a colon of its own.
     doFirst { environment("DITTO_BRIDGE_TEST_CLASS_PATH", part.files.joinToString("\n")) }
     environment("JAVA_HOME", javaLauncher().get().metadata.installationPath.asFile.path)
+}
+
+// The keeper a packaged program has beside it, which a test puts there (OutlivesTheProgramTest).
+tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().matching { it.name == "linuxX64Test" }.configureEach {
+    dependsOn(":toolkit-single-native:linuxKeeper")
+    environment("DITTO_BRIDGE_TEST_KEEPER", project(":toolkit-single-native").layout.buildDirectory.dir("native-linux-keeper").get().asFile.path)
 }
 
 fun javaLauncher() = project.extensions.getByType<JavaToolchainService>().launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) }

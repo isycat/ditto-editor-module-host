@@ -42,10 +42,12 @@ actual object OwnProcesses {
 
     /**
      * Linux and macOS: has the keeper start [command] for the person, in [directory] with [environment], in a session of
-     * its own, so it outlives the program: false where no keeper runs (the program does not contain its processes).
+     * its own, so it outlives the program: false where no keeper runs (the program does not contain its processes). In a
+     * JVM inside a native program the keeper is that program's, which ends what is started any other way.
      */
     internal fun startForPerson(command: List<String>, directory: Path?, environment: Map<String, String>): Boolean {
-        val pipe = keeper?.takeIf { it.isAlive }?.outputStream ?: return false
+        val own = keeper?.takeIf { it.isAlive }?.outputStream
+        val around = if (own == null) keeperAround() ?: return false else null
         val fields = listOf(directory?.toString().orEmpty(), environment.size.toString()) +
             environment.map { (name, value) -> "$name=$value" } + command
         val record = java.io.ByteArrayOutputStream()
@@ -58,10 +60,22 @@ actual object OwnProcesses {
         }
         return synchronized(this) {
             runCatching {
-                pipe.write(record.toByteArray())
-                pipe.flush()
+                if (own != null) {
+                    own.write(record.toByteArray())
+                    own.flush()
+                } else {
+                    java.io.FileOutputStream(around!!).use { it.write(record.toByteArray()) }
+                }
             }.isSuccess
         }
+    }
+
+    /** The pipe the keeper of the native program this JVM runs inside hears on, which that program names; null where there is none. */
+    private fun keeperAround(): String? {
+        val (program, keeper, pipe) = System.getenv("TOOLKIT_KEEPER")?.split(' ')?.map { it.toLongOrNull() ?: return null }?.takeIf { it.size == 3 } ?: return null
+        // Another program's, which started this one, names itself.
+        if (program != ProcessHandle.current().pid() || !ProcessHandle.of(keeper).map { it.isAlive }.orElse(false)) return null
+        return "/dev/fd/$pipe"
     }
 
     /** Stops every process this one started, the latest first, as the program ends; the keeper ends after it. */

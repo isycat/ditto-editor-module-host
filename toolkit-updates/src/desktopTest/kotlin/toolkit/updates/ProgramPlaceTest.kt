@@ -106,7 +106,7 @@ class ProgramPlaceTest {
     fun aVersionThatNeverEndsItsTrialIsNotTaken() = runBlocking {
         val old = script("notes 1.3.0")
         put(program, old)
-        val bytes = (if (windows) "@ping -n 30 127.0.0.1 >nul\r\n" else "#!/bin/sh\nexec sleep 30\n").encodeToByteArray()
+        val bytes = (if (windows) "@cd /d %SystemRoot%\r\n@ping -n 30 127.0.0.1 >nul\r\n" else "#!/bin/sh\nexec sleep 30\n").encodeToByteArray()
         val updates = ProgramPlace(program, trialTakes = 1.seconds, part = { _, from, length -> bytes.copyOfRange(from.toInt(), from.toInt() + length) })
         val downloaded = updates.download("", released(bytes)) {}
         assertFailsWith<UpdateFailure> { updates.install(downloaded, "notes", new) }

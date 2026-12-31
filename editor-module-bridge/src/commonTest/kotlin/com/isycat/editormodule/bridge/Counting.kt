@@ -35,6 +35,9 @@ interface Counting {
 
     /** Has a thread of its runtime draw with OpenGL from now on, without end: "drawing" once it does, or why it can't. */
     suspend fun draw(): String
+
+    /** Has its runtime start [command] as the person's own, which outlives the program. */
+    suspend fun startApart(command: List<String>): Boolean
 }
 
 object CountingCodec : ServiceCodec<Counting> {
@@ -50,6 +53,7 @@ object CountingCodec : ServiceCodec<Counting> {
     private const val CLASS_PATH = 6
     private const val LOADS = 7
     private const val DRAW = 8
+    private const val START_APART = 9
 
     override fun client(calls: ServiceCalls): Counting = object : Counting {
         override suspend fun words(text: String) = calls.call(WORDS, { string(text) }) { list { string() } }
@@ -69,6 +73,8 @@ object CountingCodec : ServiceCodec<Counting> {
         override suspend fun loads() = calls.call(LOADS, {}) { boolean() }
 
         override suspend fun draw() = calls.call(DRAW, {}) { string() }
+
+        override suspend fun startApart(command: List<String>) = calls.call(START_APART, { list(command) { string(it) } }) { boolean() }
     }
 
     override suspend fun dispatch(service: Counting, method: Int, request: MessageReader, reply: MessageWriter) = when (method) {
@@ -81,6 +87,7 @@ object CountingCodec : ServiceCodec<Counting> {
         CLASS_PATH -> reply.list(service.classPath()) { string(it) }
         LOADS -> reply.boolean(service.loads())
         DRAW -> reply.string(service.draw())
+        START_APART -> reply.boolean(service.startApart(request.list { string() }))
         else -> error("Counting has no call $method")
     }
 }
