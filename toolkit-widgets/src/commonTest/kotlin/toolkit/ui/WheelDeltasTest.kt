@@ -31,4 +31,12 @@ class WheelDeltasTest {
         // A legacy delta of the wrong sign (an event a page made itself) is not a wheel's: pixels count.
         assertEquals(0.5, WheelDeltas.notches(WheelDeltas.PIXEL, 50.0, 60.0))
     }
+
+    @Test
+    fun aPinchIsTheNotchesThatZoomAsFarAsTheFingersWent() {
+        assertEquals(0f, WheelDeltas.ofPinch(1f))
+        assertEquals(2f, kotlin.math.exp(-0.12f * WheelDeltas.ofPinch(2f)), 1e-4f)
+        // However many events a pinch comes in, it zooms as far.
+        assertEquals(WheelDeltas.ofPinch(2f), WheelDeltas.ofPinch(1.25f) + WheelDeltas.ofPinch(1.6f), 1e-4f)
+    }
 }

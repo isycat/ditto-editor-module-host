@@ -20,6 +20,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.window.ComposeViewport
+import com.isycat.compose.ditto.takePinches
 import com.isycat.editormodule.Command
 import com.isycat.editormodule.extension.EditorExtension
 import com.isycat.editormodule.host.EditorProgram
@@ -221,6 +222,8 @@ private const val DROP_HINT_ALPHA = 0.8f
  */
 @Composable
 fun BrowserScreen(state: HostDocuments, program: EditorProgram) {
+    // A touchpad's pinch zooms the view it is over, never the page, however the page was started.
+    remember { takePinches() }
     var searching by remember { mutableStateOf(false) }
     val search = rememberHostSearch(state, program) { searching = true }
     // A page's keys come through Compose alone, in the order the desktop window's take ([InputRouter]).

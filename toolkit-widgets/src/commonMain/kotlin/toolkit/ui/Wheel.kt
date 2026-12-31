@@ -2,6 +2,7 @@ package toolkit.ui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEvent
+import kotlin.math.ln
 
 /**
  * How far a mouse wheel or trackpad turned in a scroll event, in a wheel's notches, as a desktop counts them: one notch
@@ -46,4 +47,14 @@ object WheelDeltas {
         PAGE -> delta
         else -> if (legacy != 0.0 && delta != 0.0 && legacy * delta < 0.0) -legacy / LEGACY_PER_NOTCH else delta / PIXELS_PER_NOTCH
     }
+
+    /**
+     * The notches that zoom a view [zoom] times larger, as a touchpad's pinch does, where a notch zooms it by about an
+     * eighth ([ZOOM_PER_NOTCH]) as every ditto app's view does. Never by the pinch's legacy `wheelDelta`: Chromium gives
+     * each of its events, however small, a whole notch's.
+     */
+    internal fun ofPinch(zoom: Float): Float = -ln(zoom) / ZOOM_PER_NOTCH
+
+    /** The natural logarithm of how much further away a notch takes a view. */
+    private const val ZOOM_PER_NOTCH = 0.12f
 }
