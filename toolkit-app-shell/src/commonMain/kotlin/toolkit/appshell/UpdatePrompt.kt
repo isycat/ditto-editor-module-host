@@ -52,7 +52,7 @@ fun UpdatePrompt(updates: Updates, program: String, onNow: () -> Unit, onNextLau
                 }
                 Text(doing.loc("version" to new.version), Modifier.padding(horizontal = 24.dp), color = Ditto.colors.onSurfaceVariant)
                 if (updates.step == UpdateStep.TRYING && isLong(updates.step)) {
-                    Text("This is taking longer than usual. You can go on working and have it at the next launch.".loc, Modifier.padding(horizontal = 24.dp), color = Ditto.colors.onSurfaceVariant)
+                    Text("It is slower than usual. You don't have to wait for it.".loc, Modifier.padding(horizontal = 24.dp), color = Ditto.colors.onSurfaceVariant)
                 }
                 ProgressBar(updates.share, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp))
             }
