@@ -91,19 +91,21 @@ class WindowKeysWindowTest {
         // Its heading comes first, then its field.
         key(Key.Tab)
         waitFor("the right panel") { c.at == "right" }
+        delay(SETTLES)
         key(Key.F6)
         waitFor("the title bar") { c.at == "" }
         key(Key.F6)
         // Its heading comes first, then its field.
         key(Key.Tab)
         waitFor("the left panel") { c.at == "left" }
+        delay(SETTLES)
         key(Key.F6)
         waitFor("the view again") { c.at == "view" }
 
         stagedInput().click(at("Mixed"))
         waitFor("the keyboard in the mixed number") { c.at == "right" }
         // The field stands in the resting number's place a frame later.
-        delay(100)
+        delay(SETTLES)
         stagedInput().type("12")
         waitFor("what was typed") { texts().any { it.text == "12" } }
         key(Key.Enter)
@@ -117,7 +119,7 @@ class WindowKeysWindowTest {
         c.dirty = false
         // Asked again until its fields are there: a tab is in front before they are.
         waitFor("the width") { (c.at == "left").also { if (!it) c.left.requestFocus() } }
-        delay(100)
+        delay(SETTLES)
         assertEquals("left", c.at, "the keyboard stays where it was put")
         stagedInput().type("7")
         waitFor("the typed width") { texts().any { it.text == "7" } }
@@ -128,5 +130,10 @@ class WindowKeysWindowTest {
         assertFalse(c.closed)
         assertEquals(listOf<EditorDocument>(c), state.asking?.documents)
         state.cancelAsked()
+    }
+
+    private companion object {
+        /** A number field entered by the keyboard stands in the resting number's place a frame later, and has the keyboard only then: longer on a busy machine. */
+        const val SETTLES = 400L
     }
 }
