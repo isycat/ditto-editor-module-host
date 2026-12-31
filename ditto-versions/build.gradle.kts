@@ -4,9 +4,22 @@ plugins {
     `version-catalog`
 }
 
-catalog {
+val gitModules = setOf("ditto-git", "ditto-git-ui")
+// A fix of the git modules alone (docs/git-modules.md) goes out with the list of the host it is for, as that was published,
+// and only their version in it new.
+val gitVersion: String? = providers.gradleProperty("gitVersion").orNull
+
+if (gitVersion != null) catalog {
+    versionCatalog {
+        from(files(ditto.gradle.HostModules.publishedList(project)))
+        version("ditto-git", gitVersion)
+        gitModules.forEach { library(it, "com.isycat", it).versionRef("ditto-git") }
+    }
+} else catalog {
     versionCatalog {
         version("host", project.version.toString())
+        // The git modules' own, the host's but for a fix of theirs alone.
+        if (gitModules.any { ditto.gradle.HostModules.hasCode(rootProject.project(it)) }) version("ditto-git", project.version.toString())
         // The parts and Compose under names of their own, which a program can give another version.
         version("compose-lib", libs.versions.ditto.parts.get())
         version("compose-kmp", libs.versions.composekmp.get())
@@ -15,7 +28,7 @@ catalog {
 
         // Every module the host publishes, so that a new one is in the list by itself.
         rootProject.subprojects.filter { it != project && it.plugins.hasPlugin("maven-publish") }.forEach {
-            library(it.name, "com.isycat", it.name).versionRef("host")
+            library(it.name, "com.isycat", it.name).versionRef(if (it.name in gitModules) "ditto-git" else "host")
         }
         // The programs' build logic, a build of its own with the same version: its plugins, and its classes for a build's own.
         plugin("isycat-native", "com.isycat.native").versionRef("host")
