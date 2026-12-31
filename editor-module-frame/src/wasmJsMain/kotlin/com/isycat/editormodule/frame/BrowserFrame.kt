@@ -44,6 +44,7 @@ import toolkit.files.FilePath
 import toolkit.files.Preferences
 import toolkit.text.loc
 import toolkit.ui.EditorTheme
+import toolkit.ui.InPageLetters
 import toolkit.ui.LocalInterfaceSize
 import toolkit.ui.Label
 import toolkit.ui.LocalPageFiles
@@ -115,7 +116,7 @@ fun BrowserEditor(
             val stop = drops.listen()
             onDispose { stop() }
         }
-        EditorTheme {
+        EditorTheme { InPageLetters {
             CompositionLocalProvider(LocalWindowCarry provides carry) { BrowserScreen(state, program) }
             // A page that shows it under a loading note (toolkit.ui.showWebApp) takes the note away now.
             toolkit.ui.AppDrawn()
@@ -123,7 +124,7 @@ fun BrowserEditor(
             BrowserDialogLayer(dialogs)
             // An Open being asked says itself that a drop answers it, and a target of its own what letting go does.
             if (drops.over && !dialogs.opening && !carry.targeted) DropHint(if (state.front?.dropPatterns.isNullOrEmpty()) "Drop files to open them".loc else "Drop files to add or open them".loc)
-        }
+        } }
     }
 }
 
@@ -235,7 +236,7 @@ fun BrowserScreen(state: HostDocuments, program: EditorProgram) {
         onDispose { stop() }
     }
     CompositionLocalProvider(LocalEditorParent provides { THE_PAGE }) {
-        EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search, searching, onSearched = { searching = false })
+        InPageLetters { EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search, searching, onSearched = { searching = false }) }
     }
 }
 

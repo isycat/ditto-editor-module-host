@@ -15,16 +15,12 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFontFamilyResolver
-import androidx.compose.ui.text.font.Font
-
-import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.window.ComposeViewport
 import com.isycat.compose.ditto.takePinches
 import kotlinx.browser.document
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import org.khronos.webgl.Int8Array
 import org.w3c.dom.HTMLElement
 import toolkit.ui.host.IdlePrefetched
 
@@ -46,7 +42,7 @@ fun showWebApp(id: String, content: @Composable () -> Unit) {
     shellDrawn = { shown = true }
     watchTheStart()
     val ui = CoroutineScope(Dispatchers.Main)
-    loadInterfaceFonts {
+    PageLetters.fetch {
         ComposeViewport(id) {
             remember { InterfaceLook.opens(kotlinx.browser.window.innerWidth.dp) }
             EditorTheme {
@@ -142,35 +138,6 @@ private fun takeTheKeys(id: String): Unit = js(
     attempt();
 }""",
 )
-
-/**
- * The interface's text, drawn in the ditto design's fonts as on the desktop ([PageFonts], which the program's page build lays
- * beside the page from this library's `page` jar). Then [then]; with the browser's default where one does not arrive, which
- * only the text's look would show.
- */
-private fun loadInterfaceFonts(then: () -> Unit) {
-    val letters = mutableMapOf<String, ByteArray>()
-    var left = PageFonts.ditto.size + 1
-    fun arrived() {
-        if (--left > 0) return
-        if (letters.keys == PageFonts.ditto.keys) useDittoFonts(letters::getValue)
-        then()
-    }
-    for ((name, path) in PageFonts.ditto) fetchFont(path) { bytes ->
-        if (bytes != null) letters[name] = WebBytes.toKotlin(bytes)
-        arrived()
-    }
-    // The signs the letters lack, carried rather than fetched from elsewhere (symbolFamily).
-    fetchFont(PageFonts.SYMBOLS) { bytes ->
-        if (bytes != null) fetchedSymbolFont = Font("Toolkit Symbols", WebBytes.toKotlin(bytes))
-        arrived()
-    }
-}
-
-@JsFun(
-    """(path, done) => fetch(path).then(r => r.ok ? r.arrayBuffer() : null).then(b => done(b ? new Int8Array(b) : null), () => done(null))""",
-)
-private external fun fetchFont(path: String, done: (Int8Array?) -> Unit)
 
 /**
  * The page held still under the app in [id]:

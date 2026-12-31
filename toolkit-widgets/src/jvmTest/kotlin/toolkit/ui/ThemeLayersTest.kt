@@ -4,6 +4,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.isycat.compose.ditto.DarkColors
+import com.isycat.compose.ditto.DittoColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -43,5 +45,36 @@ class ThemeLayersTest {
         setContent { EditorTheme { inWindow = Theme.colors } }
         waitForIdle()
         assertEquals(EditorColors().accent, inWindow?.accent)
+    }
+
+    @Test
+    fun aProgramThatNamesTheDesignsOwnColoursLooksAsOneThatNamesNone() {
+        assertEquals(drawn(DarkColors), drawn(EditorColors(accentStrong = Color.Red).inDitto()))
+    }
+
+    @Test
+    fun aProgramChangesTheColoursItNamesAndNoOther() {
+        val panel = Color(0xFF203040)
+        val changed = drawn(EditorColors(panel = panel).inDitto()).filter { it !in drawn(DarkColors) }
+        assertEquals(
+            drawn(DarkColors.copy(surfaceLow = panel, glass = panel.copy(alpha = DarkColors.glass.alpha), dialog = panel.copy(alpha = DarkColors.dialog.alpha)))
+                .filter { it !in drawn(DarkColors) },
+            changed,
+        )
+        val titleBar = EditorColors(header = panel).inDitto()
+        assertEquals(DarkColors.glass, titleBar.glass, "a title bar's colour is no panel's")
+        assertEquals(panel, titleBar.surfaceContainer)
+    }
+
+    /** What the design's parts stand on and are written in, by name. */
+    private fun drawn(colors: DittoColors) = with(colors) {
+        listOf(
+            "primary" to primary, "primaryContainer" to primaryContainer, "onPrimaryContainer" to onPrimaryContainer,
+            "secondaryContainer" to secondaryContainer, "onSecondaryContainer" to onSecondaryContainer, "accentText" to accentText, "lineTool" to lineTool,
+            "surface" to surface, "surfaceLow" to surfaceLow, "surfaceContainer" to surfaceContainer, "surfaceLowest" to surfaceLowest,
+            "surfaceHigh" to surfaceHigh, "surfaceHighest" to surfaceHighest, "glass" to glass, "dialog" to dialog, "card" to card,
+            "onSurface" to onSurface, "onSurfaceVariant" to onSurfaceVariant, "outline" to outline, "outlineVariant" to outlineVariant, "line" to line,
+            "axisX" to axisX, "axisY" to axisY, "axisZ" to axisZ, "warning" to warning, "error" to error, "success" to success, "scrim" to scrim,
+        )
     }
 }
