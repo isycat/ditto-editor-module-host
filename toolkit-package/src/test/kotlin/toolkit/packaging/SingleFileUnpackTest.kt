@@ -167,6 +167,27 @@ class SingleFileUnpackTest {
     }
 
     @Test
+    fun aProgramPackedSmallestUnpacksAlike() {
+        if (!linux) return
+        val directory = app()
+        // More than a block, as varied as text, which the highest level looks a whole block back in.
+        val words = Random(3).let { random -> List(4000) { random.nextLong().toString(36) } }
+        val varied = Random(5).let { random -> buildString { while (length < SingleFile.BLOCK + 500_000) append(words[random.nextInt(words.size)]).append(' ') } }
+        Files.writeString(directory.resolve("lib/varied.txt"), varied)
+        val usual = Files.size(single(directory))
+        val out = Files.createDirectories(scratch.resolve("smallest")).resolve("probe")
+        SingleFile.write(directory, launcher, out, "probe", level = SingleFile.SMALLEST)
+        assertTrue(Files.size(out) < usual, "${Files.size(out)} bytes, $usual at the usual level")
+        val run = ProcessBuilder(out.toString()).redirectErrorStream(true).start()
+        assertEquals("ran", run.inputStream.bufferedReader().readText().trim())
+        assertTrue(run.waitFor(60, TimeUnit.SECONDS))
+        val unpacked = out.resolveSibling("apps/probe-${SingleFile.key(out)}")
+        for (file in Files.walk(directory).use { all -> all.filter { Files.isRegularFile(it) }.toList() }) {
+            assertEquals(-1L, Files.mismatch(file, unpacked.resolve(directory.relativize(file).toString())), "$file")
+        }
+    }
+
+    @Test
     fun aCommandBesideTheAppLeavesNoRecordHoweverItEnds() {
         if (!linux && !windows) return
         val directory = app()

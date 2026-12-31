@@ -1814,11 +1814,9 @@ int main(int argc, char **argv) {
         while (!splash.ready) pthread_cond_wait(&splash.changed, &splash.lock);
         pthread_mutex_unlock(&splash.lock);
     }
-    if (splashing && !claimed) {
-        closeSplash();
-        splash.window = 0;
-    }
-    if (splashing && splash.window != 0) {
+    // Its thread takes the window down, and sets it to 0 then: set here, that thread would have no window left to destroy.
+    if (splashing && !claimed) closeSplash();
+    if (splashing && claimed && splash.window != 0) {
         snprintf(value, sizeof(value), "%lu %llu", splash.window, (unsigned long long)splash.shown);
         setenv("TOOLKIT_SPLASH", value, 1);
     } else {

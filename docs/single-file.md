@@ -17,6 +17,11 @@ cannot pass to Java, the program unpacks beside itself as before.
 
 `SingleFile.defaultHome` is the one place that decides for a program that says nothing.
 
+## How small it is
+
+Its files are compressed with zstd at level 9, which takes seconds. `-PsingleFileLevel=19` on the build that makes a release
+packs them smallest: some twenty times as long to pack, about a tenth off a large program, and it unpacks at about the same speed.
+
 ## What it removes, with a home
 
 - At a start: the app's other versions no run uses, and what a stopped unpack left.

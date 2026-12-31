@@ -58,17 +58,23 @@ object SingleFile {
     /** The largest file held whole to compress: a larger one goes as it is. */
     private const val LARGEST_HELD = 1L shl 30
 
-    /** The zstd level files are compressed at: the launchers decompress every level alike, at the same speed. */
-    private const val ZSTD_LEVEL = 9
+    /**
+     * The zstd level files are compressed at where a build says nothing. The launchers decompress every level alike, at about
+     * the same speed; a program for people to download takes [SMALLEST] (docs/single-file.md).
+     */
+    const val LEVEL: Int = 9
+
+    /** The level that packs smallest: zstd's higher ones take still longer and more memory for next to nothing. Some twenty times slower than [LEVEL]. */
+    const val SMALLEST: Int = 19
 
     /**
      * [bytes] as a zstd frame, where that is at least 3% smaller; else null, and the file is carried as it is: an already
      * compressed file (a jar, a picture, a sound) gains nothing, and its copy out costs no decompression. The first start
      * after an install reads and writes less, and Windows has a smaller new program to look at before it runs it.
      */
-    internal fun compressed(bytes: ByteArray): ByteArray? {
+    internal fun compressed(bytes: ByteArray, level: Int = LEVEL): ByteArray? {
         if (bytes.isEmpty()) return null
-        val frame = com.github.luben.zstd.Zstd.compress(bytes, ZSTD_LEVEL)
+        val frame = com.github.luben.zstd.Zstd.compress(bytes, level)
         return frame.takeIf { it.size < bytes.size - bytes.size / 33 }
     }
     /**
@@ -96,10 +102,10 @@ object SingleFile {
     private const val US_ENGLISH = 1033
 
     /** [bytes] as the file carries them: in blocks of [BLOCK] bytes, each [compressed] where that is smaller, side by side. */
-    internal fun blocks(bytes: ByteArray): List<ByteArray> =
+    internal fun blocks(bytes: ByteArray, level: Int = LEVEL): List<ByteArray> =
         java.util.stream.IntStream.range(0, (bytes.size + BLOCK - 1) / BLOCK).parallel().mapToObj { block ->
             val part = bytes.copyOfRange(block * BLOCK, minOf(bytes.size, (block + 1) * BLOCK))
-            compressed(part) ?: part
+            compressed(part, level) ?: part
         }.toList()
     private const val RT_ICON = 3
     private const val RT_GROUP_ICON = 14
@@ -133,9 +139,11 @@ object SingleFile {
      * ('/' between names), for the product [product] (toolkit.files.Product.id), and is named after it, showing [splash] as it starts where one is given, for [system]: this
      * machine's unless given. [out] is written beside itself and moved into place whole. On Windows it wears the launcher's
      * icon, or [icon] (a .ico file) where given: a native program's launcher is its library (program.h), which has none.
-     * It unpacks into `apps` in [home], a directory in the person's home, or beside itself where that is null.
+     * It unpacks into `apps` in [home], a directory in the person's home, or beside itself where that is null. Its files are
+     * compressed at zstd's [level].
      */
-    fun write(directory: Path, launcher: String, out: Path, product: String, splash: Path? = null, system: PackageSystem? = PackageSystem.host(), icon: Path? = null, home: String? = defaultHome(product)) {
+    fun write(directory: Path, launcher: String, out: Path, product: String, splash: Path? = null, system: PackageSystem? = PackageSystem.host(), icon: Path? = null, home: String? = defaultHome(product), level: Int = LEVEL) {
+        require(level in 1..SMALLEST) { "no level $level: 1 to $SMALLEST" }
         require(system == PackageSystem.WINDOWS || (system == PackageSystem.LINUX && PackageSystem.host() == PackageSystem.LINUX)) {
             "single-file apps are for Windows, written on any system, and for Linux, written on Linux; not for ${system?.label ?: "this system"}"
         }
@@ -181,9 +189,9 @@ object SingleFile {
                         // A launcher's options in the app directory (`app/` on Windows, `lib/app/` on Linux), with the app's own added.
                         val options = path.endsWith(".cfg") && path.substringBeforeLast('/') == (if (linux) "lib/app" else "app")
                         when {
-                            options -> withAppOptions(Files.readString(file), app, product).toByteArray(Charsets.UTF_8).let { it.size.toLong() to blocks(it) }
+                            options -> withAppOptions(Files.readString(file), app, product).toByteArray(Charsets.UTF_8).let { it.size.toLong() to blocks(it, level) }
                             size > LARGEST_HELD -> null
-                            else -> Files.readAllBytes(file).let { it.size.toLong() to blocks(it) }
+                            else -> Files.readAllBytes(file).let { it.size.toLong() to blocks(it, level) }
                         }
                     }
                     val sizes = LongArray(files.size)

@@ -12,3 +12,18 @@ once it has gone well. The copy kept against a crash goes at once, and work open
 `DocumentRecovery.leftBy(run)` gives the work one run kept, named by its `Runs.own` (`systemRuns.own`), though its process may
 still be ending, which `left()` leaves out. For a program that starts itself again after a failure: it `claim`s what it opened
 again, so that it isn't offered too.
+
+## A smaller download
+
+`-PsingleFileLevel=19` on a release's build packs a `singleFileTask` program smallest (docs/single-file.md). A build without it is
+packed as before.
+
+## Fixed
+
+- Linux, native: a window no longer stops for good when some 65,000 pieces of work are queued at once for the main thread.
+- Linux: the launcher's start picture goes also where the program's path is long and `XDG_RUNTIME_DIR` isn't set.
+- Linux: a single file under another name than its program's (`sample (1)`) is updated itself, and opens the files it is made the
+  opener of. No program unpacked from a single file is ever updated in place of it.
+- Windows: the files a single-file program opens show its document icon, where it carries one (`<program>-doc.ico`,
+  `<product>-doc.ico` or `document-icon.ico` beside its launcher in the app directory). It is kept in `~/.ditto/icons`. Where
+  the person made the program the opener of its files before, the icon changes at the next start, and nothing is asked again.

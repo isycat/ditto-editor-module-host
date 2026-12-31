@@ -136,6 +136,15 @@ final class toolkit.shell/SystemPlace { // toolkit.shell/SystemPlace|null[0]
 }
 
 // Targets: [native]
+final object toolkit.shell/CarriedDocumentIcon { // toolkit.shell/CarriedDocumentIcon|null[0]
+    final fun keep(toolkit.files/FilePath, toolkit.files/FilePath): kotlin/Boolean // toolkit.shell/CarriedDocumentIcon.keep|keep(toolkit.files.FilePath;toolkit.files.FilePath){}[0]
+    final fun kept(toolkit.files/FilePath): toolkit.files/FilePath? // toolkit.shell/CarriedDocumentIcon.kept|kept(toolkit.files.FilePath){}[0]
+    final fun names(kotlin/String): kotlin.collections/List<kotlin/String> // toolkit.shell/CarriedDocumentIcon.names|names(kotlin.String){}[0]
+    final fun place(toolkit.files/FilePath = ...): toolkit.files/FilePath // toolkit.shell/CarriedDocumentIcon.place|place(toolkit.files.FilePath){}[0]
+    final fun within(toolkit.files/FilePath?, kotlin/String): toolkit.files/FilePath? // toolkit.shell/CarriedDocumentIcon.within|within(toolkit.files.FilePath?;kotlin.String){}[0]
+}
+
+// Targets: [native]
 final object toolkit.shell/LauncherSplash { // toolkit.shell/LauncherSplash|null[0]
     final val launched // toolkit.shell/LauncherSplash.launched|{}launched[0]
         final fun <get-launched>(): kotlin/Boolean // toolkit.shell/LauncherSplash.launched.<get-launched>|<get-launched>(){}[0]
@@ -184,6 +193,12 @@ final object toolkit.shell/Processes { // toolkit.shell/Processes|null[0]
 final object toolkit.shell/ProgramEnd { // toolkit.shell/ProgramEnd|null[0]
     final fun now(kotlin/Int = ...): kotlin/Nothing // toolkit.shell/ProgramEnd.now|now(kotlin.Int){}[0]
     final fun threadsRunOn() // toolkit.shell/ProgramEnd.threadsRunOn|threadsRunOn(){}[0]
+}
+
+// Targets: [native]
+final object toolkit.shell/UnpackedPrograms { // toolkit.shell/UnpackedPrograms|null[0]
+    final fun isOf(toolkit.files/FilePath, toolkit.files/FilePath): kotlin/Boolean // toolkit.shell/UnpackedPrograms.isOf|isOf(toolkit.files.FilePath;toolkit.files.FilePath){}[0]
+    final fun isUnpacked(toolkit.files/FilePath): kotlin/Boolean // toolkit.shell/UnpackedPrograms.isUnpacked|isUnpacked(toolkit.files.FilePath){}[0]
 }
 
 // Targets: [native]

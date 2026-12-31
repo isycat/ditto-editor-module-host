@@ -20,6 +20,7 @@ fun FileTypesOffer(settings: FileTypesChoice, associations: Associations?, launc
                 override fun associated(app: FileOpener, launcher: FilePath) = system.associated(app, launcher.path)
                 override fun associate(app: FileOpener, launcher: FilePath) = system.associate(app, launcher.path)
                 override fun tidy() = system.tidy()
+                override fun tidy(app: FileOpener, launcher: FilePath) = system.tidy(app, launcher.path)
             }
         },
         launcher?.filePath, app,

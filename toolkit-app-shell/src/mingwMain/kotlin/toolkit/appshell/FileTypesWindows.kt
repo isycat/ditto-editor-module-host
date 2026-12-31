@@ -37,6 +37,7 @@ import toolkit.files.Disk
 import toolkit.files.FilePath
 import toolkit.files.Product
 import toolkit.files.programDirectory
+import toolkit.shell.CarriedDocumentIcon
 import toolkit.shell.FileOpener
 import toolkit.shell.FileType
 import toolkit.shell.WindowsThumbnailer
@@ -72,12 +73,15 @@ internal class WindowsNativeFileTypes(
     private val writeValues: (List<NativeRegistryEntry>) -> Unit = { entries -> entries.forEach { regWriteString("$root\\${it.key}", it.name, it.data) } },
     private val notifyShell: () -> Unit = { SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, null, null) },
     private val isFile: (String) -> Boolean = ::isRegularFileWindows,
+    private val program: () -> FilePath? = ::programDirectory,
+    private val iconPlace: () -> FilePath = { CarriedDocumentIcon.place() },
 ) : FileTypesSystem {
 
     override fun associated(app: FileOpener, launcher: FilePath): Boolean =
         needed(app, launcher).isEmpty() && chosenOtherwise(app).isEmpty()
 
     override fun associate(app: FileOpener, launcher: FilePath): List<String> {
+        carriedIcon(windowsText(launcher))?.let { CarriedDocumentIcon.keep(it, iconPlace()) }
         val missing = needed(app, launcher)
         if (missing.isNotEmpty()) {
             writeValues(missing)
@@ -106,6 +110,33 @@ internal class WindowsNativeFileTypes(
         if (moved) notifyShell()
     }
 
+    override fun tidy(app: FileOpener, launcher: FilePath) {
+        tidy()
+        refreshIcon(app, windowsText(launcher))
+    }
+
+    /**
+     * Gives the files [app] was made the opener of the icon the program carries, where they show the launcher's, and keeps the
+     * copy they show as this version has it; asks nothing, as the person has said yes. Files of no such program stay as they are.
+     */
+    private fun refreshIcon(app: FileOpener, launcher: String) {
+        val icon = carriedIcon(launcher) ?: return
+        val place = iconPlace()
+        fun value(type: FileType, shown: String) = NativeRegistryEntry("${progId(app, type)}\\DefaultIcon", null, "\"$shown\",0")
+        fun shows(type: FileType, shown: String) = value(type, shown).let { holds(readValue(it.key, it.name), it) }
+        val old = app.fileTypes.filter { shows(it, launcher) }
+        if (old.isEmpty() && app.fileTypes.none { shows(it, windowsText(place)) }) return
+        val redrawn = CarriedDocumentIcon.keep(icon, place)
+        if (CarriedDocumentIcon.kept(place) == null) return
+        if (old.isNotEmpty()) writeValues(old.map { value(it, windowsText(place)) })
+        if (redrawn || old.isNotEmpty()) notifyShell()
+    }
+
+    private fun carriedIcon(launcher: String): FilePath? =
+        if (documentIconOf(launcher) != null) null else CarriedDocumentIcon.within(program(), launcher.substringAfterLast('\\').substringBeforeLast('.'))
+
+    private fun windowsText(path: FilePath) = WindowsThumbnailer.windowsText(path)
+
     /** Extensions for a default-taking opener where Windows UserChoice currently points to another app's ProgId. */
     private fun chosenOtherwise(app: FileOpener): List<String> {
         if (!app.takesDefault) return emptyList()
@@ -116,8 +147,8 @@ internal class WindowsNativeFileTypes(
     }
 
     internal fun wanted(app: FileOpener, launcher: FilePath): List<NativeRegistryEntry> {
-        val winLauncher = launcher.text.replace('/', '\\')
-        val docIcon = documentIconOf(winLauncher)
+        val winLauncher = windowsText(launcher)
+        val docIcon = documentIconOf(winLauncher) ?: carriedIcon(winLauncher)?.let { CarriedDocumentIcon.kept(iconPlace()) }?.let(::windowsText)
         val defaultIconValue = "\"${docIcon ?: winLauncher}\",0"
         val entries = ArrayList<NativeRegistryEntry>()
         for (type in app.fileTypes) {
@@ -150,8 +181,7 @@ internal class WindowsNativeFileTypes(
         val dir = winLauncher.substring(0, sep)
         val fileName = winLauncher.substring(sep + 1)
         val stem = fileName.substringBeforeLast('.')
-        val candidates = listOf("$stem-doc.ico", "${stem.lowercase()}-doc.ico", "${Product.id}-doc.ico", "document-icon.ico").distinct()
-        return candidates.map { "$dir\\$it" }.firstOrNull(isFile)
+        return CarriedDocumentIcon.names(stem).map { "$dir\\$it" }.firstOrNull(isFile)
     }
 
     companion object {

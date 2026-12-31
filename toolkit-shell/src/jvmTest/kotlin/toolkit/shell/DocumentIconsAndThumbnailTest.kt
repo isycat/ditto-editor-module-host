@@ -128,6 +128,74 @@ class DocumentIconsAndThumbnailTest {
     }
 
     @Test
+    fun aSingleFilesDocumentIconIsKeptWhereANewVersionLeavesIt() {
+        val launcher = scratch.resolve("sample (1).exe").also { it.writeBytes(byteArrayOf(0)) }
+        fun version(number: Byte) = scratch.resolve("apps/sample-$number").also { it.createDirectories(); it.resolve("document-icon.ico").writeBytes(byteArrayOf(number)) }
+        val app = object : FileOpener {
+            override val id = "sample"
+            override val name = "Sample"
+            override val fileTypes = listOf(FileType("sample", "Sample document", "application/x-sample", "com.example.sample"), FileType("sample2", "Sample document", "application/x-sample", "com.example.sample2"))
+        }
+        val place = scratch.resolve(".ditto/icons/sample-doc.ico")
+        val registry = MemoryRegistry()
+        var told = 0
+        fun windows(program: Path) = WindowsAssociations(registry, thumbnailerDll = { null }, changed = { told++ }).also {
+            it.program = { program.filePath }
+            it.iconPlace = { place.filePath }
+        }
+        fun icons() = app.fileTypes.map { registry.read("${WindowsAssociations.progId(app, it)}\\DefaultIcon") }
+
+        // Never made the opener of its files, it writes nothing.
+        windows(version(1)).refreshIcon(app, launcher)
+        assertFalse(place.exists())
+        assertEquals(listOf(null, null), icons())
+
+        // Made it by an earlier host, with the launcher's icon: put right with no second yes.
+        val earlier = WindowsAssociations(registry, thumbnailerDll = { null }, changed = {}).also { it.program = { null } }
+        earlier.ensure(app, launcher)
+        assertEquals(List(2) { "\"$launcher\",0" }, icons())
+        val windows = windows(version(1))
+        windows.refreshIcon(app, launcher)
+        assertEquals(List(2) { "\"$place\",0" }, icons())
+        assertEquals(1, told)
+        assertTrue(windows.associated(app, launcher))
+        windows.refreshIcon(app, launcher)
+        assertEquals(1, told, "nothing left to put right")
+
+        // The next version's icon takes its place, and the offer is not made again.
+        val next = windows(version(2))
+        assertTrue(next.associated(app, launcher))
+        next.refreshIcon(app, launcher)
+        assertEquals(2, Files.readAllBytes(place).single())
+        assertEquals(2, told)
+
+        // An icon the person chose stays.
+        registry.write(app.fileTypes.map { RegistryValue("${WindowsAssociations.progId(app, it)}\\DefaultIcon", null, "D:\\mine.ico") })
+        next.refreshIcon(app, launcher)
+        assertEquals(List(2) { "D:\\mine.ico" }, icons())
+    }
+
+    @Test
+    fun aSingleFileAskedForTheFirstTimeShowsItsDocumentIcon() {
+        val launcher = scratch.resolve("sample.exe").also { it.writeBytes(byteArrayOf(0)) }
+        val program = scratch.resolve("apps/sample-1").also { it.createDirectories(); it.resolve("sample-doc.ico").writeBytes(byteArrayOf(1)) }
+        val app = object : FileOpener {
+            override val id = "sample"
+            override val name = "Sample"
+            override val fileTypes = listOf(FileType("sample", "Sample document", "application/x-sample", "com.example.sample"))
+        }
+        val place = scratch.resolve(".ditto/icons/sample-doc.ico")
+        val registry = MemoryRegistry()
+        val windows = WindowsAssociations(registry, thumbnailerDll = { null }, changed = {})
+        windows.program = { program.filePath }
+        windows.iconPlace = { place.filePath }
+        windows.ensure(app, launcher)
+        assertEquals("\"$place\",0", registry.read("${WindowsAssociations.progId(app, app.fileTypes.single())}\\DefaultIcon"))
+        assertTrue(place.exists())
+        assertTrue(windows.associated(app, launcher))
+    }
+
+    @Test
     fun aThumbnailerInApplicationDataIsRegisteredAnewAndTheOfferNeedsNoSecondYes() {
         val local = scratch.resolve("AppData/Local")
         val old = local.resolve("ditto/shell/toolkit-thumbnailer.dll").also { it.parent.createDirectories(); it.writeBytes(byteArrayOf(1)) }

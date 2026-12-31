@@ -55,10 +55,12 @@ public abstract interface class toolkit/appshell/FileTypesSystem {
 	public abstract fun associate (Ltoolkit/shell/FileOpener;Ltoolkit/files/FilePath;)Ljava/util/List;
 	public abstract fun associated (Ltoolkit/shell/FileOpener;Ltoolkit/files/FilePath;)Z
 	public fun tidy ()V
+	public fun tidy (Ltoolkit/shell/FileOpener;Ltoolkit/files/FilePath;)V
 }
 
 public final class toolkit/appshell/FileTypesSystem$DefaultImpls {
 	public static fun tidy (Ltoolkit/appshell/FileTypesSystem;)V
+	public static fun tidy (Ltoolkit/appshell/FileTypesSystem;Ltoolkit/shell/FileOpener;Ltoolkit/files/FilePath;)V
 }
 
 public final class toolkit/appshell/InterfaceRowsKt {

@@ -6,16 +6,19 @@ import toolkit.files.Disk
 import toolkit.files.FilePath
 import toolkit.shell.Outside
 import toolkit.shell.ProgramEnd
+import toolkit.shell.UnpackedPrograms
 import kotlin.coroutines.CoroutineContext
 
 /**
- * The single file whose launcher unpacked this program and runs it, where it names this very program, as one started from
- * another inherits what that was told; else the program's own [file], unless it runs from a directory of many: with
- * libraries beside it, one file alone is no new version.
+ * The [single] file whose launcher unpacked this program and runs it, where it is this very program's (of its name, or the
+ * one whose directory it runs from, whatever the person called it), as a program started from another inherits what that was
+ * told; else the program's own [file], unless it runs from a directory of many: one a single file unpacked, or with
+ * libraries beside it, where one file alone is no new version.
  */
-internal fun programOf(file: FilePath?): FilePath? {
+internal fun programOf(file: FilePath?, single: String? = environmentOf("TOOLKIT_SINGLE_FILE")): FilePath? {
     if (file == null) return null
-    environmentOf("TOOLKIT_SINGLE_FILE")?.takeIf { it.isNotBlank() }?.let(FilePath::of)?.takeIf { it.name.equals(file.name, ignoreCase = true) }?.let { return it }
+    single?.takeIf { it.isNotBlank() }?.let(FilePath::of)?.takeIf { it.name.equals(file.name, ignoreCase = true) || UnpackedPrograms.isOf(file, it) }?.let { return it }
+    if (UnpackedPrograms.isUnpacked(file)) return null
     val libraries = file.parent?.let { directory -> runCatching { Disk.entries(directory) }.getOrNull() } ?: return null
     return file.takeIf { libraries.none { it.path.name.endsWith(".dll", ignoreCase = true) || Regex(".*\\.so(\\.[0-9.]+)?").matches(it.path.name) } }
 }

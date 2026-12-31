@@ -1,5 +1,6 @@
 package toolkit.appshell
 
+import toolkit.files.Disk
 import toolkit.files.FilePath
 import toolkit.files.Product
 import toolkit.shell.FileOpener
@@ -54,6 +55,46 @@ class FileTypesWindowsTest {
         assertEquals(null, store[".kt" to null])
         assertEquals("", store[".kt\\OpenWithProgids" to "testprod.code.kt"])
         assertTrue(system.associated(openWithOpener, launcher))
+    }
+
+    @Test
+    fun aSingleFilesDocumentIconIsKeptWhereANewVersionLeavesIt() {
+        Product.start("testprod", "testco")
+        val scratch = Disk.temporaryDirectory("doc-icon")
+        val inside = scratch.resolve("document-icon.ico")
+        val place = scratch.resolve("kept/icons/testprod-doc.ico")
+        try {
+            Disk.write(inside, byteArrayOf(1))
+            val store = LinkedHashMap<Pair<String, String?>, String>()
+            fun system(program: FilePath?) = WindowsNativeFileTypes(
+                readValue = { k, n -> store[k to n] },
+                readChosen = { null },
+                writeValues = { entries -> entries.forEach { store[it.key to it.name] = it.data } },
+                notifyShell = {},
+                isFile = { false },
+                program = { program },
+                iconPlace = { place },
+            )
+            val launcher = FilePath.of("C:\\Apps\\myide.exe")
+            val opener = object : FileOpener {
+                override val id = "script"
+                override val name = "MyIDE"
+                override val fileTypes = listOf(FileType("kotl", "kotl script", "text/x-kotl", "com.example.kotl"))
+            }
+            val icon = "testprod.script.kotl\\DefaultIcon" to null
+            // Made the opener by an earlier host, with the launcher's icon.
+            system(null).associate(opener, launcher)
+            assertEquals("\"C:\\Apps\\myide.exe\",0", store[icon])
+            val now = system(scratch)
+            now.tidy(opener, launcher)
+            assertEquals("\"${place.text.replace('/', '\\')}\",0", store[icon])
+            assertTrue(now.associated(opener, launcher))
+            Disk.write(inside, byteArrayOf(2))
+            now.tidy(opener, launcher)
+            assertEquals(2, Disk.read(place).single())
+        } finally {
+            for (path in listOf(inside, place, scratch.resolve("kept/icons"), scratch.resolve("kept"), scratch)) runCatching { Disk.delete(path) }
+        }
     }
 
     @Test

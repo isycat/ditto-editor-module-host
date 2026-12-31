@@ -29,6 +29,7 @@ public abstract interface class toolkit/shell/Associations {
 	public abstract fun associate (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;)Ljava/util/List;
 	public abstract fun associated (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;)Z
 	public fun tidy ()V
+	public fun tidy (Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;)V
 }
 
 public final class toolkit/shell/Associations$Companion {
@@ -39,6 +40,17 @@ public final class toolkit/shell/Associations$Companion {
 
 public final class toolkit/shell/Associations$DefaultImpls {
 	public static fun tidy (Ltoolkit/shell/Associations;)V
+	public static fun tidy (Ltoolkit/shell/Associations;Ltoolkit/shell/FileOpener;Ljava/nio/file/Path;)V
+}
+
+public final class toolkit/shell/CarriedDocumentIcon {
+	public static final field INSTANCE Ltoolkit/shell/CarriedDocumentIcon;
+	public final fun keep (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;)Z
+	public final fun kept (Ltoolkit/files/FilePath;)Ltoolkit/files/FilePath;
+	public final fun names (Ljava/lang/String;)Ljava/util/List;
+	public final fun place (Ltoolkit/files/FilePath;)Ltoolkit/files/FilePath;
+	public static synthetic fun place$default (Ltoolkit/shell/CarriedDocumentIcon;Ltoolkit/files/FilePath;ILjava/lang/Object;)Ltoolkit/files/FilePath;
+	public final fun within (Ltoolkit/files/FilePath;Ljava/lang/String;)Ltoolkit/files/FilePath;
 }
 
 public final class toolkit/shell/ChildProcess {
@@ -318,6 +330,12 @@ public final class toolkit/shell/ThumbnailCache {
 	public final fun key (Ljava/lang/String;JJ)Ljava/lang/String;
 	public final fun put (Ljava/nio/file/Path;[BLjava/nio/file/Path;Ljava/lang/String;)Ljava/nio/file/Path;
 	public static synthetic fun put$default (Ltoolkit/shell/ThumbnailCache;Ljava/nio/file/Path;[BLjava/nio/file/Path;Ljava/lang/String;ILjava/lang/Object;)Ljava/nio/file/Path;
+}
+
+public final class toolkit/shell/UnpackedPrograms {
+	public static final field INSTANCE Ltoolkit/shell/UnpackedPrograms;
+	public final fun isOf (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;)Z
+	public final fun isUnpacked (Ltoolkit/files/FilePath;)Z
 }
 
 public final class toolkit/shell/Web {

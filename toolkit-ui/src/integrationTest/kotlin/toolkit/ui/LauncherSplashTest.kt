@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
  * taken its place, and stays until then, with real windows: an app written as one program with its splash, started as
  * the person starts it. The app is a JVM started straight by the app directory's launcher, with no jpackage launcher
  * between: the app claims the launch over the launcher's claim, whatever processes stand between them, and a program
- * it starts in turn, which inherits the claim's name, cannot claim it.
+ * it starts in turn, which inherits the claim's name, cannot claim it. Where there can be no claim, the splash goes at once.
  */
 class LauncherSplashTest {
     private val scratch: Path = Files.createTempDirectory("toolkit-splash")
@@ -60,6 +60,36 @@ class LauncherSplashTest {
         }
     }
 
+    /** Linux names the app's claim by a socket's path, which has room for 107 characters: from a longer one no app can claim the splash. */
+    @Test
+    fun aSplashNoAppCanClaimGoesAsTheAppStarts() {
+        if (!os.startsWith("Linux") || System.getenv("DISPLAY").isNullOrEmpty()) return
+        val directory = scratch.resolve("app")
+        val script = Files.createDirectories(directory.resolve("bin")).resolve("probe")
+        Files.writeString(script, "#!/bin/sh\necho \"splash ${'$'}{TOOLKIT_SPLASH:-none}\"\nexec sleep 60\n")
+        script.toFile().setExecutable(true)
+        val out = Files.createDirectories(scratch.resolve("long".repeat(30))).resolve("probe")
+        toolkit.packaging.SingleFile.write(directory, "bin/probe", out, "probe", splash())
+        // Whether it went was a matter of which thread came first.
+        repeat(10) { start ->
+            val app = ProcessBuilder(out.absolutePathString(), "--off-screen").redirectError(ProcessBuilder.Redirect.INHERIT).also { it.environment().remove("XDG_RUNTIME_DIR") }.start()
+            try {
+                assertEquals("splash none", app.inputStream.bufferedReader().line(), "the app is told of no splash")
+                val gone = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+                while (Windows.of(app.pid()) && System.nanoTime() < gone) Thread.sleep(20)
+                assertTrue(!Windows.of(app.pid()), "start $start: the splash is still up")
+                assertTrue(app.isAlive, "the app ended: the splash went with it")
+            } finally {
+                app.destroy()
+                app.waitFor(10, TimeUnit.SECONDS)
+            }
+        }
+    }
+
+    private fun splash(): Path = scratch.resolve("splash").also {
+        OpeningCard.writeSplash(it, "probe", null, "Starting", OpeningCard.mark(java.awt.Color(0x90, 0x85, 0xE9)), emptyList(), "--off-screen")
+    }
+
     private fun BufferedReader.line(): String = readLine() ?: error("the app ended before it said what was expected")
 
     /**
@@ -67,8 +97,7 @@ class LauncherSplashTest {
      * whose launcher is a program) or a script that runs this test's Java (Linux), started with the probe's class path.
      */
     private fun singleProgram(): Path {
-        val splash = scratch.resolve("splash")
-        OpeningCard.writeSplash(splash, "probe", null, "Starting", OpeningCard.mark(java.awt.Color(0x90, 0x85, 0xE9)), emptyList(), "--off-screen")
+        val splash = splash()
         val directory = scratch.resolve("app")
         val java = Path.of(System.getProperty("java.home"))
         val launcher = if (windows) {
@@ -103,7 +132,40 @@ class LauncherSplashTest {
                 com.sun.jna.platform.win32.User32.INSTANCE.IsWindow(window) && com.sun.jna.platform.win32.User32.INSTANCE.IsWindowVisible(window)
             } else x11Shows(handle)
 
-        private fun x11Shows(handle: Long): Boolean {
+        /** Whether the process [pid] has a window that says it is its own (_NET_WM_PID), as the splash does. */
+        fun of(pid: Long): Boolean = onDisplay { x11, display, listed ->
+            val name = x11.XInternAtom(display, "_NET_WM_PID", false)
+            // One of another program's windows may go while they are looked through.
+            val quiet = x11.XSetErrorHandler { _, _ -> 0 }
+            try {
+                listed.any { window ->
+                    val type = com.sun.jna.platform.unix.X11.AtomByReference()
+                    val format = com.sun.jna.ptr.IntByReference()
+                    val count = com.sun.jna.ptr.NativeLongByReference()
+                    val left = com.sun.jna.ptr.NativeLongByReference()
+                    val value = com.sun.jna.ptr.PointerByReference()
+                    x11.XGetWindowProperty(
+                        display, com.sun.jna.platform.unix.X11.Window(window), name, com.sun.jna.NativeLong(0), com.sun.jna.NativeLong(1), false,
+                        com.sun.jna.platform.unix.X11.XA_CARDINAL, type, format, count, left, value,
+                    )
+                    val its = value.value?.let { data -> (if (count.value.toLong() > 0) data.getInt(0).toLong() else null).also { x11.XFree(data) } }
+                    its == pid
+                }
+            } finally {
+                x11.XSync(display, false)
+                x11.XSetErrorHandler(quiet)
+            }
+        }
+
+        private fun x11Shows(handle: Long): Boolean = onDisplay { x11, display, listed ->
+            if (handle !in listed) return@onDisplay false
+            val attributes = com.sun.jna.platform.unix.X11.XWindowAttributes()
+            x11.XGetWindowAttributes(display, com.sun.jna.platform.unix.X11.Window(handle), attributes)
+            attributes.map_state == com.sun.jna.platform.unix.X11.IsViewable
+        }
+
+        /** [look] given the windows straight on the screen. */
+        private fun onDisplay(look: (com.sun.jna.platform.unix.X11, com.sun.jna.platform.unix.X11.Display, LongArray) -> Boolean): Boolean {
             val x11 = com.sun.jna.platform.unix.X11.INSTANCE
             val display = x11.XOpenDisplay(null) ?: error("no X display")
             try {
@@ -114,10 +176,7 @@ class LauncherSplashTest {
                 x11.XQueryTree(display, x11.XDefaultRootWindow(display), root, parent, children, count)
                 val listed = children.value?.getLongArray(0, count.value) ?: LongArray(0)
                 children.value?.let { x11.XFree(it) }
-                if (handle !in listed) return false
-                val attributes = com.sun.jna.platform.unix.X11.XWindowAttributes()
-                x11.XGetWindowAttributes(display, com.sun.jna.platform.unix.X11.Window(handle), attributes)
-                return attributes.map_state == com.sun.jna.platform.unix.X11.IsViewable
+                return look(x11, display, listed)
             } finally {
                 x11.XCloseDisplay(display)
             }

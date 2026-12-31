@@ -103,10 +103,37 @@ class WindowsAssociations(
     private val changed: () -> Unit = ::shellAssociationsChanged,
 ) {
     constructor(registry: Registry, changed: () -> Unit) : this(registry, ::installWindowsThumbnailerDll, changed)
+
+    /** The directory the program runs from, a single file's unpacked one among them, and where its document icon is kept ([CarriedDocumentIcon]). */
+    internal var program: () -> FilePath? = { System.getProperty("jpackage.app-path")?.let(FilePath::of)?.parent }
+    internal var iconPlace: () -> FilePath = { CarriedDocumentIcon.place() }
+
+    private fun carriedIcon(launcher: Path): FilePath? =
+        if (documentIconOf(launcher) != null) null else CarriedDocumentIcon.within(program(), launcher.fileName.toString().substringBeforeLast('.'))
+
+    private fun iconOf(launcher: Path): Path =
+        documentIconOf(launcher) ?: carriedIcon(launcher)?.let { CarriedDocumentIcon.kept(iconPlace()) }?.path ?: launcher
+
+    /**
+     * Gives the files [app] was made the opener of the icon the program carries, where they show the launcher's, and keeps the
+     * copy they show as this version has it; asks nothing, as the person has said yes. Files of no such program stay as they are.
+     */
+    internal fun refreshIcon(app: FileOpener, launcher: Path) {
+        val icon = carriedIcon(launcher) ?: return
+        val place = iconPlace()
+        fun value(type: FileType, shown: String) = RegistryValue("${progId(app, type)}\\DefaultIcon", null, "\"$shown\",0")
+        fun shows(type: FileType, shown: String) = value(type, shown).let { holds(registry.read(it.key), it) }
+        val old = app.fileTypes.filter { shows(it, launcher.toString()) }
+        if (old.isEmpty() && app.fileTypes.none { shows(it, place.path.toString()) }) return
+        val redrawn = CarriedDocumentIcon.keep(icon, place)
+        if (CarriedDocumentIcon.kept(place) == null) return
+        if (old.isNotEmpty()) registry.write(old.map { value(it, place.path.toString()) })
+        if (redrawn || old.isNotEmpty()) changed()
+    }
+
     /** What the registry holds for [app] started by [launcher]. */
     fun wanted(app: FileOpener, launcher: Path): List<RegistryValue> {
-        val docIcon = documentIconOf(launcher)
-        val defaultIconValue = "\"${docIcon ?: launcher}\",0"
+        val defaultIconValue = "\"${iconOf(launcher)}\",0"
         val entries = ArrayList<RegistryValue>()
         val thumbTypes = app.fileTypes.filter { it.thumbnail }
         val dll = if (thumbTypes.isNotEmpty()) registeredElsewhere() ?: thumbnailerDll() else null
@@ -175,6 +202,7 @@ class WindowsAssociations(
     }
 
     fun ensure(app: FileOpener, launcher: Path): List<String> {
+        carriedIcon(launcher)?.let { CarriedDocumentIcon.keep(it, iconPlace()) }
         val missing = needed(app, launcher)
         if (missing.isEmpty()) return emptyList()
         registry.write(missing)
@@ -200,8 +228,7 @@ class WindowsAssociations(
         fun documentIconOf(launcher: Path): Path? {
             val dir = launcher.parent ?: return null
             val stem = launcher.fileName?.toString()?.substringBeforeLast('.') ?: return null
-            val candidates = listOf("$stem-doc.ico", "${stem.lowercase()}-doc.ico", "${Product.id}-doc.ico", "document-icon.ico").distinct()
-            return candidates.asSequence()
+            return CarriedDocumentIcon.names(stem).asSequence()
                 .map { dir.resolve(it) }
                 .firstOrNull { Files.isRegularFile(it) }
         }
@@ -637,6 +664,9 @@ interface Associations {
     /** Puts right what an earlier version of the host left on the computer, asking nothing: called as a program starts, before [associated]. */
     fun tidy() {}
 
+    /** [tidy], where the program is [app] started by [launcher], whose files it may put right too. */
+    fun tidy(app: FileOpener, launcher: Path) = tidy()
+
     companion object {
         /**
          * The system's, as [os] names it: the person's classes in the registry on Windows, their own MIME database and
@@ -648,6 +678,10 @@ interface Associations {
                     override fun associated(app: FileOpener, launcher: Path) = windows.associated(app, launcher)
                     override fun associate(app: FileOpener, launcher: Path) = windows.ensure(app, launcher)
                     override fun tidy() = windows.leaveAppData()
+                    override fun tidy(app: FileOpener, launcher: Path) {
+                        tidy()
+                        windows.refreshIcon(app, launcher)
+                    }
                 }
             }
             os.startsWith("Mac") -> null

@@ -555,7 +555,8 @@ fun Exec.packagingToolJars(): org.gradle.api.file.FileCollection =
  * program's directory has its library as [launcher] on Windows (`ditto-ide.dll`, run in [program]'s own process:
  * toolkit-single-native, program.h), and its executable on Linux; on Windows [program] wears [icon] (a .ico file) where
  * given, else its launcher's icon. Given [home], a directory's name (`.acme`), [program] unpacks into `~/.acme/apps`
- * instead of beside itself, wherever it is, and cleans up there after its runs.
+ * instead of beside itself, wherever it is, and cleans up there after its runs. A build with `-PsingleFileLevel=19` packs
+ * [program] smallest, for a release: it takes some twenty times as long.
  */
 fun Project.singleFileTask(name: String, directory: Provider<Directory>, launcher: String, program: Provider<RegularFile>, product: String, splash: Provider<Directory>? = null, companions: List<String> = emptyList(), icon: Provider<RegularFile>? = null, home: String? = null): TaskProvider<JavaExec> {
     val tool = packagingTool(this)
@@ -572,6 +573,8 @@ fun Project.singleFileTask(name: String, directory: Provider<Directory>, launche
         inputs.property("product", product)
         inputs.property("targetOs", Packaging.TARGET_OS)
         home?.let { inputs.property("home", it) }
+        val level = providers.gradleProperty("singleFileLevel")
+        inputs.property("level", level).optional(true)
         splash?.let { inputs.dir(it).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("splash") }
         icon?.let { inputs.file(it).withPathSensitivity(PathSensitivity.NONE).withPropertyName("icon") }
         if (mac) outputs.dir(program.map { it.asFile }) else outputs.file(program)
@@ -584,7 +587,8 @@ fun Project.singleFileTask(name: String, directory: Provider<Directory>, launche
                 (if (Packaging.TARGET_OS != System.getProperty("os.name")) listOf("--system", Packaging.targetPlatform()) else emptyList()) +
                 (splash?.let { listOf("--splash", it.get().asFile.absolutePath) } ?: emptyList()) +
                 (icon?.let { listOf("--icon", it.get().asFile.absolutePath) } ?: emptyList()) +
-                (home?.let { listOf("--home", it) } ?: emptyList()) + beside.flatMap { listOf("--companion", it) }
+                (home?.let { listOf("--home", it) } ?: emptyList()) +
+                (level.orNull?.let { listOf("--level", it) } ?: emptyList()) + beside.flatMap { listOf("--companion", it) }
         }
     }
 }

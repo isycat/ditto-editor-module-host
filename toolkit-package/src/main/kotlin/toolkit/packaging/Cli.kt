@@ -8,9 +8,10 @@ import java.util.concurrent.TimeUnit
 /**
  * The packaging tool, as a program's build runs it (ditto.gradle.singleFileTask):
  *
- * `single-file <app directory> <program> --product <id> [--launcher <path in it>] [--splash <directory>] [--system <id>] [--icon <.ico>] [--home <directory name>] [--companion <path in it>]...`
+ * `single-file <app directory> <program> --product <id> [--launcher <path in it>] [--splash <directory>] [--system <id>] [--icon <.ico>] [--home <directory name>] [--level <1 to 19>] [--companion <path in it>]...`
  * writes the app directory jpackage made as one program ([SingleFile]); on a Mac, its bundle made to show the splash as
  * it starts and signed again ([MacSplash]). With `--home .acme` the program unpacks into `~/.acme/apps`, not beside itself.
+ * `--level 19` packs it smallest, and takes some twenty times as long.
  *
  * `linux-front <app directory> <launcher>...` makes the toolkit's front (toolkit-single-native, front_posix.c) each
  * named launcher of the Linux app directory jpackage made ([LinuxFront]).
@@ -63,7 +64,9 @@ object Cli {
         if ("--icon" in args && option(args, "--icon") == null) return usage("--icon needs the program's .ico file")
         val home = option(args, "--home")
         if ("--home" in args && (home == null || !SingleFile.isHome(home))) return usage("--home needs the name of a directory of the product's in the person's home, as .acme")
-        SingleFile.write(dir, launcher, output, product, option(args, "--splash")?.let(Path::of), system, option(args, "--icon")?.let(Path::of), home ?: SingleFile.defaultHome(product))
+        val level = option(args, "--level")?.toIntOrNull()
+        if ("--level" in args && (level == null || level !in 1..SingleFile.SMALLEST)) return usage("--level needs a number from 1 to ${SingleFile.SMALLEST}")
+        SingleFile.write(dir, launcher, output, product, option(args, "--splash")?.let(Path::of), system, option(args, "--icon")?.let(Path::of), home ?: SingleFile.defaultHome(product), level ?: SingleFile.LEVEL)
         println("wrote $dir as $output (${Files.size(output) / (1 shl 20)} MB, key ${SingleFile.key(output)})")
         for (companion in companions) println("wrote its launcher $companion as ${SingleFile.writeCompanion(dir, companion, output, system)}")
         return 0
