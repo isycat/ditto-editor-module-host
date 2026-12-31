@@ -16,6 +16,12 @@ Programs have nothing to change, but for one line in ditto3D's trees (below).
 
 Both help the updates made from a version built on this host.
 
-## The git modules' place
+## The GitHub module's place
 
-`ditto-git` and `ditto-git-ui` ([git-modules.md](git-modules.md)) hold no code yet, and are not published until they do.
+`ditto-components-github` and `ditto-components-github-engine` ([github-module.md](github-module.md)) hold no code yet, and are not
+published until they do.
+
+## Gone from compose-lib
+
+The embedded browser and text to speech, which no current program uses. A program that lists the repository jogamp.org for them alone can
+drop that line.
