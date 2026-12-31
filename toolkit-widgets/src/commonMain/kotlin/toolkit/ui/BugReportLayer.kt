@@ -360,6 +360,7 @@ class BugReporter(
                     it
                 },
                 {
+                    sender?.dropped()
                     bringBack(open)
                     val why = "why" to it.message
                     BugNote(false, if (submitOnline) "The feedback could not be submitted: {why}".loc(why) else "The feedback could not be saved: {why}".loc(why))

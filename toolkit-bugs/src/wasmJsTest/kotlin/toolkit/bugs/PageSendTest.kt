@@ -61,6 +61,15 @@ class PageSendTest {
     }
 
     @Test
+    fun aReportThatIsNeverSentTakesItsTabAway() = waited {
+        standIn(blocked = false, status = 201)
+        val submitter = DittoSpaceBugSubmitter()
+        submitter.pressed()
+        submitter.dropped()
+        assertEquals("open; close", done())
+    }
+
+    @Test
     fun aServerThatLetsNoPageAskIsOutOfReach() = waited {
         standIn(blocked = false, status = 0)
         assertContains(assertFailsWith<IllegalStateException> { send(DittoSpaceBugSubmitter()) }.message.orEmpty(), "could not reach")

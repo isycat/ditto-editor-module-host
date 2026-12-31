@@ -328,7 +328,12 @@ class BugReportLayerTest {
         }
         BugReports.source = BugSource("editor", "abc1234", document = { document })
         var sent: List<String>? = null
+        var dropped = 0
         val submitter = object : toolkit.bugs.BugSubmitter {
+            override fun dropped() {
+                dropped++
+            }
+
             override fun submit(
                 description: String, source: BugSource, window: PixelArea, crop: PixelArea, full: ByteArray, screenshot: ByteArray,
                 original: ByteArray?, marks: List<toolkit.bugs.BugMark>, feedback: Feedback,
@@ -381,6 +386,7 @@ class BugReportLayerTest {
         onNodeWithText("Attach the document").performClick()
         sent("Submit feedback")
         assertEquals("The feedback could not be submitted: it can't be read", both.note?.text)
+        assertEquals(1, dropped, "the tab opened for it is told that nothing comes")
         assertEquals("See the notes", both.draft?.description, "the card is back")
         java.awt.EventQueue.invokeAndWait(both::cancel)
 

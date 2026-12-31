@@ -73,6 +73,11 @@ class DittoSpaceBugSubmitter(
         tab = openTabAhead()
     }
 
+    override fun dropped() {
+        tab?.close()
+        tab = null
+    }
+
     override suspend fun send(
         description: String,
         source: BugSource,
@@ -91,8 +96,7 @@ class DittoSpaceBugSubmitter(
             return submitted(description, source, window, crop, screenshot, marks, feedback, files, later ?: { url, type, body -> post(url, type, body) })
         } finally {
             // Still here where it failed: an empty tab is not left in front of the card, which is back.
-            tab?.close()
-            tab = null
+            dropped()
         }
     }
 

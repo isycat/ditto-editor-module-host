@@ -181,6 +181,9 @@ fun interface BugSubmitter {
      */
     fun pressed() {}
 
+    /** What [pressed] announced never came to [send], as a file could not be read: a page takes its empty tab away. */
+    fun dropped() {}
+
     /** Submits as [submit] does, without holding the thread where the system's web answers later, as in a page. What the card calls. */
     suspend fun send(
         description: String,

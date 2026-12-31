@@ -148,6 +148,7 @@ public final class toolkit/bugs/BugStatus$Companion {
 }
 
 public abstract interface class toolkit/bugs/BugSubmitter {
+	public fun dropped ()V
 	public fun pressed ()V
 	public fun send (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun submit (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;)Ljava/lang/String;
@@ -155,6 +156,7 @@ public abstract interface class toolkit/bugs/BugSubmitter {
 }
 
 public final class toolkit/bugs/BugSubmitter$DefaultImpls {
+	public static fun dropped (Ltoolkit/bugs/BugSubmitter;)V
 	public static fun pressed (Ltoolkit/bugs/BugSubmitter;)V
 	public static fun send (Ltoolkit/bugs/BugSubmitter;Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun submit (Ltoolkit/bugs/BugSubmitter;Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;Ljava/util/List;)Ltoolkit/bugs/SubmittedFeedback;
@@ -188,6 +190,7 @@ public final class toolkit/bugs/DittoSpaceBugSubmitter : toolkit/bugs/BugSubmitt
 	public fun <init> ()V
 	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun dropped ()V
 	public fun pressed ()V
 	public fun send (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun submit (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;)Ljava/lang/String;
