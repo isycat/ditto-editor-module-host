@@ -118,6 +118,15 @@ save-feedback-4d12871f = Spara återkoppling
 # Submit feedback
 submit-feedback-09629464 = Skicka återkoppling
 
+# Your feedback is ready to look over and send
+your-feedback-is-ready-to-eb035df7 = Din återkoppling är klar att granska och skicka
+
+# Open (what opens the feedback in the browser)
+open-e640c7d0 = Öppna
+
+# Report bug / feedback…
+report-bug-feedback-87878f77 = Rapportera fel / återkoppling…
+
 # Cancel
 cancel-35afca3b = Avbryt
 

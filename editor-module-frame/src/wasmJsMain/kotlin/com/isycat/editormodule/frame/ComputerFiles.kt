@@ -28,6 +28,7 @@ import toolkit.files.FilePath
 import toolkit.files.FileProblem
 import toolkit.files.walk
 import toolkit.text.loc
+import toolkit.ui.BugFile
 import toolkit.ui.WebBytes
 import kotlin.js.Promise
 
@@ -115,13 +116,6 @@ class BrowserComputerFiles(private val platform: HostPlatform) : ComputerFiles {
             throw failure
         }
         return path
-    }
-
-    /** What [reading] the computer's file [name] gives; a [FileProblem] with the browser's words where it can't be read. */
-    private suspend fun read(name: String, reading: Promise<JsAny?>): JsAny? {
-        val answer = settled(reading).await<JsAny>()
-        refusal(answer)?.let { why -> throw FileProblem("{file} could not be read: {why}".loc("file" to name, "why" to why)) }
-        return picked(answer)
     }
 
     override suspend fun directoryFor(files: List<ComputerFile>, name: String): FilePath =
@@ -214,6 +208,31 @@ class BrowserComputerFiles(private val platform: HostPlatform) : ComputerFiles {
         val COPYING = FilePath.of("/.copying")
     }
 }
+
+/** What [reading] the computer's file [name] gives; a [FileProblem] with the browser's words where it can't be read. */
+private suspend fun read(name: String, reading: Promise<JsAny?>): JsAny? {
+    val answer = settled(reading).await<JsAny>()
+    refusal(answer)?.let { why -> throw FileProblem("{file} could not be read: {why}".loc("file" to name, "why" to why)) }
+    return picked(answer)
+}
+
+/**
+ * The files picked in the browser's file picker to go with feedback, read at once, as the browser reads none while
+ * something waits for it. One too large for any report is not read: it is said to be, and stays behind.
+ */
+internal suspend fun filesToAttach(): List<BugFile> {
+    val picked = pickFiles("", several = true).await<JsArray<JsAny>>()
+    return (0 until picked.length).map { picked[it]!! }.map { handle ->
+        val size = fileSize(handle).toLong()
+        val bytes = if (size > MOST_ATTACHED) null else runCatching { WebBytes.kotlin(read(fileName(handle), bytesOf(handle))!!.unsafeCast<Int8Array>()) }
+        BugFile(fileName(handle), size) { bytes?.getOrThrow() ?: throw FileProblem("too big to send".loc) }
+    }
+}
+
+private fun fileSize(file: JsAny): Double = js("file.size")
+
+/** The most of one file that is read to go with feedback: over what a report may hold together. */
+private const val MOST_ATTACHED = 64L * 1024 * 1024
 
 /** What a file input accepts for [patterns]: `.note,.txt`, or nothing, so any file, where one of them is `*`. */
 internal fun acceptOf(patterns: List<String>): String =
@@ -395,10 +414,11 @@ private fun filesWithin(entry: JsAny): Promise<JsAny?> = js(
 
 private fun fileName(file: JsAny): String = js("file.name")
 
-private fun pickFiles(accept: String): Promise<JsArray<JsAny>> = js(
+private fun pickFiles(accept: String, several: Boolean = false): Promise<JsArray<JsAny>> = js(
     """new Promise((resolve) => {
         const input = document.createElement('input');
         input.type = 'file';
+        input.multiple = several;
         if (accept) input.accept = accept;
         input.style.display = 'none';
         document.body.appendChild(input);

@@ -574,6 +574,8 @@ final class com.isycat.editormodule.host/HostMenu { // com.isycat.editormodule.h
         final fun <get-directories>(): kotlin.collections/List<toolkit.ui/MenuItem> // com.isycat.editormodule.host/HostMenu.directories.<get-directories>|<get-directories>(){}[0]
     final val document // com.isycat.editormodule.host/HostMenu.document|{}document[0]
         final fun <get-document>(): kotlin.collections/List<toolkit.ui/MenuItem> // com.isycat.editormodule.host/HostMenu.document.<get-document>|<get-document>(){}[0]
+    final val feedback // com.isycat.editormodule.host/HostMenu.feedback|{}feedback[0]
+        final fun <get-feedback>(): toolkit.ui/MenuItem? // com.isycat.editormodule.host/HostMenu.feedback.<get-feedback>|<get-feedback>(){}[0]
     final val leftPanels // com.isycat.editormodule.host/HostMenu.leftPanels|{}leftPanels[0]
         final fun <get-leftPanels>(): toolkit.ui/MenuItem? // com.isycat.editormodule.host/HostMenu.leftPanels.<get-leftPanels>|<get-leftPanels>(){}[0]
     final val new // com.isycat.editormodule.host/HostMenu.new|{}new[0]
@@ -1133,6 +1135,9 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
         final fun <get-directoryFiles>(): kotlin.collections/List<toolkit.files/FilePath> // com.isycat.editormodule.host/HostDocuments.directoryFiles.<get-directoryFiles>|<get-directoryFiles>(){}[0]
     final var documentContext // com.isycat.editormodule.host/HostDocuments.documentContext|{}documentContext[0]
         final fun <get-documentContext>(): com.isycat.editormodule.host/HostContext // com.isycat.editormodule.host/HostDocuments.documentContext.<get-documentContext>|<get-documentContext>(){}[0]
+    final var feedback // com.isycat.editormodule.host/HostDocuments.feedback|{}feedback[0]
+        final fun <get-feedback>(): kotlin/Function0<kotlin/Unit>? // com.isycat.editormodule.host/HostDocuments.feedback.<get-feedback>|<get-feedback>(){}[0]
+        final fun <set-feedback>(kotlin/Function0<kotlin/Unit>?) // com.isycat.editormodule.host/HostDocuments.feedback.<set-feedback>|<set-feedback>(kotlin.Function0<kotlin.Unit>?){}[0]
     final var front // com.isycat.editormodule.host/HostDocuments.front|{}front[0]
         final fun <get-front>(): com.isycat.editormodule.extension/EditorDocument? // com.isycat.editormodule.host/HostDocuments.front.<get-front>|<get-front>(){}[0]
         final fun <set-front>(com.isycat.editormodule.extension/EditorDocument?) // com.isycat.editormodule.host/HostDocuments.front.<set-front>|<set-front>(com.isycat.editormodule.extension.EditorDocument?){}[0]
@@ -1290,6 +1295,8 @@ open class com.isycat.editormodule.host/HostDocuments { // com.isycat.editormodu
     }
 }
 
+final const val com.isycat.editormodule.host/FEEDBACK // com.isycat.editormodule.host/FEEDBACK|{}FEEDBACK[0]
+    final fun <get-FEEDBACK>(): kotlin/String // com.isycat.editormodule.host/FEEDBACK.<get-FEEDBACK>|<get-FEEDBACK>(){}[0]
 final const val com.isycat.editormodule.host/KEEP_UNSAVED_MILLIS // com.isycat.editormodule.host/KEEP_UNSAVED_MILLIS|{}KEEP_UNSAVED_MILLIS[0]
     final fun <get-KEEP_UNSAVED_MILLIS>(): kotlin/Long // com.isycat.editormodule.host/KEEP_UNSAVED_MILLIS.<get-KEEP_UNSAVED_MILLIS>|<get-KEEP_UNSAVED_MILLIS>(){}[0]
 final const val com.isycat.editormodule.host/PANELS // com.isycat.editormodule.host/PANELS|{}PANELS[0]

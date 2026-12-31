@@ -160,7 +160,7 @@ internal object DittoWordsInLanguage : DittoWords() {
     override val attachFiles: String get() = "Attach files".loc
     override val tooBigToSend: String get() = "Too big to send".loc
     override val attachDocument: String get() = "Attach the document".loc
-    override val saveFeedback: String get() = "Save feedback".loc
+    override val saveFeedback: String get() = keepingFeedback
     override val submitFeedback: String get() = "Submit feedback".loc
     override val goTo: String get() = "Go to".loc
     override val fileOrder: String get() = "In its own order".loc

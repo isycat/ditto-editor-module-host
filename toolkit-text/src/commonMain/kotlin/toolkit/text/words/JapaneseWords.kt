@@ -118,6 +118,15 @@ save-feedback-4d12871f = フィードバックを保存
 # Submit feedback
 submit-feedback-09629464 = フィードバックを送信
 
+# Your feedback is ready to look over and send
+your-feedback-is-ready-to-eb035df7 = フィードバックを確認して送信できます
+
+# Open (what opens the feedback in the browser)
+open-e640c7d0 = 開く
+
+# Report bug / feedback…
+report-bug-feedback-87878f77 = バグ報告 / フィードバック…
+
 # Cancel
 cancel-35afca3b = キャンセル
 

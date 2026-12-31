@@ -15,6 +15,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import toolkit.shell.Web
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.startCoroutine
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
@@ -28,16 +31,19 @@ import kotlin.io.encoding.ExperimentalEncodingApi
  * The names of people's home directories are taken out of all it says ([withoutUserNames]), but not out of the files a
  * person attached, which are sent as they are.
  *
+ * In a web page it is [send] that works: a page's web never answers at once. The page sends no cookies and nothing that
+ * says who the person is; they sign in, if they do, on the review page alone.
+ *
  * Uses [DEFAULT_URL] (`https://dittospace.isy.cat`), overridable via the `DITTOSPACE_URL` environment variable.
  */
 class DittoSpaceBugSubmitter(
     private val baseUrlProvider: () -> String = { resolveDittoSpaceUrl() },
-    private val post: (url: String, contentType: String, body: ByteArray) -> toolkit.shell.WebResponse? = { url, ct, body ->
-        // Half a minute, and as long again as the body takes on a slow line (100 kB a second).
-        Web.post(url, ct, body, timeoutMillis = 30_000 + body.size / 100)
-    },
+    private val post: (url: String, contentType: String, body: ByteArray) -> toolkit.shell.WebResponse? = SYSTEM_POST,
     private val browse: (String) -> Boolean = ::openUrlInDefaultBrowser,
 ) : BugSubmitter, CrashSubmitter {
+    /** The tab opened as the person pressed Submit ([pressed]), until the review page is shown in it. */
+    private var tab: AheadTab? = null
+
     override fun submit(
         description: String,
         source: BugSource,
@@ -50,7 +56,6 @@ class DittoSpaceBugSubmitter(
         feedback: Feedback,
     ): String = submit(description, source, window, crop, full, screenshot, original, marks, feedback, emptyList()).url
 
-    @OptIn(ExperimentalEncodingApi::class)
     override fun submit(
         description: String,
         source: BugSource,
@@ -62,6 +67,46 @@ class DittoSpaceBugSubmitter(
         marks: List<BugMark>,
         feedback: Feedback,
         files: List<FeedbackFile>,
+    ): SubmittedFeedback = atOnce { submitted(description, source, window, crop, screenshot, marks, feedback, files, post) }
+
+    override fun pressed() {
+        tab = openTabAhead()
+    }
+
+    override suspend fun send(
+        description: String,
+        source: BugSource,
+        window: PixelArea,
+        crop: PixelArea,
+        full: ByteArray,
+        screenshot: ByteArray,
+        original: ByteArray?,
+        marks: List<BugMark>,
+        feedback: Feedback,
+        files: List<FeedbackFile>,
+    ): SubmittedFeedback {
+        val later = laterPost.takeIf { post === SYSTEM_POST }
+        try {
+            learnSystem()
+            return submitted(description, source, window, crop, screenshot, marks, feedback, files, later ?: { url, type, body -> post(url, type, body) })
+        } finally {
+            // Still here where it failed: an empty tab is not left in front of the card, which is back.
+            tab?.close()
+            tab = null
+        }
+    }
+
+    @OptIn(ExperimentalEncodingApi::class)
+    private suspend fun submitted(
+        description: String,
+        source: BugSource,
+        window: PixelArea,
+        crop: PixelArea,
+        screenshot: ByteArray,
+        marks: List<BugMark>,
+        feedback: Feedback,
+        files: List<FeedbackFile>,
+        post: Post,
     ): SubmittedFeedback {
         val openProject = runCatching(source.project).getOrNull()?.takeIf { it.isNotBlank() }
         val attached = runCatching(source.attachments).getOrDefault(emptyMap())
@@ -112,26 +157,32 @@ class DittoSpaceBugSubmitter(
             }
         }
 
-        val staged = stage(payload)
+        val staged = stage(payload, post)
         val uploads = Uploads(
-            staged,
+            staged, post,
             count = texts.size + if (screenshot.isNotEmpty() && pictureWithin) 1 else 0,
             bytes = texts.values.sumOf { it.encodeToByteArray().size.toLong() } + if (pictureWithin) screenshot.size else 0,
         )
         if (!pictureWithin) uploads.send(FeedbackFile("screenshot.png", screenshot.size.toLong()) { screenshot }, staged.pictureUrl, "image/png")
         // The person's own first: a long log of the program's never takes their room.
         for (file in files + others) uploads.send(file, staged.filesUrl?.let { "$it?name=${escaped(file.name)}" }, "application/octet-stream")
-        return SubmittedFeedback(open(staged), uploads.unsent, staged.limits)
+        val opened = tab?.let { ahead ->
+            tab = null
+            ahead.show(staged.url)
+        } ?: browse(staged.url)
+        // A page's browser may let no tab open; the person's own press opens it then.
+        check(opened || laterPost != null) { "could not open ${staged.url} in the default browser" }
+        return SubmittedFeedback(staged.url, uploads.unsent, staged.limits, opened)
     }
 
     /** What is sent after a report was [staged], which holds [count] files of [bytes] together already; [unsent] is what stayed behind. */
-    private inner class Uploads(private val staged: Staged, private var count: Int, private var bytes: Long) {
+    private class Uploads(private val staged: Staged, private val post: Post, private var count: Int, private var bytes: Long) {
         val unsent = mutableListOf<UnsentFile>()
 
         /** Whether the server stopped answering: nothing more is tried, as each try could wait for minutes. */
         private var lost = false
 
-        fun send(file: FeedbackFile, url: String?, contentType: String) {
+        suspend fun send(file: FeedbackFile, url: String?, contentType: String) {
             val limits = staged.limits
             // Asked before it is read: a file over the limit may be larger than memory.
             val over = when {
@@ -151,7 +202,7 @@ class DittoSpaceBugSubmitter(
         }
 
         /** Sends [file], or says why it was not. */
-        private fun sent(file: FeedbackFile, url: String, contentType: String): UnsentFile? {
+        private suspend fun sent(file: FeedbackFile, url: String, contentType: String): UnsentFile? {
             val body = try {
                 file.read()
             } catch (failure: Exception) {
@@ -204,7 +255,7 @@ class DittoSpaceBugSubmitter(
      * Stages [crash], its title and words saying what happened, with the start of each of its files: whole ones, every
      * thread's stack among them, stay where the crash left them.
      */
-    override fun submit(crash: CrashFiling, source: BugSource): String = open(stage(
+    override fun submit(crash: CrashFiling, source: BugSource): String = open(atOnce { stage(
         buildJsonObject {
             from(source)
             put("title", "Crash: ${crash.summary}")
@@ -220,7 +271,8 @@ class DittoSpaceBugSubmitter(
                 }
             })
         },
-    ))
+        post,
+    ) })
 
     /** What every report says of the program it comes from. */
     private fun JsonObjectBuilder.from(source: BugSource) {
@@ -239,7 +291,7 @@ class DittoSpaceBugSubmitter(
     }
 
     /** Stages [payload], which nothing is filed of before the person submits it on its page. */
-    private fun stage(payload: JsonObject): Staged {
+    private suspend fun stage(payload: JsonObject, post: Post): Staged {
         val base = validateBaseUrl(baseUrlProvider().trim().trimEnd('/'))
         val bodyBytes = JSON.encodeToString(withoutUserNames(payload)).encodeToByteArray()
         val endpoint = "$base/api/reports/stage"
@@ -279,6 +331,9 @@ class DittoSpaceBugSubmitter(
     }
 
     companion object {
+        /** The system's own web ([Web]), which holds the thread until it answers. */
+        private val SYSTEM_POST: (String, String, ByteArray) -> toolkit.shell.WebResponse? = { url, ct, body -> Web.post(url, ct, body, postMillis(body)) }
+
         const val DEFAULT_URL = "https://dittospace.isy.cat"
         private const val SCREENSHOT = "screenshot_png_base64"
         const val ENV_URL = "DITTOSPACE_URL"
@@ -333,6 +388,36 @@ class DittoSpaceBugSubmitter(
             bugEnv(ENV_URL)?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_URL
     }
 }
+
+/** Sends a body to an address as a type of content; null where nothing answered. */
+private typealias Post = suspend (url: String, contentType: String, body: ByteArray) -> toolkit.shell.WebResponse?
+
+/** How long sending [body] may take: half a minute, and as long again as it takes on a slow line (100 kB a second). */
+internal fun postMillis(body: ByteArray): Int = 30_000 + body.size / 100
+
+/** What [work] gives, which never waits for anything but by holding the thread. */
+private fun <T> atOnce(work: suspend () -> T): T {
+    var done: Result<T>? = null
+    work.startCoroutine(Continuation(EmptyCoroutineContext) { done = it })
+    return checkNotNull(done) { "the web answers later here" }.getOrThrow()
+}
+
+/** A tab opened before what it is to show is there. */
+internal interface AheadTab {
+    /** Shows [url] in it; false where it was closed meanwhile. */
+    fun show(url: String): Boolean
+
+    fun close()
+}
+
+/** An empty tab for the review page, opened while the browser lets the page do so; null where it doesn't, and on a desktop, which needs none. */
+internal expect fun openTabAhead(): AheadTab?
+
+/** Sends without holding the thread where nothing may hold it, in a page; null where [Web] does. */
+internal expect val laterPost: (suspend (url: String, contentType: String, body: ByteArray) -> toolkit.shell.WebResponse?)?
+
+/** Finds out what [bugSystemInfo] says and can't be asked at once: a page's graphics. */
+internal expect suspend fun learnSystem()
 
 internal expect fun bugFilingSource(): BugSource?
 internal expect fun setBugFilingSource(source: BugSource?)

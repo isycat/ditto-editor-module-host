@@ -472,6 +472,9 @@ open class HostDocuments(
     /** Whether what the program is shows over its window ([EditorProgram.about]). */
     var aboutOpen by mutableStateOf(false)
 
+    /** Opens the feedback card over the window in use, as its key does; null where the program takes no feedback. The window sets it. */
+    var feedback: (() -> Unit)? by mutableStateOf(null)
+
     /**
      * The entries of the program's menu whose submenus show as the menu opens, by their labels, the menu's first and that
      * submenu's next, as a tour opens them; none where empty.

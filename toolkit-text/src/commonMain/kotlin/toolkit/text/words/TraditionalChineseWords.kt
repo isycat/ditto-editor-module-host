@@ -118,6 +118,15 @@ save-feedback-4d12871f = 儲存意見回饋
 # Submit feedback
 submit-feedback-09629464 = 提交意見回饋
 
+# Your feedback is ready to look over and send
+your-feedback-is-ready-to-eb035df7 = 你的意見回饋已準備好，可以檢查並傳送
+
+# Open (what opens the feedback in the browser)
+open-e640c7d0 = 開啟
+
+# Report bug / feedback…
+report-bug-feedback-87878f77 = 回報錯誤 / 意見回饋…
+
 # Cancel
 cancel-35afca3b = 取消
 
