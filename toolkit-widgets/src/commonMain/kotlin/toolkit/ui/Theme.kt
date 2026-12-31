@@ -255,6 +255,7 @@ fun EditorTheme(content: @Composable () -> Unit) {
     val given = LocalTextFocus.current
     val text = if (enclosing == null) given ?: androidx.compose.runtime.remember { TextFocus() } else given
     if (enclosing == null) WindowTextFocus(text!!)
+    if (enclosing == null) ReadersPlaces(LocalInterfaceSize.current)
     val over = LocalDialogsOver.current
     androidx.compose.runtime.SideEffect { text?.over = over }
     CompositionLocalProvider(

@@ -144,6 +144,17 @@ fun EditorWindow(
     // Outside what this window provides its own content below: only what the program provides holds in the others too.
     val beside = windows as? BesideWindows
     if (torn == null) beside?.Beside(state, program, search, searching, onSearched)
+    // Feedback asked for in the menu or quick search is about the window in use.
+    val reporter = toolkit.ui.LocalBugReporter.current
+    androidx.compose.runtime.LaunchedEffect(state, reporter, torn) {
+        if (reporter == null) return@LaunchedEffect
+        val open = { reporter.start() }
+        try {
+            androidx.compose.runtime.snapshotFlow { state.active === torn }.collect { inUse -> if (inUse) state.feedback = open.takeIf { toolkit.bugs.BugFiling.source != null } }
+        } finally {
+            if (state.feedback === open) state.feedback = null
+        }
+    }
     val focusHost = LocalHostFocus.current
     val nowSearching = androidx.compose.runtime.rememberUpdatedState(searching)
     // Whether anything is open over this window, followed only by what gives way to it: all the window holds is composed

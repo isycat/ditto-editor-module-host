@@ -148,11 +148,15 @@ public final class toolkit/bugs/BugStatus$Companion {
 }
 
 public abstract interface class toolkit/bugs/BugSubmitter {
+	public fun pressed ()V
+	public fun send (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun submit (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;)Ljava/lang/String;
 	public fun submit (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;Ljava/util/List;)Ltoolkit/bugs/SubmittedFeedback;
 }
 
 public final class toolkit/bugs/BugSubmitter$DefaultImpls {
+	public static fun pressed (Ltoolkit/bugs/BugSubmitter;)V
+	public static fun send (Ltoolkit/bugs/BugSubmitter;Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun submit (Ltoolkit/bugs/BugSubmitter;Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;Ljava/util/List;)Ltoolkit/bugs/SubmittedFeedback;
 }
 
@@ -184,6 +188,8 @@ public final class toolkit/bugs/DittoSpaceBugSubmitter : toolkit/bugs/BugSubmitt
 	public fun <init> ()V
 	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun pressed ()V
+	public fun send (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun submit (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;)Ljava/lang/String;
 	public fun submit (Ljava/lang/String;Ltoolkit/bugs/BugSource;Ltoolkit/bugs/PixelArea;Ltoolkit/bugs/PixelArea;[B[B[BLjava/util/List;Ltoolkit/bugs/Feedback;Ljava/util/List;)Ltoolkit/bugs/SubmittedFeedback;
 	public fun submit (Ltoolkit/bugs/CrashFiling;Ltoolkit/bugs/BugSource;)Ljava/lang/String;
@@ -274,9 +280,12 @@ public final class toolkit/bugs/PixelArea {
 }
 
 public final class toolkit/bugs/SubmittedFeedback {
-	public fun <init> (Ljava/lang/String;Ljava/util/List;Ltoolkit/bugs/FeedbackLimits;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ltoolkit/bugs/FeedbackLimits;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ltoolkit/bugs/FeedbackLimits;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ltoolkit/bugs/FeedbackLimits;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ltoolkit/bugs/FeedbackLimits;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getLimits ()Ltoolkit/bugs/FeedbackLimits;
+	public final fun getOpened ()Z
 	public final fun getUnsent ()Ljava/util/List;
 	public final fun getUrl ()Ljava/lang/String;
 }

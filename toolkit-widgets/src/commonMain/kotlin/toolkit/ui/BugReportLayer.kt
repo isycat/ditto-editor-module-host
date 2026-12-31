@@ -1,6 +1,7 @@
 package toolkit.ui
 
 import com.isycat.compose.ditto.BugReport
+import com.isycat.compose.ditto.ButtonKind
 import com.isycat.compose.ditto.Attached
 import com.isycat.compose.ditto.fileSize
 import com.isycat.compose.ditto.AreaFrame
@@ -42,7 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import toolkit.appshell.keys.KeyChord
 import toolkit.appshell.keys.KeyRecording
+import toolkit.appshell.keys.code
 import toolkit.text.loc
 import toolkit.ui.spell.SpellChecking
 import toolkit.ui.spell.SpellChecker
@@ -71,6 +74,7 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -97,20 +101,36 @@ import toolkit.bugs.FeedbackLimits
 import toolkit.bugs.PixelArea
 import toolkit.bugs.SubmittedFeedback
 import toolkit.bugs.UnsentFile
+import toolkit.bugs.defaultBugFiler
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
+ * The key that opens the feedback card where a program gives it none of its own: F12, and in a page F8, as F12 is the
+ * browser's there, whose tools it opens. What a program's own command for it has by default, so that its menu says the
+ * key the window hears.
+ */
+val feedbackKey: KeyChord = KeyChord(feedbackKeyCode)
+
+internal expect val feedbackKeyCode: Int
+
+/** Whether feedback can be kept on this computer rather than sent: not in a page, which has nowhere to. */
+private val keepsFeedback: Boolean by lazy { defaultBugFiler() != null }
+
+/** What the design's button that keeps feedback says; in a page there is that one alone, and it sends. */
+internal val keepingFeedback: String get() = if (keepsFeedback) "Save feedback".loc else "Submit feedback".loc
+
+/**
  * The feedback of the window this is composed in, for a program that opens its card from a menu, a key or a notice of its
- * own as F12 does ([BugReporter.start]). A program that lets the person choose another key than F12 says that it owns F12
- * then, so that it no longer opens the card. Null in a window that has none.
+ * own as [feedbackKey] does ([BugReporter.start]). A program that lets the person choose another key says that it owns
+ * [feedbackKey] then, so that it no longer opens the card. Null in a window that has none.
  */
 val LocalBugReporter = staticCompositionLocalOf<BugReporter?> { null }
 
 /**
- * F12 in a window: a person's feedback, a bug or anything else. The window's picture is taken from its own surface as F12 goes down ([capture]),
+ * F12 in a window ([feedbackKey]): a person's feedback, a bug or anything else. The window's picture is taken from its own surface as F12 goes down ([capture]),
  * before anything changes on it; a card over the window then asks what they have to say and what it is ([Feedback]), and lets the picture be cropped, and
  * Enter files it ([filer]) while Escape puts it away. Encoding the pictures and writing the report happen off the
  * interface's thread, so the window never waits on them; a notice says it was filed.
@@ -191,13 +211,13 @@ class BugReporter(
     }
 
     /**
-     * Takes F12 (down, up and typed) where it is the key, with no modifier held; a report starts as it goes down. True
+     * Takes [feedbackKey] (down, up and typed) where it is the key, with no modifier held; a report starts as it goes down. True
      * where it took the key. A window whose program has its own use for the key asks this only where it has none now, and
-     * a keys page recording keys ([KeyRecording]) has F12 as any other.
+     * a keys page recording keys ([KeyRecording]) has it as any other.
      */
     fun key(event: KeyEvent): Boolean {
         if (holds(event)) return true
-        if (event.key != Key.F12 || source() == null || KeyRecording.active) return false
+        if (event.key.code != feedbackKey.key || source() == null || KeyRecording.active) return false
         if (event.isCtrlPressed || event.isShiftPressed || event.isAltPressed || event.isMetaPressed) return false
         if (event.type == KeyEventType.KeyDown) start()
         return true
@@ -288,6 +308,9 @@ class BugReporter(
         if (submitOnline) {
             note = BugNote(true, if (own.isEmpty() && !open.sendsDocument) "Opening your feedback in the browser…".loc else "Sending your feedback and its files…".loc, busy = true)
         }
+        // Told of the press now, while the browser still lets a page open a tab for it.
+        val sender = if (submitOnline) checkNotNull(submitter)() else null
+        sender?.pressed()
         scope.launch {
             // Written to its end even where the window closes or the program quits meanwhile ([filing]).
             val result = filing {
@@ -310,12 +333,12 @@ class BugReporter(
                         val cropArea = PixelArea(crop.left, crop.top, crop.width, crop.height)
                         val shotPng = png(part)
                         val originalPng = marked?.let { png(original ?: open.picture) }
-                        if (submitOnline) {
-                            val sent = checkNotNull(submitter)().submit(
+                        if (sender != null) {
+                            val sent = sender.send(
                                 description, source, windowArea, cropArea, full, shotPng, originalPng, noted, feedback,
                                 own.map { FeedbackFile(it.name, it.size, it.read) } + documents.map { (name, content) -> FeedbackFile(name, content.size.toLong()) { content } },
                             )
-                            val said = if (sent.unsent.isEmpty()) "Your feedback is open in the browser".loc else "Your feedback is open in the browser, but not every file was sent".loc
+                            val said = if (!sent.opened) "Your feedback is ready to look over and send".loc else if (sent.unsent.isEmpty()) "Your feedback is open in the browser".loc else "Your feedback is open in the browser, but not every file was sent".loc
                             BugNote(true, said).also { it.sent = sent }
                         } else {
                             val directory = filer().file(
@@ -483,6 +506,9 @@ class BugNote(val filed: Boolean, val text: String, val directory: String? = nul
     /** What was submitted, where it was. */
     internal var sent: SubmittedFeedback? = null
 
+    /** Where the feedback is to be looked over, while the browser let no tab open for it. */
+    internal val unopened: String? get() = sent?.takeIf { !it.opened }?.url
+
     /** The files that were not sent, and why. */
     internal val unsent: List<UnsentFile> get() = sent?.unsent.orEmpty()
 }
@@ -528,7 +554,8 @@ fun BugReportLayer(reporter: BugReporter) {
         LaunchedEffect(note) {
             // Under way, it stays until what comes of it is said.
             // Files left behind are said until that is closed: the browser stands in front by now.
-            if (note.busy || note.unsent.isNotEmpty()) return@LaunchedEffect
+            // Not opened, it waits for the person to open it.
+            if (note.busy || note.unsent.isNotEmpty() || note.unopened != null) return@LaunchedEffect
             kotlinx.coroutines.delay(if (note.filed) NOTE_MILLIS else NOTE_MILLIS * 2)
             if (reporter.note === note) reporter.note = null
         }
@@ -537,10 +564,15 @@ fun BugReportLayer(reporter: BugReporter) {
             val reveal = reporter.reveal
             val directory = note.directory
             val left = note.unsent.isNotEmpty()
+            val browser = LocalUriHandler.current
+            val open = note.unopened?.let { url -> NoticeAction("Open".loc(context = "what opens the feedback in the browser"), ButtonKind.Main, enabled = true) {
+                browser.openUri(url)
+                reporter.note = null
+            } }
             NoticeBar(
                 note.text, tone = if (left) Tone.Warning else if (note.filed) Tone.Good else Tone.Failed,
                 about = note.sent?.takeIf { left }?.let(::unsentSaid).orEmpty(), icon = DittoIcons.OpenInNew.takeIf { note.busy },
-                actions = if (directory != null && reveal != null) listOf(NoticeAction("Show".loc) { reveal(directory) }) else emptyList(),
+                actions = listOfNotNull(open, if (directory != null && reveal != null) NoticeAction("Show".loc) { reveal(directory) } else null),
                 onClose = { reporter.note = null },
             )
         } }
@@ -604,7 +636,7 @@ private fun BugReportCard(
     val keys = { event: KeyEvent ->
         val enter = (event.key == Key.Enter || event.key == Key.NumPadEnter) && !event.isShiftPressed
         when {
-            event.key == Key.F12 -> true
+            event.key.code == feedbackKey.key -> true
             event.type != KeyEventType.KeyDown -> false
             // Escape and Enter end the text being typed on the picture; Escape then lets go of the mark picked, then cancels.
             draft.markup.editing != null && (enter || event.key == Key.Escape) -> true.also {
@@ -624,7 +656,8 @@ private fun BugReportCard(
     val words = remember { FocusRequester() }
     OverWindow({ reporter.holds(it) || keys(it) }) {
         BugReport(
-            draft.card, draft.source.name.loc, onSubmit, onFile, onCancel, Modifier.upToHeight(0.94f),
+            // Where it can only be sent, one button does: the design's for a report that only goes one way.
+            draft.card, draft.source.name.loc, onSubmit.takeIf { keepsFeedback }, if (onSubmit != null && !keepsFeedback) onSubmit else onFile, onCancel, Modifier.upToHeight(0.94f),
             files = draft.files.map { file -> 
                 val most = reporter.limits?.fileBytes
                 Attached(file.name, fileSize(file.size), tooBig = onSubmit != null && most != null && file.size > most) { draft.files -= file }

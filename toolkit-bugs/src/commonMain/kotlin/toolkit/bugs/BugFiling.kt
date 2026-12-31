@@ -129,8 +129,14 @@ enum class FeedbackLimit { FILE, REPORT, FILES }
 /** A file that was not sent: over a [limit] of the server's, or for another reason, which [why] says. */
 class UnsentFile(val name: String, val limit: FeedbackLimit?, val why: String? = null)
 
-/** Feedback open in the person's browser at [url], without the [unsent] files; the [limits] are those the server named. */
-class SubmittedFeedback(val url: String, val unsent: List<UnsentFile> = emptyList(), val limits: FeedbackLimits? = null)
+/**
+ * Feedback open in the person's browser at [url], without the [unsent] files; the [limits] are those the server named.
+ * Where it is not [opened], the browser let no new tab open, and the person opens [url] by a press of their own.
+ */
+class SubmittedFeedback(val url: String, val unsent: List<UnsentFile> = emptyList(), val limits: FeedbackLimits? = null, val opened: Boolean = true) {
+    @Deprecated("Kept for programs built against 0.68.0", level = DeprecationLevel.HIDDEN)
+    constructor(url: String, unsent: List<UnsentFile> = emptyList(), limits: FeedbackLimits? = null) : this(url, unsent, limits, true)
+}
 
 /**
  * Where the F12 card submits a report online (such as dittoSPACE): stages the report and opens it in the person's
@@ -168,6 +174,26 @@ fun interface BugSubmitter {
         marks: List<BugMark>,
         feedback: Feedback,
     ): String
+
+    /**
+     * The person pressed Submit, and [send] comes next, once the pictures are made: a page opens its new tab now, as the
+     * browser lets it only then. On the interface's thread.
+     */
+    fun pressed() {}
+
+    /** Submits as [submit] does, without holding the thread where the system's web answers later, as in a page. What the card calls. */
+    suspend fun send(
+        description: String,
+        source: BugSource,
+        window: PixelArea,
+        crop: PixelArea,
+        full: ByteArray,
+        screenshot: ByteArray,
+        original: ByteArray?,
+        marks: List<BugMark>,
+        feedback: Feedback,
+        files: List<FeedbackFile>,
+    ): SubmittedFeedback = submit(description, source, window, crop, full, screenshot, original, marks, feedback, files)
 }
 
 /**
@@ -189,7 +215,7 @@ fun interface CrashSubmitter {
  * Set once as the program starts (or automatically by the host frame from the program descriptor).
  */
 object BugFiling {
-    /** Where reports filed from this program say they came from; null disables F12. */
+    /** Where reports filed from this program say they came from; null files none: no key opens the card, and the menu has no entry for it. */
     var source: BugSource?
         get() = bugFilingSource()
         set(value) = setBugFilingSource(value)

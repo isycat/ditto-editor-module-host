@@ -40,16 +40,25 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import toolkit.bugs.BugFiling
+import toolkit.bugs.BugSource
+import toolkit.bugs.defaultBugSubmitter
 import toolkit.files.FilePath
 import toolkit.files.Preferences
 import toolkit.text.loc
+import toolkit.files.shown
+import toolkit.ui.BugReportLayer
+import toolkit.ui.BugReporter
 import toolkit.ui.EditorTheme
 import toolkit.ui.InPageLetters
+import toolkit.ui.LocalBugReporter
+import toolkit.ui.LocalFilesToAttach
 import toolkit.ui.LocalInterfaceSize
 import toolkit.ui.Label
 import toolkit.ui.LocalPageFiles
 import toolkit.ui.LocalTextFocus
 import toolkit.ui.PageFiles
+import toolkit.ui.PagePictures
 import toolkit.ui.Theme
 import toolkit.ui.host.IdlePrefetched
 
@@ -235,9 +244,46 @@ fun BrowserScreen(state: HostDocuments, program: EditorProgram) {
         val stop = PageKeys(keys).listen()
         onDispose { stop() }
     }
+    val reporter = rememberPageReporter(state, program)
     val desktopApp = remember(program) { desktopAppOffer(program) }
-    CompositionLocalProvider(LocalEditorParent provides { THE_PAGE }, LocalDesktopAppOffer provides desktopApp) {
-        InPageLetters { EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search, searching, onSearched = { searching = false }) }
+    CompositionLocalProvider(
+        LocalEditorParent provides { THE_PAGE }, LocalBugReporter provides reporter, LocalFilesToAttach provides ::filesToAttach, LocalDesktopAppOffer provides desktopApp,
+    ) {
+        InPageLetters {
+            EditorWindow(
+                state, program, LayerWindows, keys, composeKeys = true, search, searching, onSearched = { searching = false },
+                // The program's own use for the key comes first, as on a desktop.
+                onPreviewKey = { reporter.holds(it) || !keys.binds(it) && reporter.key(it) },
+            )
+            BugReportLayer(reporter)
+        }
+    }
+}
+
+/**
+ * The page's feedback ([toolkit.ui.feedbackKey], and the menu's entry), sent and never kept: a page has nowhere to. It
+ * comes from [program] as the program set it ([BugFiling.source]), or else under its name, with the document in front.
+ */
+@Composable
+private fun rememberPageReporter(state: HostDocuments, program: EditorProgram): BugReporter {
+    remember(program, state) {
+        if (BugFiling.source == null) {
+            BugFiling.source = BugSource(
+                app = program.id,
+                version = program.about?.version ?: "web",
+                name = program.name,
+                reportsTo = program.reportsTo,
+                document = state::feedbackDocument,
+                project = { state.front?.file?.shown },
+            )
+        }
+    }
+    val scope = rememberCoroutineScope()
+    return remember(scope) {
+        BugReporter(
+            scope, PagePictures::capture, filer = { error("a page keeps no feedback") }, source = { BugFiling.source },
+            submitter = { defaultBugSubmitter() },
+        )
     }
 }
 
