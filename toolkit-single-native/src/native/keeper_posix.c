@@ -342,6 +342,9 @@ int main(int argc, char **argv) {
         if (ready > 0 && (wait.revents & POLLIN)) heard = hear(input);
         else if (ready > 0 && (wait.revents & (POLLHUP | POLLERR))) heard = 0;
     }
+    // What it asked for right before it ended, as a program does that starts its new version, may not be read yet.
+    struct pollfd left = {input, POLLIN, 0};
+    while (heard && poll(&left, 1, 0) > 0 && (left.revents & POLLIN)) heard = hear(input);
     // The program has ended: its group, and what it kept that still runs, ends, deepest first, and again for what those
     // start meanwhile. Its id may be another process's by now, so what it started is no longer looked for.
     static pid_t members[MAX_CHILDREN];
