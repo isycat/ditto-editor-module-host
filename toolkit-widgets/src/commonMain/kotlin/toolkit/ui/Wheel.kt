@@ -53,7 +53,7 @@ object WheelDeltas {
      * eighth ([ZOOM_PER_NOTCH]) as every ditto app's view does. Never by the pinch's legacy `wheelDelta`: Chromium gives
      * each of its events, however small, a whole notch's.
      */
-    internal fun ofPinch(zoom: Float): Float = -ln(zoom) / ZOOM_PER_NOTCH
+    internal fun ofPinch(zoom: Float): Float = ln(1f / zoom) / ZOOM_PER_NOTCH
 
     /** The natural logarithm of how much further away a notch takes a view. */
     private const val ZOOM_PER_NOTCH = 0.12f
