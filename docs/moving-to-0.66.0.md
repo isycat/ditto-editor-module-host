@@ -1,0 +1,34 @@
+# Host 0.66.0
+
+It takes compose-lib 1.0.65 and compose-kmp 1.13.0-34.
+
+## The eye in a panel's heading
+
+A panel whose list can be shown in more than one way puts `PanelEye { entries }` last in its `actions`, after the plus. Its menu holds that panel's view
+settings and nothing else. Ticks and choices leave the menu open. The program keeps what is chosen.
+
+## No empty places for an arrow
+
+- A panel's heading that has no fold arrow, as one with nothing in it, has its last button at the edge.
+- A `Tree(items)` where no item unfolds (`open` is null in all of them) has no room for arrows at the left. A long `Tree(TreeRows)` asks only for the rows in
+  sight, so it can't tell: the program passes `TreeRows(unfolds = false)` while none does. Without it, it looks as before.
+
+## A closed document leaves the memory
+
+In native programs on Linux and Windows, a view that stays could hold the modifiers of a closed one, and with them its whole document. It no longer does.
+There is nothing to change. Java programs and those on a Mac use JetBrains' own Compose, where this is as it was.
+
+## Tools whose key is held
+
+`BarPlace.hears(event, can, onTap)` gives a bar's tools the keys of the view the bar is over. Held 280 ms, the key of a tool with a `family` or a `menu`
+opens it, as holding its button does; let go before that, `onTap` gets the press. A program calls it before what else its view does with keys, and never
+while a field is typed in. One that has built this itself uses one or the other, not both. The arrow keys and Enter work in a family's menu.
+
+In a floating bar one press goes from an open menu to another. It took three.
+
+## Names that are gone, and names of one's own
+
+- `SelectField(gone = Option(value, name, why = ...))`: what is chosen though the options no longer have it keeps its name, with a warning sign before the
+  arrow and `why` in its tooltip. It is no choice in the list, and it takes the place of a "(missing)" written after the name.
+- `Field(names = ...)` with up to 12 names leaves the caret in the field while its list is open, so that any other name can be typed.
+- `FloatingMenus` rest in the grey of the modes that are off, and are bright under the pointer and while open.
