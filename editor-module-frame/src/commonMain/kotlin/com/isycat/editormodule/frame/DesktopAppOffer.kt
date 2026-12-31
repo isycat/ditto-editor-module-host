@@ -6,6 +6,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import com.isycat.compose.ditto.ButtonKind
 import com.isycat.compose.ditto.DittoIcons
 import com.isycat.compose.ditto.NoticeAction
@@ -63,18 +67,26 @@ internal val LocalDesktopAppOffer = staticCompositionLocalOf<DesktopAppOffer?> {
 @Composable
 internal fun DesktopAppBar(offer: DesktopAppOffer, program: String) {
     val links = LocalUriHandler.current
+    val native = "native".loc
     NoticeBar(
-        "We strongly recommend the native {program} app for {system}. Get it?".loc("program" to program, "system" to offer.system),
+        stressed("We strongly recommend the {native} {program} app for {system}. Get it?".loc("native" to native, "program" to program, "system" to offer.system), native),
         // True of every program on the host: a page runs it on one thread, hands files over as copies and leaves some keys to the browser.
         about = "It uses all your processor cores, saves straight to your files and gets every shortcut.".loc,
         icon = DittoIcons.DesktopWindows,
         actions = listOf(
             NoticeAction("No thx, boomer 💅".loc, ButtonKind.Plain) { offer.never() },
             NoticeAction("maybe later".loc, ButtonKind.Plain) { offer.later() },
-            NoticeAction("omg yes!".loc, ButtonKind.Main) {
+            NoticeAction("yes!".loc, ButtonKind.Main) {
                 links.openUri(offer.page)
                 offer.yes()
             },
         ),
     )
+}
+
+/** [text] with [word], where it first stands in it, in bold italics. */
+private fun stressed(text: String, word: String): AnnotatedString {
+    val at = text.indexOf(word)
+    if (at < 0) return AnnotatedString(text)
+    return AnnotatedString(text, listOf(AnnotatedString.Range(SpanStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic), at, at + word.length)))
 }

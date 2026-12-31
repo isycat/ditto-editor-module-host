@@ -56,7 +56,7 @@ recommend the native dittoCODE app for Windows. Get it?" It is shown to people o
 |---|---|
 | **No thx, boomer 💅** | It is never asked again in this browser. |
 | **maybe later** | It is asked again after a week. |
-| **omg yes!** | The repository's newest release opens in a new tab, and it is never asked again. |
+| **yes!** | The repository's newest release opens in a new tab, and it is never asked again. |
 
 ## What is read
 

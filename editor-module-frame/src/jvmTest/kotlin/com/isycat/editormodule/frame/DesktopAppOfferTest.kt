@@ -84,7 +84,7 @@ class DesktopAppOfferTest {
         state.notice = null
         waitForIdle()
         onNodeWithText(QUESTION).assertExists()
-        onNodeWithText("omg yes!").performClick()
+        onNodeWithText("yes!").performClick()
         waitForIdle()
         onNodeWithText(QUESTION).assertDoesNotExist()
         assertEquals(listOf("https://github.com/isycat/notes/releases/latest"), opened)
