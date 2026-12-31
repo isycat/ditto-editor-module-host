@@ -2177,7 +2177,7 @@ final class toolkit.ui/PageFiles { // toolkit.ui/PageFiles|null[0]
 
 // Targets: [wasmJs]
 final object toolkit.ui/PagePictures { // toolkit.ui/PagePictures|null[0]
-    final fun canvas(org.w3c.dom/HTMLCanvasElement, kotlin/Function1<kotlin/Function0<kotlin/Unit>, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // toolkit.ui/PagePictures.canvas|canvas(org.w3c.dom.HTMLCanvasElement;kotlin.Function1<kotlin.Function0<kotlin.Unit>,kotlin.Unit>){}[0]
+    final fun canvas(kotlin/Function0<org.w3c.dom/HTMLCanvasElement?>, kotlin/Function1<kotlin/Function0<kotlin/Unit>, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // toolkit.ui/PagePictures.canvas|canvas(kotlin.Function0<org.w3c.dom.HTMLCanvasElement?>;kotlin.Function1<kotlin.Function0<kotlin.Unit>,kotlin.Unit>){}[0]
     final suspend fun capture(): org.jetbrains.skia/Bitmap // toolkit.ui/PagePictures.capture|capture(){}[0]
 }
 

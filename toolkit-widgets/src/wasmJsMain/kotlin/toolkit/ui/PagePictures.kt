@@ -19,16 +19,17 @@ import kotlin.coroutines.suspendCoroutine
  * frame is shown, so one a program draws itself, as a 3D view, is told of here ([canvas]), or its place stays empty.
  */
 object PagePictures {
-    private class Drawn(val canvas: HTMLCanvasElement, val draw: (drawn: () -> Unit) -> Unit)
+    private class Drawn(val canvas: () -> HTMLCanvasElement?, val draw: (drawn: () -> Unit) -> Unit)
 
     private val canvases = mutableListOf<Drawn>()
 
     /**
-     * Has pictures of the page show [canvas], which the graphics card draws: [draw] draws in it once more what it shows
+     * Has pictures of the page show the canvas [canvas] names, which the graphics card draws. It is asked each time, as a
+     * program may make another after it lost the graphics card, and names none while there is none. [draw] draws in it once more what it shows
      * and calls `drawn` right after, before it gives the browser back its turn (in the same call, or in the frame the
      * drawing is next made in, not in a coroutine resumed later). The returned call ends it, as the canvas goes.
      */
-    fun canvas(canvas: HTMLCanvasElement, draw: (drawn: () -> Unit) -> Unit): () -> Unit {
+    fun canvas(canvas: () -> HTMLCanvasElement?, draw: (drawn: () -> Unit) -> Unit): () -> Unit {
         val drawn = Drawn(canvas, draw)
         canvases += drawn
         return { canvases -= drawn }
@@ -40,11 +41,11 @@ object PagePictures {
         withFrameNanos {}
         val page = newPicture()
         for (drawn in canvases.toList()) {
-            if (!drawn.canvas.isConnected) continue
+            if (drawn.canvas()?.isConnected != true) continue
             suspendCoroutine { done ->
                 once(REDRAW_MILLIS, { done.resume(Unit) }) { end ->
                     drawn.draw {
-                        keep(page, drawn.canvas)
+                        drawn.canvas()?.let { keep(page, it) }
                         end()
                     }
                 }

@@ -14,8 +14,9 @@ as "Report a bug…", goes, or takes the new name.
 
 What a program does:
 
-- **A 3D view, or anything else the graphics card draws in a canvas of the program's own**: `PagePictures.canvas(canvas) { drawn -> … }`
-  (`toolkit.ui`, in the page alone) once the canvas is there, and the call it returns as the canvas goes. The block draws the last
+- **A 3D view, or anything else the graphics card draws in a canvas of the program's own**: `PagePictures.canvas({ canvas }) { drawn -> … }`
+  (`toolkit.ui`, in the page alone) as the view comes, and the call it returns as the view goes. The first block names the canvas as it is now,
+  or none, so one made anew after the graphics card was lost is taken in. The second draws the last
   frame once more and calls `drawn()` right after, before the browser has its turn: in the same call, or in the frame the program
   next draws in. Without it the view's place in the picture is empty, as a browser empties such a canvas once it is shown.
 - **A command of its own for feedback**: its default key is `feedbackKey` (`toolkit.ui`), F12 on a desktop and F8 in a page, and in a

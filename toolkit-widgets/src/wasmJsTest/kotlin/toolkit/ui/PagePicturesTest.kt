@@ -29,8 +29,9 @@ class PagePicturesTest {
         val drawn = canvas(webgl = true, color = "255,0,0", z = 100, left = 0)
         val below = canvas(webgl = false, color = "0,0,255", z = 50, left = 20)
         val gone = canvas(webgl = true, color = "0,255,0", z = 100, left = 100)
-        val end = PagePictures.canvas(drawn) { done -> redraw(drawn); done() }
-        PagePictures.canvas(gone) { done -> redraw(gone); done() }()
+        val end = PagePictures.canvas({ drawn }) { done -> redraw(drawn); done() }
+        PagePictures.canvas({ gone }) { done -> redraw(gone); done() }()
+        val none = PagePictures.canvas({ null }) { error("there is no canvas to draw in") }
         try {
             // Shown by now, so what the graphics card drew is gone from its canvas.
             repeat(3) { Frames.withFrameNanos {} }
@@ -45,6 +46,7 @@ class PagePicturesTest {
             picture.close()
         } finally {
             end()
+            none()
             for (canvas in listOf(drawn, below, gone)) canvas.remove()
         }
         null
