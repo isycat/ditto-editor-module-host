@@ -116,7 +116,8 @@ class JvmEditorSurfaceTest {
             // And its interface is laid out at the size it was last given.
             val last = area.copy(width = 500, height = 300)
             awt { editor.place(last) }
-            repeat(FRAMES) { if (awt { child.laidOut } != IntSize(last.width, last.height)) drawn(child) }
+            val until = System.nanoTime() + DRAWS_NS
+            while (awt { child.laidOut } != IntSize(last.width, last.height) && System.nanoTime() < until) drawn(child)
             assertEquals(IntSize(last.width, last.height), awt { child.laidOut })
         } finally {
             awt { try { editor.close() } finally { parent.close() } }
@@ -142,14 +143,16 @@ class JvmEditorSurfaceTest {
         }
     }
 
-    /** The editor's picture once its content has drawn, counted in frames: the first frame comes before its content. */
+    /** The editor's picture once its content has drawn: the first frames come before its content, on a busy machine many of them. */
     private fun drawn(child: SceneWindow): BufferedImage {
-        repeat(FRAMES) {
+        val until = System.nanoTime() + DRAWS_NS
+        while (System.nanoTime() < until) {
             val picture = awt { child.capture() }.get(15, TimeUnit.SECONDS)
             // Smaller until the system has given it its size.
             if (picture.width > 20 && picture.height > 20 && picture.getRGB(20, 20) != 0) return picture
+            Thread.sleep(10)
         }
-        error("the editor drew nothing in $FRAMES frames")
+        error("the editor drew nothing in ${TimeUnit.NANOSECONDS.toSeconds(DRAWS_NS)} s")
     }
 
     /**
@@ -190,7 +193,7 @@ class JvmEditorSurfaceTest {
     }
 
     private companion object {
-        const val FRAMES = 30
+        val DRAWS_NS = TimeUnit.SECONDS.toNanos(15)
         const val RESIZES = 200
     }
 }
