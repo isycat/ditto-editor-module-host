@@ -25,3 +25,9 @@ What a program does:
 
 `BugSubmitter.send` is what the card calls now, and `submit` by default; `pressed` comes first, as the person submits.
 `SubmittedFeedback.opened` is false where the browser let no tab open: the notice then has "Open".
+
+## Fixed
+
+- Linux and macOS: a program opens again by itself after an update's "Now" where it ended faster than what starts it looked. Before,
+  the new version was in place, but now and then had to be opened by hand.
+- Web: what the page tells screen readers of lies over its control at every interface size, not only at 100%.
