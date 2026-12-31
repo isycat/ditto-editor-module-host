@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.Font
 
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.window.ComposeViewport
+import com.isycat.compose.ditto.takePinches
 import kotlinx.browser.document
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -186,6 +187,7 @@ private fun holdThePage(id: String) {
         (element as? HTMLElement)?.style?.setProperty("overscroll-behavior", "none")
     }
     (document.getElementById(id) as? HTMLElement)?.style?.setProperty("touch-action", "none")
+    takePinches()
     holdWheels()
 }
 
