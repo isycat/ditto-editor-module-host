@@ -1,6 +1,17 @@
 # Host 0.66.0
 
-It takes compose-lib 1.0.66 and compose-kmp 1.13.0-34.
+It takes compose-lib 1.0.67 and compose-kmp 1.13.0-34.
+
+## The design's colours and fonts
+
+- `EditorTheme` has all of the design's colours, so a program that wants them sets none, and deletes its own copy of the list. One that does set colours
+  changes only the parts whose colour it names. Floating panels and dialogs follow `panel`, no longer the title bar's `header`.
+- On the web, `BrowserEditor` and `BrowserScreen` load the design's fonts themselves, as `showWebApp` does. The files of the `page` jar of `toolkit-widgets`
+  lie beside the page; the browser's console says as an error which of them is missing.
+
+## A panel that a cross closes
+
+`PanelSpec(folds = false)` is for a panel with a cross among its `actions`, such as find and replace: it has no fold arrow and never folds.
 
 ## The eye in a panel's heading
 
