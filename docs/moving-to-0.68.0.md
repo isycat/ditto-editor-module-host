@@ -1,6 +1,6 @@
 # Host 0.68.0
 
-There is nothing a program has to change.
+There is nothing a program has to change. It takes compose-lib 1.0.69 and compose-kmp 1.13.0-35.
 
 ## A document the program saved itself
 
