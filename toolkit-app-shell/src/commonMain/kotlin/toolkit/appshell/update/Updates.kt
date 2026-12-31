@@ -8,6 +8,7 @@ import toolkit.files.Preferences
 import toolkit.text.loc
 import toolkit.updates.Update
 import toolkit.updates.UpdateProblem
+import toolkit.updates.UpdateStep
 import toolkit.updates.Updater
 
 /** Today's date where the person is, as 2026-12-31. */
@@ -38,6 +39,10 @@ class Updates internal constructor(
 
     /** How much of it is downloaded, from 0 to 1; null while it is not known, or once it is all there and being put in place. */
     var share: Float? by mutableStateOf(null)
+        private set
+
+    /** What is being done to bring it in; null until it began. */
+    var step: UpdateStep? by mutableStateOf(null)
         private set
 
     /** Why the update the person waited for was not made; null while it was not refused. */
@@ -87,9 +92,10 @@ class Updates internal constructor(
         working = true
         left = false
         share = null
+        step = null
         failure = null
         try {
-            if (chosen.install { share = it.takeIf { it < 1f } }) {
+            if (chosen.install({ step = it }) { share = it.takeIf { it < 1f } }) {
                 asking = null
                 keep(NEXT, "")
                 if (!left) restart()

@@ -14,6 +14,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * A new version downloaded, tried and put in a program's place, and the one before it put back, on each system as it is:
@@ -105,11 +106,40 @@ class ProgramPlaceTest {
     fun aVersionThatNeverEndsItsTrialIsNotTaken() = runBlocking {
         val old = script("notes 1.3.0")
         put(program, old)
-        val bytes = (if (windows) "@ping -n 30 127.0.0.1 >nul\r\n" else "#!/bin/sh\nexec sleep 30\n").encodeToByteArray()
+        val bytes = (if (windows) "@cd /d %SystemRoot%\r\n@ping -n 30 127.0.0.1 >nul\r\n" else "#!/bin/sh\nexec sleep 30\n").encodeToByteArray()
         val updates = ProgramPlace(program, trialTakes = 1.seconds, part = { _, from, length -> bytes.copyOfRange(from.toInt(), from.toInt() + length) })
         val downloaded = updates.download("", released(bytes)) {}
         assertFailsWith<UpdateFailure> { updates.install(downloaded, "notes", new) }
         assertTrue(old.contentEquals(Disk.read(program)))
+    }
+
+    /** [more] done by a version once it answered its trial: what putting it in place took is in the seconds given. */
+    private fun tookWhileIt(more: String): Double = runBlocking {
+        put(program, script("notes 1.3.0"))
+        val bytes = script("notes 1.4.0") + more.encodeToByteArray()
+        val said = ArrayList<String>()
+        val updates = ProgramPlace(program, trialEnds = 1.seconds, part = { _, from, length -> bytes.copyOfRange(from.toInt(), from.toInt() + length) }, log = { said += it })
+        val downloaded = updates.download("", released(bytes)) {}
+        val steps = ArrayList<UpdateStep>()
+        val since = TimeSource.Monotonic.markNow()
+        updates.install(downloaded, "notes", new) { steps += it }
+        val took = since.elapsedNow()
+        assertTrue(bytes.contentEquals(Disk.read(program)))
+        assertEquals(listOf(UpdateStep.TRYING, UpdateStep.REPLACING), steps)
+        assertTrue(said.any { it.startsWith("version 1.4.0 answered in ") } && said.any { it.startsWith("version 1.4.0 took the program's place in ") }, "$said")
+        took.inWholeMilliseconds / 1000.0
+    }
+
+    @Test
+    fun whatATrialStartedMayHoldItsOutputOpen() {
+        val took = tookWhileIt(if (windows) "@start \"\" /b /d %SystemRoot% ping -n 25 127.0.0.1\r\n" else "cd /\nsleep 25 &\n")
+        assertTrue(took < 12, "it took $took s")
+    }
+
+    @Test
+    fun aTrialThatAnsweredIsNotWaitedForToEnd() {
+        val took = tookWhileIt(if (windows) "@cd /d %SystemRoot%\r\n@ping -n 25 127.0.0.1 >nul\r\n" else "cd /\nexec sleep 25\n")
+        assertTrue(took < 12, "it took $took s")
     }
 
     @Test

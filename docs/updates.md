@@ -106,7 +106,8 @@ A single file with an `.exe` as its launcher does not start: that is how a Java 
   that against the keys it carries before it downloads anything, and the file against that before it runs or unpacks it. An older or the same
   version is never taken.
 - **A new version that does not start.** It is run once, unseen, before it takes the program's place, and has to say which program and version it
-  is. One that fails is not offered again.
+  is. One that fails is not offered again. Only its answer is waited for, five minutes at most, never what else that run does or starts. The
+  question says so while it lasts, and the program's log has what each step took (`install`'s `step` tells a program without the host).
 - **One that starts and never gets going.** The version before is kept beside the program until the new one has run ten seconds or ended well.
   After three starts without either, the one before is put back.
 - **A download cut off, a full disk, two copies running.** The program's file is only ever replaced by a whole, checked one, by renaming. Each copy

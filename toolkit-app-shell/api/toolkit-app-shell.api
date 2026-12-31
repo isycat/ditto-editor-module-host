@@ -438,6 +438,7 @@ public final class toolkit/appshell/update/Updates {
 	public final fun getAsking ()Ltoolkit/updates/Update;
 	public final fun getFailure ()Ljava/lang/String;
 	public final fun getShare ()Ljava/lang/Float;
+	public final fun getStep ()Ltoolkit/updates/UpdateStep;
 	public final fun getVersion ()Ljava/lang/String;
 	public final fun getWorking ()Z
 	public final fun look (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

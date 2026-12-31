@@ -173,6 +173,8 @@ final class toolkit.appshell.update/Updates { // toolkit.appshell.update/Updates
         final fun <get-failure>(): kotlin/String? // toolkit.appshell.update/Updates.failure.<get-failure>|<get-failure>(){}[0]
     final var share // toolkit.appshell.update/Updates.share|{}share[0]
         final fun <get-share>(): kotlin/Float? // toolkit.appshell.update/Updates.share.<get-share>|<get-share>(){}[0]
+    final var step // toolkit.appshell.update/Updates.step|{}step[0]
+        final fun <get-step>(): toolkit.updates/UpdateStep? // toolkit.appshell.update/Updates.step.<get-step>|<get-step>(){}[0]
     final var working // toolkit.appshell.update/Updates.working|{}working[0]
         final fun <get-working>(): kotlin/Boolean // toolkit.appshell.update/Updates.working.<get-working>|<get-working>(){}[0]
 

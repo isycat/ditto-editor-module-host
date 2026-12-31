@@ -19,6 +19,18 @@ final enum class toolkit.updates/UpdateProblem : kotlin/Enum<toolkit.updates/Upd
     final fun values(): kotlin/Array<toolkit.updates/UpdateProblem> // toolkit.updates/UpdateProblem.values|values#static(){}[0]
 }
 
+final enum class toolkit.updates/UpdateStep : kotlin/Enum<toolkit.updates/UpdateStep> { // toolkit.updates/UpdateStep|null[0]
+    enum entry DOWNLOADING // toolkit.updates/UpdateStep.DOWNLOADING|null[0]
+    enum entry REPLACING // toolkit.updates/UpdateStep.REPLACING|null[0]
+    enum entry TRYING // toolkit.updates/UpdateStep.TRYING|null[0]
+
+    final val entries // toolkit.updates/UpdateStep.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<toolkit.updates/UpdateStep> // toolkit.updates/UpdateStep.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): toolkit.updates/UpdateStep // toolkit.updates/UpdateStep.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<toolkit.updates/UpdateStep> // toolkit.updates/UpdateStep.values|values#static(){}[0]
+}
+
 final class toolkit.updates/ReleaseFormat { // toolkit.updates/ReleaseFormat|null[0]
     constructor <init>(kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ...) // toolkit.updates/ReleaseFormat.<init>|<init>(kotlin.String;kotlin.String;kotlin.Boolean){}[0]
 
@@ -56,6 +68,7 @@ final class toolkit.updates/Update { // toolkit.updates/Update|null[0]
         final fun <get-problem>(): toolkit.updates/UpdateProblem? // toolkit.updates/Update.problem.<get-problem>|<get-problem>(){}[0]
 
     final suspend fun install(kotlin/Function1<kotlin/Float, kotlin/Unit> = ...): kotlin/Boolean // toolkit.updates/Update.install|install(kotlin.Function1<kotlin.Float,kotlin.Unit>){}[0]
+    final suspend fun install(kotlin/Function1<toolkit.updates/UpdateStep, kotlin/Unit>, kotlin/Function1<kotlin/Float, kotlin/Unit>): kotlin/Boolean // toolkit.updates/Update.install|install(kotlin.Function1<toolkit.updates.UpdateStep,kotlin.Unit>;kotlin.Function1<kotlin.Float,kotlin.Unit>){}[0]
 }
 
 final class toolkit.updates/Updater { // toolkit.updates/Updater|null[0]

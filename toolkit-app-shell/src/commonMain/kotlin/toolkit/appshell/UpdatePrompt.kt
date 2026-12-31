@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
@@ -17,9 +18,12 @@ import com.isycat.compose.ditto.DialogWidth
 import com.isycat.compose.ditto.Ditto
 import com.isycat.compose.ditto.ProgressBar
 import com.isycat.compose.ditto.Text
+import kotlinx.coroutines.delay
 import toolkit.appshell.update.Updates
 import toolkit.text.loc
 import toolkit.ui.OverWindow
+import toolkit.updates.UpdateStep
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The question whether to update [program] (its name), over the window it is composed in, while [updates] asks it: Now
@@ -41,7 +45,15 @@ fun UpdatePrompt(updates: Updates, program: String, onNow: () -> Unit, onNextLau
                 "Updating {program}".loc("program" to program), onNextLaunch, width.leavesEnter(), outside = false,
                 foot = { AnswerRow("For next launch".loc, onNextLaunch) },
             ) {
-                Text((if (updates.share != null) "Downloading version {version}" else "Putting version {version} in place").loc("version" to new.version), Modifier.padding(horizontal = 24.dp), color = Ditto.colors.onSurfaceVariant)
+                val doing = when {
+                    updates.share != null -> "Downloading version {version}"
+                    updates.step == UpdateStep.TRYING -> "Starting version {version} once, to see that it works"
+                    else -> "Putting version {version} in place"
+                }
+                Text(doing.loc("version" to new.version), Modifier.padding(horizontal = 24.dp), color = Ditto.colors.onSurfaceVariant)
+                if (updates.step == UpdateStep.TRYING && isLong(updates.step)) {
+                    Text("It is slower than usual. You don't have to wait for it.".loc, Modifier.padding(horizontal = 24.dp), color = Ditto.colors.onSurfaceVariant)
+                }
                 ProgressBar(updates.share, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp))
             }
             else -> DialogFrame(
@@ -58,6 +70,16 @@ fun UpdatePrompt(updates: Updates, program: String, onNow: () -> Unit, onNextLau
         }
     }
 }
+
+/** Whether [step] has taken so long that the person wonders. */
+@Composable
+private fun isLong(step: UpdateStep?): Boolean = produceState(false, step) {
+    value = false
+    delay(LONG)
+    value = true
+}.value
+
+private val LONG = 15.seconds
 
 /**
  * Its one button has the keys as it shows, so a second Enter on "Now" would press it, and the program would not start anew.

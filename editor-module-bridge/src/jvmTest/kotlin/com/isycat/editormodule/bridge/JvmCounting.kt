@@ -51,6 +51,8 @@ class JvmCounting : Counting {
 
     override suspend fun draw(): String = JvmDrawing.start()
 
+    override suspend fun startApart(command: List<String>): Boolean = runCatching { toolkit.shell.Outside.startAnew(command) }.isSuccess
+
     private companion object {
         // Shared by every instance: the bridge's server and a JVM host each make their own.
         val holdsCancelled = MutableStateFlow(0)

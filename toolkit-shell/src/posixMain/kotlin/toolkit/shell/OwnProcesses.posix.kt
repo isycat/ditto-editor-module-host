@@ -22,6 +22,7 @@ import platform.posix.getpid
 import platform.posix.isatty
 import platform.posix.kill
 import platform.posix.pipe
+import platform.posix.setenv
 import platform.posix.setpgid
 import platform.posix.tcgetpgrp
 import platform.posix.write
@@ -31,7 +32,8 @@ import toolkit.files.programDirectory
  * Linux and macOS: the program leads a process group of its own (not where a terminal runs it in its foreground), which
  * what it starts is in, and toolkit-keeper beside the program (toolkit-single-native's keeper_posix.c) ends that group,
  * and what it saw the program start, once the program has ended, a kill included. As it exits, the program stops them
- * itself too, the latest first. What it starts for the person, the keeper starts ([startForPerson]).
+ * itself too, the latest first. What it starts for the person, the keeper starts ([startForPerson]): for a JVM inside the
+ * program too, which finds the keeper by [KEEPER].
  */
 actual object OwnProcesses {
     private val contained = AtomicInt(0)
@@ -100,9 +102,16 @@ actual object OwnProcesses {
             }
             keeper.value = started
             toKeeper.value = ends[1]
+            setenv(KEEPER, "${getpid()} $started ${ends[1]}", 1)
         }
     }
 }
+
+/**
+ * What tells a JVM inside this process of the program's keeper: this process's id, the keeper's, and the pipe it hears on.
+ * What the program starts inherits it, and sees by the first that it is not meant.
+ */
+private const val KEEPER = "TOOLKIT_KEEPER"
 
 /** Stops every process the program started, and what they started, deepest first, but the keeper. */
 private fun stopAll() {
