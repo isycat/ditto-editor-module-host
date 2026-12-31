@@ -83,6 +83,7 @@ public abstract interface class com/isycat/editormodule/extension/DocumentContex
 	public fun replace (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public fun runs-34rOyRA (Lcom/isycat/editormodule/Command;Ljava/lang/Object;)Z
 	public fun runs-34rOyRA (Ltoolkit/appshell/keys/KeyDeclaration;Ljava/lang/Object;)Z
+	public fun saved (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public abstract fun show (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public fun showStart ()V
 	public fun tell (Ltoolkit/ui/Notice;Lcom/isycat/editormodule/extension/EditorDocument;)Z
@@ -110,6 +111,7 @@ public final class com/isycat/editormodule/extension/DocumentContext$DefaultImpl
 	public static fun runs (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/appshell/keys/KeyDeclaration;Ltoolkit/appshell/keys/KeyChord;)Z
 	public static fun runs-34rOyRA (Lcom/isycat/editormodule/extension/DocumentContext;Lcom/isycat/editormodule/Command;Ljava/lang/Object;)Z
 	public static fun runs-34rOyRA (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/appshell/keys/KeyDeclaration;Ljava/lang/Object;)Z
+	public static fun saved (Lcom/isycat/editormodule/extension/DocumentContext;Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public static fun service (Lcom/isycat/editormodule/extension/DocumentContext;Lkotlin/reflect/KClass;)Ljava/lang/Object;
 	public static fun showStart (Lcom/isycat/editormodule/extension/DocumentContext;)V
 	public static fun tell (Lcom/isycat/editormodule/extension/DocumentContext;Ltoolkit/ui/Notice;Lcom/isycat/editormodule/extension/EditorDocument;)Z

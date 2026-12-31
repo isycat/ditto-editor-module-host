@@ -109,8 +109,15 @@ class HostRecovery(
         if (files.kind(directory) != FileKind.DIRECTORY) return emptyList()
         runCatching { pruneSetAside() }
         // A run that crashed after taking another's work ([claim]) holds that work in a directory of its own, offered too.
-        val runDirectories = directories(directory).filter { it != own && it.name != SET_ASIDE && !running(it) }
-            .flatMap { run -> listOf(run) + directories(run).filter { it.name.startsWith(CLAIMED) } }
+        return workIn(directories(directory).filter { it != own && it.name != SET_ASIDE && !running(it) })
+    }
+
+    override suspend fun leftBy(run: String): List<Kept> =
+        workIn(directories(directory).filter { it.name == run && it != own && it.name != SET_ASIDE })
+
+    /** The work in the directories of [runs], and in those of work they had taken. */
+    private suspend fun workIn(runs: List<FilePath>): List<Kept> {
+        val runDirectories = runs.flatMap { run -> listOf(run) + directories(run).filter { it.name.startsWith(CLAIMED) } }
         return runDirectories.flatMap { run ->
             files.entries(run).filter { it.kind == FileKind.FILE && it.path.name.count { c -> c == '.' } == 1 && !saysStart(it.path) }.map { it.path }.sortedBy { it.name }.map { copy ->
                 val lines = runCatching { files.read(note(copy)).decodeToString(throwOnInvalidSequence = true).lines() }.getOrDefault(emptyList())

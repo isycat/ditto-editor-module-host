@@ -40,6 +40,13 @@ interface DocumentRecovery {
     /** The work left by runs no longer running, each copy with its note. */
     suspend fun left(): List<Kept>
 
+    /**
+     * The work kept by the run named [run] ([Runs.own]) alone, though its process may still be ending, which [left] leaves
+     * out: for a program that starts itself again after a failure, with that run's name, and [claim]s what it opened again
+     * so that it is not offered too. Only for a run that writes no more. None by default.
+     */
+    suspend fun leftBy(run: String): List<Kept> = emptyList()
+
     /** Takes [kept] for this run alone and returns it as it now lies; work another run took first is left out. */
     suspend fun claim(kept: List<Kept>): List<Kept>
 

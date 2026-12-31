@@ -187,6 +187,7 @@ public abstract interface class com/isycat/editormodule/host/DocumentRecovery {
 	public abstract fun forget (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
 	public fun leave (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public abstract fun left (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun leftBy (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun noted (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun noted$default (Lcom/isycat/editormodule/host/DocumentRecovery;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun release (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -196,6 +197,7 @@ public abstract interface class com/isycat/editormodule/host/DocumentRecovery {
 
 public final class com/isycat/editormodule/host/DocumentRecovery$DefaultImpls {
 	public static fun leave (Lcom/isycat/editormodule/host/DocumentRecovery;Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public static fun leftBy (Lcom/isycat/editormodule/host/DocumentRecovery;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun noted$default (Lcom/isycat/editormodule/host/DocumentRecovery;Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
@@ -362,6 +364,7 @@ public final class com/isycat/editormodule/host/HostContext : com/isycat/editorm
 	public fun runs (Ltoolkit/appshell/keys/KeyDeclaration;Ltoolkit/appshell/keys/KeyChord;)Z
 	public fun runs-34rOyRA (Lcom/isycat/editormodule/Command;Ljava/lang/Object;)Z
 	public fun runs-34rOyRA (Ltoolkit/appshell/keys/KeyDeclaration;Ljava/lang/Object;)Z
+	public fun saved (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public fun service (Lkotlin/reflect/KClass;)Ljava/lang/Object;
 	public fun shared (Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 	public fun show (Lcom/isycat/editormodule/extension/EditorDocument;)V
@@ -747,6 +750,7 @@ public final class com/isycat/editormodule/host/HostRecovery : com/isycat/editor
 	public final fun getOwn ()Ltoolkit/files/FilePath;
 	public fun leave (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public fun left (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun leftBy (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun noted (Ltoolkit/files/FilePath;Ltoolkit/files/FilePath;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun release (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun setAside (Lcom/isycat/editormodule/host/DocumentRecovery$Kept;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

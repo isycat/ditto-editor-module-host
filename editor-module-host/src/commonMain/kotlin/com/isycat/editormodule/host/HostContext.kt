@@ -71,6 +71,8 @@ class HostContext internal constructor(
 
     override fun replace(document: EditorDocument, with: EditorDocument) = documents.replace(document, with)
 
+    override fun saved(document: EditorDocument) = documents.savedWork(document)
+
     override fun tell(notice: toolkit.ui.Notice, from: EditorDocument?): Boolean {
         documents.tell(notice, from)
         return true

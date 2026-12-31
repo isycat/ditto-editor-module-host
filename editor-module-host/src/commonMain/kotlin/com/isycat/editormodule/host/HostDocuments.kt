@@ -1628,7 +1628,7 @@ open class HostDocuments(
     }
 
     /** [document] is saved, in every view of it: nothing is kept of it against a crash any more. */
-    private fun savedWork(document: EditorDocument) = viewsOf(document).forEach { view ->
+    internal fun savedWork(document: EditorDocument) = viewsOf(document).forEach { view ->
         recovered.removeAll { it === view }
         forgetKept(view)
     }

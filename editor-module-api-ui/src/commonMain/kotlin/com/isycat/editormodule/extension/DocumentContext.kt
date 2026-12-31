@@ -53,6 +53,14 @@ interface DocumentContext : ModuleContext {
     }
 
     /**
+     * Says that a program saved [document] itself, past the host's Save, once that has gone well: as a project of many files,
+     * which one never saved became. The host then does as after a Save of its own, in every view of it: work opened again
+     * after a crash counts as unsaved no more, and the copy kept against one goes. An edit made since is kept again with the
+     * next. On the interface's thread.
+     */
+    fun saved(document: EditorDocument) {}
+
+    /**
      * Tells the person [notice], in place of the one told last from the same document: that a save failed, that a file changed
      * on disk. One told [from] a document shows while that is in front, comes back with it, and goes as it closes; one of
      * work under way ([toolkit.ui.Notice.progress]) stays over the window's other tabs too, with what comes of it. For null it

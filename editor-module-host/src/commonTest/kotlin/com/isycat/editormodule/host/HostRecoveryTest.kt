@@ -92,6 +92,26 @@ class HostRecoveryTest {
         assertTrue(HostRecovery(directory, files, second).left().isEmpty())
     }
 
+    /** Started again by a run that is still ending, a program takes that run's work and no other's. */
+    @Test
+    fun workOfOneRunIsTakenWhileItsProcessStillEnds() = runTest {
+        val files = MemoryFiles()
+        val all = object : Runs {
+            override val own = "next"
+            override val started: String? = null
+            override suspend fun running(name: String, started: String?) = true
+        }
+        for (run in listOf("ending", "beside")) files.write(directory.resolve(run).resolve("1.note"), "of $run".encodeToByteArray())
+        val next = HostRecovery(directory, files, all)
+        assertTrue(next.left().isEmpty())
+        val taken = next.claim(next.leftBy("ending"))
+        assertEquals(listOf("of ending"), taken.map { files.read(it.copy).decodeToString() })
+        assertTrue(next.leftBy("ending").isEmpty(), "taken once")
+        assertTrue(next.leftBy("next").isEmpty(), "its own is not left")
+        next.release(taken)
+        assertEquals(listOf("of beside"), next.leftBy("beside").map { files.read(it.copy).decodeToString() })
+    }
+
     /** The person asked for it: "Open it" may not end in nothing opened and nothing said. */
     @Test
     fun workThatDoesNotMoveOpensFromWhereItLies() = runTest {
@@ -385,6 +405,55 @@ class HostRecoveryTest {
         assertEquals(listOf("newer"), HostRecovery(directory, files, Runs.ended("next")).left().map { files.read(it.copy).decodeToString() })
     }
 
+    /**
+     * Work never saved that the program saves itself, as a project the host keeps nothing of: its copy goes though it was
+     * edited again at once, and a later crash offers nothing of it. Without such a save the work is offered.
+     */
+    @Test
+    fun aDocumentTheProgramSavedItselfLetsItsCopyGo() = runTest {
+        for (saves in listOf(false, true)) {
+            val host = MemoryHost()
+            val documents = HostDocuments(
+                "Notes", HostExtensions(), Log(), NoDialogs, CoroutineScope(Dispatchers.Unconfined),
+                platform = host, recovery = HostRecovery(directory, host.files, Runs.ended("run")),
+            )
+            val document = BecomesAProject()
+            documents.show(document)
+            documents.keepUnsaved()
+            if (saves) {
+                document.project = true
+                documents.documentContext.saved(document)
+            }
+            // Edited since: still unsaved, and a project's work is not the host's to keep.
+            documents.keepUnsaved()
+            val left = HostRecovery(directory, host.files, Runs.ended("next")).left()
+            assertEquals(if (saves) emptyList() else listOf("new"), left.map { it.title })
+        }
+    }
+
+    /** Opened again after a crash and saved by the program itself, a document is unsaved no more. */
+    @Test
+    fun workOpenedAgainIsSavedOnceTheProgramSavedIt() = runTest {
+        val host = MemoryHost()
+        host.files.write(FilePath.of("/recovery/crashed/1.note"), "note: typed".encodeToByteArray())
+        val next = HostDocuments(
+            "Notes", HostExtensions.of(listOf(com.isycat.editormodule.sample.NoteModule())), Log(), NoDialogs, CoroutineScope(Dispatchers.Unconfined),
+            platform = host, recovery = HostRecovery(directory, host.files, Runs.ended("next")),
+        )
+        next.openLeftUnsaved()
+        val note = next.front as com.isycat.editormodule.sample.NoteModule.Note
+        assertTrue(next.unsaved(note))
+        val file = FilePath.of("/notes/kept.note")
+        val snapshot = note.snapshot()
+        snapshot.write(host.files, file)
+        snapshot.savedAs(file)
+        assertTrue(next.unsaved(note), "the host has not heard of it")
+        next.documentContext.saved(note)
+        assertEquals(false, next.unsaved(note))
+        next.quit()
+        assertNull(next.asking)
+    }
+
     /** A document that writes its own file alone is kept by its crash copy, and Save still asks the document itself. */
     @Test
     fun aDocumentThatWritesItsOwnFileIsKeptAgainstACrash() {
@@ -531,6 +600,20 @@ private class FailsToSave(override val file: FilePath) : EditorDocument {
         dirty = false
         return answer.await().also { if (it != com.isycat.editormodule.extension.SaveOutcome.Saved) dirty = true }
     }
+
+    @Composable
+    override fun Content(modifier: Modifier) {}
+}
+
+/** A document never saved, always with work unsaved, until it is a [project], which the host keeps no copy of. */
+private class BecomesAProject : EditorDocument {
+    var project = false
+    override val file: FilePath? = null
+    override val title get() = "new"
+    override val untitled get() = !project
+    override val dirty = true
+    override val undo: UndoStack? = null
+    override fun crashCopy(): DocumentSnapshot? = if (project) null else TextSnapshot("typed") {}
 
     @Composable
     override fun Content(modifier: Modifier) {}

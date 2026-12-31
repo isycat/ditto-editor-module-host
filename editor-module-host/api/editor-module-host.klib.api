@@ -67,6 +67,7 @@ abstract interface com.isycat.editormodule.host/DocumentRecovery { // com.isycat
     abstract suspend fun setAside(com.isycat.editormodule.host/DocumentRecovery.Kept): toolkit.files/FilePath // com.isycat.editormodule.host/DocumentRecovery.setAside|setAside(com.isycat.editormodule.host.DocumentRecovery.Kept){}[0]
     abstract suspend fun tooLarge(toolkit.files/FilePath): kotlin/Boolean // com.isycat.editormodule.host/DocumentRecovery.tooLarge|tooLarge(toolkit.files.FilePath){}[0]
     open fun leave(com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.host/DocumentRecovery.leave|leave(com.isycat.editormodule.extension.EditorDocument){}[0]
+    open suspend fun leftBy(kotlin/String): kotlin.collections/List<com.isycat.editormodule.host/DocumentRecovery.Kept> // com.isycat.editormodule.host/DocumentRecovery.leftBy|leftBy(kotlin.String){}[0]
 
     final class Kept { // com.isycat.editormodule.host/DocumentRecovery.Kept|null[0]
         constructor <init>(toolkit.files/FilePath, toolkit.files/FilePath?, kotlin/String, kotlin/String? = ...) // com.isycat.editormodule.host/DocumentRecovery.Kept.<init>|<init>(toolkit.files.FilePath;toolkit.files.FilePath?;kotlin.String;kotlin.String?){}[0]
@@ -461,6 +462,7 @@ final class com.isycat.editormodule.host/HostContext : com.isycat.editormodule.e
     final fun runs(com.isycat.editormodule/Command, toolkit.appshell.keys/KeyChord): kotlin/Boolean // com.isycat.editormodule.host/HostContext.runs|runs(com.isycat.editormodule.Command;toolkit.appshell.keys.KeyChord){}[0]
     final fun runs(toolkit.appshell.keys/KeyDeclaration, androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean // com.isycat.editormodule.host/HostContext.runs|runs(toolkit.appshell.keys.KeyDeclaration;androidx.compose.ui.input.key.KeyEvent){}[0]
     final fun runs(toolkit.appshell.keys/KeyDeclaration, toolkit.appshell.keys/KeyChord): kotlin/Boolean // com.isycat.editormodule.host/HostContext.runs|runs(toolkit.appshell.keys.KeyDeclaration;toolkit.appshell.keys.KeyChord){}[0]
+    final fun saved(com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.host/HostContext.saved|saved(com.isycat.editormodule.extension.EditorDocument){}[0]
     final fun show(com.isycat.editormodule.extension/EditorDocument) // com.isycat.editormodule.host/HostContext.show|show(com.isycat.editormodule.extension.EditorDocument){}[0]
     final fun showStart() // com.isycat.editormodule.host/HostContext.showStart|showStart(){}[0]
     final fun tell(toolkit.ui/Notice, com.isycat.editormodule.extension/EditorDocument?): kotlin/Boolean // com.isycat.editormodule.host/HostContext.tell|tell(toolkit.ui.Notice;com.isycat.editormodule.extension.EditorDocument?){}[0]
@@ -652,6 +654,7 @@ final class com.isycat.editormodule.host/HostRecovery : com.isycat.editormodule.
     final suspend fun close() // com.isycat.editormodule.host/HostRecovery.close|close(){}[0]
     final suspend fun delete(kotlin.collections/List<toolkit.files/FilePath>) // com.isycat.editormodule.host/HostRecovery.delete|delete(kotlin.collections.List<toolkit.files.FilePath>){}[0]
     final suspend fun left(): kotlin.collections/List<com.isycat.editormodule.host/DocumentRecovery.Kept> // com.isycat.editormodule.host/HostRecovery.left|left(){}[0]
+    final suspend fun leftBy(kotlin/String): kotlin.collections/List<com.isycat.editormodule.host/DocumentRecovery.Kept> // com.isycat.editormodule.host/HostRecovery.leftBy|leftBy(kotlin.String){}[0]
     final suspend fun noted(toolkit.files/FilePath, toolkit.files/FilePath?, kotlin/String, kotlin/String?) // com.isycat.editormodule.host/HostRecovery.noted|noted(toolkit.files.FilePath;toolkit.files.FilePath?;kotlin.String;kotlin.String?){}[0]
     final suspend fun release(kotlin.collections/List<com.isycat.editormodule.host/DocumentRecovery.Kept>) // com.isycat.editormodule.host/HostRecovery.release|release(kotlin.collections.List<com.isycat.editormodule.host.DocumentRecovery.Kept>){}[0]
     final suspend fun setAside(com.isycat.editormodule.host/DocumentRecovery.Kept): toolkit.files/FilePath // com.isycat.editormodule.host/HostRecovery.setAside|setAside(com.isycat.editormodule.host.DocumentRecovery.Kept){}[0]
