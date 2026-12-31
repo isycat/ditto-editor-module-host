@@ -240,6 +240,7 @@ class EditorProgram(
     /**
      * Where its new versions come from: the frame's runEditor then asks at its start whether to update, and does it, on
      * Windows, macOS and Linux (docs/updates.md). The version it has is its [about]'s, unless this names it. No updates where null.
+     * In a browser, where nothing updates itself, it is where the program's desktop app is offered from.
      */
     val updates: toolkit.updates.UpdaterConfig? = null,
     /**

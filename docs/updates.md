@@ -47,6 +47,17 @@ EditorProgram(
 | **For next launch** | The new version comes in while the person works, unseen. The next start is the new version. |
 | **Not today** (Escape) | Nothing, and no question until the date changes where the person is. |
 
+### In a browser
+
+A page never updates itself. A program that names its `updates` there too offers its desktop app instead, on the first visit, as a notice: "We strongly
+recommend the native dittoCODE app for Windows. Get it?" It is shown to people on Windows, macOS and Linux, never on a phone or tablet, nor in a page shown within another.
+
+| Answer | What happens |
+|---|---|
+| **No thx, boomer 💅** | It is never asked again in this browser. |
+| **maybe later** | It is asked again after a week. |
+| **omg yes!** | The repository's newest release opens in a new tab, and it is never asked again. |
+
 ## What is read
 
 - **The repository is a public one.** Releases are read without signing in, and no program ever carries a token. For a private repository the

@@ -235,7 +235,8 @@ fun BrowserScreen(state: HostDocuments, program: EditorProgram) {
         val stop = PageKeys(keys).listen()
         onDispose { stop() }
     }
-    CompositionLocalProvider(LocalEditorParent provides { THE_PAGE }) {
+    val desktopApp = remember(program) { desktopAppOffer(program) }
+    CompositionLocalProvider(LocalEditorParent provides { THE_PAGE }, LocalDesktopAppOffer provides desktopApp) {
         InPageLetters { EditorWindow(state, program, LayerWindows, keys, composeKeys = true, search, searching, onSearched = { searching = false }) }
     }
 }
