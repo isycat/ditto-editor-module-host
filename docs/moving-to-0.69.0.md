@@ -26,14 +26,6 @@ What a program does:
 `BugSubmitter.send` is what the card calls now, and `submit` by default; `pressed` comes first, as the person submits.
 `SubmittedFeedback.opened` is false where the browser let no tab open: the notice then has "Open".
 
-## A page recommends the program's desktop app
-
-On the first visit a page recommends the program's native app, as a notice: "No thx, boomer 💅" is never asked again, "maybe later" is in a
-week, and "yes!" opens the newest release in a new tab ([updates.md](updates.md#in-a-browser)).
-
-What a program does: it gives its `EditorProgram` the same `updates` in the page as on a desktop. One whose page has them already does
-nothing, and one that gives none there shows no such notice.
-
 ## Fixed
 
 - Linux and macOS: a program opens again by itself after an update's "Now" where it ended faster than what starts it looked. Before,
