@@ -603,6 +603,8 @@ class FilePicker(
         }
         val rows = remember(root) { androidx.compose.runtime.derivedStateOf { treeRows(root, children, open) } }.value
         val list = rememberLazyListState()
+        // Room for arrows only where a directory has others in it, or is not read yet.
+        val arrows = rows.any { (directory, _) -> children[directory]?.isEmpty() != true }
         Box(modifier) {
             LazyColumn(Modifier.fillMaxSize().middleButtonAutoScroll(list).padding(vertical = 6.dp), state = list) {
                 itemsIndexed(rows, key = { _, row -> row.first.toString() }) { _, (directory, depth) ->
@@ -613,7 +615,7 @@ class FilePicker(
                     val known = children[directory]
                     TreeRow(
                         directory, if (depth == 0) scope.name else directory.fileName.toString(), if (depth == 0) scope.icon else Icons.Directory, depth,
-                        here = browser.dir == directory, expanded = expanded, leaf = known != null && known.isEmpty(),
+                        here = browser.dir == directory, expanded = expanded, leaf = known != null && known.isEmpty(), arrows = arrows,
                         toggle = { open[directory] = !expanded },
                         choose = {
                             browser.go(directory)
@@ -627,7 +629,7 @@ class FilePicker(
     }
 
     @Composable
-    private fun TreeRow(directory: Path, name: String, icon: ImageVector, depth: Int, here: Boolean, expanded: Boolean, leaf: Boolean, toggle: () -> Unit, choose: () -> Unit) {
+    private fun TreeRow(directory: Path, name: String, icon: ImageVector, depth: Int, here: Boolean, expanded: Boolean, leaf: Boolean, arrows: Boolean, toggle: () -> Unit, choose: () -> Unit) {
         val hover = rememberHover()
         val colors = Theme.colors
         Row(
@@ -638,7 +640,7 @@ class FilePicker(
                 .padding(start = (depth * 12).dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(18.dp).clickable(enabled = !leaf, onClick = toggle), contentAlignment = Alignment.Center) {
+            if (arrows) Box(Modifier.size(18.dp).clickable(enabled = !leaf, onClick = toggle), contentAlignment = Alignment.Center) {
                 if (!leaf) Icon(if (expanded) Icons.ChevronDown else Icons.ChevronRight, tint = colors.textMuted, size = 11.dp)
             }
             Icon(icon, tint = if (here) colors.accent else colors.textSecondary, size = 15.dp)
