@@ -1,5 +1,7 @@
 # Host 0.69.0
 
+It takes compose-lib 1.0.70.
+
 ## Feedback works in a page, and is in every program's menu
 
 `runBrowserEditor`, `BrowserEditor` and `BrowserScreen` have the feedback card now, as the desktops do. It opens with F8 there, as
@@ -25,6 +27,21 @@ What a program does:
 
 `BugSubmitter.send` is what the card calls now, and `submit` by default; `pressed` comes first, as the person submits.
 `SubmittedFeedback.opened` is false where the browser let no tab open: the notice then has "Open".
+
+## A page recommends the program's desktop app
+
+On the first visit a page recommends the program's native app, as a notice: "No thx, boomer 💅" is never asked again, "maybe later" is in a
+week, and "yes!" opens the newest release in a new tab ([updates.md](updates.md#in-a-browser)).
+
+What a program does: it gives its `EditorProgram` the same `updates` in the page as on a desktop. One whose page has them already does
+nothing, and one that gives none there shows no such notice.
+
+## In every panel
+
+- X/Y/Z, W/H and W/H/D stand in the column of the other rows' values. In a narrow panel all names give way together.
+- A number with soft limits stops at them while it is dragged; typing still goes past them. Outside of them, below as above, a yellow line
+  stands under the whole field.
+- `RangeRow` is a number a person named, with a least and a most of its own under it: `Limits.of(min, max)` makes its limits.
 
 ## Fixed
 

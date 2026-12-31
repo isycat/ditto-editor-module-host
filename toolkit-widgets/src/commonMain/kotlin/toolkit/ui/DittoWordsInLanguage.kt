@@ -255,6 +255,7 @@ internal object DittoWordsInLanguage : DittoWords() {
     override fun inApp(app: String): String = "in {app}".loc("app" to app)
     override fun unlink(what: String): String = "Unlink from {what}".loc("what" to what)
     override fun remove(what: String): String = "Remove {what}".loc("what" to what)
+    override fun rangeOf(what: String): String = "Range of {what}".loc("what" to what)
     override fun fold(what: String): String = "Fold {what}".loc("what" to what)
     override fun unfold(what: String): String = "Unfold {what}".loc("what" to what)
     override fun show(what: String): String = "Show {what}".loc("what" to what)
