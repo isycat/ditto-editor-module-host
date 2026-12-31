@@ -120,6 +120,15 @@ class UpdaterTest {
     }
 
     @Test
+    fun whateverGoesWrongACheckOnlyFindsNothing() = runBlocking {
+        val broken = object : Place by ProgramPlace(program) {
+            override fun writable(): Boolean = error("no such place")
+        }
+        assertNull(DesktopMachine(config, "notes", "1.3.0", { said += it }, broken).check())
+        assertEquals(listOf("no updates: no such place"), said.toList())
+    }
+
+    @Test
     fun startedAnewTheNewOneWaitsForTheOneThatAsked() = runBlocking {
         install("1.3.0")
         assertTrue(run("1.3.0").startAnew(listOf("a.note")))

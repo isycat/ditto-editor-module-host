@@ -137,6 +137,26 @@ class ProgramPlaceTest {
     }
 
     @Test
+    fun aProgramNamedFromWhereItWasStartedIsFoundWhole() {
+        val named = updates(ByteArray(0), FilePath.of("notes"))
+        assertEquals(Disk.absolute(FilePath.of("notes")), named.program)
+        assertTrue(named.writable())
+        assertNull(named.kept)
+    }
+
+    @Test
+    fun theTrialAnswersBesideTheProgram() = runBlocking {
+        put(program, script("notes 1.3.0"))
+        val tells = if (windows) "@(echo %TOOLKIT_UPDATE_TRIAL%)>seen\r\n" else "printf '%s' \"\$TOOLKIT_UPDATE_TRIAL\" > seen\n"
+        val bytes = script("notes 1.4.0") + tells.encodeToByteArray()
+        val updates = updates(bytes)
+        val before = updates.install(updates.download("", released(bytes)) {}, "notes", new)
+        val answer = FilePath.of(Disk.read(directory.resolve("seen")).decodeToString().trim())
+        assertEquals(directory, answer.parent?.parent, "$answer")
+        assertEquals(setOf(program.name, before, "seen"), beside)
+    }
+
+    @Test
     fun aPlaceThatCannotBeWrittenToIsKnown() {
         Disk.write(directory.resolve("file"), ByteArray(1))
         assertTrue(!updates(ByteArray(0), directory.resolve("file/notes")).writable())
