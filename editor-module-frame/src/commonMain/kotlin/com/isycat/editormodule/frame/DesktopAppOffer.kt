@@ -69,7 +69,7 @@ internal fun DesktopAppBar(offer: DesktopAppOffer, program: String) {
         about = "It uses all your processor cores, saves straight to your files and gets every shortcut.".loc,
         icon = DittoIcons.DesktopWindows,
         actions = listOf(
-            NoticeAction("No thx, boomer 💅".loc, ButtonKind.Text) { offer.never() },
+            NoticeAction("No thx, boomer 💅".loc, ButtonKind.Plain) { offer.never() },
             NoticeAction("maybe later".loc, ButtonKind.Plain) { offer.later() },
             NoticeAction("omg yes!".loc, ButtonKind.Main) {
                 links.openUri(offer.page)
