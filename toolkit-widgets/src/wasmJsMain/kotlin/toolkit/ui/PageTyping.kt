@@ -75,8 +75,8 @@ private class Unread {
     private var latest = 0
     private var composing = false
 
-    /** The element typed into last. */
-    private var element: HTMLElement? = null
+    /** The element typed into last, as long as something else has it: a closed document's would keep the whole document. */
+    private var element: WeakRef? = null
 
     /** Listens to the page until the answer is called. */
     fun listen(): () -> Unit {
@@ -88,7 +88,7 @@ private class Unread {
     }
 
     private fun came(event: Event) {
-        element = typedInto(event) ?: return
+        element = WeakRef(typedInto(event) ?: return)
         if (event.type == "compositionstart") composing = true
         if (event.type == "compositionend") composing = false
         val mine = ++latest
@@ -99,7 +99,7 @@ private class Unread {
 
     /** Gives the element typed into the text and caret of [value], where it holds another text. */
     fun holds(value: TextFieldValue) {
-        val element = element?.takeIf { it.isConnected && !composing && it.textContent != value.text } ?: return
+        val element = element?.deref()?.takeIf { it.isConnected && !composing && it.textContent != value.text } ?: return
         element.textContent = value.text
         putCaret(element, value.selection.min, value.selection.max)
     }
@@ -108,6 +108,11 @@ private class Unread {
         /** What Compose's text input puts off to the next frame (its DomInputStrategy). */
         val READ_LATER = listOf("keydown", "keyup", "beforeinput", "compositionend")
     }
+}
+
+/** The page's own reference that keeps nothing alive. */
+private external class WeakRef(target: HTMLElement) : JsAny {
+    fun deref(): HTMLElement?
 }
 
 /** The hidden element Compose types into, where [event] is its own. */

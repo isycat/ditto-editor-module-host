@@ -27,3 +27,5 @@ packed as before.
 - Windows: the files a single-file program opens show its document icon, where it carries one (`<program>-doc.ico`,
   `<product>-doc.ico` or `document-icon.ico` beside its launcher in the app directory). It is kept in `~/.ditto/icons`. Where
   the person made the program the opener of its files before, the icon changes at the next start, and nothing is asked again.
+- Web: a closed document is freed once a key was pressed in one of its text fields. The page's typing and the panels' Tab each
+  kept the last key's element, and with it the document.
