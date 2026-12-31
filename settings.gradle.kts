@@ -22,6 +22,7 @@ pluginManagement {
         kotlin("multiplatform") version kotlin
         kotlin("jvm") version kotlin
         kotlin("plugin.compose") version kotlin
+        kotlin("plugin.serialization") version kotlin
     }
 }
 
@@ -30,6 +31,7 @@ plugins {
     kotlin("multiplatform") apply false
     kotlin("jvm") apply false
     kotlin("plugin.compose") apply false
+    kotlin("plugin.serialization") apply false
 }
 
 dependencyResolutionManagement {
@@ -82,6 +84,9 @@ include(":toolkit-updates")
 // The system's web engine as a view, and the program each system's runs in.
 include(":toolkit-webview")
 include(":toolkit-webview-native")
+// Projects kept in git and on GitHub, for the programs that name it: nothing of the host stands on it (docs/git-modules.md).
+include(":ditto-git")
+include(":ditto-git-ui")
 include(":toolkit-single-native")
 include(":toolkit-package")
 // The agent every test runs with: no test window takes the focus, a hung test is stopped with its stacks.
