@@ -84,15 +84,30 @@ class EditorColors(
 /** The design's colours, which a window whose program provides none is drawn in. */
 private val StandardColors = EditorColors()
 
-/** These colours for the design's own parts: its own where they are the standard ones, else those of them that a program chose. */
-internal fun EditorColors.inDitto(): DittoColors = if (this === StandardColors) DarkColors else DarkColors.copy(
-    primary = accent, lineTool = accent, accentText = accent,
-    primaryContainer = selection, secondaryContainer = selection, onPrimaryContainer = text, onSecondaryContainer = text,
-    surface = window, surfaceLow = panel, surfaceContainer = header, surfaceLowest = field, surfaceHigh = hover, surfaceHighest = pressed,
-    glass = panelRaised.copy(alpha = DarkColors.glass.alpha), dialog = panelRaised.copy(alpha = DarkColors.dialog.alpha), card = panelRaised,
-    onSurface = text, onSurfaceVariant = textSecondary, outline = borderStrong, outlineVariant = border, line = border,
-    axisX = axisX, axisY = axisY, axisZ = axisZ, warning = warning, error = error, success = success, scrim = scrim,
-)
+/**
+ * These colours for the design's own parts. Each part's colour is the design's but where the program names another than the
+ * standard one for it: a program changes what it names and nothing else, and one that names the design's own values, as a
+ * copy of its list does, looks as one that names none. What floats, and a dialog, stand on [panel]'s ground.
+ */
+internal fun EditorColors.inDitto(): DittoColors {
+    val standard = StandardColors
+    if (this === standard) return DarkColors
+    fun of(named: EditorColors.() -> Color, design: Color): Color = named().let { if (it == standard.named()) design else it }
+    return with(DarkColors) {
+        copy(
+            primary = of({ accent }, primary), lineTool = of({ accent }, lineTool), accentText = of({ accent }, accentText),
+            primaryContainer = of({ selection }, primaryContainer), secondaryContainer = of({ selection }, secondaryContainer),
+            onPrimaryContainer = of({ text }, onPrimaryContainer), onSecondaryContainer = of({ text }, onSecondaryContainer),
+            surface = of({ window }, surface), surfaceLow = of({ panel }, surfaceLow), surfaceContainer = of({ header }, surfaceContainer),
+            surfaceLowest = of({ field }, surfaceLowest), surfaceHigh = of({ hover }, surfaceHigh), surfaceHighest = of({ pressed }, surfaceHighest),
+            glass = of({ panel }, glass).copy(alpha = glass.alpha), dialog = of({ panel }, dialog).copy(alpha = dialog.alpha), card = of({ panelRaised }, card),
+            onSurface = of({ text }, onSurface), onSurfaceVariant = of({ textSecondary }, onSurfaceVariant),
+            outline = of({ borderStrong }, outline), outlineVariant = of({ border }, outlineVariant), line = of({ border }, line),
+            axisX = of({ axisX }, axisX), axisY = of({ axisY }, axisY), axisZ = of({ axisZ }, axisZ),
+            warning = of({ warning }, warning), error = of({ error }, error), success = of({ success }, success), scrim = of({ scrim }, scrim),
+        )
+    }
+}
 
 /**
  * The families the interface writes in: Roboto Flex, JetBrains Mono for keys and paths and Source Code Pro for code. The
@@ -116,7 +131,10 @@ fun useDittoFonts(read: (file: String) -> ByteArray) {
  * text's own font, on the desktop as on a page: never from whatever font the system has (Segoe UI's own arrows on
  * Windows), nor one a page would fetch.
  */
-internal val symbolFamily: FontFamily? by lazy { symbolFont()?.let { FontFamily(it) } }
+internal val symbolFamily: FontFamily? get() = symbolsMade ?: symbolFont()?.let { FontFamily(it) }?.also { symbolsMade = it }
+
+// Kept once there is one: a page's comes after its first text may have asked for it.
+private var symbolsMade: FontFamily? = null
 
 /** Toolkit Symbols, as the platform reads it: from the classpath on the desktop, from beside the page on a page. */
 internal expect fun symbolFont(): Font?
@@ -298,7 +316,9 @@ private fun DittoPopups(content: @Composable () -> Unit) {
     )
 }
 
-private val signFont: SignFont? by lazy { symbolFamily?.let { SignFont(it, SIGNS) } }
+private val signFont: SignFont? get() = signsMade ?: symbolFamily?.let { SignFont(it, SIGNS) }?.also { signsMade = it }
+
+private var signsMade: SignFont? = null
 
 /** [text] as its window's while the window shows, and the one the keys are in while the window has the keyboard. */
 @Composable

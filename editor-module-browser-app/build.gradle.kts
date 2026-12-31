@@ -23,4 +23,11 @@ kotlin {
     }
 }
 
+// The interface's fonts beside the page, as every program's page build lays them.
+evaluationDependsOn(":toolkit-widgets")
+val pageFonts = project(":toolkit-widgets").tasks.named<Jar>("page")
+tasks.named<ProcessResources>("wasmJsProcessResources") {
+    from(pageFonts.map { zipTree(it.archiveFile) }) { exclude("META-INF/**") }
+}
+
 ditto.gradle.WasmSkiko.add(project, libs.versions.skiko.get())
