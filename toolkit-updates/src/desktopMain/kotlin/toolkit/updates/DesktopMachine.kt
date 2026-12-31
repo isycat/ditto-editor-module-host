@@ -14,7 +14,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 internal actual fun machineOf(config: UpdaterConfig, program: String, version: String?, log: (String) -> Unit): Machine? =
-    if (hasNoOwnUpdates()) null else DesktopMachine(config, program, version, log, ProgramPlace(updatedProgram()))
+    if (hasNoOwnUpdates()) null else DesktopMachine(config, program, version, log, ProgramPlace(updatedProgram(), log = log))
 
 /** Updates on Windows, macOS and Linux: finds a release, and has the [place] bring it in. */
 internal class DesktopMachine(
@@ -90,7 +90,7 @@ internal class DesktopMachine(
             when {
                 kept().broken == file.version.toString() -> null.also { log("version ${file.version} does not start here, and is left alone") }
                 runCatching { place.holds(file) }.getOrDefault(false) -> null.also { log("version ${file.version} is in place for the next start") }
-                else -> Update(file.version.toString()) { progress -> bring(file, progress) }
+                else -> Update(file.version.toString()) { progress, step -> bring(file, progress, step) }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -153,13 +153,14 @@ internal class DesktopMachine(
     private fun address(tag: String, file: String) = "${config.server.site}/${config.repository}/releases/download/$tag/$file"
 
     /** Puts [file] in the program's place, one at a time however often it is asked for: why it did not, null where it did. */
-    private suspend fun bring(file: ReleaseFile, progress: (Float) -> Unit): UpdateProblem? = one.withLock {
+    private suspend fun bring(file: ReleaseFile, progress: (Float) -> Unit, step: (UpdateStep) -> Unit): UpdateProblem? = one.withLock {
         withContext(waiting) {
             val version = file.version.toString()
             try {
                 if (!runCatching { place.holds(file) }.getOrDefault(false)) {
+                    step(UpdateStep.DOWNLOADING)
                     val downloaded = place.download(address(file.tag, file.name), file, progress)
-                    val before = place.install(downloaded, program, file.version)
+                    val before = place.install(downloaded, program, file.version, step)
                     keep { it.copy(trying = Trying(version, 0, before)) }
                     log("version $version is in place for the next start")
                 }

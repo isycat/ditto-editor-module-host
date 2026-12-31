@@ -29,6 +29,7 @@ public final class toolkit/updates/Update {
 	public final fun getProblem ()Ltoolkit/updates/UpdateProblem;
 	public final fun getVersion ()Ljava/lang/String;
 	public final fun install (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun install (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun install$default (Ltoolkit/updates/Update;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
@@ -40,6 +41,15 @@ public final class toolkit/updates/UpdateProblem : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ltoolkit/updates/UpdateProblem;
 	public static fun values ()[Ltoolkit/updates/UpdateProblem;
+}
+
+public final class toolkit/updates/UpdateStep : java/lang/Enum {
+	public static final field DOWNLOADING Ltoolkit/updates/UpdateStep;
+	public static final field REPLACING Ltoolkit/updates/UpdateStep;
+	public static final field TRYING Ltoolkit/updates/UpdateStep;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltoolkit/updates/UpdateStep;
+	public static fun values ()[Ltoolkit/updates/UpdateStep;
 }
 
 public final class toolkit/updates/Updater {

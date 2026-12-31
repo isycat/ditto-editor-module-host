@@ -66,11 +66,13 @@ class Updater internal constructor(private val machine: Machine?) {
 }
 
 /** A newer version, known to be the program's maker's ([Updater.check]). A program makes one itself only to test or draw what it shows of it, [bring] standing in for the download. */
-class Update(
+class Update internal constructor(
     /** Its version, as "1.4.0". */
     val version: String,
-    private val bring: suspend ((Float) -> Unit) -> UpdateProblem?,
+    private val bring: suspend ((Float) -> Unit, (UpdateStep) -> Unit) -> UpdateProblem?,
 ) {
+    constructor(version: String, bring: suspend ((Float) -> Unit) -> UpdateProblem?) : this(version, { progress, _ -> bring(progress) })
+
     /** Why the last [install] did not put it in place; null where it did, or none was asked for. */
     var problem: UpdateProblem? = null
         private set
@@ -79,10 +81,25 @@ class Update(
      * Downloads it, checks it, and puts it in the program's place, [progress] told how much is downloaded, from 0 to 1. The
      * program that runs goes on as it is, and the next start is the new version. False where it could not be ([problem]).
      */
-    suspend fun install(progress: (Float) -> Unit = {}): Boolean {
-        problem = bring(progress)
+    suspend fun install(progress: (Float) -> Unit = {}): Boolean = install({}, progress)
+
+    /** Installs it as the other does, [step] told what is being done, as each step begins: what follows the download can take minutes on a busy machine. */
+    suspend fun install(step: (UpdateStep) -> Unit, progress: (Float) -> Unit): Boolean {
+        problem = bring(progress, step)
         return problem == null
     }
+}
+
+/** What is being done to put a new version in place. */
+enum class UpdateStep {
+    /** It is downloaded and checked. */
+    DOWNLOADING,
+
+    /** It is started once where nobody sees it, to know that it starts here: the first start of all, in which the system may look it over too. */
+    TRYING,
+
+    /** It takes the program's place. */
+    REPLACING,
 }
 
 /** Why a new version was not put in place. */

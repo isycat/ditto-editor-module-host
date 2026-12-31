@@ -1,8 +1,9 @@
 package toolkit.updates
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -17,6 +18,7 @@ import toolkit.shell.Web
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /** The environment variable that tells a run it is a trial, and names the file it answers in. */
@@ -87,8 +89,8 @@ internal interface Place {
     /** Downloads [file] from [url] beside the program, [told] how much of it is there, and gives it only where it is the file that was signed. */
     suspend fun download(url: String, file: ReleaseFile, told: (Float) -> Unit): FilePath
 
-    /** Runs the [downloaded] version of the program [id] once, unseen, and puts it in the program's place where it said it is [version]; gives the name the one before it is kept under, beside it. */
-    suspend fun install(downloaded: FilePath, id: String, version: Version): String
+    /** Runs the [downloaded] version of the program [id] once, unseen, and puts it in the program's place where it said it is [version]; gives the name the one before it is kept under, beside it. Tells which [step] it is at. */
+    suspend fun install(downloaded: FilePath, id: String, version: Version, step: (UpdateStep) -> Unit = {}): String
 
     /** Lets go of the versions before this one, and of downloads nobody finished. */
     fun tidy()
@@ -121,12 +123,16 @@ internal class ProgramPlace(
     program: FilePath?,
     override val system: String = updateSystemName,
     private val trialTakes: Duration = 5.minutes,
+    /** How long a trial that answered has to end by itself. */
+    private val trialEnds: Duration = 5.seconds,
     /** How much is asked for at a time. */
     private val piece: Int = 8 shl 20,
     private val pauses: List<Long> = listOf(500, 2_000, 5_000, 10_000),
     /** The web: an address read whole, and a part of one. */
     private val whole: (String) -> ByteArray? = { Web.get(it) },
     private val part: (String, Long, Int) -> ByteArray? = { url, from, length -> Web.part(url, from, length) },
+    /** Hears of each step what it took, and of a long one that it is still at it. */
+    private val log: (String) -> Unit = {},
 ) : Place {
     /** Whole from the start, however the program was named: the directory a short name is read from may be another later. */
     override val program: FilePath? = program?.let { named -> runCatching { Disk.absolute(named) }.getOrNull() }
@@ -164,6 +170,7 @@ internal class ProgramPlace(
     override suspend fun download(url: String, file: ReleaseFile, told: (Float) -> Unit): FilePath {
         val packed = ends("app")
         val to = beside(if (packed) "download.zip" else "new$ending")
+        val since = TimeSource.Monotonic.markNow()
         try {
             Disk.delete(to)
             var at = 0L
@@ -187,6 +194,7 @@ internal class ProgramPlace(
             }
             if (hexOf(sha.digest()) != file.sha256) throw UpdateFailure(UpdateProblem.DAMAGED, "the download is not the file that was released")
             if (!packed) makeRunnable(to)
+            log("version ${file.version} is downloaded and checked, ${file.size shr 20} MB in ${told(since)}")
             return to
         } catch (failed: Throwable) {
             runCatching { Disk.delete(to) }
@@ -203,12 +211,15 @@ internal class ProgramPlace(
         throw UpdateFailure(UpdateProblem.OFFLINE, "the download stopped")
     }
 
-    override suspend fun install(downloaded: FilePath, id: String, version: Version): String {
+    override suspend fun install(downloaded: FilePath, id: String, version: Version, step: (UpdateStep) -> Unit): String {
         val unpacked = if (downloaded.extension == "zip") beside("unpacked") else null
         try {
+            step(UpdateStep.TRYING)
             val new = if (unpacked == null) downloaded else bundleIn(downloaded, unpacked)
             tryOut(new, id, version)
-            return swap(new).name
+            step(UpdateStep.REPLACING)
+            val since = TimeSource.Monotonic.markNow()
+            return swap(new).name.also { log("version $version took the program's place in ${told(since)}") }
         } finally {
             runCatching { Disk.delete(downloaded) }
             unpacked?.let { runCatching { removeTree(it) } }
@@ -245,30 +256,67 @@ internal class ProgramPlace(
         return Regex("<key>$key</key>\\s*<string>([^<]+)</string>").find(names)?.groupValues?.get(1)
     }
 
-    private suspend fun tryOut(new: FilePath, id: String, version: Version) = coroutineScope {
+    /**
+     * Runs [new] as a trial, and fails where it does not say that it is [version] of the program [id]. Its answer is all
+     * that is waited for: not that it ends, for more than a moment, and not that its output does, which whatever it
+     * started may hold open long after it.
+     */
+    private suspend fun tryOut(new: FilePath, id: String, version: Version) {
         // Beside the program as all of an update is, and not among the system's temporary files.
         val answers = beside("trial")
         val answer = answers.resolve("answer")
+        val over = Job()
         try {
             removeTree(answers)
             Disk.makeDirectories(answers)
+            log("version $version is started once, to see that it does")
+            val since = TimeSource.Monotonic.markNow()
             val process = ChildProcess.start(listOf(runs(new).text), directory, launcherVariables() + (TRIAL to answer.text)) ?: throw UpdateFailure(UpdateProblem.DOES_NOT_START, "the new version does not start")
             process.closeInput()
-            // What it prints is read, so that it never waits for that.
-            launch(Dispatchers.Default) { val buffer = ByteArray(4096); while (process.read(buffer) > 0) Unit }
-            launch(Dispatchers.Default) { val buffer = ByteArray(4096); while (process.readErrors(buffer) > 0) Unit }
-            val since = TimeSource.Monotonic.markNow()
+            readAway(process, over)
+            fun answered(): Boolean {
+                val said = runCatching { if (Disk.kind(answer) == FileKind.FILE) Disk.read(answer).decodeToString().trim() else "" }.getOrDefault("")
+                return said.substringBeforeLast(' ') == id && Version.of(said.substringAfterLast(' ')) == version
+            }
             try {
-                while (process.exitCode == null && since.elapsedNow() < trialTakes) delay(50)
+                var next = STILL_AT_IT
+                while (process.exitCode == null && !answered() && since.elapsedNow() < trialTakes) {
+                    delay(50)
+                    if (since.elapsedNow() < next) continue
+                    log("version $version has not answered yet, ${told(since)} after its start")
+                    next += STILL_AT_IT
+                }
+                if (!answered()) {
+                    val ended = process.exitCode?.let { "ended with $it" } ?: "still ran"
+                    throw UpdateFailure(UpdateProblem.DOES_NOT_START, "the new version does not start: no answer in ${told(since)}, when it $ended")
+                }
+                log("version $version answered in ${told(since)}")
+                val answeredAt = TimeSource.Monotonic.markNow()
+                while (process.exitCode == null && answeredAt.elapsedNow() < trialEnds) delay(50)
+                if (process.exitCode == null) log("version $version had not ended ${told(answeredAt)} after its answer, and was stopped")
             } finally {
                 if (process.exitCode == null) process.end()
             }
-            val said = if (Disk.kind(answer) == FileKind.FILE) Disk.read(answer).decodeToString().trim() else ""
-            if (said.substringBeforeLast(' ') != id || Version.of(said.substringAfterLast(' ')) != version) throw UpdateFailure(UpdateProblem.DOES_NOT_START, "the new version does not start")
         } finally {
+            over.complete()
             runCatching { removeTree(answers) }
         }
     }
+
+    /** Reads what [process] prints, so that it never waits for that, on no one's time: until its output ends, and the trial is [over]. */
+    private fun readAway(process: ChildProcess, over: Job) {
+        val scope = CoroutineScope(SupervisorJob() + waiting)
+        val readers = listOf(process::read, process::readErrors).map { read ->
+            scope.launch { val buffer = ByteArray(4096); while (read(buffer) > 0) Unit }
+        }
+        scope.launch {
+            readers.forEach { it.join() }
+            over.join()
+            process.close()
+        }
+    }
+
+    private fun told(since: TimeSource.Monotonic.ValueTimeMark): String = "${since.elapsedNow().inWholeMilliseconds / 100 / 10.0} s"
 
     /** Gives [new] the program's name, in one step where the system can, and the one that had it another. */
     private fun swap(new: FilePath): FilePath {
@@ -319,6 +367,7 @@ internal class ProgramPlace(
     }
 
     private companion object {
+        val STILL_AT_IT = 30.seconds
         const val A_DAY = 24 * 60 * 60 * 1000L
     }
 }
