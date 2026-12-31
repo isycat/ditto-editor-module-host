@@ -1,7 +1,7 @@
 import ditto.gradle.HostModules
 
 // A project's files in git and in a repository on GitHub: the engine, which knows nothing of an interface or of any program
-// (docs/git-modules.md). For programs that name it; nothing of the host stands on it.
+// (docs/github-module.md). For programs that name it; nothing of the host stands on it.
 plugins {
     kotlin("multiplatform")
     kotlin("plugin.serialization")

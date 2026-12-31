@@ -1,10 +1,10 @@
-# The git modules
+# The GitHub modules
 
 Two modules for programs that keep a project in git or on GitHub. A program takes them only by naming them: nothing of the host
 stands on them, so the others carry none of it.
 
-- `ditto-git`: the engine. No interface, and no word of any program.
-- `ditto-git-ui`: the panel and its dialogs, on the host's look. It brings `ditto-git`.
+- `ditto-components-github-engine`: the engine. No interface, and no word of any program.
+- `ditto-components-github`: the panel and its dialogs, on the host's look. It brings `ditto-components-github-engine`.
 
 They are built for the JVM, the browser and native Windows, Linux and macOS, and have the host's version.
 
@@ -13,11 +13,11 @@ They are built for the JVM, the browser and native Windows, Linux and macOS, and
 Name the module. No version, no repository and no plugin beside what a program on the host has already:
 
 ```kotlin
-implementation("com.isycat:ditto-git-ui")
+implementation("com.isycat:ditto-components-github")
 ```
 
 The host gives the version (`toolkit-widgets` carries it, as it does compose-lib's). With the host's list of versions (README,
-"One number for all of it") it is `implementation(host.ditto.git.ui)`, and only the list also brings a fix published alone: it
+"One number for all of it") it is `implementation(host.ditto.components.github)`, and only the list also brings a fix published alone: it
 is the one number a program raises.
 
 A program on the list needn't watch the host's package as well for new versions: `com.isycat:ditto-versions` is published with
@@ -26,13 +26,13 @@ every host version and with every fix alone, once each time.
 ## A fix alone
 
 A fix that needn't wait for the next host goes out as the next last number of the host it is for: 0.70.1 on host 0.70.0. Only the
-two modules and the list are published. The list 0.70.1 says host 0.70.0 and git 0.70.1; everything else in it stays as host
+two modules and the list are published. The list 0.70.1 says host 0.70.0 and GitHub module 0.70.1; everything else in it stays as host
 0.70.0 was published. The next host version brings all of them back to one number.
 
-Actions, Publish, Run workflow: `version` 0.70.1, `git_for_host` 0.70.0, and `dry_run` first to try it. The same here:
+Actions, Publish, Run workflow: `version` 0.70.1, `github_for_host` 0.70.0, and `dry_run` first to try it. The same here:
 
 ```
-./gradlew -Pversion=0.70.0 -PgitVersion=0.70.1 :ditto-git:publishToMavenLocal :ditto-git-ui:publishToMavenLocal :ditto-versions:publishToMavenLocal
+./gradlew -Pversion=0.70.0 -PgithubVersion=0.70.1 :ditto-components-github-engine:publishToMavenLocal :ditto-components-github:publishToMavenLocal :ditto-versions:publishToMavenLocal
 ```
 
 - The modules are then compiled against the published host 0.70.0, not against this checkout. A fix that uses anything newer
