@@ -92,8 +92,10 @@ internal class DesktopMachine(
                 runCatching { place.holds(file) }.getOrDefault(false) -> null.also { log("version ${file.version} is in place for the next start") }
                 else -> Update(file.version.toString()) { progress -> bring(file, progress) }
             }
-        } catch (failure: UpdateFailure) {
-            null.also { log("no updates: ${failure.message}") }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            null.also { log("no updates: ${failure.message ?: failure}") }
         }
     }
 

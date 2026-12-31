@@ -118,7 +118,7 @@ internal fun trialAnswer(program: String, version: String) = "$program $version"
  * keeps running from its own file, under another name, which is kept until the new one has run ([tidy], [goBack]).
  */
 internal class ProgramPlace(
-    override val program: FilePath?,
+    program: FilePath?,
     override val system: String = updateSystemName,
     private val trialTakes: Duration = 5.minutes,
     /** How much is asked for at a time. */
@@ -128,6 +128,9 @@ internal class ProgramPlace(
     private val whole: (String) -> ByteArray? = { Web.get(it) },
     private val part: (String, Long, Int) -> ByteArray? = { url, from, length -> Web.part(url, from, length) },
 ) : Place {
+    /** Whole from the start, however the program was named: the directory a short name is read from may be another later. */
+    override val program: FilePath? = program?.let { named -> runCatching { Disk.absolute(named) }.getOrNull() }
+
     private val file get() = checkNotNull(program)
     private val directory get() = checkNotNull(file.parent)
 
@@ -243,9 +246,12 @@ internal class ProgramPlace(
     }
 
     private suspend fun tryOut(new: FilePath, id: String, version: Version) = coroutineScope {
-        val answers = Disk.temporaryDirectory("update")
+        // Beside the program as all of an update is, and not among the system's temporary files.
+        val answers = beside("trial")
         val answer = answers.resolve("answer")
         try {
+            removeTree(answers)
+            Disk.makeDirectories(answers)
             val process = ChildProcess.start(listOf(runs(new).text), directory, launcherVariables() + (TRIAL to answer.text)) ?: throw UpdateFailure(UpdateProblem.DOES_NOT_START, "the new version does not start")
             process.closeInput()
             // What it prints is read, so that it never waits for that.
@@ -294,7 +300,7 @@ internal class ProgramPlace(
     }
 
     override fun tidy() {
-        val left = Regex(Regex.escape(base) + "\\.\\d+\\.(prev|failed|new|download|unpacked|check)" + "(" + Regex.escape(ending) + "|\\.zip)?")
+        val left = Regex(Regex.escape(base) + "\\.\\d+\\.(prev|failed|new|download|unpacked|check|trial)" + "(" + Regex.escape(ending) + "|\\.zip)?")
         for (entry in Disk.entries(directory)) {
             val what = left.matchEntire(entry.path.name)?.groupValues?.get(1) ?: continue
             // Another copy of the program may be at its download now.
