@@ -245,7 +245,10 @@ fun BrowserScreen(state: HostDocuments, program: EditorProgram) {
         onDispose { stop() }
     }
     val reporter = rememberPageReporter(state, program)
-    CompositionLocalProvider(LocalEditorParent provides { THE_PAGE }, LocalBugReporter provides reporter, LocalFilesToAttach provides ::filesToAttach) {
+    val desktopApp = remember(program) { desktopAppOffer(program) }
+    CompositionLocalProvider(
+        LocalEditorParent provides { THE_PAGE }, LocalBugReporter provides reporter, LocalFilesToAttach provides ::filesToAttach, LocalDesktopAppOffer provides desktopApp,
+    ) {
         InPageLetters {
             EditorWindow(
                 state, program, LayerWindows, keys, composeKeys = true, search, searching, onSearched = { searching = false },

@@ -182,13 +182,15 @@ private fun noticeGoes(state: HostDocuments, torn: toolkit.ui.TabWindow<EditorDo
  * The one notice a window shows, the first there is of: what went wrong last, what
  * a document or module tells there ([HostDocuments.told]), and in the main window ([torn] null) the work
  * the program's last run left unsaved, which keys the person wants, whether the program opens its files
- * ([fileTypes]), and what the program itself tells ([HostDocuments.notice]).
+ * ([fileTypes]), what the program itself tells ([HostDocuments.notice]), and in a page the program's desktop app
+ * ([DesktopAppOffer]), once the question how many buttons it has is answered.
  */
 @Composable
 private fun WindowNotice(state: HostDocuments, program: EditorProgram, torn: toolkit.ui.TabWindow<EditorDocument>?, fileTypes: toolkit.appshell.FileTypesOffer?) {
     val problem = state.problem
     val told = state.told(torn)
     val notice = state.notice
+    val desktopApp = LocalDesktopAppOffer.current
     when {
         problem != null -> NoticeBar(problem, tone = if (state.problemWarns) Tone.Warning else Tone.Failed, onClose = { state.problem = null })
         told != null -> NoticeShown(told) { state.putAway(told) }
@@ -197,6 +199,7 @@ private fun WindowNotice(state: HostDocuments, program: EditorProgram, torn: too
         state.settings.keymap.asking -> toolkit.appshell.keys.KeySchemeBar(state.settings.keymap, program.name)
         fileTypes?.asking == true -> toolkit.appshell.FileTypesBar(fileTypes) { lines -> lines.forEach(state.log::info) }
         notice != null -> NoticeShown(notice) { if (state.notice === notice) state.notice = null }
+        desktopApp?.asking == true && !(program.actionBar != null && state.settings.interfaceSettings.asksActionBar) -> DesktopAppBar(desktopApp, program.name)
     }
 }
 
