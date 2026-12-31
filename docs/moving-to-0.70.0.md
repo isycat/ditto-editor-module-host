@@ -7,6 +7,7 @@ Programs have nothing to change, but for one line in ditto3D's trees (below).
 - A list that scrolls itself (`Tree`, `ReorderList`, `TabularList`, `Table`) keeps as much room under its last row in a floating panel as it
   has at its sides, so the light on that row no longer runs into the panel's round corners. A program that gave such a list room there takes
   it out: ditto3D's `bottom = TREE_SIDE` in `SceneHierarchyContent.kt` and `Ditto3dSkeletonPanel.kt`.
+- The unfolded items of an `ItemList` share one column of names, so their values line up from one item to the next.
 
 ## Updates
 
