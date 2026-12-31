@@ -118,6 +118,15 @@ save-feedback-4d12871f = 피드백 저장
 # Submit feedback
 submit-feedback-09629464 = 피드백 제출
 
+# Your feedback is ready to look over and send
+your-feedback-is-ready-to-eb035df7 = 피드백을 확인하고 보낼 준비가 되었습니다
+
+# Open (what opens the feedback in the browser)
+open-e640c7d0 = 열기
+
+# Report bug / feedback…
+report-bug-feedback-87878f77 = 버그 신고 / 피드백…
+
 # Cancel
 cancel-35afca3b = 취소
 

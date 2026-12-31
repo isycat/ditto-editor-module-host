@@ -1,0 +1,26 @@
+# Host 0.69.0
+
+## Feedback works in a page, and is in every program's menu
+
+`runBrowserEditor`, `BrowserEditor` and `BrowserScreen` have the feedback card now, as the desktops do. It opens with F8 there, as
+F12 opens the browser's own tools. It is sent to dittoSPACE from the page and opens in a new tab, where the person looks it over
+and submits it. A page keeps nothing, so its card has one button, "Submit feedback". The report says that it comes from the web, with
+the browser, its system and its graphics (WebGPU and whose, or none), and the version `EditorProgram.about` names.
+
+Every program's menu has "Report bug / feedback…" (`FEEDBACK`), with the key where the program binds nothing to it. An order of the
+program's own (`menuOrder`) places it by `HostMenu.feedback`; one that leaves it out gets it before About, else after the keyboard
+shortcuts. A program whose own menu has an entry of that name keeps that one alone. An entry of a program's own under another name,
+as "Report a bug…", goes, or takes the new name.
+
+What a program does:
+
+- **A 3D view, or anything else the graphics card draws in a canvas of the program's own**: `PagePictures.canvas(canvas) { drawn -> … }`
+  (`toolkit.ui`, in the page alone) once the canvas is there, and the call it returns as the canvas goes. The block draws the last
+  frame once more and calls `drawn()` right after, before the browser has its turn: in the same call, or in the frame the program
+  next draws in. Without it the view's place in the picture is empty, as a browser empties such a canvas once it is shown.
+- **A command of its own for feedback**: its default key is `feedbackKey` (`toolkit.ui`), F12 on a desktop and F8 in a page, and in a
+  page too it runs `LocalBugReporter.current?.start()`.
+- **A page that sets `BugFiling.source` itself** gives it the program's version. Set to nothing, the host fills it in.
+
+`BugSubmitter.send` is what the card calls now, and `submit` by default; `pressed` comes first, as the person submits.
+`SubmittedFeedback.opened` is false where the browser let no tab open: the notice then has "Open".

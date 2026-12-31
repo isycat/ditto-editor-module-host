@@ -176,6 +176,34 @@ class HostMenuTest {
         assertEquals(made.state.settings.keymap.label(com.isycat.editormodule.Command.SHORTCUTS), shortcuts.shortcut, "its key, in a menu inside the menu too")
     }
 
+    /** The feedback's row is in every program's menu that takes any, once, in whatever order the program has. */
+    @Test
+    fun feedbackIsInEveryMenuOnce() {
+        val made = Program(Platform(hasFileManager = true, quits = true))
+        fun rows(items: List<MenuItem>): List<MenuItem> = items.flatMap { item -> item.children?.let(::rows) ?: listOf(item) }
+        fun labels(program: EditorProgram) = rows(hostMenu(made.state, program) {}).mapNotNull { it.label }
+        assertTrue(FEEDBACK.loc !in labels(made.program), "it takes none")
+        var opened = 0
+        made.state.feedback = { opened++ }
+        val row = rows(made.menu()).single { it.label == FEEDBACK.loc }
+        row.action()
+        assertEquals(1, opened)
+        assertEquals(made.state.settings.keymap.text(toolkit.ui.feedbackKey), row.shortcut)
+        assertEquals(1, hostSearchables(made.state, made.program) {}.count { it.title == "Report bug / feedback".loc })
+
+        // One of its own by that name stands alone.
+        val own = EditorProgram("notes", "Notes", menu = { listOf(MenuItem("Help", children = listOf(MenuItem("Report bug / feedback")))) }) {}
+        assertEquals(listOf("Report bug / feedback"), labels(own).filter { it.startsWith("Report") })
+
+        // An order that leaves it out has it by About, else by the shortcuts, else over Quit.
+        fun ordered(about: Boolean, order: (HostMenu) -> List<MenuItem>) = EditorProgram("notes", "Notes", about = if (about) ProgramAbout("Keeps notes", "1.0") else null, menuOrder = { _, host -> order(host) }) {}
+        fun help(program: EditorProgram) = hostMenu(made.state, program) {}.single { it.label == "Help" }.children!!.map { it.label }
+        assertEquals(listOf("Keyboard shortcuts", FEEDBACK, "About Notes"), help(ordered(true) { listOf(it.open, MenuItem("Help", children = listOfNotNull(it.shortcuts, it.about)), it.quit!!) }))
+        assertEquals(listOf("Keyboard shortcuts", FEEDBACK), help(ordered(false) { listOf(it.open, MenuItem("Help", children = listOf(it.shortcuts))) }))
+        assertEquals(listOf("Open…", FEEDBACK, "Quit"), hostMenu(made.state, ordered(false) { listOf(it.open, it.quit!!) }) {}.map { it.label })
+        assertEquals(listOf(FEEDBACK, "Open…"), hostMenu(made.state, ordered(false) { listOf(it.feedback!!, it.open) }) {}.map { it.label })
+    }
+
     /** Quit has Cmd+Q on macOS, elsewhere the key a program binds it to, and none on a page, which does not end. */
     @Test
     fun quitHasTheKeyOfTheSystemOrTheProgram() {

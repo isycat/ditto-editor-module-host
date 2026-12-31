@@ -15,6 +15,7 @@ import toolkit.ui.Icons
 import toolkit.ui.MenuItem
 import toolkit.ui.SearchKind
 import toolkit.ui.SearchResult
+import toolkit.ui.feedbackKey
 
 /**
  * The window's title: the program's name, after the directory it works in where it works in one ([HostDocuments.workspace]),
@@ -28,7 +29,7 @@ fun hostTitle(program: EditorProgram, state: HostDocuments): String = toolkit.ap
 
 /**
  * A program's menu: New, the program's own entries ([EditorProgram.menu]), Open and the files opened lately, Save, Save
- * as and Close for the document in front, quick search, Preferences, the keyboard shortcuts, and Quit; each with the key
+ * as and Close for the document in front, quick search, Preferences, the keyboard shortcuts, feedback, and Quit; each with the key
  * the keymap gives its command. The modules' panels are in a View menu ([PANELS]): the program's own where it has one of
  * that name, before what that lists, else one of the host's; one that has nothing to show beside now is not in it. A program may order all of it itself
  * ([EditorProgram.menuOrder]). What the platform cannot do ([HostPlatform.hasFileManager], [HostPlatform.quits]) is not offered.
@@ -37,7 +38,24 @@ fun hostMenu(state: HostDocuments, program: EditorProgram, onSearch: () -> Unit)
 
 /** [rows] as the program orders them ([EditorProgram.menuOrder]), else in the host's own order. */
 private fun arranged(state: HostDocuments, program: EditorProgram, rows: HostMenu): List<MenuItem> =
-    program.menuOrder?.let { order -> tidied(order(state, rows)) } ?: rows.standard()
+    program.menuOrder?.let { order -> tidied(withFeedback(order(state, rows), rows)) } ?: rows.standard()
+
+/** [items] with the feedback's row where it is not among them: before About, else after the keyboard shortcuts, wherever they are, else last but for Quit. */
+private fun withFeedback(items: List<MenuItem>, rows: HostMenu): List<MenuItem> {
+    val feedback = rows.feedback ?: return items
+    fun List<MenuItem>.at(row: MenuItem?): Int = if (row == null) -1 else indexOfFirst { it.label != null && it.children == null && it.action === row.action }
+    fun placed(items: List<MenuItem>, row: MenuItem?, after: Int): List<MenuItem>? {
+        val at = items.at(row)
+        if (at >= 0) return items.toMutableList().also { it.add(at + after, feedback) }
+        items.forEachIndexed { i, item ->
+            val within = item.children?.let { placed(it, row, after) } ?: return@forEachIndexed
+            return items.toMutableList().also { it[i] = item.holding(within) }
+        }
+        return null
+    }
+    if (leaves(items).any { it.action === feedback.action }) return items
+    return placed(items, rows.about, 0) ?: placed(items, rows.shortcuts, 1) ?: placed(items, rows.quit, 0) ?: (items + feedback)
+}
 
 /**
  * The host's rows of a program's menu, each as it stands now, for the program to order ([EditorProgram.menuOrder]): in
@@ -114,6 +132,14 @@ class HostMenu internal constructor(state: HostDocuments, program: EditorProgram
     val preferences: MenuItem = MenuItem("Preferences".loc, keys.label(Command.PREFERENCES), Icons.Settings) { state.openPreferences() }
     val shortcuts: MenuItem = MenuItem("Keyboard shortcuts".loc, keys.label(Command.SHORTCUTS), Icons.Keyboard) { state.shortcutsOpen = true }
     val about: MenuItem? = program.about?.let { MenuItem("About {program}".loc("program" to program.name), icon = Icons.Info) { state.aboutOpen = true } }
+
+    /**
+     * What opens the feedback card, with the key the window hears ([feedbackKey]) where the program has no other use for
+     * it. Null where the program takes no feedback, and where its own menu has an entry of this name. It is in every
+     * program's menu: an order that leaves it out gets it beside [about] or [shortcuts].
+     */
+    val feedback: MenuItem? = state.feedback?.let { open -> MenuItem(FEEDBACK.loc, feedbackKey.takeIf { keys.command(it) == null }?.let(keys::text), Icons.Feedback, action = open) }
+        ?.takeIf { leaves(program.menu(state)).none { it.label?.removeSuffix("…") == FEEDBACK.loc.removeSuffix("…") } }
     val quit: MenuItem? = if (state.platform.quits) MenuItem("Quit".loc, keys.label(Command.QUIT)) { state.quit() } else null
 
     // The program's own View menu, where it has one, lists the panels too, first: one menu of that name, not two.
@@ -150,6 +176,7 @@ class HostMenu internal constructor(state: HostDocuments, program: EditorProgram
         add(quickSearch)
         add(preferences)
         add(shortcuts)
+        feedback?.let(::add)
         about?.let(::add)
         quit?.let {
             add(MenuItem.SEPARATOR)
@@ -173,13 +200,11 @@ private fun panelEntries(state: HostDocuments): List<MenuItem> {
 }
 
 /** This submenu with [first] before its own entries, a line between them. */
-private fun MenuItem.after(first: List<MenuItem>): MenuItem {
-    val own = children.orEmpty()
-    return MenuItem(
-        label, shortcut, icon, enabled = true, checked, if (own.isEmpty()) first else first + MenuItem.SEPARATOR + own,
-        searchAs, detail = detail, header = header, deletes = deletes, action = action,
-    )
-}
+private fun MenuItem.after(first: List<MenuItem>): MenuItem = children.orEmpty().let { own -> holding(if (own.isEmpty()) first else first + MenuItem.SEPARATOR + own) }
+
+/** This submenu with [entries] in place of its own. */
+private fun MenuItem.holding(entries: List<MenuItem>): MenuItem =
+    MenuItem(label, shortcut, icon, enabled = true, checked, entries, searchAs, detail = detail, header = header, deletes = deletes, action = action)
 
 /**
  * [command] (the host's own) as the program words it: as its own commands do where they word it ([HostDocuments.ownCommands],
@@ -318,6 +343,9 @@ val HOST_COMMANDS = setOf(
     Command.LONGEST_UNUSED_TAB, Command.REOPEN_TAB, Command.LEFT_PANELS,
     Command.BOTTOM_PANELS,
 )
+
+/** The menu entry that opens the feedback card. */
+const val FEEDBACK: SourceText = "Report bug / feedback…"
 
 /** The menu of the files opened lately. */
 const val RECENT: SourceText = "Open recent"

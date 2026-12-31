@@ -324,6 +324,7 @@ public final class com/isycat/editormodule/host/HeadingMenu {
 }
 
 public final class com/isycat/editormodule/host/HostCommandsKt {
+	public static final field FEEDBACK Ljava/lang/String;
 	public static final field RECENT Ljava/lang/String;
 	public static final field RECENT_DIRECTORIES Ljava/lang/String;
 	public static final fun getHOST_COMMANDS ()Ljava/util/Set;
@@ -470,6 +471,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun getDocumentContext ()Lcom/isycat/editormodule/host/HostContext;
 	public final fun getDocuments ()Landroidx/compose/runtime/snapshots/SnapshotStateList;
 	public final fun getExtensions ()Lcom/isycat/editormodule/host/HostExtensions;
+	public final fun getFeedback ()Lkotlin/jvm/functions/Function0;
 	public final fun getFilesName ()Ljava/lang/String;
 	public final fun getFront ()Lcom/isycat/editormodule/extension/EditorDocument;
 	public final fun getFrontTakesKeys ()Z
@@ -559,6 +561,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun saveAsked ()V
 	public final fun setAboutOpen (Z)V
 	public final fun setActive (Ltoolkit/ui/TabWindow;)V
+	public final fun setFeedback (Lkotlin/jvm/functions/Function0;)V
 	public final fun setFront (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public final fun setKeysToFront (Z)V
 	public final fun setMenuOpen (Z)V
@@ -661,6 +664,7 @@ public final class com/isycat/editormodule/host/HostMenu {
 	public final fun getClose ()Ltoolkit/ui/MenuItem;
 	public final fun getDirectories ()Ljava/util/List;
 	public final fun getDocument ()Ljava/util/List;
+	public final fun getFeedback ()Ltoolkit/ui/MenuItem;
 	public final fun getLeftPanels ()Ltoolkit/ui/MenuItem;
 	public final fun getNew ()Ltoolkit/ui/MenuItem;
 	public final fun getOpen ()Ltoolkit/ui/MenuItem;

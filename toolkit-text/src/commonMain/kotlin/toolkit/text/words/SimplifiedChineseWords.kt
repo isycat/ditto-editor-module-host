@@ -118,6 +118,15 @@ save-feedback-4d12871f = 保存反馈
 # Submit feedback
 submit-feedback-09629464 = 提交反馈
 
+# Your feedback is ready to look over and send
+your-feedback-is-ready-to-eb035df7 = 你的反馈已准备好，可以检查并发送
+
+# Open (what opens the feedback in the browser)
+open-e640c7d0 = 打开
+
+# Report bug / feedback…
+report-bug-feedback-87878f77 = 报告错误 / 反馈…
+
 # Cancel
 cancel-35afca3b = 取消
 

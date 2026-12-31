@@ -36,6 +36,12 @@ internal actual fun bugSystemInfo(): String =
 
 internal actual fun openUrlInDefaultBrowser(url: String): Boolean = Outside.browse(url)
 
+internal actual fun openTabAhead(): AheadTab? = null
+
+internal actual val laterPost: (suspend (url: String, contentType: String, body: ByteArray) -> toolkit.shell.WebResponse?)? = null
+
+internal actual suspend fun learnSystem() {}
+
 private val PRETTY = Json { prettyPrint = true }
 private val RESERVED = setOf("report.json", "screenshot.png", "full.png", "original.png")
 
