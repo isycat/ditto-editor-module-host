@@ -169,15 +169,10 @@ class LocalGit(private val git: String = "git", private val on: CoroutineContext
             val res = runAction(root, listOf("checkout", "--") + paths)
             if (res is GitActionResult.Failed) return res
         }
-        for (rel in untracked) {
-            val target = inside(root, rel) ?: continue
-            try {
-                deleteWhole(target)
-            } catch (failed: FileProblem) {
-                return GitActionResult.Failed(failed.message ?: rel)
-            }
-        }
-        return GitActionResult.Ok()
+        // By git, which deletes what is read-only on Windows too, as the objects of a repository among them are.
+        val real = Disk.realPath(root)
+        val gone = untracked.filter { inside(real, it) != null }
+        return if (gone.isEmpty()) GitActionResult.Ok() else runAction(real, listOf("--literal-pathspecs", "clean", "-ffdq", "--") + gone)
     }
 
     private suspend fun checkoutRemote(root: FilePath, remoteBranch: String): GitActionResult {

@@ -28,7 +28,12 @@ class LocalGitTest {
     private val tempRoot = Disk.temporaryDirectory("local-git")
 
     @AfterTest
-    fun cleanUp() = deleteWhole(tempRoot)
+    fun cleanUp() {
+        // git's objects are read-only, which Windows deletes for git alone.
+        git(tempRoot, "init")
+        git(tempRoot, "clean", "-ffdxq")
+        deleteWhole(tempRoot)
+    }
 
     private fun git(dir: FilePath, vararg args: String): String {
         val process = checkNotNull(ChildProcess.start(listOf("git") + args, dir, mapOf("GIT_TERMINAL_PROMPT" to "0")))
@@ -55,6 +60,25 @@ class LocalGitTest {
     }
 
     private fun write(dir: FilePath, size: String) = Disk.write(dir.resolve(FILE), "size: $size\n".encodeToByteArray())
+
+    @Test
+    fun whatIsNotTrackedIsDiscardedWithARepositoryInIt() = runTest(timeout = LONGEST) {
+        val work = tempRoot.resolve("outer").also(::initRepo)
+        write(work, "1")
+        git(work, "add", "-A")
+        git(work, "commit", "-m", "First")
+        val inner = work.resolve("inner").also(::initRepo)
+        write(inner, "2")
+        git(inner, "add", "-A")
+        git(inner, "commit", "-m", "Inner")
+        Disk.write(work.resolve("notes [a].txt"), "new".encodeToByteArray())
+        Disk.write(work.resolve("notes a.txt"), "stays".encodeToByteArray())
+        val changes = backend.snapshot(work.shown, work.shown, 1).changes.map { it.path }.sorted()
+        assertEquals(listOf("inner/", "notes [a].txt", "notes a.txt"), changes)
+        assertIs<GitActionResult.Ok>(backend.run(work.shown, GitOp.Discard(emptyList(), changes - "notes a.txt")))
+        assertNull(Disk.kind(inner))
+        assertEquals(listOf("notes a.txt"), backend.snapshot(work.shown, work.shown, 1).changes.map { it.path })
+    }
 
     @Test
     fun aDirectoryIsSetUpOnceAndFoundFromWithin() = runTest(timeout = LONGEST) {
